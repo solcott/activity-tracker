@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.segment.TrailRating
+import io.github.solcott.activitytracker.app.shell.ShellAddChoices
 import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
@@ -65,10 +66,13 @@ import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
 import io.github.solcott.activitytracker.app.visibility.DetailsSummary
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
+import io.github.solcott.activitytracker.app.week.YourWeekTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allDrawableResources
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.data.activity.WeekDay
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.WarnReason
@@ -102,13 +106,16 @@ import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 
 /**
  * Every string and image name shared code can choose exists (dev/shared-display-text). The choices are names, not typed resources, so the
@@ -520,6 +527,47 @@ class SharedTextNamesTest {
                 listOf("shared_from_app", "shared_from_another_app", "shared_open_in_app").map {
                     AppText.named(it, AppText.written("Treeline"))
                 }
+        assertAllExist(texts)
+    }
+
+    @Test
+    fun everyShellAndYourWeekTextNamesAString() {
+        val monday = LocalDate(2026, 6, 1)
+        fun days(active: Set<Int>) =
+            List(7) { index ->
+                WeekDay(
+                    monday.plus(DatePeriod(days = index)),
+                    movingTime = if (index in active) 62.minutes else Duration.ZERO,
+                    distance = if (index in active) 5_000 else 0,
+                    activities = if (index in active) 1 else 0,
+                )
+            }
+        val weeks =
+            listOf(
+                WeekSummary(monday.plus(DatePeriod(days = 3)), days(setOf(0, 2, 4)), days(setOf(5))),
+                WeekSummary(monday, days(emptySet()), days(setOf(1))),
+                WeekSummary(monday.plus(DatePeriod(days = 1)), days(setOf(0)), days(emptySet())),
+            )
+        val texts =
+            weeks.flatMap { week ->
+                UnitSystem.entries.flatMap { units ->
+                    listOf(
+                        YourWeekTexts.kicker(),
+                        YourWeekTexts.nothingYet(),
+                        YourWeekTexts.dates(week),
+                        YourWeekTexts.time(week),
+                        YourWeekTexts.distance(week, units),
+                        YourWeekTexts.activities(week),
+                        YourWeekTexts.spoken(week, units),
+                    ) +
+                        YourWeekTexts.figures(week, units).flatMap { listOf(it.label, it.value) } +
+                        YourWeekTexts.bars(week).map { it.initial }
+                }
+            } +
+                listOf(true, false).flatMap { record -> ShellAddChoices.choices(record).map { it.label } } +
+                ShellAddChoices.label() +
+                // The Add menu's toggle when open, and the split button's arrow (ShellAdd.kt).
+                listOf("shell_add_close", "shell_add_more").map { AppText.named(it) }
         assertAllExist(texts)
     }
 
