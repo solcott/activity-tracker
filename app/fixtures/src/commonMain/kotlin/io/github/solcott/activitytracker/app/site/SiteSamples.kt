@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
@@ -110,6 +112,18 @@ object SiteSamples {
                 viewerDid = Fixed.ALICE.value,
             )
         }
+
+    /** Devil's Eye, an imported cave (cave-dive-sites): its sign ends in the overhead band. */
+    val cave: SiteState
+        get() = state(ContentStates.loaded(fakeCaveSite()))
+
+    /** Blue Grotto, an imported cavern in a paid spring park, with the Access line in About. */
+    val cavern: SiteState
+        get() = state(ContentStates.loaded(fakeCavernSite()))
+
+    /** [cavern] with About open: the Access line, each piece the import knew (fee, permit, operator). */
+    val cavernAbout: SiteState
+        get() = cavern.copy(openStrip = SiteStrip.About)
 
     val all: Map<String, SiteState>
         get() =
@@ -280,6 +294,9 @@ object SiteSamples {
                 "summit" to summit,
                 "pass" to pass,
                 "passCrossed" to passCrossed,
+                "cave" to cave,
+                "cavern" to cavern,
+                "cavernAbout" to cavernAbout,
             )
 }
 

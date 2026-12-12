@@ -34,6 +34,23 @@ struct SiteTextTests {
         #expect(state.routeMap?.start == nil && state.routeMap?.end == nil)
     }
 
+    @Test func aCaveAndACavernSignTheirWarningAndAccess() throws {
+        let cave = try #require(Samples.diveSiteVariants["cave"])
+        let site = try #require(cave.site)
+        let sign = try #require(cave.sign(units: .Metric))
+        #expect(read(sign.kicker) == "Cave · Dive site")
+        let warning = try #require(sign.warning)
+        #expect(read(warning.spoken) == "Overhead environment. Cave training required. Stay at the entry without it.")
+        #expect(SiteTexts.shared.isOverhead(site: site))
+        #expect(cave.lineArrowAt != nil)
+        let cavern = try #require(Samples.diveSiteVariants["cavern"]?.site)
+        #expect(read(SiteTexts.shared.kicker(site: cavern)) == "Cavern · Dive site")
+        #expect(read(SiteTexts.shared.access(site: cavern)) == "Access: Entry fee · Permit required · Blue Grotto Dive Resort")
+        let plain = try #require(Samples.diveSite["loaded"])
+        #expect(plain.sign(units: .Metric)?.warning == nil)
+        #expect(plain.lineArrowAt == nil)
+    }
+
     @Test func aProposedOsmSiteAndADuplicateSayWhatTheyAre() throws {
         let proposed = try #require(Samples.diveSite["proposed"]?.site)
         let credit = SiteTexts.shared.credit(site: proposed)

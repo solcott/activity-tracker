@@ -45,6 +45,10 @@ struct PlaceSignStyle {
     static let flagRed = Color(.placeSignFlagRed)
     /// The cream tile a trail sign's rating shapes sit on.
     static let ratingTile = Color(.placeSignRatingTile)
+    /// A cave's or cavern's warning band, deeper than the dive panel, its line in `overheadLine` and a hairline (`overheadRule`) over it.
+    static let overheadBand = Color(.placeSignOverheadBand)
+    static let overheadLine = Color(.placeSignOverheadLine)
+    static let overheadRule = Color.white.opacity(0.14)
 
     static let side: CGFloat = 16
     /// The top margin, which leaves room for the sheet's grabber.

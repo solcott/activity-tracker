@@ -67,6 +67,8 @@ private fun siteRecord(site: SiteEntry, clock: Clock): JsonElement =
             createdAt = clock.now(),
             elevation = site.elevation,
             attribution = site.attribution,
+            diveType = site.diveType,
+            access = site.access,
         ),
     )
 

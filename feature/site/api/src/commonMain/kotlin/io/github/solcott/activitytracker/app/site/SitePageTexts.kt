@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.segment.SegmentCreditTexts
 import io.github.solcott.activitytracker.app.segment.SignFigure
-import io.github.solcott.activitytracker.app.segment.SiteKindTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
@@ -25,7 +24,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 @Suppress("TooManyFunctions") // One per thing the page says, so both UIs ask the same.
 object SitePageTexts {
     /** The line over the name: its kind ("Dive site"), with the status of a site that isn't active ("Dive site · Proposed"). */
-    fun eyebrow(site: SiteView): AppText = PlaceTexts.withStatus(SiteKindTexts.kind(site.kind), site.status)
+    fun eyebrow(site: SiteView): AppText = PlaceTexts.withStatus(SiteTexts.kicker(site), site.status)
 
     /**
      * The dive sign's figures in [units] (sites/site-records): Deepest (the [conditions]' greatest depth), Dives (their count) and Water

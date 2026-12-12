@@ -13,7 +13,7 @@ struct SiteSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "refreshing", "refreshFailed", "proposed"]
     nonisolated private static let variants = [
         "renamed", "votingUnavailable", "duplicate", "namesOpen", "aboutOpen", "noViewerDives", "noConditions", "noPhotos",
-        "proposedAbout", "duplicateAbout", "summit", "pass", "passCrossed",
+        "proposedAbout", "duplicateAbout", "summit", "pass", "passCrossed", "cave", "cavern",
     ]
     /// A phone's screen: the map filling it under the sheet headed by the sign, open halfway (ui/card-pages).
     private static let tall = CGSize(width: 393, height: 852)
@@ -39,6 +39,14 @@ struct SiteSnapshotTests {
         let state = try #require(Samples.diveSite["loaded"])
         assertAppSnapshot(
             of: page(state).environment(\.horizontalSizeClass, .regular), size: CGSize(width: 1_180, height: 1_600), named: "loaded-iPad")
+    }
+
+    /// A cavern's About in the iPad's column: the Access line, entry fee, permit and operator (sites/cave-dive-sites).
+    @Test func cavernAccessIPad() throws {
+        let state = try #require(Samples.diveSiteVariants["cavernAbout"])
+        assertAppSnapshot(
+            of: page(state).environment(\.horizontalSizeClass, .regular), size: CGSize(width: 1_180, height: 1_600),
+            named: "cavernAbout-iPad")
     }
 
     @Test func routeMapStandIn() throws {

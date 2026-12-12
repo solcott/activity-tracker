@@ -3,9 +3,11 @@ package io.github.solcott.activitytracker.android.screenshots
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
+import io.github.solcott.activitytracker.app.site.SiteLayout
 import io.github.solcott.activitytracker.app.site.SiteSamples
 import io.github.solcott.activitytracker.app.site.SiteState
 import io.github.solcott.activitytracker.app.site.SiteUi
+import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 
 @PreviewTest
 @PreviewScreenSizes
@@ -33,4 +35,20 @@ private fun DiveSiteStrips(@PreviewParameter(DiveSiteStripStates::class) state: 
 }
 
 class DiveSiteStripStates :
-    OtherSamples<SiteState>(SiteSamples.variants.filterKeys { it !in setOf("renamed", "votingUnavailable", "duplicate") })
+    OtherSamples<SiteState>(SiteSamples.variants.filterKeys { it !in setOf("renamed", "votingUnavailable", "duplicate", "cavernAbout") })
+
+/** A cave's sign at the sheet's lowest height, its overhead band still showing over the map (sites/cave-dive-sites). */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun CaveSiteLowest() {
+    ScreenPreview { SiteLayout(SiteSamples.variants.getValue("cave"), sheet = MapSheetDetent.Peek) }
+}
+
+/** A cavern's About with the sheet up: the Access line, entry fee, permit and operator (sites/cave-dive-sites). */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun CavernAccess() {
+    ScreenPreview { SiteLayout(SiteSamples.variants.getValue("cavernAbout"), sheet = MapSheetDetent.Full) }
+}

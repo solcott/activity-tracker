@@ -77,54 +77,53 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
     val dark = MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE
     val edge = colors.edge?.takeIf { dark }
     Column(
-        modifier
-            .fillMaxWidth()
-            .testTag(TestTags.PLACE_SIGN)
-            .background(colors.panel)
-            .drawBehind {
-                when (sign.look) {
-                    PlaceSignLook.Trail -> routedGroove(colors.detail)
-                    PlaceSignLook.Paved -> edgeLines(colors.detail)
-                    PlaceSignLook.Dive -> Unit
-                    PlaceSignLook.Summit,
-                    PlaceSignLook.Pass -> contourRings(colors.detail)
-                }
-                edge?.let { drawLine(it, Offset(0f, size.height), Offset(size.width, size.height), HAIRLINE.toPx()) }
+        modifier.fillMaxWidth().testTag(TestTags.PLACE_SIGN).background(colors.panel).drawBehind {
+            when (sign.look) {
+                PlaceSignLook.Trail -> routedGroove(colors.detail)
+                PlaceSignLook.Paved -> edgeLines(colors.detail)
+                PlaceSignLook.Dive -> Unit
+                PlaceSignLook.Summit,
+                PlaceSignLook.Pass -> contourRings(colors.detail)
             }
-            .padding(start = SIDE, end = SIDE, top = TOP, bottom = SIDE),
+            edge?.let { drawLine(it, Offset(0f, size.height), Offset(size.width, size.height), HAIRLINE.toPx()) }
+        },
     ) {
-        CompositionLocalProvider(LocalContentColor provides colors.ink) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP)) {
-                if (sign.showsRatings) RatingTile(sign.ratings, sign.ratingsLabel)
-                if (sign.showsFlag) DiveFlag()
-                if (sign.showsTile) ElevationTile(sign, colors)
-                Column(Modifier.weight(1f)) {
-                    Text(sign.kicker.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                    Text(
-                        sign.name,
-                        Modifier.testTag(TestTags.PLACE_SIGN_NAME).semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = NAME_LINES,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        // The sign above any band, inside its padding: its marks, kicker, name and status, original name, lines and figures.
+        Column(Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = TOP, bottom = SIDE)) {
+            CompositionLocalProvider(LocalContentColor provides colors.ink) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP)) {
+                    if (sign.showsRatings) RatingTile(sign.ratings, sign.ratingsLabel)
+                    if (sign.showsFlag) DiveFlag()
+                    if (sign.showsTile) ElevationTile(sign, colors)
+                    Column(Modifier.weight(1f)) {
+                        Text(sign.kicker.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                        Text(
+                            sign.name,
+                            Modifier.testTag(TestTags.PLACE_SIGN_NAME).semantics { heading() },
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = NAME_LINES,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
                 }
-                sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
-            }
-            sign.original?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
-            Column(content = lines)
-            if (sign.showsCentreLine) CentreLine()
-            if (sign.figures.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(top = if (sign.showsCentreLine) 0.dp else FIGURES_TOP)) {
-                    sign.figures.forEach { figure ->
-                        Column(Modifier.weight(1f)) {
-                            AppStat(figure.value.string(), figure.label.string(), labelColor = colors.muted)
-                            figure.detail?.let { Text(it.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+                sign.original?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
+                Column(content = lines)
+                if (sign.showsCentreLine) CentreLine()
+                if (sign.figures.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().padding(top = if (sign.showsCentreLine) 0.dp else FIGURES_TOP)) {
+                        sign.figures.forEach { figure ->
+                            Column(Modifier.weight(1f)) {
+                                AppStat(figure.value.string(), figure.label.string(), labelColor = colors.muted)
+                                figure.detail?.let { Text(it.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+                            }
                         }
                     }
                 }
             }
         }
+        sign.warning?.let { OverheadBand(it, colors) }
     }
 }
 

@@ -4,6 +4,8 @@ import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
 import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
@@ -150,6 +152,17 @@ class SiteTextNamesTest {
                 SitePageTexts.yourVisitFigures(visits).flatMap { listOf(it.value, it.label) } +
                 listOfNotNull(SitePageTexts.firstThisYear(visits))
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
+        assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    @Test
+    fun everyNameACaveOrCavernChoosesHasItsString() {
+        val sites = listOf(fakeCaveSite(), fakeCavernSite())
+        val texts =
+            sites.map(SiteTexts::kicker) +
+                sites.mapNotNull(SiteTexts::warning).flatMap { listOf(it.title, it.line, it.spoken) } +
+                sites.mapNotNull(SiteTexts::access)
+        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
 

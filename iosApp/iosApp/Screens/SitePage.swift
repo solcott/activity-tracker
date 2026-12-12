@@ -22,7 +22,7 @@ struct SitePage: View {
         ContentStateView(state.content, errorKind: .LoadDiveSite, retry: retry) {
             // The site is read from the typed getter, never from the content's erased value.
             if let site = state.site, let sign = state.sign(units: stats.units) {
-                PlacePageLayout(sign: sign, routeMap: state.routeMap) { list(site) }
+                PlacePageLayout(sign: sign, routeMap: state.routeMap, lineArrowAt: state.lineArrowAt) { list(site) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -310,6 +310,7 @@ private struct SiteAbout: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(texts.radius(site: site, units: stats.units))
             Text(texts.createdBy(site: site)).font(.subheadline).foregroundStyle(.secondary)
+            if let access = texts.access(site: site) { Text(access) }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)

@@ -29,6 +29,8 @@ struct RouteMapView: View {
     /// The line outlines a place rather than a route (a club's home area): dashed in ink, as a privacy zone's circle is, never the
     /// accent colour, which is for doing.
     var area = false
+    /// Where a cave's or cavern's line arrow stands (sites/cave-dive-sites): its centre, on the live map only.
+    var lineArrowAt: GeoPoint?
 
     @Environment(\.liveMaps) private var liveMaps
 
@@ -36,7 +38,8 @@ struct RouteMapView: View {
         Group {
             if liveMaps {
                 LiveRouteMap(
-                    map: map, interactive: interactive, overlayTop: overlayTop, overlayBottom: overlayBottom, cut: cut, area: area)
+                    map: map, interactive: interactive, overlayTop: overlayTop, overlayBottom: overlayBottom, cut: cut, area: area,
+                    lineArrowAt: lineArrowAt)
             } else {
                 RouteSketch(area: area) { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
             }
@@ -68,6 +71,7 @@ private struct LiveRouteMap: View {
     let overlayBottom: CGFloat
     let cut: Bool
     let area: Bool
+    let lineArrowAt: GeoPoint?
 
     @State private var position: MapCameraPosition = .automatic
     @State private var size: CGSize = .zero
@@ -132,6 +136,10 @@ private struct LiveRouteMap: View {
                     RouteMarkerDot(fill: RouteMarkerStyle.endColor, ring: .white)
                 }
                 .annotationTitles(.hidden)
+            }
+            if let lineArrowAt {
+                Annotation("", coordinate: lineArrowAt.coordinate, anchor: .center) { LineArrowMapMark() }
+                    .annotationTitles(.hidden)
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
@@ -261,4 +269,20 @@ enum RouteMarkerStyle {
     /// The first route over a second: 4 points, on a white casing 1.5 points each side.
     static let casedLine = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
     static let casing = StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
+}
+
+/// A cave's or cavern's mark on a map (sites/cave-dive-sites, DESIGN.md "Place row"): the cave diver's line arrow in violet in a ringed
+/// disc of the surface colour, as the shared `LineArrowMapMark`. The page or row names the site, so it is unread.
+struct LineArrowMapMark: View {
+    var body: some View {
+        Image(drawable: "line_arrow")
+            .resizable()
+            .frame(width: 17, height: 17)
+            .foregroundStyle(Color.accentColor)
+            .frame(width: 28, height: 28)
+            .background(Color(.systemBackground), in: Circle())
+            .overlay { Circle().strokeBorder(Color.accentColor, lineWidth: 2.5) }
+            .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+            .accessibilityHidden(true)
+    }
 }

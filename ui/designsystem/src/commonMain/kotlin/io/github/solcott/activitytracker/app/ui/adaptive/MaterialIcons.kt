@@ -132,6 +132,15 @@ internal object MaterialIcons {
             )
         }
 
+    /** Material's Warning: an exclamation mark in a triangle, the overhead band's sign (cave-dive-sites). */
+    val Warning: ImageVector =
+        materialIcon("Filled.Warning") {
+            addPath(
+                PathParser().parsePathString("M1,21h22L12,2 1,21zM13,18h-2v-2h2v2zM13,14h-2v-4h2v4z").toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
     val Repeat: ImageVector =
         materialIcon("Filled.Repeat") {
             addPath(

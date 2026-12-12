@@ -35,6 +35,7 @@ enum AppIcon: CaseIterable {
     case lock
     case `public`
     case closed
+    case warning
     case schedule
     case archive
     case block
@@ -107,6 +108,7 @@ enum AppIcon: CaseIterable {
         case .lock: "lock.fill"
         case .`public`: "globe"
         case .closed: "xmark.octagon.fill"
+        case .warning: "exclamationmark.triangle.fill"
         case .schedule: "clock"
         case .archive: "archivebox"
         case .block: "nosign"

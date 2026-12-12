@@ -53,7 +53,7 @@ class MapBrowseTextsTest {
     @Test
     fun aSelectionSaysWhetherItsASiteAndItsRating() {
         val site =
-            BrowseSelection(BrowseMark.Site, AppText.written("Shag Rock"), AppText.written("line"), openLabel = AppText.written("Open"))
+            BrowseSelection(BrowseMark.Site(), AppText.written("Shag Rock"), AppText.written("line"), openLabel = AppText.written("Open"))
         assertTrue(site.isSite)
         assertNull(site.rating)
         val line =

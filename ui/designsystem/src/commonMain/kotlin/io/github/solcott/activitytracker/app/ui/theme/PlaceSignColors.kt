@@ -58,6 +58,18 @@ class PlaceSignColors private constructor(val panel: Color, val ink: Color, val 
         /** The paved sign's centre line. */
         val CentreLine: Color = Color(0xFFF2C200)
 
+        /**
+         * The overhead band at the foot of a cave's or cavern's dive sign (cave-dive-sites): the dive navy darkened. Its title is [Dive]'s
+         * white ink and its line [OverheadLine], each at least 7:1 on it.
+         */
+        val OverheadBand: Color = Color(0xFF10275F)
+
+        /** The overhead band's line under its title. */
+        val OverheadLine: Color = Color(0xFFE3E9F8)
+
+        /** The hairline parting the overhead band from the sign above it: white at 14%. */
+        val OverheadRule: Color = Color(0x24FFFFFF)
+
         /** The diver-down flag's red; its stripe is white. */
         val FlagRed: Color = Color(0xFFD21F26)
 

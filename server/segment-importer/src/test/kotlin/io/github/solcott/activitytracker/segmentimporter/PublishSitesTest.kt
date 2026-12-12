@@ -5,7 +5,9 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckSites
+import io.github.solcott.activitytracker.lexicon.app.DiveType
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.ktor.http.HttpStatusCode
@@ -80,6 +82,18 @@ class PublishSitesTest {
         assertEquals(SiteKind.SUMMIT, record.kind)
         assertEquals(3636, record.elevation)
         assertEquals(GNIS_ATTRIBUTION, record.attribution)
+    }
+
+    @Test
+    fun aCaveSiteIsPublishedWithItsTypeAndAccess() = runTest {
+        appView()
+        val cave =
+            site("osm-node-7", "Devil's Eye")
+                .copy(diveType = DiveType.CAVE, access = SiteAccess(fee = true, operator = "Ginnie Springs Outdoors"))
+        assertEquals(listOf("osm-node-7"), publishSites(clients, listOf(cave), clock).published)
+        val record = AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-7")))
+        assertEquals(DiveType.CAVE, record.diveType)
+        assertEquals(SiteAccess(fee = true, operator = "Ginnie Springs Outdoors"), record.access)
     }
 
     @Test

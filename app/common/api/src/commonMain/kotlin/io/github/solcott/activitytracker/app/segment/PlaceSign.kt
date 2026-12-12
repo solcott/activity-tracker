@@ -59,6 +59,18 @@ data class SignElevation(val value: AppText, val unit: AppText, val spoken: AppT
     }
 }
 
+/**
+ * The overhead band at the foot of a cave or cavern dive site's sign (sites/site-records, DESIGN.md "Place sign"): the warning triangle,
+ * its [title] ("Overhead environment") over the type's [line], read by a screen reader as the one phrase [spoken]. It is part of the sign,
+ * which heads the sheet at every height, so it can't be scrolled or collapsed away.
+ */
+@Immutable
+data class PlaceSignWarning(val title: AppText, val line: AppText) {
+    /** The band as one phrase: "Overhead environment. Cave training required. Stay at the entry without it." */
+    val spoken: AppText
+        get() = AppText.named("place_sign_warning_spoken", title, line)
+}
+
 /** A figure on a sign: its [value] over its [label], and a muted [detail] under it ("88 m loss"). */
 @Immutable data class SignFigure(val value: AppText, val label: AppText, val detail: AppText? = null)
 
@@ -66,7 +78,7 @@ data class SignElevation(val value: AppText, val unit: AppText, val spoken: AppT
  * A place's sign (ui/card-pages): its [look], the muted [kicker] line ("Ride · Intermediate"), its [name], its [status] as a status badge,
  * the [ratings] shown as shapes on a trail sign (none on the others), up to four [figures] as Stat Blocks, its [original] name's line under
  * the name when a community name replaced it ("originally Ridge Loop"), and a summit's or pass's [elevation] on its tile (the tile shows
- * its glyph alone when the elevation isn't known).
+ * its glyph alone when the elevation isn't known), and the overhead [warning] band at a cave or cavern dive site's foot.
  */
 @Immutable
 data class PlaceSign(
@@ -78,6 +90,7 @@ data class PlaceSign(
     val figures: ImmutableList<SignFigure> = persistentListOf(),
     val original: AppText? = null,
     val elevation: SignElevation? = null,
+    val warning: PlaceSignWarning? = null,
 ) {
     /** Whether the sign leads with the elevation tile: a summit's or a pass's. */
     val showsTile: Boolean

@@ -6,8 +6,10 @@ package io.github.solcott.activitytracker.app.fixtures
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteMonth
+import io.github.solcott.activitytracker.lexicon.app.DiveType
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
@@ -27,6 +29,8 @@ fun fakeDiveSiteRecord(
     radius: Int = SiteKind.boundsOf(SiteKind.DIVE).default,
     source: String = SegmentSource.ATHLETE,
     license: String = "CC0-1.0",
+    diveType: String? = null,
+    access: SiteAccess? = null,
 ): SiteRecord =
     SiteRecord(
         kind = SiteKind.DIVE,
@@ -37,6 +41,41 @@ fun fakeDiveSiteRecord(
         source = source,
         license = license,
         createdAt = Fixed.CREATED_AT,
+        diveType = diveType,
+        access = access,
+    )
+
+/** Devil's Eye, an imported cave with no access tags (cave-dive-sites). */
+fun fakeCaveSite(): SiteView =
+    fakeDiveSite(
+        rkey = "osm-node-501",
+        record =
+            fakeDiveSiteRecord(
+                "Devil's Eye",
+                lat = 298_354_000,
+                lng = -827_000_000,
+                radius = 100,
+                source = SegmentSource.OSM,
+                license = "ODbL-1.0",
+                diveType = DiveType.CAVE,
+            ),
+    )
+
+/** Blue Grotto, an imported cavern in a paid spring park: an entry fee, customers only, and its operator (cave-dive-sites). */
+fun fakeCavernSite(): SiteView =
+    fakeDiveSite(
+        rkey = "osm-node-502",
+        record =
+            fakeDiveSiteRecord(
+                "Blue Grotto",
+                lat = 294_400_000,
+                lng = -825_500_000,
+                radius = 100,
+                source = SegmentSource.OSM,
+                license = "ODbL-1.0",
+                diveType = DiveType.CAVERN,
+                access = SiteAccess(fee = true, permit = true, operator = "Blue Grotto Dive Resort"),
+            ),
     )
 
 fun fakeDiveSite(

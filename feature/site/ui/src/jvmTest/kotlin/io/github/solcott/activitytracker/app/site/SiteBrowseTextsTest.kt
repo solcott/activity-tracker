@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.app.site
 
+import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
+import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
@@ -44,6 +46,15 @@ class SiteBrowseTextsTest {
         assertEquals(ValueParts(AppText.written("0.12"), AppText.named("map_browse_km_away")), SiteBrowseTexts.awayParts(120, units))
         assertEquals(AppText.named("map_browse_heading_area", AppText.whole(3)), SiteBrowseSamples.loaded.heading)
         assertEquals(AppText.named("map_browse_heading_results"), SiteBrowseSamples.nameResults.heading)
+    }
+
+    @Test
+    fun aCaveRowReadsItsTypeAndItsRingHoldsTheLineArrow() {
+        val cave = fakeCaveSite()
+        assertEquals(AppText.named("dive_site_kind_cave"), SiteBrowseTexts.line(cave, units))
+        assertEquals(BrowseMark.Site(overhead = true), SiteBrowseTexts.mark(cave))
+        val ordinary = SiteBrowseSamples.sites.first().site
+        assertEquals(BrowseMark.Site(overhead = false), SiteBrowseTexts.mark(ordinary))
     }
 
     @Test

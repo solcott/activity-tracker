@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
 import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.DiveSitePosition
+import io.github.solcott.activitytracker.lexicon.app.DiveType
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
@@ -25,6 +26,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
@@ -100,6 +102,28 @@ class SiteKindsTest : SiteTestBase() {
         site("3kt", east = 5000.0)
         assertEquals(SiteKind.DIVE, row(siteUri("3kt"))!![Sites.kind], "a dive site not yet moved is a site of kind dive")
         assertEquals(Nsid.FEED_DIVE_SITE, row(siteUri("3kt"))!![Sites.collection])
+    }
+
+    @Test
+    fun aCaveSitesTypeAndAccessAreServedInItsRecord() = testApplication {
+        application { appView(config, db, verifier) }
+        val longOperator = "x".repeat(SiteAccess.MAX_OPERATOR_GRAPHEMES + 1)
+        commit(
+            alice,
+            Nsid.FEED_SITE,
+            "3kc",
+            kindJson(name = "Devil's Eye")
+                .replaceFirst(
+                    "{",
+                    """{"diveType":"cave","access":{"fee":true,"operator":"  Ginnie Springs Outdoors "},""",
+                ),
+        )
+        commit(alice, Nsid.FEED_SITE, "3kd", kindJson(east = 5000.0).replaceFirst("{", """{"access":{"operator":"$longOperator"},"""))
+        val cave = client.xrpcOk(GetSite.method, mapOf("uri" to newSiteUri("3kc"))).site.record
+        assertEquals(DiveType.CAVE, cave.diveType)
+        assertEquals(SiteAccess(fee = true, operator = "Ginnie Springs Outdoors"), cave.access)
+        val tooLong = client.xrpcOk(GetSite.method, mapOf("uri" to newSiteUri("3kd"))).site.record
+        assertNull(tooLong.access, "an over-long operator is dropped, and nothing else was left")
     }
 
     @Test

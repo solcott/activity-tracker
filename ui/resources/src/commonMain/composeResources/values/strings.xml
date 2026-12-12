@@ -3306,6 +3306,14 @@
     <string name="dive_site_dives">Dives here</string>
     <string name="dive_site_no_dives">No dives here that you can see yet</string>
     <string name="dive_site_kind">Dive site</string>
+    <string name="dive_site_kind_cave">Cave · Dive site</string>
+    <string name="dive_site_kind_cavern">Cavern · Dive site</string>
+    <string name="dive_site_overhead_title">Overhead environment</string>
+    <string name="dive_site_overhead_cave">Cave training required. Stay at the entry without it.</string>
+    <string name="dive_site_overhead_cavern">Cavern training required. Stay within sight of daylight.</string>
+    <string name="dive_site_access">Access: %1$s</string>
+    <string name="dive_site_access_fee">Entry fee</string>
+    <string name="dive_site_access_permit">Permit required</string>
     <string name="site_kind_place">Place</string>
     <string name="dive_site_figure_radius">Radius</string>
     <string name="dive_site_figure_dives">Dives</string>
@@ -3313,6 +3321,7 @@
     <string name="summit_site_kind">Summit</string>
     <string name="pass_site_kind">Pass</string>
     <string name="place_sign_elevation">Elevation %1$s</string>
+    <string name="place_sign_warning_spoken">%1$s. %2$s</string>
     <string name="summit_figure_visits">Visits</string>
     <string name="summit_figure_this_year">This year</string>
     <string name="summit_figure_athletes">Athletes</string>

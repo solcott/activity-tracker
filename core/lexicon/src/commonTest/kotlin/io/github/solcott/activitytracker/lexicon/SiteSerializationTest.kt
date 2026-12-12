@@ -2,10 +2,12 @@ package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.DiveSitePosition
+import io.github.solcott.activitytracker.lexicon.app.DiveType
 import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
@@ -14,13 +16,16 @@ import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.isOverhead
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.overheadType
 import io.github.solcott.activitytracker.lexicon.app.radiusOf
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -92,6 +97,33 @@ class SiteSerializationTest {
         )
         assertEquals(30, SiteKind.radiusOf(SiteKind.PASS)?.default)
         assertEquals(listOf(SiteKind.DIVE, SiteKind.SUMMIT, SiteKind.PASS), SiteKind.known)
+    }
+
+    @Test
+    fun caveSiteKeepsItsTypeAndAccess() {
+        val cave =
+            record()
+                .copy(
+                    name = "Devil's Eye",
+                    source = SegmentSource.OSM,
+                    license = "ODbL-1.0",
+                    diveType = DiveType.CAVE,
+                    access = SiteAccess(fee = true, permit = true, operator = "Ginnie Springs Outdoors"),
+                )
+        val json = AtJson.encodeToJsonElement(SiteRecord.serializer(), cave).jsonObject
+        assertEquals(DiveType.CAVE, json["diveType"]?.jsonPrimitive?.content)
+        val access = json["access"]?.jsonObject
+        assertEquals("Ginnie Springs Outdoors", access?.get("operator")?.jsonPrimitive?.content)
+        assertEquals(cave, AtJson.decodeFromJsonElement(SiteRecord.serializer(), json))
+        val plain = AtJson.encodeToJsonElement(SiteRecord.serializer(), record()).jsonObject
+        assertFalse("diveType" in plain)
+        assertFalse("access" in plain)
+        assertEquals(DiveType.CAVE, cave.overheadType)
+        assertEquals(DiveType.CAVERN, cave.copy(diveType = DiveType.CAVERN).overheadType)
+        assertNull(cave.copy(diveType = "wreck").overheadType)
+        assertNull(cave.copy(kind = SiteKind.SUMMIT).overheadType)
+        assertTrue(DiveType.isOverhead(DiveType.CAVERN))
+        assertFalse(DiveType.isOverhead(null))
     }
 
     @Test

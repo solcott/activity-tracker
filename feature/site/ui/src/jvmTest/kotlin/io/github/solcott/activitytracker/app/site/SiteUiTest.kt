@@ -1,9 +1,13 @@
 package io.github.solcott.activitytracker.app.site
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -39,6 +43,26 @@ private fun ComposeUiTest.expandSheet() {
 /** The dive site screen (dive-sites), its Regulars board and creating a site, from their samples. */
 @OptIn(ExperimentalTestApi::class)
 class SiteUiTest {
+    @Test
+    fun aCavesSignReadsItsBandAsOnePhraseAndAnOrdinarySiteHasNone() = runComposeUiTest {
+        var state by mutableStateOf(SiteSamples.variants.getValue("cave"))
+        setContent { AppPreview { SiteUi(state) } }
+        onNode(hasText("Cave · Dive site") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+        val band = onNodeWithTag(TestTags.PLACE_SIGN_WARNING)
+        band.assert(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.ContentDescription,
+                listOf("Overhead environment. Cave training required. Stay at the entry without it."),
+            ),
+        )
+        // What a screen reader reads: the band alone, no separate title or line.
+        onNode(hasText("Overhead environment")).assertDoesNotExist()
+        onNode(hasText("Cave training required. Stay at the entry without it.")).assertDoesNotExist()
+        state = SiteSamples.loaded
+        waitForIdle()
+        onNodeWithTag(TestTags.PLACE_SIGN_WARNING).assertDoesNotExist()
+    }
+
     @Test
     fun aSiteOpensWithItsSignAndLeaderCards() = runComposeUiTest {
         val events = mutableListOf<SiteEvent>()

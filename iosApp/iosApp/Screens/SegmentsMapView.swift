@@ -108,6 +108,12 @@ private struct LiveSegmentsMap: View {
                             .annotationTitles(.hidden)
                     }
                 }
+                ForEach(lines.filter { $0.lineArrowAt != nil }, id: \.uri) { line in
+                    if let at = line.lineArrowAt {
+                        Annotation("", coordinate: at.coordinate, anchor: .center) { LineArrowMapMark() }
+                            .annotationTitles(.hidden)
+                    }
+                }
                 if let marker {
                     Annotation("", coordinate: marker.coordinate, anchor: .center) {
                         Circle().fill(Color(.like))

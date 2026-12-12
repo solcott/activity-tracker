@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
+import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
@@ -38,7 +40,12 @@ object SiteBrowseSamples {
     private val area = SiteArea(sites)
 
     private fun outlines(found: List<SiteView>) = found.map {
-        MapSegmentLine(it.uri.value, siteOutline(it.record.lat, it.record.lng, it.record.radius), trail = false)
+        MapSegmentLine(
+            it.uri.value,
+            siteOutline(it.record.lat, it.record.lng, it.record.radius),
+            trail = false,
+            lineArrowAt = SiteTexts.lineArrowAt(it),
+        )
     }
 
     /** Browsing an area that loaded [content]; nothing typed. */
@@ -99,6 +106,22 @@ object SiteBrowseSamples {
     val locating: SiteBrowseState
         get() = nowhere.withBrowse { copy(start = BrowseStart.Locating) }
 
+    /** Florida's springs: a cave and a cavern beside an ordinary spring, their rings holding the line arrow (sites/cave-dive-sites). */
+    val caves: SiteBrowseState
+        get() =
+            browsing(
+                    ContentStates.loaded(
+                        SiteArea(
+                            persistentListOf(
+                                BrowsedSite(fakeCaveSite(), 400),
+                                BrowsedSite(osmSite("3klittledevil", "Little Devil", 298_362_000, -826_985_000), 900),
+                                BrowsedSite(fakeCavernSite(), 1_300),
+                            ),
+                        ),
+                    ),
+                )
+                .withBrowse { copy(camera = MapCameraRequest(1, CAVES_LAT, CAVES_LNG)) }
+
     /** Every shared sample and the browse states beyond content loading, for the native page's previews and snapshots. */
     val variants: Map<String, SiteBrowseState>
         get() =
@@ -110,6 +133,7 @@ object SiteBrowseSamples {
                     "nothingHere" to nothingHere,
                     "nowhere" to nowhere,
                     "locating" to locating,
+                    "caves" to caves,
                 )
 }
 
@@ -119,5 +143,7 @@ private fun SiteBrowseState.withBrowse(change: MapBrowseState.() -> MapBrowseSta
 private const val OSM_RADIUS = 150
 
 /** The Strait of Gubal: where the samples' map is centred. */
+private const val CAVES_LAT = 29.6
+private const val CAVES_LNG = -82.6
 private const val GUBAL_LAT = 27.8136
 private const val GUBAL_LNG = 33.9206

@@ -38,8 +38,15 @@ object SiteBrowseTexts {
             AppText.written(state.browse.nameQuery),
         )
 
-    /** A site's line in its row or card, without the distance: its radius ("Within 150 m of its centre"). */
-    fun line(site: SiteView, units: UnitSystem): AppText = SiteTexts.radius(site, units)
+    /**
+     * A site's line in its row or card, without the distance: a cave's or cavern's type ("Cave · Dive site", as its sign's kicker), else
+     * its radius ("Within 150 m of its centre").
+     */
+    fun line(site: SiteView, units: UnitSystem): AppText =
+        if (SiteTexts.isOverhead(site)) SiteTexts.kicker(site) else SiteTexts.radius(site, units)
+
+    /** A site's mark in its row: the ring, holding the line arrow for a cave or cavern. */
+    fun mark(site: SiteView): BrowseMark = BrowseMark.Site(overhead = SiteTexts.isOverhead(site))
 
     /** How far an area site is, value and unit apart, trailing its place row: "0.12" over "km away". */
     fun awayParts(metersAway: Int, units: UnitSystem): ValueParts = MapBrowseTexts.awayParts(metersAway, units)
@@ -49,7 +56,7 @@ object SiteBrowseTexts {
      */
     fun selection(site: SiteView, metersAway: Int?, units: UnitSystem): BrowseSelection =
         BrowseSelection(
-            BrowseMark.Site,
+            mark(site),
             AppText.written(site.currentName),
             line(site, units),
             listOfNotNull(metersAway?.let { MapBrowseTexts.awayFigure(it, units) }).toImmutableList(),

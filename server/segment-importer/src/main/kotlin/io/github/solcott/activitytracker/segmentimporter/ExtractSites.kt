@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.location.toE7
@@ -12,9 +13,9 @@ import kotlinx.serialization.json.Json
 
 /**
  * The sites file's format, apart from the candidates file's; bump it when what a line holds changes. 2 added [SiteEntry.kind], 3
- * [SiteEntry.elevation] and [SiteEntry.attribution] (sites/summits).
+ * [SiteEntry.elevation] and [SiteEntry.attribution] (sites/summits), 4 [SiteEntry.diveType] and [SiteEntry.access] (cave-dive-sites).
  */
-internal const val SITES_VERSION = 3
+internal const val SITES_VERSION = 4
 
 /** The oldest sites file format this importer still reads: version 1's lines have no kind, and are dive sites. */
 private const val OLDEST_SITES_VERSION = 1
@@ -52,6 +53,10 @@ internal data class SiteEntry(
     val elevation: Int? = null,
     /** The credit its source asks for, when it's an agency's (a GNIS summit's USGS credit). */
     val attribution: String? = null,
+    /** A dive site's overhead type, `cave` or `cavern`, when its tags give one; none for other kinds. */
+    val diveType: String? = null,
+    /** How to get in (a fee, a permit, the operator), when its tags say. */
+    val access: SiteAccess? = null,
 )
 
 private val json = Json { explicitNulls = false }
@@ -125,6 +130,8 @@ internal fun entryOf(site: OsmDiveSite): SiteEntry =
         SegmentSource.OSM,
         LICENSE_OSM,
         kind = SiteKind.DIVE,
+        diveType = site.diveType,
+        access = site.access,
     )
 
 /** A site's id: `osm-node-<id>`, `osm-way-<id>` or `osm-relation-<id>`, which are valid record keys. */

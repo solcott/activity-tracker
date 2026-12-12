@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
+import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.toE7
 
 /**
@@ -20,6 +21,8 @@ data class MapSegmentLine(
     val trail: Boolean = true,
     /** Riders' newest report says it's closed (segments/trail-reports): the map marks it "Closed", in words as well as colour. */
     val closed: Boolean = false,
+    /** A cave's or cavern's centre (cave-dive-sites): the map draws cave diving's line arrow there, inside its outline. */
+    val lineArrowAt: GeoPoint? = null,
 )
 
 /**

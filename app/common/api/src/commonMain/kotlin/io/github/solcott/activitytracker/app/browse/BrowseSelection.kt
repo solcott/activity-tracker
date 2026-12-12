@@ -7,14 +7,14 @@ import io.github.solcott.activitytracker.app.text.LabeledText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
-/** What leads a place's row and its pinned card: a trail-sign swatch for a line, or a dive site's ring. */
+/** What leads a place's row and its pinned card: a trail-sign swatch for a line, or a dive site's ring (with the line arrow at a cave). */
 @Immutable
 sealed interface BrowseMark {
     /** A trail, road or segment group's line, in [rating]'s colours; unrated when null. */
     @Immutable data class Line(val rating: TrailRating?) : BrowseMark
 
-    /** A dive site's outline. */
-    @Immutable data object Site : BrowseMark
+    /** A dive site's ring, holding the line arrow when it is a cave or cavern ([overhead]; cave-dive-sites). */
+    @Immutable data class Site(val overhead: Boolean = false) : BrowseMark
 
     /** A summit's peak glyph, or with [pass] a pass's saddle, white on a granite swatch (sites/summits). */
     @Immutable data class Summit(val pass: Boolean) : BrowseMark
@@ -43,7 +43,11 @@ data class BrowseSelection(
 
     /** Whether the mark is a dive site's ring rather than a line. */
     val isSite: Boolean
-        get() = mark == BrowseMark.Site
+        get() = mark is BrowseMark.Site
+
+    /** Whether the mark is a cave's or cavern's ring, which holds the line arrow. */
+    val isOverhead: Boolean
+        get() = (mark as? BrowseMark.Site)?.overhead == true
 }
 
 /** A figure's value and its unit apart, for a row's trailing stat ("0.12" over "km away"). */

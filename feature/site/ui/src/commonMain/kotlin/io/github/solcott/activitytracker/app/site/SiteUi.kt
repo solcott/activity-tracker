@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,7 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LeaderCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -72,6 +74,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
+import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
@@ -90,7 +93,14 @@ import kotlinx.collections.immutable.toImmutableList
  */
 @CircuitInject(SiteScreen::class, SessionScope::class)
 @Composable
+@NonRestartableComposable
 fun SiteUi(state: SiteState, modifier: Modifier = Modifier) {
+    SiteLayout(state, modifier)
+}
+
+/** [SiteUi] with its sheet resting at [sheet] on a phone, which tests and screenshots set (a cave's band at the lowest height). */
+@Composable
+fun SiteLayout(state: SiteState, modifier: Modifier = Modifier, sheet: MapSheetDetent = MapSheetDetent.Middle) {
     val retry = { state.eventSink(SiteEvent.Retry) }
     AppScaffold(
         modifier = modifier,
@@ -104,14 +114,14 @@ fun SiteUi(state: SiteState, modifier: Modifier = Modifier) {
         },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadDiveSite, onRetry = retry, contentPadding = padding) { site ->
-            if (site != null) Loaded(state, site, padding, retry)
+            if (site != null) Loaded(state, site, padding, sheet, retry)
         }
     }
     PlaceNameDialogs(state.names)
 }
 
 @Composable
-private fun Loaded(state: SiteState, site: SiteView, padding: PaddingValues, onRetry: () -> Unit) {
+private fun Loaded(state: SiteState, site: SiteView, padding: PaddingValues, sheet: MapSheetDetent, onRetry: () -> Unit) {
     val sign = state.sign(LocalUnitSystem.current) ?: return
     val listState = rememberLazyListState()
     LoadMoreAtEnd(listState, state.dives.canLoadMore) { state.eventSink(SiteEvent.LoadMoreDives) }
@@ -120,6 +130,7 @@ private fun Loaded(state: SiteState, site: SiteView, padding: PaddingValues, onR
         map = { m, covered -> SiteMap(state, covered, m) },
         list = { m, _ -> SheetList(state, site, listState, onRetry, m) },
         modifier = Modifier.fillMaxSize().padding(padding),
+        sheetState = rememberMapSheetState(sheet),
     )
 }
 
@@ -135,6 +146,7 @@ private fun SiteMap(state: SiteState, coveredBottom: Dp, modifier: Modifier = Mo
             ends = RouteEnds.HIDDEN,
             interactive = true,
             coveredBottom = coveredBottom,
+            lineArrowAt = state.lineArrowAt,
         )
     }
 }
@@ -351,12 +363,16 @@ private fun MonthRow(row: DiveSiteMonthRow, header: Boolean) {
     }
 }
 
-/** How far the site reaches, its creator, credit and licence, and for a site that isn't active its status with Open the original. */
+/**
+ * How far the site reaches, its creator, an imported site's Access line, its credit and licence, and for a site that isn't active its
+ * status with Open the original.
+ */
 @Composable
 private fun About(state: SiteState, site: SiteView) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(SiteTexts.radius(site, LocalUnitSystem.current).string(), style = MaterialTheme.typography.bodyMedium)
         CreatedBy(site.creator.handle.value)
+        SiteTexts.access(site)?.let { Text(it.string(), Modifier.testTag(SiteTags.ACCESS), style = MaterialTheme.typography.bodyMedium) }
         CreditLines(SiteTexts.credit(site).toImmutableList())
         PlaceStatus(
             label = SiteTexts.status(site),
@@ -393,6 +409,7 @@ internal object SiteTags {
     const val YOUR_VISITS = "site-your-visits"
     const val NAMES = "dive-site-names"
     const val ABOUT = "dive-site-about"
+    const val ACCESS = "dive-site-access"
 }
 
 /** The pane beside the map on a wide window, headed by the sign, as the Trail page's is. */

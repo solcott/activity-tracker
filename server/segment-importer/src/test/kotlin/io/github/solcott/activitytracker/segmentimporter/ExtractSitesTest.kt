@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.DiveType
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.location.GeoPoint
 import java.io.File
@@ -101,6 +103,98 @@ class ExtractSitesTest {
             ),
             radii,
         )
+    }
+
+    @Test
+    fun aSpringTaggedForDivingIsASiteWithoutTheSportTag() {
+        val data = osm { node(1, 29.83, -82.68, mapOf("name" to "Blue Grotto", "natural" to "spring", "scuba_diving:type" to "cavern")) }
+        val site = data.diveSites().single()
+        assertEquals("Blue Grotto", site.name)
+        assertEquals(DiveType.CAVERN, entryOf(site).diveType)
+        assertEquals("osm", entryOf(site).source)
+        assertEquals("ODbL-1.0", entryOf(site).license)
+    }
+
+    @Test
+    fun aDryCaveSpringOrSinkholeGivesNoSite() {
+        val data = osm {
+            node(1, 29.0, -82.0, mapOf("name" to "Dry Cave", "natural" to "cave_entrance"))
+            node(2, 29.0, -82.1, mapOf("name" to "Swimming Spring", "natural" to "spring", "leisure" to "swimming_area"))
+            node(3, 29.0, -82.2, mapOf("name" to "Sinkhole", "natural" to "sinkhole", "cave" to "yes"))
+            node(4, 29.0, -82.3, mapOf("natural" to "spring", "scuba_diving:type" to "cave"))
+            node(
+                5,
+                29.0,
+                -82.4,
+                mapOf("name" to "Spring Dive Shop", "natural" to "spring", "sport" to "scuba_diving", "shop" to "scuba_diving"),
+            )
+        }
+        assertEquals(emptyList(), data.diveSites())
+    }
+
+    @Test
+    fun aDivingCaveEntranceWithoutATypeTagIsACave() {
+        val data = osm { node(1, 29.83, -82.69, mapOf("name" to "Devil's Eye", "natural" to "cave_entrance", "sport" to "scuba_diving")) }
+        val site = data.diveSites().single()
+        assertEquals(DiveType.CAVE, site.diveType)
+        assertEquals(DiveSiteRadius.CAVE_M, site.radius)
+    }
+
+    @Test
+    fun overheadTypesFollowTheFirstRuleThatApplies() {
+        val data = osm {
+            node(1, 29.0, -82.0, mapOf("name" to "Cavern Entrance", "natural" to "cave_entrance", "scuba_diving:type" to "cavern"))
+            node(2, 29.0, -82.1, mapOf("name" to "Open Basin", "natural" to "spring", "sport" to "scuba_diving"))
+            node(3, 29.0, -82.2, mapOf("name" to "Cave Spring", "natural" to "spring", "cave" to "yes", "scuba_diving:maxdepth" to "30"))
+            node(4, 29.0, -82.3, mapOf("name" to "Diving Sinkhole", "natural" to "sinkhole", "sport" to "free_diving"))
+            node(5, 29.0, -82.4, scuba("Cave Reef", "scuba_diving:type" to "cave"))
+        }
+        val types = data.diveSites().associate { it.name to it.diveType }
+        assertEquals(
+            mapOf(
+                "Cavern Entrance" to DiveType.CAVERN,
+                "Open Basin" to null,
+                "Cave Spring" to DiveType.CAVE,
+                "Diving Sinkhole" to null,
+                "Cave Reef" to DiveType.CAVE,
+            ),
+            types,
+        )
+        val radii = data.diveSites().associate { it.name to it.radius }
+        assertEquals(DiveSiteRadius.CAVE_M, radii["Cavern Entrance"])
+        assertEquals(OSM_SITE_RADIUS_M, radii["Open Basin"])
+    }
+
+    @Test
+    fun aPaidSpringParkCarriesItsAccess() {
+        val data = osm {
+            node(
+                1,
+                29.83,
+                -82.70,
+                mapOf(
+                    "name" to "Ginnie Springs",
+                    "natural" to "spring",
+                    "sport" to "scuba_diving",
+                    "fee" to "yes",
+                    "access" to "customers",
+                    "operator" to " Ginnie Springs Outdoors ",
+                ),
+            )
+        }
+        assertEquals(SiteAccess(fee = true, permit = true, operator = "Ginnie Springs Outdoors"), entryOf(data.diveSites().single()).access)
+    }
+
+    @Test
+    fun accessReadsEachTagAlone() {
+        assertNull(SiteAccessTags.of(mapOf("name" to "Plain")), "no access tags give no access")
+        assertEquals(SiteAccess(fee = true), SiteAccessTags.of(mapOf("fee" to "USD 15")))
+        assertNull(SiteAccessTags.of(mapOf("fee" to "no", "access" to "yes")))
+        assertEquals(SiteAccess(permit = true), SiteAccessTags.of(mapOf("access" to "permit")))
+        assertEquals(SiteAccess(permit = true), SiteAccessTags.of(mapOf("access" to "private")))
+        assertEquals(SiteAccess(operator = "Vortex Spring Resort"), SiteAccessTags.of(mapOf("operator" to "Vortex Spring Resort")))
+        assertNull(SiteAccessTags.of(mapOf("operator" to "x".repeat(101))), "an over-long operator is dropped")
+        assertEquals(SiteAccess(fee = true), SiteAccessTags.of(mapOf("fee" to "yes", "operator" to "x".repeat(101))))
     }
 
     @Test

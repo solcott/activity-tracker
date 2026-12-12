@@ -1,18 +1,24 @@
 package io.github.solcott.activitytracker.app.site
 
 import io.github.solcott.activitytracker.app.segment.CreditLine
+import io.github.solcott.activitytracker.app.segment.PlaceSignWarning
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.segment.SegmentCreditTexts
+import io.github.solcott.activitytracker.app.segment.SiteKindTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
+import io.github.solcott.activitytracker.lexicon.app.DiveType
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.overheadType
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.e7ToDegrees
 
 /**
  * What a dive site's page says (sites/site-records, sites/site-conditions, sites/site-regulars, dev/shared-display-text): the site's
@@ -23,6 +29,49 @@ object SiteTexts {
     /** "Within 30 m of its centre", in the viewer's units. */
     fun radius(site: SiteView, units: UnitSystem): AppText =
         AppText.named("dive_site_radius", StatText.elevation(site.record.radius.toDouble(), units))
+
+    /**
+     * The sign's kicker and a place row's line naming the site's kind (sites/site-records): "Cave · Dive site" or "Cavern · Dive site" for
+     * an overhead dive site, else its kind ("Dive site", "Summit").
+     */
+    fun kicker(site: SiteView): AppText =
+        when (site.record.overheadType) {
+            DiveType.CAVE -> AppText.named("dive_site_kind_cave")
+            DiveType.CAVERN -> AppText.named("dive_site_kind_cavern")
+            else -> SiteKindTexts.kind(site.kind)
+        }
+
+    /** Whether the site is a cave or cavern dive site, whose ring holds the line arrow. */
+    fun isOverhead(site: SiteView): Boolean = site.record.overheadType != null
+
+    /** Where a map draws a cave's or cavern's line arrow: the site's centre; null for any other site. */
+    fun lineArrowAt(site: SiteView): GeoPoint? =
+        site.takeIf(::isOverhead)?.record?.let { GeoPoint(it.lat.e7ToDegrees(), it.lng.e7ToDegrees()) }
+
+    /** The overhead band of a cave or cavern dive site's sign: "Overhead environment" over the type's line; null for any other site. */
+    fun warning(site: SiteView): PlaceSignWarning? =
+        when (site.record.overheadType) {
+            DiveType.CAVE -> PlaceSignWarning(overheadTitle, AppText.named("dive_site_overhead_cave"))
+            DiveType.CAVERN -> PlaceSignWarning(overheadTitle, AppText.named("dive_site_overhead_cavern"))
+            else -> null
+        }
+
+    private val overheadTitle: AppText = AppText.named("dive_site_overhead_title")
+
+    /**
+     * About's Access line for an imported site (source `osm` or `agency`): "Access: Entry fee · Permit required · Ginnie Springs Outdoors",
+     * each piece only when present; null for an athlete's site, whose word on entry rules isn't shown, and for one with no access.
+     */
+    fun access(site: SiteView): AppText? {
+        val access = site.record.access?.takeIf { site.record.source == SegmentSource.OSM || site.record.source == SegmentSource.AGENCY }
+        val parts =
+            listOfNotNull(
+                AppText.named("dive_site_access_fee").takeIf { access?.fee == true },
+                AppText.named("dive_site_access_permit").takeIf { access?.permit == true },
+                access?.operator?.trim()?.takeIf { it.isNotEmpty() }?.let(AppText::written),
+            )
+        return AppText.dotted(parts)?.let { AppText.named("dive_site_access", it) }
+    }
 
     /** "By @handle". */
     fun createdBy(site: SiteView): AppText = PlaceTexts.createdBy(site.creator.handle.value)
