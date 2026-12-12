@@ -5,14 +5,19 @@ import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
@@ -25,6 +30,27 @@ class SessionRunnerTest {
     private fun TestScope.start() {
         backgroundScope.launch { runner.run() }
         runCurrent()
+    }
+
+    @Test
+    fun aFailedReadIsTriedAgainWithBackoffUntilItSucceeds() = runTest {
+        var calls = 0
+        val read = async {
+            readUntilSuccess(first = 15.seconds, max = 1.minutes) {
+                calls++
+                if (calls < 4) error("offline") else "https://pds.test/blob/photo"
+            }
+        }
+
+        runCurrent()
+        assertEquals(1, calls)
+        advanceTimeBy(15.seconds + 1.milliseconds)
+        assertEquals(2, calls)
+        advanceTimeBy(30.seconds)
+        assertEquals(3, calls, "the second wait doubles")
+        advanceTimeBy(60.seconds)
+        assertEquals("https://pds.test/blob/photo", read.await())
+        assertEquals(4, calls)
     }
 
     @Test

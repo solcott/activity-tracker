@@ -29,7 +29,11 @@ import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsReposi
 import io.github.solcott.activitytracker.data.sites.SiteMoves
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -186,14 +190,13 @@ class RepositorySessionSteps(
         field = MutableStateFlow<String?>(null)
 
     override suspend fun runAvatar() {
-        // Waiting is false at the start and again each time a save has been sent, so each of those reads the profile again; a failed read
-        // keeps the photo shown.
+        // Waiting is false at the start and again each time a save has been sent, so each of those reads the profile again. A failed read
+        // keeps the photo shown and tries again with backoff, so a session that starts offline still shows the photo once it's back;
+        // collectLatest: a newer save's read replaces one still retrying.
         profiles.saveWaiting
             .distinctUntilChanged()
             .filter { !it }
-            .collect {
-                runSuspendCatching { profiles.ownProfile() }.onSuccess { profile -> ownAvatar.value = profile.avatarUrl }
-            }
+            .collectLatest { ownAvatar.value = readUntilSuccess { profiles.ownProfile().avatarUrl } }
     }
 
     override suspend fun checkStillHere() {
@@ -224,5 +227,21 @@ class RepositorySessionSteps(
         launch { formyDeletes.runOncePerSession() }
         // Once per session: the athlete's dive sites move to sites of kind dive, through the outbox (sites/site-moves).
         launch { siteMoves.queueOncePerSession() }
+    }
+}
+
+/**
+ * [read]'s value once a call succeeds: after a failure it waits [first], doubling each time up to [max], and tries again. Runs until it
+ * succeeds or is cancelled.
+ */
+internal suspend fun <T> readUntilSuccess(first: Duration = 15.seconds, max: Duration = 15.minutes, read: suspend () -> T): T {
+    var wait = first
+    while (true) {
+        runSuspendCatching { read() }
+            .onSuccess {
+                return it
+            }
+        delay(wait)
+        wait = (wait * 2).coerceAtMost(max)
     }
 }
