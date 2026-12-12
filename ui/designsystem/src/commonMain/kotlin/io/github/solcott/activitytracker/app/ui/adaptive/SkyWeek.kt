@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.reducesMotion
@@ -150,12 +151,12 @@ internal fun WeekRanges(
                 val span = SkySpan.of(width, compact, this)
                 val ground = height * GROUND
                 val shares = growth.shown
-                fun range(days: List<Float>, top: Float, default: List<Offset>): Path {
-                    val hills = if (compact) emptyList() else foothills(projected(default, width, height), span, height, ground)
-                    return rangePath(weekRange(days, top, span, height, ground, hills), width, height)
+                fun range(days: List<Float>, top: Float, hills: FoothillStyle): Path {
+                    val foot = if (compact) Foothills.None else foothills(span, width, height, ground, hills, hills.step.toPx())
+                    return rangePath(weekRange(days, top, span, height, ground, foot), width, height)
                 }
-                val far = range(shares.lastWeek, FAR_TOP, FarRange)
-                val near = range(shares.thisWeek, NEAR_TOP, NearRange)
+                val far = range(shares.lastWeek, FAR_TOP, FoothillStyle.Far)
+                val near = range(shares.thisWeek, NEAR_TOP, FoothillStyle.Near)
                 val strip = GROUND_STRIP.toPx()
                 onDrawBehind {
                     drawRect(colors.sky)
@@ -169,7 +170,10 @@ internal fun WeekRanges(
     }
 }
 
-/** A day's label: a white pill in the sky's ink, 8dp over a 4dp dot on the summit, kept inside the week's width. */
+/**
+ * A day's label: a white pill in the sky's ink, 8dp over a 4dp dot on the summit as drawn, kept inside the week's width and the page's
+ * margins.
+ */
 @Composable
 private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean, ink: Color) {
     Layout(
@@ -195,22 +199,28 @@ private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         val span = SkySpan.of(width, compact, this)
+        val margin = webChromeMargin(compact).toPx()
+        val lo = maxOf(span.start, margin)
+        val hi = minOf(span.end, width - margin)
         layout(constraints.maxWidth, constraints.maxHeight) {
             // Read while placing, so the grow-in moves the label without measuring it again.
-            val peak = peakY(growth.shown.thisWeek[day], NEAR_TOP, height, height * GROUND)
+            val peak = summitY(growth.shown.thisWeek[day], NEAR_TOP, height, height * GROUND)
             val x = span.dayX(day)
             dot.place((x - dot.width / 2f).roundToInt(), (peak - dot.height / 2f).roundToInt())
             val gap = LABEL_GAP.toPx()
             val above = peak - dot.height / 2f - gap - pill.height
             if (above >= 0f) {
-                val left = (x - pill.width / 2f).coerceIn(span.start, maxOf(span.start, span.end - pill.width))
+                val left = (x - pill.width / 2f).coerceIn(lo, maxOf(lo, hi - pill.width))
                 pill.place(left.roundToInt(), above.roundToInt())
             } else {
                 // A summit too near the top for the pill over it: beside it instead, on the side with room, so it never covers the
                 // heading or its actions.
                 val right = x + dot.width / 2f + gap
-                val left = if (right + pill.width <= span.end) right else x - dot.width / 2f - gap - pill.width
-                pill.place(left.roundToInt(), (peak - pill.height / 2f).roundToInt().coerceAtLeast(0))
+                val left = if (right + pill.width <= hi) right else x - dot.width / 2f - gap - pill.width
+                pill.place(
+                    left.coerceIn(lo, maxOf(lo, hi - pill.width)).roundToInt(),
+                    (peak - pill.height / 2f).roundToInt().coerceAtLeast(0),
+                )
             }
         }
     }
@@ -259,8 +269,17 @@ internal class SkySpan(val start: Float, val end: Float) {
 internal fun peakY(share: Float, top: Float, height: Float, ground: Float): Float = ground - share * (ground - (1 - top) * height)
 
 /**
- * A week's range through [span]: ground at each day's edge, a summit at each day's middle, with the [foothills] outside the week (half a
- * day clear of it, so their slopes run down to its ground).
+ * Where the drawn range's summit is for a day's [share]: [peakY] is the round's control point, and the curve between two valleys passes
+ * [EASE] / 2 of the way down from it.
+ */
+internal fun summitY(share: Float, top: Float, height: Float, ground: Float): Float {
+    val peak = peakY(share, top, height, ground)
+    return peak + (ground - peak) * EASE / 2
+}
+
+/**
+ * A week's range through [span]: ground at each day's edge, a summit at each day's middle, with the [foothills] either side of it (their
+ * first slope starting at the week's edge).
  */
 internal fun weekRange(
     shares: List<Float>,
@@ -268,9 +287,8 @@ internal fun weekRange(
     span: SkySpan,
     height: Float,
     ground: Float,
-    foothills: List<Offset>,
+    foothills: Foothills = Foothills.None,
 ): List<Offset> {
-    val clear = span.dayWidth / 2
     val days = buildList {
         add(Offset(span.start, ground))
         if (shares.isEmpty()) add(Offset(span.end, ground))
@@ -279,20 +297,41 @@ internal fun weekRange(
             add(Offset(span.start + (day + 1) * span.dayWidth, ground))
         }
     }
-    return foothills.filter { it.x < span.start - clear } + days + foothills.filter { it.x > span.end + clear }
+    return foothills.left + days + foothills.right
+}
+
+/** A range's foothills: how tall their tallest is ([top] of the height), how far apart they stand, and the run of their heights. */
+internal enum class FoothillStyle(val top: Float, val step: Dp, val heights: List<Float>) {
+    Near(top = 0.24f, step = 56.dp, heights = listOf(0.75f, 1f, 0.55f, 0.85f, 0.4f, 0.7f)),
+    Far(top = 0.30f, step = 80.dp, heights = listOf(1f, 0.6f, 0.9f, 0.5f, 0.75f)),
+}
+
+/** The foothills left and right of the week, in order across the window. */
+internal class Foothills(val left: List<Offset>, val right: List<Offset>) {
+    companion object {
+        val None = Foothills(emptyList(), emptyList())
+    }
 }
 
 /**
- * The default range's [points] (pixels) brought down to foothills: the same rises and falls, from the ground (its lowest point) to at most
- * [FOOTHILL_TOP] of the height (its highest).
+ * Low peaks in the margins beside the week, [step] (pixels) apart, from the week's edge to the window's, lower as they go out, so the
+ * ranges reach the edges without competing with the week. None when the week spans the window.
  */
-internal fun foothills(points: List<Offset>, span: SkySpan, height: Float, ground: Float): List<Offset> {
-    if (span.start <= 0f || points.isEmpty()) return emptyList()
-    val highest = points.minOf { it.y }
-    val lowest = points.maxOf { it.y }
-    if (lowest <= highest) return emptyList()
-    val tallest = ground - (1 - FOOTHILL_TOP) * height
-    return points.map { Offset(it.x, ground - (lowest - it.y) / (lowest - highest) * tallest) }
+internal fun foothills(span: SkySpan, width: Float, height: Float, ground: Float, style: FoothillStyle, step: Float): Foothills {
+    if (span.start <= 0f) return Foothills.None
+    val rise = ground - (1 - style.top) * height
+    // Each side's run as (distance from the week, y), a summit then a valley per step; the right starts further into the run.
+    fun side(room: Float, offset: Int): List<Pair<Float, Float>> {
+        val count = kotlin.math.ceil(room / step).toInt()
+        return (0 until count).flatMap { k ->
+            val taper = 1f - FOOTHILL_TAPER * k / count
+            listOf((k + 0.5f) * step to ground - rise * style.heights[(k + offset) % style.heights.size] * taper, (k + 1f) * step to ground)
+        }
+    }
+    return Foothills(
+        left = side(span.start, offset = 0).map { (d, y) -> Offset(span.start - d, y) }.reversed(),
+        right = side(width - span.end, offset = 2).map { (d, y) -> Offset(span.end + d, y) },
+    )
 }
 
 /**
@@ -348,10 +387,11 @@ private val RISE = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 private const val DAYS = 7
 
-/** The tallest a near peak and a far peak can be, as a share of the ranges' height; the foothills' tallest. */
+/** The tallest a near peak and a far peak can be, as a share of the ranges' height. */
 internal const val NEAR_TOP = 0.82f
 internal const val FAR_TOP = 0.78f
-private const val FOOTHILL_TOP = 0.30f
+/** How much lower the outermost foothill is than one beside the week. */
+private const val FOOTHILL_TAPER = 0.5f
 
 /** Where the ranges' ground is, as a share of their height from the top: the default near range's valleys. */
 internal const val GROUND = 0.89f

@@ -66,7 +66,7 @@ class SkyWeekTest {
         val span = SkySpan.of(1440f, compact = false, onePx)
         val height = 120f
         val ground = height * GROUND
-        val near = weekRange(shares.thisWeek, NEAR_TOP, span, height, ground, emptyList())
+        val near = weekRange(shares.thisWeek, NEAR_TOP, span, height, ground)
         // Ground at each day's edge, a summit at each day's middle.
         val summits = near.filterIndexed { i, _ -> i % 2 == 1 }
         assertEquals(7, summits.size)
@@ -95,14 +95,41 @@ class SkyWeekTest {
         val span = SkySpan.of(390f, compact = true, onePx)
         assertEquals(0f, span.start)
         assertEquals(390f, span.end)
-        assertTrue(foothills(listOf(Offset(10f, 20f)), span, 72f, 64f).isEmpty())
-        // From 600dp the foothills stay low: their tallest 30% of the height.
-        val wide = SkySpan.of(1440f, compact = false, onePx)
-        val hills = foothills(listOf(Offset(10f, 20f), Offset(50f, 100f), Offset(1400f, 40f)), wide, 120f, 106.8f)
-        assertEquals(120f * 0.7f, hills.minOf { it.y }, 0.01f)
-        assertEquals(106.8f, hills.maxOf { it.y }, 0.01f, "their lowest is the ground")
-        assertEquals(null, wide.dayAt(100f), "the foothills select no day")
-        assertEquals(4, wide.dayAt(wide.dayX(4)))
+        val none = foothills(span, 390f, 72f, 64f, FoothillStyle.Near, 56f)
+        assertTrue(none.left.isEmpty() && none.right.isEmpty())
+    }
+
+    @Test
+    fun fromSixHundredDpLowFoothillsCarryTheRangesToTheEdges() {
+        val span = SkySpan.of(1440f, compact = false, onePx)
+        val height = 120f
+        val ground = height * GROUND
+        FoothillStyle.entries.forEach { style ->
+            val hills = foothills(span, 1440f, height, ground, style, style.step.value)
+            // Two or three peaks in each 200dp margin, reaching the window's edges, the first slope from the week's edge.
+            val summits = hills.left.filter { it.y < ground }
+            assertTrue(summits.size in 2..4, "$style: ${summits.size} foothills on the left")
+            assertTrue(hills.left.first().x <= 0f && hills.right.last().x >= 1440f)
+            // The innermost foothill's summit stands half a step out, so its slope starts at the week's edge.
+            assertEquals(span.start - style.step.value / 2, hills.left.last().x, 0.01f)
+            assertEquals(span.end + style.step.value / 2, hills.right.first().x, 0.01f)
+            // Never taller than the style's share of the height, and lower towards the edge.
+            assertTrue((hills.left + hills.right).all { it.y >= height * (1 - style.top) - 0.01f })
+            val week = weekRange(List(7) { 0f }, NEAR_TOP, span, height, ground, hills)
+            assertEquals(week.sortedBy { it.x }, week, "$style: in order across the window")
+        }
+        assertEquals(null, span.dayAt(100f), "the foothills select no day")
+        assertEquals(4, span.dayAt(span.dayX(4)))
+    }
+
+    @Test
+    fun theDotSitsOnTheDrawnSummit() {
+        val height = 120f
+        val ground = height * GROUND
+        val peak = peakY(1f, NEAR_TOP, height, ground)
+        // The round's midpoint between two valleys: a quarter of the way to each neighbour from the control point, eased.
+        val start = peak + (ground - peak) * EASE
+        assertEquals(0.25f * start + 0.5f * peak + 0.25f * start, summitY(1f, NEAR_TOP, height, ground), 0.01f)
     }
 
     /** The week the ranges show, which a test may change. */
@@ -181,7 +208,7 @@ class SkyWeekTest {
         onAllNodesWithTag(TestTags.SKY_WEEK).assertCountEquals(0)
         assertTrue(skyShares(SkyWeek.Pending).thisWeek.isEmpty())
         val span = SkySpan.of(1000f, compact = false, onePx)
-        assertEquals(listOf(Offset(span.start, 90f), Offset(span.end, 90f)), weekRange(emptyList(), NEAR_TOP, span, 100f, 90f, emptyList()))
+        assertEquals(listOf(Offset(span.start, 90f), Offset(span.end, 90f)), weekRange(emptyList(), NEAR_TOP, span, 100f, 90f))
     }
 
     @Test

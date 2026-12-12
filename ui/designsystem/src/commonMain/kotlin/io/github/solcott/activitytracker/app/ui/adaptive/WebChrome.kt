@@ -353,7 +353,7 @@ private val SKY_HEADING_LINE = 48.sp
 private val SKY_HEADING_TRACKING = (-0.6).sp
 
 /** How much of each slope a peak's or valley's round takes. */
-private const val EASE = 0.16f
+internal const val EASE = 0.16f
 
 private fun ranges(vararg xy: Float): ImmutableList<Offset> = persistentListOf(*Array(xy.size / 2) { Offset(xy[it * 2], xy[it * 2 + 1]) })
 
