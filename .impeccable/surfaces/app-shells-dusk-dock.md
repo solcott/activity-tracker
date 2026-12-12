@@ -53,6 +53,7 @@ Sketch: `.impeccable/mocks/decision/android-shell-bar-details.html` (not committ
 - **The pill moves as Material's own (3A):** the old one fades as the new one grows in place.
 - **The tablet rail is Expressive's 96dp collapsed rail with a 56dp Add (4B).**
 - **The rail carries no week (5A):** the card at the feed's top is the week.
+- **Finish review (2026-12-12, from the screenshot suite's phone and tablet renders, light and dark; the emulator didn't answer under load, so not from a device): pass with one fix.** Phone: the attached dusk bar (#2B2140, #1E1830 in dark) with no shadow and no week edge, Feed in the violet pill, the others white at reduced emphasis, You as the avatar; the violet Add 16dp above the bar at the trailing edge with Material's own elevation; the Your week card heads the feed. Tablet: the 96dp dusk rail full height with Add at its top and the labelled destinations under it, the card spanning the content's top beside it. Fixed: the rail's Add sat against the rail's start edge, now centred. Departures, kept: Add is the foundation's toggle FAB (Expressive's FAB menu), not an extended "Add" button; a page with its own bottom bar (a Save bar, a comment field) covers Add, which steps aside; reduced motion is Android's animator scale, which makes Add's slide instant rather than a fade.
 
 ## iOS round (ios-shell-dock, 2026-12-11)
 Sketch: `.impeccable/mocks/decision/ios-shell-dock-details.html` (not committed). Verdict:
