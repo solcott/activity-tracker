@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.moderation.ReportReason
@@ -207,6 +208,10 @@ class ReportThroughHostTest {
         override val units = MutableStateFlow(UnitSystem.Metric)
 
         override suspend fun refreshUnits() = Unit
+
+        override val week = MutableStateFlow<WeekSummary?>(null)
+
+        override suspend fun runWeek() = Unit
 
         override suspend fun checkStillHere() = Unit
 

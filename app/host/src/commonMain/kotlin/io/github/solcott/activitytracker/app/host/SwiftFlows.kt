@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.host
 
 import io.github.solcott.activitytracker.app.SessionMode
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.FlowCollector
@@ -32,6 +33,9 @@ class ShownTab(val destination: TopLevelDestination)
 
 /** The athlete's unit system at one moment, for `SessionHost.shownUnits`. */
 class ShownUnits(val units: UnitSystem)
+
+/** The athlete's week at one moment, for `SessionHost.shownWeek`: null until it's first built. Its days are lists, so it's wrapped too. */
+class ShownWeek(val week: WeekSummary?)
 
 /**
  * This flow with each value passed through [transform], still a [StateFlow]: it has a current value, which is what a UI draws before it

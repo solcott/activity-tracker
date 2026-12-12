@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.feedfilter.FeedFilterState
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -153,6 +154,10 @@ class FeedFilterThroughHostTest {
         override val units = MutableStateFlow(UnitSystem.Metric)
 
         override suspend fun refreshUnits() = Unit
+
+        override val week = MutableStateFlow<WeekSummary?>(null)
+
+        override suspend fun runWeek() = Unit
 
         override suspend fun checkStillHere() = Unit
 

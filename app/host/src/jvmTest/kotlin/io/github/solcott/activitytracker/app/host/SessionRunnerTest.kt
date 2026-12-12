@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.host
 
 import io.github.solcott.activitytracker.app.SessionMode
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,12 +28,13 @@ class SessionRunnerTest {
     }
 
     @Test
-    fun untilALeaveIsKnownOnlySpacesSupportAndUnitsRun() = runTest {
+    fun untilALeaveIsKnownOnlySpacesSupportUnitsAndTheWeekRun() = runTest {
         start()
 
         assertEquals(SessionMode.Unknown, runner.mode.value)
         assertEquals(1, steps.spacesResolved)
         assertEquals(1, steps.unitsRefreshed)
+        assertEquals(1, steps.weekRuns)
         assertEquals(0, steps.checksStarted)
         assertEquals(0, steps.workStarted)
     }
@@ -124,6 +126,7 @@ private class FakeSteps : SessionSteps {
     var checkGate: CompletableDeferred<Unit>? = null
     var spacesResolved = 0
     var unitsRefreshed = 0
+    var weekRuns = 0
     var checksStarted = 0
     var workStarted = 0
     var workStopped = 0
@@ -139,6 +142,13 @@ private class FakeSteps : SessionSteps {
 
     override suspend fun refreshUnits() {
         unitsRefreshed++
+    }
+
+    override val week = MutableStateFlow<WeekSummary?>(null)
+
+    override suspend fun runWeek() {
+        weekRuns++
+        awaitCancellation()
     }
 
     override suspend fun checkStillHere() {

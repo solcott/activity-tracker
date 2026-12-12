@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import kotlin.test.Test
@@ -35,6 +36,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** A signed-in account's screens run with no UI (dev/presenter-host). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -77,6 +80,16 @@ class SessionHostTest {
         steps.units.value = UnitSystem.Imperial
 
         assertEquals(UnitSystem.Imperial, host.shownUnits.value.units)
+    }
+
+    @Test
+    fun theAthletesWeekIsTheSessions() {
+        assertNull(host.shownWeek.value.week)
+
+        val week = WeekSummary.build(LocalDate(2026, 12, 9), TimeZone.UTC, emptyList())
+        steps.week.value = week
+
+        assertEquals(week, host.shownWeek.value.week)
     }
 
     @Test
@@ -480,6 +493,10 @@ internal class OpenSteps : SessionSteps {
     override val units = MutableStateFlow(UnitSystem.Metric)
 
     override suspend fun refreshUnits() = Unit
+
+    override val week = MutableStateFlow<WeekSummary?>(null)
+
+    override suspend fun runWeek() = Unit
 
     override suspend fun checkStillHere() = Unit
 

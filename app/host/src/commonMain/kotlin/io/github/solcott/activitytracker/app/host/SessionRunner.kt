@@ -8,11 +8,13 @@ import io.github.solcott.activitytracker.app.sessionModeOf
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.FormyDeleteSweep
 import io.github.solcott.activitytracker.data.activity.LegacyGroupMigration
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
 import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.activity.UploadQueue
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -55,10 +57,15 @@ class SessionRunner(private val steps: SessionSteps) {
     val units: StateFlow<UnitSystem>
         get() = steps.units
 
+    /** The athlete's week (goals/athlete-week), null until first built, for a shell that draws it outside the shared UI. */
+    val week: StateFlow<WeekSummary?>
+        get() = steps.week
+
     /**
-     * Runs the session until cancelled. Asking whether the PDS hosts spaces and reading the athlete's units start at once, whatever the
-     * mode. The still-here check runs once [mode] is known not to be a leave here. The background work runs only while the mode is
-     * [SessionMode.Open] and that check is done: it stops when the mode leaves open and starts again when it returns.
+     * Runs the session until cancelled. Asking whether the PDS hosts spaces, reading the athlete's units and keeping their week built start
+     * at once, whatever the mode: the week only reads, so it shows offline and before the leave checks answer. The still-here check runs
+     * once [mode] is known not to be a leave here. The background work runs only while the mode is [SessionMode.Open] and that check is
+     * done: it stops when the mode leaves open and starts again when it returns.
      */
     suspend fun run(): Unit = coroutineScope {
         // Null until known, like the mode.
@@ -66,6 +73,7 @@ class SessionRunner(private val steps: SessionSteps) {
         val checked = MutableStateFlow(false)
         launch { steps.resolveSpacesSupport() }
         launch { steps.refreshUnits() }
+        launch { steps.runWeek() }
         launch { steps.leaving.collect { leaving.value = it } }
         launch { combine(leaving, steps.left) { here, elsewhere -> sessionModeOf(here, elsewhere) }.collect { mode.value = it } }
         // collectLatest: a leave starting here mid-check cancels it, and it is asked again if the leave is undone.
@@ -101,6 +109,12 @@ interface SessionSteps {
 
     suspend fun refreshUnits()
 
+    /** The athlete's week (goals/athlete-week), null until [runWeek] first builds it. */
+    val week: StateFlow<WeekSummary?>
+
+    /** Keeps [week] built for the session (`AthleteWeek.run`). Runs until cancelled. */
+    suspend fun runWeek()
+
     /** Asks, before anything is sent for the account, whether the athlete left on another device; the answer shows in [left]. */
     suspend fun checkStillHere()
 
@@ -131,6 +145,7 @@ class RepositorySessionSteps(
     private val sharePrefs: SharePrefsRepository,
     private val formyDeletes: FormyDeleteSweep,
     private val siteMoves: SiteMoves,
+    private val athleteWeek: AthleteWeek,
 ) : SessionSteps {
     override val leaving: Flow<Boolean>
         get() = accountMarks.observeLeaving(session.did).map { it != null }
@@ -144,6 +159,11 @@ class RepositorySessionSteps(
         get() = unitsRepository.units
 
     override suspend fun refreshUnits() = unitsRepository.refresh()
+
+    override val week: StateFlow<WeekSummary?>
+        get() = athleteWeek.week
+
+    override suspend fun runWeek() = athleteWeek.run()
 
     override suspend fun checkStillHere() {
         sessionClients.checkStillHere()

@@ -73,6 +73,12 @@ internal constructor(
     /** The athlete's unit system, which a native UI formats stats in (dev/shared-display-text). Wrapped for Swift, like [shownMode]. */
     val shownUnits: StateFlow<ShownUnits> = runner.units.mapState(::ShownUnits)
 
+    /**
+     * The athlete's week (goals/athlete-week), which the shell's Your week and the tab bar's accessory draw. Wrapped for Swift, like
+     * [shownMode]; its week is null until first built.
+     */
+    val shownWeek: StateFlow<ShownWeek> = runner.week.mapState(::ShownWeek)
+
     /** One stack per tab, in the tabs' order. */
     val tabs: List<TabStack> = TopLevelDestination.entries.map { TabStack(it, it.screen(did.value), presenters, keys) }
 
