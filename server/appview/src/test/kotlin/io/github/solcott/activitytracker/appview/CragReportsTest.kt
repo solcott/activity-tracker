@@ -172,4 +172,10 @@ class CragReportsTest : TrailReportTestBase() {
         assertEquals("dry", crag(carol).cragConditions?.lead)
         assertEquals(2, crag().cragConditions?.climbers)
     }
+
+    @Test
+    fun aSiteThatIsNoCragHasNoReportList() {
+        gorge()
+        kotlin.test.assertFails { runBlocking { views.siteReports(null, GetSiteReports.Params(AtUri(blueHole))) } }
+    }
 }

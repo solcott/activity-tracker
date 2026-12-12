@@ -123,13 +123,12 @@ class SiteClosurePoller(
     private suspend fun fetch(dataset: ClosureDataset): List<Feature> =
         withTimeout(FETCH_TIMEOUT) {
             val features = linkedMapOf<String, Feature>()
-            val status = dataset.closures.status
             var offset = 0
             repeat(MAX_PAGES) {
                 val response =
                     http.get("${dataset.layerUrl}/query") {
                         parameter("where", "1=1")
-                        parameter("outFields", listOfNotNull(dataset.key, status?.field).joinToString(","))
+                        parameter("outFields", listOfNotNull(dataset.key, dataset.closures.status?.field).joinToString(","))
                         parameter("returnGeometry", "true")
                         parameter("outSR", "4326")
                         parameter("orderByFields", dataset.key)
@@ -141,16 +140,7 @@ class SiteClosurePoller(
                 val body = json.parseToJsonElement(response.bodyAsText()) as? JsonObject ?: error("not a JSON object")
                 (body["error"] as? JsonObject)?.let { arcGisError -> error("ArcGIS error ${arcGisError["code"]}") }
                 val page = body["features"] as? JsonArray ?: error("no features")
-                var added = 0
-                for (element in page) {
-                    val feature = element as? JsonObject ?: continue
-                    val attributes = (feature["attributes"] as? JsonObject).orEmpty().mapKeys { (name, _) -> name.lowercase() }
-                    val key =
-                        attributes[dataset.key.lowercase()].text()?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_KEY } ?: continue
-                    val shape = ClosureShape.ofEsri(feature["geometry"] as? JsonObject) ?: continue
-                    val state = status?.stateOf(attributes[status.field.lowercase()].text())
-                    if (features.put(key, Feature(key, shape, state)) == null) added++
-                }
+                val added = page.mapNotNull { featureOf(it as? JsonObject, dataset) }.count { features.put(it.key, it) == null }
                 val more = (body["exceededTransferLimit"] as? JsonPrimitive)?.booleanOrNull == true
                 if (!more || page.isEmpty()) return@withTimeout features.values.toList()
                 check(added > 0) { "the layer served a page again: it may not support resultOffset paging" }
@@ -158,6 +148,16 @@ class SiteClosurePoller(
             }
             error("more than $MAX_PAGES pages")
         }
+
+    /** A feature of [dataset]'s layer as read; null without a usable key or shape. */
+    private fun featureOf(feature: JsonObject?, dataset: ClosureDataset): Feature? {
+        val attributes = (feature?.get("attributes") as? JsonObject).orEmpty().mapKeys { (name, _) -> name.lowercase() }
+        val key = attributes[dataset.key.lowercase()].text()?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_KEY }
+        val shape = ClosureShape.ofEsri(feature?.get("geometry") as? JsonObject)
+        if (key == null || shape == null) return null
+        val status = dataset.closures.status
+        return Feature(key, shape, status?.stateOf(attributes[status.field.lowercase()].text()))
+    }
 
     /**
      * Replaces the dataset's features with a complete read's at [now], keeping each unchanged state's start, and schedules the next read.
@@ -174,10 +174,10 @@ class SiteClosurePoller(
             this[SiteClosureFeatures.datasetId] = dataset.id
             this[SiteClosureFeatures.featureKey] = feature.key
             this[SiteClosureFeatures.geometry] = feature.shape.encode()
-            this[SiteClosureFeatures.minLatE7] = box[0]
-            this[SiteClosureFeatures.minLngE7] = box[1]
-            this[SiteClosureFeatures.maxLatE7] = box[2]
-            this[SiteClosureFeatures.maxLngE7] = box[3]
+            this[SiteClosureFeatures.minLatE7] = box.south
+            this[SiteClosureFeatures.minLngE7] = box.west
+            this[SiteClosureFeatures.maxLatE7] = box.north
+            this[SiteClosureFeatures.maxLngE7] = box.east
             this[SiteClosureFeatures.featureState] = feature.state
             // A state's first sighting has no start: it was so before the first poll.
             this[SiteClosureFeatures.since] =

@@ -61,24 +61,22 @@ object StatusDatasets {
         for (file in dir.listFiles { f -> f.isFile && f.extension == "json" }.orEmpty().sortedBy { it.name }) {
             val mapping = runCatching { json.decodeFromString(Mapping.serializer(), file.readText()) }
             val read = mapping.getOrNull()
-            if (read != null && read.status == null && read.siteClosures == null) continue
-            val problem =
-                if (read == null) "not a mapping file (${mapping.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()})"
-                else problemOf(read, file.nameWithoutExtension)
             if (read == null) {
-                refused += RefusedDataset(file.name, problem ?: "unreadable")
+                val why = mapping.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()
+                refused += RefusedDataset(file.name, "not a mapping file ($why)")
                 continue
             }
-            val status = read.status
-            if (status != null) {
+            val problem = problemOf(read, file.nameWithoutExtension)
+            read.status?.let { status ->
                 val statusProblem = problem ?: status.problem()
                 if (statusProblem != null) refused += RefusedDataset(file.name, statusProblem)
                 else datasets += StatusDataset(read.id!!, read.service!!.url!!.trimEnd('/'), read.key!!.trim(), status)
             }
-            val siteClosures = read.siteClosures ?: continue
-            val closuresProblem = problem ?: siteClosures.problem()
-            if (closuresProblem != null) refusedClosures += RefusedDataset(file.name, closuresProblem)
-            else closures += ClosureDataset(read.id!!, read.service!!.url!!.trimEnd('/'), read.key!!.trim(), siteClosures)
+            read.siteClosures?.let { siteClosures ->
+                val closuresProblem = problem ?: siteClosures.problem()
+                if (closuresProblem != null) refusedClosures += RefusedDataset(file.name, closuresProblem)
+                else closures += ClosureDataset(read.id!!, read.service!!.url!!.trimEnd('/'), read.key!!.trim(), siteClosures)
+            }
         }
         return StatusDatasetsRead(datasets, refused, closures, refusedClosures)
     }

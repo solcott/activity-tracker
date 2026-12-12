@@ -92,6 +92,7 @@ internal fun JdbcTransaction.deleteSiteReportsBy(author: Did) =
  * started within [TRAIL_REPORT_RIDE_WINDOW] of [now], and they have fewer than [TRAIL_REPORTS_PER_DAY] accepted on it that UTC day. The
  * indexer and `getSite`'s `canReport` both ask this.
  */
+@Suppress("ReturnCount") // One check per condition a report needs.
 internal fun JdbcTransaction.mayReportSite(site: String, did: String, now: Long): Boolean {
     val activeCrag =
         !Sites.select(Sites.uri)

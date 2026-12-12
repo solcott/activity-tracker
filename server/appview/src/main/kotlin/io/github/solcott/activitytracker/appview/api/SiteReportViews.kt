@@ -23,6 +23,7 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -64,7 +65,13 @@ internal fun JdbcTransaction.cragConditionsOf(
             ConditionTags.CRAG,
         )
     val note = summary.latestNote?.let { uri -> siteReportViews(rows.filter { it[SiteReports.uri] == uri }, now, avatars, media).single() }
-    val photos = photoRows((SiteReports.siteUri eq site) and siteReportsListedTo(viewer))
+    // Current reports' photos, as the summary counts current reports.
+    val photos =
+        photoRows(
+            (SiteReports.siteUri eq site) and
+                siteReportsListedTo(viewer) and
+                (SiteReports.indexedAt greaterEq now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds),
+        )
     return CragConditions(
         climbers = summary.riders,
         tags = summary.tags.map { CragConditionTag(it.value, climbers = it.riders) },
@@ -136,8 +143,11 @@ internal fun JdbcTransaction.siteReportViews(
     }
 }
 
+/** A page of a site's reports: its [rows] and the [cursor] after them. */
+internal class SiteReportPage(val rows: List<ResultRow>, val cursor: String?)
+
 /** A page of [site]'s reports [viewer] is listed, newest first, keyed on (indexed_at, uri), and the cursor after it. */
-internal fun JdbcTransaction.siteReportPage(site: String, viewer: Did?, limit: Int, cursor: String?): Pair<List<ResultRow>, String?> {
+internal fun JdbcTransaction.siteReportPage(site: String, viewer: Did?, limit: Int, cursor: String?): SiteReportPage {
     val rows =
         SiteReports.selectAll()
             .where {
@@ -148,7 +158,7 @@ internal fun JdbcTransaction.siteReportPage(site: String, viewer: Did?, limit: I
             .orderBy(SiteReports.indexedAt to SortOrder.DESC, SiteReports.uri to SortOrder.DESC)
             .limit(limit)
             .toList()
-    return rows to nextCursor(rows, limit) { cursorOf(it[SiteReports.indexedAt], it[SiteReports.uri]) }
+    return SiteReportPage(rows, nextCursor(rows, limit) { cursorOf(it[SiteReports.indexedAt], it[SiteReports.uri]) })
 }
 
 /** Whether [cid] is a photo of one of [did]'s crag reports that's served to everyone, so the media redirect may send it. */

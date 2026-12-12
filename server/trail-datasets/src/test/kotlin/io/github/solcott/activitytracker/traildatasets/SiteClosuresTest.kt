@@ -41,8 +41,8 @@ class SiteClosuresTest {
         // Still Aug 1 in New York.
         assertNotNull(season.around(Instant.parse("2027-08-02T02:00:00Z")))
         val winter = ClosureSeason("12-01", "03-15", "UTC")
-        assertEquals(Instant.parse("2026-12-01T00:00:00Z"), winter.around(Instant.parse("2027-01-10T00:00:00Z"))?.first)
-        assertEquals(Instant.parse("2027-12-01T00:00:00Z"), winter.around(Instant.parse("2027-12-10T00:00:00Z"))?.first)
+        assertEquals(Instant.parse("2026-12-01T00:00:00Z"), winter.around(Instant.parse("2027-01-10T00:00:00Z"))?.from)
+        assertEquals(Instant.parse("2027-12-01T00:00:00Z"), winter.around(Instant.parse("2027-12-10T00:00:00Z"))?.from)
         assertNull(winter.around(Instant.parse("2027-06-10T00:00:00Z")))
     }
 

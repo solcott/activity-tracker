@@ -33,14 +33,14 @@ internal data class ClosureShape(val rings: List<List<List<Double>>> = emptyList
         return inside
     }
 
-    /** The box, as south, west, north and east in 1e-7 degrees, that holds every site this shape may close. */
-    fun box(radius: Double): IntArray {
+    /** The box, in 1e-7 degrees, that holds every site this shape may close. */
+    fun box(radius: Double): ClosureBox {
         val positions = point?.let { listOf(it) } ?: rings.flatten()
         val lats = positions.map { it[1] }
         val lngs = positions.map { it[0] }
         val dLat = if (point != null) radius / METERS_PER_DEGREE else 0.0
         val dLng = if (point != null) radius / (METERS_PER_DEGREE * cos(Math.toRadians(lats.first()))) else 0.0
-        return intArrayOf(e7(lats.min() - dLat), e7(lngs.min() - dLng), e7(lats.max() + dLat), e7(lngs.max() + dLng))
+        return ClosureBox(e7(lats.min() - dLat), e7(lngs.min() - dLng), e7(lats.max() + dLat), e7(lngs.max() + dLng))
     }
 
     fun encode(): String = json.encodeToString(serializer(), this)
@@ -50,16 +50,24 @@ internal data class ClosureShape(val rings: List<List<List<Double>>> = emptyList
         private const val MIN_RING = 4
         private val json = Json { ignoreUnknownKeys = true }
 
-        private fun e7(degrees: Double) = (degrees * 1e7).roundToInt()
+        private const val E7 = 1e7
+        private const val MAX_LNG = 180.0
+        private const val MAX_LAT = 90.0
+
+        private fun e7(degrees: Double) = (degrees * E7).roundToInt()
 
         fun decode(text: String): ClosureShape? = runCatching { json.decodeFromString(serializer(), text) }.getOrNull()
 
         /** An ArcGIS JSON geometry in WGS 84 as a shape: a polygon's `rings` or a point's `x` and `y`; null for anything else or none. */
-        fun ofEsri(geometry: JsonObject?): ClosureShape? {
-            if (geometry == null) return null
+        fun ofEsri(geometry: JsonObject?): ClosureShape? = geometry?.let { pointOf(it) ?: ringsOf(it) }
+
+        private fun pointOf(geometry: JsonObject): ClosureShape? {
             val x = (geometry["x"] as? JsonPrimitive)?.doubleOrNull
             val y = (geometry["y"] as? JsonPrimitive)?.doubleOrNull
-            if (x != null && y != null) return ClosureShape(point = listOf(x, y)).takeIf { valid(x, y) }
+            return if (x != null && y != null && valid(x, y)) ClosureShape(point = listOf(x, y)) else null
+        }
+
+        private fun ringsOf(geometry: JsonObject): ClosureShape? {
             val rings =
                 (geometry["rings"] as? JsonArray)?.mapNotNull { ring ->
                     (ring as? JsonArray)
@@ -72,6 +80,9 @@ internal data class ClosureShape(val rings: List<List<List<Double>>> = emptyList
             return rings?.takeIf { it.isNotEmpty() }?.let { ClosureShape(rings = it) }
         }
 
-        private fun valid(lng: Double, lat: Double) = lng in -180.0..180.0 && lat in -90.0..90.0
+        private fun valid(lng: Double, lat: Double) = lng in -MAX_LNG..MAX_LNG && lat in -MAX_LAT..MAX_LAT
     }
 }
+
+/** A closure feature's box in 1e-7 degrees: [south], [west], [north] and [east]. */
+internal data class ClosureBox(val south: Int, val west: Int, val north: Int, val east: Int)

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.BestEffort
+import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,6 +71,7 @@ class InviteGrantTest {
             calories = 800,
             gear = listOf(AtUri("at://did:plc:alice/app.activitytracker.gear.item/3kg")),
             depthProfile = listOf(0, 1000),
+            crag = CragPick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/3kc")),
         )
 
     @Test

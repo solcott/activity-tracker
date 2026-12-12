@@ -191,6 +191,7 @@ internal fun invitedRecord(full: ActivityRecord): ActivityRecord =
         maxSpeed = full.maxSpeed,
         polyline = full.polyline,
         polylineGaps = full.polylineGaps,
+        crag = full.crag,
         title = full.title,
         createdAt = full.createdAt,
     )

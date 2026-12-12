@@ -77,12 +77,19 @@ internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInpu
         val moved = before == null || before.sport != after.sport || before.subSport != after.subSport || before.start != after.start
         if (moved) jobs.enqueueTrack(trackOf(activity), now) else jobs.enqueueTiers(activity, now)
     }
-    // A crag pick placed without a usable track (sites/crags) follows the pick and the activity's type.
-    val cragChanged = before == null || before.crag != after.crag || before.sport != after.sport || before.subSport != after.subSport
-    if (cragChanged && (visitsCrags(after) || hasVisits(activity))) jobs.enqueueCrag(activity, now)
+    enqueueCragIfChanged(activity, before, after, jobs, now)
     for (member in (before?.claims.orEmpty() symmetricDifference after.claims)) {
         if (matchable(member)) jobs.enqueueTrack(trackOf(member), now)
     }
+}
+
+/**
+ * A crag pick placed without a usable track (sites/crags) follows the pick and the activity's type: queues a `crag` job when either
+ * changed.
+ */
+private fun JdbcTransaction.enqueueCragIfChanged(activity: String, before: MatchInputs?, after: MatchInputs, jobs: SegmentJobs, now: Long) {
+    val changed = before == null || before.crag != after.crag || before.sport != after.sport || before.subSport != after.subSport
+    if (changed && (visitsCrags(after) || hasVisits(activity))) jobs.enqueueCrag(activity, now)
 }
 
 /** Whether an activity of [inputs]' type may visit a crag. */

@@ -100,7 +100,7 @@ data class ClosureSeason(val from: String, val to: String, val timeZone: String)
      * The season holding [at], as its first moment and its last day's end, or null when [at] is out of season: a season from Feb 1 to Aug 1
      * holds Mar 30 and runs to the end of Aug 1 in [timeZone].
      */
-    fun around(at: Instant): Pair<Instant, Instant>? {
+    fun around(at: Instant): SeasonSpan? {
         val day = at.atZone(zone).toLocalDate()
         val year = day.year
         // The season that may hold day: this year's, or, for one that wraps past the new year, last year's.
@@ -109,7 +109,7 @@ data class ClosureSeason(val from: String, val to: String, val timeZone: String)
             val first = start.atYear(startYear)
             val last = if (start <= end) end.atYear(startYear) else end.atYear(startYear + 1)
             if (!day.isBefore(first) && !day.isAfter(last)) {
-                return first.atStartOfDay(zone).toInstant() to last.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1)
+                return SeasonSpan(first.atStartOfDay(zone).toInstant(), last.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1))
             }
         }
         return null
@@ -127,3 +127,6 @@ data class ClosureSeason(val from: String, val to: String, val timeZone: String)
             "siteClosures season time zone $timeZone isn't known (${e.message})"
         }
 }
+
+/** A closure season's span: its first moment [from] and its last day's last millisecond [until]. */
+data class SeasonSpan(val from: Instant, val until: Instant)

@@ -142,11 +142,19 @@ class SiteViews(
                     nameProposals = nameProposals(viewer, uri, avatars),
                     viewer = state,
                     visitCounts = if (logged && row[Sites.status] == SegmentStatus.ACTIVE) visitCounts(viewer, uri) else null,
-                    cragConditions = if (crag) cragConditionsOf(uri, viewer, clock.now().toEpochMilliseconds(), avatars, media) else null,
-                    officialStatus = if (crag) cragClosure(row) else null,
-                    stewardship = if (crag) stewards?.run { stewardshipsOf(listOf(uri)) }?.get(uri) else null,
-                    landManager = if (crag) stewards?.run { stewardshipsOf(listOf(uri), GrantRole.LAND_MANAGER) }?.get(uri) else null,
-                ),
+                )
+                .let { if (crag) withCrag(it, row, viewer) else it },
+        )
+    }
+
+    /** [view] with a crag's conditions, closure, stewards and land manager (sites/crags). */
+    private fun JdbcTransaction.withCrag(view: SiteView, row: ResultRow, viewer: Did?): SiteView {
+        val uri = row[Sites.uri]
+        return view.copy(
+            cragConditions = cragConditionsOf(uri, viewer, clock.now().toEpochMilliseconds(), avatars, media),
+            officialStatus = cragClosure(row),
+            stewardship = stewards?.run { stewardshipsOf(listOf(uri)) }?.get(uri),
+            landManager = stewards?.run { stewardshipsOf(listOf(uri), GrantRole.LAND_MANAGER) }?.get(uri),
         )
     }
 
@@ -161,9 +169,10 @@ class SiteViews(
     /** A crag's reports [viewer] is listed, newest first (sites/crags). `NotFound` when the site isn't served. */
     suspend fun siteReports(viewer: Did?, params: GetSiteReports.Params): GetSiteReports.Output = db.tx {
         val site = movedSiteUri(params.site.value)
-        if (Sites.select(Sites.uri).where { (Sites.uri eq site) and SitePlace.servedTo(viewer) }.empty()) throw notFound()
-        val (rows, cursor) = siteReportPage(site, viewer, Paging.clamp(params.limit), params.cursor)
-        GetSiteReports.Output(siteReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media), cursor = cursor)
+        val served = (Sites.uri eq site) and SitePlace.servedTo(viewer) and knownKinds() and (Sites.kind eq SiteKind.CRAG)
+        if (Sites.select(Sites.uri).where { served }.empty()) throw notFound()
+        val page = siteReportPage(site, viewer, Paging.clamp(params.limit), params.cursor)
+        GetSiteReports.Output(siteReportViews(page.rows, clock.now().toEpochMilliseconds(), avatars, media), cursor = page.cursor)
     }
 
     /**
@@ -180,7 +189,11 @@ class SiteViews(
             ActivityCrags.join(Sites, JoinType.INNER, ActivityCrags.siteUri, Sites.uri)
                 .selectAll()
                 .where {
-                    (ActivityCrags.activityUri eq activity.value) and (Sites.status inList LIVE_STATUSES) and (Sites.kind eq SiteKind.CRAG)
+                    (ActivityCrags.activityUri eq activity.value) and
+                        (Sites.status inList LIVE_STATUSES) and
+                        (Sites.kind eq SiteKind.CRAG) and
+                        SitePlace.servedTo(viewer) and
+                        knownKinds()
                 }
                 .orderBy(ActivityCrags.distanceM to SortOrder.ASC, ActivityCrags.siteUri to SortOrder.ASC)
                 .limit(MAX_ACTIVITY_CRAGS)

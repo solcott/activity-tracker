@@ -13,6 +13,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
@@ -52,31 +53,7 @@ internal fun JdbcTransaction.closureStatusOf(
                     nowMs - read <= STALE_INTERVALS * row[SiteClosureDatasets.intervalMs] &&
                     ClosureShape.decode(row[SiteClosureFeatures.geometry])?.holds(centre, SiteClosures.POINT_RADIUS_M) == true
             }
-    val statuses = holding.mapNotNull { row ->
-        val from = row[SiteClosureDatasets.seasonFrom]
-        val to = row[SiteClosureDatasets.seasonTo]
-        val zone = row[SiteClosureDatasets.timeZone]
-        val (state, since, until) =
-            if (from != null && to != null && zone != null) {
-                val season = ClosureSeason(from, to, zone).around(java.time.Instant.ofEpochMilli(nowMs)) ?: return@mapNotNull null
-                Triple(OfficialTrailState.CLOSED, season.first.toKotlinInstant(), season.second.toKotlinInstant())
-            } else {
-                when (row[SiteClosureFeatures.featureState]) {
-                    OfficialState.CLOSED -> OfficialTrailState.CLOSED
-                    OfficialState.OPEN -> OfficialTrailState.OPEN
-                    else -> return@mapNotNull null
-                }.let { Triple(it, row[SiteClosureFeatures.since]?.let(Instant::fromEpochMilliseconds), null) }
-            }
-        row to
-            OfficialStatus(
-                state = state,
-                checkedAt = Instant.fromEpochMilliseconds(checkNotNull(row[SiteClosureDatasets.lastSuccessAt])),
-                source = row[SiteClosureDatasets.setBy],
-                since = since,
-                reason = row[SiteClosureDatasets.reason].takeIf { state == OfficialTrailState.CLOSED },
-                until = until,
-            )
-    }
+    val statuses = holding.mapNotNull { row -> statusOf(row, nowMs)?.let { row to it } }
     val closed = statuses.filter { it.second.state == OfficialTrailState.CLOSED }
     // An unknown start was before the first poll, so it leads.
     val (row, status) =
@@ -85,6 +62,41 @@ internal fun JdbcTransaction.closureStatusOf(
             ?: return null
     val org = row[SiteClosureDatasets.orgDid]?.let { did -> orgs?.invoke(listOf(did))?.get(did) }
     return if (org != null) status.copy(org = org) else status
+}
+
+/** What one holding feature says at [nowMs]: closed through its season, or its live layer's state; null out of season or unknown. */
+@Suppress("ReturnCount") // Out of season, and a state that is neither open nor closed, say nothing.
+private fun statusOf(row: ResultRow, nowMs: Long): OfficialStatus? {
+    val from = row[SiteClosureDatasets.seasonFrom]
+    val to = row[SiteClosureDatasets.seasonTo]
+    val zone = row[SiteClosureDatasets.timeZone]
+    val checkedAt = Instant.fromEpochMilliseconds(checkNotNull(row[SiteClosureDatasets.lastSuccessAt]))
+    val source = row[SiteClosureDatasets.setBy]
+    val reason = row[SiteClosureDatasets.reason]
+    if (from != null && to != null && zone != null) {
+        val season = ClosureSeason(from, to, zone).around(java.time.Instant.ofEpochMilli(nowMs)) ?: return null
+        return OfficialStatus(
+            state = OfficialTrailState.CLOSED,
+            checkedAt = checkedAt,
+            source = source,
+            since = season.from.toKotlinInstant(),
+            reason = reason,
+            until = season.until.toKotlinInstant(),
+        )
+    }
+    val state =
+        when (row[SiteClosureFeatures.featureState]) {
+            OfficialState.CLOSED -> OfficialTrailState.CLOSED
+            OfficialState.OPEN -> OfficialTrailState.OPEN
+            else -> return null
+        }
+    return OfficialStatus(
+        state = state,
+        checkedAt = checkedAt,
+        source = source,
+        since = row[SiteClosureFeatures.since]?.let(Instant::fromEpochMilliseconds),
+        reason = reason.takeIf { state == OfficialTrailState.CLOSED },
+    )
 }
 
 private const val E7 = 1e7
