@@ -116,10 +116,11 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
                             maxLines = NAME_LINES,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        // A crag's area, as part of its name (sites/crags).
+                        sign.subtitle?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
                     }
                     sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
                 }
-                sign.subtitle?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
                 sign.original?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
                 Column(content = lines)
                 if (sign.showsCentreLine) CentreLine()

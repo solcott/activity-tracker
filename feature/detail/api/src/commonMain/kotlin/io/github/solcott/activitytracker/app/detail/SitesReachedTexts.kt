@@ -43,12 +43,15 @@ object SitesReachedTexts {
 
     /**
      * The crag [activity] was climbed at, as the Crag card's row (sites/crags): its name, its kicker and area ("Sport · Trad · Crag · Red
-     * River Gorge"), and whether its mark is a boulder field's; null when the viewer may not see a crag visit.
+     * River Gorge"), its grade range over its routes trailing, and whether its mark is a boulder field's; null when the viewer may not see
+     * a crag visit.
      */
     fun crag(activity: ActivityView): SiteReachedRow? =
         activity.site
             ?.takeIf { it.kind == SiteKind.CRAG }
-            ?.let { SiteReachedRow(it.uri, AppText.written(it.name), CragTexts.rowLine(it.climbing), null, pass = false) }
+            ?.let {
+                SiteReachedRow(it.uri, AppText.written(it.name), CragTexts.rowLine(it.climbing), CragTexts.value(it.climbing), pass = false)
+            }
 
     /** Whether the Crag card's row is a boulder field's. */
     fun isBoulderField(activity: ActivityView): Boolean = CragTexts.isBoulderField(activity.site?.climbing)

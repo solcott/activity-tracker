@@ -86,7 +86,16 @@ data class ConditionsCard(
     val offersAddPhotos: Boolean = true,
     /** Change status, for a viewer who may post for the crag's steward or land manager (sites/crags); sends [ReportEvent.OpenStatus]. */
     val offersStatus: Boolean = false,
+    /** Whether a closed official band steps the riders' lead down under it, as a steward's word does (a crag's card, sites/crags). */
+    val bandLeads: Boolean = false,
 ) {
+    /**
+     * Whether the riders' lead steps down to a title: under a steward's word, or under a closed official band where that leads
+     * ([bandLeads]), so the band stays the card's headline (DESIGN.md "The One Authority Rule").
+     */
+    val quietLead: Boolean
+        get() = steward != null || (bandLeads && official?.closed == true)
+
     /** [tags] as a plain list, a copy, for Swift. */
     val shownTags: List<AppText>
         get() = tags.toList()

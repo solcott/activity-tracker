@@ -100,7 +100,7 @@ fun ConditionsCard(
                 card.lead
                     ?.takeIf { card.leadLine != null }
                     ?.let { lead ->
-                        Lead(lead, card.closed, card.leadLine, quiet = card.steward != null)
+                        Lead(lead, card.closed, card.leadLine, quiet = card.quietLead)
                     }
                 card.empty?.let { empty ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

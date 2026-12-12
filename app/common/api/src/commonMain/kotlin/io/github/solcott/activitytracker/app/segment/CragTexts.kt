@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
@@ -74,6 +75,14 @@ object CragTexts {
         val grades = grades(climbing)
         val low = grades.low ?: return null
         return AppText.written(grades.secondLine?.let { "$low–$it" } ?: low)
+    }
+
+    /**
+     * A crag row's trailing value: its grade range over its route or problem count ("5.10a–5.13d" over "64 routes"); null without grades.
+     */
+    fun value(climbing: SiteClimbing?): ValueParts? {
+        val range = range(climbing) ?: return null
+        return ValueParts(range, routeCount(climbing) ?: AppText.written(""))
     }
 
     /** "64 routes", or "214 problems" at a boulder field; null when unknown or none. */

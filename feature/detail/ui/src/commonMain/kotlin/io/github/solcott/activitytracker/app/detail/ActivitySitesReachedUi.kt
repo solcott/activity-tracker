@@ -74,6 +74,7 @@ internal fun CragCard(state: ActivityDetailPage, modifier: Modifier = Modifier) 
                         .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
                         .highlightInset(placement = HighlightPlacement.Fill),
                     mark = BrowseMark.Crag(boulder = SitesReachedTexts.isBoulderField(state.activity)),
+                    value = row.elevation,
                 )
             }
         }

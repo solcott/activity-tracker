@@ -91,6 +91,7 @@ object CragPageTexts {
             seeAll = seeAllPhotos(total, photos.size),
             offersReport = mayReport,
             opensReports = false,
+            bandLeads = true,
             offersAddPhotos = false,
             offersStatus = offersStatus,
         )
