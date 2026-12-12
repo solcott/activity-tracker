@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.string
@@ -25,13 +27,18 @@ internal fun TogetherWith(state: ActivityDetailPage, modifier: Modifier = Modifi
     if (!state.showsGroup) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (state.partners.isNotEmpty()) {
-            AppSectionHeader(ActivityPageTexts.togetherWith.string(), inset = 0.dp)
-            state.partners.forEach { partner ->
-                AuthorHeader(
-                    partner.author,
-                    Modifier.fillMaxWidth(),
-                    onClick = { state.eventSink(ActivityDetailEvent.OpenActivity(partner.uri)) },
-                )
+            AppSectionHeader(ActivityPageTexts.togetherWith.string())
+            // A card of rows like the page's other groups, so its heading lines up with theirs (DESIGN.md "Section headings").
+            AppCard {
+                Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
+                    state.partners.forEach { partner ->
+                        AuthorHeader(
+                            partner.author,
+                            Modifier.fillMaxWidth(),
+                            onClick = { state.eventSink(ActivityDetailEvent.OpenActivity(partner.uri)) },
+                        )
+                    }
+                }
             }
         }
         if (own != null) {
