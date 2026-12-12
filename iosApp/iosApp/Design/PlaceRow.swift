@@ -80,3 +80,15 @@ extension PlaceRow where Control == EmptyView {
         self.init(mark: mark, name: name, line: line, value: value, opens: opens) { EmptyView() }
     }
 }
+
+extension Text {
+    /// This line ending with `end`'s glyph and words after a dot when it has one ("… · ❄ Winter only", the shared `PlaceRow`'s line end),
+    /// in the line's own colour; the glyph is decorative, since the word says it.
+    func ending(_ end: PlaceLineEnd?) -> Text {
+        guard let end else { return self }
+        // The dot stays with the line and the glyph with its words (no-break spaces), so a wrap breaks only after the dot.
+        return self + Text(verbatim: "\u{00A0}· ") + Text(Image(systemName: end.sfSymbol)).accessibilityLabel(Text(verbatim: ""))
+            + Text(verbatim: "\u{00A0}")
+            + Text(end.text)
+    }
+}

@@ -75,21 +75,28 @@ struct SegmentPage: View {
                 // The middle detent shows the sign and the boards, or the first effort without them (ui/card-pages).
                 .mapSheetLead()
             }
-            Section {
-                let efforts = state.efforts.elements(as: EffortView.self)
-                if efforts.isEmpty {
-                    Text(texts.noEfforts).foregroundStyle(.secondary).leadUnless(state.showsBoards)
+            // No efforts part on a sled run, which no activity type matches yet (segments/segment-page).
+            if state.showsEfforts {
+                Section {
+                    let efforts = state.efforts.elements(as: EffortView.self)
+                    if state.saysNoEfforts {
+                        Text(texts.noEfforts).foregroundStyle(.secondary).leadUnless(state.showsBoards)
+                    }
+                    ForEach(efforts, id: \.self) { effort in
+                        EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
+                            .leadUnless(state.showsBoards || effort != efforts.first)
+                    }
+                    // A snowmobile segment's rides are listed but never ranked.
+                    if let note = state.unrankedNote {
+                        Text(note).foregroundStyle(.secondary).leadUnless(state.showsBoards || !efforts.isEmpty)
+                    }
+                    // The athlete's time goal here, or Set a time goal, ending the efforts (goals/goal-marks).
+                    if let goal = state.timeGoal {
+                        AppListRow(Text(goal.line)) { send(SegmentEvent.TimeGoal.shared) }
+                    }
+                } header: {
+                    SectionHeader(Text(state.effortsHeading))
                 }
-                ForEach(efforts, id: \.self) { effort in
-                    EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
-                        .leadUnless(state.showsBoards || effort != efforts.first)
-                }
-                // The athlete's time goal here, or Set a time goal, ending the efforts (goals/goal-marks).
-                if let goal = state.timeGoal {
-                    AppListRow(Text(goal.line)) { send(SegmentEvent.TimeGoal.shared) }
-                }
-            } header: {
-                SectionHeader(Text(texts.efforts(lift: lift)))
             }
             // What riders say it's like now (segments/trail-reports).
             if let card = state.reports.card {

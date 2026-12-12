@@ -70,6 +70,35 @@ struct SegmentTextTests {
         #expect(SegmentTexts.shared.kindIcon(sport: segment.record.sport, kind: segment.record.kind) == "ski_lift")
     }
 
+    @Test func aSnowmobileSegmentListsRidesThatArentRanked() throws {
+        let state = try #require(Samples.segmentVariants["snowmobile"])
+        #expect(!state.showsBoards && state.showsEfforts)
+        #expect(read(state.effortsHeading) == "Your rides")
+        #expect(read(state.unrankedNote) == "Snowmobile rides aren't ranked.")
+        let none = try #require(Samples.segmentVariants["snowmobileNoRides"])
+        #expect(!none.saysNoEfforts)
+    }
+
+    @Test func aSledRunHasNoBoardsOrEfforts() throws {
+        let state = try #require(Samples.segmentVariants["sled"])
+        #expect(!state.showsBoards && !state.showsEfforts)
+        #expect(state.unrankedNote == nil)
+    }
+
+    @Test func aSnowshoeRoutesKickerAndRowSaySo() throws {
+        let state = try #require(Samples.path["snowshoe"])
+        let sign = try #require(state.sign(units: UnitSystem.Metric))
+        #expect(read(sign.kicker) == "Trail · Hike · Snowshoe route")
+    }
+
+    @Test func aWinterOnlyRowEndsWithTheSnowflake() throws {
+        let state = try #require(Samples.segmentBrowse["winterValley"])
+        let rows = state.areaRows.map { $0.row }
+        let ends = rows.map { SegmentBrowseTexts.shared.lineEnd(row: $0) }
+        #expect(ends.map { $0?.sfSymbol } == ["snowflake", nil, "snowflake"])
+        #expect(read(ends.first??.text) == "Winter only")
+    }
+
     @Test func anOsmSegmentCreditsItsDataAndItsMayor() throws {
         let state = try #require(Samples.segmentVariants["openStreetMap"])
         let credit = try #require(state.credit)
