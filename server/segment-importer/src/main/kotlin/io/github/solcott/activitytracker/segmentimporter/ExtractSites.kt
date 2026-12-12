@@ -55,21 +55,44 @@ internal data class SiteEntry(
 private val json = Json { explicitNulls = false }
 
 /**
- * Reads [pbf]'s dive sites, summits and passes, adds [gnis]'s summits that no OSM summit already covers (sites/site-import), and writes
- * them for [region] to [out].
+ * Reads [pbf]'s dive sites, summits and passes, adds [gnis]'s summits that no OSM summit already covers and [wrecks]' NOAA charted wrecks
+ * that no OSM dive site already covers, no deeper than [wrecksMaxDepthM] (sites/site-import), and writes them for [region] to [out]. With
+ * [wrecks], the NOAA wrecks left out for an OSM dive site of an agreeing name are listed in [wreckReviewOf] ([out]).
  */
-internal fun extractSites(pbf: File, region: String, out: File, gnis: File? = null) {
+@Suppress("LongParameterList") // The extract and each optional source with its settings, as the command line gives them.
+internal fun extractSites(
+    pbf: File,
+    region: String,
+    out: File,
+    gnis: File? = null,
+    wrecks: File? = null,
+    wrecksMaxDepthM: Int = NOAA_DEFAULT_MAX_DEPTH_M,
+) {
     val data = OsmReader.readDiveSites(pbf)
     val dives = data.diveSites().map(::entryOf)
     val peaks = data.peaks().map(::entryOf)
     val agency = gnis?.let { file -> file.bufferedReader().useLines { gnisSummitsBesides(readGnisSummits(it), peaks) } }.orEmpty()
-    out.bufferedWriter().use { writeSites(it, region, data.timestamp, dives + peaks + agency) }
+    val names = NameAgreement(GenericWords.WRECKS)
+    val noaa = wrecks?.let { file ->
+        val sites = noaaWreckSites(file.bufferedReader().useLines { readNoaaWrecks(it) }, wrecksMaxDepthM, names)
+        noaaWrecksBesides(sites, dives, names)
+    }
+    out.bufferedWriter().use { writeSites(it, region, data.timestamp, dives + peaks + agency + noaa?.kept.orEmpty()) }
+    if (noaa != null) wreckReviewOf(out).bufferedWriter().use { writeWreckReview(it, noaa.review) }
     println(
         "Wrote ${dives.size} dive sites, ${peaks.size} OSM summits and passes" +
-            (if (gnis != null) " and ${agency.size} GNIS summits" else "") +
+            (if (gnis != null) ", ${agency.size} GNIS summits" else "") +
+            (if (noaa != null) " and ${noaa.kept.size} NOAA wrecks" else "") +
             " for $region to $out",
     )
+    if (noaa != null) {
+        println("Left ${noaa.duplicates} NOAA wrecks to OSM dive sites within 50 m")
+        println("Left out ${noaa.review.size} NOAA wrecks near an OSM dive site of the same name, for review in ${wreckReviewOf(out)}")
+    }
 }
+
+/** The NOAA wreck review report beside the sites file [out]: `<out without .ndjson>-wreck-review.tsv`. */
+internal fun wreckReviewOf(out: File): File = File(out.absoluteFile.parentFile, "${out.name.removeSuffix(".ndjson")}-wreck-review.tsv")
 
 /** The sites file: a header line, then one line per site, in the order given. */
 internal fun writeSites(out: Writer, region: String, timestamp: Instant?, sites: List<SiteEntry>) {

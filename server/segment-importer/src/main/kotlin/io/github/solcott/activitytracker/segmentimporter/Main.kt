@@ -46,9 +46,14 @@ Commands:
       scripts/terrain-fetch.sh writes (at zoom 12 unless --terrain-zoom says), a whole trail that goes both ways and clearly climbs is named
       "<trail> (uphill)" and "<trail> (downhill)" where the tiles cover it, rather than by compass. A trail joins its other parts over
       up to 200 m of roads or other trails, or over up to --ref-bridge-m meters (1000 unless given) of ways that all carry its ref.
-  extract-sites <file.osm.pbf> --region <id> --out <sites.ndjson> [--gnis <DomesticNames.txt>]
+  extract-sites <file.osm.pbf> --region <id> --out <sites.ndjson> [--gnis <DomesticNames.txt>] [--wrecks <noaa-wrecks.geojsonl> [--wrecks-max-depth <m>]]
       Reads a region's OpenStreetMap extract and writes its named dive sites, of kind dive (sport=scuba_diving or free_diving, but no shops, amenities,
       clubs, buildings, healthcare or names like "Dive Center" or "Free diving platform"), one JSON object per line, each with a radius from its outline or kind (wreck, reef) and an id from its OSM element.
+      With --gnis, adds a USGS GNIS file's summits no OSM summit is within 100 m of. With --wrecks, the NOAA charted wreck points
+      scripts/noaa-wrecks-fetch.sh writes, adds each named wreck (its chart name, or a vessel named at the start of its chart note) that
+      isn't an obstruction, always dry or charted deeper than --wrecks-max-depth meters (60 unless given), as a dive site credited to NOAA,
+      with a radius from its chart's scale (100 m harbour to 500 m general); a wreck within 50 m of an OSM dive site is left to OSM, and
+      one within 2 km of an OSM dive site of the same name is left out and listed in <sites>-wreck-review.tsv for review.
   publish-sites <sites.ndjson>
       Publishes a sites file's sites that have no live site of their kind within 50 m as feed.site records of their kind, keyed by their
       ids. A site already published, as a feed.site or a feed.diveSite not yet moved, is never written again.
@@ -117,7 +122,8 @@ fun main(args: Array<String>) {
                 command.terrain?.let { TerrainTiles(it, command.terrainZoom) },
                 command.refBridgeM.toDouble(),
             )
-        is Command.ExtractSites -> extractSites(command.pbf, command.region, command.out, command.gnis)
+        is Command.ExtractSites ->
+            extractSites(command.pbf, command.region, command.out, command.gnis, command.wrecks, command.wrecksMaxDepthM)
         is Command.Stage -> asServiceAccount { stageFile(it, command.file) }
         is Command.StageBoundaries -> asServiceAccount { stageBoundaryFiles(it, command.datasets) }
         is Command.Publish -> asServiceAccount { publishRegion(it, command.region, command.all) }
@@ -175,7 +181,14 @@ internal sealed interface Command {
         val refBridgeM: Int = TrailBuilder.DEFAULT_REF_BRIDGE_M.toInt(),
     ) : Command
 
-    data class ExtractSites(val pbf: File, val region: String, val out: File, val gnis: File? = null) : Command
+    data class ExtractSites(
+        val pbf: File,
+        val region: String,
+        val out: File,
+        val gnis: File? = null,
+        val wrecks: File? = null,
+        val wrecksMaxDepthM: Int = NOAA_DEFAULT_MAX_DEPTH_M,
+    ) : Command
 
     data class Stage(val file: File) : Command
 
@@ -312,8 +325,21 @@ private class ExtractSitesCommand(found: (Command) -> Unit) : ParsedCommand("ext
     private val region by option("--region").region()
     private val out by option("--out").requiredOnce()
     private val gnis by option("--gnis").once()
+    private val wrecks by option("--wrecks").once()
+    private val wrecksMaxDepth by
+        option("--wrecks-max-depth").convert { it.toIntOrNull()?.takeIf { m -> m > 0 } ?: fail("a positive number") }.once()
 
-    override fun command() = Command.ExtractSites(pbf, region, File(out), gnis?.let(::File))
+    override fun command(): Command {
+        if (wrecksMaxDepth != null && wrecks == null) throw UsageError("--wrecks-max-depth needs --wrecks")
+        return Command.ExtractSites(
+            pbf,
+            region,
+            File(out),
+            gnis?.let(::File),
+            wrecks?.let(::File),
+            wrecksMaxDepth ?: NOAA_DEFAULT_MAX_DEPTH_M,
+        )
+    }
 }
 
 private class PublishCommand(found: (Command) -> Unit) : ParsedCommand("publish", found) {
