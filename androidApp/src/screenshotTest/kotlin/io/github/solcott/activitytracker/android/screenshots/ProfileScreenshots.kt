@@ -61,3 +61,19 @@ class ProfileOrganizationVariants :
     OtherSamples<ProfileState>(
         ProfileSamples.variants.filterKeys { it in setOf("organization", "organizationNoUpdates", "organizationWaiting") },
     )
+
+/**
+ * Outside verifications and reserved names (identity/outside-verifications, identity/reserved-names): the "Verified by Bluesky" chip on an
+ * athlete and beside an organization's domain, the athlete's own paused chip, and a withheld name shown as the handle with Name reserved.
+ */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun ProfileIdentityMarks(@PreviewParameter(ProfileIdentityVariants::class) state: ProfileState) {
+    ScreenPreview { ProfileUi(state) }
+}
+
+class ProfileIdentityVariants :
+    OtherSamples<ProfileState>(
+        ProfileSamples.variants.filterKeys { it in setOf("verified", "organizationVerified", "verificationPaused", "nameReserved") },
+    )

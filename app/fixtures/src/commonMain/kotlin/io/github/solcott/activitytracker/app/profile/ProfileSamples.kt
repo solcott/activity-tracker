@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.People
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.VerificationFakes
 import io.github.solcott.activitytracker.app.fixtures.fakeAdoptedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeProfile
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
@@ -16,6 +17,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.goals.goalGlance
 import io.github.solcott.activitytracker.app.people.RowFollows
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.profile.DetailGroup
@@ -248,6 +250,27 @@ object ProfileSamples {
                             organizationUpdates = ClubTrailsSamples.latestRows,
                             organizationUpdatesLoaded = true,
                         ),
+                // Outside verifications and reserved names (identity/outside-verifications, identity/reserved-names): an athlete Bluesky
+                // verified, the county verified beside its domain, the athlete's own page while Bluesky's verification is paused, and an
+                // account whose reserved name is withheld, shown as its handle.
+                "verified" to
+                    state(ContentStates.loaded(profile.copy(verifiedBy = listOf(VerificationFakes.bluesky))))
+                        .copy(activities = ContentStates.loaded(persistentListOf())),
+                "organizationVerified" to
+                    state(ContentStates.loaded(organizationProfile.copy(verifiedBy = listOf(VerificationFakes.bluesky))))
+                        .copy(activities = ContentStates.loaded(persistentListOf()), organizationUpdatesLoaded = true),
+                "verificationPaused" to
+                    own.copy(
+                        content =
+                            ContentStates.loaded(
+                                profile.copy(
+                                    verificationPaused = listOf(VerificationFakes.paused(profile.shownName, profile.handle.value)),
+                                ),
+                            ),
+                    ),
+                "nameReserved" to
+                    state(ContentStates.loaded(profile.copy(displayName = null, nameReserved = "name")))
+                        .copy(activities = ContentStates.loaded(persistentListOf())),
                 "organizationNoUpdates" to
                     state(ContentStates.loaded(organizationProfile))
                         .copy(activities = ContentStates.loaded(persistentListOf()), organizationUpdatesLoaded = true),
@@ -427,6 +450,9 @@ object EditProfileSamples {
                         nowHidden = persistentListOf(DetailGroup.Location),
                     ),
                 "approving" to loaded.copy(approveFollowers = true),
+                // A display name reserved for someone else (identity/reserved-names): a warning under the field, Save still offered.
+                "reservedName" to
+                    loaded.copy(displayName = textFieldStateOf("Specialized"), reservedName = "Specialized", handle = "spesh.bsky.social"),
                 "saving" to loaded.copy(saving = true),
                 "saveFailed" to loaded.copy(error = UiError(UiError.Kind.SaveProfile, DataError.Network)),
                 "needsSignIn" to loaded.copy(needsSignIn = true),

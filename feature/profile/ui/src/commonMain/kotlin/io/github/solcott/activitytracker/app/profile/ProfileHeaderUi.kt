@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.IdentityMarkBadges
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MarkBadge
@@ -139,7 +140,8 @@ internal fun OrganizationUpdates(state: ProfileState, modifier: Modifier = Modif
 @Composable
 private fun Identity(state: ProfileState, profile: ProfileView) {
     ProfileIdentityRow(state, profile) {
-        if (state.followsYou || state.approvesFollowers) {
+        val marks = state.identityMarks
+        if (state.followsYou || state.approvesFollowers || marks.showsAny) {
             FlexBox(
                 Modifier.padding(top = 6.dp),
                 config = {
@@ -147,6 +149,7 @@ private fun Identity(state: ProfileState, profile: ProfileView) {
                     gap(6.dp)
                 },
             ) {
+                IdentityMarkBadges(marks, profile.shownName)
                 if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
                 if (state.approvesFollowers) MarkBadge(ProfileTexts.approvesFollowers.string(), icon = AppIcon.Lock)
             }

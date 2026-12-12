@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.People
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.VerificationFakes
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
@@ -500,6 +501,34 @@ object ClubSamples {
         get() =
             mapOf(
                 "join" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.OPEN)), members),
+                // Outside verifications and reserved names (identity/outside-verifications, identity/reserved-names): a club Bluesky
+                // verified, and one whose reserved name is withheld, titled by its handle.
+                "verified" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(
+                            fakeClubView(
+                                fakeClub(joinPolicy = JoinPolicy.OPEN, roles = null).copy(verifiedBy = listOf(VerificationFakes.bluesky)),
+                            ),
+                        ),
+                        members,
+                    ),
+                "nameReserved" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(
+                            fakeClubView(
+                                fakeClub(joinPolicy = JoinPolicy.OPEN, roles = null).let {
+                                    it.copy(
+                                        displayName = "spesh-riders.bsky.social",
+                                        handle = Handle("spesh-riders.bsky.social"),
+                                        nameReserved = "name",
+                                    )
+                                },
+                            ),
+                        ),
+                        members,
+                    ),
                 // A Public club's goal for a signed-in non-member (goals/club-goals).
                 "visitorGoal" to
                     ClubState(
@@ -698,6 +727,10 @@ object CreateClubSamples {
                 "blank" to form(),
                 "filled" to filled,
                 "badHandle" to form("Lone Peak Riders", "Lone Peak!"),
+                // A name reserved for an organization (identity/reserved-names): the warning under it, Create still offered.
+                "reservedName" to
+                    form("Specialized", "specialized")
+                        .copy(sports = persistentListOf(SegmentSportGroup.RIDE), reservedName = "Specialized"),
                 // A trail organization (clubs/trail-stewards), which may apply to look after trails once made.
                 "organization" to filled.copy(kind = ClubKind.ORGANIZATION),
                 // Edit profile: no handle or Access strip, both saved photos kept, Save in Create's place.

@@ -265,6 +265,10 @@ data class ProfileState(
         get() =
             profile?.let { IdentityMarks.of(it.verifiedBy, it.verificationPaused.takeIf { isSelf }, it.nameReserved) } ?: IdentityMarks()
 
+    /** The name the header shows, which the verified sheet's rows name: the display name, or the handle where there is none. */
+    val identityName: String
+        get() = profile?.shownName.orEmpty()
+
     /** The organization section under the bio, for an account that declares itself one (clubs/organization-accounts); null otherwise. */
     val organization: ProfileOrganization?
         get() = profile?.let { p -> p.organization?.let { ProfileOrganization.of(it, p.shownName) } }
