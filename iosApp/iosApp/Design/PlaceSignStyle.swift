@@ -16,6 +16,7 @@ struct PlaceSignStyle {
         case .Trail: trail
         case .Paved: paved
         case .Summit, .Pass: summit
+        case .Crag: crag
         default: dive
         }
     }
@@ -38,6 +39,12 @@ struct PlaceSignStyle {
     static let summit = PlaceSignStyle(
         panel: Color(.placeSignSummitPanel), ink: Color(.placeSignSummitInk), muted: Color(.placeSignSummitMuted),
         detail: .white.opacity(0.08), edge: .white.opacity(0.2))
+
+    /// Rust sandstone with cream lettering and faint cross-bedding lines: a crag (sites/crags). Its tile is `ink` holding the carabiner
+    /// (a boulder field's boulder) over the grade range in `panel`.
+    static let crag = PlaceSignStyle(
+        panel: Color(.placeSignCragPanel), ink: Color(.placeSignCragInk), muted: Color(.placeSignCragMuted),
+        detail: .white.opacity(0.055), edge: .white.opacity(0.2))
 
     /// The paved sign's dashed centre line.
     static let centreLine = Color(.placeSignCentreLine)

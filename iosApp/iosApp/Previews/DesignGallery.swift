@@ -316,6 +316,24 @@
             }
         }
 
+        /// Crags as site browse lists them (sites/crags): a crag's sandstone swatch with its grades and routes trailing, and a boulder
+        /// field's boulder with its problems.
+        static var cragRows: some View {
+            List {
+                Section {
+                    ForEach(["crag", "boulderField"], id: \.self) { key in
+                        if let site = Samples.diveSiteVariants[key]?.site {
+                            PlaceRow(
+                                mark: PlaceMark(site: SiteBrowseTexts.shared.mark(site: site)),
+                                name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
+                                line: Text(SiteBrowseTexts.shared.line(site: site, units: UnitSystem.Metric)),
+                                value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
+                        }
+                    }
+                }
+            }
+        }
+
         /// A map browse selection's pinned card (DESIGN.md "Map browse"): a trail's, with Length, Segments and Away, and a dive site's.
         static var selectionCards: some View {
             List {

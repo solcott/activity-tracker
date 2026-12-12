@@ -3,7 +3,8 @@ import SwiftUI
 /// A place page's sign (ui/card-pages, DESIGN.md "Place sign"), heading its map sheet edge to edge, as the shared `PlaceSignView`: a trail
 /// sign in park brown with a routed groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed
 /// yellow centre line between the name and the figures, a dive sign in navy with the diver-down flag, or a summit or pass sign in granite
-/// with faint engraved contour rings and a tile holding the peak or saddle glyph over the elevation (sites/summits). Then the kicker, the name (the
+/// with faint engraved contour rings and a tile holding the peak or saddle glyph over the elevation (sites/summits), or a crag sign in rust
+/// sandstone with faint cross-bedding and a cream tile holding the carabiner (a boulder field's boulder) over the grades (sites/crags). Then the kicker, the name (the
 /// page's heading) and the status badge, "originally" its old name when renamed, and the figures as Stat Blocks, each with its detail
 /// under it. `lines` are the page's own lines under the name (the trails a segment lies on), in the sign's ink. What it says and which look is Kotlin's
 /// (`PlaceSign`).
@@ -36,6 +37,7 @@ struct PlaceSignView<Lines: View>: View {
                         Rectangle().fill(style.detail).frame(height: 2).padding(.bottom, 4)
                     }
                 case .Summit, .Pass: ContourRings(colour: style.detail)
+                case .Crag: CrossBedding(colour: style.detail)
                 default: EmptyView()
                 }
             }
@@ -54,6 +56,7 @@ struct PlaceSignView<Lines: View>: View {
                 if sign.showsRatings { RatingTile(ratings: sign.shownRatings, label: sign.ratingsLabel) }
                 if sign.showsFlag { DiveFlag() }
                 if sign.showsTile { ElevationTile(sign: sign, style: style) }
+                if sign.showsGrades { GradeTile(grades: sign.grades, style: style) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sign.kicker).font(.footnote).foregroundStyle(style.muted)
                     Text(verbatim: sign.name)
@@ -63,6 +66,9 @@ struct PlaceSignView<Lines: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let status = sign.status { StatusBadge(mark: status, onPanel: style.ink) }
+            }
+            if let subtitle = sign.subtitle {
+                Text(subtitle).font(.subheadline).foregroundStyle(style.muted)
             }
             if let original = sign.original {
                 Text(original).font(.subheadline).foregroundStyle(style.muted).padding(.top, 4)
@@ -248,6 +254,59 @@ private struct ElevationTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(elevation.map { Text($0.spoken) } ?? Text(verbatim: ""))
         .accessibilityHidden(elevation == nil)
+    }
+}
+
+/// A crag's tile, like a topo's grade box: the sign's ink holding the carabiner (a boulder field's boulder) over the grade range in the
+/// panel's rust, read as "Grades 5.10a to 5.13d"; the glyph alone, unread, without grades.
+private struct GradeTile: View {
+    let grades: SignGrades?
+    let style: PlaceSignStyle
+
+    var body: some View {
+        let alone = grades?.hasRange != true
+        VStack(spacing: 0) {
+            Image(drawable: grades?.boulder == true ? "ic_boulder" : "ic_carabiner")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: alone ? 26 : 16, height: alone ? 26 : 16)
+            ForEach([grades?.firstLine, grades?.secondLine].compactMap { $0 }, id: \.self) { line in
+                Text(verbatim: line).font(.caption.weight(.bold)).lineLimit(1)
+            }
+        }
+        .foregroundStyle(style.panel)
+        .padding(4)
+        .frame(minWidth: 56, minHeight: 56)
+        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(grades?.spoken.map { Text($0) } ?? Text(verbatim: ""))
+        .accessibilityHidden(grades?.spoken == nil)
+    }
+}
+
+/// The crag sign's cross-bedding: faint lines sloping gently across the sandstone in sets, alternate sets leaning the other way, as a
+/// sandstone face's beds run.
+private struct CrossBedding: View {
+    let colour: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let slope: CGFloat = 0.12
+            let step: CGFloat = 9
+            var y = -size.width * slope
+            var set = 0
+            while y < size.height + size.width * slope {
+                let lean = set % 2 == 0 ? slope : -slope / 2
+                var line = Path()
+                line.move(to: CGPoint(x: 0, y: y))
+                line.addLine(to: CGPoint(x: size.width, y: y + size.width * lean))
+                context.stroke(line, with: .color(colour), lineWidth: 1)
+                y += step
+                if Int(y / step) % 4 == 0 { set += 1 }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -1,19 +1,34 @@
 import SwiftUI
 
 /// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's violet ring (holding the
-/// cave diver's line arrow at a cave or cavern, sites/cave-dive-sites), a summit's or pass's granite swatch, or nothing.
+/// cave diver's line arrow at a cave or cavern, sites/cave-dive-sites), a summit's or pass's granite swatch, a crag's sandstone one, or
+/// nothing.
 enum PlaceMark {
     case rating(TrailRating?)
     case site(overhead: Bool)
     case summit(pass: Bool)
+    case crag(boulder: Bool)
     case none
 
     /// The mark a Kotlin selection names (`BrowseMark`): its summit's or pass's swatch, its site ring, or its line's rating.
     init(_ selection: BrowseSelection) {
         if let summit = selection.mark as? BrowseMark.Summit {
             self = .summit(pass: summit.pass)
+        } else if let crag = selection.mark as? BrowseMark.Crag {
+            self = .crag(boulder: crag.boulder)
         } else {
             self = selection.isSite ? .site(overhead: selection.isOverhead) : .rating(selection.rating)
+        }
+    }
+
+    /// The mark Kotlin gives a site in a list (`SiteBrowseTexts.mark`): a crag's swatch or a dive site's ring.
+    init(site mark: BrowseMark) {
+        if let crag = mark as? BrowseMark.Crag {
+            self = .crag(boulder: crag.boulder)
+        } else if let summit = mark as? BrowseMark.Summit {
+            self = .summit(pass: summit.pass)
+        } else {
+            self = .site(overhead: (mark as? BrowseMark.Site)?.overhead ?? false)
         }
     }
 
@@ -37,6 +52,17 @@ enum PlaceMark {
                 .frame(width: 17.5, height: 10)
                 .frame(width: 22, height: 22)
                 .background(PlaceSignStyle.summit.panel, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .accessibilityHidden(true)
+        // Sandstone holding the carabiner, or a boulder field's boulder, in cream (sites/crags; the summit swatch's rule).
+        case .crag(let boulder):
+            Image(drawable: boulder ? "ic_boulder" : "ic_carabiner")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 15, height: 15)
+                .foregroundStyle(PlaceSignStyle.crag.ink)
+                .frame(width: 22, height: 22)
+                .background(PlaceSignStyle.crag.panel, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .accessibilityHidden(true)
         case .none: EmptyView()
         }
