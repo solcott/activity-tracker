@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.BestEffort
+import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
@@ -13,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.LAP_CATEGORY_FIELDS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Leg
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TierStreams
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -132,6 +134,21 @@ class DetailCategoryTest {
         val follower = effectiveRecord(stored, listOfNotNull(details[Visibility.FOLLOWERS]))
         assertEquals(240, follower.avgPower)
         assertNull(follower.avgHeartRate)
+    }
+
+    @Test
+    fun cragPickSplitsAndMergesLikeThePolyline() {
+        val climb = RIDE.copy(sport = Sport.CLIMB, crag = CragPick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/osm-way-1")))
+        val categories = mapOf(DetailCategory.MAP to Visibility.FOLLOWERS)
+        val stored = DetailCategory.recordFor(climb, Visibility.PUBLIC, categories)
+        assertNull(stored.crag)
+        assertNull(stored.polyline)
+        val details = DetailCategory.detailsFor(climb, URI, Visibility.PUBLIC, categories)
+        assertEquals(climb.crag, details.getValue(Visibility.FOLLOWERS).crag)
+        assertEquals(climb, effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS))))
+        // Map at the activity's tier keeps the pick, an empty one included, in the public record.
+        val none = climb.copy(crag = CragPick())
+        assertEquals(CragPick(), DetailCategory.recordFor(none, Visibility.PUBLIC, emptyMap()).crag)
     }
 
     @Test

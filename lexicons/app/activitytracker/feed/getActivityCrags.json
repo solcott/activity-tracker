@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getActivityCrags",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "The live crags within 2 km of an activity's usable segment track, nearest first, with which one the track's time picks (sites/crags), for its owner's Crag strip. Served only to the activity's athlete. Empty when the activity has no usable track or its sport visits no crag. Not paged: at most 50.",
+      "parameters": {
+        "type": "params",
+        "required": ["activity"],
+        "properties": {
+          "activity": { "type": "string", "format": "at-uri" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["crags"],
+          "properties": {
+            "crags": { "type": "array", "maxLength": 50, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#activityCragView" } }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The activity isn't indexed, or the viewer isn't its athlete." }]
+    }
+  }
+}

@@ -62,7 +62,7 @@
         "site": {
           "type": "ref",
           "ref": "#siteViewBasic",
-          "description": "The site this activity visited (sites/site-visits), when the viewer may see the visit: at the narrowest of the activity's visibility and its Map category's. Absent otherwise; show the record's own dive.site text then, for a dive."
+          "description": "The dive site or crag this activity visited (sites/site-visits, sites/crags), when the viewer may see the visit: at the narrowest of the activity's visibility and its Map category's. Absent otherwise; show the record's own dive.site text then, for a dive."
         },
         "diveSite": {
           "type": "ref",
@@ -436,7 +436,9 @@
         "since": { "type": "string", "format": "datetime", "description": "When a poll first saw this state. Absent when it was so before the first poll." },
         "checkedAt": { "type": "string", "format": "datetime", "description": "When the land manager's layer was last read successfully." },
         "source": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who sets it, such as Draper City." },
-        "org": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView", "description": "The organization the dataset's mapping names, while it is a verified organization. Absent otherwise: source stays plain text." }
+        "org": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView", "description": "The organization the dataset's mapping names, while it is a verified organization. Absent otherwise: source stays plain text." },
+        "reason": { "type": "string", "maxLength": 600, "maxGraphemes": 60, "description": "Why it is closed, from the dataset's mapping, such as Raptor nesting (sites/crags). Absent on a trail's status." },
+        "until": { "type": "string", "format": "datetime", "description": "When a seasonal closure ends (sites/crags): the start of the day after its season's end, in the mapping's time zone. Absent when unknown." }
       }
     },
     "officialTextView": {
@@ -895,7 +897,7 @@
     "siteKind": {
       "type": "string",
       "maxLength": 32,
-      "knownValues": ["dive", "summit", "pass"],
+      "knownValues": ["dive", "summit", "pass", "crag"],
       "description": "What kind of place a site is (sites/site-kinds), which decides its radius bounds, visits, rules and look. An open enum: the AppView neither indexes nor serves a site of a kind it doesn't know, and a client shows an unknown kind as a plain place."
     },
     "diveType": {
@@ -911,6 +913,98 @@
         "fee": { "type": "boolean", "description": "Entry costs a fee." },
         "permit": { "type": "boolean", "description": "Entry needs a permit, or is for the operator's customers only." },
         "operator": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who runs the site." }
+      }
+    },
+    "siteClimbing": {
+      "type": "object",
+      "description": "What OpenStreetMap or an agency says about a crag's climbing (sites/crags), each part optional. Public like the rest of the record; read only on a site of kind crag.",
+      "properties": {
+        "styles": {
+          "type": "array",
+          "maxLength": 4,
+          "items": { "type": "ref", "ref": "#climbingStyle" },
+          "description": "The styles climbed there, in the importer's order. A boulder field's is boulder. Unknown values are ignored."
+        },
+        "routes": { "type": "integer", "minimum": 0, "maximum": 100000, "description": "How many routes, or problems for a boulder field." },
+        "gradeSystem": { "type": "ref", "ref": "#gradeSystem", "description": "The grade system gradeMin and gradeMax are written in." },
+        "gradeMin": { "type": "string", "maxLength": 16, "description": "The easiest grade, as the source writes it, such as 5.10a or V0." },
+        "gradeMax": { "type": "string", "maxLength": 16, "description": "The hardest grade, as the source writes it, such as 5.13d or V11." },
+        "rock": { "type": "string", "maxLength": 32, "description": "The rock, as the source writes it, such as sandstone." },
+        "area": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The name of the smallest climbing area holding the crag, such as Red River Gorge." }
+      }
+    },
+    "climbingStyle": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["sport", "trad", "topRope", "boulder"],
+      "description": "A climbing style: bolted sport routes, trad (gear placed by the climber), top-rope, or bouldering. An open enum."
+    },
+    "gradeSystem": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["yds", "vScale", "font", "french", "uiaa", "british", "ewbank", "saxon", "nordic"],
+      "description": "A climbing grade system: the Yosemite Decimal System, the V-scale, Fontainebleau, French, UIAA, British (adjectival), Ewbank, Saxon or Nordic. An open enum: a client shows grades of an unknown system as written."
+    },
+    "siteCondition": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["dry", "damp", "wet", "seeping"],
+      "description": "A crag condition tag (feed.siteReport#conditions): how dry the rock is."
+    },
+    "cragConditions": {
+      "type": "object",
+      "description": "A crag's conditions from climbers' reports (sites/crags). Current conditions come from reports in the last 14 days, counting each climber's latest report with tags.",
+      "required": ["climbers", "tags", "photoCount"],
+      "properties": {
+        "lead": { "type": "string", "maxLength": 32, "description": "The tag the summary leads with (#siteCondition): the one counted by the most climbers, the newest breaking a tie. Absent when no current report names one." },
+        "leadClimbers": { "type": "integer", "minimum": 0, "description": "How many climbers' counted reports name lead." },
+        "climbers": { "type": "integer", "minimum": 0, "description": "How many climbers' reports count now." },
+        "latestAt": { "type": "string", "format": "datetime", "description": "When the newest counted report was indexed. Absent when none counts." },
+        "tags": { "type": "array", "maxLength": 16, "items": { "type": "ref", "ref": "#cragConditionTag" }, "description": "Every current tag but lead with its climbers, most climbers first, ties in the order of #siteCondition." },
+        "latestNote": { "type": "ref", "ref": "#siteReportView", "description": "The newest current report with a note." },
+        "lastReportAt": { "type": "string", "format": "datetime", "description": "When there are no current conditions: when the newest older report with tags was indexed." },
+        "lastReportTags": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "The tags of the report lastReportAt dates." },
+        "photoCount": { "type": "integer", "minimum": 0 },
+        "photos": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" }, "description": "The 4 newest photos of current reports." }
+      }
+    },
+    "cragConditionTag": {
+      "type": "object",
+      "required": ["value", "climbers"],
+      "properties": {
+        "value": { "type": "string", "maxLength": 32 },
+        "climbers": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "siteReportView": {
+      "type": "object",
+      "description": "A crag report (feed.siteReport) as the viewer may see it.",
+      "required": ["uri", "cid", "site", "author", "conditions", "images", "indexedAt", "current"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "cid": { "type": "string", "format": "cid" },
+        "site": { "type": "string", "format": "at-uri" },
+        "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "conditions": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "Its known tags, in the order of #siteCondition." },
+        "note": { "type": "string" },
+        "images": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" } },
+        "indexedAt": { "type": "string", "format": "datetime", "description": "When the AppView first indexed it, which dates it." },
+        "current": { "type": "boolean", "description": "Indexed in the last 14 days." },
+        "labels": {
+          "type": "array",
+          "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" },
+          "description": "Labels on the report, which apply to each of its photos too; the author's account labels are on author. Absent when there are none."
+        }
+      }
+    },
+    "activityCragView": {
+      "type": "object",
+      "description": "A crag near an activity's track, for its owner's Crag strip (app.activitytracker.feed.getActivityCrags).",
+      "required": ["site", "distance"],
+      "properties": {
+        "site": { "type": "ref", "ref": "#siteView" },
+        "distance": { "type": "integer", "minimum": 0, "description": "Whole metres from the crag's centre to the nearest point of the track." },
+        "chosen": { "type": "boolean", "default": false, "description": "The crag the track's time picks (the dwell rule), whatever the athlete picked." }
       }
     },
     "siteView": {
@@ -951,7 +1045,11 @@
           "description": "Open name proposals the viewer may see. Served by app.activitytracker.feed.getSite only."
         },
         "viewer": { "type": "ref", "ref": "#siteViewerState" },
-        "visitCounts": { "type": "ref", "ref": "#siteVisitCounts", "description": "How often the site was reached, for a summit or pass (sites/summits). Served by app.activitytracker.feed.getSite only, and only while the site is active." }
+        "visitCounts": { "type": "ref", "ref": "#siteVisitCounts", "description": "How often the site was reached, for a summit, pass or crag (sites/summits, sites/crags). Served by app.activitytracker.feed.getSite only, and only while the site is active." },
+        "cragConditions": { "type": "ref", "ref": "#cragConditions", "description": "A crag's conditions from climbers' reports (sites/crags). Served by app.activitytracker.feed.getSite only, for a crag." },
+        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What an agency's closure layer says about an imported crag right now (sites/crags). Absent when no mapped layer holds it, or when the layer's feed has gone quiet." },
+        "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved steward says about a crag now (sites/crags), as on a segment. Absent when none covers it or it has said nothing." },
+        "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved land manager says about a crag now, as on a segment. Absent when none covers it or it has said nothing." }
       }
     },
     "siteViewerState": {
@@ -959,7 +1057,8 @@
       "properties": {
         "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (sites/site-names). Served by getSite only; absent means false." },
         "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getSite only; absent means false." },
-        "visits": { "type": "ref", "ref": "#siteViewerVisits", "description": "The viewer's own visits to a summit or pass (sites/summits). Served by getSite only, to a signed-in viewer with at least one visit there; absent otherwise." }
+        "visits": { "type": "ref", "ref": "#siteViewerVisits", "description": "The viewer's own visits to a summit, pass or crag (sites/summits, sites/crags). Served by getSite only, to a signed-in viewer with at least one visit there; absent otherwise." },
+        "canReport": { "type": "boolean", "default": false, "description": "The viewer may post a crag report now (sites/crags): a visit to the crag from an activity that started in the last 30 days, and fewer than 5 reports on it today. Served by getSite only; absent means false." }
       }
     },
     "siteVisitCounts": {
@@ -1004,7 +1103,8 @@
           "type": "ref",
           "ref": "#segmentStatus",
           "description": "As siteView's status. Absent or unknown means active."
-        }
+        },
+        "climbing": { "type": "ref", "ref": "#siteClimbing", "description": "A crag's climbing details, from its record, for its place row (sites/crags). Absent on other kinds." }
       }
     },
     "siteRegularEntry": {

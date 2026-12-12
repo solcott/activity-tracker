@@ -4,6 +4,7 @@ activitytracker:
   NameGeneratedLexiconArguments:
     types:
       - io.github.solcott.activitytracker.lexicon.app.ActivityClubEvent
+      - io.github.solcott.activitytracker.lexicon.app.ActivityCragView
       - io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
       - io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
       - io.github.solcott.activitytracker.lexicon.app.ActivityDevice
@@ -40,6 +41,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
       - io.github.solcott.activitytracker.lexicon.app.CheckSite
       - io.github.solcott.activitytracker.lexicon.app.CheckSites
+      - io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
       - io.github.solcott.activitytracker.lexicon.app.ClubAccess
       - io.github.solcott.activitytracker.lexicon.app.ClubArea
       - io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
@@ -98,6 +100,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.CommentRecord
       - io.github.solcott.activitytracker.lexicon.app.CommentView
       - io.github.solcott.activitytracker.lexicon.app.CommentViewerState
+      - io.github.solcott.activitytracker.lexicon.app.CragConditionTag
+      - io.github.solcott.activitytracker.lexicon.app.CragConditions
+      - io.github.solcott.activitytracker.lexicon.app.CragPick
       - io.github.solcott.activitytracker.lexicon.app.DatasetAgreement
       - io.github.solcott.activitytracker.lexicon.app.DatasetQuality
       - io.github.solcott.activitytracker.lexicon.app.DecoModel
@@ -145,6 +150,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GearView
       - io.github.solcott.activitytracker.lexicon.app.GearYearTotals
       - io.github.solcott.activitytracker.lexicon.app.GetActivity
+      - io.github.solcott.activitytracker.lexicon.app.GetActivityCrags
       - io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
       - io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
       - io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
@@ -206,6 +212,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetSite
       - io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
       - io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
+      - io.github.solcott.activitytracker.lexicon.app.GetSiteReports
       - io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
       - io.github.solcott.activitytracker.lexicon.app.GetSubject
       - io.github.solcott.activitytracker.lexicon.app.GetThread
@@ -232,6 +239,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GoalState
       - io.github.solcott.activitytracker.lexicon.app.GoalTarget
       - io.github.solcott.activitytracker.lexicon.app.GoalView
+      - io.github.solcott.activitytracker.lexicon.app.GradeSystem
       - io.github.solcott.activitytracker.lexicon.app.GrantRole
       - io.github.solcott.activitytracker.lexicon.app.GroupMode
       - io.github.solcott.activitytracker.lexicon.app.GroupPartner
@@ -357,10 +365,14 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SharedCoreDelete
       - io.github.solcott.activitytracker.lexicon.app.SharedFrom
       - io.github.solcott.activitytracker.lexicon.app.SiteAccess
+      - io.github.solcott.activitytracker.lexicon.app.SiteClimbing
+      - io.github.solcott.activitytracker.lexicon.app.SiteCondition
       - io.github.solcott.activitytracker.lexicon.app.SiteKind
       - io.github.solcott.activitytracker.lexicon.app.SiteReach
       - io.github.solcott.activitytracker.lexicon.app.SiteRecord
       - io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
+      - io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
+      - io.github.solcott.activitytracker.lexicon.app.SiteReportView
       - io.github.solcott.activitytracker.lexicon.app.SiteView
       - io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
       - io.github.solcott.activitytracker.lexicon.app.SiteViewerState

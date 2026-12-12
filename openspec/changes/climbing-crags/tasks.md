@@ -2,11 +2,11 @@
 
 ## 1. Before starting
 
-- [ ] 1.1 Read the surface brief's "Crag round" (`.impeccable/surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`), the sketch `.impeccable/mocks/decision/climbing-crags-details.html` and design.md. Merge `main` into the branch, and note the next free Flyway version (V119 or later). Confirm OSM's climbing keys for styles, routes, rock and each grade system against the wiki's climbing scheme, and correct design.md's list if any differs. Verify the brief and design agree.
+- [x] 1.1 Read the surface brief's "Crag round" (`.impeccable/surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`), the sketch `.impeccable/mocks/decision/climbing-crags-details.html` and design.md. Merge `main` into the branch, and note the next free Flyway version (V119 or later). Confirm OSM's climbing keys for styles, routes, rock and each grade system against the wiki's climbing scheme, and correct design.md's list if any differs. Verify the brief and design agree.
 
 ## 2. Lexicons
 
-- [ ] 2.1 Following the `lexicon-change` skill:
+- [x] 2.1 Following the `lexicon-change` skill:
   - add `crag` to `feed.defs#siteKind`;
   - add `#siteClimbing` (with `climbingStyle` and `gradeSystem` open enums) and `feed.site#climbing`;
   - add `#cragPick` and `crag` to `feed.activity` and `feed.activityDetails`;
@@ -17,7 +17,7 @@
   - let `club.trailUpdate#subjects` (and the stewardship application's) name crag sites.
 
   Verify `./gradlew lintLexicons` passes.
-- [ ] 2.2 Regenerate the generated namespaces, add `SiteKind` radius bounds for `crag` (20–1000 m, 75 m) and `sportOf(crag) = climb`, and add the pick to `DetailCategory.SUMMARY_FIELDS` under Map. Verify `:core-lexicon:jvmTest` passes: `LexiconMirrorTest`, `DetailCategoryTest` (the pick splits and merges like the polyline), and serialization tests for a crag, a boulder field, a pick and a report.
+- [x] 2.2 Regenerate the generated namespaces, add `SiteKind` radius bounds for `crag` (20–1000 m, 75 m) and `sportOf(crag) = climb`, and add the pick to `DetailCategory.SUMMARY_FIELDS` under Map. Verify `:core-lexicon:jvmTest` passes: `LexiconMirrorTest`, `DetailCategoryTest` (the pick splits and merges like the polyline), and serialization tests for a crag, a boulder field, a pick and a report.
 - [ ] 2.3 Add the new public fields, the report record and the pick's Map-tier rule to `.agents/rules/privacy-model.md`, then run the `lexicon-auditor` agent over every changed NSID. Verify it reports no mismatch and `scripts/check-agent-sync.sh` passes.
 
 ## 3. Importer

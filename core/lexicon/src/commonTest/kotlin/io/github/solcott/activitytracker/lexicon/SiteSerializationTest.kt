@@ -96,7 +96,7 @@ class SiteSerializationTest {
             AtJson.decodeFromString(SiteViewerState.serializer(), AtJson.encodeToString(SiteViewerState.serializer(), viewer)),
         )
         assertEquals(30, SiteKind.radiusOf(SiteKind.PASS)?.default)
-        assertEquals(listOf(SiteKind.DIVE, SiteKind.SUMMIT, SiteKind.PASS), SiteKind.known)
+        assertEquals(listOf(SiteKind.DIVE, SiteKind.SUMMIT, SiteKind.PASS, SiteKind.CRAG), SiteKind.known)
     }
 
     @Test

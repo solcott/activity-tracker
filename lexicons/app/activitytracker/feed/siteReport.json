@@ -1,0 +1,35 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.siteReport",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "What a crag is like now, from a climber who was just there (sites/crags): condition tags, a short note and photos. Public: stored only in the author's repo, never in a space, and names its author. The AppView accepts a new one only while the site is an active crag, from an athlete with a visit to it from an activity that started in the 30 days before it was indexed, at most 5 per author and site in a UTC day, and only when it holds a known tag or a photo. A rewrite keeps its first indexing time.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["site", "createdAt"],
+        "properties": {
+          "site": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.site reported on." },
+          "conditions": {
+            "type": "array",
+            "maxLength": 10,
+            "items": {
+              "type": "ref",
+              "ref": "app.activitytracker.feed.defs#siteCondition"
+            },
+            "description": "Condition tags: how dry the rock is. Unknown values are ignored."
+          },
+          "note": { "type": "string", "maxLength": 3000, "maxGraphemes": 300 },
+          "images": {
+            "type": "array",
+            "maxLength": 4,
+            "items": { "type": "ref", "ref": "app.activitytracker.feed.activity#image" },
+            "description": "Photos, re-encoded by the client without their metadata, location included."
+          },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}
