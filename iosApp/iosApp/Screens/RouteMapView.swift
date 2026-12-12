@@ -281,7 +281,7 @@ struct LineArrowMapMark: View {
             .foregroundStyle(Color.accentColor)
             .frame(width: 28, height: 28)
             .background(Color(.systemBackground), in: Circle())
-            .overlay { Circle().strokeBorder(Color.accentColor, lineWidth: 2) }
+            .overlay { Circle().strokeBorder(Color.accentColor, lineWidth: 2.5) }
             .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
             .accessibilityHidden(true)
     }

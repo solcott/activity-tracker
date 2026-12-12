@@ -41,6 +41,14 @@ struct SiteSnapshotTests {
             of: page(state).environment(\.horizontalSizeClass, .regular), size: CGSize(width: 1_180, height: 1_600), named: "loaded-iPad")
     }
 
+    /// A cavern's About in the iPad's column: the Access line, entry fee, permit and operator (sites/cave-dive-sites).
+    @Test func cavernAccessIPad() throws {
+        let state = try #require(Samples.diveSiteVariants["cavernAbout"])
+        assertAppSnapshot(
+            of: page(state).environment(\.horizontalSizeClass, .regular), size: CGSize(width: 1_180, height: 1_600),
+            named: "cavernAbout-iPad")
+    }
+
     @Test func routeMapStandIn() throws {
         let map = try #require(Samples.diveSite["loaded"]?.routeMap)
         assertAppSnapshot(of: RouteMapView(map: map, expand: {}), size: CGSize(width: 393, height: 240), named: "expandable")
