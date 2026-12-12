@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.app.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -42,11 +45,26 @@ class PlaceRowUiTest {
     }
 
     @Test
+    fun aCavesRingHoldsTheLineArrowAndAnOrdinarySitesDoesNot() = runComposeUiTest {
+        setContent {
+            AppPreview(width = null) {
+                Column {
+                    PlaceRow(AppText.written("Devil's Eye"), AppText.written("Cave · Dive site"), mark = BrowseMark.Site(overhead = true))
+                    PlaceRow(AppText.written("Shag Rock"), AppText.written("Within 150 m"), mark = BrowseMark.Site())
+                }
+            }
+        }
+        onAllNodesWithTag(TestTags.PLACE_MARK_SITE, useUnmergedTree = true).assertCountEquals(2)
+        onAllNodesWithTag(TestTags.PLACE_MARK_LINE_ARROW, useUnmergedTree = true).assertCountEquals(1)
+        onNodeWithText("Cave · Dive site").assertIsDisplayed()
+    }
+
+    @Test
     fun theCardsOpenAndClearCallBack() = runComposeUiTest {
         val calls = mutableListOf<String>()
         val selection =
             BrowseSelection(
-                mark = BrowseMark.Site,
+                mark = BrowseMark.Site(),
                 name = AppText.written("Shag Rock"),
                 line = AppText.written("Within 150 m of its centre"),
                 figures = persistentListOf(MapBrowseTexts.awayFigure(3100, UnitSystem.Metric)),

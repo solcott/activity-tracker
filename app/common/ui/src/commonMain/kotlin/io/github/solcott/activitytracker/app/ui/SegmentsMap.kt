@@ -356,6 +356,7 @@ private fun SegmentsMapLibre(
         interactions = interactions,
         overlay = {
             closed.forEach { at -> ClosedMapLabel(Modifier.placedAt(Position(at.lng, at.lat))) }
+            segments.forEach { line -> line.lineArrowAt?.let { LineArrowMapMark(Modifier.placedAt(Position(it.lng, it.lat))) } }
             RouteMapOverlay(mapState, bottom = coveredBottom) { buttonModifier ->
                 Column(buttonModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { ZoomButtons(mapState) }
             }

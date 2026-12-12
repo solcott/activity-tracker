@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +41,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.line_arrow
+import org.jetbrains.compose.resources.vectorResource
 
 /**
  * A place in a list (DESIGN.md "Place row"): its [mark] (a trail's rating swatch or a dive site's ring), its [name], the muted [line] of
@@ -66,9 +71,7 @@ fun PlaceRow(
                     // Centred on the name's first line, so a wrapped name and the line under it start under the name; as wide as a
                     // swatch, so a ring's or an unrated row's name lines up with a trail's.
                     Box(
-                        Modifier.align(Alignment.Top)
-                            .width(SWATCH_LENGTH)
-                            .height(with(LocalDensity.current) { nameStyle.lineHeight.toDp() }),
+                        Modifier.align(Alignment.Top).width(MARK_SLOT).height(with(LocalDensity.current) { nameStyle.lineHeight.toDp() }),
                         contentAlignment = Alignment.Center,
                     ) {
                         PlaceMark(mark)
@@ -103,13 +106,35 @@ fun PlaceRow(
 private val BrowseMark.draws: Boolean
     get() = this !is BrowseMark.Line || rating != null
 
-/** A place's mark: a trail's rating swatch (nothing when unrated), a dive site's violet ring, or a summit's or pass's granite swatch. */
+/**
+ * A place's mark: a trail's rating swatch (nothing when unrated), a dive site's violet ring, holding cave diving's line arrow at a cave or
+ * cavern (cave-dive-sites; decorative, since the row's line names the type), or a summit's or pass's granite swatch.
+ */
 @Composable
 fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
     when (mark) {
         is BrowseMark.Line -> RatingSwatch(mark.rating, modifier)
-        BrowseMark.Site -> Box(modifier.size(SITE_RING).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape))
+        is BrowseMark.Site -> SiteRing(mark.overhead, modifier)
         is BrowseMark.Summit -> SummitSwatch(pass = mark.pass, modifier)
+    }
+}
+
+/** A dive site's violet ring, with the line arrow inside it when [overhead]. */
+@Composable
+private fun SiteRing(overhead: Boolean, modifier: Modifier = Modifier) {
+    val violet = MaterialTheme.colorScheme.primary
+    Box(
+        modifier.size(SITE_RING).border(SITE_RING_WIDTH, violet, CircleShape).testTag(TestTags.PLACE_MARK_SITE),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (overhead) {
+            Icon(
+                vectorResource(Res.drawable.line_arrow),
+                contentDescription = null,
+                Modifier.size(LINE_ARROW).testTag(TestTags.PLACE_MARK_LINE_ARROW),
+                tint = violet,
+            )
+        }
     }
 }
 
@@ -169,6 +194,11 @@ fun Modifier.lazyCardRow(first: Boolean, last: Boolean): Modifier {
         .padding(horizontal = CARD_SIDE)
 }
 
-private val SITE_RING = 12.dp
+private val SITE_RING = 22.dp
+private val SITE_RING_WIDTH = 2.5.dp
+private val LINE_ARROW = 14.dp
+
+/** The mark's slot, as wide as the widest mark (a site's ring), so every row's name lines up. */
+private val MARK_SLOT = maxOf(SWATCH_LENGTH, SITE_RING)
 private val CARD_RADIUS = 16.dp
 private val CARD_SIDE = 16.dp

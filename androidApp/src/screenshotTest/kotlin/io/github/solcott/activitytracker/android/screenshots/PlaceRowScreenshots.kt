@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseTexts
 import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
@@ -46,12 +48,24 @@ private fun PlaceRows() {
             PlaceRow(
                 AppText.written(site.site.currentName),
                 SiteBrowseTexts.line(site.site, units),
-                Modifier.lazyCardRow(first = false, last = true)
+                Modifier.lazyCardRow(first = false, last = false)
                     .highlight(selected = false, placement = HighlightPlacement.Fill)
                     .highlightInset(placement = HighlightPlacement.Fill),
-                mark = BrowseMark.Site,
+                mark = BrowseMark.Site(),
                 value = SiteBrowseTexts.awayParts(site.metersAway, units),
             )
+            // A cave and a cavern (sites/cave-dive-sites): the line arrow in the ring, the type as the line.
+            listOf(fakeCaveSite(), fakeCavernSite()).forEachIndexed { index, cave ->
+                PlaceRow(
+                    AppText.written(cave.currentName),
+                    SiteBrowseTexts.line(cave, units),
+                    Modifier.lazyCardRow(first = false, last = index == 1)
+                        .highlight(selected = false, placement = HighlightPlacement.Fill)
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = SiteBrowseTexts.mark(cave),
+                    value = SiteBrowseTexts.awayParts(400 + index * 900, units),
+                )
+            }
         }
     }
 }

@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.map_expand
 import io.github.solcott.activitytracker.composeApp.resources.map_recenter
+import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.RouteCurve
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlinx.collections.immutable.ImmutableList
@@ -40,6 +41,7 @@ import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.spatialk.geojson.Position
 
 /**
  * An activity's route on a MapLibre map, framed to fit the whole track, with its [RouteMarkers]; [gaps] are where the line breaks
@@ -52,8 +54,8 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
  * what covers its bottom, such as a place page's resting sheet (ui/card-pages), which keeps it above that. With [cut] (a trim's preview,
  * feed/activity-trim) the route is what's cut, drawn dashed and muted, and [highlight] is what's kept, drawn in the route colour over it.
  * With [area] the line outlines a place rather than a route (a club's home area): drawn dashed in ink, as a privacy zone's ring is, never
- * the accent colour, which is for doing. Previews and tests draw [RoutePreview] instead. MapLibre's pre-1.0 API stays in these map files,
- * so its churn stays here.
+ * the accent colour, which is for doing. [lineArrowAt] draws a cave's or cavern's line arrow at that place (cave-dive-sites). Previews and
+ * tests draw [RoutePreview] instead. MapLibre's pre-1.0 API stays in these map files, so its churn stays here.
  */
 @Composable
 @Suppress(
@@ -75,6 +77,7 @@ fun ActivityMap(
     area: Boolean = false,
     second: String? = null,
     secondGaps: ImmutableList<Int>? = null,
+    lineArrowAt: GeoPoint? = null,
 ) {
     // Previews, tests and screenshot tools draw the route without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
@@ -167,6 +170,7 @@ fun ActivityMap(
         state = mapState,
         interactions = interactions,
         overlay = {
+            lineArrowAt?.let { LineArrowMapMark(Modifier.placedAt(Position(it.lng, it.lat))) }
             RouteMapOverlay(mapState) { buttonModifier ->
                 when {
                     interactive ->
