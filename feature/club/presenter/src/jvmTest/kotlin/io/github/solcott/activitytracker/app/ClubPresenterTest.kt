@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Composable
+import app.cash.turbine.Event
 import co.touchlab.kermit.Logger
 import com.slack.circuit.subcircuit.test.test
 import com.slack.circuit.test.FakeNavigator
@@ -44,6 +45,7 @@ import io.github.solcott.activitytracker.app.club.ClubSettingsPart
 import io.github.solcott.activitytracker.app.club.ClubSettingsPresenter
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsTexts
+import io.github.solcott.activitytracker.app.club.ClubState
 import io.github.solcott.activitytracker.app.club.ClubTab
 import io.github.solcott.activitytracker.app.club.ClubThreadDraftEvent
 import io.github.solcott.activitytracker.app.club.ClubThreadEmbedChoice
@@ -3730,8 +3732,9 @@ class ClubPresenterTest {
             assertFalse(listed.canPostTrails)
             listed.eventSink(ClubEvent.ChangeTrailStatus(listed.trailGroups.open.single().uri))
             testScheduler.runCurrent()
-            assertNull(expectMostRecentItem().statusSheet)
-            cancelAndIgnoreRemainingEvents()
+            // Refusing changes nothing, so there may be no new state to take: check every state the event led to, if any.
+            val after = cancelAndConsumeRemainingEvents().filterIsInstance<Event.Item<ClubState>>().map { it.value }
+            assertTrue(after.all { it.statusSheet == null }, "no status sheet opens")
         }
     }
 

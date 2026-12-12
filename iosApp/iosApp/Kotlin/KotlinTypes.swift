@@ -791,6 +791,7 @@ typealias MapBrowseState = AppPackage.browse.MapBrowseState
 typealias MapBrowseEvent = AppPackage.browse.MapBrowseEvent
 typealias MapBrowseTexts = AppPackage.browse.MapBrowseTexts
 typealias BrowseSelection = AppPackage.browse.BrowseSelection
+typealias BrowseMark = AppPackage.browse.BrowseMark
 typealias ValueParts = AppPackage.browse.ValueParts
 typealias SegmentsMap = AppPackage.SegmentsMap
 typealias MapSegment = AppPackage.MapSegment

@@ -84,26 +84,35 @@ struct ClubGoalPage: View {
     }
 
     /// You gave (or Join, or not listed with List me), how many counted (named by the goal's sport) and Joined.
-    @ViewBuilder private func figures(_ page: ClubGoalContent) -> some View {
+    private func figures(_ page: ClubGoalContent) -> some View {
         Section {
             EqualColumns(spacing: 12, centered: true) {
-                if state.offersJoin(page: page) {
-                    AppSecondaryButton(.clubGoalJoin, small: true) { send(ClubGoalEvent.Join.shared) }.disabled(state.saving)
-                } else if let gave = state.gave(page: page), !state.notListed(page: page) {
-                    StatBlock(value: Text(gave), label: Text(.clubGoalYouGaveLabel), alignment: .leading, font: .headline)
-                } else {
-                    // The first column stays, empty, so the other two keep their places.
-                    Color.clear.frame(width: 0, height: 0)
-                }
+                firstFigure(page)
                 StatBlock(
                     value: Text(state.contributors(page: page)), label: Text(state.countedLabel(page: page)), alignment: .leading,
                     font: .headline)
                 StatBlock(value: Text(state.joined(page: page)), label: Text(.clubGoalJoinedLabel), alignment: .leading, font: .headline)
             }
             .padding(.vertical, 4)
-            if state.notListed(page: page) {
-                NotListedRow(text: ClubGoalTexts.shared.notListed, onListMe: state.canListMe(page: page) ? listMe : nil)
-            }
+            notListedRow(page)
+        }
+    }
+
+    /// Join, or You gave, or, while the member isn't listed, an empty first column so the other two keep their places.
+    @ViewBuilder private func firstFigure(_ page: ClubGoalContent) -> some View {
+        if state.offersJoin(page: page) {
+            AppSecondaryButton(.clubGoalJoin, small: true) { send(ClubGoalEvent.Join.shared) }.disabled(state.saving)
+        } else if let gave = state.gave(page: page), !state.notListed(page: page) {
+            StatBlock(value: Text(gave), label: Text(.clubGoalYouGaveLabel), alignment: .leading, font: .headline)
+        } else {
+            Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    /// The note that the member isn't listed in the club's stats, with List me unless they left every club's.
+    @ViewBuilder private func notListedRow(_ page: ClubGoalContent) -> some View {
+        if state.notListed(page: page) {
+            NotListedRow(text: ClubGoalTexts.shared.notListed, onListMe: state.canListMe(page: page) ? { listMe() } : nil)
         }
     }
 
