@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -50,6 +52,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
+import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
@@ -73,9 +76,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_report
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -157,15 +162,19 @@ private fun ColumnProfile(
     motion: ProfileLayoutMotion?,
 ) {
     LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
+    val footer = showsWebFooter()
+    val direction = LocalLayoutDirection.current
     ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = listPadding + PaddingValues(vertical = 16.dp),
+            // On the web the site footer closes the page, so no gap under it (ui/web-shell).
+            contentPadding = listPadding + PaddingValues(top = 16.dp, bottom = if (footer) 0.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
             profileLists(state, retry, motion)
+            if (footer) webFooterItem(listState, 4.dp, listPadding.calculateStartPadding(direction))
         }
     }
 }
@@ -186,7 +195,23 @@ private fun PanedProfile(
 ) {
     LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
     val padding = contentPadding + PaddingValues(16.dp)
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+    // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
+    PanesThenFooter { panes -> PanedProfileRow(state, contentPadding, padding, retry, paneState, listState, motion, panes) }
+}
+
+@Composable
+@Suppress("LongParameterList")
+private fun PanedProfileRow(
+    state: ProfileState,
+    contentPadding: PaddingValues,
+    padding: PaddingValues,
+    retry: () -> Unit,
+    paneState: LazyListState,
+    listState: LazyListState,
+    motion: ProfileLayoutMotion?,
+    modifier: Modifier,
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
             LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
                 item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -22,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -50,9 +52,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.clubAvatarShape
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.clubs_create
 import io.github.solcott.activitytracker.composeApp.resources.clubs_empty
@@ -124,13 +128,21 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
     val retry = { state.eventSink(ClubsHomeEvent.Retry) }
     ContentStateLayout(state.content, UiError.Kind.LoadClubs, retry, contentPadding = padding) {
         val listState = rememberLazyListState()
+        // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
+        val footer = showsWebFooter()
+        val direction = LocalLayoutDirection.current
         ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = 0.dp) { listPadding ->
-            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding + PaddingValues(bottom = 16.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = listPadding + PaddingValues(bottom = if (footer) 0.dp else 16.dp),
+            ) {
                 item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubs, retry, Modifier.padding(horizontal = 16.dp)) }
                 intro(state)
                 if (state.inviteTitle != null) item(key = "invites") { InviteRow(state) }
                 comingUp(state)
                 yours(state)
+                if (footer) webFooterItem(listState, 16.dp, listPadding.calculateStartPadding(direction))
             }
         }
     }

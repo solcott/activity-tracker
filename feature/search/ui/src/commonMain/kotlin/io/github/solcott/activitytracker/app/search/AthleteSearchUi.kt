@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.search
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -46,9 +48,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.pagedPeople
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.search_label
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -98,11 +102,14 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
                 Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
                 autoFocus = true,
             )
+            // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
+            val footer = showsWebFooter()
+            val direction = LocalLayoutDirection.current
             ReadableList(listState, Modifier.fillMaxSize(), minSidePadding = 0.dp) { listPadding ->
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     state = listState,
-                    contentPadding = listPadding + PaddingValues(bottom = 8.dp),
+                    contentPadding = listPadding + PaddingValues(bottom = if (footer) 0.dp else 8.dp),
                 ) {
                     errorItem(state.actionError, key = "action-error")
                     if (state.showsRecent) {
@@ -127,6 +134,7 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
                         }
                     }
                     AthleteSearchTexts.prompt(state)?.let { prompt -> item { Message(prompt.string()) } }
+                    if (footer) webFooterItem(listState, 8.dp, listPadding.calculateStartPadding(direction))
                 }
             }
         }

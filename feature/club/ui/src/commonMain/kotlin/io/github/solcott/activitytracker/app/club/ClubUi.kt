@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +48,7 @@ import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
+import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
@@ -65,8 +68,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.clubAvatarShape
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.webFooterItem
+import io.github.solcott.activitytracker.app.ui.withoutBottom
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_about
 import io.github.solcott.activitytracker.composeApp.resources.club_accept_invite
@@ -126,34 +132,46 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
             if (club != null) {
                 WithWindowWidth(Modifier.fillMaxSize()) { width ->
                     val leave = { confirmingLeave = true }
+                    val direction = LocalLayoutDirection.current
                     val wide = width == WindowWidth.Expanded
                     if (wide) {
-                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                            LazyColumn(
-                                Modifier.width(SidePaneWidth).fillMaxHeight(),
-                                state = identityList,
-                                contentPadding = padding + PAGE_PADDING,
-                            ) {
-                                identity(state, club, retry, leave)
-                                visitorGoals(state)
-                                week(state, wide = true)
-                            }
-                            LazyColumn(
-                                Modifier.weight(1f, fill = false).widthIn(max = DETAILS_MAX_WIDTH).fillMaxHeight(),
-                                state = contentList,
-                                contentPadding = padding + PAGE_PADDING,
-                            ) {
-                                tabs(state)
-                                tabContent(state, club)
+                        // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
+                        PanesThenFooter { panes ->
+                            Row(panes, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                                LazyColumn(
+                                    Modifier.width(SidePaneWidth).fillMaxHeight(),
+                                    state = identityList,
+                                    contentPadding = padding + PAGE_PADDING,
+                                ) {
+                                    identity(state, club, retry, leave)
+                                    visitorGoals(state)
+                                    week(state, wide = true)
+                                }
+                                LazyColumn(
+                                    Modifier.weight(1f, fill = false).widthIn(max = DETAILS_MAX_WIDTH).fillMaxHeight(),
+                                    state = contentList,
+                                    contentPadding = padding + PAGE_PADDING,
+                                ) {
+                                    tabs(state)
+                                    tabContent(state, club)
+                                }
                             }
                         }
                     } else {
-                        LazyColumn(Modifier.fillMaxSize(), state = identityList, contentPadding = padding + PAGE_PADDING) {
+                        val footer = showsWebFooter()
+                        val listPadding = padding + PAGE_PADDING
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            state = identityList,
+                            // On the web the site footer closes the page, so no gap under it (ui/web-shell).
+                            contentPadding = if (footer) listPadding.withoutBottom(direction) else listPadding,
+                        ) {
                             if (state.foldsHeader) memberIdentity(state, retry, leave) else identity(state, club, retry, leave)
                             visitorGoals(state)
                             week(state, wide = false)
                             tabs(state)
                             tabContent(state, club)
+                            if (footer) webFooterItem(identityList, 16.dp, listPadding.calculateStartPadding(direction))
                         }
                     }
                     LoadMoreAtEnd(if (wide) contentList else identityList, state.canLoadMoreHere) {

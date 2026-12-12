@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
@@ -39,6 +41,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -63,6 +66,7 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
 import io.github.solcott.activitytracker.app.ui.MediaMosaicUi
+import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -72,6 +76,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.CardsMaxWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.FooterAtFoot
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.TwoUpCardsMinWidth
@@ -79,9 +84,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.rememberFileHandOff
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -154,10 +161,9 @@ private fun LoadedContent(
     }
     if (ActivityPageTexts.waitsHidden(state)) {
         // Opened by URI: lists never show it, so the page waits behind a warning.
-        HiddenCard(
-            onShow = { state.revealed.eventSink(ActivityPageTexts.hiddenKey(state)) },
-            modifier.padding(contentPadding).padding(16.dp),
-        )
+        FooterAtFoot(modifier.fillMaxSize(), contentPadding) {
+            HiddenCard(onShow = { state.revealed.eventSink(ActivityPageTexts.hiddenKey(state)) }, Modifier.padding(16.dp))
+        }
         return
     }
     // The owner edits the combination in a sheet, which closes once a split leaves nothing combined. Held here, above the layouts, so it
@@ -173,7 +179,8 @@ private fun LoadedContent(
         // Nothing will fill a cards column without panes, so the summary is the page: the medium layout, centred at a readable width.
         // One branch for the column at every width, so its list keeps its place between them.
         if (width == WindowWidth.Expanded && state.panesCards) {
-            PanedPage(state, logbook, content, contentPadding, carry, headline, editMembers)
+            // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
+            PanesThenFooter { PanedPage(state, logbook, content, contentPadding, carry, headline, editMembers, it) }
         } else {
             val columnWidth = if (width == WindowWidth.Expanded) WindowWidth.Medium else width
             ColumnPage(state, logbook, content, contentPadding, columnWidth, carry, headline, editMembers)
@@ -223,12 +230,15 @@ private fun ColumnPage(
         keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { listState.animateScrollToItem(it) } }
         Unit
     }
+    val footer = showsWebFooter()
+    val direction = LocalLayoutDirection.current
     Box(Modifier.fillMaxSize()) {
         ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = listPadding + PaddingValues(vertical = CARD_PADDING),
+                // On the web the site footer closes the page, so no gap under it (ui/web-shell).
+                contentPadding = listPadding + PaddingValues(top = CARD_PADDING, bottom = if (footer) 0.dp else CARD_PADDING),
                 verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
             ) {
                 // Over the loaded page, in the first item so it leaves no gap when idle: a spinner while it reloads, or why the last
@@ -262,6 +272,7 @@ private fun ColumnPage(
                 sitesReached(state)
                 lifts(state)
                 if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
+                if (footer) webFooterItem(listState, 0.dp, listPadding.calculateStartPadding(direction))
             }
         }
         // A card's section scrolls to its place in the cards' item.
@@ -295,6 +306,7 @@ private fun PanedPage(
     carry: PageScrollCarry,
     headline: PageHeadline,
     editMembers: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val offersData = ActivityDataTexts.offered(state.data)
     val paneKeys = paneKeys(state, offersData)
@@ -320,7 +332,7 @@ private fun PanedPage(
         }
         Unit
     }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
+    Row(modifier, horizontalArrangement = Arrangement.Center) {
         Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
             val allData = state.allData
             if (allData != null) {
