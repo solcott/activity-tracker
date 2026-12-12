@@ -198,6 +198,14 @@ class ClubViews(
             refusal = "This club's stats aren't shown to you",
             listedMayRead = false,
         )
+        return statsListing(club, viewer)
+    }
+
+    /**
+     * Who [club]'s stats count, and [viewer]'s place in them, with no check that [viewer] may read them: for callers that have checked
+     * already, such as a club goal's total, served to a Public club's signed-in non-members too (goals/club-goals).
+     */
+    internal fun JdbcTransaction.statsListing(club: Did, viewer: Did): StatsScope {
         val people = clubPeopleDids(club.value)
         val unlisted =
             if (people.isEmpty()) {
