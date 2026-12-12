@@ -43,3 +43,16 @@ Settings on a wide window, from 840dp, on the web, Android tablets and desktop. 
 5. **A · One bar on the apps.** On an Android tablet, one top bar reads "Settings" with back over both panes. On desktop, the toolbar reads "Settings", with no large title over the split. The page pane keeps its compact header.
 
 Refuses: two full bars side by side, a sky over half the window, and a footer that jumps between pages.
+
+## Live ranges round (web-live-ranges, 2026-12-12)
+
+The sky on the web feed and the athlete's own profile. Sketch: `.impeccable/mocks/decision/web-live-ranges-details.html`. Every pick is the recommended option:
+1. **A · The week over the content.** The near range is this week's seven days and the far range is last week's, spanning the content's width and lined up with the cards. Low default foothills carry the ranges to the window's edges.
+2. **A · Time.** A day is as tall as its moving time, measured against the busiest day of either week and never against less than an hour.
+3. **A · A label over the peak.** On hover or focus, a white pill in the sky's ink ("Fri · 1 h 35 m") sits 8dp over a 4dp dot on the summit. The ranges are one focus stop, and the arrow keys move along the days.
+4. **A · Words for screen readers only.** "This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h."
+5. **A · Days to come are flat ground**, with last week's peaks rising behind.
+6. **A · Phones get the week across the width**, with narrower, steeper peaks.
+7. **A · The grow-in.** Both ranges rise from the ground over 600 ms, easing out, once per page visit. A later change eases between heights. There's no motion under reduced motion.
+
+Refuses: numbers drawn in the sky, a chart axis, and another athlete's week.

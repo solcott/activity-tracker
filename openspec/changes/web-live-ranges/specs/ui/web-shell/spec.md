@@ -1,0 +1,60 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: A page's heading sits in the sky
+On the web, a page's top bar SHALL be drawn as its heading in the header's colour, under the header. The heading holds its back button when it has one, its title (a picker when it has a title menu) and subtitle, and its actions at the end. It sits over two layered mountain ranges whose peaks are rounded, ending on a strip of the page's background. The default ranges SHALL keep their slopes at any width, showing fewer peaks in a narrower window. Ranges drawn from the athlete's weeks follow "The feed's and own profile's ranges are the athlete's weeks" instead.
+
+#### Scenario: Feed heading
+- **WHEN** alice opens the feed on the web
+- **THEN** "Following" with its scope menu and the refresh action sit in the violet under the header, over the two ranges
+
+#### Scenario: Narrow ranges
+- **WHEN** the window is 390dp wide on a page with the default ranges
+- **THEN** the ranges show fewer peaks at the same slopes as in a wide window, not the wide window's peaks squeezed together
+
+## ADDED Requirements
+
+### Requirement: The feed's and own profile's ranges are the athlete's weeks
+On the web feed and on the signed-in athlete's own profile, the near range SHALL have one peak per day of this week (Monday first) and the far range one per day of last week, from the athlete's week (`goals/athlete-week`). The ranges SHALL follow these rules:
+- **Height:** each peak's height is the day's moving time, measured against the busiest day of either week, and never against less than one hour.
+- **Valleys:** a day with nothing, or a day still to come, is flat ground.
+- **Width:** from 600dp, the seven peaks span the content's width, lined up with the cards, and low default foothills carry the ranges to the window's edges. Under 600dp, the peaks span the window's width.
+- **Default ranges:** every other page, another athlete's profile, a signed-out page, and an athlete with no activities in either week keep the default ranges.
+
+#### Scenario: Friday's ride
+- **WHEN** alice's week so far is 45 min Monday, 72 min Tuesday, nothing Wednesday, 50 min Thursday and a 95-minute ride today, Friday
+- **THEN** the near range's Friday peak is its tallest, Wednesday, Saturday and Sunday are flat, and last week's peaks rise behind
+
+#### Scenario: Another athlete's profile
+- **WHEN** alice opens bob's profile on the web
+- **THEN** its sky shows the default ranges
+
+#### Scenario: No activities yet
+- **WHEN** a new athlete with no activities opens the feed
+- **THEN** the sky shows the default ranges
+
+#### Scenario: A short week
+- **WHEN** an athlete's busiest day across both weeks is 20 minutes
+- **THEN** that day's peak rises to a third of the tallest a peak can be
+
+### Requirement: A peak says its day
+Pointing at a day's peak, or focusing it, SHALL show a label over the peak with the day and its moving time ("Fri · 1 h 35 m") and a dot on its summit, for this week's days up to today. The ranges SHALL take keyboard focus as one stop, with the arrow keys moving between days. Leaving or blurring SHALL hide the label. A day still to come SHALL show no label.
+
+#### Scenario: Keyboard
+- **WHEN** alice tabs to the ranges and presses the left arrow twice from Friday
+- **THEN** the label moves to Wednesday and reads "Wed · 0 m"
+
+### Requirement: The ranges describe the week to screen readers
+Ranges drawn from the athlete's weeks SHALL be described to screen readers as this week's and last week's activity counts and moving time ("This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h"). Nothing SHALL show on screen for it. Default ranges SHALL stay decorative.
+
+#### Scenario: Screen reader
+- **WHEN** a screen reader reaches the feed's sky
+- **THEN** it reads the heading, then the week's description
+
+### Requirement: The ranges grow in once
+Ranges drawn from the athlete's weeks SHALL rise from the ground over 600 ms, easing out, the first time a page shows them in a visit, and SHALL then stay still. A later change to the week SHALL ease to the new heights without rising from the ground. With reduced motion on, they SHALL appear at their heights.
+
+#### Scenario: Reduced motion
+- **WHEN** alice has reduced motion on and opens the feed
+- **THEN** the ranges show at their heights with no movement
