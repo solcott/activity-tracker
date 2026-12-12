@@ -60,11 +60,12 @@ fun interface LocalZone {
  * source. Built on the device only, from the athlete's own activities as the AppView serves them ([ActivityViews.ownViewsStartedBetween],
  * every visibility), with the outbox's activity puts and deletes laid over by rkey, so a save shows at once; nothing is sent anywhere.
  *
- * It rebuilds when [run] starts, when the outbox changes (debounced, so an import's burst rebuilds it once), at the next local midnight and
- * on [refresh]. Only a refresh, a new week or a read over a minute old asks the AppView again; otherwise the outbox is laid over the last
- * served list. A put the outbox has just sent is laid over the served list until the AppView serves it, or a read a minute later still
- * doesn't, so the week doesn't drop back while Jetstream catches up. The last served list is kept in Room for its window, so the week shows
- * offline and on a cold start; [AthleteWeekCleanup] drops it on sign-out.
+ * It rebuilds when [run] starts, when the outbox changes (debounced, so an import's burst rebuilds it once), once the local day changes
+ * (checked at least every [DAY_CHECK], so a device that slept past midnight catches up) and on [refresh]. Only a refresh, a new week or a
+ * read over a minute old asks the AppView again; otherwise the outbox is laid over the last served list. A put the outbox has just sent is
+ * laid over the served list until the AppView serves it, or a read a minute later still doesn't, so the week doesn't drop back while
+ * Jetstream catches up. The last served list is kept in Room for its window, so the week shows offline and on a cold start;
+ * [AthleteWeekCleanup] drops it on sign-out.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -104,10 +105,11 @@ class AthleteWeek(
         rebuild(reread = true)
         // Room emits the current state first, which the build above already covers.
         launch { db.outbox().queueState(did.value).drop(1).debounce(OUTBOX_DEBOUNCE).collect { rebuild(reread = false) } }
+        // A delay's clock can stop while the device sleeps, so the day is checked against the wall clock at least every DAY_CHECK.
         launch {
             while (true) {
-                delay(untilMidnight())
-                rebuild(reread = false)
+                delay(untilMidnight().coerceAtMost(DAY_CHECK))
+                if (week.value?.today != clock.todayIn(zone.current())) rebuild(reread = false)
             }
         }
         // While a sent put waits for the AppView, ask again once the last read is stale.
@@ -185,8 +187,8 @@ class AthleteWeek(
     }
 
     /**
-     * The outbox's activity changes, by rkey, in the order they were queued: the last put of each with its queued details laid over (those
-     * that started in [window]), and each delete. Rows of every other kind are skipped.
+     * The outbox's activity changes, by rkey, in the order they were queued: the last put of each with its queued details laid over, a put
+     * that starts it outside [window] counting as a delete (it leaves the week), and each delete. Rows of every other kind are skipped.
      */
     private suspend fun pendingChanges(window: Window): Map<String, Change> {
         val rows = db.outbox().pending(did.value)
@@ -208,10 +210,14 @@ class AthleteWeek(
         return changes
     }
 
-    private fun OutboxEntity.put(details: List<ActivityDetailsRecord>, window: Window): Change.Put? {
+    /**
+     * This put's change to the week: the activity as queued, or a delete when it now starts outside [window]; null when it doesn't decode.
+     */
+    private fun OutboxEntity.put(details: List<ActivityDetailsRecord>, window: Window): Change? {
         val own = pendingActivity(this@AthleteWeek.did) ?: return null
         val record = effectiveRecord(own.record, details)
-        return if (record.startedAt >= window.since && record.startedAt < window.until) Change.Put(WeekActivity(own.uri, record)) else null
+        return if (record.startedAt >= window.since && record.startedAt < window.until) Change.Put(WeekActivity(own.uri, record))
+        else Change.Delete
     }
 
     private fun untilMidnight(): Duration {
@@ -257,6 +263,9 @@ class AthleteWeek(
     companion object {
         /** How long a read stays fresh, and how long a sent put is laid over reads that don't serve it. */
         val FRESH: Duration = 1.minutes
+
+        /** The longest the week waits before checking whether the local day has changed. */
+        val DAY_CHECK: Duration = 5.minutes
 
         /** How long the outbox must stay still before a rebuild. */
         val OUTBOX_DEBOUNCE: Duration = 1.seconds

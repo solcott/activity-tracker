@@ -34,6 +34,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -234,6 +235,41 @@ class AthleteWeekTest {
         assertEquals(LocalDate(2026, 12, 14), monday.today)
         assertEquals(sunday.thisWeek, monday.lastWeek)
         assertEquals(0, monday.thisWeekTotals.activities)
+    }
+
+    @Test
+    fun theDayChangesAfterTheDeviceSleptPastMidnight() = runTest {
+        base = LocalDateTime(2026, 12, 13, 10, 0).toInstant(zone)
+        val r = running()
+        assertEquals(LocalDate(2026, 12, 13), r.week.week.value?.today)
+
+        // The wall clock moves a day on while the scheduler's (the delay's) clock stood still.
+        base += 1.days
+        settle(AthleteWeek.DAY_CHECK)
+
+        assertEquals(LocalDate(2026, 12, 14), r.week.week.value?.today)
+    }
+
+    @Test
+    fun anEditThatMovesAnActivityOutOfTheWeekDropsIt() = runTest {
+        served = listOf(view("wed", record(wednesday, 30, 6_000)))
+        val r = running()
+        assertEquals(1, r.week.week.value?.thisWeekTotals?.activities)
+
+        val lastMonth = LocalDate(2026, 11, 2)
+        r.db.queuePut("wed", record(wednesday, 45, 6_000))
+        r.db.queuePut("wed", record(lastMonth, 45, 6_000))
+        settle()
+        assertEquals(0, r.week.week.value?.thisWeekTotals?.activities, "the last queued put moved it out")
+
+        r.db.drain()
+        settle()
+        assertEquals(0, r.week.week.value?.thisWeekTotals?.activities, "sent, while the AppView still serves the old day")
+
+        served = listOf(view("wed", record(lastMonth, 45, 6_000)))
+        r.week.refresh()
+        assertEquals(0, r.week.week.value?.thisWeekTotals?.activities)
+        assertEquals(0, r.week.week.value?.lastWeekTotals?.activities)
     }
 
     @Test
