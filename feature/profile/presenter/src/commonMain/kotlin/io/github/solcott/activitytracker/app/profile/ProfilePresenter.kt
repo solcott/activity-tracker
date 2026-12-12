@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubStewardTexts
-import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.goals.GoalsScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
@@ -258,7 +257,7 @@ fun ProfilePresenter(
 
             ProfileEvent.OpenGoals -> did?.let { navigator.goTo(GoalsScreen(it)) }
 
-            is ProfileEvent.OpenGoal -> navigator.goTo(GoalDetailScreen(event.uri))
+            is ProfileEvent.OpenGoal -> navigator.goTo(glance.screenFor(event.uri))
 
             is ProfileEvent.Activity -> {
                 activityEvents(event.event)

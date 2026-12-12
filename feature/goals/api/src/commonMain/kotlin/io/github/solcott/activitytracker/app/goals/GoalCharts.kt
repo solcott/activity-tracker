@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.data.chart.ChartAxis
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
@@ -79,9 +80,28 @@ object GoalCharts {
      * A one-span goal's running total by day ([series]) against a dashed line at even pace from nothing at its start to the target at its
      * end, with a Today rule; null without a current period or two days of series.
      */
-    @Suppress("ReturnCount") // Each missing part returns as soon as it shows.
     fun pace(goal: GoalView, series: List<GoalDayValue>, today: LocalDate, units: UnitSystem): LineChart? {
         val period = goal.current ?: return null
+        val record = goal.record
+        return pace(period, series, today, { GoalTexts.value(record, it, units) }) {
+            GoalTexts.paceChart(goal, today, units) ?: GoalTexts.name(record, units)
+        }
+    }
+
+    /** A club goal's running total by day against even pace to its target (goals/club-goals), as [pace] draws a goal's own. */
+    fun clubPace(goal: ClubGoalView, today: LocalDate, units: UnitSystem): LineChart? =
+        pace(goal.period, goal.days.orEmpty(), today, { ClubGoalTexts.value(goal.record, it, units) }) {
+            ClubGoalTexts.chart(goal, today, units)
+        }
+
+    @Suppress("ReturnCount") // Each missing part returns as soon as it shows.
+    private fun pace(
+        period: GoalPeriodView,
+        series: List<GoalDayValue>,
+        today: LocalDate,
+        valueOf: (Long) -> AppText,
+        description: () -> AppText,
+    ): LineChart? {
         val start = goalDate(period.start) ?: return null
         val end = goalDate(period.end) ?: return null
         val days = series.mapNotNull { day -> goalDate(day.day)?.let { start.daysUntil(it).toDouble() to day.value.toDouble() } }
@@ -89,25 +109,24 @@ object GoalCharts {
         val length = start.daysUntil(end).toDouble().coerceAtLeast(1.0)
         val target = period.target.toDouble()
         val axis = ChartAxis(min = 0.0, max = maxOf(target, days.maxOf { it.second }, 1.0) * HEADROOM, step = target.coerceAtLeast(1.0))
-        val record = goal.record
         val todayX = start.daysUntil(today).toDouble()
         return LineChart(
             points = days.map { LinePoint(it.first, it.second) }.toImmutableList(),
             xMin = 0.0,
             xMax = length,
             axis = axis,
-            yTicks = persistentListOf(ChartTick(target, GoalTexts.value(record, period.target.toLong(), units))),
+            yTicks = persistentListOf(ChartTick(target, valueOf(period.target.toLong()))),
             xTicks =
                 persistentListOf(ChartTick(0.0, GoalTexts.shortDate(start, today)), ChartTick(length, GoalTexts.shortDate(end, today))),
             readouts =
                 series
                     .map { day ->
                         val date = goalDate(day.day)?.let(DateText::of) ?: AppText.written(day.day)
-                        AppText.named("goal_chart_pace", date, GoalTexts.value(record, day.value.toLong(), units))
+                        AppText.named("goal_chart_pace", date, valueOf(day.value.toLong()))
                     }
                     .filterIndexed { i, _ -> goalDate(series[i].day) != null }
                     .toImmutableList(),
-            description = GoalTexts.paceChart(goal, today, units) ?: GoalTexts.name(record, units),
+            description = description(),
             others = persistentListOf(ChartLine(persistentListOf(LinePoint(0.0, 0.0), LinePoint(length, target)), dashed = true)),
             marks =
                 if (todayX in 0.0..length) persistentListOf(ChartMark(todayX, AppText.named("goal_event_today"), rule = true))

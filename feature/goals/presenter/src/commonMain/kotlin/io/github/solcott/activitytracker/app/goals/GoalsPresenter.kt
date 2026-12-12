@@ -15,10 +15,13 @@ import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
@@ -33,9 +36,17 @@ internal const val RECENT_WEEKS = 8
  * ([GoalRepository.changes]), which lays queued changes over what the AppView serves. This week's chart reads its goal's last 8 weeks once
  * the page knows which goal that is, and each one-span goal's card its running total.
  */
+@Suppress("CyclomaticComplexMethod") // One event handler for the page's own goals, marks and club goals.
 @CircuitInject(GoalsScreen::class, SessionScope::class)
 @Composable
-fun GoalsPresenter(screen: GoalsScreen, navigator: Navigator, goals: GoalRepository, unitsRepository: UnitsRepository): GoalsState {
+fun GoalsPresenter(
+    screen: GoalsScreen,
+    navigator: Navigator,
+    goals: GoalRepository,
+    unitsRepository: UnitsRepository,
+    clubPrefs: ClubPrefsRepository,
+    clubGoals: ClubGoalRepository,
+): GoalsState {
     val reload = rememberReload()
     val changes by goals.changes.collectAsState()
     val units by unitsRepository.units.collectAsState()
@@ -58,20 +69,28 @@ fun GoalsPresenter(screen: GoalsScreen, navigator: Navigator, goals: GoalReposit
                     ?: value.firstOrNull { it.uri == uri.value }
             }
         }
+    val isOwn = goals.isOwn(screen.actor)
+    val emptyOwn = isOwn && content.data?.isEmpty == true
+    val fromClubs by
+        produceState(emptyList<ClubGoalView>(), emptyOwn, changes, reload.key) {
+            if (!emptyOwn) return@produceState
+            value = runSuspendCatching { clubGoals.toJoin() }.getOrDefault(value)
+        }
     val flights = rememberSingleFlight()
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val shown =
         content.copy(
             data =
                 content.data?.let { page ->
-                    val withSeries = page.copy(series = series.toImmutableList())
+                    val withSeries =
+                        page.copy(series = series.toImmutableList(), fromClubs = fromClubs.takeIf { emptyOwn }.orEmpty().toImmutableList())
                     withSeries.week?.let { withSeries.copy(week = it.copy(recent = recent.toImmutableList())) } ?: withSeries
                 },
         )
 
     return GoalsState(
         content = shown,
-        isOwn = goals.isOwn(screen.actor),
+        isOwn = isOwn,
         units = units,
         today = today,
         error = error,
@@ -81,6 +100,7 @@ fun GoalsPresenter(screen: GoalsScreen, navigator: Navigator, goals: GoalReposit
             GoalsEvent.Retry,
             GoalsEvent.Refresh -> reload.retry()
             is GoalsEvent.Open -> navigator.goTo(GoalDetailScreen(event.uri))
+            is GoalsEvent.OpenClubGoal -> navigator.goTo(ClubGoalScreen(event.uri))
             is GoalsEvent.OpenActivity -> navigator.goTo(ActivityDetailScreen(event.uri))
             is GoalsEvent.New -> navigator.goTo(NewGoalScreen(kind = event.kind))
             GoalsEvent.PauseSeveral -> navigator.goTo(GoalPausesScreen)
@@ -90,6 +110,25 @@ fun GoalsPresenter(screen: GoalsScreen, navigator: Navigator, goals: GoalReposit
                 flights.launchAction(event.uri, UiError.Kind.SaveGoal, { error = it }) { goals.skip(goal, undo = event.undo) }
             }
             GoalsEvent.DismissError -> error = null
+            is GoalsEvent.ListMe -> {
+                val club = content.data?.allGoals?.firstOrNull { it.uri == AtUri(event.uri) }?.clubGoal?.club?.did ?: return@GoalsState
+                error = null
+                flights.launchAction(event, UiError.Kind.SaveGoal, { error = it }) {
+                    if (clubPrefs.load().statsHidden) clubPrefs.setStatsHidden(false)
+                    clubPrefs.setClubStatsHidden(club, hidden = false)
+                    reload.retry()
+                }
+            }
+            is GoalsEvent.JoinClubGoal -> {
+                val clubGoal = fromClubs.firstOrNull { it.uri == AtUri(event.uri) } ?: return@GoalsState
+                error = null
+                flights.launchAction(event, UiError.Kind.SaveGoal, { error = it }) { goals.join(clubGoal) }
+            }
+            is GoalsEvent.DeleteGone -> {
+                val goal = content.data?.allGoals?.firstOrNull { it.uri == AtUri(event.uri) } ?: return@GoalsState
+                error = null
+                flights.launchAction(event, UiError.Kind.SaveGoal, { error = it }) { goals.delete(goal) }
+            }
         }
     }
 }

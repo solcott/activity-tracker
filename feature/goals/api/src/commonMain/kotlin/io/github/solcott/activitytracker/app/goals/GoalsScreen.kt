@@ -15,6 +15,8 @@ import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
@@ -47,6 +49,8 @@ enum class GoalCardKind {
     Events,
     /** Mark goals: a segment time, an FTP, a distance time (goals/goal-marks). */
     Marks,
+    /** Club goals the athlete joined (goals/club-goals), while their club goal isn't over. */
+    Club,
 }
 
 /** One card of longer goals. */
@@ -76,6 +80,8 @@ data class GoalsPage(
     val paused: ImmutableList<GoalView>,
     /** The cards' one-span goals' running totals, as they load. */
     val series: ImmutableList<GoalSeries> = persistentListOf(),
+    /** On the athlete's own empty page, their clubs' goals in progress they haven't joined: From your clubs (goals/club-goals). */
+    val fromClubs: ImmutableList<ClubGoalView> = persistentListOf(),
 ) {
     /** The goals whose cards chart a running total: one-span, not events. */
     val chartedGoals: List<GoalView>
@@ -96,7 +102,7 @@ data class GoalsPage(
     companion object {
         /** Sorts [goals] for the page on [today] (goals/goals-page). Goals of kinds this version doesn't know are left out. */
         fun of(goals: List<GoalView>, today: LocalDate): GoalsPage {
-            val listed = goals.filter { it.record.known && it.state != GoalState.ENDED }
+            val listed = goals.filter { (it.record.known && it.state != GoalState.ENDED) || it.isOpenClubGoal }
             val (pausedOpen, shown) = listed.partition { it.state == GoalState.PAUSED && it.pausedUntil == null }
             val weekly = shown.filter { it.record.repeats && it.record.every == GoalEvery.WEEK && it.state != GoalState.UPCOMING }
             val longer = shown - weekly.toSet()
@@ -132,8 +138,19 @@ val GoalView.cardKind: GoalCardKind
         when (record.kind) {
             GoalKind.EVENT -> GoalCardKind.Events
             GoalKind.MARK -> GoalCardKind.Marks
+            GoalKind.CLUB -> GoalCardKind.Club
             else -> GoalCardKind.Volume
         }
+
+/**
+ * A joined club goal the Club card lists: its club goal upcoming or in progress, or gone (removed, or its athlete left the club), which the
+ * card says with Delete; not one whose club goal is over, nor one ended by the athlete.
+ */
+val GoalView.isOpenClubGoal: Boolean
+    get() =
+        record.kind == GoalKind.CLUB &&
+            state != GoalState.ENDED &&
+            clubGoal?.status.let { it == null || it == ClubGoalStatus.IN_PROGRESS || it == ClubGoalStatus.UPCOMING }
 
 /** Whether this period counts toward This week's sentence: not skipped or paused. */
 val GoalView.counts: Boolean
@@ -290,6 +307,33 @@ data class GoalsState(
 
     fun eventDay(goal: GoalView): AppText? = goalDate(goal.record.event?.date)?.let { AppText.whole(it.day.toLong()) }
 
+    /** From your clubs' row line: "Wasatch Riders · 39% there". */
+    fun fromClubsLine(goal: ClubGoalView): AppText = ClubGoalTexts.there(goal.club.displayName, goal)
+
+    /** A joined club goal's club and sport ("Wasatch Riders · Ride"), or why its club goal can't be shown. */
+    fun clubLine(goal: GoalView): AppText? =
+        ClubGoalTexts.state(goal.clubGoalState) ?: goal.clubGoal?.let { ClubGoalTexts.clubLine(it.club.displayName, it.record) }
+
+    /** A joined club goal's total and how it stands ("3,920 km · 1 day ahead"), while its club goal is shown. */
+    fun clubTotal(goal: GoalView): AppText? = goal.clubGoal?.let { ClubGoalTexts.line(it, today, units) }
+
+    /** A joined club goal's running total against even pace. */
+    fun clubChart(goal: GoalView): LineChart? = goal.clubGoal?.let { GoalCharts.clubPace(it, today, units) }
+
+    /** "You gave 214 km", once the AppView names the athlete's share. */
+    fun clubGave(goal: GoalView): AppText? =
+        goal.clubGoal?.let { clubGoal -> clubGoal.viewer?.share?.let { ClubGoalTexts.gave(clubGoal, it, units) } }
+
+    /** The athlete isn't listed in the club's stats, so their share counts nowhere: the card offers List me. */
+    fun isNotListed(goal: GoalView): Boolean = isOwn && goal.clubGoal?.viewer?.listed == false
+
+    /** A club goal that was removed or that the athlete left with the club: the card offers Delete. */
+    fun offersDeleteGone(goal: GoalView): Boolean =
+        isOwn && goal.record.kind == GoalKind.CLUB && goal.clubGoal == null && goal.clubGoalState != null
+
+    /** The club's avatar for a joined club goal. */
+    fun clubAvatar(goal: GoalView): String? = goal.clubGoal?.club?.avatar
+
     fun cardTitle(card: GoalCard): AppText = GoalTexts.cardTitle(card.kind)
 
     /** The Paused strip's summary: the goals' names. */
@@ -345,6 +389,18 @@ sealed interface GoalsEvent {
     data object PauseSeveral : GoalsEvent
 
     data object DismissError : GoalsEvent
+
+    /** Lists the athlete in the stats of the club whose goal is at [uri], so their share counts (goals/club-goals). */
+    data class ListMe(val uri: String) : GoalsEvent
+
+    /** Joins the club goal at [uri] from From your clubs. */
+    data class JoinClubGoal(val uri: String) : GoalsEvent
+
+    /** Opens the club goal at [uri], a `club.goal`. */
+    data class OpenClubGoal(val uri: String) : GoalsEvent
+
+    /** Deletes the joined goal at [uri], whose club goal is gone. */
+    data class DeleteGone(val uri: String) : GoalsEvent
 }
 
 /** The kinds the empty page and the form offer, in order. */

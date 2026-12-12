@@ -235,6 +235,7 @@ object FeedSamples {
                 "goals" to loaded.copy(goals = goalGlance()),
                 // With two marks, whose tiles have no bar (goals/goal-marks).
                 "goalMarks" to loaded.copy(goals = goalGlance(withMarks = true)),
+                "goalClub" to loaded.copy(goals = goalGlance(withClub = true)),
                 // The filter of the bar's own narrowed sample, which the native snapshots draw over it.
                 "emptyFiltered" to
                     empty.copy(

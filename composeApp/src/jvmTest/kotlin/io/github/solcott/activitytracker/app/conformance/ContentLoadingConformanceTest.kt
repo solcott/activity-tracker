@@ -59,12 +59,16 @@ import io.github.solcott.activitytracker.app.gear.GearSamples
 import io.github.solcott.activitytracker.app.gear.GearUi
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsSamples
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsUi
+import io.github.solcott.activitytracker.app.goals.ClubGoalSamples
+import io.github.solcott.activitytracker.app.goals.ClubGoalUi
 import io.github.solcott.activitytracker.app.goals.GoalDetailSamples
 import io.github.solcott.activitytracker.app.goals.GoalDetailUi
 import io.github.solcott.activitytracker.app.goals.GoalPausesSamples
 import io.github.solcott.activitytracker.app.goals.GoalPausesUi
 import io.github.solcott.activitytracker.app.goals.GoalsSamples
 import io.github.solcott.activitytracker.app.goals.GoalsUi
+import io.github.solcott.activitytracker.app.goals.NewClubGoalSamples
+import io.github.solcott.activitytracker.app.goals.NewClubGoalUi
 import io.github.solcott.activitytracker.app.goals.NewGoalSamples
 import io.github.solcott.activitytracker.app.goals.NewGoalUi
 import io.github.solcott.activitytracker.app.inbox.InboxSamples
@@ -237,6 +241,8 @@ class ContentLoadingConformanceTest {
             entry({ UploadsSamples.all }, "Evening Run") { UploadsUi(it) },
             entry({ GoalsSamples.all }, "Run 40 km a week") { GoalsUi(it) },
             entry({ GoalDetailSamples.all }, "Run 40 km a week") { GoalDetailUi(it) },
+            entry({ ClubGoalSamples.all }, "10,000 km in December") { ClubGoalUi(it) },
+            entry({ NewClubGoalSamples.all }, null) { NewClubGoalUi(it) },
             entry({ NewGoalSamples.all }, null) { NewGoalUi(it) },
             entry({ GoalPausesSamples.all }, "Run 40 km a week") { GoalPausesUi(it) },
         )

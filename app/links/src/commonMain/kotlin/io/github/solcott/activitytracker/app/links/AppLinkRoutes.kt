@@ -27,9 +27,11 @@ import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsScreen
+import io.github.solcott.activitytracker.app.goals.ClubGoalScreen
 import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.GoalPausesScreen
 import io.github.solcott.activitytracker.app.goals.GoalsScreen
+import io.github.solcott.activitytracker.app.goals.NewClubGoalScreen
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
@@ -206,9 +208,24 @@ object AppLinkRoutes {
                     clubThread(club, tail[1], tail[2])?.let { listOf(ClubScreen(club), it) }
                 tail.size == EVENT_PARTS && tail[0] == CLUB_EVENT && tail[1].isNotBlank() ->
                     listOf(ClubScreen(club), ClubEventScreen(club, tail[1]))
+                tail.firstOrNull() == CLUB_GOAL -> clubGoal(club, tail.drop(1))
                 else -> clubPage(club, tail)
             }
         return stack?.let { LinkPlan(LinkTab.Clubs, it) }
+    }
+
+    /** A club goal's page over its club (goals/club-goals), Change over it, or the new club goal form. */
+    @Suppress("ReturnCount") // A path that doesn't match returns null as soon as it shows.
+    private fun clubGoal(club: String, tail: List<String>): List<Screen>? {
+        val clubPage = ClubScreen(club)
+        if (tail == listOf(NEW)) return listOf(clubPage, NewClubGoalScreen(club))
+        val rkey = tail.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        val uri = AtUri.parseOrNull("at://$club/${Nsid.CLUB_GOAL}/$rkey")?.takeIf { it.rkey == rkey }?.value ?: return null
+        return when (tail.drop(1)) {
+            emptyList<String>() -> listOf(clubPage, ClubGoalScreen(uri))
+            listOf(EDIT) -> listOf(clubPage, ClubGoalScreen(uri), NewClubGoalScreen(club, uri))
+            else -> null
+        }
     }
 
     private fun clubThread(club: String, author: String, rkey: String): ClubThreadScreen? =
@@ -245,6 +262,16 @@ object AppLinkRoutes {
             is ClubReviewScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_REVIEW)
             is StewardshipApplicationScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_STEWARDSHIP)
             is ClubEventScreen -> AppLink.of(CLUB, screen.club, CLUB_EVENT, screen.rkey)
+            is ClubGoalScreen ->
+                AtUri.parseOrNull(screen.uri)
+                    ?.takeIf { it.collection == Nsid.CLUB_GOAL }
+                    ?.let { at -> at.rkey?.let { AppLink.of(CLUB, at.authority, CLUB_GOAL, it) } }
+            is NewClubGoalScreen ->
+                screen.uri?.let { uri ->
+                    AtUri.parseOrNull(uri)
+                        ?.takeIf { it.collection == Nsid.CLUB_GOAL && it.authority == screen.club }
+                        ?.let { at -> at.rkey?.let { AppLink.of(CLUB, screen.club, CLUB_GOAL, it, EDIT) } }
+                } ?: AppLink.of(CLUB, screen.club, CLUB_GOAL, NEW)
             is ClubThreadScreen ->
                 AtUri.parseOrNull(screen.thread)
                     ?.takeIf { it.collection == Nsid.CLUB_THREAD }
@@ -595,6 +622,7 @@ object AppLinkRoutes {
     /** `thread/{author}/{rkey}` after a club. */
     private const val THREAD_PARTS = 3
     private const val CLUB_EVENT = "event"
+    private const val CLUB_GOAL = "goal"
     private const val EVENT_PARTS = 2
     private const val CLUB_SETTINGS = "settings"
     private const val CLUB_PROFILE = "profile"

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The page and each of its sections.
+
 package io.github.solcott.activitytracker.app.goals
 
 import androidx.compose.foundation.background
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.GoalBar
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -38,6 +41,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
@@ -50,6 +54,12 @@ import io.github.solcott.activitytracker.app.ui.chart.PeriodBars
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.club_goal_delete
+import io.github.solcott.activitytracker.composeApp.resources.club_goal_from_your_clubs
+import io.github.solcott.activitytracker.composeApp.resources.club_goal_from_your_clubs_line
+import io.github.solcott.activitytracker.composeApp.resources.club_goal_join
+import io.github.solcott.activitytracker.composeApp.resources.club_goal_not_listed
+import io.github.solcott.activitytracker.composeApp.resources.club_stats_list_me
 import io.github.solcott.activitytracker.composeApp.resources.goal_more
 import io.github.solcott.activitytracker.composeApp.resources.goal_new
 import io.github.solcott.activitytracker.composeApp.resources.goal_paused_strip
@@ -82,7 +92,7 @@ fun GoalsUi(state: GoalsState, modifier: Modifier = Modifier) {
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadGoals, { send(GoalsEvent.Retry) }) }
         errorItem(state.error, key = "action-error")
         if (page.isEmpty) {
-            item(key = "empty") { GoalsEmpty(state) }
+            item(key = "empty") { GoalsEmpty(state, page) }
         } else {
             pageItems(state, page)
         }
@@ -115,6 +125,7 @@ private fun LazyListScope.pageItems(state: GoalsState, page: GoalsPage) {
                             when (card.kind) {
                                 GoalCardKind.Events -> EventRow(state, goal)
                                 GoalCardKind.Marks -> MarkRow(state, goal)
+                                GoalCardKind.Club -> ClubGoalRow(state, goal)
                                 else -> LongerGoalRow(state, page, goal)
                             }
                         }
@@ -275,6 +286,52 @@ private fun MarkRow(state: GoalsState, goal: GoalView) {
     }
 }
 
+/**
+ * A joined club goal (goals/club-goals), drawn as a Distance & time goal is: the club's avatar, the name, the club and sport under it, the
+ * club's total against pace and its chart, and the athlete's share or the not-listed line with List me. A goal whose club goal is gone says
+ * why, with Delete.
+ */
+@Composable
+private fun ClubGoalRow(state: GoalsState, goal: GoalView) {
+    val clubGoal = goal.clubGoal
+    GoalCardRow(onClick = { clubGoal?.let { state.eventSink(GoalsEvent.OpenClubGoal(it.uri.value)) } }) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                clubGoal?.let { ClubAvatar(it.club, size = 36.dp) }
+                Column(Modifier.weight(1f)) {
+                    Text(state.name(goal).string(), style = MaterialTheme.typography.bodyLarge)
+                    state.clubLine(goal)?.let {
+                        Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (state.offersDeleteGone(goal)) {
+                    AppTextButton(onClick = { state.eventSink(GoalsEvent.DeleteGone(goal.uri.value)) }) {
+                        Text(stringResource(Res.string.club_goal_delete))
+                    }
+                }
+            }
+            state.clubTotal(goal)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+            state.clubChart(goal)?.let { PaceChart(it, height = PACE_HEIGHT) }
+            state.clubGave(goal)?.let {
+                Text(it.string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            }
+            if (state.isNotListed(goal)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(Res.string.club_goal_not_listed),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    AppTextButton(onClick = { state.eventSink(GoalsEvent.ListMe(goal.uri.value)) }) {
+                        Text(stringResource(Res.string.club_stats_list_me))
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Goals paused until resumed, folded: the strip names them and opens to a row each. */
 @Composable
 private fun PausedStrip(state: GoalsState, page: GoalsPage) {
@@ -307,7 +364,7 @@ private fun PausedStrip(state: GoalsState, page: GoalsPage) {
  * else's page, only that there are no goals to show.
  */
 @Composable
-private fun GoalsEmpty(state: GoalsState) {
+private fun GoalsEmpty(state: GoalsState, page: GoalsPage) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(state.emptyTitle.string(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
@@ -333,6 +390,41 @@ private fun GoalsEmpty(state: GoalsState) {
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (page.fromClubs.isNotEmpty()) FromYourClubs(state, page)
+    }
+}
+
+/** From your clubs: the athlete's clubs' goals in progress, each with an outlined Join (goals/club-goals). */
+@Composable
+private fun FromYourClubs(state: GoalsState, page: GoalsPage) {
+    Column {
+        AppSectionHeader(
+            stringResource(Res.string.club_goal_from_your_clubs),
+            help = stringResource(Res.string.club_goal_from_your_clubs_line),
+        )
+        AppCard {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                page.fromClubs.forEachIndexed { i, goal ->
+                    if (i > 0) AppStripDivider()
+                    GoalCardRow(onClick = { state.eventSink(GoalsEvent.OpenClubGoal(goal.uri.value)) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ClubAvatar(goal.club, size = 36.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text(goal.record.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    state.fromClubsLine(goal).string(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            AppSecondaryButton(onClick = { state.eventSink(GoalsEvent.JoinClubGoal(goal.uri.value)) }) {
+                                Text(stringResource(Res.string.club_goal_join))
                             }
                         }
                     }

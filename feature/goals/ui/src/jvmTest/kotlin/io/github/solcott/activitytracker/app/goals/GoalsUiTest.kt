@@ -47,6 +47,43 @@ class GoalsUiTest {
     }
 
     @Test
+    fun oneClubGoalShowsTheClubsTotalAndTheAthletesShareAfterTheRest() = runComposeUiTest {
+        setContent { AppPreview { GoalsUi(GoalsSamples.variants.getValue("oneClubGoal")) } }
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("You gave 214 km"))
+        onNodeWithText("Club").assertExists()
+        onNodeWithText("10,000 km in December").assertExists()
+        onNodeWithText("Lone Peak Riders · Ride").assertExists()
+        onNodeWithText("3,920 km · ", substring = true).assertExists()
+    }
+
+    @Test
+    fun anEmptyPageOffersTheClubsGoalToJoin() = runComposeUiTest {
+        var joined: String? = null
+        val state = GoalsSamples.variants.getValue("fromYourClubs")
+        setContent { AppPreview { GoalsUi(state.copy(eventSink = { if (it is GoalsEvent.JoinClubGoal) joined = it.uri })) } }
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lone Peak Riders · 39% there"))
+        onNodeWithText("From your clubs").assertExists()
+        onNodeWithText("Join").performClick()
+        assertEquals(ClubGoalFixtures.uri.value, joined)
+    }
+
+    @Test
+    fun aRemovedClubGoalSaysSoWithDelete() = runComposeUiTest {
+        setContent { AppPreview { GoalsUi(GoalsSamples.variants.getValue("clubRemoved")) } }
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("This club goal was removed"))
+        onNodeWithText("Delete").assertExists()
+        onNodeWithText("3,920 km · ", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnlistedMemberIsOfferedListMe() = runComposeUiTest {
+        setContent { AppPreview { GoalsUi(GoalsSamples.variants.getValue("clubNotListed")) } }
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("List me"))
+        onNodeWithText("You're not listed in this club's stats").assertExists()
+        onNodeWithText("You gave 214 km").assertDoesNotExist()
+    }
+
+    @Test
     fun onlyTheAthletesOwnPageShowsTheWeekStrip() = runComposeUiTest {
         var own by mutableStateOf(true)
         setContent { AppPreview { GoalsUi(if (own) GoalsSamples.loaded else GoalsSamples.variants.getValue("others")) } }

@@ -311,7 +311,7 @@ private fun EventFields(state: NewGoalState, enabled: Boolean) {
 
 /** A form section: its heading, optional help under it, then its fields. */
 @Composable
-private fun Section(title: String, help: String? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, help: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Inside the goal card, so lined up with its fields rather than inset.
         AppSectionHeader(title, help = help, inset = 0.dp)
@@ -320,13 +320,13 @@ private fun Section(title: String, help: String? = null, content: @Composable Co
 }
 
 @Composable
-private fun Segmented(labels: ImmutableList<String>, selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
+internal fun Segmented(labels: ImmutableList<String>, selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
     AppSegmentedControl(labels, selected.coerceAtLeast(0), onSelect, Modifier.fillMaxWidth(), enabled = enabled)
 }
 
 /** A date with its label, and Choose a date opening the calendar. */
 @Composable
-private fun DateRow(label: String, date: LocalDate?, enabled: Boolean, onPick: (LocalDate?) -> Unit) {
+internal fun DateRow(label: String, date: LocalDate?, enabled: Boolean, onPick: (LocalDate?) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {

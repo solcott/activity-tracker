@@ -1,16 +1,28 @@
 package io.github.solcott.activitytracker.app.goals
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.fakeClub
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
+import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalState as JoinedClubGoalState
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
+import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GoalAttempt
+import io.github.solcott.activitytracker.lexicon.app.GoalClub
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalEvent
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
@@ -314,12 +326,90 @@ object GoalFixtures {
 }
 
 /**
- * The feed's goal tiles and the profile's Goals card: two weekly goals and December's, the athlete's own when [isOwn], or with an FTP mark
- * and a segment time after the first in place of the others when [withMarks] (goals/goal-marks).
+ * Lone Peak Riders' December distance goal for rides (goals/club-goals), at 3,920 of 10,000 km on Dec 10, and the goal Alice joined it
+ * with.
  */
-fun goalGlance(isOwn: Boolean = true, withMarks: Boolean = false): GoalGlance =
+object ClubGoalFixtures {
+    private const val CLUB = "did:plc:lonepeak"
+    private val created = Instant.parse("2026-11-28T08:00:00Z")
+
+    val uri: AtUri = Fixed.uri(Did(CLUB), Nsid.CLUB_GOAL, "3kclubdec")
+
+    /** Friday, December 11, 2026: the day the club goal samples are drawn on. */
+    val today = LocalDate(2026, 12, 11)
+
+    /** The span of the December goal. */
+    val decemberFirst = LocalDate(2026, 12, 1)
+    val decemberLast = LocalDate(2026, 12, 31)
+
+    /** The club's total by day, ten days in. */
+    private val days =
+        listOf(310_000, 720_000, 1_040_000, 1_480_000, 1_900_000, 2_350_000, 2_710_000, 3_080_000, 3_500_000, 3_920_000)
+            .mapIndexed { i, v ->
+                GoalDayValue(LocalDate(2026, 12, i + 1).toString(), value = v)
+            }
+            .toImmutableList()
+
+    /** The goal as a member who joined it is served it: their share, 214 km. */
+    val december: ClubGoalView =
+        ClubGoalView(
+            uri = uri,
+            cid = Cid("bafyclubdec"),
+            club = fakeClub(did = CLUB),
+            record =
+                ClubGoalRecord(
+                    "10,000 km in December",
+                    measure = ClubGoalMeasure.DISTANCE,
+                    target = 10_000_000,
+                    start = "2026-12-01",
+                    end = "2026-12-31",
+                    createdAt = created,
+                    sport = ClubStatSport.RIDE,
+                ),
+            status = ClubGoalStatus.IN_PROGRESS,
+            period =
+                GoalPeriodView("2026-12-01", end = "2026-12-31", target = 10_000_000, value = 3_920_000, outcome = GoalOutcome.IN_PROGRESS),
+            days = days,
+            contributors = 41,
+            joined = 38,
+            viewer = ClubGoalViewerState(listed = true, joinedGoal = GoalFixtures.uri("3kjoined"), share = 214_000),
+        )
+
+    /** The goal Alice joined it with, Only me. */
+    val joined: GoalView =
+        GoalView(
+            uri = GoalFixtures.uri("3kjoined"),
+            cid = Cid("bafyjoined"),
+            record =
+                GoalRecord(
+                    kind = GoalKind.CLUB,
+                    createdAt = Instant.parse("2026-12-01T07:00:00Z"),
+                    name = "10,000 km in December",
+                    club = GoalClub(goal = StrongRef(uri, cid = Cid("bafyclubdec"))),
+                ),
+            state = GoalState.ACTIVE,
+            visibility = Visibility.SELF,
+            clubGoal = december,
+            clubGoalState = JoinedClubGoalState.SHOWN,
+        )
+
+    /** Alice left the club's stats, so her rides count nowhere. */
+    val notListed: GoalView = joined.copy(clubGoal = december.copy(viewer = december.viewer?.copy(listed = false, share = null)))
+
+    /** The club deleted the goal. */
+    val removed: GoalView = joined.copy(clubGoal = null, clubGoalState = JoinedClubGoalState.REMOVED)
+}
+
+/**
+ * The feed's goal tiles and the profile's Goals card: two weekly goals and December's, the athlete's own when [isOwn], or with an FTP mark
+ * and a segment time after the first in place of the others when [withMarks] (goals/goal-marks), or with the club goal Alice joined after
+ * the first when [withClub] (goals/club-goals).
+ */
+fun goalGlance(isOwn: Boolean = true, withMarks: Boolean = false, withClub: Boolean = false): GoalGlance =
     GoalGlance(
-        if (withMarks) {
+        if (withClub) {
+            persistentListOf(GoalFixtures.runDistance, ClubGoalFixtures.joined)
+        } else if (withMarks) {
             persistentListOf(GoalFixtures.runDistance, GoalFixtures.ftpMark, GoalFixtures.ridgeMark)
         } else {
             persistentListOf(GoalFixtures.runDistance, GoalFixtures.runSessions, GoalFixtures.december)
@@ -364,6 +454,10 @@ object GoalsSamples {
                 )
                 .let { it.copy(week = it.week?.copy(recent = GoalFixtures.recentWeeks.toImmutableList())) }
 
+    /** [page] with [goal] in a Club card after the rest. */
+    private fun withClub(goal: GoalView): GoalsPage =
+        page.copy(cards = (page.cards + GoalCard(GoalCardKind.Club, persistentListOf(goal))).toImmutableList())
+
     private fun state(content: ContentState<GoalsPage?>, isOwn: Boolean = true) =
         GoalsState(content = content, isOwn = isOwn, units = UnitSystem.Metric, today = GoalFixtures.today)
 
@@ -399,6 +493,21 @@ object GoalsSamples {
                         ),
                     ),
                 "skipFailed" to loaded.copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
+                // A club goal after the rest (goals/club-goals): one joined, one not listed, one removed.
+                "oneClubGoal" to state(ContentStates.loaded(withClub(ClubGoalFixtures.joined))),
+                "clubNotListed" to state(ContentStates.loaded(withClub(ClubGoalFixtures.notListed))),
+                "clubRemoved" to state(ContentStates.loaded(withClub(ClubGoalFixtures.removed))),
+                // No goals, and the club's goal to join (goals/goals-page).
+                "fromYourClubs" to
+                    state(
+                        ContentStates.loaded(
+                            GoalsPage.of(emptyList(), GoalFixtures.today)
+                                .copy(
+                                    fromClubs =
+                                        persistentListOf(ClubGoalFixtures.december.copy(viewer = ClubGoalViewerState(listed = true))),
+                                ),
+                        ),
+                    ),
                 // Two marks after Events (goals/goal-marks).
                 "twoMarks" to state(ContentStates.loaded(withMarks)),
                 // Every weekly goal paused until Dec 24: the card still opens on a sentence.
@@ -424,6 +533,62 @@ object GoalsSamples {
                     ),
             )
         }
+}
+
+/** A club goal's page (goals/club-goals): a member who joined, ranked 9th; one who hasn't; a non-member; and an owner. */
+object ClubGoalSamples {
+    private fun rider(rank: Int, who: Did, km: Int) =
+        ClubLeaderEntry(
+            rank,
+            actor = fakeProfileBasic(who),
+            distance = km * 1_000L,
+            movingTime = km * 150L,
+            elevationGain = km * 9L,
+            count = km / 30,
+        )
+
+    private val riders =
+        persistentListOf(
+            rider(1, Fixed.BOB, 612),
+            rider(2, Fixed.CAROL, 540),
+            rider(3, Did("did:plc:erin"), 488),
+            rider(4, Did("did:plc:dave"), 402),
+        )
+
+    private val own = rider(9, Fixed.ALICE, 214)
+
+    private val member = ClubGoalContent(ClubGoalFixtures.december, riders, own)
+
+    private fun state(content: ContentState<ClubGoalContent?>) =
+        ClubGoalState(content = content, units = UnitSystem.Metric, today = ClubGoalFixtures.today)
+
+    val loaded: ClubGoalState
+        get() = state(ContentStates.loaded(member))
+
+    val all: Map<String, ClubGoalState>
+        get() = contentSamples<ClubGoalContent?, ClubGoalState>(null, member) { state(it) }
+
+    /** Beyond [all]: a member who hasn't joined, a non-member, an owner with the menu's every action, and the question before deleting. */
+    val variants: Map<String, ClubGoalState>
+        get() =
+            mapOf(
+                "notJoined" to
+                    state(
+                        ContentStates.loaded(
+                            member.copy(goal = ClubGoalFixtures.december.copy(viewer = ClubGoalViewerState(listed = true)), own = null),
+                        ),
+                    ),
+                "nonMember" to state(ContentStates.loaded(ClubGoalContent(ClubGoalFixtures.december.copy(viewer = null)))),
+                "owner" to
+                    state(
+                        ContentStates.loaded(
+                            member.copy(
+                                goal = ClubGoalFixtures.december.copy(viewer = ClubGoalFixtures.december.viewer?.copy(canManage = true)),
+                            ),
+                        ),
+                    ),
+                "confirmingDelete" to state(ContentStates.loaded(member)).copy(confirmingDelete = true),
+            )
 }
 
 object GoalDetailSamples {
@@ -467,6 +632,55 @@ object GoalDetailSamples {
                             ),
                         ),
                     ),
+            )
+}
+
+/** The new club goal form (goals/club-goals): December's distance for a Public club, and Change of a goal that has ended. */
+object NewClubGoalSamples {
+    private val club = fakeClub(did = "did:plc:lonepeak")
+
+    private fun state(
+        subject: NewClubGoalSubject? = NewClubGoalSubject(club),
+        content: ContentState<NewClubGoalSubject?> = ContentStates.loaded(subject),
+        name: String = "10,000 km in December",
+        target: String = "10000",
+        isNew: Boolean = true,
+    ): NewClubGoalState {
+        val record = ClubGoalFixtures.december.record.takeIf { name.isNotBlank() && target.isNotBlank() }
+        return NewClubGoalState(
+            content = content,
+            isNew = isNew,
+            name = textFieldStateOf(name),
+            sport = ClubStatSport.RIDE,
+            measure = ClubGoalMeasure.DISTANCE,
+            target = textFieldStateOf(target),
+            start = ClubGoalFixtures.decemberFirst,
+            end = ClubGoalFixtures.decemberLast,
+            units = UnitSystem.Metric,
+            draft = record,
+        )
+    }
+
+    val loaded: NewClubGoalState
+        get() = state()
+
+    val all: Map<String, NewClubGoalState>
+        get() =
+            mapOf(
+                SampleKind.LOADING to state(content = ContentStates.loading(null)),
+                SampleKind.FAILED to state(content = ContentStates.failed(null)),
+                SampleKind.LOADED to state(),
+                SampleKind.INVALID to state(target = "").copy(incomplete = true),
+            )
+
+    /** Beyond [all]: a blank form, a members-only club, Change of an ended goal, and the question before dropping what was entered. */
+    val variants: Map<String, NewClubGoalState>
+        get() =
+            mapOf(
+                "blank" to state(name = "", target = ""),
+                "privateClub" to state(NewClubGoalSubject(fakeClub(did = "did:plc:lonepeak", visibility = ClubVisibility.PRIVATE))),
+                "ended" to state(NewClubGoalSubject(club, ClubGoalFixtures.december.record, ended = true), isNew = false),
+                "confirmDiscard" to state().copy(confirmDiscard = true, edited = true),
             )
 }
 

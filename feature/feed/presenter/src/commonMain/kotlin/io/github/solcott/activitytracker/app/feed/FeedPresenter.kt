@@ -19,7 +19,6 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
-import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.goals.GoalsScreen
 import io.github.solcott.activitytracker.app.launchAction
@@ -179,7 +178,7 @@ fun FeedPresenter(
         when (event) {
             FeedEvent.OpenGoals -> navigator.goTo(GoalsScreen(viewerDid))
 
-            is FeedEvent.OpenGoal -> navigator.goTo(GoalDetailScreen(event.uri))
+            is FeedEvent.OpenGoal -> navigator.goTo(glance.screenFor(event.uri))
 
             FeedEvent.Refresh -> {
                 refresh.retry()
