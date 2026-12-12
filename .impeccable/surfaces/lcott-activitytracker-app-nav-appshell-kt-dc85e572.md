@@ -23,3 +23,11 @@ DEFERRED (to the side-column phase, decided 2026-12-11):
 - Content column starts at the heading's left edge (not centred) once the feed's side column (Your week, Your clubs, Find athletes) fills the right.
 - Settings split (≥840dp) gets one full-width "Settings" sky over both panes, capped at the bar's width; today it keeps plain pane bars.
 - Ranges driven by week data, peak hover, filters in the bar, About links in the footer, footer on error/empty states.
+
+## Side column round (feed-side-column, 2026-12-11)
+Sketch: `.impeccable/mocks/decision/feed-side-column-details.html` (not committed). Verdict:
+- **Every wide web page lines up with its heading (1B),** with or without a side column.
+- **The apps' column holds Coming up and Find athletes (2A):** the next events across the athlete's clubs, and a search prompt. Your clubs stays in iPad's and desktop's navigation; the web's column keeps Your week and Your clubs, since its header has neither.
+- **The week isn't repeated once the card scrolls (3A).**
+- **The scrolled web header shows one "All types · Any time" button (4A).**
+- **Find athletes is a search field (5A):** Return opens Search with the query. There's no suggestions query.

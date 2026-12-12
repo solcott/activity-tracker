@@ -80,7 +80,7 @@ The shells around the signed-in screens: the web's website frame, then the app s
 | 4 | `android-shell-bar` | Phones: F's dusk bar with Add above it; tablets: D's 96dp dusk rail with Add at its top | details settled; planned in full |
 | 4 | `ios-shell-dock` | The feed's accessory (the week and Add; the live recording on every tab), a search tab, iPad's sidebar with Add and Your clubs | details settled; planned in full |
 | 4 | `desktop-shell-dock` | The inset dusk sidebar panel with Your clubs, a unified toolbar with search and Add, a real menu bar, shortcuts, the remembered window | details settled; planned in full |
-| 5 | `feed-side-column` | The wide feed's side column on every platform; on the web, content under the heading and filters in the header | not started |
+| 5 | `feed-side-column` | The wide feed's side column on every platform (Coming up and Find athletes; on the web also Your week and Your clubs); on the web, every page under its heading and filters in the header | details settled; planned in full |
 | 6 | `settings-split-heading` | One heading over Settings' split: the web's sky, one bar on Android tablets and desktop | not started |
 | 7 | `web-live-ranges` | The web's ranges from this week and last week, a label per peak, the grow-in | not started |
 | 8 | `web-footer-everywhere` | The web's footer on loading, error, empty and custom pages; the About column | not started |
