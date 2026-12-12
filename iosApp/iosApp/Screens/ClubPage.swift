@@ -243,7 +243,8 @@ struct ClubPage: View {
                     }
                     if week.offersSetGoal {
                         if above { Divider().padding(.leading, 16) }
-                        AppTextButton(ClubPageTexts.shared.setGoal) { send(ClubEvent.NewGoal.shared) }.padding(16)
+                        // The card's list of goals ends with its add row (DESIGN.md "Create actions"), as the shared card does.
+                        AddRow(ClubPageTexts.shared.setGoal) { send(ClubEvent.NewGoal.shared) }.buttonStyle(.borderless).padding(16)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,19 +290,18 @@ struct ClubPage: View {
                 Button {
                     send(ClubEvent.OpenGoal(uri: goal.uri.value))
                 } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        GoalKicker(text: ClubPageTexts.shared.visitorKicker(goal: goal))
-                        Text(goal.record.name).font(.headline).foregroundStyle(Color(.label))
-                        Text(ClubPageTexts.shared.visitorLine(goal: goal, today: today, units: shownStats.units))
-                            .font(.subheadline).foregroundStyle(Color(.label))
-                        GoalBar(
-                            share: ClubPageTexts.shared.goalShare(goal: goal),
-                            pace: ClubPageTexts.shared.goalPaceShare(goal: goal, today: today))
-                        Text(ClubPageTexts.shared.visitorFrom(goal: goal)).font(.footnote).foregroundStyle(.secondary)
+                    AppCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            GoalKicker(text: ClubPageTexts.shared.visitorKicker(goal: goal))
+                            Text(goal.record.name).font(.headline).foregroundStyle(Color(.label))
+                            Text(ClubPageTexts.shared.visitorLine(goal: goal, today: today, units: shownStats.units))
+                                .font(.subheadline).foregroundStyle(Color(.label))
+                            GoalBar(
+                                share: ClubPageTexts.shared.goalShare(goal: goal),
+                                pace: ClubPageTexts.shared.goalPaceShare(goal: goal, today: today))
+                            Text(ClubPageTexts.shared.visitorFrom(goal: goal)).font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .appCardBackground()
                 }
                 .buttonStyle(.plain)
             }
@@ -670,20 +670,13 @@ extension ClubPage {
     @ViewBuilder
     private var boardFoot: some View {
         if let own = state.pinnedOwnEntry, let sport = state.statsSport {
-            Section {
-                boardRow(own, sport: sport)
-            } header: {
-                SectionHeader(.leaderboardYourPlace)
-            }
+            YourPlaceSection { boardRow(own, sport: sport) }
         }
         if state.notListed {
-            HStack {
-                Text(ClubStatsTexts.shared.notListed).foregroundStyle(.secondary)
-                Spacer(minLength: 8)
-                if state.canListHere {
-                    AppTextButton(ClubStatsTexts.shared.listMe) { send(ClubEvent.SetListedHere(listed: true)) }
-                }
-            }
+            NotListedRow(
+                text: ClubStatsTexts.shared.notListed,
+                onListMe: state.canListHere ? { send(ClubEvent.SetListedHere(listed: true)) } : nil
+            )
             .listStatusRow()
         }
         Text(ClubStatsTexts.shared.footer(member: state.isMember)).font(.footnote).foregroundStyle(.secondary).listStatusRow()

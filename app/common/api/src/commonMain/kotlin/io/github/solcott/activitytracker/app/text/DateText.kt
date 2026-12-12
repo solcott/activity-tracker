@@ -17,6 +17,7 @@ import kotlinx.datetime.toLocalDateTime
  * shows reads (a board's entries, a segment's efforts, threshold history, gear's dates, the upload queue, a birth date); no UI writes one
  * as `YYYY-MM-DD`. A day beside today ("Today", "Yesterday") is [DayText]'s.
  */
+@Suppress("TooManyFunctions") // One per way a date is written, so both UIs write each the same.
 object DateText {
     /** A month's short name, [month] from 1 for January: "Dec". */
     fun monthShort(month: Int): AppText = AppText.named("month_short_$month")
@@ -73,6 +74,14 @@ object DateText {
      * A `YYYY-MM-DD` date (an effort's or a board entry's) written out; the text itself when it isn't one, or names a day its month lacks.
      */
     fun isoDate(text: String): AppText = LocalDate.Formats.ISO.parseOrNull(text)?.let(::of) ?: AppText.written(text)
+
+    /** A `YYYY-MM-DD` date as [monthDay] writes it, "Jun 22"; the text itself when it isn't one. */
+    fun isoMonthDay(text: String): AppText =
+        LocalDate.Formats.ISO.parseOrNull(text)?.let { monthDay(it.month.number, it.day) } ?: AppText.written(text)
+
+    /** A `YYYY-MM-DD` date as [monthYear] writes it, "Jun 2024"; the text itself when it isn't one. */
+    fun isoMonthYear(text: String): AppText =
+        LocalDate.Formats.ISO.parseOrNull(text)?.let { monthYear(it.year, it.month.number) } ?: AppText.written(text)
 
     /**
      * A wall clock with no zone ([dateTime], a dive log's start before a zone is picked) written as [at] writes a moment: "Oct 16, 2024 at

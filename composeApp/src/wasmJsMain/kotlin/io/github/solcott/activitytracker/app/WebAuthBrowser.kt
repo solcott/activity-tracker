@@ -22,7 +22,8 @@ const val PENDING_LINK_KEY = "activitytracker.pendingLink"
 class WebAuthBrowser : AuthBrowser {
     override fun open(url: String) {
         val path = window.location.pathname + window.location.search
-        if (window.location.pathname != "/") window.sessionStorage.setItem(PENDING_LINK_KEY, path)
+        // Storage can be unavailable (private browsing, quota): then sign-in still goes, and comes back to the feed.
+        if (window.location.pathname != "/") runCatching { window.sessionStorage.setItem(PENDING_LINK_KEY, path) }.onFailure {}
         window.location.href = url
     }
 }

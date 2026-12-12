@@ -114,7 +114,7 @@ val WebChromeLight =
     WebChromeColors(
         sky = Color(0xFF5B3FC4),
         onSky = Color(0xFFFFFFFF),
-        onSkyMuted = Color(0xB8FFFFFF),
+        onSkyMuted = Color(0xCCFFFFFF),
         farRange = Color(0xFF7C63DC),
         nearRange = Color(0xFFB9A8FF),
         dusk = Color(0xFF2B2140),
@@ -126,7 +126,7 @@ val WebChromeDark =
     WebChromeColors(
         sky = Color(0xFF33267A),
         onSky = Color(0xFFFFFFFF),
-        onSkyMuted = Color(0xB8FFFFFF),
+        onSkyMuted = Color(0xCCFFFFFF),
         farRange = Color(0xFF4A3A9E),
         nearRange = Color(0xFF6E5AC8),
         dusk = Color(0xFF1F1830),

@@ -29,9 +29,11 @@ import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.clubGoal
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
+import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.neverPauses
 import io.github.solcott.activitytracker.lexicon.app.skipped
+import io.github.solcott.activitytracker.lexicon.app.widestVisibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
@@ -154,7 +156,7 @@ class GoalRepository(private val clients: SessionClients, private val clock: Clo
      * can't save, before queueing anything.
      */
     suspend fun add(record: GoalRecord, visibility: String = Visibility.SELF): AtUri {
-        val to = Visibility.known(visibility)
+        val to = allowedPlace(record, visibility)
         clients.requireSpacesFor(to, Nsid.GOAL_GOAL)
         val rkey = Tid.next(clock)
         queue(GoalSavePayload(rkey, to, GoalChange.Put(encode(record))), record)
@@ -163,17 +165,26 @@ class GoalRepository(private val clients: SessionClients, private val clock: Clo
 
     /** Saves [record] as [goal], moving it to [visibility] (its own by default). */
     suspend fun edit(goal: GoalView, record: GoalRecord, visibility: String = placeOf(goal)) {
-        val to = Visibility.known(visibility)
+        val to = allowedPlace(record, visibility)
         clients.requireSpacesFor(to, Nsid.GOAL_GOAL)
         queue(GoalSavePayload(rkeyOf(goal), to, GoalChange.Put(encode(record)), from = listOf(placeOf(goal))), record)
     }
 
     /** Moves [goal] to [visibility], keeping its rkey. */
     suspend fun setVisibility(goal: GoalView, visibility: String) {
-        val to = Visibility.known(visibility)
+        val to = allowedPlace(goal.record, visibility)
         if (to == placeOf(goal)) return
         clients.requireSpacesFor(to, Nsid.GOAL_GOAL)
         change(goal, GoalChange.Move, to)
+    }
+
+    /** [visibility] as a place to store [record], refusing one wider than its kind allows ([widestVisibility]: a joined club goal's). */
+    private fun allowedPlace(record: GoalRecord, visibility: String): String {
+        val to = Visibility.known(visibility)
+        record.widestVisibility?.let { widest ->
+            require(Visibility.isNoWiderThan(to, widest)) { "A ${record.kind} goal is never stored wider than $widest" }
+        }
+        return to
     }
 
     /** Skips the period of [goal] starting on [period] (the current one by default), or undoes the skip. */

@@ -40,11 +40,11 @@ struct SitePage: View {
             loadMore: { send(SiteEvent.LoadMoreDives.shared) }
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadDiveSite, retry: retry).listStatusRow()
-            // The middle detent shows the sign and this card (ui/card-pages).
+            // The middle detent shows the sign and this card (ui/card-pages); each card marks its own row as the lead.
             if state.isSummitOrPass {
-                if let visits = state.yourVisits { SiteYourVisitsSection(state: state, visits: visits).mapSheetLead() }
+                if let visits = state.yourVisits { SiteYourVisitsSection(state: state, visits: visits) }
             } else {
-                SiteConditionsSection(state: state).mapSheetLead()
+                SiteConditionsSection(state: state)
             }
             let photos = state.shownPhotos
             if !photos.isEmpty {
@@ -114,12 +114,18 @@ private struct SiteConditionsSection: View {
         let texts = SitePageTexts.shared
         let figures = state.conditionFigures(units: stats.units)
         Section {
-            if let conditions = state.conditions, !figures.isEmpty {
-                FigureRow(figures, spacing: 0, font: .headline).padding(.vertical, 4)
-                SiteConditionsDetail(conditions: conditions)
-            } else {
-                Text(texts.conditionsNone).foregroundStyle(.secondary)
+            // One row, marked as the map sheet's lead: the mark goes on the row, never on the Section, which it would fold, header
+            // and all, into one centred cell.
+            VStack(alignment: .leading, spacing: 8) {
+                if let conditions = state.conditions, !figures.isEmpty {
+                    FigureRow(figures, spacing: 0, font: .headline).padding(.vertical, 4)
+                    SiteConditionsDetail(conditions: conditions)
+                } else {
+                    Text(texts.conditionsNone).foregroundStyle(.secondary)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mapSheetLead()
         } header: {
             SectionHeader(Text(texts.conditionsTitle))
         }
@@ -135,10 +141,15 @@ private struct SiteYourVisitsSection: View {
     var body: some View {
         let texts = SitePageTexts.shared
         Section {
-            FigureRow(state.shownYourVisitFigures, spacing: 0, font: .headline).padding(.vertical, 4)
-            if let first = texts.firstThisYear(visits: visits) {
-                Text(first).font(.footnote).foregroundStyle(.secondary)
+            // One row, marked as the map sheet's lead on the row rather than the Section (see `SiteConditionsSection`).
+            VStack(alignment: .leading, spacing: 8) {
+                FigureRow(state.shownYourVisitFigures, spacing: 0, font: .headline).padding(.vertical, 4)
+                if let first = texts.firstThisYear(visits: visits) {
+                    Text(first).font(.footnote).foregroundStyle(.secondary)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mapSheetLead()
         } header: {
             SectionHeader(Text(texts.yourVisitsTitle(kind: state.kind)))
         }
@@ -188,14 +199,14 @@ private struct SiteLeaders: View {
         LeaderCardsRow {
             LeaderCardView(
                 title: texts.topRegular, leader: regulars.leader?.athlete,
-                value: regulars.leader.map { SiteRegularsTexts.shared.visits(count: $0.visits, kind: kind) },
+                value: texts.regularValue(entry: regulars.leader, kind: kind),
                 none: SiteTexts.shared.regularsNone(kind: kind),
                 own: nil, stacked: true, open: open
             )
             .leaderCardFrame(card: true)
             LeaderCardView(
                 title: texts.yourBoardTitle(kind: kind), leader: regulars.viewer?.athlete,
-                value: regulars.viewer.map { SiteRegularsTexts.shared.visits(count: $0.visits, kind: kind) },
+                value: texts.regularValue(entry: regulars.viewer, kind: kind),
                 none: texts.yourDivesNone, own: texts.yourRank(viewer: regulars.viewer), stacked: true, open: open
             )
             .leaderCardFrame(card: true)

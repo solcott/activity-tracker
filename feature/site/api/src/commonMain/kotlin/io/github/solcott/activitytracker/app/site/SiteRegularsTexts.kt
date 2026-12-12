@@ -25,4 +25,7 @@ object SiteRegularsTexts {
 
     /** A count of visits to a site of [kind]: dives at a dive site ("31 dives"), visits elsewhere ("31 visits"). */
     fun visits(count: Int, kind: String): AppText = if (kind == SiteKind.DIVE) visits(count) else AppText.count("site_visits", count)
+
+    /** The board with no one on it at a site of [kind]: no one has dived here, or at a summit or pass no one has been here, this period. */
+    fun empty(kind: String): AppText = AppText.named(if (kind == SiteKind.DIVE) "dive_site_regulars_empty" else "summit_regulars_empty")
 }

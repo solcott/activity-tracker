@@ -178,9 +178,8 @@ struct PathPage: View {
                     PathConditionsSection(
                         card: conditions, open: { send(state.openSegmentEvent(uri: $0)) },
                         openPhoto: { send(PathEvent.OpenPhoto(index: Int32($0))) },
-                        openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) }
+                        openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) }, lead: true
                     )
-                    .mapSheetLead()
                 }
                 header
                 RefreshStatusView(state: state.content, errorKind: .LoadPath, retry: retry).listStatusRow()
@@ -397,17 +396,21 @@ struct PathConditionsSection: View {
     let open: (String) -> Void
     let openPhoto: (Int) -> Void
     var openWorkday: (String) -> Void = { _ in }
+    /// Whether this card leads the path page's map sheet: each of its rows is marked (`mapSheetLead()`), never the `Section`, which the
+    /// mark would fold, header and all, into one centred cell.
+    var lead = false
 
     var body: some View {
         Section {
             // What the trail's steward says leads the card (segments/trail-updates).
             if let steward = card.steward {
-                StewardCardRows(card: steward, openWorkday: openWorkday)
+                StewardCardRows(card: steward, openWorkday: openWorkday, lead: lead)
             }
             if let band = card.official {
                 OfficialBandView(band: band)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
+                    .leadUnless(!lead)
             }
             ForEach(card.shownSegments, id: \.uri) { row in
                 AppListRow(background: .clear, opens: { open(row.uri) }) {
@@ -433,17 +436,20 @@ struct PathConditionsSection: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
+                .leadUnless(!lead)
             }
             let photos = card.shownPhotos
             if !photos.isEmpty {
                 TrailPhotoStrip(photos: photos, more: card.morePhotos, size: 72, open: openPhoto)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
+                    .leadUnless(!lead)
                 if let seeAll = card.seeAll {
                     AppTextButton(seeAll) {
                         openPhoto(0)
                     }
                     .listRowBackground(Color.clear)
+                    .leadUnless(!lead)
                 }
             }
         } header: {

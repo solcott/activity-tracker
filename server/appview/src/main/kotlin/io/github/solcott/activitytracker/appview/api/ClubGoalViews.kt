@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Totals
+import io.github.solcott.activitytracker.appview.utcDate
+import io.github.solcott.activitytracker.appview.viewerToday
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -13,19 +15,22 @@ import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
-import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
-import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
+import io.github.solcott.activitytracker.lexicon.app.Paging
+import io.github.solcott.activitytracker.lexicon.app.clampToInt
+import io.github.solcott.activitytracker.lexicon.app.goalElapsed
+import io.github.solcott.activitytracker.lexicon.app.goalRunningTotals
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.ofClubGoal
 import io.ktor.http.HttpStatusCode
 import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlinx.datetime.toKotlinLocalDate
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -34,6 +39,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -53,9 +59,9 @@ class ClubGoalViews(
 ) {
     /** [GetClubGoals]: the club's goals in progress, then upcoming, then those that ended in the last 30 days. */
     suspend fun goals(viewer: Did, params: GetClubGoals.Params): GetClubGoals.Output = db.tx {
-        val reader = requireGoalReader(params.club.value, viewer)
+        val reader = requireEventReader(params.club.value, viewer, refusal = GOALS_REFUSED)
         val club = reader.club[Clubs.did]
-        val today = stats.todayOf(params.today)
+        val today = clock.viewerToday(params.today)
         val now = clock.now()
         val recent = today.toEpochDay() - RECENTLY_ENDED.inWholeDays
         val rows =
@@ -75,12 +81,9 @@ class ClubGoalViews(
     /** [GetClubGoal]: one club goal, with a page of its top riders and the viewer's own place for a member. */
     suspend fun goal(viewer: Did, params: GetClubGoal.Params): GetClubGoal.Output = db.tx {
         val row = ClubGoals.selectAll().where { ClubGoals.uri eq params.uri.value }.singleOrNull() ?: goalNotFound(params.uri)
-        val reader = runCatching {
-            requireGoalReader(row[ClubGoals.clubDid], viewer)
-        }
-            .getOrElse { if (it is XrpcError && it.error == GetClubGoals.CLUB_NOT_FOUND) goalNotFound(params.uri) else throw it }
+        val reader = requireEventReader(row[ClubGoals.clubDid], viewer, refusal = GOALS_REFUSED) { goalNotFound(params.uri) }
         val listing = with(clubs) { statsListing(Did(row[ClubGoals.clubDid]), viewer) }
-        val built = goalView(row, reader, viewer, listing, stats.todayOf(params.today))
+        val built = goalView(row, reader, viewer, listing, clock.viewerToday(params.today))
         if (reader.audience != EventAudience.MEMBERS) return@tx GetClubGoal.Output(built.view, riders = emptyList())
         val board =
             with(stats) {
@@ -89,7 +92,7 @@ class ClubGoalViews(
                     listing,
                     built.members,
                     row[ClubGoals.measure],
-                    params.limit?.coerceIn(1, GetClubGoal.MAX_LIMIT),
+                    Paging.clamp(params.limit, max = GetClubGoal.MAX_LIMIT, default = DEFAULT_RIDERS),
                     params.cursor,
                 )
             }
@@ -106,14 +109,8 @@ class ClubGoalViews(
         val clubRow = shownClubRow(row[ClubGoals.clubDid], viewer) ?: return ClubGoalRead.Removed
         val audience = eventAudience(clubRow, viewer) ?: return ClubGoalRead.NotMember
         val listing = with(clubs) { statsListing(Did(row[ClubGoals.clubDid]), viewer) }
-        return ClubGoalRead.Shown(goalView(row, EventReader(clubRow, audience), viewer, listing, stats.todayOf(today)).view)
-    }
-
-    private fun JdbcTransaction.requireGoalReader(club: String, viewer: Did): EventReader {
-        val row =
-            shownClubRow(club, viewer)
-                ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetClubGoals.CLUB_NOT_FOUND, "No such club: $club")
-        return EventReader(row, eventAudience(row, viewer) ?: notAllowed("This club's goals aren't shown to you"))
+        val view = goalView(row, EventReader(clubRow, audience), viewer, listing, clock.viewerToday(today)).view
+        return ClubGoalRead.Shown(view, asMember = audience == EventAudience.MEMBERS)
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod") // One view, each field from the same totals.
@@ -123,7 +120,7 @@ class ClubGoalViews(
         val start = row[ClubGoals.startDay]
         val end = row[ClubGoals.endDay]
         val day = today.toEpochDay()
-        val endedDay = row[ClubGoals.endedAt]?.let { LocalDate.ofInstant(java.time.Instant.ofEpochMilli(it), ZoneOffset.UTC).toEpochDay() }
+        val endedDay = row[ClubGoals.endedAt]?.let { utcDate(it).toEpochDay() }
         val last = minOf(end, day, endedDay ?: end)
         // Absent sport: every one of the club's sports, as they are now.
         val sports = row[ClubGoals.sport]?.let(::listOf) ?: listing.clubSports.map { ClubStatSport.of(it, null) }.distinct()
@@ -139,22 +136,13 @@ class ClubGoalViews(
                 day > end -> ClubGoalStatus.MISSED
                 else -> ClubGoalStatus.IN_PROGRESS
             }
-        val outcome =
-            when (status) {
-                ClubGoalStatus.MET -> GoalOutcome.MET
-                ClubGoalStatus.UPCOMING -> GoalOutcome.UPCOMING
-                ClubGoalStatus.IN_PROGRESS -> GoalOutcome.IN_PROGRESS
-                else -> GoalOutcome.MISSED
-            }
-        val elapsed = if (day in start..end && endedDay == null) ((day - start + 1) * PER_MILLE / (end - start + 1)).toInt() else null
+        val elapsed = if (day in start..end && endedDay == null) goalElapsed(day - start + 1, end - start + 1) else null
         val days =
             if (last < start) {
                 null
             } else {
-                var running = 0L
-                (start..last).map { d ->
-                    running += totals.byDay[d]?.let { metricOf(it, measure) } ?: 0
-                    GoalDayValue(LocalDate.ofEpochDay(d).toString(), value = running.asInt())
+                goalRunningTotals(LocalDate.ofEpochDay(start).toKotlinLocalDate(), LocalDate.ofEpochDay(last).toKotlinLocalDate()) { d ->
+                    totals.byDay[d.toEpochDays()]?.let { metricOf(it, measure) } ?: 0
                 }
             }
         val member = reader.audience == EventAudience.MEMBERS
@@ -172,8 +160,8 @@ class ClubGoalViews(
                             .firstOrNull()
                             ?.let { AtUri(it[Goals.uri]) },
                     // Their own figures, to them alone; absent while they've left the club's stats.
-                    share = if (listing.viewerListed) metricOf(totals.members[viewer.value] ?: Totals.ZERO, measure).asInt() else null,
-                    canManage = confirmedRolesOf(club, viewer).any { it == ClubRole.OWNER || it == ClubRole.ADMIN },
+                    share = if (listing.viewerListed) metricOf(totals.members[viewer.value] ?: Totals.ZERO, measure).clampToInt() else null,
+                    canManage = ownsOrAdmins(confirmedRolesOf(club, viewer)),
                 )
             }
         val view =
@@ -187,9 +175,9 @@ class ClubGoalViews(
                     GoalPeriodView(
                         start = LocalDate.ofEpochDay(start).toString(),
                         end = LocalDate.ofEpochDay(end).toString(),
-                        target = target.asInt(),
-                        value = value.asInt(),
-                        outcome = outcome,
+                        target = target.clampToInt(),
+                        value = value.clampToInt(),
+                        outcome = GoalOutcome.ofClubGoal(status),
                         elapsed = elapsed,
                     ),
                 days = days,
@@ -200,11 +188,18 @@ class ClubGoalViews(
         return Built(view, totals.members)
     }
 
-    /** How many of the club's confirmed members joined the goal at [uri], in any tier: a count only. */
+    /**
+     * How many of the club's confirmed members joined the goal at [uri], in any tier: a count only, of goals served to anyone, so a goal or
+     * account taken down counts for no one.
+     */
     private fun JdbcTransaction.joinedCount(club: String, uri: String): Int {
         val authors = Goals.authorDid.countDistinct()
         return Goals.select(authors)
-            .where { (Goals.clubGoalUri eq uri) and confirmedMemberOf(org.jetbrains.exposed.v1.core.stringParam(club), Goals.authorDid) }
+            .where {
+                (Goals.clubGoalUri eq uri) and
+                    confirmedMemberOf(stringParam(club), Goals.authorDid) and
+                    served(null as Did?, Goals.authorDid, Goals.uri, Goals.cid)
+            }
             .single()[authors]
             .toInt()
     }
@@ -213,21 +208,21 @@ class ClubGoalViews(
 
     private companion object {
         val RECENTLY_ENDED = 30.days
-        const val PER_MILLE = 1000
+        // getClubGoal#limit default.
+        const val DEFAULT_RIDERS = 50
+        const val GOALS_REFUSED = "This club's goals aren't shown to you"
         val STATUS_ORDER =
             listOf(ClubGoalStatus.IN_PROGRESS, ClubGoalStatus.UPCOMING, ClubGoalStatus.MET, ClubGoalStatus.MISSED, ClubGoalStatus.ENDED)
 
         fun goalNotFound(uri: AtUri): Nothing =
             throw XrpcError(HttpStatusCode.BadRequest.value, GetClubGoal.GOAL_NOT_FOUND, "Unknown club goal $uri")
-
-        /** Lexicons have only 32-bit integers: a total past them is shown at the most they hold. */
-        fun Long.asInt(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
     }
 }
 
 /** A joined goal's club goal as its viewer may read it ([ClubGoalViews.clubGoalFor]). */
 internal sealed interface ClubGoalRead {
-    data class Shown(val view: ClubGoalView) : ClubGoalRead
+    /** Shown as [view]; [asMember] when the viewer reads the club as a member, who sees its members too. */
+    data class Shown(val view: ClubGoalView, val asMember: Boolean) : ClubGoalRead
 
     /** Deleted, or its club gone or hidden from the viewer. */
     data object Removed : ClubGoalRead

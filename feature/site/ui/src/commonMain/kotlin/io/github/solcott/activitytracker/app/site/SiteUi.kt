@@ -254,7 +254,7 @@ private fun TopRegularCard(regulars: RegularsSummary, state: SiteState, modifier
     LeaderCard(
         title = SitePageTexts.topRegular.string(),
         leader = regulars.leader?.athlete,
-        leaderValue = regulars.leader?.let { SiteRegularsTexts.visits(it.visits, state.kind).string() }.orEmpty(),
+        leaderValue = SitePageTexts.regularValue(regulars.leader, state.kind)?.string().orEmpty(),
         noneText = SiteTexts.regularsNone(state.kind).string(),
         viewerText = null,
         onClick = { state.eventSink(SiteEvent.OpenRegulars) },
@@ -270,7 +270,7 @@ private fun YourDivesCard(regulars: RegularsSummary, state: SiteState, modifier:
     LeaderCard(
         title = SitePageTexts.yourBoardTitle(state.kind).string(),
         leader = viewer?.athlete,
-        leaderValue = viewer?.let { SiteRegularsTexts.visits(it.visits, state.kind).string() }.orEmpty(),
+        leaderValue = SitePageTexts.regularValue(viewer, state.kind)?.string().orEmpty(),
         noneText = SitePageTexts.yourDivesNone.string(),
         viewerText = SitePageTexts.yourRank(viewer)?.string(),
         onClick = { state.eventSink(SiteEvent.OpenRegulars) },

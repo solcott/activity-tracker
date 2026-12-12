@@ -24,7 +24,7 @@ struct GoalsSnapshotTests {
     ]
     nonisolated private static let pausesVariants = ["until", "pauseFailed"]
     nonisolated private static let clubGoalVariants = ["notJoined", "nonMember", "owner", "confirmingDelete"]
-    nonisolated private static let newClubGoalVariants = ["blank", "privateClub", "ended", "confirmDiscard"]
+    nonisolated private static let newClubGoalVariants = ["blank", "privateClub", "ended", "confirmDiscard", "recentSpans"]
 
     /// An 11-inch iPad's width, upright.
     private let pad = CGSize(width: 834, height: 1194)

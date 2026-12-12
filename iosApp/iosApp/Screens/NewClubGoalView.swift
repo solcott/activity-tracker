@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The new club goal form, and Change (goals/club-goals), drawn from the states `NewClubGoalPresenter` publishes as the shared
-/// `NewClubGoalUi` lays it out: the club, the goal's name, sport, measure, target and span, then who will see it. Add goal (or Save)
+/// `NewClubGoalUi` lays it out: the club, the goal's name, sport, measure, target and span with what the club did in the two spans as
+/// long before it, then who will see it. Add goal (or Save)
 /// sits in `SaveBar` at the bottom; leaving with something entered asks first (`unsavedEditor`). A goal whose span has passed says it
 /// can't be changed and offers no Save. What it offers and says is Kotlin's (`NewClubGoalState`'s getters, `ClubGoalTexts`).
 struct NewClubGoalView: View {
@@ -13,7 +14,8 @@ struct NewClubGoalView: View {
     init(state: NewClubGoalState) {
         self.state = state
         _name = State(initialValue: TextFieldModel(state.name))
-        _target = State(initialValue: TextFieldModel(state.target, rules: TextFieldRules(digitsOnly: true, maxLength: 7)))
+        // Tenths too, which Change shows for a target set in the other units (6,213.7 mi), so not digits only.
+        _target = State(initialValue: TextFieldModel(state.target, rules: TextFieldRules(maxLength: 7)))
     }
 
     var body: some View {
@@ -49,8 +51,6 @@ struct NewClubGoalView: View {
                     }
                 }
                 AppTextField(label: .clubGoalNameLabel, model: name, state: state.name, layout: .row)
-            } footer: {
-                if let whoSees = state.whoSees { Text(whoSees) }
             }
             .disabled(!editable)
             Section {
@@ -75,11 +75,20 @@ struct NewClubGoalView: View {
                 }
                 AppTextField(
                     label: state.targetLabel, model: target, state: state.target, layout: .row,
-                    options: TextFieldOptions(keyboard: .numberPad))
-                dayRow(.goalStartLabel, shown: state.startShown, day: state.start) { send(NewClubGoalEvent.StartChanged(date: $0)) }
-                dayRow(.goalEndLabel, shown: state.endShown, day: state.end) { send(NewClubGoalEvent.EndChanged(date: $0)) }
-            } header: {
-                SectionHeader(Text(.goalMeasureLabel))
+                    options: TextFieldOptions(keyboard: .decimalPad))
+                OptionalDayRow(goal: .goalStartLabel, shown: state.startShown, day: state.start) {
+                    send(NewClubGoalEvent.StartChanged(date: $0))
+                }
+                OptionalDayRow(goal: .goalEndLabel, shown: state.endShown, day: state.end) {
+                    send(NewClubGoalEvent.EndChanged(date: $0))
+                }
+                // What the club did in spans as long as this one, to judge the target by, as the shared form shows it under the dates.
+                if let recent = state.recentLine {
+                    Text(recent).foregroundStyle(.secondary)
+                }
+            } footer: {
+                // Who will see it closes the form, as the shared form puts it under the card. No header: the first row names the measure.
+                if let whoSees = state.whoSees { Text(whoSees) }
             }
             .disabled(!editable)
         }
@@ -90,26 +99,12 @@ struct NewClubGoalView: View {
     /// One sport as a chip; nil is every club sport.
     private func sportChip(_ sport: String?) -> some View {
         let chosen = state.isSportChosen(sport: sport)
-        return Button {
+        return AppChip(filled: chosen) {
             send(NewClubGoalEvent.SportChosen(sport: sport))
         } label: {
             Text(state.sportName(sport: sport))
-                .font(.subheadline)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .foregroundStyle(chosen ? Color(.onAccent) : Color(.label))
-                .background(chosen ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
         }
-        .buttonStyle(.plain)
         .accessibilityAddTraits(chosen ? .isSelected : [])
-    }
-
-    private func dayRow(
-        _ label: LocalizedStringResource, shown: (any AppText)?, day: KotlinLocalDate?, pick: @escaping (KotlinLocalDate?) -> Void
-    ) -> some View {
-        OptionalDayRow(
-            label: label, shown: shown, day: day, chooseLabel: .goalChooseDate, clearLabel: .goalClearDate, pick: { pick($0) },
-            clear: { pick(nil) }, future: true)
     }
 
     private func send(_ event: any NewClubGoalEvent) {

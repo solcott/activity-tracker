@@ -45,19 +45,20 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.club_stats_list_me
 import io.github.solcott.activitytracker.composeApp.resources.leaderboard_your_place
 import io.github.solcott.activitytracker.composeApp.resources.mayors_mayor
 import io.github.solcott.activitytracker.composeApp.resources.rank_board_you
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.uistate.PagedState
 import kotlinx.collections.immutable.toImmutableList
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // Pieces of a ranked board (segments' leaderboards and Mayors, dive sites' Regulars) shared by the features that show one.
@@ -223,13 +224,13 @@ fun <E : Any> LazyListScope.rankBoardRows(
     entries: PagedState<E, *>,
     errorKind: UiError.Kind,
     onRetry: () -> Unit,
-    emptyText: StringResource,
+    emptyText: String,
     key: (E) -> Any,
     row: @Composable (E) -> Unit,
 ) {
     pagedRows(entries, errorKind, onRetry, key, empty = null, row)
     pagedFooter(entries, errorKind, onRetry) {
-        EmptyListText(stringResource(emptyText), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        EmptyListText(emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -244,7 +245,7 @@ fun <E : Any> RankBoardScreen(
     title: String,
     entries: PagedState<E, *>,
     errorKind: UiError.Kind,
-    emptyText: StringResource,
+    emptyText: String,
     onBack: () -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
@@ -342,3 +343,20 @@ fun OwnPlaceBar(row: (@Composable () -> Unit)?, modifier: Modifier = Modifier) {
 
 /** The test tag of an [OwnPlaceBar]. */
 const val OwnPlaceBarTag = "own-place-bar"
+
+/**
+ * A member a club's stats leave out (clubs/club-stats): [text], the note saying so, with List me beside it when [onListMe] is given. A
+ * member who left every club's stats gets the note alone, since only Settings lists them again.
+ */
+@Composable
+fun NotListedRow(text: String, onListMe: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        onListMe?.let { AppTextButton(onClick = it) { Text(stringResource(Res.string.club_stats_list_me)) } }
+    }
+}

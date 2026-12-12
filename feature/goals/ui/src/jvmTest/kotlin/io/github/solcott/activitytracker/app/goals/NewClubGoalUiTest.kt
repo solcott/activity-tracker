@@ -27,6 +27,12 @@ class NewClubGoalUiTest {
     }
 
     @Test
+    fun theFormSaysWhatTheClubDidInTheTwoSpansBefore() = runComposeUiTest {
+        setContent { AppPreview { NewClubGoalUi(NewClubGoalSamples.variants.getValue("recentSpans")) } }
+        onNodeWithText("In the last two 31-day spans the club did", substring = true).assertExists()
+    }
+
+    @Test
     fun anEndedGoalSaysItCannotBeChanged() = runComposeUiTest {
         setContent { AppPreview { NewClubGoalUi(NewClubGoalSamples.variants.getValue("ended")) } }
         onNodeWithText("This goal has ended, so it can't be changed.").assertExists()

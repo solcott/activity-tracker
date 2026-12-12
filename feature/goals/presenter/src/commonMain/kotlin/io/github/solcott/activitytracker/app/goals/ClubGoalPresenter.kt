@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.goals
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
@@ -42,6 +44,9 @@ fun ClubGoalPresenter(
     val goalChanges by goals.changes.collectAsState()
     val clubChanges by clubGoals.changes.collectAsState()
     val units by unitsRepository.units.collectAsState()
+    val choices by clubPrefs.current.collectAsState()
+    // Whether the athlete left every club's stats, which List me doesn't change.
+    LaunchedEffect(Unit) { if (clubPrefs.canUse) runSuspendCatching { clubPrefs.load() } }
     val uri = AtUri(screen.uri)
     val content =
         produceRetainedContentState<ClubGoalContent?>(null, Triple(reload.key, goalChanges, clubChanges)) {
@@ -67,6 +72,7 @@ fun ClubGoalPresenter(
         saving = saving,
         allRiders = allRiders,
         confirmingDelete = confirmingDelete,
+        statsHiddenEverywhere = choices?.statsHidden == true,
         error = error,
     ) { event ->
         val goal = content.data?.goal
@@ -90,8 +96,7 @@ fun ClubGoalPresenter(
             ClubGoalEvent.ListMe ->
                 goal?.let { club ->
                     act(ClubGoalFlight.ListMe) {
-                        if (clubPrefs.load().statsHidden) clubPrefs.setStatsHidden(false)
-                        clubPrefs.setClubStatsHidden(club.club.did, hidden = false)
+                        clubPrefs.listInClubStats(club.club.did)
                         reload.retry()
                     }
                 }

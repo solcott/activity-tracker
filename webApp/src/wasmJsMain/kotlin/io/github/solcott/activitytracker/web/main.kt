@@ -41,15 +41,18 @@ fun main() {
     if ("state" in params && ("code" in params || "error" in params)) {
         window.history.replaceState(null, "", window.location.pathname)
         MainScope().launch { graph.authCoordinator.handleRedirect(params) }
-        window.sessionStorage.getItem(PENDING_LINK_KEY)?.let(graph.linkRequests::request)
+        // Storage can be refused (private browsing, full storage): the page then simply isn't come back to.
+        runCatching { window.sessionStorage.getItem(PENDING_LINK_KEY) }.getOrNull()?.let(graph.linkRequests::request)
     } else if (window.location.pathname != "/") {
         graph.linkRequests.request(window.location.pathname + window.location.search)
     }
     // A link waiting for sign-in survives its full-page redirect in this tab's storage.
     MainScope().launch {
         graph.linkRequests.pending.collect { request ->
-            if (request == null) window.sessionStorage.removeItem(PENDING_LINK_KEY)
-            else window.sessionStorage.setItem(PENDING_LINK_KEY, request.link.path)
+            runCatching {
+                if (request == null) window.sessionStorage.removeItem(PENDING_LINK_KEY)
+                else window.sessionStorage.setItem(PENDING_LINK_KEY, request.link.path)
+            }
         }
     }
 

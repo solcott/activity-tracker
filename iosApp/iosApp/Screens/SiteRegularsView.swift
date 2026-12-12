@@ -22,7 +22,7 @@ struct SiteRegularsView: View {
         } row: { entry in
             row(entry)
         } empty: {
-            EmptyMessage(.diveSiteRegularsEmpty)
+            EmptyMessage(state.empty)
         }
         .pinnedPlace(state.viewerEntry != nil) {
             if let own = state.viewerEntry { row(own) }

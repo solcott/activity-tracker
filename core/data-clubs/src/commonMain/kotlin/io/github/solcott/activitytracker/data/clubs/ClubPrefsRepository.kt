@@ -136,6 +136,12 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     suspend fun setClubStatsHidden(club: Did, hidden: Boolean): ClubFeedChoices = save { it.withListedInStats(club, !hidden) }
 
     /**
+     * List me: lists the athlete in [club]'s stats by clearing only that club's choice. Leaving every club's stats stays as Settings set
+     * it, so List me isn't offered while it's on. Throws if it can't be saved, keeping the earlier choice.
+     */
+    suspend fun listInClubStats(club: Did): ClubFeedChoices = setClubStatsHidden(club, hidden = false)
+
+    /**
      * Saves whether [club] lists the athlete to its non-members (when it shows its members). Throws if it can't be saved, keeping the
      * earlier choice.
      */

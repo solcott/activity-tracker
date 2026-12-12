@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
@@ -20,6 +19,7 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.NotListedRow
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -27,7 +27,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.pagedCard
 import io.github.solcott.activitytracker.app.ui.string
@@ -116,7 +115,15 @@ private fun LazyListScope.board(state: ClubState) {
     state.pinnedOwnEntry?.let { own ->
         item(key = "board-own") { AppStripCard(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) { BoardRow(state, own) } }
     }
-    if (state.notListed) item(key = "board-not-listed") { NotListed(state) }
+    if (state.notListed) {
+        item(key = "board-not-listed") {
+            NotListedRow(
+                ClubStatsTexts.notListed.string(),
+                onListMe = { state.eventSink(ClubEvent.SetListedHere(true)) }.takeIf { state.canListHere },
+                Modifier.padding(start = 16.dp, top = 8.dp),
+            )
+        }
+    }
     item(key = "board-footer") { AppSectionFooter(ClubStatsTexts.footer(state.isMember).string(), Modifier.padding(vertical = 12.dp)) }
 }
 
@@ -135,19 +142,4 @@ private fun BoardRow(state: ClubState, entry: ClubLeaderEntry, modifier: Modifie
         own = state.isOwn(entry),
         placement = HighlightPlacement.Fill,
     )
-}
-
-@Composable
-private fun NotListed(state: ClubState) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            ClubStatsTexts.notListed.string(),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (state.canListHere) {
-            AppTextButton(onClick = { state.eventSink(ClubEvent.SetListedHere(true)) }) { Text(ClubStatsTexts.listMe.string()) }
-        }
-    }
 }

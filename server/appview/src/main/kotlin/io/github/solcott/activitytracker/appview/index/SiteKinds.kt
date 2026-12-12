@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRadius
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -85,9 +86,6 @@ internal object SiteKinds {
             Sport.ORIENTEERING,
         )
 
-    /** Sub-sports of [SUMMIT_SPORTS] that go nowhere. */
-    private val INDOOR_SUB_SPORTS = setOf(SubSport.TREADMILL, SubSport.INDOOR, SubSport.INDOOR_TRACK, SubSport.VIRTUAL)
-
     /**
      * A summit (sites/summits): 10 to 100 m (30 by default), a 100 m duplicate distance, the matcher's count of athletes to become active,
      * 180 days to archive, outdoor travel by closest approach, and only the importer publishes them.
@@ -100,7 +98,7 @@ internal object SiteKinds {
             activeAthletes = null,
             archiveAfter = 180.days,
             sports = SUMMIT_SPORTS,
-            excludedSubSports = INDOOR_SUB_SPORTS,
+            excludedSubSports = SegmentSport.INDOOR,
             rule = VisitRule.APPROACH,
             athletesCreate = false,
         )

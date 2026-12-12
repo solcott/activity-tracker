@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
 import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.viewerToday
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -40,12 +41,12 @@ import io.github.solcott.activitytracker.lexicon.app.markBest
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.pauseOn
 import io.ktor.http.HttpStatusCode
-import kotlin.math.abs
 import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
+import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.JoinType
@@ -83,7 +84,7 @@ class GoalViews(
     /** [GetGoals]: the athlete's goals the viewer may see, current ones first. */
     suspend fun goals(viewer: Did, params: GetGoals.Params): GetGoals.Output = db.tx {
         val did = requireShownActor(viewer, params.actor)
-        val today = todayFor(params.today)
+        val today = clock.viewerToday(params.today).toKotlinLocalDate()
         // Goals ended by the athlete are left out before the limit, so ended ones never push current ones off; the newest are kept.
         val rows =
             Goals.selectAll()
@@ -104,7 +105,7 @@ class GoalViews(
         val row =
             Goals.selectAll().where { (Goals.uri eq params.uri.value) and Goals.rowsVisibleTo(viewer) }.singleOrNull()
                 ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetGoal.NOT_FOUND, "Unknown goal ${params.uri}")
-        val today = todayFor(params.today)
+        val today = clock.viewerToday(params.today).toKotlinLocalDate()
         val record = row.goalRecord()
         val progress = progressOf(listOf(row), viewer, today).getValue(row[Goals.uri])
         val owner = viewer.value == row[Goals.authorDid]
@@ -126,7 +127,7 @@ class GoalViews(
         if (params.every !in GoalEvery.all) invalidRequest("Unknown period: ${params.every}")
         if (params.kind == GoalKind.VOLUME && params.measure !in GoalMeasure.all) invalidRequest("Unknown measure: ${params.measure}")
         val count = (params.periods ?: DEFAULT_PREVIEW).coerceIn(1, GetGoalHistoryPreview.MAX_PERIODS)
-        val today = todayFor(params.today)
+        val today = clock.viewerToday(params.today).toKotlinLocalDate()
         var since = goalPeriodStart(params.every, today)
         repeat(count) { since = goalPeriodStart(params.every, since.minus(DatePeriod(days = 1))) }
         val sports = params.sports.orEmpty().toSet()
@@ -213,8 +214,10 @@ class GoalViews(
     }
 
     /**
-     * A joined goal's club goal and why it is or isn't shown (goals/club-goals): removed once deleted or its club is gone; notMember once
-     * the athlete left the club; hidden from a viewer the club goal isn't served to; else shown, with the athlete's own share only to them.
+     * A joined goal's club goal and why it is or isn't shown (goals/club-goals): removed once deleted or its club is gone; notMember, to
+     * the athlete alone, once they left the club; hidden from a viewer the club goal isn't served to, and from a member of the club once
+     * the athlete left it; else shown, with the athlete's own share only to them. Whether the athlete is still a member is never told to a
+     * viewer the club's members aren't shown to.
      */
     @Suppress("ReturnCount") // Each reason it isn't shown returns as soon as it shows.
     private fun JdbcTransaction.clubGoalOf(
@@ -228,9 +231,14 @@ class GoalViews(
         val clubGoalRow = ClubGoals.select(ClubGoals.clubDid).where { ClubGoals.uri eq uri }.singleOrNull()
         val clubGoals = clubGoals
         if (clubGoalRow == null || clubGoals == null) return null to ClubGoalState.REMOVED
-        if (!isConfirmedMember(clubGoalRow[ClubGoals.clubDid], Did(row[Goals.authorDid]))) return null to ClubGoalState.NOT_MEMBER
+        val authorMember = isConfirmedMember(clubGoalRow[ClubGoals.clubDid], Did(row[Goals.authorDid]))
+        // Only the athlete is told they left; anyone else learns no more of their membership than the club already shows them.
+        if (owner && !authorMember) return null to ClubGoalState.NOT_MEMBER
         return when (val read = with(clubGoals) { clubGoalFor(uri, viewer, today.toString()) }) {
-            is ClubGoalRead.Shown -> read.view.let { if (owner) it else it.copy(viewer = null) } to ClubGoalState.SHOWN
+            // A viewer who reads the club as a member sees its members anyway, so to them a goal of someone who left is hidden.
+            is ClubGoalRead.Shown ->
+                if (!authorMember && read.asMember) null to ClubGoalState.HIDDEN
+                else read.view.let { if (owner) it else it.copy(viewer = null) } to ClubGoalState.SHOWN
             ClubGoalRead.Removed -> null to ClubGoalState.REMOVED
             ClubGoalRead.NotMember -> null to ClubGoalState.HIDDEN
         }
@@ -260,12 +268,6 @@ class GoalViews(
                         sport = ClubStatSport.of(row[Activities.sport], row[Activities.subSport]),
                     )
             }
-
-    /** The viewer's [today] when it is within [TODAY_SPREAD_DAYS] of the AppView's date in UTC, else that date, as club stats judge it. */
-    private fun todayFor(today: String?): LocalDate {
-        val utc = utcToday(clock)
-        return goalDate(today)?.takeIf { abs(it.toEpochDays() - utc.toEpochDays()) <= TODAY_SPREAD_DAYS } ?: utc
-    }
 
     private companion object {
         const val DEFAULT_PERIODS = 12
@@ -412,12 +414,6 @@ internal fun List<CountedActivity>.eventTries(record: GoalRecord): List<GoalEven
     val sport = record.sports?.firstOrNull()
     return filter { it.day == date && (sport == null || it.sport == sport) }.map { GoalEventTry(it.distance, it.elapsed, it.uri) }
 }
-
-/** How many days a viewer's own today may be from the AppView's date in UTC: a day either way covers every time zone. */
-internal const val TODAY_SPREAD_DAYS = 1
-
-/** The AppView's date: today in UTC, from which every viewer's today is at most [TODAY_SPREAD_DAYS] away. */
-internal fun utcToday(clock: Clock): LocalDate = clock.now().toLocalDateTime(TimeZone.UTC).date
 
 /** A goal's met period: its URI and the period's first date. */
 private data class MarkKey(val goal: String, val periodStart: String)

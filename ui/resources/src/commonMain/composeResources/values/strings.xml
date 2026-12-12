@@ -528,7 +528,7 @@
     <string name="nav_clubs">Clubs</string>
     <string name="nav_you">You</string>
     <string name="nav_menu">Menu</string>
-    <string name="web_footer_tagline">Your activities live in your own ATProto account. You choose who sees each part.</string>
+    <string name="web_footer_tagline">Your activities live in your own account, not ours. You choose who sees each part.</string>
     <string name="web_footer_explore">Explore</string>
 
     <!-- Feed -->
@@ -3312,8 +3312,6 @@
     <string name="dive_site_figure_deepest">Deepest</string>
     <string name="summit_site_kind">Summit</string>
     <string name="pass_site_kind">Pass</string>
-    <string name="place_sign_elevation_m">m</string>
-    <string name="place_sign_elevation_ft">ft</string>
     <string name="place_sign_elevation">Elevation %1$s</string>
     <string name="summit_figure_visits">Visits</string>
     <string name="summit_figure_this_year">This year</string>
@@ -3323,8 +3321,8 @@
     <string name="summit_your_times">Times</string>
     <string name="summit_your_first">First</string>
     <string name="summit_your_latest">Latest</string>
+    <string name="summit_regulars_empty">No one has been here in this period</string>
     <string name="summit_first_this_year">Your first this year: %1$s</string>
-    <string name="summit_your_place">Your place</string>
     <string name="summit_visits_heading">Visits here</string>
     <string name="summit_no_visits">No visits here that you can see yet</string>
     <string name="summit_regulars_none">No regulars yet. Whoever comes here most leads the board.</string>
@@ -3709,13 +3707,12 @@
         <item quantity="one">%1$d activity</item>
         <item quantity="other">%1$d activities</item>
     </plurals>
-    <plurals name="club_goal_counted">
-        <item quantity="one">%1$d rider counted</item>
-        <item quantity="other">%1$d riders counted</item>
+    <plurals name="club_goal_recent_spans">
+        <item quantity="one">In the last two days the club did %2$s, then %3$s.</item>
+        <item quantity="other">In the last two %1$s-day spans the club did %2$s, then %3$s.</item>
     </plurals>
     <string name="club_goal_you_gave">You gave %1$s</string>
     <string name="club_goal_you_gave_label">You gave</string>
-    <string name="club_goal_not_listed">You're not listed in this club's stats</string>
     <string name="club_goal_removed">This club goal was removed</string>
     <string name="club_goal_not_member">You're no longer in this club</string>
     <string name="club_goal_hidden">This club goal isn't shown to you</string>
@@ -3727,13 +3724,34 @@
     <string name="club_goal_from_your_clubs_line">Your activities already count. Join to follow your share here.</string>
     <string name="club_goal_delete">Delete</string>
     <string name="club_goal_action_leave">Leave goal</string>
-    <string name="club_goal_action_change">Change</string>
+    <string name="club_goal_action_change">Change goal</string>
     <string name="club_goal_action_end">End goal</string>
     <string name="club_goal_action_delete">Delete goal</string>
-    <string name="club_goal_riders_counted">Riders counted</string>
+    <string name="club_goal_counted_riders">Riders counted</string>
+    <string name="club_goal_counted_runners">Runners counted</string>
+    <string name="club_goal_counted_swimmers">Swimmers counted</string>
+    <string name="club_goal_counted_hikers">Hikers counted</string>
+    <string name="club_goal_counted_paddlers">Paddlers counted</string>
+    <string name="club_goal_counted_skiers">Skiers counted</string>
+    <string name="club_goal_counted_athletes">Athletes counted</string>
+    <string name="club_goal_counted_members">Members counted</string>
     <string name="club_goal_joined_label">Joined</string>
     <string name="club_goal_top_riders">Top riders</string>
+    <string name="club_goal_top_runners">Top runners</string>
+    <string name="club_goal_top_swimmers">Top swimmers</string>
+    <string name="club_goal_top_hikers">Top hikers</string>
+    <string name="club_goal_top_paddlers">Top paddlers</string>
+    <string name="club_goal_top_skiers">Top skiers</string>
+    <string name="club_goal_top_athletes">Top athletes</string>
+    <string name="club_goal_top_members">Top members</string>
     <string name="club_goal_all_riders">All riders</string>
+    <string name="club_goal_all_runners">All runners</string>
+    <string name="club_goal_all_swimmers">All swimmers</string>
+    <string name="club_goal_all_hikers">All hikers</string>
+    <string name="club_goal_all_paddlers">All paddlers</string>
+    <string name="club_goal_all_skiers">All skiers</string>
+    <string name="club_goal_all_athletes">All athletes</string>
+    <string name="club_goal_all_members">All members</string>
     <string name="club_goal_delete_title">Delete this club goal?</string>
     <string name="club_goal_delete_line">Members who joined it will see that it was removed.</string>
     <string name="club_goal_more">More</string>
@@ -3884,6 +3902,7 @@
     <string name="goal_profile_week">This week: %1$s</string>
     <string name="goal_all">All goals</string>
     <string name="goal_who_sees">Who sees it</string>
+    <string name="goal_club_visibility_capped">Joined club goals can't be public, so they don't show who's in a club</string>
     <string name="goal_pause_or_skip">Pause or skip</string>
     <string name="goal_change">Change the goal</string>
     <string name="goal_change_line">Target, sports and dates</string>

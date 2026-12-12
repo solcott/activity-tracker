@@ -134,7 +134,7 @@ class SiteViews(
      * calendar year's, and distinct athletes.
      */
     private fun JdbcTransaction.visitCounts(viewer: Did?, site: String): SiteVisitCounts {
-        val year = "${clock.todayUtc().year}-01-01"
+        val year = checkNotNull(regularsWindow(RegularsPeriod.THIS_YEAR).since) { "this year's board has a first day" }
         val counted = regularVisits(viewer, site, since = null, until = null, following = false)
         fun count(extra: Op<Boolean>? = null) =
             regularsRows().select(SiteVisits.activityUri).where { extra?.let { counted and it } ?: counted }.count().toInt()
@@ -150,7 +150,7 @@ class SiteViews(
                 .map { it[SiteVisits.startedOn] }
                 .sorted()
         if (dates.isEmpty()) return null
-        val year = "${clock.todayUtc().year}-01-01"
+        val year = checkNotNull(regularsWindow(RegularsPeriod.THIS_YEAR).since) { "this year's board has a first day" }
         return SiteViewerVisits(
             count = dates.size,
             firstOn = dates.first(),

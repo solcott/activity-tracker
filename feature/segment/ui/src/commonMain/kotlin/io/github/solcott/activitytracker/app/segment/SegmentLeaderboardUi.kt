@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.leaderboard_empty
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A segment's leaderboard: the period, then the scope, the e-bike board for a ride segment, and the age, weight and gender brackets as
@@ -26,7 +27,7 @@ fun SegmentLeaderboardUi(state: SegmentLeaderboardState, modifier: Modifier = Mo
         title = state.name,
         entries = state.entries,
         errorKind = UiError.Kind.LoadLeaderboard,
-        emptyText = Res.string.leaderboard_empty,
+        emptyText = stringResource(Res.string.leaderboard_empty),
         onBack = { state.eventSink(SegmentLeaderboardEvent.Back) },
         onLoadMore = { state.eventSink(SegmentLeaderboardEvent.LoadMore) },
         onRetry = { state.eventSink(SegmentLeaderboardEvent.Retry) },

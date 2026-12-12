@@ -16,16 +16,15 @@ import io.github.solcott.activitytracker.app.ui.RankBoardScreen
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.dive_site_regulars_empty
 import io.github.solcott.activitytracker.composeApp.resources.dive_site_regulars_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A dive site's Regulars board (sites/site-regulars): the scope and period above the entries, each with its rank, diver, visits and the
- * date they reached that count, the viewer's own marked; the viewer's own place pinned under the list when it isn't among those loaded.
- * Tapping an entry opens the profile. What it offers and says is `SiteRegularsTexts`' and the state's.
+ * A site's Regulars board (sites/site-regulars): the scope and period above the entries, each with its rank, diver, visits and the date
+ * they reached that count, the viewer's own marked; the viewer's own place pinned under the list when it isn't among those loaded. Tapping
+ * an entry opens the profile. What it offers and says is `SiteRegularsTexts`' and the state's.
  */
 @CircuitInject(SiteRegularsScreen::class, SessionScope::class)
 @Composable
@@ -34,7 +33,7 @@ fun SiteRegularsUi(state: SiteRegularsState, modifier: Modifier = Modifier) {
         title = stringResource(Res.string.dive_site_regulars_title, state.name),
         entries = state.entries,
         errorKind = UiError.Kind.LoadRegulars,
-        emptyText = Res.string.dive_site_regulars_empty,
+        emptyText = state.empty.string(),
         onBack = { state.eventSink(SiteRegularsEvent.Back) },
         onLoadMore = { state.eventSink(SiteRegularsEvent.LoadMore) },
         onRetry = { state.eventSink(SiteRegularsEvent.Retry) },

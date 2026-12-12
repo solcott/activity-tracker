@@ -146,10 +146,7 @@ object ClubPageTexts {
     fun goalRow(goal: ClubGoalView, today: LocalDate, units: UnitSystem): AppText = ClubGoalTexts.row(goal, today, units)
 
     /** A club goal's bar: its total as a share of the target. */
-    fun goalShare(goal: ClubGoalView): Double {
-        val target = goal.period.target
-        return if (target > 0) (goal.period.value.toDouble() / target).coerceIn(0.0, 1.0) else 0.0
-    }
+    fun goalShare(goal: ClubGoalView): Double = GoalTexts.share(goal.period)
 
     /** Where even pace stands on a club goal's bar on [today]; null outside its span. */
     fun goalPaceShare(goal: ClubGoalView, today: LocalDate): Double? = GoalTexts.paceShare(goal.period, today)

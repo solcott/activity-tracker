@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.boards.RankBoards
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -36,7 +37,7 @@ data class SegmentLeaderboardState(
     val eventSink: (SegmentLeaderboardEvent) -> Unit = {},
 ) : CircuitUiState {
     /** Whether [entry]'s rank is drawn in the accent colour: the first three, the podium. */
-    fun accents(entry: LeaderboardEntry): Boolean = entry.rank <= PODIUM
+    fun accents(entry: LeaderboardEntry): Boolean = RankBoardTexts.isPodium(entry.rank)
 
     /** Whether [entry] is the viewer's own, marked as theirs wherever it shows. */
     fun isOwn(entry: LeaderboardEntry): Boolean = RankBoards.isOwn(entries.meta?.viewer?.athlete, viewerEntry?.athlete, entry.athlete)
@@ -65,6 +66,3 @@ sealed interface SegmentLeaderboardEvent {
     /** Opens the activity an entry's effort came from. */
     data class OpenActivity(val uri: AtUri) : SegmentLeaderboardEvent
 }
-
-/** The leaderboard ranks drawn in the accent colour. */
-private const val PODIUM = 3

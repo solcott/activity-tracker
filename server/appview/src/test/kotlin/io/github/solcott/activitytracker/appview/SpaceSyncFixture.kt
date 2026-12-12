@@ -57,7 +57,7 @@ open class SpaceSyncFixture {
     protected val alice = "did:plc:alice"
     protected val bob = "did:plc:bob"
     protected val carol = "did:plc:carol"
-    protected val keys = mapOf(alice to TestAccountKey(), bob to TestAccountKey(), carol to TestAccountKey())
+    protected val keys = listOf(alice, bob, carol, "did:plc:dave").associateWith { TestAccountKey() }
 
     protected val db: Database =
         JdbcDataSource().run {

@@ -31,6 +31,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -131,7 +132,8 @@ internal fun SkyTopBar(
     val colors = webChromeColors()
     Layout(
         content = { SkyContent(colors, title.takeIf { titleShown }, back, subtitle, titleMenu, titleIcon, actions) },
-        modifier.clipToBounds(),
+        // Keyboard focus reaching its back button or actions brings the heading back, rather than focusing what has scrolled away.
+        modifier.clipToBounds().onFocusChanged { if (it.hasFocus) barState?.heightOffset = 0f },
     ) { measurables, constraints ->
         val placeable = measurables.single().measure(constraints.copy(minHeight = 0, maxHeight = Int.MAX_VALUE))
         val full = placeable.height
@@ -152,7 +154,7 @@ private fun SkyContent(
     actions: @Composable RowScope.() -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth < COMPACT_MAX
+        val compact = maxWidth < WindowWidth.MEDIUM_MIN
         CompositionLocalProvider(LocalContentColor provides colors.onSky) {
             Column(Modifier.fillMaxWidth()) {
                 Box(Modifier.fillMaxWidth().background(colors.sky), contentAlignment = Alignment.TopCenter) {
@@ -184,6 +186,8 @@ private fun SkyContent(
                                         )
                                     },
                                     titleMenu,
+                                    // A heading wraps once before it gives up, as a website's would; the bar's copy stays one line.
+                                    maxLines = 2,
                                 )
                             subtitle?.let {
                                 Text(
@@ -257,7 +261,7 @@ fun WebChromeFooter(modifier: Modifier = Modifier, sidePadding: Dp = 0.dp) {
         )
         Box(Modifier.fillMaxWidth().background(colors.dusk), contentAlignment = Alignment.TopCenter) {
             BoxWithConstraints(Modifier.widthIn(max = WebChromeMaxWidth).fillMaxWidth()) {
-                val compact = maxWidth < COMPACT_MAX
+                val compact = maxWidth < WindowWidth.MEDIUM_MIN
                 CompositionLocalProvider(LocalContentColor provides colors.onDuskMuted) {
                     Box(Modifier.padding(horizontal = webChromeMargin(compact)).padding(top = 20.dp, bottom = 40.dp)) {
                         chrome.footer()
@@ -334,9 +338,6 @@ private val SKY_HEADING_TRACKING = (-0.6).sp
 
 /** How much of each slope a peak's or valley's round takes. */
 private const val EASE = 0.16f
-
-/** A window under this is compact: smaller margins, heading and ranges. */
-private val COMPACT_MAX = 600.dp
 
 private fun ranges(vararg xy: Float): ImmutableList<Offset> = persistentListOf(*Array(xy.size / 2) { Offset(xy[it * 2], xy[it * 2 + 1]) })
 

@@ -279,8 +279,10 @@ object GoalTexts {
     }
 
     /** [goal]'s bar: its current value as a share of the target, 0 with no period or target. */
-    fun share(goal: GoalView): Double =
-        goal.current?.let { if (it.target > 0) (it.value.toDouble() / it.target).coerceIn(0.0, 1.0) else 0.0 } ?: 0.0
+    fun share(goal: GoalView): Double = goal.current?.let { share(it) } ?: 0.0
+
+    /** [period]'s value as a share of its target, 0 to 1 (0 with no target): a goal's or a club goal's bar. */
+    fun share(period: GoalPeriodView): Double = if (period.target > 0) (period.value.toDouble() / period.target).coerceIn(0.0, 1.0) else 0.0
 
     /** Where even pace stands on [goal]'s bar on [today] ([paceShare] of its current period); null with none. */
     fun paceShare(goal: GoalView, today: LocalDate): Double? = goal.current?.let { paceShare(it, today) }

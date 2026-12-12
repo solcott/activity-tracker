@@ -143,7 +143,7 @@ internal suspend fun OwnSpaces.setPublicRead(space: SpaceUri, public: Boolean) {
 internal suspend fun OwnSpaces.grantClubSpaceWrite(space: SpaceUri) {
     val json = groupPolicyOf(space)
     val policy = AtJson.decodeFromJsonElement(GroupPolicy.serializer(), JsonObject(json.filterKeys { it != "\$type" }))
-    val writers = setOf(ClubRole.OWNER, ClubRole.ADMIN)
+    val writers = ClubRole.RUNNERS
     if (policy.grants.filter { it.role in writers }.all { CLUB_SPACE_WRITE in it.permissions.orEmpty() }) return
     // An earlier write CLUB_SPACE_WRITE widens is replaced; every other permission a writer's grant holds stays.
     val grants =

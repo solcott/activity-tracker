@@ -8,9 +8,13 @@ enum PlaceMark {
     case summit(pass: Bool)
     case none
 
-    /// The mark a Kotlin selection names: its site ring, or its line's rating.
+    /// The mark a Kotlin selection names (`BrowseMark`): its summit's or pass's swatch, its site ring, or its line's rating.
     init(_ selection: BrowseSelection) {
-        self = selection.isSite ? .site : .rating(selection.rating)
+        if let summit = selection.mark as? BrowseMark.Summit {
+            self = .summit(pass: summit.pass)
+        } else {
+            self = selection.isSite ? .site : .rating(selection.rating)
+        }
     }
 
     @ViewBuilder var view: some View {

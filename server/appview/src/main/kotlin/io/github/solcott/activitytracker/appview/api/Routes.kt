@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
@@ -212,6 +213,7 @@ fun Route.clubRoutes(
     }
     xrpcViewerQuery(GetClubStats.method, verifier) { params, viewer -> stats.stats(viewer, params) }
     xrpcViewerQuery(GetClubLeaderboard.method, verifier) { params, viewer -> stats.leaderboard(viewer, params) }
+    xrpcViewerQuery(GetClubSpanTotals.method, verifier) { params, viewer -> stats.spanTotals(viewer, params) }
     xrpcViewerQuery(GetThreads.method, verifier) { params, viewer -> discussions.threads(viewer, params) }
     xrpcViewerQuery(GetThread.method, verifier) { params, viewer -> discussions.thread(viewer, params) }
     xrpcViewerQuery(GetEvents.method, verifier) { params, viewer -> events.events(viewer, params) }

@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -17,6 +15,7 @@ import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PlaceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -29,31 +28,30 @@ internal fun LazyListScope.sitesReached(state: ActivityDetailPage) {
 }
 
 /**
- * The Summits and passes card: a place row per summit or pass in the order they were reached, each with its granite mark, its name, what it
- * is and how far in ("Summit · 1 h 52 min in"), and its elevation trailing; a row opens the site's page.
+ * The Summits and passes card under its heading, as the segments' and lifts' cards are: a place row per summit or pass in the order they
+ * were reached, each with its granite mark, its name, what it is and how far in ("Summit · 1 h 52 min in"), and its elevation trailing; a
+ * row opens the site's page.
  */
 @Composable
 internal fun SitesReachedCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
     val rows = remember(state.activity.sitesReached, units) { SitesReachedTexts.rows(state.activity, units) }
-    AppCard(modifier.fillMaxWidth().testTag(SITES_REACHED_KEY)) {
-        // The card's side padding, which each row's Fill highlight reaches past to the card's edges.
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(
-                SitesReachedTexts.title.string(),
-                Modifier.padding(vertical = 8.dp),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            rows.forEach { row ->
-                PlaceRow(
-                    row.name,
-                    row.line,
-                    Modifier.highlight(placement = HighlightPlacement.Fill)
-                        .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = BrowseMark.Summit(pass = row.pass),
-                    value = row.elevation,
-                )
+    Column(modifier.fillMaxWidth().testTag(SITES_REACHED_KEY)) {
+        AppSectionHeader(SitesReachedTexts.title.string())
+        AppCard {
+            // The card's side padding, which each row's Fill highlight reaches past to the card's edges.
+            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
+                rows.forEach { row ->
+                    PlaceRow(
+                        row.name,
+                        row.line,
+                        Modifier.highlight(placement = HighlightPlacement.Fill)
+                            .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
+                            .highlightInset(placement = HighlightPlacement.Fill),
+                        mark = BrowseMark.Summit(pass = row.pass),
+                        value = row.elevation,
+                    )
+                }
             }
         }
     }

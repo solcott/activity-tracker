@@ -22,9 +22,11 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
+import io.github.solcott.activitytracker.lexicon.app.ELEVATIONS
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
@@ -119,7 +121,7 @@ data class SiteState(
                 (if (summit) SitePageTexts.summitFigures(it.visitCounts) else SitePageTexts.signFigures(conditions, units))
                     .toImmutableList(),
             original = originalName?.let(PlaceNameTexts::originally),
-            elevation = it.record.elevation?.takeIf { m -> summit && m in SITE_ELEVATIONS }?.let { m -> SignElevation.of(m, units) },
+            elevation = it.record.elevation?.takeIf { m -> summit && m in SiteRecord.ELEVATIONS }?.let { m -> SignElevation.of(m, units) },
         )
     }
 
@@ -171,9 +173,6 @@ data class SiteState(
  * A photo in the site's strip: the [dive] it came from, its [index] among that dive's media (where its gallery opens), its [url] and [alt].
  */
 @Immutable data class SitePhoto(val dive: AtUri, val index: Int, val url: String, val alt: String?)
-
-/** The elevations a site may carry, in whole metres: the lexicon's bounds for `feed.site#elevation`. */
-private val SITE_ELEVATIONS = -500..9000
 
 /** The most photos the site's strip shows. */
 const val MAX_PHOTOS = 8

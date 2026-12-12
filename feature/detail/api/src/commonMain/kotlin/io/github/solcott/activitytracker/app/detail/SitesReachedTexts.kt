@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.segment.SignElevation
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -39,12 +40,7 @@ object SitesReachedTexts {
     /** How far into the activity: "52 min" within the first hour, "1 h 52 min" after it. */
     fun reachedAfter(seconds: Long): AppText {
         val minutes = (seconds.coerceAtLeast(0) / SECONDS_PER_MINUTE).toInt()
-        val hours = minutes / MINUTES_PER_HOUR
-        return if (hours == 0) {
-            AppText.count("duration_minutes", minutes)
-        } else {
-            AppText.named("unit_hours_minutes", AppText.written("$hours"), AppText.written("${minutes % MINUTES_PER_HOUR}"))
-        }
+        return if (minutes < MINUTES_PER_HOUR) AppText.count("duration_minutes", minutes) else DurationText.hoursMinutes(minutes)
     }
 
     private const val SECONDS_PER_MINUTE = 60L

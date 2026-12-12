@@ -1,22 +1,22 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.location.toE7
-import kotlin.math.roundToInt
 
 /** How a GNIS summit is credited and licensed: USGS data is in the US public domain. */
 internal const val GNIS_ATTRIBUTION = "U.S. Geological Survey, Geographic Names Information System"
 private const val GNIS_LICENSE = "CC0-1.0"
-private const val SOURCE_AGENCY = "agency"
 
 /** How near an OSM summit a GNIS summit is the same peak, so only the OSM one is kept, in meters. */
 internal const val GNIS_DUPLICATE_M = 100.0
 
 private const val SUMMIT_CLASS = "Summit"
-private val ELEVATIONS = -500..9000
 
 /**
  * The summits in a USGS GNIS Domestic Names file's [lines] (sites/site-import): pipe-delimited with a header row, whose columns are found
@@ -50,13 +50,11 @@ internal fun readGnisSummits(lines: Sequence<String>): List<SiteEntry> {
                 named,
                 at.lat.toE7(),
                 at.lng.toE7(),
-                PeakTags.RADIUS_M,
-                SOURCE_AGENCY,
+                SiteKind.boundsOf(SiteKind.SUMMIT).default,
+                SegmentSource.AGENCY,
                 GNIS_LICENSE,
                 kind = SiteKind.SUMMIT,
-                elevation =
-                    if (elevation < 0) null
-                    else field(elevation).toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt()?.takeIf { it in ELEVATIONS },
+                elevation = if (elevation < 0) null else siteElevationOf(field(elevation)),
                 attribution = GNIS_ATTRIBUTION,
             )
     }
@@ -79,17 +77,13 @@ private val LONGITUDES = -180.0..180.0
 /** [gnis]'s summits that no OSM summit in [osm] lies within [GNIS_DUPLICATE_M] of. */
 internal fun gnisSummitsBesides(gnis: List<SiteEntry>, osm: List<SiteEntry>): List<SiteEntry> {
     val summits = osm.filter { it.kind == SiteKind.SUMMIT }.map { GeoPoint(it.lat.e7ToDegrees(), it.lon.e7ToDegrees()) }
-    val grid = summits.groupBy { cellOf(it) }
+    // The AppView's segment cells (0.01°), floored, so the cells either side of 0° stay apart; a GNIS summit looks in every cell within
+    // GNIS_DUPLICATE_M of it.
+    val grid = summits.groupBy { SegmentCells.cellOf(it.lat, it.lng) }
     return gnis.filter { entry ->
         val at = GeoPoint(entry.lat.e7ToDegrees(), entry.lon.e7ToDegrees())
-        val (row, col) = cellOf(at)
-        (-1..1).none { dr ->
-            (-1..1).any { dc -> grid[row + dr to col + dc].orEmpty().any { SegmentGeometry.distanceMeters(it, at) <= GNIS_DUPLICATE_M } }
+        SegmentCells.cellsOf(at, GNIS_DUPLICATE_M).none { cell ->
+            grid[cell].orEmpty().any { SegmentGeometry.distanceMeters(it, at) <= GNIS_DUPLICATE_M }
         }
     }
 }
-
-/** A grid cell of about 1 km at most latitudes, so a summit's neighbours within [GNIS_DUPLICATE_M] are in its cell or the eight around. */
-private fun cellOf(p: GeoPoint): Pair<Int, Int> = (p.lat / CELL_DEGREES).toInt() to (p.lng / CELL_DEGREES).toInt()
-
-private const val CELL_DEGREES = 0.01

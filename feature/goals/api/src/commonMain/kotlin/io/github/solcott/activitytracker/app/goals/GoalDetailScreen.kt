@@ -8,9 +8,11 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.chart.PeriodBarChart
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.LabeledText
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
@@ -24,6 +26,7 @@ import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodEnd
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
 import io.github.solcott.activitytracker.lexicon.app.repeats
+import io.github.solcott.activitytracker.lexicon.app.widestVisibility
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -195,6 +198,14 @@ data class GoalDetailState(
 
     /** Who sees it's summary. */
     fun visibility(detail: GoalHistory): AppText = LabelText.visibility(detail.goal.visibility ?: "self")
+
+    /** Who sees it's choices, the widest a joined club goal may be stored at ([widestVisibility]) and no wider (goals/club-goals). */
+    fun visibilityOptions(detail: GoalHistory): List<ChoiceOption> =
+        VisibilityTexts.options(
+            approvesFollowers = false,
+            cap = detail.goal.record.widestVisibility,
+            cappedReason = AppText.named("goal_club_visibility_capped"),
+        )
 
     /** Whether Say when it's met is on (goals/goal-met-marks), a change not yet sent laid over the goal as read. */
     fun sayWhenMet(detail: GoalHistory): Boolean = detail.goal.record.sayWhenMet == true

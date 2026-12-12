@@ -134,7 +134,7 @@ object ClubStatsTexts {
     fun rank(entry: ClubLeaderEntry): AppText = RankBoardTexts.rank(entry.rank)
 
     /** Whether a rank takes the podium accent: the first three (design D9). */
-    fun isPodium(entry: ClubLeaderEntry): Boolean = entry.rank <= PODIUM
+    fun isPodium(entry: ClubLeaderEntry): Boolean = RankBoardTexts.isPodium(entry.rank)
 
     val leaderboard: AppText = AppText.named("club_stats_leaderboard")
 
@@ -158,7 +158,6 @@ object ClubStatsTexts {
     val listMeHere: AppText = AppText.named("club_list_me_here")
 
     private const val SECONDS_PER_HOUR = 3600.0
-    private const val PODIUM = 3
 
     /** A total reads in whole kilometres or miles, so five digits fit a third of the card; a member's row to one place. */
     private const val TOTAL_DECIMALS = 0

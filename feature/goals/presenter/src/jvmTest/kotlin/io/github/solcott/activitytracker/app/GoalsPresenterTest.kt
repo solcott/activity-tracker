@@ -110,6 +110,17 @@ class GoalsPresenterTest {
         }
     }
 
+    /** goals/club-goals: while the athlete left every club's stats, the page knows, so List me isn't offered beside a club goal's note. */
+    @Test
+    fun theAthletesOwnPageKnowsTheyLeftEveryClubsStats() = runTest {
+        fixture.clubPrefs = """{"${'$'}type":"${Nsid.ACTOR_CLUB_PREFS}","updatedAt":"2026-12-03T12:00:00Z","statsHidden":true}"""
+        fixture.servedGoals += TestGoals.weekly()
+        test(GoalsScreen(fixture.did.value)) {
+            awaitUntil { it.content.hasLoaded && it.statsHiddenEverywhere }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun skippingThisWeekShowsAtOnceAndUndoBringsItBack() = runTest {
         fixture.servedGoals += TestGoals.weekly()

@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodEnd
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
+import io.github.solcott.activitytracker.lexicon.app.isOpen
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.repeats
 import io.github.solcott.uistate.ContentState
@@ -147,10 +148,7 @@ val GoalView.cardKind: GoalCardKind
  * card says with Delete; not one whose club goal is over, nor one ended by the athlete.
  */
 val GoalView.isOpenClubGoal: Boolean
-    get() =
-        record.kind == GoalKind.CLUB &&
-            state != GoalState.ENDED &&
-            clubGoal?.status.let { it == null || it == ClubGoalStatus.IN_PROGRESS || it == ClubGoalStatus.UPCOMING }
+    get() = record.kind == GoalKind.CLUB && state != GoalState.ENDED && clubGoal?.status.let { it == null || ClubGoalStatus.isOpen(it) }
 
 /** Whether this period counts toward This week's sentence: not skipped or paused. */
 val GoalView.counts: Boolean
@@ -172,6 +170,8 @@ data class GoalsState(
     val isOwn: Boolean,
     val units: UnitSystem,
     val today: LocalDate,
+    /** Whether the athlete left every club's stats, which List me doesn't change (Settings does). */
+    val statsHiddenEverywhere: Boolean = false,
     /** A skip or undo that failed. */
     val error: UiError? = null,
     val eventSink: (GoalsEvent) -> Unit = {},
@@ -324,8 +324,11 @@ data class GoalsState(
     fun clubGave(goal: GoalView): AppText? =
         goal.clubGoal?.let { clubGoal -> clubGoal.viewer?.share?.let { ClubGoalTexts.gave(clubGoal, it, units) } }
 
-    /** The athlete isn't listed in the club's stats, so their share counts nowhere: the card offers List me. */
+    /** The athlete isn't listed in the club's stats, so their share counts nowhere: the card says so. */
     fun isNotListed(goal: GoalView): Boolean = isOwn && goal.clubGoal?.viewer?.listed == false
+
+    /** Whether List me goes beside [isNotListed]'s note: not while the athlete left every club's stats, as on the club page. */
+    fun canListMe(goal: GoalView): Boolean = isNotListed(goal) && !statsHiddenEverywhere
 
     /** A club goal that was removed or that the athlete left with the club: the card offers Delete. */
     fun offersDeleteGone(goal: GoalView): Boolean =

@@ -34,12 +34,15 @@ struct StewardLineView: View {
 struct StewardCardRows: View {
     let card: StewardCard
     let openWorkday: (String) -> Void
+    /// Whether these rows lead a place page's map sheet (`mapSheetLead()`), marked row by row since a mark on their `Section` folds it.
+    var lead = false
 
     var body: some View {
         ForEach(Array(card.shownLines.enumerated()), id: \.offset) { _, line in
             StatusLineBand(line: line)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
+                .leadUnless(!lead)
         }
         if let notice = card.notice {
             VStack(alignment: .leading, spacing: 6) {
@@ -51,14 +54,17 @@ struct StewardCardRows: View {
                 Text(notice.byline).font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.vertical, 2)
+            .leadUnless(!lead)
         }
         if let tags = card.tagsLine {
-            Text(tags).font(.footnote).foregroundStyle(.secondary)
+            Text(tags).font(.footnote).foregroundStyle(.secondary).leadUnless(!lead)
         }
         if let workday = card.workday {
             AppItemRow(
                 Text(workday.title).font(.subheadline.weight(.semibold)), lines: [Text(workday.line)],
-                leading: { EmptyView() }, trailing: { AppSecondaryButton(workday.helpOut) { openWorkday(workday.event) } })
+                leading: { EmptyView() }, trailing: { AppSecondaryButton(workday.helpOut) { openWorkday(workday.event) } }
+            )
+            .leadUnless(!lead)
         }
     }
 }

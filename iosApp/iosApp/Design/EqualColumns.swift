@@ -4,10 +4,12 @@ import SwiftUI
 /// card's figures, a review's answers): at least `columns` of them, the ones with no view left empty, so a card's figures line up with
 /// the next card's. The columns are equal unless `weights` gives each one's share of the width (by position; 1 for a column past them).
 /// Its ideal width gives every column room for the widest view at its share, so a `ViewThatFits` takes it only when every view fits.
+/// Each view sits at its column's top, or with `centered` halfway down the row (a button beside figures).
 struct EqualColumns: Layout {
     var columns = 0
     var spacing: CGFloat
     var weights: [CGFloat] = []
+    var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard !subviews.isEmpty else { return .zero }
@@ -23,7 +25,12 @@ struct EqualColumns: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX
         for (subview, width) in zip(subviews, columnWidths(bounds.width, shares(subviews))) {
-            subview.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(width: width, height: nil))
+            let column = ProposedViewSize(width: width, height: nil)
+            if centered {
+                subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: column)
+            } else {
+                subview.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading, proposal: column)
+            }
             x += width + spacing
         }
     }

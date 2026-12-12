@@ -20,7 +20,9 @@ import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GoalAttempt
 import io.github.solcott.activitytracker.lexicon.app.GoalClub
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
@@ -454,9 +456,9 @@ object GoalsSamples {
                 )
                 .let { it.copy(week = it.week?.copy(recent = GoalFixtures.recentWeeks.toImmutableList())) }
 
-    /** [page] with [goal] in a Club card after the rest. */
+    /** A page of [goal] alone in a Club card, so the card is on screen in a screenshot, not under the other cards. */
     private fun withClub(goal: GoalView): GoalsPage =
-        page.copy(cards = (page.cards + GoalCard(GoalCardKind.Club, persistentListOf(goal))).toImmutableList())
+        GoalsPage(week = null, cards = persistentListOf(GoalCard(GoalCardKind.Club, persistentListOf(goal))), paused = persistentListOf())
 
     private fun state(content: ContentState<GoalsPage?>, isOwn: Boolean = true) =
         GoalsState(content = content, isOwn = isOwn, units = UnitSystem.Metric, today = GoalFixtures.today)
@@ -493,7 +495,7 @@ object GoalsSamples {
                         ),
                     ),
                 "skipFailed" to loaded.copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
-                // A club goal after the rest (goals/club-goals): one joined, one not listed, one removed.
+                // A club goal alone (goals/club-goals): one joined, one not listed, one removed.
                 "oneClubGoal" to state(ContentStates.loaded(withClub(ClubGoalFixtures.joined))),
                 "clubNotListed" to state(ContentStates.loaded(withClub(ClubGoalFixtures.notListed))),
                 "clubRemoved" to state(ContentStates.loaded(withClub(ClubGoalFixtures.removed))),
@@ -681,6 +683,16 @@ object NewClubGoalSamples {
                 "privateClub" to state(NewClubGoalSubject(fakeClub(did = "did:plc:lonepeak", visibility = ClubVisibility.PRIVATE))),
                 "ended" to state(NewClubGoalSubject(club, ClubGoalFixtures.december.record, ended = true), isNew = false),
                 "confirmDiscard" to state().copy(confirmDiscard = true, edited = true),
+                // What the club rode in the two 31-day spans before December, under the dates.
+                "recentSpans" to state().copy(recentSpans = recentSpans),
+            )
+
+    private val recentSpans: GetClubSpanTotals.Output
+        get() =
+            GetClubSpanTotals.Output(
+                31,
+                recent = ClubStatsTotal(8_240_000, movingTime = 1_080_000, elevationGain = 96_400, count = 412, members = 38),
+                earlier = ClubStatsTotal(9_105_000, movingTime = 1_190_000, elevationGain = 104_800, count = 455, members = 41),
             )
 }
 

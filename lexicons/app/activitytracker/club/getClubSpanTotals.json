@@ -1,0 +1,90 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getClubSpanTotals",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A club's totals over the two most recent spans as long as a club goal's span from start to end, both entirely past (goals/club-goals): the recent span ends the day before the earlier of start and today, and the earlier span ends where the recent one starts. Counted as the club's stats are (clubs/club-stats): its listed confirmed members the leaderboard shows the viewer, their Public, Followers and Mutuals activities, primary recordings only, not taken down and within the sport's speed cap. Served to its confirmed members only, as its stats are. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": [
+          "club",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "club": {
+            "type": "string",
+            "format": "did"
+          },
+          "sport": {
+            "type": "string",
+            "knownValues": [
+              "ride",
+              "eBike",
+              "run",
+              "swim",
+              "hike",
+              "paddle",
+              "nordic",
+              "alpine",
+              "other"
+            ],
+            "description": "The club sport. Absent means every one of the club's sports, as a club goal without a sport counts."
+          },
+          "start": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "The span's first day (YYYY-MM-DD)."
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "The span's last day (YYYY-MM-DD), on or after start and at most 366 days from it, both counted."
+          },
+          "today": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "The viewer's current date (YYYY-MM-DD). Ignored unless within a day of the AppView's current date in UTC."
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "days",
+            "recent",
+            "earlier"
+          ],
+          "properties": {
+            "days": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "How many days each span holds: the span from start to end, both counted."
+            },
+            "recent": {
+              "type": "ref",
+              "ref": "app.activitytracker.club.defs#statsTotal",
+              "description": "The most recent span's totals."
+            },
+            "earlier": {
+              "type": "ref",
+              "ref": "app.activitytracker.club.defs#statsTotal",
+              "description": "The span before it."
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "name": "ClubNotFound"
+        },
+        {
+          "name": "NotAllowed"
+        }
+      ]
+    }
+  }
+}

@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
+import io.github.solcott.activitytracker.lexicon.app.ELEVATIONS
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -158,7 +159,7 @@ internal fun JdbcTransaction.upsertSite(
         it[indexedAt] = now
         it[kind] = record.kind
         it[Sites.collection] = collection
-        it[elevationM] = record.elevation?.takeIf { m -> SiteKind.showsElevation(record.kind) && m in ELEVATION_RANGE }
+        it[elevationM] = record.elevation?.takeIf { m -> SiteKind.showsElevation(record.kind) && m in SiteRecord.ELEVATIONS }
     }
     recomputeCurrentName(uri.value)
     handoffOnIndex(uri, author, importer, duplicate.takeIf { status == SegmentStatus.DUPLICATE })
@@ -380,6 +381,3 @@ private fun JdbcTransaction.deleteSites(uris: List<String>, jobs: SegmentJobs, n
 
 private fun JdbcTransaction.replaceSiteCells(uri: String, centre: GeoPoint, radius: Int) =
     replaceCells(SiteCells, SiteCells.siteUri, SiteCells.cell, uri, SegmentCells.cellsOf(centre, radius.toDouble()))
-
-/** The elevations a site may carry, in whole metres: the lexicon's bounds for `feed.site#elevation`. */
-private val ELEVATION_RANGE = -500..9000

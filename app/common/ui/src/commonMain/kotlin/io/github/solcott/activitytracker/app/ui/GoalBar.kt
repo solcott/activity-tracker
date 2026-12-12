@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.text.AppText
 import kotlin.math.roundToInt
 
 /**
@@ -44,6 +47,21 @@ fun GoalBar(share: Double, pace: Double?, modifier: Modifier = Modifier, dimmed:
             tick?.place(((width * pace.coerceIn(0.0, 1.0)).roundToInt() - tick.width / 2).coerceIn(0, width - tick.width), 0)
         }
     }
+}
+
+/**
+ * A goal card's kicker: small capitals in the muted colour ("THIS WEEK · DEC 7–13", "DECEMBER GOAL"), as on the Goals page, a goal's page
+ * and the club page's goal cards. Static text, so never in the accent colour (DESIGN.md "Colors").
+ */
+@Composable
+fun GoalKicker(text: AppText, modifier: Modifier = Modifier) {
+    Text(
+        text.string().uppercase(),
+        modifier,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 private val BAR_HEIGHT = 8.dp
