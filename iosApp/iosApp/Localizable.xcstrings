@@ -12717,6 +12717,39 @@
         }
       }
     },
+    "dive_site_access" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access: %1$@"
+          }
+        }
+      }
+    },
+    "dive_site_access_fee" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entry fee"
+          }
+        }
+      }
+    },
+    "dive_site_access_permit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permit required"
+          }
+        }
+      }
+    },
     "dive_site_browse_capped" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13003,6 +13036,28 @@
         }
       }
     },
+    "dive_site_kind_cave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cave · Dive site"
+          }
+        }
+      }
+    },
+    "dive_site_kind_cavern" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cavern · Dive site"
+          }
+        }
+      }
+    },
     "dive_site_month_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13043,6 +13098,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No dives here that you can see yet"
+          }
+        }
+      }
+    },
+    "dive_site_overhead_cave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cave training required. Stay at the entry without it."
+          }
+        }
+      }
+    },
+    "dive_site_overhead_cavern" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cavern training required. Stay within sight of daylight."
+          }
+        }
+      }
+    },
+    "dive_site_overhead_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overhead environment"
           }
         }
       }
@@ -31567,6 +31655,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elevation %1$@"
+          }
+        }
+      }
+    },
+    "place_sign_warning_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. %2$@"
           }
         }
       }

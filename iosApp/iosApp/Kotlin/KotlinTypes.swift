@@ -798,6 +798,7 @@ typealias MapSegmentRole = AppPackage.MapSegmentRole
 typealias RatingLegendEntry = AppPackage.RatingLegendEntry
 typealias TrailRating = SegmentPackage.TrailRating
 typealias PlaceSign = SegmentPackage.PlaceSign
+typealias PlaceSignWarning = SegmentPackage.PlaceSignWarning
 typealias SignElevation = SegmentPackage.SignElevation
 typealias PlaceSignLook = SegmentPackage.PlaceSignLook
 typealias SignFigure = SegmentPackage.SignFigure

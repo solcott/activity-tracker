@@ -89,30 +89,33 @@ extension PlacePageLayout where Lines == EmptyView {
 extension PlacePageLayout where Docked == EmptyView, Map == PlaceRouteMap {
     /// A segment's or a dive site's page: its route map (`routeMap`, the ground's colour without one) filling the page, nothing docked.
     init(
-        sign: PlaceSign, routeMap: RouteMap?, @ViewBuilder lines: @escaping () -> Lines,
+        sign: PlaceSign, routeMap: RouteMap?, lineArrowAt: GeoPoint? = nil, @ViewBuilder lines: @escaping () -> Lines,
         @ViewBuilder list: @escaping () -> ListContent
     ) {
         self.init(
-            sign: sign, lines: lines, map: { PlaceRouteMap(map: routeMap, coveredTop: $0, coveredBottom: $1) }, list: { _ in list() },
+            sign: sign, lines: lines,
+            map: { PlaceRouteMap(map: routeMap, lineArrowAt: lineArrowAt, coveredTop: $0, coveredBottom: $1) }, list: { _ in list() },
             docked: { EmptyView() })
     }
 }
 
 extension PlacePageLayout where Docked == EmptyView, Map == PlaceRouteMap, Lines == EmptyView {
-    init(sign: PlaceSign, routeMap: RouteMap?, @ViewBuilder list: @escaping () -> ListContent) {
-        self.init(sign: sign, routeMap: routeMap, lines: { EmptyView() }, list: list)
+    init(sign: PlaceSign, routeMap: RouteMap?, lineArrowAt: GeoPoint? = nil, @ViewBuilder list: @escaping () -> ListContent) {
+        self.init(sign: sign, routeMap: routeMap, lineArrowAt: lineArrowAt, lines: { EmptyView() }, list: list)
     }
 }
 
 /// A place's line or outline on the native route map filling the page, framed between the bars and the sheet where it opens.
 struct PlaceRouteMap: View {
     let map: RouteMap?
+    var lineArrowAt: GeoPoint?
     let coveredTop: CGFloat
     let coveredBottom: CGFloat
 
     var body: some View {
         if let map {
-            RouteMapView(map: map, height: nil, interactive: true, overlayTop: coveredTop, overlayBottom: coveredBottom)
+            RouteMapView(
+                map: map, height: nil, interactive: true, overlayTop: coveredTop, overlayBottom: coveredBottom, lineArrowAt: lineArrowAt)
         } else {
             Color(.secondarySystemBackground)
         }

@@ -64,6 +64,12 @@ struct InteractiveMapsSnapshotTests {
         assertAppSnapshot(of: sitesBrowse(state), named: sample)
     }
 
+    /// A cave and a cavern, their rings holding the line arrow (sites/cave-dive-sites).
+    @Test func diveSiteBrowseCaves() throws {
+        let state = try #require(Samples.diveSiteBrowse["caves"])
+        assertAppSnapshot(of: sitesBrowse(state), named: "caves")
+    }
+
     @Test func diveSiteBrowseOnAnIPad() throws {
         let state = try #require(Samples.diveSiteBrowse["selected"])
         assertAppSnapshot(of: sitesBrowse(state), size: Self.iPad, named: "selected")

@@ -308,7 +308,7 @@
                     }
                     if let sites = Samples.diveSiteBrowse["loaded"], let site = sites.areaSites.first {
                         PlaceRow(
-                            mark: .site, name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site.site)),
+                            mark: .site(overhead: false), name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site.site)),
                             line: Text(SiteBrowseTexts.shared.line(site: site.site, units: UnitSystem.Metric)),
                             value: SiteBrowseTexts.shared.awayParts(metersAway: site.metersAway, units: UnitSystem.Metric), opens: {})
                     }

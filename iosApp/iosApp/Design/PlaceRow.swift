@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's violet ring, a summit's or
-/// pass's granite swatch, or nothing.
+/// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's violet ring (holding the
+/// cave diver's line arrow at a cave or cavern, sites/cave-dive-sites), a summit's or pass's granite swatch, or nothing.
 enum PlaceMark {
     case rating(TrailRating?)
-    case site
+    case site(overhead: Bool)
     case summit(pass: Bool)
     case none
 
@@ -13,15 +13,24 @@ enum PlaceMark {
         if let summit = selection.mark as? BrowseMark.Summit {
             self = .summit(pass: summit.pass)
         } else {
-            self = selection.isSite ? .site : .rating(selection.rating)
+            self = selection.isSite ? .site(overhead: selection.isOverhead) : .rating(selection.rating)
         }
     }
 
     @ViewBuilder var view: some View {
         switch self {
         case .rating(let rating): RatingSwatch(rating: rating)
-        // As wide as a swatch, so a dive site's name lines up with a trail's.
-        case .site: Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(width: 12, height: 12).frame(width: 20)
+        // As wide as a summit's swatch, so a dive site's name lines up with a trail's.
+        case .site(let overhead):
+            Circle()
+                .strokeBorder(Color.accentColor, lineWidth: 2.5)
+                .frame(width: 22, height: 22)
+                .overlay {
+                    if overhead {
+                        Image(drawable: "line_arrow").resizable().frame(width: 14, height: 14).foregroundStyle(Color.accentColor)
+                    }
+                }
+                .accessibilityHidden(true)
         case .summit(let pass):
             SummitGlyph(pass: pass)
                 .fill(PlaceSignStyle.summit.ink)

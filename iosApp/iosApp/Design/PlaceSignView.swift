@@ -15,6 +15,41 @@ struct PlaceSignView<Lines: View>: View {
     var body: some View {
         let style = PlaceSignStyle.of(sign.look)
         VStack(alignment: .leading, spacing: 0) {
+            body(style)
+                .padding(.horizontal, PlaceSignStyle.side)
+                .padding(.top, PlaceSignStyle.top)
+                .padding(.bottom, PlaceSignStyle.side)
+            if let warning = sign.warning { OverheadBand(warning: warning, ink: style.ink) }
+        }
+        .foregroundStyle(style.ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                style.panel
+                switch sign.look {
+                case .Trail:
+                    RoundedRectangle(cornerRadius: 16, style: .continuous).inset(by: 6).stroke(style.detail, lineWidth: 2)
+                case .Paved:
+                    VStack {
+                        Rectangle().fill(style.detail).frame(height: 2).padding(.top, 4)
+                        Spacer()
+                        Rectangle().fill(style.detail).frame(height: 2).padding(.bottom, 4)
+                    }
+                case .Summit, .Pass: ContourRings(colour: style.detail)
+                default: EmptyView()
+                }
+            }
+            .clipped()
+        }
+        .overlay(alignment: .bottom) {
+            if colorScheme == .dark, let edge = style.edge { Rectangle().fill(edge).frame(height: 1) }
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// The sign above its band: the tile, kicker, name and badge, the old name, the page's lines and the figures.
+    private func body(_ style: PlaceSignStyle) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 12) {
                 if sign.showsRatings { RatingTile(ratings: sign.shownRatings, label: sign.ratingsLabel) }
                 if sign.showsFlag { DiveFlag() }
@@ -45,39 +80,37 @@ struct PlaceSignView<Lines: View>: View {
                     .padding(.top, sign.showsCentreLine ? 0 : 12)
             }
         }
-        .foregroundStyle(style.ink)
-        .padding(.horizontal, PlaceSignStyle.side)
-        .padding(.top, PlaceSignStyle.top)
-        .padding(.bottom, PlaceSignStyle.side)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                style.panel
-                switch sign.look {
-                case .Trail:
-                    RoundedRectangle(cornerRadius: 16, style: .continuous).inset(by: 6).stroke(style.detail, lineWidth: 2)
-                case .Paved:
-                    VStack {
-                        Rectangle().fill(style.detail).frame(height: 2).padding(.top, 4)
-                        Spacer()
-                        Rectangle().fill(style.detail).frame(height: 2).padding(.bottom, 4)
-                    }
-                case .Summit, .Pass: ContourRings(colour: style.detail)
-                default: EmptyView()
-                }
-            }
-            .clipped()
-        }
-        .overlay(alignment: .bottom) {
-            if colorScheme == .dark, let edge = style.edge { Rectangle().fill(edge).frame(height: 1) }
-        }
-        .environment(\.colorScheme, .dark)
     }
 }
 
 extension PlaceSignView where Lines == EmptyView {
     init(sign: PlaceSign) {
         self.init(sign: sign) { EmptyView() }
+    }
+}
+
+/// A cave's or cavern's warning band (sites/cave-dive-sites, DESIGN.md "Place sign"): edge to edge under the figures, deep navy under a
+/// hairline, the warning triangle beside the title and its line, read as one phrase.
+private struct OverheadBand: View {
+    let warning: PlaceSignWarning
+    let ink: Color
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(AppIcon.warning).font(.system(size: 17)).foregroundStyle(ink).padding(.top, 1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(warning.title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                Text(warning.line).font(.footnote).foregroundStyle(PlaceSignStyle.overheadLine)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(12)
+        .padding(.horizontal, PlaceSignStyle.side - 12)
+        .background(PlaceSignStyle.overheadBand)
+        .overlay(alignment: .top) { Rectangle().fill(PlaceSignStyle.overheadRule).frame(height: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(warning.spoken))
     }
 }
 
