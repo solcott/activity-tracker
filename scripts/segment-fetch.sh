@@ -10,16 +10,21 @@
 # already there), so the import extracts with terrain and names directions by climb (segments/segment-direction).
 # Every file is written beside its target and moved into place only once complete, so a failed download never leaves a partial input.
 #
-#   scripts/segment-fetch.sh <region>
+#   scripts/segment-fetch.sh <region> [--wrecks]
+#
+# With --wrecks, also NOAA's charted wreck points in the preset's SITES_BBOX, else its BBOX (noaa-wrecks.geojsonl, through
+# scripts/noaa-wrecks-fetch.sh; sites/site-import), fetched again each run.
 #
 # Needs curl, osmium (brew install osmium-tool), and ogr2ogr (brew install gdal) and jq for agency trails and mapped datasets. scripts/segment-import.sh <region> runs this first.
 set -euo pipefail
 
-[[ $# -eq 1 ]] || {
-  echo "usage: scripts/segment-fetch.sh <region>" >&2
+[[ $# -eq 1 || ($# -eq 2 && $2 == --wrecks) ]] || {
+  echo "usage: scripts/segment-fetch.sh <region> [--wrecks]" >&2
   exit 2
 }
 region="$1"
+wrecks=false
+[[ $# -eq 1 ]] || wrecks=true
 cd "$(dirname "$0")/.."
 
 preset="scripts/segment-regions/$region.conf"
@@ -27,7 +32,7 @@ preset="scripts/segment-regions/$region.conf"
   echo "No preset for $region: add $preset (see scripts/segment-regions/us-utah.conf)" >&2
   exit 2
 }
-GEOFABRIK='' BBOX='' AGENCIES='' DATASETS='' GNIS_STATE=''
+GEOFABRIK='' BBOX='' AGENCIES='' DATASETS='' GNIS_STATE='' SITES_BBOX=''
 # shellcheck source=/dev/null
 source "$preset"
 [[ -n "$GEOFABRIK" && -n "$BBOX" ]] || {
@@ -46,6 +51,7 @@ command -v osmium >/dev/null || missing+=("osmium (brew install osmium-tool)")
 [[ -z "$AGENCIES$DATASETS" ]] || command -v ogr2ogr >/dev/null || missing+=("ogr2ogr (brew install gdal)")
 [[ -z "$DATASETS" ]] || command -v jq >/dev/null || missing+=("jq (brew install jq)")
 [[ -z "$GNIS_STATE" ]] || command -v unzip >/dev/null || missing+=("unzip")
+! $wrecks || command -v jq >/dev/null || missing+=("jq (brew install jq)")
 if [[ ${#missing[@]} -gt 0 ]]; then
   printf 'Install first: %s\n' "${missing[@]}" >&2
   exit 1
@@ -134,6 +140,12 @@ if [[ -n "$GNIS_STATE" ]]; then
     mv "$dir/gnis.txt.part" "$dir/gnis.txt"
   fi
   echo "    $dir/gnis.txt ($(size "$dir/gnis.txt"))"
+fi
+
+# NOAA's charted wrecks in the sites box (sites/site-import): the service gives no modified date, so each run fetches them again.
+if $wrecks; then
+  echo "==> NOAA wrecks: ENC Direct"
+  scripts/noaa-wrecks-fetch.sh "${SITES_BBOX:-$BBOX}" "$dir/noaa-wrecks.geojsonl"
 fi
 
 # The trimmed extract, made again when the extract is newer or the filter changed: a stamp beside it records the filter it was made with.
