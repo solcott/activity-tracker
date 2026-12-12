@@ -59,7 +59,7 @@ New features whose screens went through a decision round:
 | `club-goals` | Goals a club sets; the Goals page's Club card and the club page's This week | not started |
 | `peaks-and-passes` | Summit and pass pages and the activity page's Summits and passes card | done: Granite with an elevation tile (C): the granite sign with contour rings and the ink elevation tile, Your summits (Your crossings at a pass) leading the page, and the activity's Summits and passes card of place rows with the granite swatch (`surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`); finish review: ship with fixes, fixed |
 | `water-spots` | Surf and swim spot pages and their kind-specific conditions | not started |
-| `cave-dive-sites` | The overhead warning on cave and cavern sites; a cave dive's penetration | not started |
+| `cave-dive-sites` | The overhead warning on cave and cavern sites, the line arrow in their ring, the Access line | direction chosen: the band in the dive sign, two types, "Cave · Dive site", the line arrow in the ring, Access from the import (`surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`, Cave round); planned in full |
 | `climbing-crags` | The crag page and the Crag picker in Edit activity | not started |
 | `climbing-route-ticks` | The route page, the tick editor, the pyramid and ticks on the activity page | not started |
 | `indoor-venues` | The venue page and the venue picker, with its one-time location ask | not started |

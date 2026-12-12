@@ -44,3 +44,22 @@ Verdict: ship with fixes, fixed. The review passed persistence (the chosen direc
 Also: the Android card's rows were padded to the card's 16dp side padding, so each row's Fill highlight reaches the card's edges.
 
 Recorded in DESIGN.md: "Place sign" (the summit and pass sign), "Place page" (Your summits, the activity's Summits and passes card), "Place row" (the granite swatch) and the Sign Colours Stay On Signs rule (the swatch as its allowed exception); `.impeccable/design.json` gains the Summit Sign and Swatch component.
+
+## Cave round (cave-dive-sites, 2026-12-11)
+
+Mode: Operate, and a safety surface. A cave is an overhead environment where untrained divers die, so a cave or cavern site must never read as a reef. The warning stays inside the dive sign's identity as a safety notice, not decoration.
+
+Picks from `.impeccable/mocks/decision/cave-dive-sites-details.html` and `cave-dive-sites-mark.html`:
+1. **A · The band in the sign.** The dive sign ends in a full-width band on a darker navy (`#10275F`), parted by a white hairline at 14%:
+   - the warning triangle in the sign's ink;
+   - "Overhead environment" semibold, over the type's line in `#E3E9F8`;
+   - the sign heads the sheet at every height, so the band never scrolls or collapses away;
+   - screen readers read it as one phrase.
+2. **A · Two types.**
+   - Cave: "Cave training required. Stay at the entry without it."
+   - Cavern: "Cavern training required. Stay within sight of daylight."
+3. **A · Kicker.** "Cave · Dive site" or "Cavern · Dive site", in the pattern of a trail sign's "Ride · Intermediate".
+4. **B · The line arrow in the ring.** Cave diving's directional marker, in the ring's violet, at 60% of the ring's inner size. It's a straight-backed triangle pointing right, with two slots that each end in a round hole, one cut in from the top edge and one from the bottom. It went through two redraws traced from photos of real arrows; the cookie and the reaper were rejected (the cookie closes to a dot at 22px; the reaper is unreadable small and grim). It shows in place rows, on the selection card and at the centre of the site's circle on maps. The row's line says the type, so the mark is decorative to screen readers.
+5. **B · Access line.** An imported site's About gains "Access: Entry fee · Permit required · <operator>", each piece only when known; athletes' sites show none.
+
+Refuses: a red or amber alert card (colour stays on signs; DESIGN.md's Amber Is Kudos rule), a dismissible warning, and any directions past the entry.
