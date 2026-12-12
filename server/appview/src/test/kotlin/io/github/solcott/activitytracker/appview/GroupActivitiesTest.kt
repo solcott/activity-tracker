@@ -128,6 +128,16 @@ class GroupActivitiesTest : SegmentTestBase() {
     }
 
     @Test
+    fun snowmobileRidesTogetherPairByTheirGroup() {
+        for (did in listOf(alice, bob, carol)) grouping(GroupMode.ANYONE, did)
+        ride("3ka", alice, sport = "snowmobile")
+        ride("3kb", bob, east = 20.0, sport = "snowmobile")
+        ride("3kc", carol, east = 10.0, sport = "hike")
+        match()
+        assertEquals(setOf(pair(activityUri("3ka", alice), activityUri("3kb", bob))), pairs(), "not with the hike beside them")
+    }
+
+    @Test
     fun theOptInDecides() {
         ride("3ka", alice)
         ride("3kb", bob, east = 20.0)

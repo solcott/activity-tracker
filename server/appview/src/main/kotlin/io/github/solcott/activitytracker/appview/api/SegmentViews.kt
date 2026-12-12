@@ -100,9 +100,11 @@ import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
 import io.github.solcott.activitytracker.lexicon.app.closed
 import io.github.solcott.activitytracker.lexicon.app.current
+import io.github.solcott.activitytracker.lexicon.app.downhillOnly
 import io.github.solcott.activitytracker.lexicon.app.isRanked
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.ranked
+import io.github.solcott.activitytracker.lexicon.app.unranked
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.SegmentClimb
 import io.github.solcott.activitytracker.location.SegmentDirection
@@ -144,6 +146,7 @@ import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.min
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.rank
 import org.jetbrains.exposed.v1.core.stringLiteral
@@ -512,7 +515,12 @@ class SegmentViews(
         val profile =
             pathProfile(params.uri.value, row[Paths.lines], segments.map { ListedLine(AtUri(it[Segments.uri]), it[Segments.line]) })
         val leaders =
-            leadersOf(viewer, segments.filter { SegmentKind.isRanked(it[Segments.kind]) && it[Segments.status] == SegmentStatus.ACTIVE })
+            leadersOf(
+                viewer,
+                segments.filter {
+                    SegmentSportGroup.isRanked(it[Segments.sport], it[Segments.kind]) && it[Segments.status] == SegmentStatus.ACTIVE
+                },
+            )
         GetPath.Output(
             pathViews(viewer, listOf(row)).single(),
             segments = views,
@@ -896,14 +904,15 @@ class SegmentViews(
             ?.let { officialPhotoOf(Paths.media, Paths.authorDid, it) }
 
     /**
-     * For each path in [covered] (its segments, by path URI), the sport groups other than alpine whose segments on it are all served
-     * one-way, each with its way (segments/segment-paths): its longest such segment's direction, by its served climb, else its served
-     * elevation, else its heading or turn. Only the importer's segments may be one-way, so only theirs are read in full, in one query.
+     * For each path in [covered] (its segments, by path URI), the sport groups other than alpine and sled (which always go down) whose
+     * segments on it are all served one-way, each with its way (segments/segment-paths): its longest such segment's direction, by its
+     * served climb, else its served elevation, else its heading or turn. Only the importer's segments may be one-way, so only theirs are
+     * read in full, in one query.
      */
     private fun JdbcTransaction.oneWaysOf(covered: Map<String, List<ResultRow>>): Map<String, List<PathOneWay>> {
         val bySport = covered.mapValues { (_, on) ->
             SegmentSportGroup.all
-                .filter { it != SegmentSportGroup.ALPINE }
+                .filter { it !in SegmentSportGroup.downhillOnly }
                 .associateWith { sport -> on.filter { it[Segments.sport] == sport } }
                 .filterValues { rows -> rows.isNotEmpty() && rows.all { byImporter(it[Segments.authorDid]) } }
         }
@@ -940,7 +949,8 @@ class SegmentViews(
         // Only an active run has boards, and only the fastest of this activity's efforts on a board can be the athlete's entry on it, so
         // the rest skip the board queries.
         fun ranked(effort: EffortView) =
-            SegmentStatus.of(effort.segment.status) == SegmentStatus.ACTIVE && SegmentKind.isRanked(effort.segment.kind)
+            SegmentStatus.of(effort.segment.status) == SegmentStatus.ACTIVE &&
+                SegmentSportGroup.isRanked(effort.segment.sport, effort.segment.kind)
         val candidates =
             efforts
                 .filter(::ranked)
@@ -1089,9 +1099,9 @@ class SegmentViews(
                 elapsed = elapsed,
                 startedOn = it[SegmentEfforts.startedOn],
                 eBike = it[SegmentEfforts.eBike].takeIf { e -> e },
-                // A lift ride is never anyone's fastest (segments/segment-lifts).
+                // A lift or snowmobile ride is never anyone's fastest (segments/segment-lifts, segments/segment-leaderboards).
                 best =
-                    (SegmentKind.isRanked(it[Segments.kind]) &&
+                    (SegmentSportGroup.isRanked(it[Segments.sport], it[Segments.kind]) &&
                             bests[it[SegmentEfforts.authorDid] to it[SegmentEfforts.segmentUri]] == elapsed)
                         .takeIf { b -> b },
             )
@@ -1111,11 +1121,14 @@ class SegmentViews(
     private fun boardRows(viewer: Did?): Op<Boolean> = boardRowsVisibleTo(viewer) and SegmentPlace.servedTo(viewer) and rankable()
 
     /**
-     * Efforts a leaderboard ranks, over [rankedEfforts]: on an active segment that isn't a lift. The table holds only efforts from an
-     * activity that isn't excluded, by an athlete who doesn't hide from leaderboards, and no faster than the segment's sport group allows
-     * ([rankableEffort]), kept current by their writers, so none needs a rematch.
+     * Efforts a leaderboard ranks, over [rankedEfforts]: on an active segment that isn't a lift or of an unranked group (snowmobile). The
+     * table holds only efforts from an activity that isn't excluded, by an athlete who doesn't hide from leaderboards, and no faster than
+     * the segment's sport group allows ([rankableEffort]), kept current by their writers, so none needs a rematch.
      */
-    private fun rankable(): Op<Boolean> = (Segments.status eq SegmentStatus.ACTIVE) and (Segments.kind inList SegmentKind.ranked)
+    private fun rankable(): Op<Boolean> =
+        (Segments.status eq SegmentStatus.ACTIVE) and
+            (Segments.kind inList SegmentKind.ranked) and
+            (Segments.sport notInList SegmentSportGroup.unranked)
 
     /**
      * The efforts on [segment]'s [board] (a [SegmentBoard] type) that [viewer] may see and that are [rankable], from [since] and before
