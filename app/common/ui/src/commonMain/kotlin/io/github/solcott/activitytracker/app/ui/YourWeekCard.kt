@@ -130,13 +130,15 @@ private fun Full(week: WeekSummary, spoken: String, wide: Boolean, colors: Shell
     val bars = YourWeekTexts.bars(week).toImmutableList()
     val semantics = Modifier.clearAndSetSemantics { contentDescription = spoken }
     if (wide) {
-        Row(semantics.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Heading(week, colors)
-                Figures(week, colors)
+        // The heading spans the card, so the dates end it as they do narrow; the figures and the bars share the row under it, their
+        // labels and initials along one line.
+        Column(semantics.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Heading(week, colors)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Box(Modifier.weight(1f)) { Figures(week, colors) }
+                Spacer(Modifier.width(28.dp))
+                DayBars(bars, colors, Modifier.weight(1f, fill = false).widthIn(max = BARS_MAX_WIDTH))
             }
-            Spacer(Modifier.width(28.dp))
-            DayBars(bars, colors, Modifier.weight(1f, fill = false).widthIn(max = BARS_MAX_WIDTH))
         }
     } else {
         Column(semantics.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -75,13 +75,14 @@ struct YourWeekCard: View {
         let bars = YourWeekTexts.shared.bars(week: week)
         Group {
             if wide {
-                HStack(alignment: .center, spacing: 28) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        heading
-                        figures
+                // The heading spans the card, so the dates end it as they do narrow; the figures and the bars share the row under it,
+                // their labels and initials along one line.
+                VStack(alignment: .leading, spacing: 14) {
+                    heading
+                    HStack(alignment: .bottom, spacing: 28) {
+                        figures.frame(maxWidth: .infinity)
+                        DayBars(bars: bars, muted: muted).frame(maxWidth: 360)
                     }
-                    .frame(maxWidth: .infinity)
-                    DayBars(bars: bars, muted: muted).frame(maxWidth: 360)
                 }
                 .padding(20)
             } else {
