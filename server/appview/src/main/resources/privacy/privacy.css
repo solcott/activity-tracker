@@ -1,0 +1,36 @@
+/* The public privacy page (ui/privacy-page): the admin site's tokens (admin/admin.css) on a plain readable page, no chrome. */
+:root {
+  color-scheme: light dark;
+  --fg: #1d1d1f;
+  --bg: #fff;
+  --muted: #5c5c61;
+  --line: #dcdce0;
+  --accent: #0a58b8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #f2f2f5;
+    --bg: #121214;
+    --muted: #b4b4ba;
+    --line: #34343a;
+    --accent: #7ab2ff;
+  }
+}
+
+html { background: var(--bg); color: var(--fg); }
+body {
+  margin: 0 auto;
+  max-width: 42rem;
+  padding: 3rem 1.25rem 4rem;
+  font: 1rem/1.6 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+}
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 0.5rem; }
+h2 { font-size: 1.2rem; margin: 2.25rem 0 0.5rem; }
+p, li { max-width: 65ch; }
+ul { padding-left: 1.25rem; }
+li + li { margin-top: 0.35rem; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lede { color: var(--muted); font-size: 1.1rem; margin: 0; }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; margin-top: 3rem; padding-top: 1rem; }

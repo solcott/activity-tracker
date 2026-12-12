@@ -61,6 +61,8 @@ import androidx.compose.ui.zIndex
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.BuildInfo
+import io.github.solcott.activitytracker.app.NetworkConfigs
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
@@ -115,6 +117,8 @@ fun AppShell(
     modifier: Modifier = Modifier,
     /** The athlete's profile photo, which You shows (ui/app-shell); null with none or until it's read. */
     avatarUrl: String? = null,
+    /** The signed-in athlete's handle, which the web footer's About shows (ui/web-shell); null leaves it out. */
+    handle: String? = null,
     /** Whether the device can record (a phone with GPS), which puts Record first among Add's choices. */
     canRecord: Boolean = false,
     /** Whether the on-screen keyboard is open, which hides the phone's bar and Add. */
@@ -131,6 +135,7 @@ fun AppShell(
     val screens = remember(content) { movableContentOf(content) }
     val footerSelect by rememberUpdatedState(select)
     val footerNavigator by rememberUpdatedState(navigator)
+    val footerHandle by rememberUpdatedState(handle)
     val chrome = remember {
         WebChrome(
             footer = {
@@ -146,6 +151,10 @@ fun AppShell(
                         footerNavigator.goTo(SettingsScreen)
                         footerNavigator.goTo(AccountScreen)
                     },
+                    handle = footerHandle,
+                    // The AppView's privacy page (ui/privacy-page): in release builds while its text is approved, always in debug ones.
+                    privacyUrl = "${NetworkConfigs.APPVIEW_URL}/privacy".takeIf { BuildInfo.linksPrivacyPage },
+                    sourceUrl = SOURCE_URL.takeIf { BuildInfo.isDebug },
                 )
             },
         )
@@ -467,3 +476,6 @@ private val RAIL_WIDTH = 96.dp
 /** The phone bar's and the tablet rail's test tags. */
 internal const val SHELL_BAR_TAG = "shellBar"
 internal const val SHELL_RAIL_TAG = "shellRail"
+
+/** The app's repository, which the web footer links in debug builds. */
+private const val SOURCE_URL = "https://github.com/solcott/activity-tracker"

@@ -108,7 +108,7 @@ fun App(
                                 CompositionLocalProvider(LocalIsNavRoot provides true) { CircuitContent(LeftElsewhereScreen) }
                             SessionMode.Open -> {
                                 ImportsActive(sessionGraph, onImportsActive)
-                                SessionContent(graph, sessionGraph, current.did, onRootPop, backStackSync)
+                                SessionContent(graph, sessionGraph, current.did, current.handle.value, onRootPop, backStackSync)
                             }
                         }
                     }
@@ -151,6 +151,7 @@ private fun SessionContent(
     graph: AppGraph,
     sessionGraph: SessionGraph,
     did: Did,
+    handle: String,
     onRootPop: () -> Unit,
     backStackSync: BackStackSync,
 ) {
@@ -180,8 +181,14 @@ private fun SessionContent(
     }
     backStackSync.Sync(backStack, navigator, did.value)
     val avatar by sessionGraph.sessionRunner.ownAvatar.collectAsState()
-    AppShell(backStack, navigator, viewerDid = did.value, avatarUrl = avatar, canRecord = graph.locationTracker.isSupported) {
-        contentModifier ->
+    AppShell(
+        backStack,
+        navigator,
+        viewerDid = did.value,
+        avatarUrl = avatar,
+        handle = handle,
+        canRecord = graph.locationTracker.isSupported,
+    ) { contentModifier ->
         NavigableCircuitContent(
             navigator = navigator,
             navStack = backStack,

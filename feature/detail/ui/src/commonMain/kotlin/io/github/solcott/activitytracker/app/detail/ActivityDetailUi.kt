@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
@@ -39,6 +41,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -63,6 +66,7 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
 import io.github.solcott.activitytracker.app.ui.MediaMosaicUi
+import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -72,6 +76,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.CardsMaxWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.FooterAtFoot
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.TwoUpCardsMinWidth
@@ -79,9 +84,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.rememberFileHandOff
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -154,10 +161,9 @@ private fun LoadedContent(
     }
     if (ActivityPageTexts.waitsHidden(state)) {
         // Opened by URI: lists never show it, so the page waits behind a warning.
-        HiddenCard(
-            onShow = { state.revealed.eventSink(ActivityPageTexts.hiddenKey(state)) },
-            modifier.padding(contentPadding).padding(16.dp),
-        )
+        FooterAtFoot(modifier.fillMaxSize(), contentPadding) {
+            HiddenCard(onShow = { state.revealed.eventSink(ActivityPageTexts.hiddenKey(state)) }, Modifier.padding(16.dp))
+        }
         return
     }
     // The owner edits the combination in a sheet, which closes once a split leaves nothing combined. Held here, above the layouts, so it
@@ -223,12 +229,15 @@ private fun ColumnPage(
         keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { listState.animateScrollToItem(it) } }
         Unit
     }
+    val footer = showsWebFooter()
+    val direction = LocalLayoutDirection.current
     Box(Modifier.fillMaxSize()) {
         ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = listPadding + PaddingValues(vertical = CARD_PADDING),
+                // On the web the site footer closes the page, so no gap under it (ui/web-shell).
+                contentPadding = listPadding + PaddingValues(top = CARD_PADDING, bottom = if (footer) 0.dp else CARD_PADDING),
                 verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
             ) {
                 // Over the loaded page, in the first item so it leaves no gap when idle: a spinner while it reloads, or why the last
@@ -262,6 +271,7 @@ private fun ColumnPage(
                 sitesReached(state)
                 lifts(state)
                 if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
+                if (footer) webFooterItem(listState, 0.dp, listPadding.calculateStartPadding(direction))
             }
         }
         // A card's section scrolls to its place in the cards' item.
@@ -320,59 +330,64 @@ private fun PanedPage(
         }
         Unit
     }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
-        Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
-            val allData = state.allData
-            if (allData != null) {
-                // Keyed on where it opened, so a second Show all starts there afresh.
-                key(allData) {
-                    val dataState = rememberLazyListState()
-                    ActivityDataList(
-                        state.data,
-                        dataState,
-                        padding,
-                        onOpenGear = { state.eventSink(ActivityDetailEvent.OpenGear(it)) },
-                        before = { PaneDataHeader(state) },
-                    )
-                    AppVerticalScrollbar(dataState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
+    // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
+    // All data replaces the pane's list while open, so the footer waits on it instead; keyed on where it opened, so a second
+    // Show all starts there afresh.
+    val dataState = key(state.allData) { rememberLazyListState() }
+    val paneList = if (state.allData != null) dataState else paneState
+    PanesThenFooter(persistentListOf(paneList, cardsState)) { panes ->
+        Row(panes, horizontalArrangement = Arrangement.Center) {
+            Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
+                val allData = state.allData
+                if (allData != null) {
+                    key(allData) {
+                        ActivityDataList(
+                            state.data,
+                            dataState,
+                            padding,
+                            onOpenGear = { state.eventSink(ActivityDetailEvent.OpenGear(it)) },
+                            before = { PaneDataHeader(state) },
+                        )
+                        AppVerticalScrollbar(dataState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
+                    }
+                } else {
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        state = paneState,
+                        contentPadding = padding,
+                        verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
+                    ) {
+                        // Over the loaded page: a spinner while it reloads, or why the last reload failed with Retry.
+                        item(key = REFRESH_KEY) {
+                            RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
+                        }
+                        item(key = MEDIA_KEY) { PageMedia(state) }
+                        item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
+                        afterPanel(state, editMembers)
+                        if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
+                    }
+                    AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
                 }
-            } else {
+            }
+            BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = CardsMaxWidth).fillMaxHeight()) {
+                val columns = if (maxWidth >= TwoUpCardsMinWidth) 2 else 1
+                val rows = cardRows(state, columns)
+                val tops = remember { CardTops() }
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    state = paneState,
+                    state = cardsState,
                     contentPadding = padding,
                     verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
                 ) {
-                    // Over the loaded page: a spinner while it reloads, or why the last reload failed with Retry.
-                    item(key = REFRESH_KEY) {
-                        RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
-                    }
-                    item(key = MEDIA_KEY) { PageMedia(state) }
-                    item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
-                    afterPanel(state, editMembers)
-                    if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
+                    // Always the first item, empty until the charts load: a list keeps its first item where it is when items arrive
+                    // above it, so the segments would otherwise stay at the top and push the cards above the fold.
+                    item(key = CARDS_KEY) { CardGrid(state, rows, inPane = true, tops) }
+                    segments(state)
+                    sitesReached(state)
+                    lifts(state)
                 }
-                AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
+                AppVerticalScrollbar(cardsState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
             }
-        }
-        BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = CardsMaxWidth).fillMaxHeight()) {
-            val columns = if (maxWidth >= TwoUpCardsMinWidth) 2 else 1
-            val rows = cardRows(state, columns)
-            val tops = remember { CardTops() }
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                state = cardsState,
-                contentPadding = padding,
-                verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
-            ) {
-                // Always the first item, empty until the charts load: a list keeps its first item where it is when items arrive
-                // above it, so the segments would otherwise stay at the top and push the cards above the fold.
-                item(key = CARDS_KEY) { CardGrid(state, rows, inPane = true, tops) }
-                segments(state)
-                sitesReached(state)
-                lifts(state)
-            }
-            AppVerticalScrollbar(cardsState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
         }
     }
 }

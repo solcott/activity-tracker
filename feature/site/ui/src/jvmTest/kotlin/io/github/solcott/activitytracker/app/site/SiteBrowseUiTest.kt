@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.site
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -26,6 +28,8 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
 import io.github.solcott.activitytracker.app.ui.TestTags
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import kotlin.math.abs
@@ -154,5 +158,18 @@ class SiteBrowseUiTest {
     fun withNowhereToOpenItAsksTheAthlete() = runComposeUiTest {
         setContent { AppPreview { SiteBrowseUi(SiteBrowseSamples.nowhere) } }
         onNodeWithText("Move the map to a place, or search dive sites by name.").assertExists()
+    }
+
+    @Test
+    fun theWebsSiteBrowseShowsNoFooterUnderItsMap() = runComposeUiTest {
+        setContent {
+            AppPreview(platform = UiPlatform.Web) {
+                CompositionLocalProvider(LocalWebChrome provides WebChrome(footer = { Text("Site footer") })) {
+                    SiteBrowseUi(SiteBrowseSamples.loaded)
+                }
+            }
+        }
+        onNodeWithText("SS Thistlegorm").assertExists()
+        onNodeWithText("Site footer").assertDoesNotExist()
     }
 }

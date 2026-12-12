@@ -40,6 +40,10 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
             property(DEVICE_HOST_PROPERTY),
             property(GROUP_HOST_PROPERTY),
             DockerEnv(target.isolated.rootProject.projectDirectory.file("docker/.env").asFile),
+            target.providers
+                .gradleProperty(DEBUG_PROPERTY)
+                .map { it.trim().toBoolean() }
+                .orElse(target.provider { target.gradle.startParameter.taskNames.none(::isReleaseTask) }),
         )
     }
 
@@ -54,7 +58,21 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
 
         /** The club group host clients create clubs on, such as a deployed one; unset means the local stack's (`docker/compose.yaml`). */
         const val GROUP_HOST_PROPERTY = "activitytracker.groupHostUrl"
+
+        /** Overrides whether a build is a debug build (`BuildInfo.isDebug`); unset, the tasks asked for decide ([isReleaseTask]). */
+        const val DEBUG_PROPERTY = "activitytracker.debug"
     }
+}
+
+/**
+ * Whether [taskName] builds something to release, so the build's clients aren't debug builds: a release variant (`assembleRelease`,
+ * `bundleRelease`), the web's distribution or any production web task (`wasmJsBrowserDistribution`, `wasmJsBrowserProductionWebpack`), or a
+ * packaged desktop app (`packageDmg`, `packageReleaseDistributionForCurrentOS`). Debug and development tasks (`installDebug`, `run`,
+ * `hotRun`, `wasmJsBrowserDevelopmentRun`), tests and `check` are debug builds.
+ */
+internal fun isReleaseTask(taskName: String): Boolean {
+    val name = taskName.substringAfterLast(':').lowercase()
+    return "release" in name || "distribution" in name || "production" in name || (name.startsWith("package") && "debug" !in name)
 }
 
 open class NativeOAuthExtension(
@@ -65,6 +83,11 @@ open class NativeOAuthExtension(
     configuredGroupHostUrl: Provider<String>,
     /** The local stack's `docker/.env`, which `scripts/dev.sh` writes: the servers' run tasks fill unset variables from it. */
     val dockerEnv: DockerEnv,
+    /**
+     * Whether the clients built are debug builds (`BuildInfo.isDebug`): `activitytracker.debug` when set, else false when a release,
+     * distribution or packaging task was asked for ([isReleaseTask]).
+     */
+    val debug: Provider<Boolean>,
 ) {
     /** The group host clubs are created on: as configured, else the local stack's. */
     val groupHostUrl: Provider<String> = configuredGroupHostUrl.orElse(LOCAL_GROUP_HOST_URL)
@@ -144,7 +167,8 @@ internal fun sibling(service: String, deviceHost: String): String = "$service-$d
 
 /**
  * Writes `GeneratedNetworkConfig` with the AppView URL every client calls, the native AppView URL and OAuth redirect scheme, the labeler
- * DID (empty when unset), the PLC and handle-resolver URLs, the app links' host (empty when none) and the club group host.
+ * DID (empty when unset), the PLC and handle-resolver URLs, the app links' host (empty when none), the club group host and whether this is
+ * a debug build.
  */
 abstract class GenerateNetworkConfig : DefaultTask() {
     init {
@@ -156,6 +180,7 @@ abstract class GenerateNetworkConfig : DefaultTask() {
         handleResolverUrl.convention("http://localhost:2583")
         linkHost.convention("")
         groupHostUrl.convention("http://localhost:2600")
+        debug.convention(true)
     }
 
     @get:Input abstract val packageName: Property<String>
@@ -177,6 +202,9 @@ abstract class GenerateNetworkConfig : DefaultTask() {
 
     /** The group host clubs are created on ([NativeOAuthExtension.groupHostUrl]). */
     @get:Input abstract val groupHostUrl: Property<String>
+
+    /** Whether this is a debug build ([NativeOAuthExtension.debug]). */
+    @get:Input abstract val debug: Property<Boolean>
 
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
@@ -201,6 +229,7 @@ abstract class GenerateNetworkConfig : DefaultTask() {
                 |    const val HANDLE_RESOLVER_URL = "${handleResolverUrl.get()}"
                 |    const val LINK_HOST = "${linkHost.get()}"
                 |    const val GROUP_HOST_URL = "${groupHostUrl.get()}"
+                |    const val DEBUG = ${debug.get()}
                 |}
                 |"""
                     .trimMargin(),

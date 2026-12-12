@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.subcircuit.SubCircuitInject
@@ -26,9 +28,11 @@ import io.github.solcott.activitytracker.app.ui.OpenNewResultsAtTop
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.clubs_search_hint
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -48,8 +52,15 @@ fun ClubDiscoverUi(state: ClubDiscoverState, modifier: Modifier = Modifier) {
     LoadMoreAtEnd(listState, state.results.canLoadMore) { state.eventSink(ClubDiscoverEvent.LoadMore) }
     OpenNewResultsAtTop(listState, state.results.items.firstOrNull()?.did?.value)
     val retry = { state.eventSink(ClubDiscoverEvent.Retry) }
+    // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
+    val footer = showsWebFooter()
+    val direction = LocalLayoutDirection.current
     ReadableList(listState, modifier.fillMaxSize(), frame.contentPadding, minSidePadding = 0.dp) { listPadding ->
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding + PaddingValues(bottom = 16.dp)) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = listPadding + PaddingValues(bottom = if (footer) 0.dp else 16.dp),
+        ) {
             frame.lead(this)
             item(key = "field") {
                 SearchField(
@@ -78,6 +89,7 @@ fun ClubDiscoverUi(state: ClubDiscoverState, modifier: Modifier = Modifier) {
             }
             pagedFooter(state.results, UiError.Kind.SearchClubs, retry) { ClubSearchTexts.empty(state)?.let { Message(it.string()) } }
             ClubSearchTexts.prompt(state)?.let { prompt -> item(key = "prompt") { Message(prompt.string()) } }
+            if (footer) webFooterItem(listState, 16.dp, listPadding.calculateStartPadding(direction))
         }
     }
 }

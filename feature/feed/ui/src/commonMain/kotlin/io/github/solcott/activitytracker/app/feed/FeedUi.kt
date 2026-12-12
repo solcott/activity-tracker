@@ -64,10 +64,12 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.skyWeekOf
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
+import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_clear
 import io.github.solcott.activitytracker.composeApp.resources.feed_groups_anyone
@@ -200,11 +202,14 @@ private fun Timeline(
     val headers = remember(state.items, now.toLocalDateTime(zone).date, zone) { state.dayHeaders(now, zone) }
     // The athlete's week heads their feed on Android and desktop (ui/app-shell); the web keeps its week for its side column.
     val week = state.week?.takeIf { LocalWebChrome.current == null }
+    // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
+    val footer = showsWebFooter()
+    val direction = LocalLayoutDirection.current
     ReadableList(listState, modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
             state = listState,
             // No top padding: the always-there refresh status row and its 12dp gap already part the list from the filter.
-            contentPadding = listPadding + PaddingValues(bottom = 16.dp),
+            contentPadding = listPadding + PaddingValues(bottom = if (footer) 0.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -246,6 +251,7 @@ private fun Timeline(
                     }
                 }
             }
+            if (footer) webFooterItem(listState, 4.dp, listPadding.calculateStartPadding(direction))
         }
     }
 }

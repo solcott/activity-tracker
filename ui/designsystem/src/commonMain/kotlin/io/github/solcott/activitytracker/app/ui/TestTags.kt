@@ -5,6 +5,9 @@ package io.github.solcott.activitytracker.app.ui
  * They don't depend on the text shown or its language, and mean nothing beyond tests: screen readers still read the pieces' own text.
  */
 object TestTags {
+    /** The web shell's site footer ([io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter]): its band across the window. */
+    const val WEB_FOOTER = "web-footer"
+
     /** A page's views as `AppViewRow` lays them out on a compact width: the pills' scrolling row. */
     const val VIEW_ROW = "viewRow"
 

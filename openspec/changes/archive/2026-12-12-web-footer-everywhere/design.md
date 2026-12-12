@@ -30,8 +30,12 @@
 - **States:** `ContentStateLayout` puts its loading, error and empty bodies in `FooterAtFoot` under the web chrome.
 - **Opting out:** a `LocalShowsFooter` lets full-window maps opt out. Map browse, the enlarged maps and any `MapSheetLayout` page provide false.
 
-### The activity page
-Its side pane already scrolls with the page on the web. The footer goes after the row holding both columns, full width, inside `FooterAtFoot`.
+### The activity page and other paned pages
+Its side pane and its cards scroll on their own, so a page scroll can't hold them. `PanesThenFooter` (`:app-common-ui`) puts the row holding both columns in a page scroll with the footer after it, full width:
+- **Short panes:** when every column's content fits above the footer, the row takes the window less the footer's height, so the footer sits at the foot.
+- **Long panes:** the row takes the window's height, and the page moves on to the footer only once no column can scroll further; a scroll back up takes the footer away first.
+The wide profile and club pages, laid out the same way, use it too.
+- *Alternative considered:* the row inside `FooterAtFoot`. Rejected, because lazy columns can't measure in an unbounded scroll.
 
 ### About
 `WebFooter` gains an `about` column: Privacy (an external link, `LocalUriHandler`, new tab), Source code when `BuildInfo.isDebug`, and "Signed in as" with the handle as a link to You. Under 600dp the three render as one `onDuskMuted` line joined by " · ", each a link with a full touch target. The signed-in handle comes from the shell's session.

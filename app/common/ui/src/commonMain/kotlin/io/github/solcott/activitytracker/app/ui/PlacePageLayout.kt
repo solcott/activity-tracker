@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PlaceSign
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalShowsFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.PlacePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -34,28 +36,31 @@ fun PlacePageLayout(
     docked: (@Composable () -> Unit)? = null,
     lines: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val movableMap = rememberMovable(map)
-    val movableList = rememberMovable(list)
-    WithWindowWidth(modifier) { width ->
-        if (width >= besideFrom) {
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(PlacePaneWidth).fillMaxHeight()) {
-                    sign?.let { PlaceSignView(it, lines = lines) }
-                    movableList(Modifier.fillMaxWidth().weight(1f), false)
+    // A full-window map: no site footer under it (ui/web-shell).
+    CompositionLocalProvider(LocalShowsFooter provides false) {
+        val movableMap = rememberMovable(map)
+        val movableList = rememberMovable(list)
+        WithWindowWidth(modifier) { width ->
+            if (width >= besideFrom) {
+                Row(Modifier.fillMaxSize()) {
+                    Column(Modifier.width(PlacePaneWidth).fillMaxHeight()) {
+                        sign?.let { PlaceSignView(it, lines = lines) }
+                        movableList(Modifier.fillMaxWidth().weight(1f), false)
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        movableMap(Modifier.fillMaxWidth().weight(1f), 0.dp)
+                        docked?.invoke()
+                    }
                 }
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    movableMap(Modifier.fillMaxWidth().weight(1f), 0.dp)
-                    docked?.invoke()
-                }
+            } else {
+                MapSheetLayout(
+                    map = { covered -> movableMap(Modifier.fillMaxSize(), covered) },
+                    sheet = { movableList(Modifier.fillMaxSize(), true) },
+                    state = sheetState,
+                    head = sign?.let { { PlaceSignView(it, lines = lines) } },
+                    grabberColor = sign?.look?.colors()?.muted,
+                )
             }
-        } else {
-            MapSheetLayout(
-                map = { covered -> movableMap(Modifier.fillMaxSize(), covered) },
-                sheet = { movableList(Modifier.fillMaxSize(), true) },
-                state = sheetState,
-                head = sign?.let { { PlaceSignView(it, lines = lines) } },
-                grabberColor = sign?.look?.colors()?.muted,
-            )
         }
     }
 }

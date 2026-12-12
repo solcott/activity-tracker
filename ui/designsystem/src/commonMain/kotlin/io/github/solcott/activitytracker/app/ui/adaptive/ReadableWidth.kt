@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,10 +80,9 @@ fun ReadableScrollColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ScrollbarBox(state, modifier, contentPadding) {
-        Column(Modifier.verticalScroll(state).padding(contentPadding)) {
+        // The web shell's site footer, across the window under the column or at its foot (ui/web-shell).
+        FooterAtFoot(contentPadding = contentPadding, state = state) {
             Column(Modifier.readableWidth().padding(16.dp), verticalArrangement = verticalArrangement, content = content)
-            // The web shell's site footer, across the window under the column (ui/web-shell).
-            WebChromeFooter()
         }
     }
 }

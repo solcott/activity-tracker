@@ -523,12 +523,13 @@ private fun Route.appLinkRoutes(config: AppViewConfig) {
 }
 
 /** The AppView's own paths, which the iOS app never opens as links. */
-private val NOT_LINKS = listOf("/oauth/*", "/xrpc/*", "/.well-known/*", "/img/*")
+private val NOT_LINKS = listOf("/oauth/*", "/xrpc/*", "/.well-known/*", "/img/*", "/privacy", "/privacy/*")
 
 fun Route.wellKnownRoutes(config: AppViewConfig, signingKey: AppViewSigningKey? = null) {
     get("/.well-known/did.json") { call.respondText(didDocument(config, signingKey).toString(), ContentType.Application.Json) }
 
     appLinkRoutes(config)
+    privacyPage()
 
     get("/oauth/client-metadata.json") {
         val metadata = buildJsonObject {
