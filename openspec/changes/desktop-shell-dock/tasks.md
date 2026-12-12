@@ -18,7 +18,7 @@ Needs `app-shell-foundation` merged first, and `SidebarClubs` from `ios-shell-do
 
 ## 4. The window
 
-- [ ] 4.1 Set macOS's full-window-content properties and pad the panel for the traffic lights. Verify: a screenshot on macOS.
+- [x] 4.1 Set macOS's full-window-content properties and pad the panel for the traffic lights. Verify: a screenshot on macOS.
 - [ ] 4.2 Add `DesktopCommands` and the `MenuBar` with its shortcuts, the macOS app menu handlers, and disabled states. Verify: a jvmTest of each command's enabled state, and a checklist run of every shortcut on macOS.
 - [x] 4.3 Add `DesktopWindowPrefs`: size, position, display, sidebar; restore with an off-screen check; full screen. Verify: a jvmTest of the restore rules (same display, missing display, below minimum).
 

@@ -35,7 +35,7 @@ Before the window shows, on macOS, the root pane gets:
 - `apple.awt.transparentTitleBar = true`
 - `apple.awt.windowTitleVisible = false`
 
-These are Corretto's (OpenJDK's) own properties. The panel's top pads 28dp for the traffic lights. The toolbar's empty space carries a drag modifier (`WindowDraggableArea`), and its double-click calls the system's zoom through `Taskbar`/AWT, following `AppleActionOnDoubleClick` read from `defaults`.
+These are Corretto's (OpenJDK's) own properties. They leave the traffic lights in the 28pt title bar row, straddling the panel's rounded corner, so while the shell's toolbar shows (`DesktopWindow.toolbarShown`) the window also gets an empty `NSToolbar` in the unified style (`MacTrafficLights`, through the JDK's foreign function API on AppKit's main thread, no library): the title bar becomes 52pt, the toolbar's height, and AppKit keeps the lights centred in it and inset from the corner, inside the panel, through resizes and full screen. Sign-in and full-screen flows drop the toolbar, so their lights stay in the 28pt row their bars sit under. Clicks in the taller title bar still reach the content (checked on macOS). The panel's top pads 28dp, so its rows start under the lights. The toolbar's empty space carries a drag modifier (`WindowDraggableArea`), and its double-click calls the system's zoom through `Taskbar`/AWT, following `AppleActionOnDoubleClick` read from `defaults`.
 
 - *Alternative: Jewel's `decorated-window`* (checked: 0.43, Compose 1.13 beta). It needs JetBrains Runtime shipped and brings IntelliJ's UI, icons and JNA. Declined in the round.
 
