@@ -2,36 +2,43 @@
 
 ## Why
 
-`web-shell`'s footer closes pages built as a `ListScreen` or `ReadableScrollColumn`. Pages still loading, failed loads (the feed or profile with the server down), empty states and pages with their own scroll (maps, the activity page's panes) end without it, so the site's frame comes and goes. The footer also lacks the About column the approved sketch has.
+`web-shell`'s footer closes pages built as a `ListScreen` or `ReadableScrollColumn`. Pages still loading, failed loads, empty states, short pages and pages with their own layout (the activity page) end without it, so the site's frame comes and goes. The footer also lacks the About column the approved sketch has, and there's no public page saying what the app keeps and who sees it.
 
 ## What Changes
 
-- **The footer on every framed page.** Loading, failure and empty states (`ContentStateLayout`) end with the footer at the foot of the window; a page shorter than the window pushes the footer to the window's foot rather than leaving a gap under it.
-- **Pages with their own scroll.** The activity page and other custom layouts end with the footer after their last card; a full-window map (map browse, the enlarged maps) shows none.
-- **About.** A third column: Privacy (what the app keeps and who sees it, from the privacy page or the AppView's site), Source code (the repository), and "Signed in as @handle", whose handle opens the profile.
+- **The footer reaches the window's foot.** A page shorter than the window, and every loading, failure and empty state, ends with the footer at the bottom edge, with the page's background filling the space above it.
+- **Pages with their own layout.** The activity page and other custom layouts end with the footer full width after both columns. A full-window map (map browse, the enlarged maps) shows none.
+- **About.** A third column: Privacy, Source code (debug builds only), and "Signed in as @handle", whose handle opens the profile. In a window under 600dp, About folds into one muted line under Explore and You.
+- **A public privacy page.** The AppView serves `/privacy`: a plain page, readable signed out, saying in plain language what the app keeps, where it lives and who sees it. It's written from `privacy-model.md`, and its text needs the maintainer's approval before release. The footer's Privacy link opens it, and the app stores and the signed-out site can link to it too.
 
 ## Design round
 
-This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/web-footer-*.html`; a small round: the footer exists, this places it on the remaining pages and adds a column.
+Done (2026-12-12). Sketches are in `.impeccable/mocks/decision/web-footer-details.html`; they're working material and aren't committed. The picks:
 
-- **Surfaces:** a short page's footer at the window's foot, a failed load with the footer, the About column at wide and narrow widths.
-- **Builds on** `web-shell` (`WebChromeFooter`, `WebFooter`) and `ui/content-loading`. Web only.
-- **Recorded:** in the shell's surface brief and `.impeccable/redesign-status.md`.
-- **Tasks:** they open with the surface brief and close with the Impeccable finish review, its verdict recorded in the brief.
+1. **A:** the footer sits at the window's foot.
+2. **A:** the footer shows under loading, failure and empty states.
+3. **A:** after both columns, full width.
+4. **A:** About holds Privacy, Source code and "Signed in as".
+5. **B:** Privacy opens a page on the AppView's site.
+6. **B:** Source code shows in debug builds only.
+7. **B:** About folds into one line on a narrow window.
+
+The direction is recorded in the shell's surface brief, "Footer round". The tasks close with the Impeccable finish review.
 
 ## Capabilities
 
 ### New Capabilities
-- None.
+- `ui/privacy-page`: the AppView's public privacy page.
 
 ### Modified Capabilities
-- `ui/web-shell`: the footer on every framed page, its place on short pages, the About column.
+- `ui/web-shell`: the footer on every framed page, its place on short pages, and the About column.
 
 ## Impact
 
-- **UI:** `ContentStateLayout` and the activity page's layout end with `WebChromeFooter`; a fill-the-window footer layout; `WebFooter`'s About column.
-- **Links:** where Privacy and Source code point (configuration, not hard-coded hosts).
-- **Depends on** `web-shell`.
-- **Open questions:**
-  1. Where does Privacy point: an in-app page, or a page on the AppView's site?
-  2. Should the repository link show in release builds?
+- **UI:**
+  - `ContentStateLayout`, `ListScreen`, `ReadableScrollColumn` and the activity page's layout end with the footer at the window's foot or after their content;
+  - `WebFooter` gains About and its narrow line;
+  - the Privacy URL comes from the client's AppView base URL.
+- **Build:** a debug flag the web and app builds can read, for Source code.
+- **AppView:** a static `/privacy` route, its HTML, and a test.
+- **Depends on:** `web-shell` (archived). Web only on the client.

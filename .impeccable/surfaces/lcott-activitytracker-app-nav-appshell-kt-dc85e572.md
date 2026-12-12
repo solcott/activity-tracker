@@ -56,3 +56,14 @@ The sky on the web feed and the athlete's own profile. Sketch: `.impeccable/mock
 7. **A · The grow-in.** Both ranges rise from the ground over 600 ms, easing out, once per page visit. A later change eases between heights. There's no motion under reduced motion.
 
 Refuses: numbers drawn in the sky, a chart axis, and another athlete's week.
+
+## Footer round (web-footer-everywhere, 2026-12-12)
+
+The web footer on every framed page. Sketch: `.impeccable/mocks/decision/web-footer-details.html`.
+1. **A · The window's foot.** On a page shorter than the window, the footer sits at the bottom edge and the page's background fills above it.
+2. **A · States keep it.** Loading, failure and empty states sit under the sky with the footer at the window's foot.
+3. **A · Full width after both columns** on the activity page and other custom layouts. Full-window maps show none.
+4. **A · About.** Privacy, Source code, and "Signed in as @handle", whose handle opens the profile.
+5. **B · Privacy opens a public page on the AppView's site**, readable signed out, its text approved before release builds link to it.
+6. **B · Source code in debug builds only.**
+7. **B · Narrow.** Under 600dp, About folds into one `onDuskMuted` line under Explore and You ("Privacy · @alice.test"), each part a link.
