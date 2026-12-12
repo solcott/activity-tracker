@@ -26,6 +26,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -206,8 +207,11 @@ private fun SkyContent(
                     }
                 }
                 val ranges = Modifier.fillMaxWidth().height(if (compact) 72.dp else 120.dp)
+                // Whether the week has grown in this visit: the page's, above the choice below, so a week that goes and comes back
+                // doesn't rise again.
+                val grown = rememberSaveable { mutableStateOf(false) }
                 // The athlete's weeks on the feed and their own profile; the default ranges everywhere else.
-                if (skyWeek != null) WeekRanges(skyWeek, colors, compact, ranges) else RidgeRanges(colors, ranges)
+                if (skyWeek != null) WeekRanges(skyWeek, colors, compact, grown, ranges) else RidgeRanges(colors, ranges)
             }
         }
     }

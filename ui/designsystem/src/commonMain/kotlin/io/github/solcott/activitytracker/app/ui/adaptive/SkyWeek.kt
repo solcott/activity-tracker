@@ -1,7 +1,11 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -16,11 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -49,6 +54,9 @@ import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeColors
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * One day of the athlete's week as the web sky draws it (ui/web-shell): its weekday ([label], "Fri"), its moving time in whole [minutes],
@@ -60,7 +68,16 @@ import kotlinx.collections.immutable.ImmutableList
  * The athlete's weeks as the web sky's two ranges (ui/web-shell): [thisWeek] the near range and [lastWeek] the far one, seven days each
  * from Monday, and the [description] a screen reader reads for them ("This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h").
  */
-@Immutable data class SkyWeek(val thisWeek: ImmutableList<SkyDay>, val lastWeek: ImmutableList<SkyDay>, val description: String)
+@Immutable
+data class SkyWeek(val thisWeek: ImmutableList<SkyDay>, val lastWeek: ImmutableList<SkyDay>, val description: String) {
+    companion object {
+        /**
+         * A page that shows the week before it has loaded: flat ground with the foothills, nothing to point at or read, so the week rises
+         * from what is already on screen rather than replacing the default ranges.
+         */
+        val Pending: SkyWeek = SkyWeek(persistentListOf(), persistentListOf(), "")
+    }
+}
 
 /**
  * The sky's ranges drawn from the athlete's weeks: a peak a day, as tall as its time, across the content's width with low foothills beyond
@@ -68,49 +85,64 @@ import kotlinx.collections.immutable.ImmutableList
  * days), shows its label over the peak. They rise from the ground once per page visit ([rememberSkyGrowth]).
  */
 @Composable
-internal fun WeekRanges(week: SkyWeek, colors: WebChromeColors, compact: Boolean, modifier: Modifier = Modifier) {
-    val growth = rememberSkyGrowth(skyShares(week))
-    var hovered by remember(week) { mutableStateOf<Int?>(null) }
-    var keyed by remember(week) { mutableStateOf<Int?>(null) }
+internal fun WeekRanges(
+    week: SkyWeek,
+    colors: WebChromeColors,
+    compact: Boolean,
+    grown: MutableState<Boolean>,
+    modifier: Modifier = Modifier,
+) {
+    val growth = rememberSkyGrowth(skyShares(week), grown)
+    val current by rememberUpdatedState(week)
+    // Kept across a change to the week, which only narrows them, so a label under the pointer or keyboard stays.
+    var hovered by remember { mutableStateOf<Int?>(null) }
+    var keyed by remember { mutableStateOf<Int?>(null) }
+    val pending = week.thisWeek.isEmpty()
     val today = week.thisWeek.indexOfLast { !it.toCome }.coerceAtLeast(0)
-    val shown = hovered ?: keyed
+    val shown = (hovered ?: keyed)?.takeIf { !pending && it <= today && !week.thisWeek[it].toCome }
     val background = MaterialTheme.colorScheme.background
-    Box(
-        modifier
-            .testTag(TestTags.SKY_WEEK)
-            .semantics {
-                contentDescription = week.description
-                shown?.let { stateDescription = week.thisWeek[it].text }
-            }
-            .pointerInput(week, compact) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        hovered =
-                            when (event.type) {
-                                PointerEventType.Exit -> null
-                                else -> {
-                                    val x = event.changes.first().position.x
-                                    SkySpan.of(size.width.toFloat(), compact, this).dayAt(x)?.takeUnless { week.thisWeek[it].toCome }
+    val interactive =
+        if (pending) {
+            Modifier
+        } else {
+            Modifier.testTag(TestTags.SKY_WEEK)
+                .semantics {
+                    contentDescription = week.description
+                    shown?.let { stateDescription = week.thisWeek[it].text }
+                }
+                .pointerInput(compact) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            hovered =
+                                when (event.type) {
+                                    PointerEventType.Exit -> null
+                                    else -> {
+                                        val x = event.changes.first().position.x
+                                        val days = current.thisWeek
+                                        SkySpan.of(size.width.toFloat(), compact, this).dayAt(x)?.takeUnless {
+                                            days.getOrNull(it)?.toCome != false
+                                        }
+                                    }
                                 }
-                            }
+                        }
                     }
                 }
-            }
-            .onFocusChanged { keyed = if (it.isFocused) today else null }
-            .onKeyEvent { event ->
-                val from = keyed ?: return@onKeyEvent false
-                val step =
-                    when (event.key) {
-                        Key.DirectionLeft -> -1
-                        Key.DirectionRight -> 1
-                        else -> return@onKeyEvent false
-                    }
-                if (event.type == KeyEventType.KeyDown) keyed = (from + step).coerceIn(0, today)
-                true
-            }
-            .focusable(),
-    ) {
+                .onFocusChanged { keyed = if (it.isFocused) today else null }
+                .onKeyEvent { event ->
+                    val from = keyed ?: return@onKeyEvent false
+                    val step =
+                        when (event.key) {
+                            Key.DirectionLeft -> -1
+                            Key.DirectionRight -> 1
+                            else -> return@onKeyEvent false
+                        }
+                    if (event.type == KeyEventType.KeyDown) keyed = (from.coerceAtMost(today) + step).coerceIn(0, today)
+                    true
+                }
+                .focusable()
+        }
+    Box(modifier.then(interactive)) {
         Spacer(
             Modifier.fillMaxSize().drawWithCache {
                 val width = size.width
@@ -168,8 +200,18 @@ private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean
             val peak = peakY(growth.shown.thisWeek[day], NEAR_TOP, height, height * GROUND)
             val x = span.dayX(day)
             dot.place((x - dot.width / 2f).roundToInt(), (peak - dot.height / 2f).roundToInt())
-            val left = (x - pill.width / 2f).coerceIn(span.start, maxOf(span.start, span.end - pill.width))
-            pill.place(left.roundToInt(), (peak - dot.height / 2f - LABEL_GAP.toPx() - pill.height).roundToInt())
+            val gap = LABEL_GAP.toPx()
+            val above = peak - dot.height / 2f - gap - pill.height
+            if (above >= 0f) {
+                val left = (x - pill.width / 2f).coerceIn(span.start, maxOf(span.start, span.end - pill.width))
+                pill.place(left.roundToInt(), above.roundToInt())
+            } else {
+                // A summit too near the top for the pill over it: beside it instead, on the side with room, so it never covers the
+                // heading or its actions.
+                val right = x + dot.width / 2f + gap
+                val left = if (right + pill.width <= span.end) right else x - dot.width / 2f - gap - pill.width
+                pill.place(left.roundToInt(), (peak - pill.height / 2f).roundToInt().coerceAtLeast(0))
+            }
         }
     }
 }
@@ -231,6 +273,7 @@ internal fun weekRange(
     val clear = span.dayWidth / 2
     val days = buildList {
         add(Offset(span.start, ground))
+        if (shares.isEmpty()) add(Offset(span.end, ground))
         shares.forEachIndexed { day, share ->
             add(Offset(span.dayX(day), peakY(share, top, height, ground)))
             add(Offset(span.start + (day + 1) * span.dayWidth, ground))
@@ -253,47 +296,55 @@ internal fun foothills(points: List<Offset>, span: SkySpan, height: Float, groun
 }
 
 /**
- * The days' shown heights: from the ground to the week's over [GROW_MILLIS] the first time a page shows them in a visit, from the old
- * heights to the new when the week changes afterwards, and at once with reduced motion.
+ * The days' shown heights, one animation each so an interrupted one carries its speed into the next: from the ground to the week's over
+ * [GROW_MILLIS], easing out ([RISE]), the first time a page shows the week in a visit; from the old heights to the new on a no-bounce
+ * spring when the week changes afterwards; and at once with reduced motion.
  */
 @Stable
 internal class SkyGrowth(initial: SkyShares, grown: Boolean) {
-    private val progress = Animatable(if (grown) 1f else 0f)
-    private var from by mutableStateOf(if (grown) initial else initial.flat())
-    private var to by mutableStateOf(initial)
+    private var near by mutableStateOf(initial.thisWeek.map { Animatable(if (grown) it else 0f) })
+    private var far by mutableStateOf(initial.lastWeek.map { Animatable(if (grown) it else 0f) })
 
     val shown: SkyShares
-        get() {
-            val t = progress.value
-            return SkyShares(lerp(from.thisWeek, to.thisWeek, t), lerp(from.lastWeek, to.lastWeek, t))
-        }
+        get() = SkyShares(near.map { it.value }, far.map { it.value })
 
-    suspend fun settle(target: SkyShares, animate: Boolean) {
-        if (target != to) {
-            from = shown
-            to = target
-            progress.snapTo(0f)
+    /** Moves to [target] by [spec], or at once without one; days new to the range start from the ground when [rise], else at [target]. */
+    suspend fun settle(target: SkyShares, spec: AnimationSpec<Float>?, rise: Boolean) = coroutineScope {
+        fun sized(current: List<Animatable<Float, AnimationVector1D>>, to: List<Float>) =
+            if (current.size == to.size) current else to.map { Animatable(if (rise) 0f else it) }
+        near = sized(near, target.thisWeek)
+        far = sized(far, target.lastWeek)
+        (near.zip(target.thisWeek) + far.zip(target.lastWeek)).forEach { (day, to) ->
+            launch { if (spec == null) day.snapTo(to) else day.animateTo(to, spec) }
         }
-        if (animate) progress.animateTo(1f, tween(GROW_MILLIS, easing = FastOutSlowInEasing)) else progress.snapTo(1f)
     }
-
-    private fun SkyShares.flat() = SkyShares(thisWeek.map { 0f }, lastWeek.map { 0f })
-
-    private fun lerp(a: List<Float>, b: List<Float>, t: Float) = b.mapIndexed { i, end -> (a.getOrElse(i) { 0f }) * (1 - t) + end * t }
 }
 
-/** The days' heights for [target], grown in once per page visit (kept in the page's saved state) and never under reduced motion. */
+/**
+ * The days' heights for [target]: grown in once per page visit ([grown], kept in the page's saved state above the choice of ranges), never
+ * under reduced motion, and not while the week is still [SkyWeek.Pending], which stays ground.
+ */
 @Composable
-internal fun rememberSkyGrowth(target: SkyShares): SkyGrowth {
-    var grown by rememberSaveable { mutableStateOf(false) }
+internal fun rememberSkyGrowth(target: SkyShares, grown: MutableState<Boolean>): SkyGrowth {
     val reduced = reducesMotion()
-    val growth = remember { SkyGrowth(target, grown = grown || reduced) }
+    val growth = remember { SkyGrowth(target, grown = grown.value || reduced) }
     LaunchedEffect(growth, target, reduced) {
-        grown = true
-        growth.settle(target, animate = !reduced)
+        if (target.thisWeek.isEmpty()) return@LaunchedEffect
+        val rise = !grown.value && !reduced
+        grown.value = true
+        val spec: AnimationSpec<Float>? =
+            when {
+                reduced -> null
+                rise -> tween(GROW_MILLIS, easing = RISE)
+                else -> spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+            }
+        growth.settle(target, spec, rise)
     }
     return growth
 }
+
+/** The first rise's curve: decelerating from the first frame (Material's emphasized decelerate), since it starts as the page loads. */
+private val RISE = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 private const val DAYS = 7
 

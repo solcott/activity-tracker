@@ -13,10 +13,10 @@ import kotlin.test.assertNull
 /** The athlete's week resolved for the web sky's ranges (ui/web-shell). */
 @OptIn(ExperimentalTestApi::class)
 class SkyWeekOfUiTest {
-    private fun resolve(summary: WeekSummary?): SkyWeek? {
+    private fun resolve(summary: WeekSummary?, expects: Boolean = true): SkyWeek? {
         var week: SkyWeek? = null
         runComposeUiTest {
-            setContent { AppPreview(width = null) { week = skyWeekOf(summary) } }
+            setContent { AppPreview(width = null) { week = skyWeekOf(summary, expects) } }
             waitForIdle()
         }
         return week
@@ -33,8 +33,13 @@ class SkyWeekOfUiTest {
     }
 
     @Test
-    fun noWeekOrTwoEmptyWeeksKeepTheDefaultRanges() {
-        assertNull(resolve(null))
+    fun twoEmptyWeeksOrAPageWithoutAWeekKeepTheDefaultRanges() {
         assertNull(resolve(YourWeekSamples.empty))
+        assertNull(resolve(null, expects = false))
+    }
+
+    @Test
+    fun aWeekStillLoadingIsFlatGroundToRiseFrom() {
+        assertEquals(SkyWeek.Pending, resolve(null))
     }
 }

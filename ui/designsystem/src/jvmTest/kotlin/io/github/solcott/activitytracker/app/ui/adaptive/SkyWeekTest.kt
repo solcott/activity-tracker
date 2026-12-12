@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -103,13 +105,17 @@ class SkyWeekTest {
         assertEquals(4, wide.dayAt(wide.dayX(4)))
     }
 
+    /** The week the ranges show, which a test may change. */
+    private var shownWeek by mutableStateOf(fridaysRide)
+
     /** Shows [week]'s ranges 1000dp wide, and gives where its days sit, in the test's pixels. */
     private fun ComposeUiTest.showRanges(week: SkyWeek): SkySpan {
+        shownWeek = week
         setContent {
             AppTheme {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
                     Box(Modifier.requiredSize(1000.dp, 120.dp)) {
-                        WeekRanges(week, WebChromeLight, compact = false, Modifier.fillMaxSize())
+                        WeekRanges(shownWeek, WebChromeLight, compact = false, remember { mutableStateOf(false) }, Modifier.fillMaxSize())
                     }
                 }
             }
@@ -156,6 +162,29 @@ class SkyWeekTest {
     }
 
     @Test
+    fun aChangedWeekKeepsTheLabelAndTheKeys() = runComposeUiTest {
+        showRanges(fridaysRide)
+        val node = onNodeWithTag(TestTags.SKY_WEEK)
+        node.requestFocus()
+        node.performKeyInput { pressKey(Key.DirectionLeft) }
+        node.assert(describes("Thu · 50 m"))
+        // A save lands: the same week with Thursday longer.
+        shownWeek = fridaysRide.copy(thisWeek = days(listOf(45, 72, 0, 80, 95, 0, 0), today = 4))
+        node.assert(describes("Thu · 1 h 20 m"))
+        node.performKeyInput { pressKey(Key.DirectionRight) }
+        node.assert(describes("Fri · 1 h 35 m"))
+    }
+
+    @Test
+    fun aWeekStillLoadingIsGroundWithNothingToPointAtOrRead() = runComposeUiTest {
+        showRanges(SkyWeek.Pending)
+        onAllNodesWithTag(TestTags.SKY_WEEK).assertCountEquals(0)
+        assertTrue(skyShares(SkyWeek.Pending).thisWeek.isEmpty())
+        val span = SkySpan.of(1000f, compact = false, onePx)
+        assertEquals(listOf(Offset(span.start, 90f), Offset(span.end, 90f)), weekRange(emptyList(), NEAR_TOP, span, 100f, 90f, emptyList()))
+    }
+
+    @Test
     fun theRangesDescribeTheWeekAndTheDefaultRangesStayDecorative() = runComposeUiTest {
         setContent {
             AppTheme {
@@ -173,38 +202,76 @@ class SkyWeekTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(fridaysRide.description)))
     }
 
-    @Test
-    fun theRangesGrowInOnceAndEaseToANewWeek() = runComposeUiTest {
+    /** The days' heights for a [target] a test may change, grown in on the main clock. */
+    private fun ComposeUiTest.grow(
+        target: () -> SkyShares,
+        reduced: Boolean,
+        grown: MutableState<Boolean> = mutableStateOf(false),
+    ): () -> SkyGrowth {
         mainClock.autoAdvance = false
-        var target by mutableStateOf(skyShares(fridaysRide))
         lateinit var growth: SkyGrowth
-        setContent { CompositionLocalProvider(LocalReducedMotion provides false) { growth = rememberSkyGrowth(target) } }
+        setContent { CompositionLocalProvider(LocalReducedMotion provides reduced) { growth = rememberSkyGrowth(target(), grown) } }
+        return { growth }
+    }
+
+    @Test
+    fun theRangesGrowInOnceEasingOutAndEaseToANewWeek() = runComposeUiTest {
+        var target by mutableStateOf(skyShares(fridaysRide))
+        val growth = grow({ target }, reduced = false)
         val friday = target.thisWeek[4]
         mainClock.advanceTimeByFrame()
-        assertEquals(0f, growth.shown.thisWeek[4], 0.02f)
-        mainClock.advanceTimeBy(300)
-        val half = growth.shown.thisWeek[4]
-        assertTrue(half > friday * 0.5f && half < friday, "eased out: past halfway at 300 ms, $half of $friday")
-        mainClock.advanceTimeBy(320)
-        assertEquals(friday, growth.shown.thisWeek[4], 0.001f)
+        assertEquals(0f, growth().shown.thisWeek[4], 0.05f)
+        mainClock.advanceTimeBy(150)
+        val early = growth().shown.thisWeek[4]
+        assertTrue(early > friday * 0.5f, "easing out: past halfway by a quarter of the time, $early of $friday")
+        mainClock.advanceTimeBy(150)
+        val half = growth().shown.thisWeek[4]
+        assertTrue(half > early && half < friday, "still rising at 300 ms, $half of $friday")
+        mainClock.advanceTimeBy(GROW_MILLIS - 300L + 20)
+        assertEquals(friday, growth().shown.thisWeek[4], 0.001f)
 
         // A new week eases from the old heights, with no second rise from the ground.
-        val longer = fridaysRide.copy(thisWeek = days(listOf(45, 72, 0, 50, 120, 0, 0), today = 4))
-        target = skyShares(longer)
+        target = skyShares(fridaysRide.copy(thisWeek = days(listOf(45, 72, 0, 50, 120, 0, 0), today = 4)))
+        repeat(3) {
+            mainClock.advanceTimeByFrame()
+            assertTrue(growth().shown.thisWeek[4] >= friday - 0.001f, "no drop to the ground")
+        }
+        mainClock.advanceTimeBy(2_000)
+        assertEquals(1f, growth().shown.thisWeek[4], 0.001f)
+    }
+
+    @Test
+    fun aWeekLoadingAfterThePageRisesFromTheGroundOnce() = runComposeUiTest {
+        var target by mutableStateOf(skyShares(SkyWeek.Pending))
+        val grown = mutableStateOf(false)
+        val growth = grow({ target }, reduced = false, grown)
+        mainClock.advanceTimeBy(100)
+        assertTrue(growth().shown.thisWeek.isEmpty(), "ground while loading")
+        assertEquals(false, grown.value, "the rise waits for the week")
+        target = skyShares(fridaysRide)
         mainClock.advanceTimeByFrame()
+        assertEquals(0f, growth().shown.thisWeek[4], 0.05f)
+        mainClock.advanceTimeBy(GROW_MILLIS + 20L)
+        assertEquals(target, growth().shown)
+        assertEquals(true, grown.value)
+    }
+
+    @Test
+    fun aPageThatHasGrownShowsTheWeekAtItsHeights() = runComposeUiTest {
+        val target = skyShares(fridaysRide)
+        val growth = grow({ target }, reduced = false, mutableStateOf(true))
         mainClock.advanceTimeByFrame()
-        assertTrue(growth.shown.thisWeek[4] >= friday - 0.001f, "no drop to the ground")
-        mainClock.advanceTimeBy(GROW_MILLIS.toLong() + 50)
-        assertEquals(1f, growth.shown.thisWeek[4], 0.001f)
+        assertEquals(target, growth().shown)
     }
 
     @Test
     fun withReducedMotionTheRangesShowAtTheirHeights() = runComposeUiTest {
-        mainClock.autoAdvance = false
-        lateinit var growth: SkyGrowth
-        val target = skyShares(fridaysRide)
-        setContent { CompositionLocalProvider(LocalReducedMotion provides true) { growth = rememberSkyGrowth(target) } }
+        var target by mutableStateOf(skyShares(fridaysRide))
+        val growth = grow({ target }, reduced = true)
         mainClock.advanceTimeByFrame()
-        assertEquals(target, growth.shown)
+        assertEquals(target, growth().shown)
+        target = skyShares(fridaysRide.copy(thisWeek = days(listOf(45, 72, 0, 50, 120, 0, 0), today = 4)))
+        mainClock.advanceTimeByFrame()
+        assertEquals(target, growth().shown, "a new week shows at once too")
     }
 }

@@ -96,7 +96,7 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
                 onBack = { state.eventSink(ProfileEvent.Back) },
                 scrollBehavior = scrollBehavior,
                 // The athlete's own weeks in the web sky (ui/web-shell): the state carries a week only on their own profile.
-                skyWeek = skyWeekOf(state.week),
+                skyWeek = skyWeekOf(state.week, expects = state.isSelf),
                 actions = { ProfileBarActions(state) },
             )
         },
