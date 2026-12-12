@@ -6,11 +6,11 @@ When an athlete sends a friend their ride, the friend opens the link in a browse
 
 ## What Changes
 
-- **Shared activities and posts open signed out on the web.** A link to a Public activity or a post shows its page in the signed-out frame (header with Sign in and Create an account, the sky, the footer): the route with its hidden ends kept, the figures, the Public details and photos, and the counts. Like, comment and every link to another page (the author, a club, a place) lead to sign-in, and the shared page opens again once signed in.
+- **Shared activities and posts open signed out on the web.** A link to a Public activity or a post shows its page in the signed-out frame (header with Sign in and Create an account, the sky, the footer): the route with its hidden ends kept hidden, the figures, the Public details and photos, the counts, the comments written for everyone, and one card saying what signing in adds. Like, comment and every link to another page (the author, a club, a place) lead to the front page, which names what was asked, and the shared page opens again once signed in.
 - **Only what anyone may see.** An activity that isn't Public, a detail category above Public, a taken-down record or an account that isn't served shows sign-in with the shared-link notice instead, as if signed-out viewing didn't exist.
 - **Athletes can opt out.** A switch in Privacy settings, "Show my public activities to people who aren't signed in", on by default, kept as a field on the athlete's app profile record (public, and saying nothing private). The AppView also honours Bluesky's `!no-unauthenticated` self-label on the athlete's Bluesky profile, which athletes set in Bluesky's own settings. An opted-out athlete's activities and posts show sign-in.
 - **Kept out of search engines.** Signed-out pages say `noindex`. No link-preview cards in this change.
-- **Rate limited.** The AppView limits queries without a viewer per IP.
+- **Rate limited.** The AppView limits queries without a viewer to 120 a minute per address, with no origin exempt.
 - **Web only.** Android, desktop and iOS keep opening sign-in with the shared-link notice.
 
 ## Design round
@@ -31,16 +31,16 @@ This change needs a design, so it goes through an Impeccable decision round (`im
 ### Modified Capabilities
 - `ui/web-shell`: the signed-out frame around a shared page, and `noindex`.
 - `ui/deep-links`: a link to an activity or post opens signed out on the web instead of waiting for sign-in.
-- `feed/detail-visibility`: a viewer who isn't signed in sees only Public detail categories (to confirm against the spec when it's written).
+- `ui/settings-layout`: the switch in Privacy & sharing.
+- `dev/rate-limits`: the limit for queries without a viewer.
+
+`feed/detail-visibility` needs no change: its "Stranger" scenario already says a viewer who isn't signed in gets no narrower category.
 
 ## Impact
 
 - **Client:** a read path in `AppScope` with no session: an anonymous XRPC client and lean read-only presenters for the activity and post pages, which can't reuse the session's repositories (Room, outbox). Web only, in the signed-out frame.
-- **AppView:** anonymous query routes for an activity and a post (no service-auth token), the opt-out field and the Bluesky label in `visibleTo(null)`, per-IP rate limits for queries without a viewer, and indexing `app.bsky.actor.profile`'s self-labels (a new Jetstream collection).
+- **AppView:** its queries already answer without a service-auth token (`visibleTo(null)`), so no new routes: the opt-out field and the Bluesky label apply to every query without a viewer, a per-address rate limit for those queries, and indexing `app.bsky.actor.profile`'s self-labels (a new Jetstream collection).
 - **Lexicons:** the opt-out field on the app's profile record, through the `lexicon-change` skill.
 - **Privacy:** `privacy-model.md` gains what a viewer who isn't signed in gets, per feature.
 - **Depends on** `web-signed-out-site`.
-- **Open questions:**
-  1. What the page shows: comments, the like count, who joined the activity.
-  2. Rate limits: the numbers, and whether the web app's own host is exempt.
-  3. The switch's wording and its place in Privacy settings.
+- **Decided** (in the design round): counts and comments written for everyone, no likers or Together with; 120 queries a minute without a viewer, no origin exempt; the switch is a strip in Privacy & sharing after Privacy zones.
