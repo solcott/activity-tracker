@@ -274,13 +274,22 @@ internal object TrailPaths {
     }
 
     /**
-     * The facts whose use is open longest: open all year (no dates) first, then the longest window. A difficulty a dataset rates per sport
-     * group is kept only when every group's facts agree on it, so a path's doesn't depend on which group's facts win.
+     * The facts whose use is open longest: open all year (no season or dates) first, then open in some seasons, then the longest window. A
+     * difficulty a dataset rates per sport group is kept only when every group's facts agree on it, so a path's doesn't depend on which
+     * group's facts win; a snowshoe mark from any group's facts is kept.
      */
     private fun List<WayFacts>.mostOpen(): WayFacts = minBy { facts ->
-        facts.open?.let { -it.days() } ?: Int.MIN_VALUE
+        when {
+            facts.open != null -> -facts.open.days()
+            // A group's winter-only season (TrailTags.facts) is no more open than a summer group's none.
+            facts.seasons != null || facts.seasonal == true -> Int.MIN_VALUE + 1
+            else -> Int.MIN_VALUE
+        }
     }
-        .copy(difficulty = map { it.difficulty }.distinct().singleOrNull())
+        .copy(
+            difficulty = map { it.difficulty }.distinct().singleOrNull(),
+            snowshoe = true.takeIf { any { trail -> trail.snowshoe == true } },
+        )
 
     /**
      * [paths] without each agency trail path that mostly follows one OSM trail path, and then without each agency trail path that mostly

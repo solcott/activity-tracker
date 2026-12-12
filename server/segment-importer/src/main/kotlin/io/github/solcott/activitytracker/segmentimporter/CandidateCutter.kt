@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.downhillOnly
 import io.github.solcott.activitytracker.lexicon.app.minMeters
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
@@ -330,9 +331,9 @@ internal class CandidateCutter(
         return if (reversed) climb?.reversed() else climb
     }
 
-    /** A candidate's climb (segments/trail-candidates): its [own], else its trail's; none for alpine. */
+    /** A candidate's climb (segments/trail-candidates): its [own], else its trail's; none for alpine or sled, which only go down. */
     private fun climbOf(trail: Trail, reversed: Boolean, own: () -> SegmentClimb?): SegmentClimb? =
-        if (trail.group == SegmentSportGroup.ALPINE) null else own() ?: trailClimb(trail, reversed)
+        if (trail.group in SegmentSportGroup.downhillOnly) null else own() ?: trailClimb(trail, reversed)
 
     /**
      * Whether [trail]'s whole line clearly climbs or descends travelled [reversed] or not, so a flat piece of a trail that climbs takes its

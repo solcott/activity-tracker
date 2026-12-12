@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.DatasetAgreement
 import io.github.solcott.activitytracker.lexicon.app.DatasetQuality
 import io.github.solcott.activitytracker.lexicon.app.DetailCount
 import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -94,6 +95,21 @@ internal object QualityReport {
             "; edited $edited; ${quality.sparseLines} sparse, ${quality.spikes} spikes, ${quality.missedJunctions} missed junctions"
     }
 
+    /**
+     * One log line counting the run's winter trails (segments/trail-candidates), so a preset's run can be checked before publishing: OSM
+     * ways that are snowmobile or sled trails on their own, snowmobile and sled route relations, and ways marked as snowshoe routes.
+     */
+    fun winterSummary(data: OsmData): String {
+        val ways = data.ways.filter { it.rules == TrailTags }
+        fun ways(group: String) = ways.count { group in TrailTags.wayGroups(it.tags) }
+        fun routes(group: String) = data.relations.count { group in TrailTags.relationGroups(it.tags) }
+        val snowshoe = ways.count { TrailTags.isSnowshoeRoute(it.tags) }
+        val snowmobile = SegmentSportGroup.SNOWMOBILE
+        val sled = SegmentSportGroup.SLED
+        return "Winter osm: ${ways(snowmobile)} snowmobile ways, ${routes(snowmobile)} snowmobile routes, " +
+            "${ways(sled)} sled ways, ${routes(sled)} sled routes, $snowshoe snowshoe ways"
+    }
+
     /** The quality report file beside [candidates]: `<name>-quality.json`. */
     fun fileFor(candidates: File): File = File(candidates.absoluteFile.parentFile, "${candidates.nameWithoutExtension}-quality.json")
 
@@ -103,9 +119,8 @@ internal object QualityReport {
     fun read(file: File): SegmentQualityReport? =
         file.takeIf { it.isFile }?.let { AtJson.decodeFromString(SegmentQualityReport.serializer(), it.readText()) }
 
-    /** A trail line of the run: every agency way, and OSM ways open to some sport group that aren't excluded. */
-    fun isTrailWay(way: OsmWay): Boolean =
-        way.rules is AgencyRules || (!way.rules.excluded(way.tags) && way.rules.wayGroups(way.tags).isNotEmpty())
+    /** A trail line of the run: every agency way, and OSM ways that are trails for some sport group on their own. */
+    fun isTrailWay(way: OsmWay): Boolean = way.rules is AgencyRules || way.rules.wayGroups(way.tags).isNotEmpty()
 
     /** Each feature's first way: an agency feature's parts are one feature; each OSM way is one. */
     private fun featuresOf(ways: List<OsmWay>): List<OsmWay> = ways.distinctBy { way ->

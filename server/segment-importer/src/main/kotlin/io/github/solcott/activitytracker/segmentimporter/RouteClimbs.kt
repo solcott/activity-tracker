@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.downhillOnly
 import io.github.solcott.activitytracker.location.SegmentClimb
 import java.util.Collections
 
@@ -29,7 +30,7 @@ internal object RouteClimbs {
     }
 
     private fun needsClimb(candidate: Candidate): Boolean =
-        candidate.oneWay && candidate.climb == null && candidate.osmWays.isNotEmpty() && candidate.group != SegmentSportGroup.ALPINE
+        candidate.oneWay && candidate.climb == null && candidate.osmWays.isNotEmpty() && candidate.group !in SegmentSportGroup.downhillOnly
 
     /** Whether [ways] appear in this list in a row, in the same order. */
     private fun List<Long>.follows(ways: List<Long>): Boolean = Collections.indexOfSubList(this, ways) >= 0

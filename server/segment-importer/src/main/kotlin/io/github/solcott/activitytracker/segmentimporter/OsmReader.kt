@@ -132,8 +132,9 @@ internal object OsmReader {
     }
 
     /**
-     * Keeps trail ways, relation [members], ski lifts and named highways, and collects every kept way's nodes for coordinates: a trail may
-     * follow a named road or another trail for a short shared stretch (segments/trail-candidates), and named roads are road paths.
+     * Keeps trail ways, relation [members], ski lifts, named highways and roads open to snowmobiles, and collects every kept way's nodes
+     * for coordinates: a trail may follow a named road or another trail for a short shared stretch, and a snowmobile trail a road open to
+     * snowmobiles for miles (segments/trail-candidates), and named roads are road paths.
      */
     private class WayPass(private val members: LongArray) : Pass() {
         val kept = mutableListOf<OsmWay>()
@@ -142,7 +143,11 @@ internal object OsmReader {
         override fun parseWays(ways: List<Osmformat.Way>) {
             for (way in ways) {
                 val tags = TrailTags.normalized(tags(way.keysList, way.valsList))
-                val trail = TrailTags.wayGroups(tags).isNotEmpty() || members.binarySearch(way.id) >= 0 || TrailTags.isLift(tags)
+                val trail =
+                    TrailTags.wayGroups(tags).isNotEmpty() ||
+                        members.binarySearch(way.id) >= 0 ||
+                        TrailTags.isLift(tags) ||
+                        TrailTags.isSnowmobileRoad(tags)
                 if (!trail && !TrailTags.marksJunctions(tags)) continue
                 val refs = refs(way)
                 // Its last edit, for the run's freshness report (segments/trail-data-quality); Geofabrik's public extracts keep it.

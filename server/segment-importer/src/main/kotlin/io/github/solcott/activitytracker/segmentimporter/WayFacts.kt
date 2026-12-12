@@ -41,6 +41,8 @@ internal data class WayFacts(
     val dog: String? = null,
     val horse: String? = null,
     val wheelchair: String? = null,
+    /** A marked snowshoe route (`piste:type=hike` or `snowshoe=designated`); null when it isn't marked one. */
+    val snowshoe: Boolean? = null,
     /** Open only part of the year, or all of it (`seasonal=no`). */
     val seasonal: Boolean? = null,
     /** The [TrailSeason]s it is open in. */
@@ -237,6 +239,7 @@ internal object OsmFacts {
             dog = DOGS[tags["dog"]?.trim()],
             horse = HORSES[tags["horse"]?.trim()],
             wheelchair = FactValues.word(tags["wheelchair"], TrailWheelchair.all),
+            snowshoe = true.takeIf { TrailTags.isSnowshoeRoute(tags) },
             seasonal = seasonalOf(tags["seasonal"]),
             seasons = seasonsOf(tags["seasonal"]),
             open = FactDates.monthRange(tags["opening_hours"]),
