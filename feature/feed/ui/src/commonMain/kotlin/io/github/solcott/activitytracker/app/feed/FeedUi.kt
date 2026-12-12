@@ -64,6 +64,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.skyWeekOf
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
@@ -115,6 +116,8 @@ fun FeedUi(state: FeedState, modifier: Modifier = Modifier) {
                 title = FeedTexts.title(state).string(),
                 scrollBehavior = scrollBehavior,
                 titleMenu = scopeMenu,
+                // The web sky's ranges are the athlete's weeks (ui/web-shell).
+                skyWeek = skyWeekOf(state.week),
                 actions = {
                     if (platform.hasPointer) {
                         AppIconButton(AppIcon.Refresh, stringResource(Res.string.feed_refresh), { state.eventSink(FeedEvent.Refresh) })

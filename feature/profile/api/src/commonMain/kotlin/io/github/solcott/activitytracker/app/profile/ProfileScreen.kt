@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
@@ -99,6 +100,11 @@ data class ProfileState(
     val quote: QuoteFields = QuoteFields(),
     /** The athlete's goals in progress this viewer may see, as the Goals card under the counts (goals/goals-page). */
     val goals: GoalGlance = GoalGlance(),
+    /**
+     * The signed-in athlete's week (goals/athlete-week), which the web sky's ranges draw (ui/web-shell): only on their own profile, so
+     * another athlete's profile never shows the viewer's week; null elsewhere and until the session first builds it.
+     */
+    val week: WeekSummary? = null,
     val eventSink: (ProfileEvent) -> Unit = {},
 ) : CircuitUiState {
     /**

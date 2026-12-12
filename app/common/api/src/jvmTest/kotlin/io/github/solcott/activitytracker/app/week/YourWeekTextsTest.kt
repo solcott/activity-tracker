@@ -130,7 +130,7 @@ class YourWeekTextsTest {
 }
 
 /** The shared strings as `strings.xml` holds them, plurals by English's one and other, standing in for a UI's resolver. */
-private object EnglishStrings : TextSource {
+internal object EnglishStrings : TextSource {
     private val xml: String by lazy {
         var dir: File? = File("").absoluteFile
         while (dir != null && !File(dir, STRINGS).exists()) dir = dir.parentFile

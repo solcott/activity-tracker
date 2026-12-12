@@ -4868,6 +4868,12 @@
         <item quantity="one">%1$d activity</item>
         <item quantity="other">%1$d activities</item>
     </plurals>
+    <!-- The web sky's ranges drawn from the athlete's weeks (ui/web-shell): a peak's label, a day's time, and what a screen reader reads for them. -->
+    <string name="sky_day">%1$s · %2$s</string>
+    <string name="sky_hours_minutes">%1$s h %2$s m</string>
+    <string name="sky_hours">%1$s h</string>
+    <string name="sky_minutes">%1$s m</string>
+    <string name="sky_week_description">This week: %1$s, %2$s. Last week: %3$s, %4$s</string>
     <!-- The shell's Add (ui/app-shell): its close button while its choices are open, and desktop's split button's arrow. -->
     <string name="shell_add_close">Close</string>
     <string name="shell_add_more">More ways to add</string>

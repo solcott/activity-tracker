@@ -27,11 +27,14 @@ import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
+import io.github.solcott.activitytracker.app.week.SkyWeekTexts
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.ActivityViews
+import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
@@ -291,6 +294,10 @@ class ProfilePresenterTest {
     private val navigator = FakeNavigator(ProfileScreen("did:plc:bob"))
     private lateinit var activities: ActivityRepository
 
+    /** The signed-in athlete's week (goals/athlete-week), built from [weekViews] when a test refreshes it. */
+    private lateinit var athleteWeek: AthleteWeek
+    private var weekViews: List<ActivityView> = emptyList()
+
     private suspend fun presenter(actor: String = "did:plc:bob"): @Composable () -> ProfileState {
         val session = signedInTestSession(http, did = alice, labelerDid = Did("did:plc:labeler"))
         val (db, _, clients) = session
@@ -310,6 +317,11 @@ class ProfilePresenterTest {
         val clubModeration = testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs)
         val trails = testClubTrailRepository(session, http, sessions = clubSessions)
         if (moderatesAClub) clubSessions.save(alice, lonePeak, clubSession())
+        val ownViews =
+            object : ActivityViews by feed {
+                override suspend fun ownViewsStartedBetween(since: Instant, until: Instant) = weekViews
+            }
+        athleteWeek = AthleteWeek(db, clients, ownViews, Clock.System, Logger)
         return {
             ProfilePresenter(
                 ProfileScreen(actor),
@@ -329,6 +341,7 @@ class ProfilePresenterTest {
                 unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
                 clubTrails = trails,
                 clock = Clock.System,
+                athleteWeek = athleteWeek,
             )
         }
     }
@@ -403,6 +416,65 @@ class ProfilePresenterTest {
             awaitUntil { it.quote.quoting == null }
             spacePut.await()
             assertEquals(listOf("mutuals ${Nsid.FEED_POST}"), spacePuts.filter { it.endsWith(Nsid.FEED_POST) })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** One of alice's own activities, an hour long, started now. */
+    private fun aliceRide() =
+        ActivityView(
+            uri = AtUri.of(alice, Nsid.FEED_ACTIVITY, "3kweek"),
+            cid = Cid("bafy3kweek"),
+            author = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
+            record = ActivityRecord("ride", startedAt = Clock.System.now(), elapsedTime = 3600, createdAt = Clock.System.now()),
+            likeCount = 0,
+            commentCount = 0,
+            indexedAt = Clock.System.now(),
+        )
+
+    @Test
+    fun theirOwnProfileCarriesTheAthletesWeekForTheSky() = runTest {
+        weekViews = listOf(aliceRide())
+        val own = presenter(actor = alice.value)
+        // The session runs the week; a build here stands in for it.
+        athleteWeek.refresh()
+        presenterTestOf(own) {
+            val loaded = awaitUntil { it.content.data != null && it.week != null }
+            val week = assertNotNull(loaded.week)
+            assertEquals(1, week.thisWeekTotals.activities + week.lastWeekTotals.activities)
+            assertTrue(SkyWeekTexts.shows(week))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anotherAthletesProfileNeverCarriesTheViewersWeek() = runTest {
+        weekViews = listOf(aliceRide())
+        val bobs = presenter()
+        athleteWeek.refresh()
+        presenterTestOf(bobs) {
+            val loaded = awaitUntil { it.content.data != null }
+            assertNull(loaded.week)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun noWeekUntilTheSessionBuildsIt() = runTest {
+        presenterTestOf(presenter(actor = alice.value)) {
+            assertNull(awaitUntil { it.content.data != null }.week, "unknown until the session first builds it")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anAthleteWithNoActivitiesKeepsTheDefaultRanges() = runTest {
+        weekViews = emptyList()
+        val own = presenter(actor = alice.value)
+        athleteWeek.refresh()
+        presenterTestOf(own) {
+            val week = assertNotNull(awaitUntil { it.content.data != null && it.week != null }.week)
+            assertFalse(SkyWeekTexts.shows(week), "two empty weeks draw the default ranges")
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -38127,6 +38127,61 @@
         }
       }
     },
+    "sky_day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "sky_hours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ h"
+          }
+        }
+      }
+    },
+    "sky_hours_minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ h %2$@ m"
+          }
+        }
+      }
+    },
+    "sky_minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ m"
+          }
+        }
+      }
+    },
+    "sky_week_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week: %1$@, %2$@. Last week: %3$@, %4$@"
+          }
+        }
+      }
+    },
     "split_activity_message" : {
       "extractionState" : "manual",
       "localizations" : {

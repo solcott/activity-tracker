@@ -75,6 +75,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
+import io.github.solcott.activitytracker.app.ui.skyWeekOf
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_report
@@ -94,6 +95,8 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
                 title = ProfileTexts.title(profile).string(),
                 onBack = { state.eventSink(ProfileEvent.Back) },
                 scrollBehavior = scrollBehavior,
+                // The athlete's own weeks in the web sky (ui/web-shell): the state carries a week only on their own profile.
+                skyWeek = skyWeekOf(state.week, expects = state.isSelf),
                 actions = { ProfileBarActions(state) },
             )
         },

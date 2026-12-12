@@ -75,7 +75,8 @@ fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior =
  * passes false. [titleIcon] leads the shown title (the activity page's sport).
  *
  * In the web shell ([LocalWebChrome]) the bar is the page's heading in the violet sky instead, over the two ranges ([SkyTopBar]); it shows
- * the title unless the page's own headline names it, and the shell's bar takes it over once the heading has scrolled away.
+ * the title unless the page's own headline names it, and the shell's bar takes it over once the heading has scrolled away. With a [skyWeek]
+ * (the feed and the athlete's own profile) the ranges are the athlete's weeks ([WeekRanges]); it's ignored outside the web shell.
  */
 @Composable
 fun AppTopBar(
@@ -87,12 +88,13 @@ fun AppTopBar(
     titleMenu: ImmutableList<AppMenuItem>? = null,
     titleShown: Boolean = true,
     titleIcon: (@Composable () -> Unit)? = null,
+    skyWeek: SkyWeek? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
     val chrome = LocalWebChrome.current
     if (chrome != null) {
-        SkyTopBar(chrome, title, back, subtitle, scrollBehavior?.state, titleMenu, titleIcon, actions, modifier, titleShown)
+        SkyTopBar(chrome, title, back, subtitle, scrollBehavior?.state, titleMenu, titleIcon, actions, modifier, titleShown, skyWeek)
         return
     }
     TopAppBar(

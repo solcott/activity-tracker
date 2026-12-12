@@ -69,4 +69,23 @@ object YourWeekSamples {
                     5 to Day(3.hours + 30.minutes, 90_000),
                 ),
         )
+
+    /**
+     * Friday's ride (ui/web-shell): 45 min Monday, 1 h 12 Tuesday, nothing Wednesday, 50 min Thursday and a 1 h 35 ride today, Friday; the
+     * sky's tallest near peak. Last week is the three runs and the long ride.
+     */
+    val fridaysRide: WeekSummary =
+        week(
+            today = monday.plus(DatePeriod(days = 4)),
+            thisWeek =
+                mapOf(
+                    0 to Day(45.minutes, 8_000),
+                    1 to Day(1.hours + 12.minutes, 13_000),
+                    3 to Day(50.minutes, 9_000),
+                    4 to Day(1.hours + 35.minutes, 40_000),
+                ),
+        )
+
+    /** A new athlete's: nothing this week or last, so the sky keeps its default ranges. */
+    val empty: WeekSummary = week(today = monday.plus(DatePeriod(days = 2)), thisWeek = emptyMap(), lastWeek = emptyMap())
 }

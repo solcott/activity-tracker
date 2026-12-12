@@ -57,6 +57,10 @@ The sky on the web feed and the athlete's own profile. Sketch: `.impeccable/mock
 
 Refuses: numbers drawn in the sky, a chart axis, and another athlete's week.
 
+Finish review (2026-12-12, on Compose desktop renders of the web theme at 1440, 900 and 390dp): pass with fixes, all applied. The foothills were one stretched slope of the default range in the far colour alone; they're now a run of low summits in both ranges (every 56dp near, 80dp far, at most 24% and 30% of the height, tapering to the window's edges). The label's dot sat on the round's control point, above the drawn summit; it now sits on the summit (`summitY`). The phone's pill ran to the window's edge; it keeps the page's 16dp margin. DESIGN.md named the wrong curve; corrected. Kept: the week lined up with the 1040dp content, heights strictly by time, flat days to come with last week behind, the label on hover or focus only.
+
+Motion review (2026-12-12, on stepped main-clock frames): fix, all applied. A cold open swapped the default peaks for the week's flat start before the rise; a page expecting the week now draws flat ground with the foothills while it loads (`SkyWeek.Pending`) and rises from it. The rise used ease-in-out; it now eases out from the first frame (emphasized decelerate). Each day animates on its own, so a week arriving mid-rise springs on from its height and speed instead of restarting. The label and arrow keys now survive a change to the week, a summit too near the top puts the label beside it rather than over the heading, and "grown" is kept above the choice of ranges so a week that goes and comes back doesn't rise again. Kept: 600ms, both ranges together, the still foothills, the label riding the summit, reduced motion snapping both the rise and later changes. Still to see in a browser: the wasm build's `prefers-reduced-motion` and a live capture.
+
 ## Footer round (web-footer-everywhere, 2026-12-12)
 
 The web footer on every framed page. Sketch: `.impeccable/mocks/decision/web-footer-details.html`.
