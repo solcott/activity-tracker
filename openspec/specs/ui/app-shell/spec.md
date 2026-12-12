@@ -44,18 +44,18 @@ A day's bar SHALL be drawn from its time, full height being the longest day of t
 - **THEN** Saturday's bar is full height and the other days' bars shrink to its scale
 
 ### Requirement: The empty week folds to one line
-While the athlete has no activity this week, the Your week card SHALL fold to one line: "Your week" over "Nothing yet this week", with an Add button that opens Add's choices. With the first activity of the week it SHALL open to the full card.
+While the athlete has no activity this week, the Your week card SHALL fold to one line: "Your week" over "No activities yet", with an Add button that opens Add's choices. With the first activity of the week it SHALL open to the full card.
 
 #### Scenario: Monday morning
 - **WHEN** the athlete opens the feed on Monday before any activity
-- **THEN** the card is one dusk row reading "Nothing yet this week" with Add
+- **THEN** the card is one dusk row reading "No activities yet" with Add
 
 #### Scenario: The first save
 - **WHEN** the athlete saves a manual run from that row's Add
 - **THEN** the card opens to its full form with the run's time, distance and one activity, and Monday's bar drawn
 
 ### Requirement: The card reads as one sentence
-A screen reader SHALL read the Your week card as one element: the week's dates, then its time, distance and activities, then which days had activity. The folded card SHALL read "Your week, nothing yet this week" and its Add as a separate button.
+A screen reader SHALL read the Your week card as one element: the week's dates, then its time, distance and activities, then which days had activity. The folded card SHALL read "Your week, no activities yet" and its Add as a separate button.
 
 #### Scenario: Screen reader
 - **WHEN** a screen reader reaches the card with runs on Monday and Wednesday

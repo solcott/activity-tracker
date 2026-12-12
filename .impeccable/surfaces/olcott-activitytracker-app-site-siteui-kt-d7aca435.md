@@ -56,7 +56,7 @@ Picks from `.impeccable/mocks/decision/cave-dive-sites-details.html` and `cave-d
    - the sign heads the sheet at every height, so the band never scrolls or collapses away;
    - screen readers read it as one phrase.
 2. **A · Two types.**
-   - Cave: "Cave training required. Stay at the entry without it."
+   - Cave: "Cave training required. Without it, stay at the entrance."
    - Cavern: "Cavern training required. Stay within sight of daylight."
 3. **A · Kicker.** "Cave · Dive site" or "Cavern · Dive site", in the pattern of a trail sign's "Ride · Intermediate".
 4. **B · The line arrow in the ring.** Cave diving's directional marker, in the ring's violet, at 60% of the ring's inner size. It's a straight-backed triangle pointing right, with two slots that each end in a round hole, one cut in from the top edge and one from the bottom. It went through two redraws traced from photos of real arrows; the cookie and the reaper were rejected (the cookie closes to a dot at 22px; the reaper is unreadable small and grim). It shows in place rows, on the selection card and at the centre of the site's circle on maps. The row's line says the type, so the mark is decorative to screen readers.

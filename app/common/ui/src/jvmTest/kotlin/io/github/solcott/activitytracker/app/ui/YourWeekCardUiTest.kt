@@ -73,8 +73,8 @@ class YourWeekCardUiTest {
                 )
             }
         }
-        onNodeWithContentDescription("Your week, nothing yet this week").assertExists()
-        onNodeWithText("Nothing yet this week", useUnmergedTree = true).assertExists()
+        onNodeWithContentDescription("Your week, no activities yet").assertExists()
+        onNodeWithText("No activities yet", useUnmergedTree = true).assertExists()
         onNodeWithContentDescription("Add activity").performClick()
         onNodeWithText("Manual activity").performClick()
         assertEquals("manual", chosen)

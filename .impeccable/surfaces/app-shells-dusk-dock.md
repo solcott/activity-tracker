@@ -35,7 +35,7 @@ FINISH: each platform's change ends with the Impeccable finish review against th
 
 ## Shared pieces round (app-shell-foundation, 2026-12-11)
 Sketch: `.impeccable/mocks/decision/app-shell-foundation-pieces.html` (not committed). Verdict:
-- **Empty week: fold to one line (1C).** With no activity this week the Your week card is a slim dusk row, "Your week" over "Nothing yet this week", with a violet Add; it opens to the full card with the first activity.
+- **Empty week: fold to one line (1C).** With no activity this week the Your week card is a slim dusk row, "Your week" over "No activities yet", with a violet Add; it opens to the full card with the first activity.
 - **Bar scale: the best day of this week or last (2B).** Bars are drawn from time, full height being the larger of this week's and last week's longest day.
 - **Dark: dusk one step up with a hairline (3A).** #2A2140, a 1px #CABEFF hairline at 15%, past days #8E78E0, today white.
 - **You when selected: the pill plus a ring (4B).** The avatar sits in the same selected pill as every destination, with a 2px ring (white on dusk, violet on glass).

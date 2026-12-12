@@ -38,10 +38,10 @@ object YourWeekTexts {
     /** "Your week". */
     fun kicker(): AppText = AppText.named("your_week")
 
-    /** "Nothing yet this week": the folded card's line. */
+    /** "No activities yet": the folded card's line. */
     fun nothingYet(): AppText = AppText.named("your_week_nothing")
 
-    /** Whether the card folds to one line: nothing yet this week. It opens with the week's first activity. */
+    /** Whether the card folds to one line: no activities yet. It opens with the week's first activity. */
     fun folded(week: WeekSummary): Boolean = week.thisWeekTotals.activities == 0
 
     /** This week's Monday to Sunday: "Dec 8 – 14", or "Dec 29 – Jan 4" across a month. */
@@ -88,7 +88,7 @@ object YourWeekTexts {
 
     /**
      * What a screen reader reads for the whole card: "Your week, Dec 8 to 14: 1 hour 10 minutes, 8.7 miles, 2 activities. Active Monday and
-     * Wednesday." Folded, "Your week, nothing yet this week" (its Add is a button of its own).
+     * Wednesday." Folded, "Your week, no activities yet" (its Add is a button of its own).
      */
     fun spoken(week: WeekSummary, units: UnitSystem): AppText {
         if (folded(week)) return AppText.named("your_week_spoken_folded")

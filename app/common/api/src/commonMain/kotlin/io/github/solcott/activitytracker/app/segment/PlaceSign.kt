@@ -66,7 +66,7 @@ data class SignElevation(val value: AppText, val unit: AppText, val spoken: AppT
  */
 @Immutable
 data class PlaceSignWarning(val title: AppText, val line: AppText) {
-    /** The band as one phrase: "Overhead environment. Cave training required. Stay at the entry without it." */
+    /** The band as one phrase: "Overhead environment. Cave training required. Without it, stay at the entrance." */
     val spoken: AppText
         get() = AppText.named("place_sign_warning_spoken", title, line)
 }

@@ -13108,7 +13108,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cave training required. Stay at the entry without it."
+            "value" : "Cave training required. Without it, stay at the entrance."
           }
         }
       }
@@ -48825,7 +48825,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing yet this week"
+            "value" : "No activities yet"
           }
         }
       }
@@ -48902,7 +48902,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your week, nothing yet this week"
+            "value" : "Your week, no activities yet"
           }
         }
       }

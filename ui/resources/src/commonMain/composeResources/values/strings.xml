@@ -3309,7 +3309,7 @@
     <string name="dive_site_kind_cave">Cave · Dive site</string>
     <string name="dive_site_kind_cavern">Cavern · Dive site</string>
     <string name="dive_site_overhead_title">Overhead environment</string>
-    <string name="dive_site_overhead_cave">Cave training required. Stay at the entry without it.</string>
+    <string name="dive_site_overhead_cave">Cave training required. Without it, stay at the entrance.</string>
     <string name="dive_site_overhead_cavern">Cavern training required. Stay within sight of daylight.</string>
     <string name="dive_site_access">Access: %1$s</string>
     <string name="dive_site_access_fee">Entry fee</string>
@@ -4836,14 +4836,14 @@
     <string name="settings_search_sensors_keywords">bluetooth heart rate strap monitor chest hrm pair</string>
     <!-- The Your week card at the head of the feed (ui/app-shell). -->
     <string name="your_week">Your week</string>
-    <string name="your_week_nothing">Nothing yet this week</string>
+    <string name="your_week_nothing">No activities yet</string>
     <string name="your_week_activities">Activities</string>
     <!-- This week's time: hours, then minutes as two digits ("6 h 12"). -->
     <string name="your_week_hours_minutes">%1$s h %2$s</string>
     <string name="your_week_minutes">%1$s min</string>
     <!-- What a screen reader reads for the whole card: the dates, then time, distance and activities. -->
     <string name="your_week_spoken">Your week, %1$s: %2$s, %3$s, %4$s.</string>
-    <string name="your_week_spoken_folded">Your week, nothing yet this week</string>
+    <string name="your_week_spoken_folded">Your week, no activities yet</string>
     <string name="your_week_spoken_range">%1$s to %2$s</string>
     <string name="your_week_spoken_active">Active %1$s.</string>
     <string name="your_week_spoken_and">%1$s and %2$s</string>

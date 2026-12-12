@@ -254,7 +254,7 @@ A `feed.site` MAY carry `access`: a fee (boolean), a permit (boolean) and an ope
 
 ### Requirement: A cave or cavern sign warns of the overhead
 The dive sign of a cave or cavern site SHALL end in a band, part of the sign and drawn in its ink on a darker navy. The band SHALL carry a warning triangle, "Overhead environment", and the type's line:
-- for a cave, "Cave training required. Stay at the entry without it.";
+- for a cave, "Cave training required. Without it, stay at the entrance.";
 - for a cavern, "Cavern training required. Stay within sight of daylight."
 
 The band SHALL show at every sheet height, because the sign heads the sheet, and screen readers SHALL read it as one phrase. The page SHALL offer no directions or route beyond the site's entry.

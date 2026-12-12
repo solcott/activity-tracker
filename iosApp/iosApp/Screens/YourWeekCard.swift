@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The Your week card at the head of the athlete's feed (ui/app-shell, DESIGN.md "App shells"), as the shared `YourWeekCard` draws it:
 /// on dusk, "Your week" and the dates, this week's time, distance and activities, then seven day bars with today's white. Narrow, the
-/// figures sit over the bars; from 560 points wide, beside them. With nothing yet this week it folds to one row with Add (`ShellAddMenu`),
+/// figures sit over the bars; from 560 points wide, beside them. With no activities yet it folds to one row with Add (`ShellAddMenu`),
 /// and the week's first activity opens it. VoiceOver reads it as one sentence. Every word and number is Kotlin's (`YourWeekTexts`).
 struct YourWeekCard: View {
     let week: WeekSummary

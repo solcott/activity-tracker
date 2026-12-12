@@ -40,7 +40,7 @@ struct SiteTextTests {
         let sign = try #require(cave.sign(units: .Metric))
         #expect(read(sign.kicker) == "Cave · Dive site")
         let warning = try #require(sign.warning)
-        #expect(read(warning.spoken) == "Overhead environment. Cave training required. Stay at the entry without it.")
+        #expect(read(warning.spoken) == "Overhead environment. Cave training required. Without it, stay at the entrance.")
         #expect(SiteTexts.shared.isOverhead(site: site))
         #expect(cave.lineArrowAt != nil)
         let cavern = try #require(Samples.diveSiteVariants["cavern"]?.site)

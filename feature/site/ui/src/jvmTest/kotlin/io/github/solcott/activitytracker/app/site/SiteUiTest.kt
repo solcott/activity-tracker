@@ -52,12 +52,12 @@ class SiteUiTest {
         band.assert(
             SemanticsMatcher.expectValue(
                 SemanticsProperties.ContentDescription,
-                listOf("Overhead environment. Cave training required. Stay at the entry without it."),
+                listOf("Overhead environment. Cave training required. Without it, stay at the entrance."),
             ),
         )
         // What a screen reader reads: the band alone, no separate title or line.
         onNode(hasText("Overhead environment")).assertDoesNotExist()
-        onNode(hasText("Cave training required. Stay at the entry without it.")).assertDoesNotExist()
+        onNode(hasText("Cave training required. Without it, stay at the entrance.")).assertDoesNotExist()
         state = SiteSamples.loaded
         waitForIdle()
         onNodeWithTag(TestTags.PLACE_SIGN_WARNING).assertDoesNotExist()
