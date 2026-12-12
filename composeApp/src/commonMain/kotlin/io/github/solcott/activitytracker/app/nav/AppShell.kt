@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -106,11 +107,11 @@ fun AppShell(
             when {
                 !showNavigation -> null
                 platform == UiPlatform.Web -> NavigationStyle.Website
-                maxWidth < COMPACT_MAX -> NavigationStyle.Bar
+                maxWidth < WindowWidth.MEDIUM_MIN -> NavigationStyle.Bar
                 platform.hasPointer && maxWidth >= SIDEBAR_MIN -> NavigationStyle.Sidebar
                 else -> NavigationStyle.Rail
             }
-        val compact = maxWidth < COMPACT_MAX
+        val compact = maxWidth < WindowWidth.MEDIUM_MIN
         when (style) {
             null -> screens(Modifier.fillMaxSize())
             NavigationStyle.Bar ->
@@ -225,9 +226,6 @@ private fun DestinationIcon(destination: TopLevelDestination, current: TopLevelD
 private fun DestinationLabel(destination: TopLevelDestination) {
     Text(destination.title.string())
 }
-
-/** Material's compact window class: phones, and narrow desktop or browser windows. */
-private val COMPACT_MAX = 600.dp
 
 /** Material's expanded window class, where a pointer platform has room for a permanent sidebar. */
 private val SIDEBAR_MIN = 840.dp

@@ -18,12 +18,11 @@ import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_ok
-import kotlin.time.Instant
+import io.github.solcott.activitytracker.data.profile.CalendarDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -69,8 +68,7 @@ private class BrowserZoneFormatter(private val inner: DatePickerFormatter) : Dat
 
     private fun localNoon(utcMidnight: Long): Long {
         val zone = TimeZone.currentSystemDefault()
-        val day = Instant.fromEpochMilliseconds(utcMidnight).toLocalDateTime(TimeZone.UTC).date
-        return day.atTime(NOON).toInstant(zone).toEpochMilliseconds()
+        return CalendarDate.pickedDate(utcMidnight).atTime(NOON).toInstant(zone).toEpochMilliseconds()
     }
 }
 

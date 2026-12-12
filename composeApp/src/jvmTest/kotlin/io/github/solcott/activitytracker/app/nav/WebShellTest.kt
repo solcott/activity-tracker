@@ -49,7 +49,8 @@ class WebShellTest {
                 onNodeWithText("framed page").assertExists()
             }
             else -> {
-                onNodeWithContentDescription("Add activity").assertExists()
+                // The wide pill is named by its label alone, not a description repeating it.
+                onNodeWithText("Add activity").assertExists()
                 onNodeWithText("Search").assertExists()
                 onNodeWithText("Clubs").assertExists()
                 onNodeWithContentDescription("You").assertExists()

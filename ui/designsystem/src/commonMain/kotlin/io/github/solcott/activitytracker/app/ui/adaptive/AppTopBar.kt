@@ -136,11 +136,11 @@ fun rememberHeadlineGone(listState: LazyListState, headline: Int = 0, headlineBo
         }
     }
 
-/** The bar's title in [style]; with a [menu], a button that opens it, marked by a down chevron sized to the text. */
+/** The bar's title in [style], on at most [maxLines]; with a [menu], a button that opens it, marked by a down chevron sized to the text. */
 @Composable
-internal fun TopBarTitle(title: String, style: TextStyle, menu: ImmutableList<AppMenuItem>?) {
+internal fun TopBarTitle(title: String, style: TextStyle, menu: ImmutableList<AppMenuItem>?, maxLines: Int = 1) {
     if (menu == null) {
-        Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         return
     }
     var open by rememberSaveable { mutableStateOf(false) }
@@ -152,7 +152,7 @@ internal fun TopBarTitle(title: String, style: TextStyle, menu: ImmutableList<Ap
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             PlatformIcon(AppIcon.ChevronDown, null, size = chevron)
         }
         AppMenu(expanded = open, onDismiss = { open = false }, items = menu)

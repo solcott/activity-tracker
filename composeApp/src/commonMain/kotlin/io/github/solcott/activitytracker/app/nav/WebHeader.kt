@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.nav
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -43,7 +45,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +70,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeTitle
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
@@ -145,8 +152,15 @@ internal fun WebHeader(
 @Composable
 private fun Wordmark(onClick: () -> Unit) {
     val colors = webChromeColors()
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(8.dp)
     Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).handCursor().padding(4.dp),
+        Modifier.skyFocusRing(focused, colors.onSky, shape)
+            .clip(shape)
+            .clickable(interactions, LocalIndication.current, role = Role.Button, onClick = onClick)
+            .handCursor()
+            .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -222,13 +236,18 @@ private fun AddActivity(navigator: Navigator, compact: Boolean) {
     val label = stringResource(Res.string.feed_add)
     val manual = stringResource(Res.string.feed_add_manual)
     val import = stringResource(Res.string.feed_import)
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     Box {
         Row(
-            Modifier.clip(CircleShape)
+            Modifier.skyFocusRing(focused, colors.onSky, CircleShape)
+                .clip(CircleShape)
                 .background(colors.onSky)
-                .clickable(role = Role.Button, onClick = { open = true })
+                // A white ripple would vanish on the white pill: it presses in the sky's violet.
+                .clickable(interactions, ripple(color = colors.sky), role = Role.Button, onClick = { open = true })
                 .handCursor()
-                .semantics { contentDescription = label }
+                // The wide pill's label names it; the compact round one is the icon alone.
+                .then(if (compact) Modifier.semantics { contentDescription = label } else Modifier)
                 .padding(horizontal = if (compact) 8.dp else 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -255,12 +274,15 @@ private fun AddActivity(navigator: Navigator, compact: Boolean) {
 private fun YouButton(selected: Boolean, onClick: () -> Unit) {
     val colors = webChromeColors()
     val label = TopLevelDestination.You.title.string()
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     Box(
         Modifier.size(36.dp)
+            .skyFocusRing(focused, colors.onSky, CircleShape)
             .clip(CircleShape)
             .background(colors.onSky.copy(alpha = 0.16f))
             .border(2.dp, if (selected) colors.onSky else colors.onSky.copy(alpha = 0.5f), CircleShape)
-            .clickable(role = Role.Tab, onClick = onClick)
+            .clickable(interactions, LocalIndication.current, role = Role.Tab, onClick = onClick)
             .handCursor()
             .semantics {
                 this.selected = selected
@@ -300,7 +322,7 @@ private fun DestinationMenu(current: TopLevelDestination?, select: (TopLevelDest
 internal fun WebFooter(select: (TopLevelDestination) -> Unit, openSettings: () -> Unit, openExport: () -> Unit) {
     val colors = webChromeColors()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth < 600.dp
+        val compact = maxWidth < WindowWidth.MEDIUM_MIN
         val about: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -381,6 +403,21 @@ private fun FooterLink(text: String, onClick: () -> Unit) {
                 .padding(vertical = 4.dp),
     )
 }
+
+/**
+ * The bar's keyboard focus on a control with a ground of its own (the wordmark, Add activity, You): a 2dp ring in [color] a 3dp gap outside
+ * its [shape], so it shows on the white pill as on the sky. Goes before the control's clip, which would cut it off.
+ */
+private fun Modifier.skyFocusRing(focused: Boolean, color: Color, shape: Shape): Modifier = drawBehind {
+    if (!focused) return@drawBehind
+    val stroke = FOCUS_RING.toPx()
+    val inset = FOCUS_GAP.toPx() + stroke / 2
+    val ring = Size(size.width + inset * 2, size.height + inset * 2)
+    translate(-inset, -inset) { drawOutline(shape.createOutline(ring, layoutDirection, this), color, style = Stroke(stroke)) }
+}
+
+private val FOCUS_RING = 2.dp
+private val FOCUS_GAP = 3.dp
 
 /** The bar's height, under the browser's top inset. */
 private val BAR_HEIGHT = 60.dp
