@@ -6,12 +6,8 @@ import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.WeekSummary
-import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatDecimal
-import kotlin.math.roundToInt
 import kotlin.time.Duration
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
 
@@ -128,30 +124,11 @@ object YourWeekTexts {
         }
     }
 
-    private fun spokenTime(duration: Duration): AppText {
-        val minutes = duration.inWholeMinutes
-        val hours = (minutes / MINUTES_PER_HOUR).toInt()
-        val rest = (minutes % MINUTES_PER_HOUR).toInt()
-        val hoursText = AppText.count("your_week_spoken_hours", hours)
-        val minutesText = AppText.count("your_week_spoken_minutes", rest)
-        return when {
-            hours == 0 -> minutesText
-            rest == 0 -> hoursText
-            else -> AppText.named("your_week_spoken_hours_minutes", hoursText, minutesText)
-        }
-    }
+    /** The week's time to the minute: "1 hour 10 minutes". */
+    private fun spokenTime(duration: Duration): AppText = StatText.spokenDuration(duration.inWholeMinutes * SECONDS_PER_MINUTE)
 
-    private fun spokenDistance(meters: Long, units: UnitSystem): AppText {
-        val value = UnitConversions.toDistanceUnit(meters.toDouble(), units)
-        val text = formatDecimal(value, DISTANCE_DECIMALS, trimZeros = true)
-        val name =
-            when (units) {
-                UnitSystem.Metric -> "your_week_spoken_kilometers"
-                UnitSystem.Imperial -> "your_week_spoken_miles"
-            }
-        val quantity = if ((value * TENTHS).roundToInt() == TENTHS) 1 else 2
-        return AppText.Plural(name, quantity, persistentListOf(AppText.written(text)))
-    }
+    private fun spokenDistance(meters: Long, units: UnitSystem): AppText =
+        StatText.spokenDistance(meters.toDouble(), units, DISTANCE_DECIMALS)
 
     /** "Monday", "Monday and Wednesday", "Monday, Wednesday and Friday". */
     private fun spokenList(items: List<AppText>): AppText {
@@ -161,5 +138,5 @@ object YourWeekTexts {
 
     private const val DISTANCE_DECIMALS = 1
     private const val MINUTES_PER_HOUR = 60L
-    private const val TENTHS = 10
+    private const val SECONDS_PER_MINUTE = 60L
 }

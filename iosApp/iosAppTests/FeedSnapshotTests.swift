@@ -31,6 +31,18 @@ struct FeedSnapshotTests {
             named: sample)
     }
 
+    /// From iOS 26.1 the tab bar's accessory holds Add, and the feed's bar leaves it out.
+    @Test func withThePillTheBarHasNoAdd() throws {
+        let state = try #require(Samples.feed["loaded"])
+        assertAppSnapshot(
+            of: NavigationStack {
+                FeedPage(state: state, filterSample: Samples.feedFilterBar(for: state))
+            }
+            .environment(\.clock, Samples.clock)
+            .environment(\.feedPillShows, true),
+            named: "loaded-pill")
+    }
+
     @Test func everySampleHasASnapshot() {
         #expect(Set(Samples.feed.keys) == Set(Self.samples))
         #expect(Set(Samples.feedVariants.keys) == Set(Self.variants))

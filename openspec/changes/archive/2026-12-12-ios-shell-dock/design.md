@@ -64,7 +64,7 @@ It updates a club's count when that club's `discussionSeen` flow changes, after 
 
 ### Settings beside the sidebar: no new rule
 
-`StackView` already reports the stack's own size, which on iPad excludes the sidebar. `settingsSplitFits` (700 by 500 points) then decides the split. The change only adds snapshot coverage at 13-inch landscape (split) and 11-inch portrait (one column) with the sidebar shown.
+`StackView` already reports the stack's own size, which on iPad excludes the sidebar. `settingsSplitFits` (700 by 500 points) then decides the split. The change only adds snapshot coverage at 13-inch landscape (split) and 11-inch portrait. Upright, iPadOS hides the sidebar for the top tab bar, so the column is 834 points wide and Settings splits there too; one column needs a column under 700 points (Slide Over, a narrow Split View). This corrects the plan's first guess that the 11-inch portrait would be one column.
 
 ## Risks / Trade-offs
 

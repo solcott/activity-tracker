@@ -26,9 +26,10 @@ class HostEmbeddedRecordTest {
             factories = fakes.factories,
             subFactories = FakeSubPresenters().factories,
             runner = SessionRunner(OpenSteps()),
-            recording = { false },
+            recording = RecordingControl.None,
             links = LinkRequests(AppLinks(null)),
             handles = { null },
+            clubs = ShellClubs.None,
         )
     private val search = host.stack(TopLevelDestination.Search)
     private val browse = TestScreen("browse")

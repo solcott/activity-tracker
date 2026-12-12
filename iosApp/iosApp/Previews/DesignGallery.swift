@@ -423,6 +423,76 @@
             }
         }
 
+        /// The tab bar accessory's dusk pill (ui/app-shell) over each Your week sample: this week's time, its mini bars and Add.
+        static func weekPill(_ name: String) -> some View {
+            WeekPillView(week: Samples.yourWeek[name], add: { _ in })
+                .padding(16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.systemGroupedBackground))
+                .environment(\.stats, Stats(units: .Imperial))
+        }
+
+        /// The recording as the accessory (ui/app-shell): running with Pause, paused with Resume, and a recording kept with no sport.
+        static func recordingPill(_ name: String) -> some View {
+            recordingPills[name].map { RecordingPillView(pill: $0, open: {}, pause: {}, resume: {}) }
+                .padding(16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.systemGroupedBackground))
+                .environment(\.stats, Stats(units: .Imperial))
+        }
+
+        nonisolated static let recordingPillNames = ["running", "paused", "noSport", "long"]
+
+        static let recordingPills: [String: RecordingPill] = [
+            "running": RecordingPill(elapsedSeconds: 1_471, distanceMeters: 5_150, sport: "run", paused: false),
+            "paused": RecordingPill(elapsedSeconds: 1_471, distanceMeters: 5_150, sport: "run", paused: true),
+            "noSport": RecordingPill(elapsedSeconds: 312, distanceMeters: 800, sport: nil, paused: false),
+            "long": RecordingPill(elapsedSeconds: 15_912, distanceMeters: 162_400, sport: "ride", paused: false),
+        ]
+
+        /// The athlete's clubs as the iPad sidebar lists them, two with unread discussions and one whose count couldn't be read.
+        static let sidebarClubs = [
+            SidebarClub(did: "did:plc:wasatch", name: "Wasatch Trail Runners", avatar: nil, unread: 0),
+            SidebarClub(did: "did:plc:divers", name: "Salt Lake Divers", avatar: nil, unread: 2),
+            SidebarClub(did: "did:plc:lonepeak", name: "Lone Peak Riders", avatar: nil, unread: 14),
+            SidebarClub(did: "did:plc:bonneville", name: "Bonneville Swim Club", avatar: nil, unread: nil),
+        ]
+
+        /// The shell's tabs (ui/ios-native-shell) around stand-in pages: on an iPhone the tab bar with Search apart and You as the photo;
+        /// with `sidebar`, the iPad's sidebar with Add activity and Your clubs. The accessory needs iOS 26.1, above the references' OS, so
+        /// it's drawn on its own (`weekPill`, `recordingPill`).
+        static func shellTabs(chosen: TopLevelDestination = .Feed, sidebar: Bool, clubs: [SidebarClub] = sidebarClubs) -> some View {
+            ShellTabs(
+                destinations: [.Feed, .Search, .Clubs, .You], chosen: chosen, photo: YouTabImages(samplePhoto, scale: 3), sidebar: sidebar,
+                clubs: clubs,
+                accessory: FeedAccessory(
+                    week: Samples.yourWeek["full"], recording: nil, add: { _ in }, openRecording: {}, pause: {}, resume: {}),
+                choose: { _ in }, add: { _ in }
+            ) { destination in
+                NavigationStack {
+                    TabPageStandIn(title: destination.title)
+                }
+            }
+            .environment(\.stats, Stats(units: .Imperial))
+        }
+
+        /// Settings in You's tab beside the iPad's sidebar (ui/settings-layout): the list beside its page where the column has room
+        /// for both, as Kotlin's `settingsSplitFits` decides from the stack's size, and one column where it hasn't.
+        static func settingsBesideSidebar() -> some View {
+            ShellTabs(
+                destinations: [.Feed, .Search, .Clubs, .You], chosen: .You, photo: YouTabImages(samplePhoto, scale: 3), sidebar: true,
+                clubs: sidebarClubs,
+                accessory: FeedAccessory(week: nil, recording: nil, add: { _ in }, openRecording: {}, pause: {}, resume: {}),
+                choose: { _ in }, add: { _ in }
+            ) { destination in
+                if destination == .You, let state = Samples.settings["loaded"] {
+                    SettingsBesideSidebar(state: state)
+                } else {
+                    NavigationStack { TabPageStandIn(title: destination.title) }
+                }
+            }
+        }
+
         /// A stand-in photo for the avatar: a violet and amber diagonal, so the crop and ring read.
         static let samplePhoto: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { context in
             UIColor(red: 0.36, green: 0.25, blue: 0.77, alpha: 1).setFill()
@@ -1136,6 +1206,11 @@
     #Preview("You tab") { DesignGallery.youTab(photo: true, selected: true) }
     #Preview("Your week") { DesignGallery.yourWeek("full") }
     #Preview("Your week, folded") { DesignGallery.yourWeek("folded") }
+    #Preview("Week pill") { DesignGallery.weekPill("full") }
+    #Preview("Recording pill") { DesignGallery.recordingPill("running") }
+    #Preview("Recording pill, paused") { DesignGallery.recordingPill("paused") }
+    #Preview("Tabs") { DesignGallery.shellTabs(sidebar: false) }
+    #Preview("Sidebar", traits: .landscapeLeft) { DesignGallery.shellTabs(sidebar: true) }
     #Preview("Notices") { DesignGallery.notices }
     #Preview("Save bars") { DesignGallery.saveBars }
     #Preview("Publish bars") { DesignGallery.publishBars }
@@ -1242,6 +1317,47 @@
         var body: some View {
             YouTabLabel(
                 title: AppText.Companion.shared.written(text: "You"), images: YouTabImages(photo, scale: scale), selected: selected)
+        }
+    }
+
+    /// A tab's page in the shell's gallery: its title over the grouped ground, as a tab's root page stands.
+    private struct TabPageStandIn: View {
+        let title: any AppText
+
+        var body: some View {
+            List {
+                Section {
+                    Text(verbatim: "The tab's first page shows here.").foregroundStyle(.secondary)
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(Text(title))
+        }
+    }
+
+    /// Settings as You's stack lays it out: beside its page when the stack is wide and tall enough for both, the size a stack reports to
+    /// Kotlin (`TabStack.setSize`), else one column. A snapshot has no stack, so it asks the same bounds Kotlin's `settingsSplitFits`
+    /// holds (700 by 500 points).
+    private struct SettingsBesideSidebar: View {
+        let state: SettingsState
+        @State private var size: CGSize = .zero
+
+        var body: some View {
+            let split = size.width >= 700 && size.height >= 500
+            NavigationStack {
+                SettingsColumns(
+                    list: {
+                        SettingsView(state: state)
+                            .environment(\.settingsLayout, split ? .beside(SettingsRows.activityDefaults) : .single)
+                    },
+                    page: split
+                        ? List { Text(.settingsActivityDefaults).font(.headline) }.listStyle(.insetGrouped) : nil)
+            }
+            .onGeometryChange(for: CGSize.self) {
+                $0.size
+            } action: {
+                size = $0
+            }
         }
     }
 #endif

@@ -113,7 +113,7 @@ private struct DrawnPixels: Equatable {
 /// The key window is never the scene's only visible one while it draws (`CompanionWindow`).
 @MainActor
 func assertAppSnapshot(
-    of view: some View, size: CGSize = Snapshots.screen, named name: String,
+    of view: some View, size: CGSize = Snapshots.screen, named name: String, pad: Bool = false,
     fileID: StaticString = #fileID, file filePath: StaticString = #filePath, testName: String = #function, line: UInt = #line,
     column: UInt = #column
 ) {
@@ -125,6 +125,11 @@ func assertAppSnapshot(
         let traits = UITraitCollection { mutable in
             mutable.userInterfaceStyle = style
             mutable.displayScale = 2
+            if pad {
+                mutable.userInterfaceIdiom = .pad
+                mutable.horizontalSizeClass = .regular
+                mutable.verticalSizeClass = .regular
+            }
         }
         // A spinner draws still: the system's steps on a clock of its own, which the layer's stopped time below doesn't hold. A bar's
         // items sit on no glass: its backdrop is captured apart from the draw.

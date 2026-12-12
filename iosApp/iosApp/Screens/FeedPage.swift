@@ -5,7 +5,8 @@ import SwiftUI
 /// refresh's failure and a failed action, the athlete's Your week card on their own feed, the segments and grouping prompts, and the timeline as native activity, import and post cards
 /// in its order under day headers (`FeedDays`), or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
 /// load's progress or failure shows under it. Its title names the scope, which only a chip leading the filters chooses (a large
-/// title shows no menu, and a menu on the inline title would offer the scope twice); Add sits in the bar; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
+/// title shows no menu, and a menu on the inline title would offer the scope twice); Add sits in the bar, unless the tab bar's accessory
+/// shows the feed's pill (iOS 26.1, `feedPillShows`), which holds it then; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
 ///
 /// The quote sheet is the posts' (`quoteSheet`), and the report sheet shows once a post's Report sends `ReportingEvent.Open`
 /// (`reporting(_:)`), which a post card's menu offers on someone else's post while reporting is available. The feed loads one page,
@@ -16,6 +17,8 @@ struct FeedPage: View {
     var filterSample: FeedFilterState?
     @Environment(\.hostRecord) private var record
     @Environment(\.clock) private var clock
+    /// Whether the tab bar's accessory shows the feed's pill (iOS 26.1), which then holds Add in place of the bar.
+    @Environment(\.feedPillShows) private var pillShows
 
     var body: some View {
         let shown = ContentShown.Companion.shared.of(state: state.content, errorKind: .LoadFeed)
@@ -35,7 +38,11 @@ struct FeedPage: View {
         .listStyle(.insetGrouped)
         .cardSpacing()
         .pullToRefresh(refreshing: refreshing(shown)) { refresh() }
-        .pageTitle(Text(FeedTexts.shared.title(state: state))) { addMenu }
+        .pageTitle(Text(FeedTexts.shared.title(state: state))) {
+            if !pillShows {
+                addMenu
+            }
+        }
         .quoteSheet(state.quote)
         .reporting(state.reporting)
     }
@@ -205,6 +212,8 @@ struct FeedUploadRows: View {
     let uploads: UploadSummary
     let open: () -> Void
     @Environment(\.clock) private var clock
+    /// Whether the tab bar's accessory shows the feed's pill (iOS 26.1), which then holds Add in place of the bar.
+    @Environment(\.feedPillShows) private var pillShows
 
     var body: some View {
         if let refused = FeedUploadTexts.shared.refused(uploads: uploads) {
@@ -239,6 +248,8 @@ struct FeedImportCard: View {
     let card: ImportCardView
     let open: () -> Void
     @Environment(\.clock) private var clock
+    /// Whether the tab bar's accessory shows the feed's pill (iOS 26.1), which then holds Add in place of the bar.
+    @Environment(\.feedPillShows) private var pillShows
     @Environment(\.stats) private var stats
 
     var body: some View {
