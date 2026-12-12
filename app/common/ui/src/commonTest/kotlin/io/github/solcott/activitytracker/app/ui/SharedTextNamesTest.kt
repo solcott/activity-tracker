@@ -66,6 +66,7 @@ import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
 import io.github.solcott.activitytracker.app.visibility.DetailsSummary
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
+import io.github.solcott.activitytracker.app.week.SkyWeekTexts
 import io.github.solcott.activitytracker.app.week.YourWeekTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allDrawableResources
@@ -562,7 +563,10 @@ class SharedTextNamesTest {
                     ) +
                         YourWeekTexts.figures(week, units).flatMap { listOf(it.label, it.value) } +
                         YourWeekTexts.bars(week).map { it.initial }
-                }
+                } +
+                    // The web sky's week (ui/web-shell).
+                    SkyWeekTexts.description(week) +
+                    (SkyWeekTexts.thisWeek(week) + SkyWeekTexts.lastWeek(week)).flatMap { listOf(it.label, it.text) }
             } +
                 listOf(true, false).flatMap { record -> ShellAddChoices.choices(record).map { it.label } } +
                 ShellAddChoices.label() +
