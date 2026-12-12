@@ -30,6 +30,9 @@ struct SessionView: View {
 /// what the athlete did.
 private struct TabsView: View {
     let session: SessionHost
+    /// The athlete's photo for You's tab, once loaded (`YouTabImage`).
+    @State private var photo: UIImage?
+    @Environment(\.displayScale) private var scale
 
     var body: some View {
         Following(session.shownTab) { shown in
@@ -39,13 +42,23 @@ private struct TabsView: View {
                     Tab(value: stack.destination) {
                         StackView(stack: stack)
                     } label: {
-                        Label {
-                            Text(stack.destination.title)
-                        } icon: {
-                            Image(stack.destination.icon)
+                        if stack.destination == .You {
+                            YouTabLabel(title: stack.destination.title, photo: photo, selected: shown.destination == .You)
+                        } else {
+                            Label {
+                                Text(stack.destination.title)
+                            } icon: {
+                                Image(stack.destination.icon)
+                            }
                         }
                     }
                 }
+            }
+        }
+        .background {
+            // The athlete's avatar, from their profile at the start and after each save (`SessionHost.shownAvatar`).
+            Following(session.shownAvatar) { shown in
+                Color.clear.task(id: shown.url) { photo = await YouTabImage.load(shown.url, scale: scale) }
             }
         }
     }

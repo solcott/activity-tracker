@@ -687,6 +687,19 @@ typealias ImportCardView = LexiconAppPackage.ImportCardView
 typealias CardRoute = LexiconAppPackage.CardRoute
 typealias UploadSummary = UploadActivityPackage.UploadSummary
 
+// The app shells (ui/app-shell): Add's choices and the shell's colours, the Your week card's texts and the week they're read from, and
+// the athlete's avatar for the You tab.
+typealias ShellAddChoices = AppPackage.shell.ShellAddChoices
+typealias ShellAddChoice = AppPackage.shell.ShellAddChoice
+typealias ShellAddKind = AppPackage.shell.ShellAddKind
+typealias ShellPalette = ExportedKotlinPackages.io.github.solcott.activitytracker.data.layout.ShellPalette
+typealias YourWeekTexts = AppPackage.week.YourWeekTexts
+typealias WeekBar = AppPackage.week.WeekBar
+typealias WeekDayWhen = AppPackage.week.WeekDayWhen
+typealias WeekSummary = ExportedKotlinPackages.io.github.solcott.activitytracker.data.activity.WeekSummary
+typealias ShownWeek = HostPackage.ShownWeek
+typealias ShownAvatar = HostPackage.ShownAvatar
+
 // Search (ios-native-search): the Search tab's contract and what it says; the left-elsewhere choice and what it says.
 typealias SearchPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.search
 typealias AthleteSearchScreen = SearchPackage.AthleteSearchScreen

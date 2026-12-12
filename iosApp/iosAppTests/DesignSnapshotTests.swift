@@ -152,6 +152,25 @@ struct DesignSnapshotTests {
 
     @Test func emptyMessages() { assertAppSnapshot(of: DesignGallery.emptyMessages, size: panel, named: "emptyMessages") }
 
+    @Test func shellAdd() { assertAppSnapshot(of: DesignGallery.shellAdd, size: CGSize(width: 393, height: 220), named: "shellAdd") }
+
+    @Test(arguments: ["full", "folded", "oneRun", "bestDay"])
+    func yourWeek(sample: String) {
+        assertAppSnapshot(of: DesignGallery.yourWeek(sample), size: CGSize(width: 393, height: 260), named: "yourWeek-\(sample)")
+    }
+
+    @Test(arguments: [(true, true), (true, false), (false, true)])
+    func youTab(photo: Bool, selected: Bool) {
+        assertAppSnapshot(
+            of: DesignGallery.youTab(photo: photo, selected: selected), size: CGSize(width: 393, height: 200),
+            named: "youTab-\(photo ? "photo" : "icon")-\(selected ? "selected" : "unselected")")
+    }
+
+    /// From 560 points the figures sit beside the bars, as on an iPad.
+    @Test func yourWeekWide() {
+        assertAppSnapshot(of: DesignGallery.yourWeek("full"), size: CGSize(width: 744, height: 200), named: "yourWeek-wide")
+    }
+
     @Test(arguments: DesignGallery.contentNames)
     func loadedContent(state: String) {
         assertAppSnapshot(of: DesignGallery.content(state), size: panel, named: state)
