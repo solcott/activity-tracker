@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -209,9 +208,9 @@ private fun SkyContent(
                 val ranges = Modifier.fillMaxWidth().height(if (compact) 72.dp else 120.dp)
                 // Whether the week has grown in this visit: the page's, above the choice below, so a week that goes and comes back
                 // doesn't rise again.
-                val grown = rememberSaveable { mutableStateOf(false) }
+                var grown by rememberSaveable { mutableStateOf(false) }
                 // The athlete's weeks on the feed and their own profile; the default ranges everywhere else.
-                if (skyWeek != null) WeekRanges(skyWeek, colors, compact, grown, ranges) else RidgeRanges(colors, ranges)
+                if (skyWeek != null) WeekRanges(skyWeek, colors, compact, grown, { grown = true }, ranges) else RidgeRanges(colors, ranges)
             }
         }
     }
@@ -328,32 +327,10 @@ internal fun Density.projected(points: List<Offset>, width: Float, height: Float
     }
 }
 
-/** A range's outline through [p] (pixels), each peak and valley rounded over [EASE] of the slopes either side, closed along the foot. */
-internal fun rangePath(p: List<Offset>, width: Float, height: Float): Path =
-    Path().apply {
-        moveTo(minOf(0f, p.first().x), height)
-        lineTo(minOf(0f, p.first().x), p.first().y)
-        lineTo(p.first().x, p.first().y)
-        for (i in 1 until p.lastIndex) {
-            val (a, b, c) = Triple(p[i - 1], p[i], p[i + 1])
-            val start = b + (a - b) * EASE
-            val end = b + (c - b) * EASE
-            lineTo(start.x, start.y)
-            quadraticTo(b.x, b.y, end.x, end.y)
-        }
-        lineTo(p.last().x, p.last().y)
-        lineTo(maxOf(width, p.last().x), p.last().y)
-        lineTo(maxOf(width, p.last().x), height)
-        close()
-    }
-
 /** The sky's heading in a wide window: 40px, tracked in a little, as the approved web sketch sets it. */
 private val SKY_HEADING = 40.sp
 private val SKY_HEADING_LINE = 48.sp
 private val SKY_HEADING_TRACKING = (-0.6).sp
-
-/** How much of each slope a peak's or valley's round takes. */
-internal const val EASE = 0.16f
 
 private fun ranges(vararg xy: Float): ImmutableList<Offset> = persistentListOf(*Array(xy.size / 2) { Offset(xy[it * 2], xy[it * 2 + 1]) })
 

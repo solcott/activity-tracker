@@ -14,14 +14,16 @@ import kotlinx.collections.immutable.toImmutableList
  * default ranges; null, which keeps the default ranges, when it doesn't expect one or the week has no activity in either half.
  */
 @Composable
-fun skyWeekOf(summary: WeekSummary?, expects: Boolean = true): SkyWeek? {
-    if (summary == null) return SkyWeek.Pending.takeIf { expects }
-    if (!SkyWeekTexts.shows(summary)) return null
-    return SkyWeek(
-        thisWeek = SkyWeekTexts.thisWeek(summary).map { it.resolved() }.toImmutableList(),
-        lastWeek = SkyWeekTexts.lastWeek(summary).map { it.resolved() }.toImmutableList(),
-        description = SkyWeekTexts.description(summary).string(),
-    )
-}
+fun skyWeekOf(summary: WeekSummary?, expects: Boolean = true): SkyWeek? =
+    when {
+        summary == null -> SkyWeek.Pending.takeIf { expects }
+        !SkyWeekTexts.shows(summary) -> null
+        else ->
+            SkyWeek(
+                thisWeek = SkyWeekTexts.thisWeek(summary).map { it.resolved() }.toImmutableList(),
+                lastWeek = SkyWeekTexts.lastWeek(summary).map { it.resolved() }.toImmutableList(),
+                description = SkyWeekTexts.description(summary).string(),
+            )
+    }
 
 @Composable private fun SkyDayText.resolved() = SkyDay(label.string(), minutes, text.string(), toCome)

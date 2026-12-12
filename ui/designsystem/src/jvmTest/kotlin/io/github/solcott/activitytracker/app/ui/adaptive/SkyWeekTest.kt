@@ -8,7 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -73,7 +72,7 @@ class SkyWeekTest {
         // The content's 1040dp, centred, lined up with the cards.
         assertEquals(200f, span.start)
         assertEquals(1240f, span.end)
-        summits.forEachIndexed { day, it -> assertEquals(200f + (day + 0.5f) * 1040f / 7, it.x, 0.01f) }
+        summits.forEachIndexed { day, summit -> assertEquals(200f + (day + 0.5f) * 1040f / 7, summit.x, 0.01f) }
         assertEquals(4, summits.indices.minBy { summits[it].y }, "Friday is the tallest")
         assertEquals(height * (1 - NEAR_TOP), summits[4].y, 0.01f)
         listOf(2, 5, 6).forEach { assertEquals(ground, summits[it].y, "day $it is flat") }
@@ -142,7 +141,14 @@ class SkyWeekTest {
             AppTheme {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
                     Box(Modifier.requiredSize(1000.dp, 120.dp)) {
-                        WeekRanges(shownWeek, WebChromeLight, compact = false, remember { mutableStateOf(false) }, Modifier.fillMaxSize())
+                        WeekRanges(
+                            shownWeek,
+                            WebChromeLight,
+                            compact = false,
+                            grown = false,
+                            onGrow = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                 }
             }
@@ -237,7 +243,11 @@ class SkyWeekTest {
     ): () -> SkyGrowth {
         mainClock.autoAdvance = false
         lateinit var growth: SkyGrowth
-        setContent { CompositionLocalProvider(LocalReducedMotion provides reduced) { growth = rememberSkyGrowth(target(), grown) } }
+        setContent {
+            CompositionLocalProvider(LocalReducedMotion provides reduced) {
+                growth = rememberSkyGrowth(target(), grown.value) { grown.value = true }
+            }
+        }
         return { growth }
     }
 
