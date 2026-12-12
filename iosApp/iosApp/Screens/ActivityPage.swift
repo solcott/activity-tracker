@@ -649,6 +649,7 @@ private struct ActivitySections {
                 SectionHeader(Text(texts.segmentsHeading))
             }
         }
+        CragSection(page: page)
         SitesReachedSection(page: page)
         let lifts = page.lifts.elements(as: LiftRides.self)
         if !lifts.isEmpty {
@@ -993,6 +994,25 @@ struct EffortSpanBar: View {
             .environment(\.clock, Samples.clock)
     }
 #endif
+
+/// The crag a climb was at (sites/crags), above the summits and passes, as the shared `CragCard`: one place row with its sandstone mark
+/// (a boulder field's boulder), its name, its kicker and area; the row opens the crag.
+private struct CragSection: View {
+    let page: ActivityDetailPage
+
+    var body: some View {
+        let texts = SitesReachedTexts.shared
+        if let row = texts.crag(activity: page.activity) {
+            Section {
+                PlaceRow(
+                    mark: .crag(boulder: texts.isBoulderField(activity: page.activity)), name: Text(row.name), line: Text(row.line),
+                    value: nil, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
+            } header: {
+                SectionHeader(Text(texts.cragTitle))
+            }
+        }
+    }
+}
 
 /// The summits and passes the activity reached (sites/summits), after its segments, as the shared `SitesReachedCard`: a place row per
 /// site in the order reached, with its granite mark, its name, what it is and how far in, and its elevation trailing; a row opens the site.
