@@ -31,3 +31,15 @@ Sketch: `.impeccable/mocks/decision/feed-side-column-details.html` (not committe
 - **The week isn't repeated once the card scrolls (3A).**
 - **The scrolled web header shows one "All types · Any time" button (4A).**
 - **Find athletes is a search field (5A):** Return opens Search with the query. There's no suggestions query.
+
+## Settings split round (settings-split-heading, 2026-12-12)
+
+Settings on a wide window, from 840dp, on the web, Android tablets and desktop. iOS is unchanged. Sketch: `.impeccable/mocks/decision/settings-split-heading-details.html`.
+
+1. **A · One sky over the split (web).** "Settings" sits in the sky across the page width. The list and the page sit under it inside the header's 1104dp, the list's edge lined up with the wordmark.
+2. **A · Either pane lifts it.** Scrolling either pane down lifts the sky first and the header takes "Settings". The sky returns only when both panes are back at their tops.
+3. **C · One footer under both.** The site footer runs full width under the split. It's reached by scrolling on once both panes have reached their ends; a pane that fits counts as at its end.
+4. **A · Only the page heads its pane.** A 48dp compact header on the pane's background, with no container: the back arrow when deeper than the first page, the title in `titleMedium`, the actions trailing, and a hairline once scrolled. The list has no header, because the heading says Settings.
+5. **A · One bar on the apps.** On an Android tablet, one top bar reads "Settings" with back over both panes. On desktop, the toolbar reads "Settings", with no large title over the split. The page pane keeps its compact header.
+
+Refuses: two full bars side by side, a sky over half the window, and a footer that jumps between pages.

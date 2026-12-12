@@ -2,25 +2,31 @@
 
 ## Why
 
-On a wide web window Settings shows its list beside a page under plain bars, so it is the one signed-in page with no sky: `web-shell` cleared the chrome in both panes, since one sky over half the window would read as the whole page's. The panes also run the window's full width while the header stops at 1104dp.
+On a wide web window, Settings shows its list beside a page under plain bars. That makes it the one signed-in page with no sky: `web-shell` cleared the chrome in both panes, because one sky over half the window would read as the whole page's. The panes also run the window's full width, while the header stops at 1104dp. On Android tablets and desktop, the split draws two full bars side by side.
 
 ## What Changes
 
-- **The apps too.** On Android tablets and desktop, Settings' split gets one top bar over both panes ("Settings", the shell's large title scrolling into it) and small column headers in each pane, instead of two full bars side by side. iOS already draws column headers in its split and is unchanged.
-
-- **One sky over the split.** On the web, Settings' list-detail layout gets one full-width "Settings" heading in the sky, over both panes, which scrolls away when either pane scrolls and hands "Settings" to the header like any page.
-- **Column headers in the panes.** Under it, the list and the page keep their own small headers (the page's title, its back button when it is deeper than the pane's first page, its actions), as the iOS column headers do.
-- **The split takes the page's width.** Both panes sit inside the header's width (1104dp with its margins), lined up with it.
-- **A footer** closes the list pane, or the split as a whole (open question 1).
+- **One sky over the split (web).** Settings' list and page sit under one full-width "Settings" heading in the sky, inside the header's width.
+- **The sky scrolls with either pane.** Scrolling either pane lifts the sky away and hands "Settings" to the header, as on any page. It comes back once both panes are back at their tops.
+- **One footer under both panes (web).** The site footer runs full width under the split. It's reached by scrolling on once both panes have reached their ends.
+- **Only the page heads its pane.** Under the sky, or under the apps' one bar, the page pane has a small header: its title, a back arrow when it's deeper than the pane's first page, and its actions. The list has no header of its own, because the heading above it already says Settings.
+- **One bar on Android tablets and desktop.**
+  - Android tablets draw one top bar over both panes: "Settings" with back.
+  - Desktop's toolbar says "Settings".
+  - The page pane keeps its small header, as on the web.
+- **iOS is unchanged.** Its split already has column headers.
 
 ## Design round
 
-This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/settings-split-heading-*.html`; they're working material and aren't committed.
+Done (2026-12-12). Sketches are in `.impeccable/mocks/decision/settings-split-heading-details.html`; they're working material and aren't committed. The picks:
 
-- **Surfaces:** Settings on the web from 840dp wide: the shared sky, the panes' headers, their widths, where the footer goes.
-- **Builds on** `web-shell`, the app shells and Settings' split (`SettingsListDetailDecoration.kt`, `ui/settings-layout`). Web, Android and desktop; iOS unchanged.
-- **Recorded:** the direction goes into the shell's surface brief, and the change gets a row in `.impeccable/redesign-status.md`.
-- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it, its verdict recorded in the brief, and DESIGN.md's "Web shell" updated.
+1. **A:** one sky over both panes.
+2. **A:** either pane lifts the sky.
+3. **C:** one footer under both panes, full width.
+4. **A:** only the page pane has a header.
+5. **A:** one bar over the split on Android tablets and desktop.
+
+The direction is recorded in the shell's surface brief (`.impeccable/surfaces/lcott-activitytracker-app-nav-appshell-kt-dc85e572.md`, "Settings split round"). The tasks close with the Impeccable finish review against it.
 
 ## Capabilities
 
@@ -28,13 +34,14 @@ This change needs a design, so it goes through an Impeccable decision round (`im
 - None.
 
 ### Modified Capabilities
-- `ui/web-shell`: the split under one sky, replacing "Panes beside each other keep plain bars".
-- `ui/settings-layout`: the wide layout's one heading and pane headers on the web, Android and desktop.
+- `ui/web-shell`: the split under one sky, its scroll-away and its footer, replacing "Panes beside each other keep plain bars".
+- `ui/settings-layout`: the page pane's own header, and one bar over the split on Android tablets and desktop.
 
 ## Impact
 
-- **UI:** `SettingsListDetailDecoration.kt` (a sky above the scaffold, both panes' nested scroll driving it), pane headers from `AppTopBar` in a pane under the chrome, `WebChrome` able to frame a split.
-- **Depends on** `web-shell`, and `android-shell-bar` and `desktop-shell-dock` for the apps' bar over the split.
-- **Open questions:**
-  1. Does the footer close the list pane, the page pane, or sit under both once either reaches its end?
-  2. Should the sky follow whichever pane last scrolled, or only the list?
+- **UI:**
+  - `SettingsListDetailDecoration.kt` puts the heading's `AppTopBar` above the split, then the panes in a fixed-height area, then the footer, all in one outer scroll that the panes' nested scroll drives;
+  - a pane-header mode for `AppTopBar` (`ui/adaptive`);
+  - the split constrained to the header's width on the web.
+- **Depends on:** `web-shell` (archived), plus `android-shell-bar` and `desktop-shell-dock` for the bar and toolbar the apps' heading goes into. It runs after A3.
+- **No data, lexicon or iOS change.**
