@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.DiveSitePosition
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import java.io.File
 import kotlin.time.Clock
@@ -69,6 +70,7 @@ private fun siteRecord(site: SiteEntry, clock: Clock): JsonElement =
             attribution = site.attribution,
             diveType = site.diveType,
             access = site.access,
+            climbing = site.climbing.takeIf { site.kind == SiteKind.CRAG },
         ),
     )
 

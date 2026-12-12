@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SiteAccess
+import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.location.toE7
@@ -13,9 +14,9 @@ import kotlinx.serialization.json.Json
 
 /**
  * The sites file's format, apart from the candidates file's; bump it when what a line holds changes. 2 added [SiteEntry.kind], 3
- * [SiteEntry.elevation] and [SiteEntry.attribution] (sites/summits), 4 [SiteEntry.diveType] and [SiteEntry.access] (cave-dive-sites).
+ * [SiteEntry.elevation] and [SiteEntry.attribution] (sites/summits), 4 [SiteEntry.diveType] and [SiteEntry.access] (cave-dive-sites), 5 [SiteEntry.climbing] (climbing-crags).
  */
-internal const val SITES_VERSION = 4
+internal const val SITES_VERSION = 5
 
 /** The oldest sites file format this importer still reads: version 1's lines have no kind, and are dive sites. */
 private const val OLDEST_SITES_VERSION = 1
@@ -57,12 +58,14 @@ internal data class SiteEntry(
     val diveType: String? = null,
     /** How to get in (a fee, a permit, the operator), when its tags say. */
     val access: SiteAccess? = null,
+    /** A crag's climbing details (styles, routes, grades, rock, area), when its tags give any; none for other kinds. */
+    val climbing: SiteClimbing? = null,
 )
 
 private val json = Json { explicitNulls = false }
 
 /**
- * Reads [pbf]'s dive sites, summits and passes, adds [gnis]'s summits that no OSM summit already covers and [wrecks]' NOAA charted wrecks
+ * Reads [pbf]'s dive sites, summits, passes and crags, adds [gnis]'s summits that no OSM summit already covers and [wrecks]' NOAA charted wrecks
  * that no OSM dive site already covers, no deeper than [wrecksMaxDepthM] (sites/site-import), and writes them for [region] to [out]. With
  * [wrecks], the NOAA wrecks left out for an OSM dive site of an agreeing name are listed in [wreckReviewOf] ([out]).
  */
@@ -78,16 +81,17 @@ internal fun extractSites(
     val data = OsmReader.readDiveSites(pbf)
     val dives = data.diveSites().map(::entryOf)
     val peaks = data.peaks().map(::entryOf)
+    val crags = data.crags().map(::entryOf)
     val agency = gnis?.let { file -> file.bufferedReader().useLines { gnisSummitsBesides(readGnisSummits(it), peaks) } }.orEmpty()
     val names = NameAgreement(GenericWords.WRECKS)
     val noaa = wrecks?.let { file ->
         val sites = noaaWreckSites(file.bufferedReader().useLines { readNoaaWrecks(it) }, wrecksMaxDepthM, names)
         noaaWrecksBesides(sites, dives, names)
     }
-    out.bufferedWriter().use { writeSites(it, region, data.timestamp, dives + peaks + agency + noaa?.kept.orEmpty()) }
+    out.bufferedWriter().use { writeSites(it, region, data.timestamp, dives + peaks + crags + agency + noaa?.kept.orEmpty()) }
     if (noaa != null) wreckReviewOf(out).bufferedWriter().use { writeWreckReview(it, noaa.review) }
     println(
-        "Wrote ${dives.size} dive sites, ${peaks.size} OSM summits and passes" +
+        "Wrote ${dives.size} dive sites, ${peaks.size} OSM summits and passes, ${crags.size} crags" +
             (if (gnis != null) ", ${agency.size} GNIS summits" else "") +
             (if (noaa != null) " and ${noaa.kept.size} NOAA wrecks" else "") +
             " for $region to $out",
@@ -132,6 +136,19 @@ internal fun entryOf(site: OsmDiveSite): SiteEntry =
         kind = SiteKind.DIVE,
         diveType = site.diveType,
         access = site.access,
+    )
+
+internal fun entryOf(crag: OsmCrag): SiteEntry =
+    SiteEntry(
+        siteIdOf(crag.type, crag.id),
+        crag.name,
+        crag.at.lat.toE7(),
+        crag.at.lng.toE7(),
+        crag.radius,
+        SegmentSource.OSM,
+        LICENSE_OSM,
+        kind = SiteKind.CRAG,
+        climbing = crag.climbing.takeIf { it != SiteClimbing() },
     )
 
 /** A site's id: `osm-node-<id>`, `osm-way-<id>` or `osm-relation-<id>`, which are valid record keys. */

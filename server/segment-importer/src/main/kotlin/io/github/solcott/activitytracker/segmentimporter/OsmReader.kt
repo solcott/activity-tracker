@@ -28,7 +28,7 @@ internal object OsmReader {
      * any named saddle was kept, the `highway` ways for which of them they cross. It keeps nothing of the trail network.
      */
     fun readDiveSites(pbf: File): OsmData {
-        val relations = RelationPass(DiveSiteTags::isDiveSite).also { pbf.process(it) }
+        val relations = RelationPass { DiveSiteTags.isDiveSite(it) || ClimbingTags.mayBeClimbing(it) }.also { pbf.process(it) }
         val members = relations.kept.flatMap { it.members }
         val memberWays = LongSetBuilder().apply { members.forEach { if (it.type == WAY) add(it.ref) } }.build()
         val ways = SiteWayPass(memberWays).also { pbf.process(it) }
@@ -170,7 +170,7 @@ internal object OsmReader {
         override fun parseWays(ways: List<Osmformat.Way>) {
             for (way in ways) {
                 val tags = tags(way.keysList, way.valsList)
-                if (!DiveSiteTags.isDiveSite(tags) && members.binarySearch(way.id) < 0) continue
+                if (!DiveSiteTags.isDiveSite(tags) && !ClimbingTags.mayBeClimbing(tags) && members.binarySearch(way.id) < 0) continue
                 val refs = refs(way)
                 kept += OsmWay(way.id, tags, refs)
                 nodes.addAll(refs)
@@ -178,7 +178,7 @@ internal object OsmReader {
         }
     }
 
-    /** Keeps dive-site nodes with their positions, and fills in [coords]. */
+    /** Keeps dive-site, peak and climbing nodes with their positions, and fills in [coords]. */
     private class SiteNodePass(val coords: NodeCoords) : Pass() {
         val kept = mutableListOf<OsmNode>()
 
@@ -190,7 +190,7 @@ internal object OsmReader {
 
         private fun visit(id: Long, lat: Double, lng: Double, tags: Map<String, String>) {
             if (id in coords) coords.set(id, lat, lng)
-            if (tags.isNotEmpty() && (DiveSiteTags.isDiveSite(tags) || PeakTags.mayBePeak(tags))) kept += OsmNode(id, tags, lat, lng)
+            if (tags.isNotEmpty() && (DiveSiteTags.isDiveSite(tags) || PeakTags.mayBePeak(tags) || ClimbingTags.mayBeClimbing(tags))) kept += OsmNode(id, tags, lat, lng)
         }
     }
 

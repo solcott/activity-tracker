@@ -1,6 +1,6 @@
 ---
 name: segment-import
-description: Import trails, roads, ski pistes, dive sites, summits and passes from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
+description: Import trails, roads, ski pistes, dive sites, summits, passes and climbing crags from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
 ---
 
 # Segment and dive-site import
@@ -22,7 +22,7 @@ licences only.
 ./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
 scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
-./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres -> sites file
+./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres, and OSM climbing crags and boulder fields (crag) -> sites file
 ./gradlew :server-segment-importer:run --args="extract-sites utah.osm.pbf --region us-utah --out build/us-utah-sites.ndjson --gnis build/segment-import/us-utah/gnis.txt"   # plus USGS GNIS Domestic Names summits no OSM summit is within 100 m of (gnis-<feature id>, agency, CC0-1.0, USGS credit; the file has no elevation)
 ./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site of their kind is within 50 m of as feed.site records (a feed.diveSite not yet moved counts as published)
 ./gradlew :server-segment-importer:run --args="move-sites"   # once, after the AppView that reads feed.site is deployed: move every feed.diveSite to a feed.site of kind dive under the same key (safe to re-run)
@@ -61,6 +61,26 @@ is `scuba_diving:type` `cave` or `cavern`, else `cave` for a cave entrance or a 
 - **Untyped backfill (follow-up).** `publish-sites` never rewrites a published site, so cave and cavern sites published before the type
   existed stay untyped. Typing them needs a backfill step, which doesn't exist yet.
 - **Florida springs.** FDEP's springs layer has no open licence and no diving field, so it has no mapping (`scripts/segment-datasets/README.md`).
+
+## Climbing crags
+
+`extract-sites` also reads OSM's climbing scheme (sites/site-import) into `crag` sites, with `publish-sites` writing their `climbing`:
+- **Crags:** a named `climbing=crag`, or a named `natural=cliff|rock|bare_rock|stone` with `sport=climbing` and no `climbing` tag. A node
+  takes 75 m; a way or relation sits at its centroid with its farthest point plus 30 m, within 30 to 1000 m.
+- **Boulder fields:** a named `climbing=area` holding boulders and no crag or area (its outline or its relation's members), or tagged
+  `climbing:boulder=yes` with no crag inside, is one site counting its boulders as problems. A boulder inside it gives no site; any other
+  named `climbing=boulder` is a site of its own.
+- **Areas:** any other `climbing=area` is no site: the smallest named area holding a crag (by outline or membership) is its `area` line.
+  An area mapped only as a node holds nothing, so its crags get no area until it's mapped as an outline or a `type=site` relation.
+- **Routes** (`climbing=route`, `route_bottom`, `route_top`) are never sites, only counted into a crag without `climbing:routes`.
+- **Details:** styles from `climbing:sport|trad|toprope|boulder` (`yes` or a count); routes from `climbing:routes`, else the sum of the style
+  counts, else the routes inside; grades from the first of `climbing:grade:<system>:min|max` for `yds_class`, `hueco`, `font`, `french`,
+  `uiaa`, `british_adjectival`, `ewbank`, `saxon`, `norwegian` (a grade over 16 characters is dropped); rock from `climbing:rock`.
+- **Open sources only.** OpenBeta is left out (its bulk files are unavailable, its API names no terms, and its 2020 US routes came from
+  Mountain Project); Mountain Project and theCrag aren't openly licensed. Never read them. An agency's climbing-management layer comes in
+  only through a dataset mapping whose licence allows republishing.
+- **Per-region check.** Before publishing a region's crags, count the `crag` lines in its sites file against the crags you know are there,
+  and look for areas with no crags (mapped as nodes, which name nothing) and crags with no grades; fix gaps in OpenStreetMap, not here.
 
 ## Boundary datasets (land managers' jurisdictions)
 

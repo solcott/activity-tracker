@@ -22,9 +22,9 @@
 
 ## 3. Importer
 
-- [ ] 3.1 Add `OsmData.crags()`: crags, climbing cliffs, boulder fields, lone boulders, areas as names only, routes skipped, and the placement and radius rules. Verify `ExtractSitesTest` covers every `sites/site-import` crag scenario: mapped crag, climbing cliff, a route, Horse Pens 40, Red River Gorge, lone boulder, crag node, and boulder field outline.
-- [ ] 3.2 Read styles, routes, grades (first system in design.md's order, over-long dropped), rock and area. Make `publish-sites` write `climbing`. Verify tests for the tagged crag, two grade systems, and an over-long grade, plus `PublishSitesTest` with a crag entry.
-- [ ] 3.3 Update the `segment-import` skill: the crag rules, the area-node caveat, why OpenBeta, Mountain Project and theCrag aren't read, and a per-region check. Add a crag-bearing region preset only if one is asked for. Verify `scripts/check-agent-sync.sh` passes.
+- [x] 3.1 Add `OsmData.crags()`: crags, climbing cliffs, boulder fields, lone boulders, areas as names only, routes skipped, and the placement and radius rules. Verify `ExtractSitesTest` covers every `sites/site-import` crag scenario: mapped crag, climbing cliff, a route, Horse Pens 40, Red River Gorge, lone boulder, crag node, and boulder field outline.
+- [x] 3.2 Read styles, routes, grades (first system in design.md's order, over-long dropped), rock and area. Make `publish-sites` write `climbing`. Verify tests for the tagged crag, two grade systems, and an over-long grade, plus `PublishSitesTest` with a crag entry.
+- [x] 3.3 Update the `segment-import` skill: the crag rules, the area-node caveat, why OpenBeta, Mountain Project and theCrag aren't read, and a per-region check. Add a crag-bearing region preset only if one is asked for. Verify `scripts/check-agent-sync.sh` passes.
 
 ## 4. AppView: kind, visits and picks
 
