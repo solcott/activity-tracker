@@ -2,7 +2,7 @@
 version: 1
 slug: "itytracker-app-segment-segmentbrowseui-kt-716b9a6c"
 primary_target: "feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/SegmentBrowseUi.kt"
-related_targets: ["feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/SegmentMapUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/StarredSegmentsUi.kt","feature/divesite/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/divesite/DiveSiteBrowseUi.kt","feature/map/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/map/RouteMapUi.kt","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/MapBrowseLayout.kt","iosApp/iosApp/Screens/SegmentBrowseView.swift","iosApp/iosApp/Screens/MapBrowse.swift","iosApp/iosApp/Screens/DiveSiteBrowseView.swift","iosApp/iosApp/Screens/StarredSegmentsView.swift","iosApp/iosApp/Screens/SegmentMapView.swift","iosApp/iosApp/Screens/ActivityRouteMapView.swift"]
+related_targets: ["feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/SegmentMapUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/StarredSegmentsUi.kt","feature/divesite/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/divesite/DiveSiteBrowseUi.kt","feature/map/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/map/RouteMapUi.kt","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/MapBrowseLayout.kt","iosApp/iosApp/Screens/SegmentBrowseView.swift","iosApp/iosApp/Screens/MapBrowse.swift","iosApp/iosApp/Screens/DiveSiteBrowseView.swift","iosApp/iosApp/Screens/StarredSegmentsView.swift","iosApp/iosApp/Screens/SegmentMapView.swift","iosApp/iosApp/Screens/ActivityRouteMapView.swift","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/PathUi.kt","iosApp/iosApp/Screens/PathPage.swift"]
 ---
 
 # Map browse: segment and dive site browse, the enlarged maps, Starred segments
@@ -48,3 +48,23 @@ Added to the change afterwards (tasks 6.1 and 6.2), on both platforms:
 - Recenter on the map's trailing edge, offered while location is granted.
 
 Left as it is: selecting a row on Android scrolls it into view, as before the redesign (the scroll to a selection was kept).
+
+## Winter round (winter-trails, 2026-12-12)
+
+Mode: Operate, inside the locked Trailhead Board; no new component. The round extends browse's chips and rows and the Trail page's sign to snowmobile trails, sled runs and snowshoe routes; the direction contract above stands unchanged.
+
+Picks from `.impeccable/mocks/decision/winter-trails-details.html` (all the recommended A options, chosen 2026-12-12):
+1. **A · A snowmobile trail on a summer path is its own `snowmobile` segment** along the shared line, carrying Winter only on its own attributes. It joins the trail's segment-group row like any other sport group ("Ride · Hike · Snowmobile · 4 segments"); the summer segments keep their own attributes.
+2. **A · Snowshoe routes stay `hike` segments with a snowshoe mark.** A snowshoe route on a summer hiking trail marks that trail's hike segment and stays all-season.
+3. **A · Snowmobile rides are efforts that are never ranked**, as lift rides are: no rank, fastest mark, leaderboard or Mayor; the segment page lists the viewer's own rides with "Snowmobile rides aren't ranked." Sled runs are segments with no efforts until a sledding activity type exists (a later change).
+4. **A · "Ski & snowboard" becomes "Snow"**, and its Snow chip gains Sled after Resort, Backcountry and Nordic. **Snowmobile is a sport of its own** in the Sport chip, between Snow and Paddle.
+5. **A · Winter-only lines follow the sport, never the calendar.** They show under All, Snow, Snowmobile and Hike, and never under Ride or Run. A row whose lines are all winter-only ends its muted line with "Winter only" behind a snowflake glyph. No season control in browse or on the Trail page (its sport chips already split the groups).
+6. **A · A snowshoe route says so in the sign's kicker** ("Trail · Hike · Snowshoe route"), and the folded Trail details line carries "Winter only" from Season, as it already can.
+
+Decisions taken while recording (not in the sketch):
+- The snowflake and "Winter only" are in the row's muted ink, like the rest of its line: no blue, and violet and amber stay off static text. The sketch's blue was only to point at it.
+- Snowmobile, Sled and snowshoe take the platforms' existing glyphs (Material `snowmobile`, `sledding`, `snowshoeing`; the SF Symbols `AppIcon` maps them to), through `AppIcon`; no drawn icon.
+- A row is marked Winter only only when every line it lists is winter-only; a summer trail with a snowmobile segment isn't marked, and its Snowmobile names it.
+- Sled runs are downhill only and, as alpine runs, say no one-way wording: every sled run goes down.
+- With Snow chosen, the second chip's filter is named "Snow type" (it read "Snow", which the Sport chip now says): it reads "Snow type" at All snow, read aloud "Snow type: All snow", and the kind once one is chosen.
+- iOS draws all of it natively in `SegmentBrowseView` and `PathPage`, the chips as `AppMenuChip`s, as now.
