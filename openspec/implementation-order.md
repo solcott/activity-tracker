@@ -4,7 +4,7 @@ A suggested order for the open changes in `openspec/changes/`. Update it when a 
 
 The changes fall into four tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
-**In progress:** `club-goals` (track D) and `peaks-and-passes` (track B).
+**In progress:** `app-shell-foundation` (track A) and `noaa-wrecks` (track B). `athlete-week-summary`, `club-goals` and `peaks-and-passes` are archived.
 
 ## Track A: shells and the week
 
@@ -28,8 +28,8 @@ Place pages built on generic sites (archived) and the importer.
 | # | Change | Needs | Why here |
 |---|---|---|---|
 | B0 | `noaa-wrecks` | none | Importer only: no lexicon or client change. It can run at any time, alongside anything. |
-| B1 | `peaks-and-passes` | in progress | The first site-kind round, so it settles how each kind's place sign is drawn. |
-| B2 | `cave-dive-sites` | B1 | Small refinement of the dive site page. Its safety notice matters for a sport the app already tracks. |
+| B1 | `peaks-and-passes` | archived | The first site-kind round, so it settled how each kind's place sign is drawn. |
+| B2 | `cave-dive-sites` | B1 | Small refinement of the dive site page. Its safety notice matters for a sport the app already tracks. Planned in full. Start it once `noaa-wrecks` lands: both edit the importer's dive-site extraction. |
 | B3 | `climbing-crags` | B1 | A new site kind with its own sign, following B1's rules. |
 | B4 | `climbing-route-ticks` | B3 | Builds on the crag page. |
 | B5 | `water-spots` | B1 | A new site kind with a Conditions strip. |
