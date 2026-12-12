@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.ui.adaptive
 import androidx.compose.material.icons.materialIcon
 import androidx.compose.material.icons.materialPath
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -534,6 +535,23 @@ internal object MaterialIcons {
                     )
                     .toNodes(),
                 fill = SolidColor(Color.Black),
+            )
+        }
+
+    /**
+     * A window with its sidebar pane at the start, as SF Symbols' sidebar.left: desktop's toolbar button that hides and shows the panel.
+     */
+    val Sidebar: ImageVector =
+        materialIcon("Outlined.Sidebar") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M4,4h16c1.1,0 2,0.9 2,2v12c0,1.1 -0.9,2 -2,2H4c-1.1,0 -2,-0.9 -2,-2V6c0,-1.1 0.9,-2 2,-2z" +
+                            "M4,6v12h4.5V6H4zM10.5,6v12H20V6h-9.5z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+                pathFillType = PathFillType.EvenOdd,
             )
         }
 }

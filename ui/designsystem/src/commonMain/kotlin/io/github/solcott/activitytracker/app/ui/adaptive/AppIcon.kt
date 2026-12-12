@@ -64,6 +64,8 @@ enum class AppIcon(
     Delete(Icons.Filled.Delete, "trash"),
     More(Icons.Filled.MoreVert, "ellipsis.circle"),
     Menu(Icons.Filled.Menu, "line.3.horizontal"),
+    /** Hides and shows desktop's sidebar panel, in its toolbar. */
+    Sidebar(MaterialIcons.Sidebar, "sidebar.left"),
     Pin(MaterialIcons.PushPin, "pin.fill"),
     Hide(MaterialIcons.VisibilityOff, "eye.slash"),
     Unhide(MaterialIcons.Visibility, "eye"),

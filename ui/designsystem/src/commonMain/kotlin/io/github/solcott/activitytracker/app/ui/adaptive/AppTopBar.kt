@@ -57,8 +57,10 @@ val LocalIsPaneRoot = compositionLocalOf { false }
  */
 @Composable
 fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior =
-    // In the web shell the page's heading and ranges scroll away under the shell's bar, and come back at the top (ui/web-shell).
-    if (LocalWebChrome.current != null) TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else TopAppBarDefaults.pinnedScrollBehavior()
+    // In the web shell the page's heading and ranges scroll away under the shell's bar, and come back at the top (ui/web-shell); in
+    // desktop's, its large title scrolls away under the toolbar (ui/app-shell).
+    if (LocalWebChrome.current != null || LocalDesktopChrome.current != null) TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    else TopAppBarDefaults.pinnedScrollBehavior()
 
 /**
  * A screen's title bar: Material 3's top app bar.
@@ -76,6 +78,9 @@ fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior =
  *
  * In the web shell ([LocalWebChrome]) the bar is the page's heading in the violet sky instead, over the two ranges ([SkyTopBar]); it shows
  * the title unless the page's own headline names it, and the shell's bar takes it over once the heading has scrolled away.
+ *
+ * In desktop's shell ([LocalDesktopChrome]) the bar is only the page's large title inline ([DesktopTopBar]); the shell's toolbar holds its
+ * back, its actions and, once the title has scrolled away (or the page's own headline has gone), its title.
  */
 @Composable
 fun AppTopBar(
@@ -93,6 +98,11 @@ fun AppTopBar(
     val chrome = LocalWebChrome.current
     if (chrome != null) {
         SkyTopBar(chrome, title, back, subtitle, scrollBehavior?.state, titleMenu, titleIcon, actions, modifier, titleShown)
+        return
+    }
+    val desktop = LocalDesktopChrome.current
+    if (desktop != null) {
+        DesktopTopBar(desktop, title, back, subtitle, scrollBehavior, titleMenu, titleIcon, actions, modifier, titleShown)
         return
     }
     TopAppBar(
