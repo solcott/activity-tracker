@@ -248,20 +248,26 @@ fun ShellAddRailFab(label: String, items: ImmutableList<AppMenuItem>, modifier: 
     }
 }
 
-/** Places a popup beside its anchor, [gap] past its end and level with its top, flipping to the start where the end has no room. */
-private class BesideAnchor(private val gap: Int) : PopupPositionProvider {
+/**
+ * Places a popup beside its anchor, [gap] past its end and level with its top: past the right edge in a left-to-right layout and the left
+ * in a right-to-left one, flipping to the other side where that one has no room (and kept inside the window where neither has).
+ */
+internal class BesideAnchor(private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
+        val right = anchorBounds.right + gap
+        val left = anchorBounds.left - gap - popupContentSize.width
+        val fitsRight = right + popupContentSize.width <= windowSize.width
+        val fitsLeft = left >= 0
         val x =
-            if (layoutDirection == LayoutDirection.Ltr) {
-                anchorBounds.right + gap
-            } else {
-                anchorBounds.left - gap - popupContentSize.width
-            }
+            when (layoutDirection) {
+                LayoutDirection.Ltr -> if (fitsRight || !fitsLeft) right else left
+                LayoutDirection.Rtl -> if (fitsLeft || !fitsRight) left else right
+            }.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
         val y = anchorBounds.top.coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0))
         return IntOffset(x, y)
     }
