@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.search
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,6 +25,7 @@ import io.github.solcott.activitytracker.data.profile.RecentSearches
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
+import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import kotlinx.collections.immutable.toImmutableList
 
 /** A recent search's write, keyed by account. */
@@ -39,6 +41,7 @@ fun AthleteSearchPresenter(
     athletes: AthleteSearchRepository,
     profiles: ProfileRepository,
     recentSearches: RecentSearches,
+    handoff: SearchHandoff,
 ): AthleteSearchState {
     // Saveable, so the query (and with it the results) is still there on coming back from an athlete's profile.
     val query = rememberTextFieldState()
@@ -53,6 +56,15 @@ fun AthleteSearchPresenter(
     // Saveable like both search boxes, so a restored Segments search isn't hidden under Athletes.
     var modeIndex by rememberSaveable { mutableIntStateOf(SearchMode.Athletes.ordinal) }
     val mode = SearchMode.entries[modeIndex]
+    // A query typed in desktop's toolbar field searches athletes here (ui/app-shell).
+    val handed = handoff.pending
+    SideEffect(handed) {
+        if (handed != null) {
+            query.setTextAndPlaceCursorAtEnd(handed)
+            modeIndex = SearchMode.Athletes.ordinal
+            handoff.taken(handed)
+        }
+    }
 
     val recent by remember { recentSearches.recent }.collectAsState(emptyList())
     var actionError by rememberRetained { mutableStateOf<UiError?>(null) }
