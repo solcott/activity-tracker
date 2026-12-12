@@ -77,6 +77,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActorGearItem
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
@@ -150,6 +151,24 @@ class SessionTestFixture {
 
     /** Other athletes' `getProfile` answers, as JSON, by the actor asked for; anyone else gets Alice's. */
     val servedProfiles = mutableMapOf<String, String>()
+
+    /**
+     * The reserved names `actor.checkName` answers for (identity/reserved-names): a name containing one of these, case ignored, is reserved
+     * under it as written.
+     */
+    val reservedNames = mutableListOf<String>()
+
+    /** Each `actor.checkName` asked, as its `name` and `subject` (empty for none), in order. */
+    val nameChecks = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String>>()
+
+    /** Each `actor.checkName`'s `name` as it is asked, for a test to wait on. */
+    val nameChecksAsked = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+
+    /** `actor.checkName` waits for this while set, after recording its call, so a test can type again while a check is in flight. */
+    var nameCheckGate: CompletableDeferred<Unit>? = null
+
+    /** Fail `actor.checkName`, while set. */
+    var failNameChecks = false
 
     /** Alice's followers as the AppView lists them. */
     var followers = emptyList<String>()
@@ -453,6 +472,23 @@ class SessionTestFixture {
                     "/xrpc/com.atproto.repo.uploadBlob" -> {
                         respond(
                             """{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkavatar"},"mimeType":"image/jpeg","size":3}}""",
+                            headers = json,
+                        )
+                    }
+
+                    "/xrpc/${CheckName.NSID}" -> {
+                        val name = request.url.parameters["name"].orEmpty()
+                        nameChecks += name to request.url.parameters["subject"].orEmpty()
+                        nameChecksAsked.trySend(name)
+                        nameCheckGate?.await()
+                        if (failNameChecks)
+                            return@MockEngine respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                        val reserved = reservedNames.firstOrNull { name.contains(it, ignoreCase = true) }
+                        respond(
+                            AtJson.encodeToString(
+                                CheckName.Output.serializer(),
+                                CheckName.Output(reserved = reserved != null, name = reserved),
+                            ),
                             headers = json,
                         )
                     }

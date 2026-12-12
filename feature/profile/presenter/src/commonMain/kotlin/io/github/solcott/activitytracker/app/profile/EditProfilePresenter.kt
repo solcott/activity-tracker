@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberReservedName
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -78,6 +79,7 @@ fun EditProfilePresenter(
             sports = sports ?: profile.sports
         }
 
+    val reservedName = rememberReservedName(form.displayName, enabled = own != null) { profiles.reservedName(it) }
     val details = form.details()
     val visibility = form.visibility()
     val nowHidden = own?.let { nowHidden(it, details, visibility) }.orEmpty().toImmutableList()
@@ -132,6 +134,8 @@ fun EditProfilePresenter(
         error = error,
         changes = changes.toImmutableList(),
         confirmDiscard = discard.confirming,
+        reservedName = reservedName,
+        handle = profiles.handle,
     ) { event ->
         when (event) {
             EditProfileEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)

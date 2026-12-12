@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.club.ClubTrailRow
 import io.github.solcott.activitytracker.app.goals.GoalGlance
+import io.github.solcott.activitytracker.app.identity.IdentityMarks
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.moderation.Revealed
@@ -255,6 +256,14 @@ data class ProfileState(
             val org = profile?.organization ?: return null
             return OrganizationTexts.clubWaiting(claimedClubName).takeIf { isSelf && org.club == null && org.clubClaimed != null }
         }
+
+    /**
+     * The header's "Verified by" or paused chip and its Name reserved chip (identity/outside-verifications, identity/reserved-names): a
+     * paused verification only on the athlete's own profile, which is the only one the AppView sends it to.
+     */
+    val identityMarks: IdentityMarks
+        get() =
+            profile?.let { IdentityMarks.of(it.verifiedBy, it.verificationPaused.takeIf { isSelf }, it.nameReserved) } ?: IdentityMarks()
 
     /** The organization section under the bio, for an account that declares itself one (clubs/organization-accounts); null otherwise. */
     val organization: ProfileOrganization?

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
+import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
@@ -98,7 +99,26 @@ data class OrganizationClubNotice(
 data class OrganizationSettingsLoad(
     val declared: Boolean = false,
     val clubs: ImmutableList<OrganizationClubChoice> = persistentListOf(),
-)
+    /**
+     * The reservation the account's display name falls under for someone else, as written (identity/reserved-names), or null; the notice at
+     * the top says it will show as [handle].
+     */
+    val reservedName: String? = null,
+    /** The account's handle. */
+    val handle: String = "",
+) {
+    /** "Your name is reserved": the notice's title while [reservedName] is someone else's; null for no notice. */
+    val noticeTitle: AppText?
+        get() = VerificationTexts.noticeTitle.takeIf { reservedName != null }
+
+    /** The notice's body, naming the reservation and the handle the account will show as; null for no notice. */
+    val noticeBody: AppText?
+        get() = reservedName?.let { VerificationTexts.noticeBody(it, handle) }
+
+    /** The notice's action, Edit profile. */
+    val noticeAction: AppText
+        get() = VerificationTexts.editProfile
+}
 
 @Immutable
 data class OrganizationSettingsState(
@@ -180,6 +200,9 @@ data class OrganizationSettingsState(
 }
 
 sealed interface OrganizationSettingsEvent {
+    /** Opens Edit profile, from the reserved name notice. */
+    data object EditProfile : OrganizationSettingsEvent
+
     /** Leaves, or asks first ([OrganizationSettingsState.confirmDiscard]) when there are unsaved changes. */
     data object Back : OrganizationSettingsEvent
 

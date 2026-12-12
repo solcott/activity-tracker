@@ -4877,4 +4877,19 @@
     <!-- The shell's Add (ui/app-shell): its close button while its choices are open, and desktop's split button's arrow. -->
     <string name="shell_add_close">Close</string>
     <string name="shell_add_more">More ways to add</string>
+    <!-- Outside verifications and reserved names (identity/outside-verifications, identity/reserved-names): VerificationTexts. -->
+    <string name="verification_chip">Verified by %1$s</string>
+    <string name="verification_sheet_title">Verified</string>
+    <string name="verification_row">%1$s verified %2$s on %3$s</string>
+    <string name="verification_sheet_note">Verifiers this app trusts confirm who an account is. A verification shows while the name and handle still match what was verified.</string>
+    <string name="verification_paused_chip">%1$s’s verification paused</string>
+    <string name="verification_paused_body">%1$s verified you as “%2$s”. It shows again when your name and handle match, or when %1$s verifies you again.</string>
+    <string name="name_reserved_chip">Name reserved</string>
+    <string name="name_reserved_body_account">This account’s name is reserved for an organization that hasn’t confirmed it owns this account, so it shows as its handle. Nothing else about the account changes.</string>
+    <string name="name_reserved_body_club">This club’s name is reserved for an organization that hasn’t confirmed it owns this club, so it shows as its handle. Nothing else about the club changes.</string>
+    <string name="name_reserved_handle_body">This handle looks like a name reserved for an organization that hasn’t confirmed it owns this account, so search doesn’t find it by that name. Nothing else changes.</string>
+    <string name="name_reserved_field_club">“%1$s” is a reserved name. Unless this club belongs to %1$s, it will show as its handle.</string>
+    <string name="name_reserved_field_account">“%1$s” is a reserved name. Unless this account belongs to %1$s, it will show as @%2$s.</string>
+    <string name="name_reserved_notice_title">Your name is reserved</string>
+    <string name="name_reserved_notice_body">“%1$s” is reserved. Unless this account belongs to %1$s, it will show as @%2$s.</string>
 </resources>

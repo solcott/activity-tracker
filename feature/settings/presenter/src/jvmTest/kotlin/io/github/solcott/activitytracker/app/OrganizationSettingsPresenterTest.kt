@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Composable
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.settings.OrganizationClubNotice
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsEvent
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsPresenter
@@ -35,6 +36,37 @@ class OrganizationSettingsPresenterTest {
 
     private fun stored(): OrganizationRecord? =
         fixture.organizationRecord?.let { AtJson.decodeFromString(OrganizationRecord.serializer(), it) }
+
+    @Test
+    fun aReservedNameShowsTheNoticeWhoseActionOpensEditProfile() = runTest {
+        fixture.profileRecord = """{"displayName":"Specialized"}"""
+        fixture.reservedNames += "Specialized"
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(OrganizationSettingsScreen)
+        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn) }) {
+            val loaded = awaitUntil { it.content.hasLoaded }
+            assertEquals(AppText.named("name_reserved_notice_title"), loaded.content.data.noticeTitle)
+            assertEquals(
+                AppText.named("name_reserved_notice_body", AppText.written("Specialized"), AppText.written(repos.organizations.handle)),
+                loaded.content.data.noticeBody,
+            )
+            loaded.eventSink(OrganizationSettingsEvent.EditProfile)
+            assertEquals(EditProfileScreen, navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aNameNoOneReservedShowsNoNotice() = runTest {
+        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.reservedNames += "Specialized"
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.content.hasLoaded }
+            assertNull(loaded.content.data.noticeTitle)
+            assertNull(loaded.content.data.noticeBody)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun backPops() = runTest {

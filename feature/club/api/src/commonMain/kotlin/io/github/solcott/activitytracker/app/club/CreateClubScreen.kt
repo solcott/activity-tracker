@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
@@ -91,6 +92,11 @@ data class CreateClubState(
     /** Where the kept avatar and cover show from, as the AppView serves them; null while unknown, when the picker shows a placeholder. */
     val savedAvatar: String? = null,
     val savedCover: String? = null,
+    /**
+     * The reservation the typed name falls under for an organization that doesn't own this club (identity/reserved-names), as written, or
+     * null: checked once typing pauses, and only ever a warning, never holding Create or Save back.
+     */
+    val reservedName: String? = null,
     val eventSink: (CreateClubEvent) -> Unit = {},
 ) : CircuitUiState, PublishesNew {
     /** The bar's first line: what pressing it does ([CreateClubTexts.barTitle]). */
@@ -112,6 +118,10 @@ data class CreateClubState(
     /** The bar's action can be pressed ([canSubmit]). */
     override val canPublish: Boolean
         get() = canSubmit
+
+    /** The name field's warning while [reservedName] is someone else's: the club will show as its handle. Null for none. */
+    val nameWarning: AppText?
+        get() = reservedName?.let { VerificationTexts.fieldWarning(it, club = true) }
 
     /** Every sport group a club may ride, in the app's order. */
     val sportOptions: ImmutableList<String>

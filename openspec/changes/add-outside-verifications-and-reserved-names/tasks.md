@@ -33,9 +33,9 @@
 
 ## 6. Presenters
 
-- [ ] 6.1 `VerificationTexts` in `:app-common-api`: the chip, its sheet, the paused chip and sheet, the Name reserved chip and sheet, and the reserved-name warning and notice. Verify: text tests and `SharedTextNamesTest`.
-- [ ] 6.2 Profile, organization and club presenters carry the verification chip, the paused chip (own only) and the withheld state. Verify: presenter tests.
-- [ ] 6.3 Create club, Edit club and Edit profile check the name through `checkName` 500 ms after typing stops (single flight, latest wins) and carry the warning; Organization settings carries its notice. Verify: presenter tests with a gated fake, including a failed check showing nothing.
+- [x] 6.1 `VerificationTexts` in `:app-common-api`: the chip, its sheet, the paused chip and sheet, the Name reserved chip and sheet, and the reserved-name warning and notice. Verify: text tests and `SharedTextNamesTest`.
+- [x] 6.2 Profile, organization and club presenters carry the verification chip, the paused chip (own only) and the withheld state. Verify: presenter tests.
+- [x] 6.3 Create club, Edit club and Edit profile check the name through `checkName` 500 ms after typing stops (single flight, latest wins) and carry the warning; Organization settings carries its notice. Verify: presenter tests with a gated fake, including a failed check showing nothing.
 
 ## 7. UI
 

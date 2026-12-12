@@ -11,6 +11,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.text.AppText
@@ -74,7 +75,12 @@ fun OrganizationSettingsPresenter(
                         contact.setTextAndPlaceCursorAtEnd(it.contact.orEmpty())
                     }
                 }
-                OrganizationSettingsLoad(declared = record != null, clubs = mine.toImmutableList())
+                OrganizationSettingsLoad(
+                    declared = record != null,
+                    clubs = mine.toImmutableList(),
+                    reservedName = organizations.reservedOwnName(),
+                    handle = organizations.handle,
+                )
             }
         }
     val aboutText = about.text.toString()
@@ -109,6 +115,7 @@ fun OrganizationSettingsPresenter(
             OrganizationSettingsEvent.Discard -> discard.discard()
             OrganizationSettingsEvent.KeepEditing -> discard.keepEditing()
             OrganizationSettingsEvent.Retry -> reload.retry()
+            OrganizationSettingsEvent.EditProfile -> navigator.goTo(EditProfileScreen)
             OrganizationSettingsEvent.Declare -> declared = true
             is OrganizationSettingsEvent.KindChanged -> kind = event.kind
             is OrganizationSettingsEvent.ClubChanged -> club = event.club

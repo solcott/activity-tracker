@@ -10,6 +10,8 @@ kotlin {
             api(projects.coreDataAuth)
             api(projects.coreDataFeed)
             api(projects.coreDataFeedstate)
+            // A club's name is checked against reservations as the profile's is (identity/reserved-names).
+            implementation(projects.coreDataProfile)
         }
     }
 }

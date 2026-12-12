@@ -12,6 +12,7 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.rememberReservedName
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -141,6 +142,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             }
             .onFailure { error = uiErrorOf(UiError.Kind.LoadClub, it) }
     }
+    val reservedName = rememberReservedName(name, enabled = editing == null || edited != null) { clubs.reservedName(it, editing) }
     val flights = rememberSingleFlight()
     val state =
         CreateClubState(
@@ -171,6 +173,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             keptCover = keptCover,
             savedAvatar = saved?.first,
             savedCover = saved?.second,
+            reservedName = reservedName,
         )
     return state.copy { event ->
         when (event) {

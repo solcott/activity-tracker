@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
+import io.github.solcott.activitytracker.data.profile.NameChecks
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -212,6 +213,14 @@ class ClubRepository(
     private val clock: Clock,
     private val config: AtprotoConfig,
 ) {
+    private val names = NameChecks(clients)
+
+    /**
+     * The reservation a club's [name] falls under for someone else (identity/reserved-names): for [club], one the athlete manages, or a
+     * club not made yet when null, which owns nothing. Null when none, or when the check fails.
+     */
+    suspend fun reservedName(name: String, club: Did?): String? = names.reservedFor(name, club)
+
     /** The signed-in athlete. */
     val athlete: Did
         get() = clients.did

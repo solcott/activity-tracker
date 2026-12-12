@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.profile
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.readOwnRepoRecord
@@ -36,6 +37,28 @@ class OrganizationRepository(
     private val outbox: OutboxProcessor,
     private val clock: Clock,
 ) {
+    private val names = NameChecks(clients)
+
+    /**
+     * The reservation the account's [name] falls under for someone else (identity/reserved-names), for the settings' notice; null when none
+     * or the check fails.
+     */
+    suspend fun reservedName(name: String): String? = names.reservedFor(name, clients.did)
+
+    /**
+     * The reservation the account's display name, as its profile record holds it, falls under for someone else, or null: none, no name, or
+     * a read or check that failed.
+     */
+    suspend fun reservedOwnName(): String? = runSuspendCatching {
+        clients.ownProfileRecord()?.displayName
+    }
+        .getOrNull()
+        ?.let { reservedName(it) }
+
+    /** The signed-in account's handle, as the session holds it. */
+    val handle: String
+        get() = clients.handle.value
+
     private val mutex = Mutex()
 
     /** The signed-in account, which the record declares. */
