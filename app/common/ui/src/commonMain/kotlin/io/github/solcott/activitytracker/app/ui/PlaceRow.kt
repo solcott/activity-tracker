@@ -41,7 +41,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.ic_boulder
+import io.github.solcott.activitytracker.composeApp.resources.ic_carabiner
 import io.github.solcott.activitytracker.composeApp.resources.line_arrow
 import org.jetbrains.compose.resources.vectorResource
 
@@ -116,6 +119,24 @@ fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
         is BrowseMark.Line -> RatingSwatch(mark.rating, modifier)
         is BrowseMark.Site -> SiteRing(mark.overhead, modifier)
         is BrowseMark.Summit -> SummitSwatch(pass = mark.pass, modifier)
+        is BrowseMark.Crag -> CragSwatch(boulder = mark.boulder, modifier)
+    }
+}
+
+/** A crag's sandstone swatch holding the carabiner, or a boulder field's boulder, in cream (sites/crags; the summit swatch's rule). */
+@Composable
+private fun CragSwatch(boulder: Boolean, modifier: Modifier = Modifier) {
+    val colors = PlaceSignColors.Crag
+    Box(
+        modifier.size(SITE_RING).background(colors.panel, RoundedCornerShape(CRAG_SWATCH_CORNER)).testTag(TestTags.PLACE_MARK_CRAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            vectorResource(if (boulder) Res.drawable.ic_boulder else Res.drawable.ic_carabiner),
+            contentDescription = null,
+            Modifier.size(CRAG_GLYPH),
+            tint = colors.ink,
+        )
     }
 }
 
@@ -197,6 +218,8 @@ fun Modifier.lazyCardRow(first: Boolean, last: Boolean): Modifier {
 private val SITE_RING = 22.dp
 private val SITE_RING_WIDTH = 2.5.dp
 private val LINE_ARROW = 14.dp
+private val CRAG_SWATCH_CORNER = 5.dp
+private val CRAG_GLYPH = 15.dp
 
 /** The mark's slot, as wide as the widest mark (a site's ring), so every row's name lines up. */
 private val MARK_SLOT = maxOf(SWATCH_LENGTH, SITE_RING)

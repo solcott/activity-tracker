@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,13 +45,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
+import io.github.solcott.activitytracker.app.segment.SignGrades
 import io.github.solcott.activitytracker.app.segment.SignRating
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.ic_boulder
+import io.github.solcott.activitytracker.composeApp.resources.ic_carabiner
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.vectorResource
 
 /** A sign's colours by its look. */
 fun PlaceSignLook.colors(): PlaceSignColors =
@@ -60,16 +66,19 @@ fun PlaceSignLook.colors(): PlaceSignColors =
         PlaceSignLook.Dive -> PlaceSignColors.Dive
         PlaceSignLook.Summit,
         PlaceSignLook.Pass -> PlaceSignColors.Summit
+        PlaceSignLook.Crag -> PlaceSignColors.Crag
     }
 
 /**
  * A place page's sign (ui/card-pages, DESIGN.md "Place sign"), heading its map sheet edge to edge: a trail sign in park brown with a routed
  * groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed yellow centre line between the
  * name and the figures, a dive sign in navy with the diver-down flag, or a summit or pass sign in granite with faint engraved contour rings
- * and a white tile holding the peak or saddle glyph over the elevation (sites/summits). Then its kicker, name (the page's heading) and
- * status badge, its original name when renamed, and its figures as Stat Blocks, each with its detail under it. [lines] are the page's own
- * lines under those (the trails a segment lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks
- * the same in a dark theme, where the paved and dive signs draw a hairline under them to part them from the sheet.
+ * and a white tile holding the peak or saddle glyph over the elevation (sites/summits), or a crag sign in rust sandstone with faint
+ * cross-bedding lines and a cream tile holding the carabiner (a boulder field's boulder) over the grade range (sites/crags). Then its
+ * kicker, name (the page's heading) and status badge, its original name when renamed, and its figures as Stat Blocks, each with its detail
+ * under it. [lines] are the page's own lines under those (the trails a segment lies on), drawn in the sign's ink. The top margin leaves
+ * room for the sheet's grabber. It looks the same in a dark theme, where the paved and dive signs draw a hairline under them to part them
+ * from the sheet.
  */
 @Composable
 fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Composable ColumnScope.() -> Unit = {}) {
@@ -84,6 +93,7 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
                 PlaceSignLook.Dive -> Unit
                 PlaceSignLook.Summit,
                 PlaceSignLook.Pass -> contourRings(colors.detail)
+                PlaceSignLook.Crag -> crossBedding(colors.detail)
             }
             edge?.let { drawLine(it, Offset(0f, size.height), Offset(size.width, size.height), HAIRLINE.toPx()) }
         },
@@ -95,6 +105,7 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
                     if (sign.showsRatings) RatingTile(sign.ratings, sign.ratingsLabel)
                     if (sign.showsFlag) DiveFlag()
                     if (sign.showsTile) ElevationTile(sign, colors)
+                    if (sign.showsGrades) GradeTile(sign.grades, colors)
                     Column(Modifier.weight(1f)) {
                         Text(sign.kicker.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                         Text(
@@ -108,6 +119,7 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
                     }
                     sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
                 }
+                sign.subtitle?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
                 sign.original?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
                 Column(content = lines)
                 if (sign.showsCentreLine) CentreLine()
@@ -207,6 +219,35 @@ private fun ElevationTile(sign: PlaceSign, colors: PlaceSignColors) {
     }
 }
 
+/**
+ * A crag's tile, like a topo's grade box: [colors]' ink holding the carabiner (a boulder field's boulder) over the grade range in the
+ * panel's rust, read as "Grades 5.10a to 5.13d"; the glyph alone, unread, without grades.
+ */
+@Composable
+private fun GradeTile(grades: SignGrades?, colors: PlaceSignColors) {
+    val description = grades?.spoken?.string()
+    Column(
+        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
+            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
+            .padding(TILE_PADDING)
+            .testTag(TestTags.PLACE_SIGN_TILE)
+            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val glyph = if (grades?.hasRange == true) CRAG_GLYPH else CRAG_GLYPH_ALONE
+        Icon(
+            vectorResource(if (grades?.boulder == true) Res.drawable.ic_boulder else Res.drawable.ic_carabiner),
+            contentDescription = null,
+            Modifier.size(glyph),
+            tint = colors.panel,
+        )
+        listOfNotNull(grades?.firstLine, grades?.secondLine).forEach {
+            Text(it, color = colors.panel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
 /** The diver-down flag: red with a white stripe from top left to bottom right, edged in white. */
 @Composable
 private fun DiveFlag() {
@@ -291,6 +332,23 @@ private fun DrawScope.contourRings(color: Color) {
     }
 }
 
+/** The crag sign's cross-bedding: faint lines sloping gently across the sandstone in sets, as a sandstone face's beds run. */
+private fun DrawScope.crossBedding(color: Color) {
+    val stroke = HAIRLINE.toPx()
+    val step = BED_STEP.toPx()
+    clipRect {
+        var y = -size.width * BED_SLOPE
+        var set = 0
+        while (y < size.height + size.width * BED_SLOPE) {
+            // Alternate sets lean the other way, as cross-beds do.
+            val slope = if (set % 2 == 0) BED_SLOPE else -BED_SLOPE / 2
+            drawLine(color, Offset(0f, y), Offset(size.width, y + size.width * slope), stroke)
+            y += step
+            if ((y / step).toInt() % BED_SET == 0) set++
+        }
+    }
+}
+
 /** The paved sign's white edge lines along its top and bottom, as a road's fog lines run. */
 private fun DrawScope.edgeLines(color: Color) {
     val inset = EDGE_LINE_INSET.toPx()
@@ -312,6 +370,8 @@ private const val RINGS_CENTRE_X = 0.85f
 private const val RINGS_CENTRE_Y = 1.2f
 private const val RINGS_REACH = 1.5f
 private const val RING_FLATTEN = 0.7f
+private const val BED_SLOPE = 0.12f
+private const val BED_SET = 4
 
 private val SIDE: Dp = 16.dp
 private val TOP: Dp = 24.dp
@@ -347,3 +407,6 @@ private val GLYPH: Dp = 10.dp
 private val GLYPH_ALONE: Dp = 18.dp
 private val GLYPH_GAP: Dp = 2.dp
 private val RING_STEP: Dp = 15.dp
+private val BED_STEP: Dp = 9.dp
+private val CRAG_GLYPH: Dp = 16.dp
+private val CRAG_GLYPH_ALONE: Dp = 26.dp

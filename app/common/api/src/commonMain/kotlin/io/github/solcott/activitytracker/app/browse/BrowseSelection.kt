@@ -18,6 +18,9 @@ sealed interface BrowseMark {
 
     /** A summit's peak glyph, or with [pass] a pass's saddle, white on a granite swatch (sites/summits). */
     @Immutable data class Summit(val pass: Boolean) : BrowseMark
+
+    /** A crag's carabiner, or with [boulder] a boulder field's boulder, cream on a sandstone swatch (sites/crags). */
+    @Immutable data class Crag(val boulder: Boolean) : BrowseMark
 }
 
 /**

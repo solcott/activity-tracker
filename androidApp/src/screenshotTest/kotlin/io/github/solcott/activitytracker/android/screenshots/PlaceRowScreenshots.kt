@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.fixtures.fakeCrag
+import io.github.solcott.activitytracker.app.fixtures.fakeCragClimbing
+import io.github.solcott.activitytracker.app.fixtures.fakeCragRecord
+import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
@@ -75,6 +79,36 @@ private fun CavePlaceRows() {
                         .highlightInset(placement = HighlightPlacement.Fill),
                     mark = SiteBrowseTexts.mark(cave),
                     value = SiteBrowseTexts.awayParts(400 + index * 900, units),
+                )
+            }
+        }
+    }
+}
+
+/** A crag's and a boulder field's rows (sites/crags): the sandstone swatch, the kicker and area, and the grades over the route count. */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun CragPlaceRows() {
+    ComponentPreview {
+        Column {
+            val boulders =
+                fakeCrag(
+                    "3kcrag2",
+                    fakeCragRecord(
+                        "Horse Pens 40",
+                        fakeCragClimbing(listOf(ClimbingStyle.BOULDER), routes = 230, gradeMin = "V0", gradeMax = "V9", area = null),
+                    ),
+                )
+            listOf(fakeCrag(), boulders).forEachIndexed { index, crag ->
+                PlaceRow(
+                    AppText.written(crag.currentName),
+                    SiteBrowseTexts.line(crag, UnitSystem.Metric),
+                    Modifier.lazyCardRow(first = index == 0, last = index == 1)
+                        .highlight(selected = false, placement = HighlightPlacement.Fill)
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = SiteBrowseTexts.mark(crag),
+                    value = SiteBrowseTexts.cragValue(crag),
                 )
             }
         }

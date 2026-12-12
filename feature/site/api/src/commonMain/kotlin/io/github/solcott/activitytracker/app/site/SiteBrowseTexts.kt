@@ -5,8 +5,10 @@ import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlinx.collections.immutable.toImmutableList
@@ -43,10 +45,23 @@ object SiteBrowseTexts {
      * its radius ("Within 150 m of its centre").
      */
     fun line(site: SiteView, units: UnitSystem): AppText =
-        if (SiteTexts.isOverhead(site)) SiteTexts.kicker(site) else SiteTexts.radius(site, units)
+        when {
+            site.kind == SiteKind.CRAG -> CragTexts.rowLine(site.record.climbing)
+            SiteTexts.isOverhead(site) -> SiteTexts.kicker(site)
+            else -> SiteTexts.radius(site, units)
+        }
 
-    /** A site's mark in its row: the ring, holding the line arrow for a cave or cavern. */
-    fun mark(site: SiteView): BrowseMark = BrowseMark.Site(overhead = SiteTexts.isOverhead(site))
+    /** A site's mark in its row: the ring, holding the line arrow for a cave or cavern; a crag's sandstone swatch (sites/crags). */
+    fun mark(site: SiteView): BrowseMark =
+        if (site.kind == SiteKind.CRAG) BrowseMark.Crag(boulder = CragTexts.isBoulderField(site.record.climbing))
+        else BrowseMark.Site(overhead = SiteTexts.isOverhead(site))
+
+    /** A crag's trailing value: its grade range over its route or problem count ("5.10a–5.13d" over "64 routes"); null without grades. */
+    fun cragValue(site: SiteView): ValueParts? {
+        val climbing = site.record.climbing.takeIf { site.kind == SiteKind.CRAG } ?: return null
+        val range = CragTexts.range(climbing) ?: return null
+        return ValueParts(range, CragTexts.routeCount(climbing) ?: AppText.written(""))
+    }
 
     /** How far an area site is, value and unit apart, trailing its place row: "0.12" over "km away". */
     fun awayParts(metersAway: Int, units: UnitSystem): ValueParts = MapBrowseTexts.awayParts(metersAway, units)

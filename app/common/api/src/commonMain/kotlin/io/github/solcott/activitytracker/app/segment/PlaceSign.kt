@@ -17,14 +17,15 @@ import kotlinx.collections.immutable.persistentListOf
 /**
  * Which sign heads a place page's sheet (ui/card-pages, DESIGN.md "Place sign"): park brown for a trail, asphalt with a centre line for a
  * paved one, navy with the diver-down flag for a dive site, granite with the elevation tile for a summit (its peak glyph) or a pass (its
- * saddle glyph).
+ * saddle glyph), or sandstone with the grade tile for a crag (sites/crags).
  */
 enum class PlaceSignLook {
     Trail,
     Paved,
     Dive,
     Summit,
-    Pass;
+    Pass,
+    Crag;
 
     companion object {
         /**
@@ -78,7 +79,8 @@ data class PlaceSignWarning(val title: AppText, val line: AppText) {
  * A place's sign (ui/card-pages): its [look], the muted [kicker] line ("Ride · Intermediate"), its [name], its [status] as a status badge,
  * the [ratings] shown as shapes on a trail sign (none on the others), up to four [figures] as Stat Blocks, its [original] name's line under
  * the name when a community name replaced it ("originally Ridge Loop"), and a summit's or pass's [elevation] on its tile (the tile shows
- * its glyph alone when the elevation isn't known), and the overhead [warning] band at a cave or cavern dive site's foot.
+ * its glyph alone when the elevation isn't known), and the overhead [warning] band at a cave or cavern dive site's foot. A crag's sign
+ * holds its [grades] on the tile and its area as a muted [subtitle] under the name (sites/crags).
  */
 @Immutable
 data class PlaceSign(
@@ -91,7 +93,13 @@ data class PlaceSign(
     val original: AppText? = null,
     val elevation: SignElevation? = null,
     val warning: PlaceSignWarning? = null,
+    val grades: SignGrades? = null,
+    val subtitle: AppText? = null,
 ) {
+    /** Whether the sign leads with the grade tile: a crag's. */
+    val showsGrades: Boolean
+        get() = look == PlaceSignLook.Crag
+
     /** Whether the sign leads with the elevation tile: a summit's or a pass's. */
     val showsTile: Boolean
         get() = look == PlaceSignLook.Summit || look == PlaceSignLook.Pass
@@ -125,6 +133,10 @@ data class PlaceSign(
         get() = figures.toList()
 
     companion object {
+        /** A crag's Closed in the status slot while an official or steward closure applies (sites/crags). */
+        val closedMark: StatusMark
+            get() = StatusMark.trail(closed = true)
+
         /** The most figures a sign holds. */
         const val MAX_FIGURES = 4
 

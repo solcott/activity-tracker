@@ -103,6 +103,7 @@ object TestTags {
 
     /** A dive site's ring in a place row or selection card. */
     const val PLACE_MARK_SITE = "placeMarkSite"
+    const val PLACE_MARK_CRAG = "placeMarkCrag"
 
     /** The line arrow inside a cave's or cavern's ring. */
     const val PLACE_MARK_LINE_ARROW = "placeMarkLineArrow"
