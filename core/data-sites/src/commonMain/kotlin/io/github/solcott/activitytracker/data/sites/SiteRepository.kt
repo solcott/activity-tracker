@@ -35,7 +35,8 @@ import kotlinx.coroutines.flow.update
 
 /**
  * The AppView's site queries (sites): a site of any kind, its visits, a dive site's conditions, its Regulars, and the check before one is
- * published. Browse and search ask for the kinds the apps show, now dive only (sites/site-kinds).
+ * published. Browse and search ask for the kinds the apps show, dive by default (sites/site-kinds); Edit activity's Crag strip asks for
+ * crags by name explicitly ([searchCrags], sites/crags).
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -123,7 +124,7 @@ class SiteRepository(private val clients: SessionClients) {
         clients.appView.procedure(CheckSite.method, CheckSite.Input(kind, lat = lat, lng = lng))
 
     companion object {
-        /** The kinds browse and name search show until a screen offers another (sites/site-kinds). */
+        /** The kinds browse and name search show by default; a screen that offers another kind asks for it (sites/site-kinds). */
         val SHOWN_KINDS: List<String> = listOf(SiteKind.DIVE)
     }
 }

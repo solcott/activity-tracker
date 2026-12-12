@@ -19,7 +19,7 @@
             "items": {
               "type": "string",
               "maxLength": 32,
-              "knownValues": ["dive"],
+              "knownValues": ["dive", "summit", "pass", "crag"],
               "description": "A site kind (app.activitytracker.feed.defs#siteKind)."
             },
             "description": "Only sites of these kinds; every known kind when absent. Unknown kinds match nothing."
