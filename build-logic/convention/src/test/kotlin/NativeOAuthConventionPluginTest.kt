@@ -27,6 +27,7 @@ class NativeOAuthConventionPluginTest {
                         handleResolverUrl.set(nativeOAuth.handleResolverUrl)
                         linkHost.set(nativeOAuth.linkHost)
                         groupHostUrl.set(nativeOAuth.groupHostUrl)
+                        debug.set(nativeOAuth.debug)
                         outputDir.set(layout.buildDirectory.dir("generated"))
                     }
                     """
@@ -58,6 +59,41 @@ class NativeOAuthConventionPluginTest {
         assertContains(generated, """PLC_URL = "http://localhost:2582"""")
         assertContains(generated, """HANDLE_RESOLVER_URL = "http://localhost:2583"""")
         assertContains(generated, """LINK_HOST = """"", message = "no https links without an https AppView")
+    }
+
+    @Test
+    fun `a build is a debug build unless a release task is asked for`() {
+        generate()
+        assertContains(generated, "const val DEBUG = true")
+
+        // A release task in the same invocation makes it a release build (here a stand-in task of that name).
+        projectDir.resolve("build.gradle.kts").appendText("\ntasks.register(\"wasmJsBrowserDistribution\")\n")
+        generateWith("wasmJsBrowserDistribution")
+        assertContains(generated, "const val DEBUG = false")
+    }
+
+    @Test
+    fun `the debug property overrides the tasks asked for`() {
+        projectDir.resolve("build.gradle.kts").appendText("\ntasks.register(\"assembleRelease\")\n")
+
+        generateWith("assembleRelease", "-Pactivitytracker.debug=true")
+
+        assertContains(generated, "const val DEBUG = true")
+    }
+
+    @Test
+    fun `release, distribution and packaging tasks are release builds`() {
+        listOf(
+                "assembleRelease",
+                ":androidApp:bundleRelease",
+                "wasmJsBrowserDistribution",
+                "packageDmg",
+                "packageReleaseDistributionForCurrentOS",
+            )
+            .forEach { assertEquals(true, isReleaseTask(it), it) }
+        listOf("installDebug", "run", "hotRun", "wasmJsBrowserDevelopmentRun", "check", "jvmTest", "packageDebugResources").forEach {
+            assertEquals(false, isReleaseTask(it), it)
+        }
     }
 
     @Test
@@ -183,6 +219,13 @@ class NativeOAuthConventionPluginTest {
     private fun writeLocalProperties(url: String) {
         projectDir.resolve("local.properties").writeText("$PROPERTY=$url\n")
     }
+
+    private fun generateWith(vararg args: String): BuildResult =
+        GradleRunner.create()
+            .withProjectDir(projectDir)
+            .withPluginClasspath()
+            .withArguments("generate", "--configuration-cache", *args)
+            .build()
 
     private fun generate(vararg args: String): BuildResult =
         GradleRunner.create()
