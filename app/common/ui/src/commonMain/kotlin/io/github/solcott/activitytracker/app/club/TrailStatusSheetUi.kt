@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PickedPhotoTiles
 import io.github.solcott.activitytracker.app.segment.TagToggleGroup
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.FutureDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
@@ -38,7 +39,6 @@ import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_done
 import io.github.solcott.activitytracker.composeApp.resources.details_preparing_photos
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_on_trail
-import io.github.solcott.activitytracker.composeApp.resources.trail_report_surface
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
  * tags as the trail report sheet groups them, up to four photos and the muted posted-as line. Post to several opens it on its trail picker.
  */
 @Composable
-internal fun TrailStatusSheetUi(sheet: TrailStatusSheet) {
+fun TrailStatusSheetUi(sheet: TrailStatusSheet) {
     val send = sheet.eventSink
     AppBottomSheet(onDismiss = { send(TrailStatusEvent.Close) }, sheetState = rememberAppSheetState()) {
         if (sheet.picking) TrailPicker(sheet) else StatusForm(sheet)
@@ -60,7 +60,7 @@ private fun TrailPicker(sheet: TrailStatusSheet) {
     val send = sheet.eventSink
     Column(Modifier.padding(bottom = 24.dp)) {
         AppSheetHeader(
-            title = ClubStewardTexts.postToSeveral.string(),
+            title = AppText.named("steward_post_several").string(),
             cancelLabel = stringResource(Res.string.action_cancel),
             onCancel = { send(TrailStatusEvent.Close) },
             confirmLabel = stringResource(Res.string.action_done),
@@ -124,8 +124,9 @@ private fun StatusForm(sheet: TrailStatusSheet) {
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
                 modifier = Modifier.fillMaxWidth(),
             )
-            TagToggleGroup(stringResource(Res.string.trail_report_surface), sheet.surface, { send(TrailStatusEvent.Toggle(it)) })
-            TagToggleGroup(stringResource(Res.string.trail_report_on_trail), sheet.onTrail, { send(TrailStatusEvent.Toggle(it)) })
+            TagToggleGroup(sheet.surfaceTitle?.string(), sheet.surface, { send(TrailStatusEvent.Toggle(it)) })
+            if (sheet.onTrail.isNotEmpty())
+                TagToggleGroup(stringResource(Res.string.trail_report_on_trail), sheet.onTrail, { send(TrailStatusEvent.Toggle(it)) })
             PickedPhotoTiles(
                 sheet.photos,
                 onRemove = { send(TrailStatusEvent.RemovePhoto(it)) },

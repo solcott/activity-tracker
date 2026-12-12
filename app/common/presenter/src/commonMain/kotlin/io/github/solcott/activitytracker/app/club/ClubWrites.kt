@@ -12,7 +12,7 @@ import kotlinx.coroutines.Job
  * in as the club again; a success clears it; any other failure goes to [onError] as [kind]. What follows a success goes at the end of
  * [block].
  */
-internal fun SingleFlight.launchAsClub(
+fun SingleFlight.launchAsClub(
     key: Any,
     kind: UiError.Kind,
     signIn: ClubSignInNeed,
