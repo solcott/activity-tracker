@@ -26,6 +26,7 @@ class WebFooterUiTest {
     private val uris = RecordingUriHandler()
     private val selected = mutableListOf<TopLevelDestination>()
 
+    // Wide footers stay within the test's 1024dp window: a wider one is centred and clips About, the last column, off its end.
     private fun ComposeUiTest.footer(width: Dp, sourceUrl: String?) {
         setContent {
             AppPreview(platform = UiPlatform.Web, uriHandler = uris) {
@@ -45,11 +46,11 @@ class WebFooterUiTest {
 
     @Test
     fun aReleaseBuildsAboutHasPrivacyAndWhoIsSignedInButNoSourceCode() = runComposeUiTest {
-        footer(1440.dp, sourceUrl = null)
+        footer(1000.dp, sourceUrl = null)
         val about = hasAnyAncestor(hasTestTag(WebFooterTags.ABOUT_COLUMN))
         onNode(hasText("About") and about).assertExists()
         onNode(hasText("Privacy") and about).assertExists()
-        onNode(hasText("Signed in as") and about).assertExists()
+        onNode(hasText("Signed in as", substring = true) and about).assertExists()
         onNode(hasText("Source code")).assertDoesNotExist()
 
         onNodeWithText("Privacy").performClick()
@@ -60,7 +61,7 @@ class WebFooterUiTest {
 
     @Test
     fun aDebugBuildsAboutAddsSourceCode() = runComposeUiTest {
-        footer(1440.dp, sourceUrl = SOURCE)
+        footer(1000.dp, sourceUrl = SOURCE)
         onNodeWithText("Source code").performClick()
         assertEquals(listOf(SOURCE), uris.opened)
     }

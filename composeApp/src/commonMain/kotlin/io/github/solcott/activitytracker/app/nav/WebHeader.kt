@@ -419,14 +419,16 @@ internal fun WebFooter(
                 FooterColumn(stringResource(Res.string.web_footer_about), Modifier.weight(1f).testTag(WebFooterTags.ABOUT_COLUMN)) {
                     privacyUrl?.let { url -> FooterLink(privacy) { uriHandler.openUri(url) } }
                     sourceUrl?.let { url -> FooterLink(source) { uriHandler.openUri(url) } }
+                    // "Signed in as @alice.test" on one line where it fits, the handle a link underlined at rest.
                     shownHandle?.let {
-                        Text(
-                            stringResource(Res.string.web_footer_signed_in_as),
-                            Modifier.padding(top = 8.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onDuskMuted,
-                        )
-                        FooterLink(it, onClick = openProfile)
+                        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(Res.string.web_footer_signed_in_as) + " ",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onDuskMuted,
+                            )
+                            FooterLink(it, underlined = true, onClick = openProfile)
+                        }
                     }
                 }
             }
@@ -455,11 +457,11 @@ internal object WebFooterTags {
 }
 
 /**
- * A footer link: muted, white and underlined while hovered or focused. A [small] one (compact About's line) keeps a full touch target
- * around its smaller text.
+ * A footer link: muted, white and underlined while hovered or focused; an [underlined] one (a handle within a line of text) is underlined
+ * at rest too. A [small] one (compact About's line) keeps a full touch target around its smaller text.
  */
 @Composable
-private fun FooterLink(text: String, small: Boolean = false, onClick: () -> Unit) {
+private fun FooterLink(text: String, small: Boolean = false, underlined: Boolean = false, onClick: () -> Unit) {
     val colors = webChromeColors()
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -469,7 +471,7 @@ private fun FooterLink(text: String, small: Boolean = false, onClick: () -> Unit
         text,
         style =
             (if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium).copy(
-                textDecoration = if (lit) TextDecoration.Underline else null,
+                textDecoration = if (lit || underlined) TextDecoration.Underline else null,
             ),
         color = if (lit) colors.onDusk else colors.onDuskMuted,
         modifier =
