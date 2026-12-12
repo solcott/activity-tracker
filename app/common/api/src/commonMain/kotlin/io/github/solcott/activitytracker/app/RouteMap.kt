@@ -184,6 +184,13 @@ private constructor(
                 )
             }
 
+    /**
+     * Where [point] goes on the tile [sketch] draws [width] by [height] with [pad] (a cave's line arrow on the stand-in, as the shared
+     * preview places it), by the same fit; null with no route.
+     */
+    fun sketchPlace(point: GeoPoint, width: Double, height: Double, pad: Double): ShapePoint? =
+        TileFit.of(allPoints(), width, height, pad)?.place(point)
+
     private fun allPoints(): List<GeoPoint> =
         TrackMath.decodePolylineOrNull(polyline).orEmpty() + secondLine?.let(TrackMath::decodePolylineOrNull).orEmpty()
 

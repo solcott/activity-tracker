@@ -29,7 +29,7 @@ struct RouteMapView: View {
     /// The line outlines a place rather than a route (a club's home area): dashed in ink, as a privacy zone's circle is, never the
     /// accent colour, which is for doing.
     var area = false
-    /// Where a cave's or cavern's line arrow stands (sites/cave-dive-sites): its centre, on the live map only.
+    /// Where a cave's or cavern's line arrow stands (sites/cave-dive-sites): its centre, on the live map and the sketch alike.
     var lineArrowAt: GeoPoint?
 
     @Environment(\.liveMaps) private var liveMaps
@@ -42,6 +42,19 @@ struct RouteMapView: View {
                     lineArrowAt: lineArrowAt)
             } else {
                 RouteSketch(area: area) { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
+                    .overlay {
+                        // A cave's line arrow where the sketch's fit puts its centre, as the shared preview draws it.
+                        if let lineArrowAt {
+                            GeometryReader { geometry in
+                                if let at = map.sketchPlace(
+                                    point: lineArrowAt, width: geometry.size.width, height: geometry.size.height,
+                                    pad: RouteMarkerStyle.sketchPad)
+                                {
+                                    LineArrowMapMark().position(at.cgPoint)
+                                }
+                            }
+                        }
+                    }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: height == nil ? .infinity : nil)

@@ -51,6 +51,18 @@ class RouteMapTest {
     }
 
     @Test
+    fun aPointIsPlacedOnTheSketchAsTheRouteIs() {
+        val map = assertNotNull(RouteMap.of(polyline))
+        val shape = assertNotNull(map.sketch(200.0, 100.0, 12.0))
+        assertEquals(shape.start, map.sketchPlace(line.first(), 200.0, 100.0, 12.0))
+        assertEquals(shape.end, map.sketchPlace(line.last(), 200.0, 100.0, 12.0))
+        val middle = assertNotNull(map.sketchPlace(line[4], 200.0, 100.0, 12.0))
+        // The middle of the line, at the middle of the tile, to well under a pixel (the polyline keeps five decimals).
+        assertEquals(100.0, middle.x, 0.01)
+        assertEquals(50.0, middle.y, 0.01)
+    }
+
+    @Test
     fun aHighlightIsDrawnOverTheRouteAndPlacedWithIt() {
         val stretch = encode(line.subList(2, 6))
         val map = assertNotNull(RouteMap.of(polyline, highlight = stretch))
