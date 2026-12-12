@@ -2,7 +2,9 @@
 
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityCrags
 import io.github.solcott.activitytracker.appview.db.ActivityTierRow
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.SiteVisits
@@ -10,8 +12,10 @@ import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.inWindow
 import io.github.solcott.activitytracker.appview.db.onBoardsByConsent
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
 import io.github.solcott.activitytracker.appview.index.SiteKinds
 import io.github.solcott.activitytracker.appview.index.VisitRule
+import io.github.solcott.activitytracker.appview.index.mayReportSite
 import io.github.solcott.activitytracker.appview.index.movedSiteUri
 import io.github.solcott.activitytracker.appview.index.resolveHandoff
 import io.github.solcott.activitytracker.appview.index.siteDuplicatesOf
@@ -26,6 +30,7 @@ import io.github.solcott.activitytracker.appview.todayUtc
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityCragView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
@@ -37,12 +42,14 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewerState
+import io.github.solcott.activitytracker.lexicon.app.GetActivityCrags
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteRegulars
 import io.github.solcott.activitytracker.lexicon.app.GetSite
 import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.GetSiteReports
 import io.github.solcott.activitytracker.lexicon.app.MAX_DIVES
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
@@ -54,6 +61,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
@@ -101,6 +109,8 @@ class SiteViews(
     /** The segment importer's account, the only caller of [checkImported] and whose allowance is always whole. */
     private val segmentImporter: Did? = null,
     private val names: SegmentNameRules = SegmentNameRules(),
+    /** Links to crag report photos (sites/crags), through the media redirect. */
+    private val media: MediaUrls = MediaUrls(""),
 ) {
     /** A site whatever its status, with its names and the viewer's naming flags. `NotFound` when it isn't served or of an unknown kind. */
     suspend fun site(viewer: Did?, params: GetSite.Params): GetSite.Output = db.tx {
@@ -109,12 +119,15 @@ class SiteViews(
         val uri = asked.takeIf(::siteIndexed) ?: resolveHandoff(asked, ::siteIndexed) ?: asked
         val row =
             Sites.selectAll().where { (Sites.uri eq uri) and SitePlace.servedTo(viewer) and knownKinds() }.firstOrNull() ?: throw notFound()
-        val logged = SiteKind.showsElevation(row[Sites.kind])
+        // Summits, passes and crags keep a visit log and counts (sites/summits, sites/crags).
+        val crag = row[Sites.kind] == SiteKind.CRAG
+        val logged = SiteKind.showsElevation(row[Sites.kind]) || crag
         val state = viewer?.let {
             SiteViewerState(
                 canProposeName = mayPropose(uri, it.value, clock.now().toEpochMilliseconds(), names),
                 canVoteOnNames = ridersAmong(uri, listOf(it.value)).isNotEmpty(),
                 visits = if (logged) viewerVisits(uri, it) else null,
+                canReport = if (crag) mayReportSite(uri, it.value, clock.now().toEpochMilliseconds()) else null,
             )
         }
         GetSite.Output(
@@ -125,7 +138,43 @@ class SiteViews(
                     nameProposals = nameProposals(viewer, uri, avatars),
                     viewer = state,
                     visitCounts = if (logged && row[Sites.status] == SegmentStatus.ACTIVE) visitCounts(viewer, uri) else null,
+                    cragConditions = if (crag) cragConditionsOf(uri, viewer, clock.now().toEpochMilliseconds(), avatars, media) else null,
                 ),
+        )
+    }
+
+    /** A crag's reports [viewer] is listed, newest first (sites/crags). `NotFound` when the site isn't served. */
+    suspend fun siteReports(viewer: Did?, params: GetSiteReports.Params): GetSiteReports.Output = db.tx {
+        val site = movedSiteUri(params.site.value)
+        if (Sites.select(Sites.uri).where { (Sites.uri eq site) and SitePlace.servedTo(viewer) }.empty()) throw notFound()
+        val (rows, cursor) = siteReportPage(site, viewer, Paging.clamp(params.limit), params.cursor)
+        GetSiteReports.Output(siteReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media), cursor = cursor)
+    }
+
+    /**
+     * The live crags within 2 km of [params]' activity's usable segment track, nearest first, each with its distance and whether the dwell
+     * rule chose it (sites/crags): to the activity's athlete alone, empty with no track. `NotFound` for anyone else or an activity not
+     * indexed.
+     */
+    suspend fun activityCrags(viewer: Did?, params: GetActivityCrags.Params): GetActivityCrags.Output = db.tx {
+        val caller = viewer ?: throw AuthException("Sign in to see an activity's crags")
+        val activity = params.activity
+        val indexed = !Activities.select(Activities.uri).where { Activities.uri eq activity.value }.empty()
+        if (activity.authority != caller.value || !indexed) throw notFound("Activity not found")
+        val rows =
+            ActivityCrags.join(Sites, JoinType.INNER, ActivityCrags.siteUri, Sites.uri)
+                .selectAll()
+                .where {
+                    (ActivityCrags.activityUri eq activity.value) and (Sites.status inList LIVE_STATUSES) and (Sites.kind eq SiteKind.CRAG)
+                }
+                .orderBy(ActivityCrags.distanceM to SortOrder.ASC, ActivityCrags.siteUri to SortOrder.ASC)
+                .limit(MAX_ACTIVITY_CRAGS)
+                .toList()
+        val views = siteViews(rows, avatars)
+        GetActivityCrags.Output(
+            rows.zip(views) { row, view ->
+                ActivityCragView(site = view, distance = row[ActivityCrags.distanceM], chosen = row[ActivityCrags.chosen])
+            },
         )
     }
 
@@ -504,8 +553,9 @@ private object DiveTierOfVisits : ActivityTierRow {
 }
 
 /**
- * The sites an activity visited that the viewer may see the visits to: the one its entry visited ([VisitRule.ENTRY], `activityView.site`),
- * and the summits and passes it reached in order ([VisitRule.APPROACH], `activityView.sitesReached`, sites/summits).
+ * The sites an activity visited that the viewer may see the visits to: the one its entry visited ([VisitRule.ENTRY]) or the crag it was at
+ * ([VisitRule.DWELL], sites/crags), `activityView.site`, and the summits and passes it reached in order ([VisitRule.APPROACH],
+ * `activityView.sitesReached`, sites/summits).
  */
 internal data class VisitedSites(val entry: SiteViewBasic?, val reached: List<SiteReach>)
 
@@ -514,16 +564,26 @@ internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Ma
     if (activities.isEmpty()) return emptyMap()
     return visitsWithActivities()
         .join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
-        .select(SiteVisits.activityUri, SiteVisits.reachedS, Sites.uri, Sites.kind, Sites.currentName, Sites.status, Sites.elevationM)
+        .select(
+            SiteVisits.activityUri,
+            SiteVisits.reachedS,
+            Sites.uri,
+            Sites.kind,
+            Sites.currentName,
+            Sites.status,
+            Sites.elevationM,
+            Sites.record,
+        )
         .where { (SiteVisits.activityUri inList activities) and visitsVisibleTo(viewer) }
         .groupBy { it[SiteVisits.activityUri] }
         .mapValues { (_, rows) ->
             // A visit to a site of a kind this build doesn't know is served as neither.
             val rule = { row: ResultRow -> SiteKinds.of(row[Sites.kind])?.rule }
             val reached = rows.filter { rule(it) == VisitRule.APPROACH }
-            val entry = rows.filter { rule(it) == VisitRule.ENTRY }
+            // At most one of a dive's entry and a climb's crag (sites/crags).
+            val entry = rows.filter { rule(it) == VisitRule.ENTRY || rule(it) == VisitRule.DWELL }
             VisitedSites(
-                entry = entry.firstOrNull()?.siteViewBasic(),
+                entry = entry.minByOrNull { it[Sites.uri] }?.let { it.siteViewBasic(climbingOf(it)) },
                 reached =
                     reached.sortedWith(compareBy({ it[SiteVisits.reachedS] ?: 0 }, { it[Sites.uri] })).take(MAX_SITES_REACHED).map {
                         SiteReach(
@@ -536,12 +596,25 @@ internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Ma
         }
 }
 
+/** The most crags `getActivityCrags` lists: its lexicon's maxLength. */
+private const val MAX_ACTIVITY_CRAGS = 50
+
 /** The most summits and passes an activity view lists, the first reached: the lexicon's `activityView.sitesReached` maxLength. */
 private const val MAX_SITES_REACHED = 50
 
-/** A site row as a brief view. */
-internal fun ResultRow.siteViewBasic(): SiteViewBasic =
-    SiteViewBasic(uri = AtUri(this[Sites.uri]), kind = this[Sites.kind], name = this[Sites.currentName], status = this[Sites.status])
+/** A site row as a brief view, with a crag's [climbing] (sites/crags). */
+internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null): SiteViewBasic =
+    SiteViewBasic(
+        uri = AtUri(this[Sites.uri]),
+        kind = this[Sites.kind],
+        name = this[Sites.currentName],
+        status = this[Sites.status],
+        climbing = climbing,
+    )
+
+/** A site row's climbing, read from its [Sites.record], only for a crag. */
+internal fun climbingOf(row: ResultRow): SiteClimbing? =
+    if (row[Sites.kind] == SiteKind.CRAG) storedSiteRecord(row[Sites.record]).climbing else null
 
 /**
  * A brief site view as the deprecated dive-site brief view released apps read (`activityView.diveSite`, a proposal's `diveSite`): only for

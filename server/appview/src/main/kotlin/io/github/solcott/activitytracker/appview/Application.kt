@@ -583,7 +583,16 @@ private fun Route.publicRoutes(
     )
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
-    siteRoutes(SiteViews(db, avatars, segmentImporter = config.segmentImporter, names = config.segmentNames), verifier)
+    siteRoutes(
+        SiteViews(
+            db,
+            avatars,
+            segmentImporter = config.segmentImporter,
+            names = config.segmentNames,
+            media = MediaUrls(config.publicUrl),
+        ),
+        verifier,
+    )
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)

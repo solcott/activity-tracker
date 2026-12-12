@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
+import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.heldSegmentTracks
 import io.github.solcott.activitytracker.appview.segments.BoardScope
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
@@ -14,7 +15,10 @@ import io.github.solcott.activitytracker.appview.segments.refreshBoardEfforts
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.CragPick
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -26,9 +30,16 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
  * What matching an activity depends on, read before a change to it and compared after: its type, its member claims and its exact start
- * (epoch ms, from every details tier held), which pairing reads.
+ * (epoch ms, from every details tier held), which pairing reads, and its crag pick.
  */
-internal data class MatchInputs(val sport: String, val subSport: String?, val claims: Set<String>, val start: Long)
+internal data class MatchInputs(
+    val sport: String,
+    val subSport: String?,
+    val claims: Set<String>,
+    val start: Long,
+    /** The athlete's crag pick (sites/crags), from the record or the Map tier's details record. */
+    val crag: CragPick? = null,
+)
 
 /** The activity the [collection] record at [uri] belongs to: it, or the activity sharing its rkey. */
 internal fun effortActivity(collection: String, uri: AtUri): String? =
@@ -40,8 +51,8 @@ internal fun JdbcTransaction.matchInputs(activity: String): MatchInputs? {
         ActivityMembers.select(ActivityMembers.memberUri)
             .where { ActivityMembers.combinedUri eq activity }
             .map { it[ActivityMembers.memberUri] }
-    val start = exactRecord(row).startedAt.toEpochMilliseconds()
-    return MatchInputs(row[Activities.sport], row[Activities.subSport], claims.toSet(), start)
+    val exact = exactRecord(row)
+    return MatchInputs(row[Activities.sport], row[Activities.subSport], claims.toSet(), exact.startedAt.toEpochMilliseconds(), exact.crag)
 }
 
 /**
@@ -66,9 +77,31 @@ internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInpu
         val moved = before == null || before.sport != after.sport || before.subSport != after.subSport || before.start != after.start
         if (moved) jobs.enqueueTrack(trackOf(activity), now) else jobs.enqueueTiers(activity, now)
     }
+    // A crag pick placed without a usable track (sites/crags) follows the pick and the activity's type.
+    val cragChanged = before == null || before.crag != after.crag || before.sport != after.sport || before.subSport != after.subSport
+    if (cragChanged && (visitsCrags(after) || hasVisits(activity))) jobs.enqueueCrag(activity, now)
     for (member in (before?.claims.orEmpty() symmetricDifference after.claims)) {
         if (matchable(member)) jobs.enqueueTrack(trackOf(member), now)
     }
+}
+
+/** Whether an activity of [inputs]' type may visit a crag. */
+private fun visitsCrags(inputs: MatchInputs): Boolean =
+    SiteKinds.visitedBy(inputs.sport, inputs.subSport).any { SiteKinds.of(it)?.rule == VisitRule.DWELL }
+
+private fun JdbcTransaction.hasVisits(activity: String): Boolean =
+    !SiteVisits.select(SiteVisits.siteUri).where { SiteVisits.activityUri eq activity }.limit(1).empty()
+
+/**
+ * Queues a `crag` job (sites/crags) for each of [author]'s activities that may visit a crag, so a pick alone places those with no usable
+ * track once matching is on.
+ */
+internal fun JdbcTransaction.enqueueCragPicksOf(author: Did, jobs: SegmentJobs, now: Long) {
+    val sports = SiteKinds.all.filter { it.rule == VisitRule.DWELL }.flatMap { it.sports }.distinct()
+    if (sports.isEmpty()) return
+    Activities.select(Activities.uri)
+        .where { (Activities.authorDid eq author.value) and (Activities.sport inList sports) }
+        .forEach { jobs.enqueueCrag(it[Activities.uri], now) }
 }
 
 /** Whether [activity] has efforts, pairs or a held segment track, so a change to it may change them. */

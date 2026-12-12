@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.segments.CragDwell
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRadius
@@ -20,6 +21,13 @@ internal enum class VisitRule {
      * positions of any piece, one visit per site, at the first time the track came that close.
      */
     APPROACH,
+
+    /**
+     * By time spent there (sites/crags): one visit, to the live site whose radius held the most of the track's time, counting the time
+     * between consecutive positions both inside it, when that's at least [CragDwell.FLOOR_S]; a track shorter than that in all visits the
+     * nearest site whose radius holds its first position. The athlete's pick may replace it.
+     */
+    DWELL,
 }
 
 /**
@@ -106,7 +114,24 @@ internal object SiteKinds {
     /** A pass: as [SUMMIT], with a 50 m duplicate distance. */
     val PASS = SUMMIT.copy(kind = SiteKind.PASS, radius = requireNotNull(SiteKind.radiusOf(SiteKind.PASS)), duplicateMeters = 50)
 
-    private val settings = listOf(DIVE, SUMMIT, PASS).associateBy { it.kind }
+    /**
+     * A crag (sites/crags): 20 to 1000 m (75 by default), a 50 m duplicate distance, the matcher's count of climbers to become active, 180
+     * days to archive, outdoor climbs and mountaineering by dwell time, and only the importer publishes them.
+     */
+    val CRAG =
+        SiteKindSettings(
+            kind = SiteKind.CRAG,
+            radius = requireNotNull(SiteKind.radiusOf(SiteKind.CRAG)),
+            duplicateMeters = 50,
+            activeAthletes = null,
+            archiveAfter = 180.days,
+            sports = setOf(Sport.CLIMB, Sport.MOUNTAINEERING),
+            excludedSubSports = SegmentSport.INDOOR,
+            rule = VisitRule.DWELL,
+            athletesCreate = false,
+        )
+
+    private val settings = listOf(DIVE, SUMMIT, PASS, CRAG).associateBy { it.kind }
 
     val all: List<SiteKindSettings> = SiteKind.known.map { requireNotNull(settings[it]) { "no settings for the site kind $it" } }
 

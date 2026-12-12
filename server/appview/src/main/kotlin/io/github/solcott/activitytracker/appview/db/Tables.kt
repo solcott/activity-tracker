@@ -735,6 +735,92 @@ object SiteVisits : Table("site_visits"), ActivityTierRow {
     override val primaryKey = PrimaryKey(activityUri, siteUri)
 }
 
+/**
+ * The live crags within 2 km of an activity's usable segment track (sites/crags), with whole metres from each centre to the track and
+ * whether the dwell rule chose it, written by the matcher's `track` job and served only to the activity's athlete (`getActivityCrags`).
+ * Dropped with the track's other segment use (`index/SegmentUse.kt`).
+ */
+object ActivityCrags : Table("activity_crags") {
+    val activityUri = varchar("activity_uri", 512)
+    val siteUri = varchar("site_uri", 512)
+    val trackUri = varchar("track_uri", 512)
+    val authorDid = varchar("author_did", 255)
+    val distanceM = integer("distance_m")
+    val chosen = bool("chosen")
+    override val primaryKey = PrimaryKey(activityUri, siteUri)
+}
+
+/** Climbers' public condition reports on crags (sites/site-conditions), keyed like [TrailReports]. */
+object SiteReports : Table("site_reports") {
+    val uri = varchar("uri", 512)
+    val cid = varchar("cid", 255)
+    val authorDid = varchar("author_did", 255)
+    val siteUri = varchar("site_uri", 512)
+    val note = text("note").nullable()
+    /** Whether it holds a known tag, so only these count toward conditions. */
+    val hasConditions = bool("has_conditions")
+    /** When first indexed, epoch milliseconds, which dates it; a rewrite keeps it. */
+    val indexedAt = long("indexed_at")
+    /** [indexedAt]'s UTC date, `YYYY-MM-DD`, for the per-day limit. */
+    val dayUtc = varchar("day_utc", 10)
+    override val primaryKey = PrimaryKey(uri)
+}
+
+/** Each site report's known condition tags. */
+object SiteReportTags : Table("site_report_tags") {
+    val reportUri = varchar("report_uri", 512)
+    val tag = varchar("tag", 32)
+    override val primaryKey = PrimaryKey(reportUri, tag)
+}
+
+/** Each site report's photos in order: what the media redirect serves while the report and its author are. */
+object SiteReportBlobs : PhotoBlobTable("site_report_blobs", recordColumn = "report_uri", didColumn = "author_did") {
+    val reportUri: Column<String>
+        get() = recordUri
+
+    val authorDid: Column<String>
+        get() = blobDid
+}
+
+/**
+ * Each closure-bearing dataset the AppView polls (sites/crags, `siteClosures` mappings): the kind it closes, why and who sets it, its season
+ * (`MM-DD` days in [timeZone]) when it has one, and its schedule, as [OfficialStatusDatasets] keeps a status-bearing one's.
+ */
+object SiteClosureDatasets : Table("site_closure_datasets") {
+    val id = varchar("id", 64)
+    val kind = varchar("kind", 32)
+    val reason = varchar("reason", 1000)
+    val setBy = varchar("set_by", 1000)
+    val orgDid = varchar("org_did", 2048).nullable()
+    val seasonFrom = varchar("season_from", 5).nullable()
+    val seasonTo = varchar("season_to", 5).nullable()
+    val timeZone = varchar("time_zone", 64).nullable()
+    val intervalMs = long("interval_ms")
+    val nextDueAt = long("next_due_at")
+    val lastSuccessAt = long("last_success_at").nullable()
+    val failures = integer("failures").default(0)
+    override val primaryKey = PrimaryKey(id)
+}
+
+/**
+ * Each closure dataset's features (sites/crags, `siteClosures` mappings), polled with geometry: its shape ([ClosureShape]'s JSON), the
+ * bounding box in 1e-7 degrees it may close sites in (a point's widened by 100 m), the live [featureState] when
+ * the mapping reads a status field (null for a seasonal one) and [since] when a poll first saw it so.
+ */
+object SiteClosureFeatures : Table("site_closure_features") {
+    val datasetId = varchar("dataset_id", 64)
+    val featureKey = varchar("feature_key", 128)
+    val geometry = text("geometry")
+    val minLatE7 = integer("min_lat_e7")
+    val minLngE7 = integer("min_lng_e7")
+    val maxLatE7 = integer("max_lat_e7")
+    val maxLngE7 = integer("max_lng_e7")
+    val featureState = varchar("feature_state", 16).nullable()
+    val since = long("since").nullable()
+    val seenAt = long("seen_at")
+    override val primaryKey = PrimaryKey(datasetId, featureKey)
+}
+
 /** The cells each usable segment track's pieces pass through, written when it's matched. Dropped with the track. */
 object SegmentTrackCells : Table("segment_track_cells") {
     val cell = long("cell")

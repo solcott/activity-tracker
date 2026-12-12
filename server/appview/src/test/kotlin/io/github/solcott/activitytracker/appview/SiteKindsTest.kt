@@ -64,7 +64,7 @@ class SiteKindsTest : SiteTestBase() {
     private fun creations() = runBlocking { db.tx { SiteCreations.selectAll().count() } }
 
     /** A site of a kind a newer AppView knows, written straight to the table at the origin: this one knows only dive, summit and pass. */
-    private fun cragSite() {
+    private fun spotSite() {
         runBlocking {
             db.tx {
                 Sites.insert {
@@ -73,7 +73,7 @@ class SiteKindsTest : SiteTestBase() {
                     it[authorDid] = bob
                     it[name] = "Crag"
                     it[currentName] = "Crag"
-                    it[record] = kindJson("crag")
+                    it[record] = kindJson("spot")
                     val p = at(0.0, 0.0)
                     it[latE7] = (p.lat * 1e7).roundToInt()
                     it[lngE7] = (p.lng * 1e7).roundToInt()
@@ -83,7 +83,7 @@ class SiteKindsTest : SiteTestBase() {
                     it[status] = SegmentStatus.ACTIVE
                     it[firstIndexedAt] = 0
                     it[indexedAt] = 0
-                    it[kind] = "crag"
+                    it[kind] = "spot"
                     it[collection] = Nsid.FEED_SITE
                 }
             }
@@ -128,7 +128,7 @@ class SiteKindsTest : SiteTestBase() {
 
     @Test
     fun aSiteOfAnUnknownKindOrOutsideItsKindsRadiusIsNotIndexed() {
-        newSite("3ks", kind = "crag")
+        newSite("3ks", kind = "spot")
         newSite("3kt", radius = 10)
         newSite("3ku", radius = 2000)
         listOf("3ks", "3kt", "3ku").forEach { assertNull(row(newSiteUri(it)), it) }
@@ -136,7 +136,7 @@ class SiteKindsTest : SiteTestBase() {
 
     @Test
     fun aNeighbourOfAnotherKindIsNoDuplicate() {
-        cragSite()
+        spotSite()
         newSite("3ks", east = 20.0)
         assertEquals(SegmentStatus.PROPOSED, row(newSiteUri("3ks"))!![Sites.status], "only a live site of the same kind duplicates")
         newSite("3kt", east = 30.0, did = carol)
@@ -162,7 +162,7 @@ class SiteKindsTest : SiteTestBase() {
         }
         assertEquals(listOf(newSiteUri("3ks")), found(null), "every known kind")
         assertEquals(listOf(newSiteUri("3ks")), found(SiteKind.DIVE))
-        assertEquals(emptyList(), found("crag"), "a kind it doesn't know")
+        assertEquals(emptyList(), found("spot"), "a kind it doesn't know")
     }
 
     @Test
@@ -174,7 +174,7 @@ class SiteKindsTest : SiteTestBase() {
         match()
         val uri = newSiteUri("3ks")
         assertEquals(listOf(uri), client.xrpcOk(SearchSiteNames.method, mapOf("q" to "blue")).sites.map { it.uri.value })
-        assertEquals(emptyList(), client.xrpcOk(SearchSiteNames.method, mapOf("q" to "blue", "kinds" to "crag")).sites)
+        assertEquals(emptyList(), client.xrpcOk(SearchSiteNames.method, mapOf("q" to "blue", "kinds" to "spot")).sites)
         assertEquals(1, client.xrpcOk(GetSiteConditions.method, mapOf("site" to uri)).conditions?.dives)
         val board = client.xrpcOk(GetSiteRegulars.method, mapOf("site" to uri))
         assertEquals(listOf(alice), board.entries.map { it.athlete.did.value })
@@ -192,7 +192,7 @@ class SiteKindsTest : SiteTestBase() {
             client.procedure(
                 Nsid.FEED_CHECK_SITE,
                 CheckSite.Input.serializer(),
-                CheckSite.Input(kind = "crag", lat = 0, lng = 0),
+                CheckSite.Input(kind = "spot", lat = 0, lng = 0),
                 CheckSite.Output.serializer(),
                 bob,
             )
@@ -214,7 +214,7 @@ class SiteKindsTest : SiteTestBase() {
     @Test
     fun theDiveNamedQueriesRefuseASiteOfAnotherKind() = testApplication {
         application { appView(config, db, verifier) }
-        cragSite()
+        spotSite()
         val summit = mapOf("site" to newSiteUri("3kz", bob))
         assertEquals("NotFound", client.xrpcError(GetDiveSiteDives.method, summit))
         assertEquals("NotFound", client.xrpcError(GetDiveSiteRegulars.method, summit))

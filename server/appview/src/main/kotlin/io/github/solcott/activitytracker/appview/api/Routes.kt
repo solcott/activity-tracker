@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
+import io.github.solcott.activitytracker.lexicon.app.GetActivityCrags
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
@@ -93,6 +94,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
 import io.github.solcott.activitytracker.lexicon.app.GetSite
 import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.GetSiteReports
 import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
@@ -273,6 +275,8 @@ fun Route.siteRoutes(sites: SiteViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(SearchSiteNames.method, verifier) { params, viewer -> sites.searchNames(viewer, params) }
     xrpcQuery(GetSiteConditions.method, verifier) { params, viewer -> sites.conditions(viewer, params) }
     xrpcQuery(GetSiteRegulars.method, verifier) { params, viewer -> sites.regulars(viewer, params) }
+    xrpcQuery(GetActivityCrags.method, verifier) { params, viewer -> sites.activityCrags(viewer, params) }
+    xrpcQuery(GetSiteReports.method, verifier) { params, viewer -> sites.siteReports(viewer, params) }
     xrpcProcedure(CheckSite.method, verifier) { input, caller -> sites.check(caller, input) }
     xrpcProcedure(CheckSites.method, verifier) { input, caller -> sites.checkImported(caller, input) }
     xrpcQuery(GetDiveSite.method, verifier) { params, viewer -> sites.diveSite(viewer, params) }
