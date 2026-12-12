@@ -30,8 +30,8 @@ struct SessionView: View {
 /// what the athlete did.
 private struct TabsView: View {
     let session: SessionHost
-    /// The athlete's photo for You's tab, once loaded (`YouTabImage`).
-    @State private var photo: UIImage?
+    /// The athlete's photo for You's tab, once loaded and drawn (`YouTabImages`).
+    @State private var photo: YouTabImages?
     @Environment(\.displayScale) private var scale
 
     var body: some View {
@@ -43,7 +43,7 @@ private struct TabsView: View {
                         StackView(stack: stack)
                     } label: {
                         if stack.destination == .You {
-                            YouTabLabel(title: stack.destination.title, photo: photo, selected: shown.destination == .You)
+                            YouTabLabel(title: stack.destination.title, images: photo, selected: shown.destination == .You)
                         } else {
                             Label {
                                 Text(stack.destination.title)
@@ -58,10 +58,18 @@ private struct TabsView: View {
         .background {
             // The athlete's avatar, from their profile at the start and after each save (`SessionHost.shownAvatar`).
             Following(session.shownAvatar) { shown in
-                Color.clear.task(id: shown.url) { photo = await YouTabImage.load(shown.url, scale: scale) }
+                Color.clear.task(id: AvatarKey(url: shown.url, scale: scale)) {
+                    photo = YouTabImages(await YouTabImage.load(shown.url, scale: scale), scale: scale)
+                }
             }
         }
     }
+}
+
+/// What You's tab photo is drawn from: loaded and drawn again only when one of these changes.
+private struct AvatarKey: Hashable {
+    let url: String?
+    let scale: CGFloat
 }
 
 /// One tab's screens, in a navigation stack whose path follows the Kotlin stack (see `StackPath`). The stack tells Kotlin how wide it is,

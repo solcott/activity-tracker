@@ -418,7 +418,7 @@
                 Tab(value: 3) {
                     Color(.systemGroupedBackground)
                 } label: {
-                    YouTabLabel(title: AppText.Companion.shared.written(text: "You"), photo: picture, selected: selected)
+                    GalleryYouTabLabel(photo: picture, selected: selected)
                 }
             }
         }
@@ -1228,6 +1228,20 @@
                 .background(Color(.systemGroupedBackground))
                 .pageTitle(Text(verbatim: "Ridge Trail"), titleShown: gone)
             }
+        }
+    }
+#endif
+
+#if DEBUG
+    /// You's tab label in the gallery, its photo drawn at the screen's scale as the session's tab bar draws it.
+    private struct GalleryYouTabLabel: View {
+        let photo: UIImage?
+        let selected: Bool
+        @Environment(\.displayScale) private var scale
+
+        var body: some View {
+            YouTabLabel(
+                title: AppText.Companion.shared.written(text: "You"), images: YouTabImages(photo, scale: scale), selected: selected)
         }
     }
 #endif

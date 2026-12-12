@@ -3,8 +3,8 @@ import SwiftUI
 
 /// You's tab as the athlete's photo (ui/app-shell, DESIGN.md "App shells"): round, and ringed in Ridgeline Violet with a 1-point gap
 /// when the tab is chosen. A tab's label takes only an image, which the bar tints as a template, so the photo is drawn into a `UIImage`
-/// first and kept in its own colours (`.alwaysOriginal`), at the screen's scale and redrawn when the appearance or the choice changes.
-/// With no photo, or until it loads, the tab keeps the person icon.
+/// first and kept in its own colours (`.alwaysOriginal`), at the screen's scale: both ways once per photo (`YouTabImages`), so choosing a
+/// tab only picks one. Its ring is Ridgeline Violet in either appearance. With no photo, or until it loads, the tab keeps the person icon.
 enum YouTabImage {
     /// The tab bar's icon size, in points.
     static let size: CGFloat = 26
@@ -20,6 +20,23 @@ enum YouTabImage {
         guard let request = RemoteImages.request(for: url, maxSize: CGSize(width: size, height: size), scale: scale) else { return nil }
         return try? await ImagePipeline.shared.image(for: request)
     }
+}
+
+/// The athlete's photo drawn for You's tab both ways, plain and ringed, made once when the photo loads.
+struct YouTabImages {
+    let plain: UIImage
+    let ringed: UIImage
+
+    /// Nil with no photo, or when it can't be drawn.
+    @MainActor init?(_ photo: UIImage?, scale: CGFloat) {
+        guard let photo, let plain = YouTabImage.render(photo, selected: false, scale: scale),
+            let ringed = YouTabImage.render(photo, selected: true, scale: scale)
+        else { return nil }
+        self.plain = plain
+        self.ringed = ringed
+    }
+
+    func image(selected: Bool) -> UIImage { selected ? ringed : plain }
 }
 
 /// The drawn avatar: the photo filling a circle, or, chosen, a smaller circle inside a 2-point ring.
@@ -43,21 +60,18 @@ struct YouTabAvatar: View {
     }
 }
 
-/// You's tab label: "You" over the athlete's photo, drawn by `YouTabImage`, or the person icon while there is none.
+/// You's tab label: "You" over the athlete's photo, drawn once by `YouTabImages`, or the person icon while there is none.
 struct YouTabLabel: View {
     let title: any AppText
-    let photo: UIImage?
+    let images: YouTabImages?
     let selected: Bool
-    @Environment(\.displayScale) private var scale
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Label {
             Text(title)
         } icon: {
-            if let photo, let image = YouTabImage.render(photo, selected: selected, scale: scale) {
-                // Keyed by the appearance too, so a change of it draws the image again.
-                Image(uiImage: image).id(scheme)
+            if let images {
+                Image(uiImage: images.image(selected: selected))
             } else {
                 Image(AppIcon.you)
             }
