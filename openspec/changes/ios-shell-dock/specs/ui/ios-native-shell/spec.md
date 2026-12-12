@@ -50,5 +50,9 @@ Settings' split SHALL follow the width its column gets beside the sidebar (`ui/s
 - **THEN** the sidebar, Settings' list and the open page show as three columns
 
 #### Scenario: An 11-inch iPad upright
-- **WHEN** the athlete opens Settings with the sidebar shown
+- **WHEN** the athlete opens Settings on an 11-inch iPad held upright
+- **THEN** the system shows the top tab bar in place of the sidebar, so Settings' column is the screen's width (834 points, past `settingsSplitFits`' 700) and Settings shows its list and the open page side by side
+
+#### Scenario: A column too narrow for two panes
+- **WHEN** Settings' column is narrower than 700 points (Slide Over, or a narrow Split View)
 - **THEN** Settings is one column and tapping Activity defaults pushes its page
