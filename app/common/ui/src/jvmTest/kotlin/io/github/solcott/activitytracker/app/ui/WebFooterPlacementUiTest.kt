@@ -1,0 +1,155 @@
+package io.github.solcott.activitytracker.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
+import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
+import io.github.solcott.dataresult.DataError
+import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * The web's site footer ends every framed page (ui/web-shell): at the window's foot under a short page, a loading or failed one, after the
+ * last row of a long one, and nowhere under a full-window map.
+ */
+@OptIn(ExperimentalTestApi::class)
+class WebFooterPlacementUiTest {
+    /** The page's window: a test window may be shorter, so it is measured, never assumed. */
+    private val window = 700.dp
+
+    private fun ComposeUiTest.framed(content: @Composable () -> Unit) {
+        setContent {
+            AppPreview(platform = UiPlatform.Web) {
+                CompositionLocalProvider(LocalWebChrome provides WebChrome(footer = { Text(FOOTER) })) {
+                    Box(Modifier.requiredSize(1000.dp, window).testTag(WINDOW)) { content() }
+                }
+            }
+        }
+    }
+
+    /** The footer's band reaches the window's bottom edge. */
+    private fun ComposeUiTest.assertFooterAtFoot() {
+        val band = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot().bottom
+        val foot = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot().bottom
+        assertTrue(abs((band - foot).value) < 1f, "footer at the window's foot ($foot), was $band")
+    }
+
+    @Test
+    fun aListWithOneRowHasTheFooterAtTheWindowsFoot() = runComposeUiTest {
+        framed { ListScreen(title = "Blocked accounts", onBack = {}) { item { Text("alice.test") } } }
+        assertFooterAtFoot()
+    }
+
+    @Test
+    fun aLongListEndsWithTheFooterAfterItsLastRow() = runComposeUiTest {
+        val listState = LazyListState()
+        framed {
+            ListScreen(title = "Muted", onBack = {}, listState = listState) {
+                items((1..60).toList()) { Text("Row $it", Modifier.height(48.dp)) }
+            }
+        }
+        onNodeWithText(FOOTER).assertDoesNotExist()
+        onNode(hasScrollToIndexAction()).performScrollToIndex(60)
+        val last = onNodeWithText("Row 60").getUnclippedBoundsInRoot().bottom
+        assertTrue(onNodeWithText(FOOTER).getUnclippedBoundsInRoot().top > last, "the footer follows the last row")
+    }
+
+    @Test
+    fun aListGrowingPastTheWindowMovesTheFooterAfterItsRows() = runComposeUiTest {
+        var rows by mutableIntStateOf(1)
+        val listState = LazyListState()
+        framed {
+            ListScreen(title = "Muted", onBack = {}, listState = listState) {
+                items((1..rows).toList()) { Text("Row $it", Modifier.height(48.dp)) }
+            }
+        }
+        assertFooterAtFoot()
+        rows = 60
+        waitForIdle()
+        onNodeWithText(FOOTER).assertDoesNotExist()
+        onNode(hasScrollToIndexAction()).performScrollToIndex(60)
+        assertTrue(onNodeWithText(FOOTER).getUnclippedBoundsInRoot().top > onNodeWithText("Row 60").getUnclippedBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun aShortScrollingColumnHasTheFooterAtTheWindowsFoot() = runComposeUiTest {
+        framed { ReadableScrollColumn(PaddingValues()) { Text("One line") } }
+        assertFooterAtFoot()
+    }
+
+    @Test
+    fun aFailedFirstLoadKeepsTheFooterAtTheWindowsFoot() = runComposeUiTest {
+        framed {
+            ListScreen<Unit>(
+                title = "Muted",
+                onBack = {},
+                content = ContentState(Unit, null, LoadStatus.Failed(DataError.Network)),
+                errorKind = UiError.Kind.LoadFeed,
+                onRetry = {},
+            ) {}
+        }
+        onNodeWithText("Retry").assertExists()
+        assertFooterAtFoot()
+    }
+
+    @Test
+    fun aLoadingPageKeepsTheFooterAtTheWindowsFoot() = runComposeUiTest {
+        framed {
+            ListScreen<Unit>(title = "Muted", onBack = {}, content = ContentState(Unit), errorKind = UiError.Kind.LoadFeed, onRetry = {}) {}
+        }
+        assertFooterAtFoot()
+    }
+
+    @Test
+    fun aFullWindowMapShowsNoFooter() = runComposeUiTest {
+        framed {
+            MapBrowseLayout(
+                header = {},
+                map = { Box(it) },
+                rows = { ReadableScrollColumn(PaddingValues(), it) { Text("A site") } },
+            )
+        }
+        onNodeWithText("A site").assertExists()
+        onNodeWithText(FOOTER).assertDoesNotExist()
+    }
+
+    @Test
+    fun aMapSheetPageShowsNoFooter() = runComposeUiTest {
+        framed { MapSheetLayout(map = {}, sheet = { ListScreen(title = "Nearby", onBack = {}) { item { Text("A site") } } }) }
+        onNodeWithText("A site").assertExists()
+        onNodeWithText(FOOTER).assertDoesNotExist()
+    }
+
+    private companion object {
+        const val FOOTER = "Site footer"
+        const val WINDOW = "window"
+    }
+}

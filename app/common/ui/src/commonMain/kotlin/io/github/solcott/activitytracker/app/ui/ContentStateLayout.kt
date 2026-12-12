@@ -16,6 +16,8 @@ import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.FooterAtFoot
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_retry
 import io.github.solcott.uistate.ContentState
@@ -41,17 +43,36 @@ fun <T> ContentStateLayout(
     when (val shown = ContentShown.of(state, errorKind)) {
         is ContentShown.Content -> content(state.data)
         is ContentShown.Failure ->
-            Column(
-                modifier.fillMaxSize().padding(contentPadding).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                ErrorText(shown.error, Modifier.testTag(TestTags.LOAD_ERROR))
-                AppTextButton(onClick = onRetry, Modifier.testTag(TestTags.RETRY)) { Text(stringResource(Res.string.action_retry)) }
+            StateBody(modifier, contentPadding) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ErrorText(shown.error, Modifier.testTag(TestTags.LOAD_ERROR))
+                    AppTextButton(onClick = onRetry, Modifier.testTag(TestTags.RETRY)) { Text(stringResource(Res.string.action_retry)) }
+                }
             }
         ContentShown.Progress ->
-            Box(modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
-                AppProgressIndicator(Modifier.testTag(TestTags.LOADING))
+            StateBody(modifier, contentPadding, centered = true) {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                    AppProgressIndicator(Modifier.testTag(TestTags.LOADING))
+                }
             }
+    }
+}
+
+/**
+ * A first load's spinner or failure filling the page: [centered] in it or at its top. In the web shell it sits under the sky with the site
+ * footer at the window's foot ([FooterAtFoot], ui/web-shell).
+ */
+@Composable
+private fun StateBody(modifier: Modifier, contentPadding: PaddingValues, centered: Boolean = false, body: @Composable () -> Unit) {
+    if (showsWebFooter()) {
+        FooterAtFoot(modifier.fillMaxSize(), contentPadding, centered = centered) { body() }
+    } else {
+        Box(
+            modifier.fillMaxSize().padding(contentPadding),
+            contentAlignment = if (centered) Alignment.Center else Alignment.TopCenter,
+        ) {
+            body()
+        }
     }
 }
 

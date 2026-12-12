@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,6 +28,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalShowsFooter
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.toImmutableList
@@ -38,49 +40,53 @@ import kotlinx.collections.immutable.toImmutableList
 @CircuitInject(SegmentMapScreen::class, SessionScope::class)
 @Composable
 fun SegmentMapUi(state: SegmentMapState, modifier: Modifier = Modifier) {
-    val retry = { state.eventSink(SegmentMapEvent.Retry) }
-    AppScaffold(
-        modifier = modifier,
-        topBar = { AppTopBar(state.content.data?.name.orEmpty(), onBack = { state.eventSink(SegmentMapEvent.Back) }) },
-    ) { padding ->
-        ContentStateLayout(state.content, UiError.Kind.LoadSegment, onRetry = retry, contentPadding = padding) { content ->
-            val figures = state.figures(LocalUnitSystem.current)
-            val credit = content?.credit
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                // The map takes the page above its card, the credit in the card rather than over the line (segments/segment-map-viewer).
-                Box(Modifier.fillMaxWidth().weight(1f)) {
-                    content?.polyline?.let { line ->
-                        // A height clamps to the box it is in, so this fills it.
-                        ActivityMap(line, Modifier.fillMaxSize(), height = Dp.Infinity, interactive = true)
+    // A full-window map: no site footer under it (ui/web-shell).
+    CompositionLocalProvider(LocalShowsFooter provides false) {
+        val retry = { state.eventSink(SegmentMapEvent.Retry) }
+        AppScaffold(
+            modifier = modifier,
+            topBar = { AppTopBar(state.content.data?.name.orEmpty(), onBack = { state.eventSink(SegmentMapEvent.Back) }) },
+        ) { padding ->
+            ContentStateLayout(state.content, UiError.Kind.LoadSegment, onRetry = retry, contentPadding = padding) { content ->
+                val figures = state.figures(LocalUnitSystem.current)
+                val credit = content?.credit
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                    // The map takes the page above its card, the credit in the card rather than over the line
+                    // (segments/segment-map-viewer).
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        content?.polyline?.let { line ->
+                            // A height clamps to the box it is in, so this fills it.
+                            ActivityMap(line, Modifier.fillMaxSize(), height = Dp.Infinity, interactive = true)
+                        }
+                        RefreshStatus(
+                            state.content,
+                            UiError.Kind.LoadSegment,
+                            onRetry = retry,
+                            Modifier.align(Alignment.TopCenter).padding(8.dp),
+                        )
                     }
-                    RefreshStatus(
-                        state.content,
-                        UiError.Kind.LoadSegment,
-                        onRetry = retry,
-                        Modifier.align(Alignment.TopCenter).padding(8.dp),
-                    )
-                }
-                if (figures.isNotEmpty() || credit != null) {
-                    AppCard(Modifier.padding(16.dp).testTag(TestTags.MAP_FIGURES)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            if (figures.isNotEmpty()) {
-                                Row(Modifier.fillMaxWidth()) {
-                                    for (figure in figures) {
-                                        Column(Modifier.weight(1f)) {
-                                            AppStat(figure.value.string(), figure.label.string())
-                                            figure.detail?.let {
-                                                Text(
-                                                    it.string(),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
+                    if (figures.isNotEmpty() || credit != null) {
+                        AppCard(Modifier.padding(16.dp).testTag(TestTags.MAP_FIGURES)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (figures.isNotEmpty()) {
+                                    Row(Modifier.fillMaxWidth()) {
+                                        for (figure in figures) {
+                                            Column(Modifier.weight(1f)) {
+                                                AppStat(figure.value.string(), figure.label.string())
+                                                figure.detail?.let {
+                                                    Text(
+                                                        it.string(),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
                                             }
                                         }
+                                        repeat(MAP_FIGURES - figures.size) { Spacer(Modifier.weight(1f)) }
                                     }
-                                    repeat(MAP_FIGURES - figures.size) { Spacer(Modifier.weight(1f)) }
                                 }
+                                credit?.let { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
                             }
-                            credit?.let { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
                         }
                     }
                 }

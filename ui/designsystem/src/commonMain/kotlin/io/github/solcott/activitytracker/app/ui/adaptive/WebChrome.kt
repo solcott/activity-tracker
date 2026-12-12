@@ -241,9 +241,10 @@ private const val TITLE_FROM = 0.7f
 @Composable
 fun WebChromeFooter(modifier: Modifier = Modifier, sidePadding: Dp = 0.dp) {
     val chrome = LocalWebChrome.current ?: return
+    if (!LocalShowsFooter.current) return
     val colors = webChromeColors()
     Column(
-        modifier.layout { measurable, constraints ->
+        modifier.testTag(TestTags.WEB_FOOTER).layout { measurable, constraints ->
             val side = sidePadding.roundToPx()
             val width = constraints.maxWidth + side * 2
             val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))

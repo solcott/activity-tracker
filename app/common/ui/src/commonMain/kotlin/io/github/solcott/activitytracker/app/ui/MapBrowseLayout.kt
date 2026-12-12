@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -40,6 +41,7 @@ import io.github.solcott.activitytracker.app.record.rememberLocationPermissionRe
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalShowsFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import kotlinx.collections.immutable.toImmutableList
@@ -63,20 +65,23 @@ fun MapBrowseLayout(
     heading: @Composable () -> Unit = {},
     selection: @Composable () -> Unit = {},
 ) {
-    val movableMap = rememberMovable(map)
-    WithWindowWidth(modifier.fillMaxSize()) { width ->
-        if (width == WindowWidth.Expanded) {
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()) {
-                    header()
-                    heading()
-                    selection()
-                    rows(Modifier.weight(1f))
+    // A full-window map: no site footer under it (ui/web-shell).
+    CompositionLocalProvider(LocalShowsFooter provides false) {
+        val movableMap = rememberMovable(map)
+        WithWindowWidth(modifier.fillMaxSize()) { width ->
+            if (width == WindowWidth.Expanded) {
+                Row(Modifier.fillMaxSize()) {
+                    Column(Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()) {
+                        header()
+                        heading()
+                        selection()
+                        rows(Modifier.weight(1f))
+                    }
+                    movableMap(Modifier.weight(1f).fillMaxHeight())
                 }
-                movableMap(Modifier.weight(1f).fillMaxHeight())
+            } else {
+                PhoneColumn(header, movableMap, rows, heading, selection)
             }
-        } else {
-            PhoneColumn(header, movableMap, rows, heading, selection)
         }
     }
 }

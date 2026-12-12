@@ -24,18 +24,25 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.uistate.ContentState
 
 /**
@@ -184,7 +191,7 @@ private fun ListBody(
     verticalPadding: Dp,
     items: LazyListScope.() -> Unit,
 ) {
-    val footer = LocalWebChrome.current != null
+    val footer = showsWebFooter()
     ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = if (edgeToEdge) 0.dp else 16.dp) { listPadding ->
         val direction = LocalLayoutDirection.current
         LazyColumn(
@@ -194,14 +201,44 @@ private fun ListBody(
             contentPadding = listPadding + PaddingValues(top = verticalPadding, bottom = if (footer) 0.dp else verticalPadding),
         ) {
             items()
-            if (footer) {
-                item(key = WEB_FOOTER) {
-                    Column {
-                        Spacer(Modifier.height(verticalPadding))
-                        WebChromeFooter(sidePadding = listPadding.calculateStartPadding(direction))
-                    }
-                }
+            if (footer) webFooterItem(listState, verticalPadding, listPadding.calculateStartPadding(direction))
+        }
+    }
+}
+
+/**
+ * Ends a lazy list with the web shell's site footer ([ListFooter]). Add it only where [showsWebFooter], and leave the list no bottom
+ * padding under it. [sidePadding] is how far the list insets its items on each side, so the footer still spans the window.
+ */
+fun LazyListScope.webFooterItem(listState: LazyListState, minGap: Dp, sidePadding: Dp) {
+    item(key = WEB_FOOTER) { ListFooter(listState, minGap, sidePadding) }
+}
+
+/**
+ * The web footer closing a list (ui/web-shell): after the last row, or at the window's foot when the rows are shorter than the window. The
+ * gap above it is what the window has left once the rows and the footer are laid out, read from [listState]'s last layout, and at least
+ * [minGap]; a list longer than the window keeps [minGap].
+ */
+@Composable
+private fun ListFooter(listState: LazyListState, minGap: Dp, sidePadding: Dp) {
+    val density = LocalDensity.current
+    var footerHeight by remember { mutableIntStateOf(0) }
+    val gap by remember {
+        computedStateOf {
+            val info = listState.layoutInfo
+            val item = info.visibleItemsInfo.lastOrNull()?.takeIf { it.key == WEB_FOOTER }
+            // Only while the list starts at its first row is the footer's offset the height of everything before it.
+            if (item == null || footerHeight == 0 || listState.firstVisibleItemIndex != 0) {
+                0
+            } else {
+                val before = item.offset + listState.firstVisibleItemScrollOffset
+                val room = info.viewportEndOffset - info.afterContentPadding
+                (room - before - footerHeight).coerceAtLeast(0)
             }
         }
+    }
+    Column {
+        Spacer(Modifier.height(maxOf(minGap, with(density) { gap.toDp() })))
+        WebChromeFooter(Modifier.onSizeChanged { footerHeight = it.height }, sidePadding = sidePadding)
     }
 }

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalShowsFooter
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.map_sheet_handle
 import kotlin.math.roundToInt
@@ -126,67 +127,72 @@ fun MapSheetLayout(
     head: (@Composable () -> Unit)? = null,
     grabberColor: Color? = null,
 ) {
-    val draggable = state.draggable
-    val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
-    var headHeight by remember { mutableIntStateOf(0) }
-    // How far the marked lead card's bottom is below the sheet body's top, while the list under the head is at its top.
-    var leadBottom by remember { mutableIntStateOf(0) }
-    var body by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val height = with(density) { maxHeight.toPx() }
-        val peek = peekPx(peekHeight, headHeight.takeIf { head != null && it > 0 }, density).coerceAtMost(height)
-        val middle = middlePx(middleHeight, headHeight.takeIf { head != null && leadBottom > 0 }?.plus(leadBottom), height, peek, density)
-        val anchors =
-            remember(height, peek, middle) {
-                DraggableAnchors {
-                    MapSheetDetent.Full at 0f
-                    MapSheetDetent.Middle at middle
-                    MapSheetDetent.Peek at height - peek
-                }
-            }
-        SideEffect { if (draggable.anchors != anchors) draggable.updateAnchors(anchors, draggable.targetValue) }
-        // The resting sheet's top, not the dragged one's, so the map frames once the sheet settles, not on every frame of a drag.
-        val restingTop = anchors.positionOf(draggable.settledValue)
-        map(with(density) { (height - restingTop).toDp() })
-        val fling = AnchoredDraggableDefaults.flingBehavior(draggable)
-        val connection = remember(draggable, fling) { SheetScrollConnection(draggable, fling) }
-        Surface(
-            Modifier.fillMaxSize()
-                .offset {
-                    IntOffset(
-                        0,
-                        draggable.offset.takeUnless { it.isNaN() }?.roundToInt() ?: anchors.positionOf(draggable.targetValue).roundToInt(),
-                    )
-                }
-                .nestedScroll(connection)
-                .anchoredDraggable(draggable, Orientation.Vertical, flingBehavior = fling),
-            shape = BottomSheetDefaults.ExpandedShape,
-            color = BottomSheetDefaults.ContainerColor,
-            shadowElevation = BottomSheetDefaults.Elevation,
-        ) {
-            Column(Modifier.fillMaxSize()) {
-                SheetTop(
-                    head = head,
-                    grabberColor = grabberColor,
-                    onHeadHeight = { headHeight = it },
-                    onGrabber = { scope.launch { state.moveTo(next(draggable.settledValue)) } },
-                )
-                // Kept, so the sheet's content isn't recomposed for a new one (the local is static).
-                val onLead: (LayoutCoordinates) -> Unit = remember {
-                    { lead ->
-                        val within = body?.takeIf { it.isAttached && lead.isAttached }
-                        val top = within?.localPositionOf(lead, Offset.Zero)?.y
-                        // A list scrolled away from its top moves the card; the middle keeps the height its top gave.
-                        if (top != null && top >= 0f) leadBottom = (top + lead.size.height).roundToInt()
+    // A full-window map: no site footer under it (ui/web-shell).
+    CompositionLocalProvider(LocalShowsFooter provides false) {
+        val draggable = state.draggable
+        val density = LocalDensity.current
+        val scope = rememberCoroutineScope()
+        var headHeight by remember { mutableIntStateOf(0) }
+        // How far the marked lead card's bottom is below the sheet body's top, while the list under the head is at its top.
+        var leadBottom by remember { mutableIntStateOf(0) }
+        var body by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        BoxWithConstraints(modifier.fillMaxSize()) {
+            val height = with(density) { maxHeight.toPx() }
+            val peek = peekPx(peekHeight, headHeight.takeIf { head != null && it > 0 }, density).coerceAtMost(height)
+            val middle =
+                middlePx(middleHeight, headHeight.takeIf { head != null && leadBottom > 0 }?.plus(leadBottom), height, peek, density)
+            val anchors =
+                remember(height, peek, middle) {
+                    DraggableAnchors {
+                        MapSheetDetent.Full at 0f
+                        MapSheetDetent.Middle at middle
+                        MapSheetDetent.Peek at height - peek
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { body = it }) {
-                    CompositionLocalProvider(LocalMapSheetLead provides onLead) { sheet() }
+            SideEffect { if (draggable.anchors != anchors) draggable.updateAnchors(anchors, draggable.targetValue) }
+            // The resting sheet's top, not the dragged one's, so the map frames once the sheet settles, not on every frame of a drag.
+            val restingTop = anchors.positionOf(draggable.settledValue)
+            map(with(density) { (height - restingTop).toDp() })
+            val fling = AnchoredDraggableDefaults.flingBehavior(draggable)
+            val connection = remember(draggable, fling) { SheetScrollConnection(draggable, fling) }
+            Surface(
+                Modifier.fillMaxSize()
+                    .offset {
+                        IntOffset(
+                            0,
+                            draggable.offset.takeUnless { it.isNaN() }?.roundToInt()
+                                ?: anchors.positionOf(draggable.targetValue).roundToInt(),
+                        )
+                    }
+                    .nestedScroll(connection)
+                    .anchoredDraggable(draggable, Orientation.Vertical, flingBehavior = fling),
+                shape = BottomSheetDefaults.ExpandedShape,
+                color = BottomSheetDefaults.ContainerColor,
+                shadowElevation = BottomSheetDefaults.Elevation,
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    SheetTop(
+                        head = head,
+                        grabberColor = grabberColor,
+                        onHeadHeight = { headHeight = it },
+                        onGrabber = { scope.launch { state.moveTo(next(draggable.settledValue)) } },
+                    )
+                    // Kept, so the sheet's content isn't recomposed for a new one (the local is static).
+                    val onLead: (LayoutCoordinates) -> Unit = remember {
+                        { lead ->
+                            val within = body?.takeIf { it.isAttached && lead.isAttached }
+                            val top = within?.localPositionOf(lead, Offset.Zero)?.y
+                            // A list scrolled away from its top moves the card; the middle keeps the height its top gave.
+                            if (top != null && top >= 0f) leadBottom = (top + lead.size.height).roundToInt()
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { body = it }) {
+                        CompositionLocalProvider(LocalMapSheetLead provides onLead) { sheet() }
+                    }
                 }
             }
+            bottom?.let { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { it() } }
         }
-        bottom?.let { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { it() } }
     }
 }
 
