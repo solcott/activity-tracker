@@ -61,6 +61,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeTitle
@@ -94,6 +95,7 @@ internal fun WebHeader(
     select: (TopLevelDestination) -> Unit,
     navigator: Navigator,
     chrome: WebChrome,
+    shellAdd: ShellAdd,
     compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -118,7 +120,7 @@ internal fun WebHeader(
                 Wordmark(onClick = { select(TopLevelDestination.Feed) })
                 if (compact) {
                     Spacer(Modifier.weight(1f))
-                    AddActivity(navigator, compact = true)
+                    AddActivity(navigator, shellAdd, compact = true)
                     DestinationMenu(current, select)
                 } else {
                     Spacer(Modifier.size(28.dp))
@@ -132,7 +134,7 @@ internal fun WebHeader(
                     Box(Modifier.weight(1f)) { WebChromeTitle(chrome) }
                     Spacer(Modifier.size(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AddActivity(navigator, compact = false)
+                        AddActivity(navigator, shellAdd, compact = false)
                         YouButton(current == TopLevelDestination.You) { select(TopLevelDestination.You) }
                     }
                 }
@@ -214,11 +216,13 @@ private fun HeaderLink(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Add activity: a white pill (a round button in a [compact] bar) opening a manual activity or a file import. */
+/**
+ * Add activity, the shell's Add on the web (ui/app-shell): a white pill (a round button in a [compact] bar) opening a manual activity or a
+ * file import. Its menu is [add]'s, so a page can open it too.
+ */
 @Composable
-private fun AddActivity(navigator: Navigator, compact: Boolean) {
+private fun AddActivity(navigator: Navigator, add: ShellAdd, compact: Boolean) {
     val colors = webChromeColors()
-    var open by remember { mutableStateOf(false) }
     val label = stringResource(Res.string.feed_add)
     val manual = stringResource(Res.string.feed_add_manual)
     val import = stringResource(Res.string.feed_import)
@@ -226,7 +230,7 @@ private fun AddActivity(navigator: Navigator, compact: Boolean) {
         Row(
             Modifier.clip(CircleShape)
                 .background(colors.onSky)
-                .clickable(role = Role.Button, onClick = { open = true })
+                .clickable(role = Role.Button, onClick = { add.expanded = true })
                 .handCursor()
                 .semantics { contentDescription = label }
                 .padding(horizontal = if (compact) 8.dp else 16.dp, vertical = 8.dp),
@@ -239,8 +243,8 @@ private fun AddActivity(navigator: Navigator, compact: Boolean) {
             }
         }
         AppMenu(
-            expanded = open,
-            onDismiss = { open = false },
+            expanded = add.expanded,
+            onDismiss = { add.expanded = false },
             items =
                 persistentListOf(
                     AppMenuItem(manual, AppIcon.ManualEntry) { navigator.goTo(ManualActivityScreen) },

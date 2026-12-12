@@ -44,10 +44,14 @@ import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.app.ui.YouAvatar
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberShellAdd
+import io.github.solcott.activitytracker.app.ui.adaptive.shellColors
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
@@ -61,6 +65,8 @@ import org.jetbrains.compose.resources.stringResource
  * ([WebHeader]), whose violet sky each page's heading continues ([LocalWebChrome]). Full-screen flows
  * ([TopLevelDestination.showsNavigation]) hide it.
  *
+ * You is the athlete's photo ([YouAvatar]), or the person icon with none.
+ *
  * Choosing a tab swaps in its back stack (saving the current one), so each tab keeps its place. Choosing the current tab again goes back to
  * its root.
  */
@@ -70,6 +76,8 @@ fun AppShell(
     navigator: Navigator,
     viewerDid: String,
     modifier: Modifier = Modifier,
+    /** The athlete's profile photo, which You shows (ui/app-shell); null with none or until it's read. */
+    avatarUrl: String? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     val platform = LocalUiPlatform.current
@@ -101,6 +109,7 @@ fun AppShell(
             },
         )
     }
+    val shellAdd = rememberShellAdd()
     BoxWithConstraints(modifier.fillMaxSize()) {
         val style =
             when {
@@ -122,7 +131,7 @@ fun AppShell(
                     val density = LocalDensity.current
                     var barHeight by remember { mutableStateOf(0.dp) }
                     screens(Modifier.weight(1f).consumeWindowInsets(PaddingValues(bottom = barHeight)))
-                    BottomBar(current, select, Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } })
+                    BottomBar(current, select, avatarUrl, Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } })
                 }
             NavigationStyle.Rail ->
                 Row(Modifier.fillMaxSize()) {
@@ -132,7 +141,7 @@ fun AppShell(
                             NavigationRailItem(
                                 selected = destination == current,
                                 onClick = { select(destination) },
-                                icon = { DestinationIcon(destination, current) },
+                                icon = { DestinationIcon(destination, current, avatarUrl) },
                                 label = { DestinationLabel(destination) },
                                 modifier = Modifier.handCursor(),
                             )
@@ -143,8 +152,9 @@ fun AppShell(
             NavigationStyle.Website ->
                 Column(Modifier.fillMaxSize()) {
                     // Over the page, so its shadow falls on the content passing under it.
-                    WebHeader(current, select, navigator, chrome, compact = compact, Modifier.zIndex(1f))
-                    CompositionLocalProvider(LocalWebChrome provides chrome) {
+                    WebHeader(current, select, navigator, chrome, shellAdd, compact = compact, Modifier.zIndex(1f))
+                    // The header offers Add, so the pages don't (ui/app-shell).
+                    CompositionLocalProvider(LocalWebChrome provides chrome, LocalShellAdd provides shellAdd) {
                         screens(
                             Modifier.weight(1f)
                                 .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
@@ -153,7 +163,7 @@ fun AppShell(
                 }
             NavigationStyle.Sidebar ->
                 Row(Modifier.fillMaxSize()) {
-                    Sidebar(current, select)
+                    Sidebar(current, select, avatarUrl)
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     screens(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)))
                 }
@@ -171,13 +181,18 @@ private enum class NavigationStyle {
 
 /** Material's navigation bar. */
 @Composable
-private fun BottomBar(current: TopLevelDestination?, select: (TopLevelDestination) -> Unit, modifier: Modifier = Modifier) {
+private fun BottomBar(
+    current: TopLevelDestination?,
+    select: (TopLevelDestination) -> Unit,
+    avatarUrl: String?,
+    modifier: Modifier = Modifier,
+) {
     NavigationBar(modifier, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         TopLevelDestination.entries.forEach { destination ->
             NavigationBarItem(
                 selected = destination == current,
                 onClick = { select(destination) },
-                icon = { DestinationIcon(destination, current) },
+                icon = { DestinationIcon(destination, current, avatarUrl) },
                 label = { DestinationLabel(destination) },
                 modifier = Modifier.handCursor(),
             )
@@ -187,7 +202,12 @@ private fun BottomBar(current: TopLevelDestination?, select: (TopLevelDestinatio
 
 /** A web-app sidebar: the app's name, then the destinations. */
 @Composable
-private fun Sidebar(current: TopLevelDestination?, select: (TopLevelDestination) -> Unit, modifier: Modifier = Modifier) {
+private fun Sidebar(
+    current: TopLevelDestination?,
+    select: (TopLevelDestination) -> Unit,
+    avatarUrl: String?,
+    modifier: Modifier = Modifier,
+) {
     Surface(modifier.width(SIDEBAR_WIDTH).fillMaxHeight(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
@@ -205,7 +225,7 @@ private fun Sidebar(current: TopLevelDestination?, select: (TopLevelDestination)
                     label = { DestinationLabel(destination) },
                     selected = destination == current,
                     onClick = { select(destination) },
-                    icon = { DestinationIcon(destination, current) },
+                    icon = { DestinationIcon(destination, current, avatarUrl) },
                     modifier = Modifier.handCursor(),
                 )
             }
@@ -214,10 +234,19 @@ private fun Sidebar(current: TopLevelDestination?, select: (TopLevelDestination)
     }
 }
 
-/** [destination]'s icon in the rail, bar or sidebar, filled while it is the [current] one. */
+/**
+ * [destination]'s icon in the rail, bar or sidebar, filled while it is the [current] one; You is the athlete's photo, ringed while selected
+ * (violet on these light grounds, until each platform's shell puts it on dusk).
+ */
 @Composable
-private fun DestinationIcon(destination: TopLevelDestination, current: TopLevelDestination?) {
-    PlatformIcon(destination.icon, null, filled = destination == current)
+private fun DestinationIcon(destination: TopLevelDestination, current: TopLevelDestination?, avatarUrl: String?) {
+    val selected = destination == current
+    if (destination == TopLevelDestination.You) {
+        // Violet on today's light Material bar, rail and sidebar; the dusk navigation the platform changes bring rings it in onDusk.
+        YouAvatar(avatarUrl, selected, ring = shellColors().selected)
+    } else {
+        PlatformIcon(destination.icon, null, filled = selected)
+    }
 }
 
 /** [destination]'s name in the rail, bar or sidebar. */
