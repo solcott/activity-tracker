@@ -87,6 +87,8 @@ class NativeOAuthConventionPluginTest {
                 "assembleRelease",
                 ":androidApp:bundleRelease",
                 "wasmJsBrowserDistribution",
+                "wasmJsBrowserProductionWebpack",
+                "wasmJsBrowserProductionRun",
                 "packageDmg",
                 "packageReleaseDistributionForCurrentOS",
             )

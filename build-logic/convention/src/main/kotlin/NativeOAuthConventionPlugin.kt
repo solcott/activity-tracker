@@ -66,13 +66,13 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
 
 /**
  * Whether [taskName] builds something to release, so the build's clients aren't debug builds: a release variant (`assembleRelease`,
- * `bundleRelease`), the web's distribution (`wasmJsBrowserDistribution`), or a packaged desktop app (`packageDmg`,
- * `packageReleaseDistributionForCurrentOS`). Debug and development tasks (`installDebug`, `run`, `hotRun`, `wasmJsBrowserDevelopmentRun`),
- * tests and `check` are debug builds.
+ * `bundleRelease`), the web's distribution or any production web task (`wasmJsBrowserDistribution`, `wasmJsBrowserProductionWebpack`), or a
+ * packaged desktop app (`packageDmg`, `packageReleaseDistributionForCurrentOS`). Debug and development tasks (`installDebug`, `run`,
+ * `hotRun`, `wasmJsBrowserDevelopmentRun`), tests and `check` are debug builds.
  */
 internal fun isReleaseTask(taskName: String): Boolean {
     val name = taskName.substringAfterLast(':').lowercase()
-    return "release" in name || "distribution" in name || (name.startsWith("package") && "debug" !in name)
+    return "release" in name || "distribution" in name || "production" in name || (name.startsWith("package") && "debug" !in name)
 }
 
 open class NativeOAuthExtension(
