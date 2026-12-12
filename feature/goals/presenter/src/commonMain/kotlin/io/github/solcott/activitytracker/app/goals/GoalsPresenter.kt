@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.goals
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,10 @@ fun GoalsPresenter(
     val reload = rememberReload()
     val changes by goals.changes.collectAsState()
     val units by unitsRepository.units.collectAsState()
+    val choices by clubPrefs.current.collectAsState()
+    val isOwn = goals.isOwn(screen.actor)
+    // Whether the athlete left every club's stats, which List me doesn't change.
+    LaunchedEffect(isOwn) { if (isOwn && clubPrefs.canUse) runSuspendCatching { clubPrefs.load() } }
     val today = goals.today()
     val content =
         produceRetainedContentState<GoalsPage?>(null, reload.key to changes) {
@@ -69,7 +74,6 @@ fun GoalsPresenter(
                     ?: value.firstOrNull { it.uri == uri.value }
             }
         }
-    val isOwn = goals.isOwn(screen.actor)
     val emptyOwn = isOwn && content.data?.isEmpty == true
     val fromClubs by
         produceState(emptyList<ClubGoalView>(), emptyOwn, changes, reload.key) {
@@ -93,6 +97,7 @@ fun GoalsPresenter(
         isOwn = isOwn,
         units = units,
         today = today,
+        statsHiddenEverywhere = choices?.statsHidden == true,
         error = error,
     ) { event ->
         when (event) {
@@ -114,8 +119,7 @@ fun GoalsPresenter(
                 val club = content.data?.allGoals?.firstOrNull { it.uri == AtUri(event.uri) }?.clubGoal?.club?.did ?: return@GoalsState
                 error = null
                 flights.launchAction(event, UiError.Kind.SaveGoal, { error = it }) {
-                    if (clubPrefs.load().statsHidden) clubPrefs.setStatsHidden(false)
-                    clubPrefs.setClubStatsHidden(club, hidden = false)
+                    clubPrefs.listInClubStats(club)
                     reload.retry()
                 }
             }

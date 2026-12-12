@@ -53,7 +53,7 @@ data class SignElevation(val value: AppText, val unit: AppText, val spoken: AppT
         /** [meters] in [units]. */
         fun of(meters: Int, units: UnitSystem): SignElevation {
             val value = AppText.whole(UnitConversions.toElevationUnit(meters.toDouble(), units).roundToLong())
-            val unit = AppText.named(if (units == UnitSystem.Imperial) "place_sign_elevation_ft" else "place_sign_elevation_m")
+            val unit = AppText.named(if (units == UnitSystem.Imperial) "unit_symbol_ft" else "unit_symbol_m")
             return SignElevation(value, unit, AppText.named("place_sign_elevation", StatText.elevation(meters.toDouble(), units)))
         }
     }

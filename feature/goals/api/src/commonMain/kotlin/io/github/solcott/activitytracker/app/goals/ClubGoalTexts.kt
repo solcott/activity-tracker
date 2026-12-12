@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalState
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
@@ -52,6 +53,17 @@ object ClubGoalTexts {
         }
     }
 
+    /**
+     * A club goal page's line under the total its card already shows ("3,920 of 10,000 km"), so the total isn't said twice: in progress its
+     * pace ("1 day ahead"), before its span when it starts, after it how it ended ("Missed"); null in progress without a pace.
+     */
+    fun standing(goal: ClubGoalView, today: LocalDate): AppText? =
+        when (goal.status) {
+            ClubGoalStatus.UPCOMING -> goalDate(goal.record.start)?.let { AppText.named("goal_starts", DateText.of(it)) }
+            ClubGoalStatus.IN_PROGRESS -> GoalTexts.pace(goal.period, today)
+            else -> outcome(goal.status)
+        }
+
     /** How a club goal ended: "Met", "Missed", or "Ended" when ended early. */
     fun outcome(status: String): AppText = AppText.Named("club_goal_status_$status", fallback = AppText.named("club_goal_status_ended"))
 
@@ -62,8 +74,33 @@ object ClubGoalTexts {
     /** "38 joined". */
     fun joined(count: Int): AppText = AppText.count("club_goal_joined", count)
 
-    /** "41 riders counted", the members whose activities make up the total. */
-    fun counted(count: Int): AppText = AppText.count("club_goal_counted", count)
+    /**
+     * The word a club goal's board calls its people by, from the goal's `ClubStatSport` [sport]: riders for ride and e-bike, runners,
+     * swimmers, hikers, paddlers, skiers for nordic and alpine, athletes for other, and members for every club sport (null or unknown).
+     * Each word names its own complete strings, so a translation never assembles them from pieces.
+     */
+    private fun people(sport: String?): String =
+        when (sport) {
+            ClubStatSport.RIDE,
+            ClubStatSport.E_BIKE -> "riders"
+            ClubStatSport.RUN -> "runners"
+            ClubStatSport.SWIM -> "swimmers"
+            ClubStatSport.HIKE -> "hikers"
+            ClubStatSport.PADDLE -> "paddlers"
+            ClubStatSport.NORDIC,
+            ClubStatSport.ALPINE -> "skiers"
+            ClubStatSport.OTHER -> "athletes"
+            else -> "members"
+        }
+
+    /** The label under how many counted, by the goal's [sport]: "Riders counted", "Runners counted", "Members counted". */
+    fun counted(sport: String?): AppText = AppText.named("club_goal_counted_${people(sport)}")
+
+    /** The board's title, by the goal's [sport]: "Top riders", "Top runners", "Top members". */
+    fun topPeople(sport: String?): AppText = AppText.named("club_goal_top_${people(sport)}")
+
+    /** The button showing the board's whole first page, by the goal's [sport]: "All riders", "All runners", "All members". */
+    fun allPeople(sport: String?): AppText = AppText.named("club_goal_all_${people(sport)}")
 
     /** "You gave 214 km": the viewer's own share. */
     fun gave(goal: ClubGoalView, share: Int, units: UnitSystem): AppText =
@@ -73,7 +110,7 @@ object ClubGoalTexts {
     val youGave: AppText = AppText.named("club_goal_you_gave_label")
 
     /** What an unlisted member sees in place of a share, with List me beside it. */
-    val notListed: AppText = AppText.named("club_goal_not_listed")
+    val notListed: AppText = AppText.named("club_stats_not_listed")
 
     /** The club goal page's kicker: "Wasatch Riders · Ride · December"; UIs set it in capitals. */
     fun kicker(clubName: String, record: ClubGoalRecord): AppText =
@@ -107,10 +144,9 @@ object ClubGoalTexts {
     val fromYourClubs: AppText = AppText.named("club_goal_from_your_clubs")
     val fromYourClubsLine: AppText = AppText.named("club_goal_from_your_clubs_line")
 
-    /** "Wasatch Riders · 39% there", on the empty Goals page. */
+    /** "Wasatch Riders · 39% there", on the empty Goals page; at most 100%, as its bar. */
     fun there(clubName: String, goal: ClubGoalView): AppText {
-        val target = goal.period.target
-        val percent = if (target > 0) (goal.period.value.toDouble() / target * PERCENT).roundToInt().coerceAtLeast(0) else 0
+        val percent = (GoalTexts.share(goal.period) * PERCENT).roundToInt()
         return AppText.dotted(AppText.written(clubName), AppText.named("club_goal_there", AppText.whole(percent)))
     }
 

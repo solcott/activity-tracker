@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.goals.NewClubGoalEvent
 import io.github.solcott.activitytracker.app.goals.NewClubGoalPresenter
 import io.github.solcott.activitytracker.app.goals.NewClubGoalScreen
 import io.github.solcott.activitytracker.app.goals.NewClubGoalState
+import io.github.solcott.activitytracker.app.goals.NewClubGoalTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.goals.HeldClubGoalForm
 import io.github.solcott.activitytracker.lexicon.Did
@@ -13,12 +14,15 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -120,6 +124,57 @@ class NewClubGoalPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun theFormSaysWhatTheClubDidInTheTwoSpansBeforeAndFollowsTheMeasure() = runTest {
+        val spans = spanTotals(recentKm = 8_240, earlierKm = 9_105)
+        fixture.clubSpanTotals = spans
+        test(NewClubGoalScreen(club)) {
+            val state = awaitUntil { it.content.hasLoaded }
+            assertNull(state.recentLine, "no line before there's a span")
+            state.eventSink(NewClubGoalEvent.SportChosen(ClubStatSport.RIDE))
+            state.eventSink(NewClubGoalEvent.StartChanged(LocalDate(2026, 12, 1)))
+            state.eventSink(NewClubGoalEvent.EndChanged(LocalDate(2026, 12, 31)))
+            val shown = awaitUntil { it.recentLine != null }
+            assertEquals(spans, shown.recentSpans)
+            assertEquals(NewClubGoalTexts.recentSpans(spans, ClubGoalMeasure.DISTANCE, ClubStatSport.RIDE, shown.units), shown.recentLine)
+            assertEquals(listOf("${ClubStatSport.RIDE} 2026-12-01 2026-12-31"), fixture.clubSpanRequests.toList())
+
+            // Another measure reads the same answer, asking nothing more.
+            shown.eventSink(NewClubGoalEvent.MeasureChosen(ClubGoalMeasure.COUNT))
+            val counted = awaitUntil { it.measure == ClubGoalMeasure.COUNT }
+            assertEquals(NewClubGoalTexts.recentSpans(spans, ClubGoalMeasure.COUNT, ClubStatSport.RIDE, counted.units), counted.recentLine)
+            assertEquals(1, fixture.clubSpanRequests.size)
+
+            // A span that runs backwards hides it.
+            counted.eventSink(NewClubGoalEvent.EndChanged(LocalDate(2026, 11, 30)))
+            awaitUntil { it.end == LocalDate(2026, 11, 30) && it.recentLine == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedAnswerShowsNoLine() = runTest {
+        fixture.clubSpanTotals = spanTotals(recentKm = 120, earlierKm = 98)
+        test(NewClubGoalScreen(club)) {
+            val state = awaitUntil { it.content.hasLoaded }
+            state.eventSink(NewClubGoalEvent.StartChanged(LocalDate(2026, 12, 1)))
+            state.eventSink(NewClubGoalEvent.EndChanged(LocalDate(2026, 12, 31)))
+            val shown = awaitUntil { it.recentLine != null }
+            assertEquals("- 2026-12-01 2026-12-31", fixture.clubSpanRequests.single(), "every club sport asks with no sport")
+            // The AppView refuses the next span: the line goes rather than showing the old span's figures.
+            fixture.clubSpanTotals = null
+            shown.eventSink(NewClubGoalEvent.SportChosen(ClubStatSport.RUN))
+            awaitUntil { it.sport == ClubStatSport.RUN && it.recentSpans == null && fixture.clubSpanRequests.size == 2 }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun spanTotals(recentKm: Long, earlierKm: Long) =
+        GetClubSpanTotals.Output(31, recent = totalOf(recentKm, count = 40), earlier = totalOf(earlierKm, count = 44))
+
+    private fun totalOf(km: Long, count: Int) =
+        ClubStatsTotal(km * 1000, movingTime = km * 120, elevationGain = km * 10, count = count, members = 12)
 
     @Test
     fun anEndedGoalCannotBeChanged() = runTest {

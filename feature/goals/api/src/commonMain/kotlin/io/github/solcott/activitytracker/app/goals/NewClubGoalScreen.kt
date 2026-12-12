@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubGoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.clubGoalMeasureFits
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -59,6 +60,11 @@ data class NewClubGoalState(
     val needsClubSignIn: Boolean = false,
     /** Sign in as the club waits on the browser. */
     val signingIn: Boolean = false,
+    /**
+     * The club's totals over the two spans as long as [start] to [end] before it, the last answer kept while a new one loads; null before
+     * the first answer, after a failure, or while the span doesn't fit a club goal.
+     */
+    val recentSpans: GetClubSpanTotals.Output? = null,
     val eventSink: (NewClubGoalEvent) -> Unit = {},
 ) : CircuitUiState, SavesChanges, DiscardsChanges {
     override fun back() = eventSink(NewClubGoalEvent.Back)
@@ -90,8 +96,11 @@ data class NewClubGoalState(
     override val changesLine: AppText
         get() = error?.let(ErrorTexts::of) ?: ClubGoalTexts.sport(sport)
 
+    /**
+     * Not while a field is missing or breaks a rule ([draft] null): the bar's title then says to fill in the goal, so a tap is never lost.
+     */
     override val canSave: Boolean
-        get() = content.hasLoaded && subject != null && !isEnded && !saving && (isNew || edited)
+        get() = content.hasLoaded && subject != null && draft != null && !isEnded && !saving && (isNew || edited)
 
     /** "Add goal", or "Save" when changing one. */
     val saveLabel: AppText
@@ -126,6 +135,14 @@ data class NewClubGoalState(
     /** Who will see the goal, by the club's visibility. */
     val whoSees: AppText?
         get() = subject?.club?.let { ClubGoalTexts.whoSees(public = it.visibility == ClubVisibility.PUBLIC) }
+
+    /**
+     * What the club did in the two most recent spans as long as the goal's ("In the last two 31-day spans the club did 9,105 km, then 8,240
+     * km."), in the chosen measure; null until the AppView answers, after a failure, or while the span doesn't fit a club goal.
+     */
+    val recentLine: AppText?
+        get() =
+            recentSpans?.takeIf { NewClubGoalTexts.spanFits(start, end) }?.let { NewClubGoalTexts.recentSpans(it, measure, sport, units) }
 
     /** That a goal whose span has passed can't be changed. */
     val endedLine: AppText

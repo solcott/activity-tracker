@@ -34,7 +34,10 @@ struct GoalDetailView: View {
         List {
             RefreshStatusView(state: state.content, errorKind: .LoadGoal) { send(GoalDetailEvent.Retry.shared) }.listStatusRow()
             ListErrorRow(state.error)
-            head(detail).listStatusRow()
+            GoalHead(kicker: state.kicker(detail: detail), name: Text(state.name(detail: detail)), headline: headline) {
+                if state.isOwn { GoalAudience(visibility: detail.goal.visibility) }
+            }
+            .listStatusRow()
             SaveWaitingSection(waiting: detail.saveWaiting, text: GoalTexts.shared.saveWaiting)
             thisPeriod(detail)
             history(detail)
@@ -57,36 +60,17 @@ struct GoalDetailView: View {
         .pullToRefresh(refreshing: refreshing(state.content, .LoadGoal)) { send(GoalDetailEvent.Refresh.shared) }
     }
 
-    private func head(_ detail: GoalHistory) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            GoalKicker(text: state.kicker(detail: detail))
-            Text(state.name(detail: detail)).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.frame(in: .global).maxY
-                } action: {
-                    headline.placed(maxY: $0)
-                }
-            if state.isOwn { GoalAudience(visibility: detail.goal.visibility) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     /// This period: its figure large, how it stands, and its bar.
     @ViewBuilder private func thisPeriod(_ detail: GoalHistory) -> some View {
         if let progress = state.progress(detail: detail) {
             Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(progress).font(.title2.weight(.semibold))
-                    if let line = state.periodLine(detail: detail) {
-                        Text(line).font(.subheadline).foregroundStyle(.secondary)
-                    }
+                GoalFigureCard(figure: progress, line: state.periodLine(detail: detail)) {
                     if state.showsBar(detail: detail) {
                         GoalBar(
                             share: state.share(detail: detail), pace: state.paceShare(detail: detail),
                             dimmed: state.isDimmed(detail: detail))
                     }
                 }
-                .padding(.vertical, 6)
             } header: {
                 SectionHeader(Text(state.periodTitle(detail: detail)))
             }
@@ -163,7 +147,7 @@ struct GoalDetailView: View {
             DisclosureGroup(isExpanded: strip(state.choosingVisibility, GoalDetailEvent.ChooseVisibility.shared)) {
                 ChoiceList(
                     Text(.goalWhoSees),
-                    options: VisibilityTexts.shared.options(approvesFollowers: false, cap: nil, cappedReason: nil),
+                    options: state.visibilityOptions(detail: detail),
                     selected: detail.goal.visibility ?? "self", enabled: !state.saving
                 ) { send(GoalDetailEvent.VisibilityChosen(visibility: $0)) }
             } label: {
@@ -200,11 +184,9 @@ struct GoalDetailView: View {
         ) { key in
             if let index = Int(key), index < options.count { send(GoalDetailEvent.PauseChosen(choice: options[index].choice)) }
         }
-        OptionalDayRow(
-            label: .goalUntil, shown: state.pauseUntilShown, day: state.pauseUntil, chooseLabel: .goalChooseDate,
-            clearLabel: .goalClearDate,
-            pick: { send(GoalDetailEvent.PauseUntilChanged(until: $0)) },
-            clear: { send(GoalDetailEvent.PauseUntilChanged(until: nil)) }, future: true)
+        OptionalDayRow(goal: .goalUntil, shown: state.pauseUntilShown, day: state.pauseUntil) {
+            send(GoalDetailEvent.PauseUntilChanged(until: $0))
+        }
     }
 
     /// A strip's open state as Kotlin holds it: opening sends its choose event, closing Dismiss.

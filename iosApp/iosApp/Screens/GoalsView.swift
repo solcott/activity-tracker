@@ -216,14 +216,15 @@ struct GoalsView: View {
                 }
             }
             .buttonStyle(.borderless)
+            // A goal whose club goal is gone has no page to open, so only Delete answers a tap.
+            .disabled(goal.clubGoal == nil)
             if state.offersDeleteGone(goal: goal) {
-                AppTextButton(.clubGoalDelete) { send(GoalsEvent.DeleteGone(uri: goal.uri.value)) }
+                AppDestructiveButton(.clubGoalDelete, small: true) { send(GoalsEvent.DeleteGone(uri: goal.uri.value)) }
             }
             if state.isNotListed(goal: goal) {
-                HStack {
-                    Text(.clubGoalNotListed).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                    AppTextButton(.clubStatsListMe) { send(GoalsEvent.ListMe(uri: goal.uri.value)) }
-                }
+                NotListedRow(
+                    text: ClubGoalTexts.shared.notListed,
+                    onListMe: state.canListMe(goal: goal) ? { send(GoalsEvent.ListMe(uri: goal.uri.value)) } : nil)
             }
         }
         .padding(.vertical, 4)
@@ -311,9 +312,8 @@ struct GoalsView: View {
                     }
                 }
             } header: {
-                SectionHeader(Text(.clubGoalFromYourClubs))
-            } footer: {
-                Text(.clubGoalFromYourClubsLine)
+                // Its line is the group's help, under its title, as the shared page sets it.
+                SectionHeader(.clubGoalFromYourClubs, help: .clubGoalFromYourClubsLine)
             }
         }
     }

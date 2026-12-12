@@ -31,18 +31,20 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
-import io.github.solcott.activitytracker.lexicon.app.GoalRecord
-import io.github.solcott.activitytracker.lexicon.app.GoalTarget
 import io.github.solcott.activitytracker.lexicon.app.clubGoalMeasureFits
 import io.github.solcott.activitytracker.lexicon.app.goalDate
+import io.github.solcott.activitytracker.lexicon.app.isOpen
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.hasLoaded
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
@@ -81,7 +83,7 @@ fun NewClubGoalPresenter(
                                 NewClubGoalSubject(
                                     c.data,
                                     g.data.goal.record,
-                                    ended = g.data.goal.status in setOf(ClubGoalStatus.MET, ClubGoalStatus.MISSED, ClubGoalStatus.ENDED),
+                                    ended = !ClubGoalStatus.isOpen(g.data.goal.status),
                                 ),
                                 g.origin,
                             )
@@ -125,6 +127,22 @@ fun NewClubGoalPresenter(
     val draft = current.draft(units)
     val edited = current != (seedValues ?: blank)
     val saving = flights.isRunning(NewClubGoalEvent.Save)
+
+    // What the club did in the two spans as long as the goal's before it, asked once the sport and dates settle; the last answer stays
+    // while a new one loads, and a failure or a span that doesn't fit a club goal shows nothing.
+    var recentSpans by rememberRetained { mutableStateOf<GetClubSpanTotals.Output?>(null) }
+    val clubDid = content.data?.club?.did
+    LaunchedEffect(clubDid, sport, start, end) {
+        val club = clubDid ?: return@LaunchedEffect
+        val first = start
+        val last = end
+        if (first == null || last == null || !NewClubGoalTexts.spanFits(first, last)) {
+            recentSpans = null
+            return@LaunchedEffect
+        }
+        delay(RECENT_SPANS_DEBOUNCE)
+        recentSpans = runSuspendCatching { clubGoals.recentSpans(club, sport, first, last) }.getOrNull()
+    }
 
     fun save() {
         val chosen = draft
@@ -206,6 +224,7 @@ fun NewClubGoalPresenter(
         error = error,
         needsClubSignIn = needsClubSignIn,
         signingIn = signInFlow.signingIn,
+        recentSpans = recentSpans,
     ) { event ->
         when (event) {
             NewClubGoalEvent.Back -> discard.back(edited, saving = saving)
@@ -243,6 +262,9 @@ fun NewClubGoalPresenter(
 /** Keeping the form before the browser leaves to sign in as the club. */
 private object HoldForm
 
+/** How long the sport and dates stay unchanged before the form asks what the club did in spans as long as the goal's. */
+internal val RECENT_SPANS_DEBOUNCE = 400.milliseconds
+
 private data class ClubGoalFormFields(
     val name: String,
     val sport: String?,
@@ -273,15 +295,5 @@ private fun recordOf(draft: ClubGoalDraft, base: ClubGoalRecord?): ClubGoalRecor
     )
 
 /** A stored target as the field shows it, in the athlete's units. */
-private fun typedTarget(record: ClubGoalRecord, units: UnitSystem): String {
-    val kind = if (record.measure == ClubGoalMeasure.COUNT) GoalKind.SESSIONS else GoalKind.VOLUME
-    return GoalFormTexts.typedTarget(
-        GoalRecord(
-            kind = kind,
-            createdAt = record.createdAt,
-            measure = record.measure.takeIf { it != ClubGoalMeasure.COUNT },
-            targets = listOf(GoalTarget(from = record.start, value = record.target)),
-        ),
-        units,
-    )
-}
+private fun typedTarget(record: ClubGoalRecord, units: UnitSystem): String =
+    GoalFormTexts.typedAmount(record.target, record.measure, sessions = record.measure == ClubGoalMeasure.COUNT, units)

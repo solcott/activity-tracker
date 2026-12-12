@@ -4099,7 +4099,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Change"
+            "value" : "Change goal"
           }
         }
       }
@@ -4137,6 +4137,50 @@
         }
       }
     },
+    "club_goal_all_athletes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All athletes"
+          }
+        }
+      }
+    },
+    "club_goal_all_hikers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All hikers"
+          }
+        }
+      }
+    },
+    "club_goal_all_members" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All members"
+          }
+        }
+      }
+    },
+    "club_goal_all_paddlers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All paddlers"
+          }
+        }
+      }
+    },
     "club_goal_all_riders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4144,6 +4188,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All riders"
+          }
+        }
+      }
+    },
+    "club_goal_all_runners" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All runners"
+          }
+        }
+      }
+    },
+    "club_goal_all_skiers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All skiers"
+          }
+        }
+      }
+    },
+    "club_goal_all_swimmers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All swimmers"
           }
         }
       }
@@ -4170,35 +4247,90 @@
         }
       }
     },
-    "club_goal_counted" : {
+    "club_goal_counted_athletes" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ rider counted"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ riders counted"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "Athletes counted"
+          }
+        }
+      }
+    },
+    "club_goal_counted_hikers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hikers counted"
+          }
+        }
+      }
+    },
+    "club_goal_counted_members" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members counted"
+          }
+        }
+      }
+    },
+    "club_goal_counted_paddlers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paddlers counted"
+          }
+        }
+      }
+    },
+    "club_goal_counted_riders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riders counted"
+          }
+        }
+      }
+    },
+    "club_goal_counted_runners" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runners counted"
+          }
+        }
+      }
+    },
+    "club_goal_counted_skiers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skiers counted"
+          }
+        }
+      }
+    },
+    "club_goal_counted_swimmers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swimmers counted"
           }
         }
       }
@@ -4456,17 +4588,6 @@
         }
       }
     },
-    "club_goal_not_listed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You're not listed in this club's stats"
-          }
-        }
-      }
-    },
     "club_goal_not_member" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4474,6 +4595,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're no longer in this club"
+          }
+        }
+      }
+    },
+    "club_goal_recent_spans" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "In the last two days the club did %3$@, then %4$@."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "In the last two %2$@-day spans the club did %3$@, then %4$@."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -4518,17 +4672,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "club_goal_riders_counted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riders counted"
           }
         }
       }
@@ -4621,6 +4764,50 @@
         }
       }
     },
+    "club_goal_top_athletes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top athletes"
+          }
+        }
+      }
+    },
+    "club_goal_top_hikers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top hikers"
+          }
+        }
+      }
+    },
+    "club_goal_top_members" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top members"
+          }
+        }
+      }
+    },
+    "club_goal_top_paddlers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top paddlers"
+          }
+        }
+      }
+    },
     "club_goal_top_riders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4628,6 +4815,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Top riders"
+          }
+        }
+      }
+    },
+    "club_goal_top_runners" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top runners"
+          }
+        }
+      }
+    },
+    "club_goal_top_skiers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top skiers"
+          }
+        }
+      }
+    },
+    "club_goal_top_swimmers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top swimmers"
           }
         }
       }
@@ -21165,6 +21385,17 @@
         }
       }
     },
+    "goal_club_visibility_capped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joined club goals can't be public, so they don't show who's in a club"
+          }
+        }
+      }
+    },
     "goal_counting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31336,28 +31567,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elevation %1$@"
-          }
-        }
-      }
-    },
-    "place_sign_elevation_ft" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ft"
-          }
-        }
-      }
-    },
-    "place_sign_elevation_m" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "m"
           }
         }
       }
@@ -42087,6 +42296,17 @@
         }
       }
     },
+    "summit_regulars_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one has been here in this period"
+          }
+        }
+      }
+    },
     "summit_regulars_none" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42149,17 +42369,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your crossings"
-          }
-        }
-      }
-    },
-    "summit_your_place" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your place"
           }
         }
       }
@@ -48198,7 +48407,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your activities live in your own ATProto account. You choose who sees each part."
+            "value" : "Your activities live in your own account, not ours. You choose who sees each part."
           }
         }
       }

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.text
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -21,4 +22,12 @@ object DurationText {
             duration < 1.days -> AppText.count("duration_hours", (duration / 1.hours).roundToInt().coerceAtLeast(1))
             else -> AppText.count("duration_days", (duration / 1.days).roundToInt().coerceAtLeast(1))
         }
+
+    /** [minutes] as hours and minutes, "1 h 52 min", hours ungrouped: a length that reads badly as a clock time. */
+    fun hoursMinutes(minutes: Int): AppText =
+        AppText.named(
+            "unit_hours_minutes",
+            AppText.written("${minutes / MINUTES_PER_HOUR}"),
+            AppText.written("${minutes % MINUTES_PER_HOUR}"),
+        )
 }

@@ -55,6 +55,17 @@ class GoalFormTextsTest {
     }
 
     @Test
+    fun aTargetInTenthsAsChangeShowsItIsReadBackWhole() {
+        // 10,000 km shown in miles is 6213.7: read back, it stays 10,000 km, not ten times that.
+        val shown = GoalFormTexts.typedAmount(10_000_000, GoalMeasure.DISTANCE, sessions = false, UnitSystem.Imperial)
+        assertEquals("6213.7", shown)
+        val stored = GoalFormTexts.target(GoalKind.VOLUME, GoalMeasure.DISTANCE, shown, UnitSystem.Imperial)!!
+        assertEquals(10_000_000.0, stored.toDouble(), 100.0)
+        assertEquals(5_400, GoalFormTexts.target(GoalKind.VOLUME, GoalMeasure.MOVING_TIME, "1.5", UnitSystem.Metric), "1.5 hours")
+        assertEquals(1_250, GoalFormTexts.target(GoalKind.VOLUME, GoalMeasure.ELEVATION_GAIN, "1250.4", UnitSystem.Metric), "meters")
+    }
+
+    @Test
     fun aGoalWithAFieldMissingMakesNoRecord() {
         assertNull(GoalFormTexts.record(fields(target = ""), UnitSystem.Metric, today, now))
         assertNull(GoalFormTexts.record(fields(target = "-3"), UnitSystem.Metric, today, now))

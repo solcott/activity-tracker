@@ -2,8 +2,10 @@ package io.github.solcott.activitytracker.app.goals
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -19,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.AudienceMark
+import io.github.solcott.activitytracker.app.ui.GoalKicker
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -58,16 +62,35 @@ fun GoalDateBlock(month: AppText?, day: AppText?, modifier: Modifier = Modifier)
     }
 }
 
-/** A card's kicker: small capitals in the muted colour ("THIS WEEK · DEC 7–13"). */
+/** The list key of a goal page's [GoalHead], whose leaving the screen puts the name in the bar. */
+internal const val HEAD_KEY = "head"
+
+/**
+ * A goal page's head, a goal's or a club goal's: the [kicker] over the [name], then [below] (the athlete's own goal adds who sees it). The
+ * page's bar shows the name once this has scrolled away.
+ */
 @Composable
-fun GoalKicker(text: AppText, modifier: Modifier = Modifier) {
-    Text(
-        text.string().uppercase(),
-        modifier,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+fun GoalHead(kicker: AppText, name: String, modifier: Modifier = Modifier, below: @Composable ColumnScope.() -> Unit = {}) {
+    Column(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        GoalKicker(kicker)
+        Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        below()
+    }
+}
+
+/**
+ * A goal page's figure card: the [figure] large ("3,920 of 10,000 km"), how it stands ([line]) and then [content], the period's bar or the
+ * span's running total.
+ */
+@Composable
+fun GoalFigureCard(figure: String, line: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit = {}) {
+    AppCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(figure, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            content()
+        }
+    }
 }
 
 /** A row of a goal card that opens something: the whole row is the target, its highlight filling the card (DESIGN.md "Card rows"). */

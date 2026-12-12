@@ -17,7 +17,8 @@ struct NewGoalView: View {
 
     init(state: NewGoalState) {
         self.state = state
-        _target = State(initialValue: TextFieldModel(state.target, rules: TextFieldRules(digitsOnly: true, maxLength: 7)))
+        // Tenths too, which Change shows for a distance, climb or hours set in the other units (6213.7 mi), so not digits only.
+        _target = State(initialValue: TextFieldModel(state.target, rules: TextFieldRules(maxLength: 7)))
         _markTarget = State(initialValue: TextFieldModel(state.target, rules: TextFieldRules(maxLength: 8)))
         _eventDistance = State(initialValue: TextFieldModel(state.eventDistance))
         _eventTime = State(initialValue: TextFieldModel(state.eventTime))
@@ -76,11 +77,13 @@ struct NewGoalView: View {
                     if let line = state.markCountsLine {
                         Text(line).font(.footnote).foregroundStyle(.secondary)
                     }
-                    dayRow(.goalMarkByLabel, shown: state.endShown, day: state.end) { send(NewGoalEvent.EndChanged(date: $0)) }
+                    OptionalDayRow(goal: .goalMarkByLabel, shown: state.endShown, day: state.end) {
+                        send(NewGoalEvent.EndChanged(date: $0))
+                    }
                 } else if state.showsSpan {
                     AppTextField(
                         label: state.targetLabel, model: target, state: state.target, layout: .row,
-                        options: TextFieldOptions(keyboard: .numberPad),
+                        options: TextFieldOptions(keyboard: state.wholeTarget ? .numberPad : .decimalPad),
                         supportingText: state.historyLine.map { AppStrings.string($0) })
                 }
                 AppTextField(
@@ -113,17 +116,11 @@ struct NewGoalView: View {
             FlowRow {
                 ForEach(state.sportOptions.elements(as: String.self), id: \.self) { sport in
                     let chosen = state.isSportChosen(sport: sport)
-                    Button {
+                    AppChip(filled: chosen) {
                         send(NewGoalEvent.SportToggled(sport: sport))
                     } label: {
                         Text(state.sportName(sport: sport))
-                            .font(.subheadline)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .foregroundStyle(chosen ? Color(.onAccent) : Color(.label))
-                            .background(chosen ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
                     }
-                    .buttonStyle(.plain)
                     .accessibilityAddTraits(chosen ? .isSelected : [])
                 }
             }
@@ -193,8 +190,12 @@ struct NewGoalView: View {
                     Text(.goalEveryLabel)
                 }
             } else {
-                dayRow(.goalStartLabel, shown: state.startShown, day: state.start) { send(NewGoalEvent.StartChanged(date: $0)) }
-                dayRow(.goalEndLabel, shown: state.endShown, day: state.end) { send(NewGoalEvent.EndChanged(date: $0)) }
+                OptionalDayRow(goal: .goalStartLabel, shown: state.startShown, day: state.start) {
+                    send(NewGoalEvent.StartChanged(date: $0))
+                }
+                OptionalDayRow(goal: .goalEndLabel, shown: state.endShown, day: state.end) {
+                    send(NewGoalEvent.EndChanged(date: $0))
+                }
             }
         } header: {
             SectionHeader(Text(.goalSpanLabel))
@@ -204,7 +205,7 @@ struct NewGoalView: View {
     /// An event: its date, and an optional distance and target time.
     private var eventFields: some View {
         Section {
-            dayRow(.goalEventDateLabel, shown: state.eventDateShown, day: state.eventDate) {
+            OptionalDayRow(goal: .goalEventDateLabel, shown: state.eventDateShown, day: state.eventDate) {
                 send(NewGoalEvent.EventDateChanged(date: $0))
             }
             AppTextField(
@@ -214,14 +215,6 @@ struct NewGoalView: View {
                 label: .goalEventTimeLabel, model: eventTime, state: state.eventTime, layout: .row,
                 options: TextFieldOptions(keyboard: .numbersAndPunctuation))
         }
-    }
-
-    private func dayRow(
-        _ label: LocalizedStringResource, shown: (any AppText)?, day: KotlinLocalDate?, pick: @escaping (KotlinLocalDate?) -> Void
-    ) -> some View {
-        OptionalDayRow(
-            label: label, shown: shown, day: day, chooseLabel: .goalChooseDate, clearLabel: .goalClearDate, pick: { pick($0) },
-            clear: { pick(nil) }, future: true)
     }
 
     /// A choice among a few, as a segmented picker of Kotlin's names for them.

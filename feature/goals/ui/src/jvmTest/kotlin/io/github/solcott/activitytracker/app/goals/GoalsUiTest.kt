@@ -47,7 +47,7 @@ class GoalsUiTest {
     }
 
     @Test
-    fun oneClubGoalShowsTheClubsTotalAndTheAthletesShareAfterTheRest() = runComposeUiTest {
+    fun oneClubGoalShowsTheClubsTotalAndTheAthletesShare() = runComposeUiTest {
         setContent { AppPreview { GoalsUi(GoalsSamples.variants.getValue("oneClubGoal")) } }
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText("You gave 214 km"))
         onNodeWithText("Club").assertExists()
@@ -81,6 +81,13 @@ class GoalsUiTest {
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText("List me"))
         onNodeWithText("You're not listed in this club's stats").assertExists()
         onNodeWithText("You gave 214 km").assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnlistedMemberWhoLeftEveryClubsStatsSeesTheNoteAlone() = runComposeUiTest {
+        setContent { AppPreview { GoalsUi(GoalsSamples.variants.getValue("clubNotListed").copy(statsHiddenEverywhere = true)) } }
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("You're not listed in this club's stats"))
+        onNodeWithText("List me").assertDoesNotExist()
     }
 
     @Test

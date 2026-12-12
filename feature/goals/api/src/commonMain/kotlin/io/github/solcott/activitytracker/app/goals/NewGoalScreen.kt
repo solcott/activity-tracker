@@ -150,6 +150,13 @@ data class NewGoalState(
     val showsSpan: Boolean
         get() = kind != GoalKind.EVENT && kind != GoalKind.MARK
 
+    /**
+     * Whether a span goal's target is a whole number: a count of sessions. A volume's distance, climb or hours take tenths, as Change shows
+     * a target set in the other units (6213.7), so their field offers a decimal point.
+     */
+    val wholeTarget: Boolean
+        get() = kind == GoalKind.SESSIONS
+
     /** A mark's fields (goals/goal-marks): subject, segment or distance, target and By date, in place of sports, span and period. */
     val showsMark: Boolean
         get() = kind == GoalKind.MARK

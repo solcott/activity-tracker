@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -37,9 +38,9 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The new club goal form, and Change (goals/club-goals): the club, then the goal's name, sport, measure, target and span, then who will see
- * it; Add goal (or Save) in the save bar naming the goal and its sport. Back asks before dropping what was entered. A goal whose span has
- * passed says it can't be changed and offers no Save.
+ * The new club goal form, and Change (goals/club-goals): the club, then the goal's name, sport, measure, target and span with what the club
+ * did in the two spans as long before it, then who will see it; Add goal (or Save) in the save bar naming the goal and its sport. Back asks
+ * before dropping what was entered. A goal whose span has passed says it can't be changed and offers no Save.
  */
 @CircuitInject(NewClubGoalScreen::class, SessionScope::class)
 @Composable
@@ -120,13 +121,19 @@ private fun ColumnScope.ClubGoalForm(state: NewClubGoalState) {
                 label = state.targetLabel.string(),
                 enabled = enabled,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                // Tenths too, which Change shows for a target set in the other units (6,213.7 mi).
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
             DateRow(stringResource(Res.string.goal_start_label), state.start, enabled) { send(NewClubGoalEvent.StartChanged(it)) }
             DateRow(stringResource(Res.string.goal_end_label), state.end, enabled) { send(NewClubGoalEvent.EndChanged(it)) }
+            // What the club did in spans as long as this one, to judge the target by: under the dates it follows.
+            state.recentLine?.let { line ->
+                Text(line.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
-    state.whoSees?.let { Muted(it.string()) }
+    // A note about the whole form, under its card as a group's footer (DESIGN.md "Section headings").
+    state.whoSees?.let { AppSectionFooter(it.string()) }
 }
 
 @Composable

@@ -2,15 +2,14 @@ import SwiftUI
 
 /// A club goal's page (goals/club-goals), drawn from the states `ClubGoalPresenter` publishes as the shared `ClubGoalUi` lays it out: the
 /// kicker over the name, the club's total against its target with the span's running total against even pace, then for members You gave
-/// (or Join), Riders counted and Joined and the top riders with their own place, and a footer saying what counts and who sees it. The bar's
-/// menu holds Leave goal, and Change, End and Delete (which asks first) for owners and admins. Every word, figure and chart is Kotlin's
-/// (`ClubGoalState`, `ClubGoalTexts`, `GoalCharts`).
+/// (or Join), how many counted and Joined and the board's top people with their own place, all named by the goal's sport, and a footer
+/// saying what counts, who sees it and, to a non-member, to join the club. The bar's menu holds Leave goal, and Change, End and Delete
+/// (which asks first) for owners and admins.
+/// Every word, figure and chart is Kotlin's (`ClubGoalState`, `ClubGoalTexts`, `GoalCharts`).
 struct ClubGoalPage: View {
     let state: ClubGoalState
     @State private var headline = ListHeadline()
     @State private var titleGone = false
-
-    private static let actions: [ClubGoalAction] = [.Leave, .Change, .End, .Delete]
 
     var body: some View {
         let content = state.content.data as? ClubGoalContent
@@ -37,14 +36,14 @@ struct ClubGoalPage: View {
     }
 
     @ViewBuilder private func menu(_ page: ClubGoalContent) -> some View {
-        let offered = Self.actions.filter { state.offers(page: page, action: $0) }
-        if !offered.isEmpty {
+        let items = state.menu(page: page).elements(as: ClubGoalMenuItem.self)
+        if !items.isEmpty {
             Menu {
-                ForEach(offered, id: \.self) { action in
-                    Button(role: action == .Delete || action == .Leave ? .destructive : nil) {
-                        send(event(action))
+                ForEach(items, id: \.action) { item in
+                    Button(role: item.destructive ? .destructive : nil) {
+                        send(item.event)
                     } label: {
-                        Text(state.actionLabel(action: action))
+                        Text(item.label)
                     }
                 }
             } label: {
@@ -55,29 +54,17 @@ struct ClubGoalPage: View {
         }
     }
 
-    private func event(_ action: ClubGoalAction) -> ClubGoalEvent {
-        switch action {
-        case .Leave: ClubGoalEvent.Leave.shared
-        case .Change: ClubGoalEvent.Change.shared
-        case .End: ClubGoalEvent.End.shared
-        case .Delete: ClubGoalEvent.Delete.shared
-        }
-    }
-
     private func list(_ page: ClubGoalContent) -> some View {
         List {
             RefreshStatusView(state: state.content, errorKind: .LoadGoal) { send(ClubGoalEvent.Retry.shared) }.listStatusRow()
             ListErrorRow(state.error)
-            head(page).listStatusRow()
+            GoalHead(kicker: state.kicker(page: page), name: Text(verbatim: state.name(page: page)), headline: headline).listStatusRow()
             Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(state.progress(page: page)).font(.title2.weight(.semibold))
-                    Text(state.line(page: page)).foregroundStyle(.secondary)
+                GoalFigureCard(figure: state.progress(page: page), line: state.line(page: page)) {
                     if let chart = state.chart(page: page) {
                         LineChartView(chart: chart, height: 160)
                     }
                 }
-                .padding(.vertical, 4)
             }
             if state.isMember(page: page) {
                 figures(page)
@@ -88,6 +75,7 @@ struct ClubGoalPage: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(state.counts)
                     Text(state.whoSees(page: page))
+                    if let joinClub = state.joinClub(page: page) { Text(joinClub) }
                 }
             }
         }
@@ -95,69 +83,45 @@ struct ClubGoalPage: View {
         .listHeadlineTitle($titleGone, headline)
     }
 
-    private func head(_ page: ClubGoalContent) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            GoalKicker(text: state.kicker(page: page))
-            Text(verbatim: state.name(page: page)).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.frame(in: .global).maxY
-                } action: {
-                    headline.placed(maxY: $0)
-                }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// You gave (or Join, or not listed with List me), Riders counted and Joined.
+    /// You gave (or Join, or not listed with List me), how many counted (named by the goal's sport) and Joined.
     @ViewBuilder private func figures(_ page: ClubGoalContent) -> some View {
         Section {
-            HStack(alignment: .center, spacing: 12) {
-                Group {
-                    if state.offersJoin(page: page) {
-                        AppSecondaryButton(.clubGoalJoin, small: true) { send(ClubGoalEvent.Join.shared) }.disabled(state.saving)
-                    } else if let gave = state.gave(page: page), !state.notListed(page: page) {
-                        StatBlock(value: Text(gave), label: Text(.clubGoalYouGaveLabel), alignment: .leading, font: .headline)
-                    } else {
-                        Color.clear.frame(height: 1)
-                    }
+            EqualColumns(spacing: 12, centered: true) {
+                if state.offersJoin(page: page) {
+                    AppSecondaryButton(.clubGoalJoin, small: true) { send(ClubGoalEvent.Join.shared) }.disabled(state.saving)
+                } else if let gave = state.gave(page: page), !state.notListed(page: page) {
+                    StatBlock(value: Text(gave), label: Text(.clubGoalYouGaveLabel), alignment: .leading, font: .headline)
+                } else {
+                    // The first column stays, empty, so the other two keep their places.
+                    Color.clear.frame(width: 0, height: 0)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 StatBlock(
-                    value: Text(state.contributors(page: page)), label: Text(.clubGoalRidersCounted), alignment: .leading, font: .headline
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
+                    value: Text(state.contributors(page: page)), label: Text(state.countedLabel(page: page)), alignment: .leading,
+                    font: .headline)
                 StatBlock(value: Text(state.joined(page: page)), label: Text(.clubGoalJoinedLabel), alignment: .leading, font: .headline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, 4)
             if state.notListed(page: page) {
-                HStack {
-                    Text(.clubGoalNotListed).foregroundStyle(.secondary)
-                    Spacer(minLength: 8)
-                    AppTextButton(.clubStatsListMe) { send(ClubGoalEvent.ListMe.shared) }
-                }
+                NotListedRow(text: ClubGoalTexts.shared.notListed, onListMe: state.canListMe(page: page) ? listMe : nil)
             }
         }
     }
 
-    /// The first three ranks (or the whole first page once All riders is chosen), then the member's own place while it isn't among them.
+    /// The first three ranks (or the whole first page once All is chosen), named by the goal's sport, then the member's own place while it
+    /// isn't among them.
     @ViewBuilder private func riders(_ page: ClubGoalContent) -> some View {
         let shown = state.riders(page: page).elements(as: ClubLeaderEntry.self)
         if !shown.isEmpty {
             Section {
                 ForEach(shown, id: \.actor.did.value) { riderRow(page, $0) }
                 if state.offersAllRiders(page: page) {
-                    AppTextButton(.clubGoalAllRiders) { send(ClubGoalEvent.AllRiders.shared) }
+                    AppTextButton(state.allLabel(page: page)) { send(ClubGoalEvent.AllRiders.shared) }
                 }
             } header: {
-                SectionHeader(Text(.clubGoalTopRiders))
+                SectionHeader(Text(state.topTitle(page: page)))
             }
             if let own = state.ownRow(page: page) {
-                Section {
-                    riderRow(page, own)
-                } header: {
-                    SectionHeader(.leaderboardYourPlace)
-                }
+                YourPlaceSection { riderRow(page, own) }
             }
         }
     }
@@ -167,6 +131,10 @@ struct ClubGoalPage: View {
             rank: state.rank(entry: entry), accented: state.isPodium(entry: entry), athlete: entry.actor,
             detail: state.riderDetail(entry: entry), value: AppStrings.string(state.riderValue(page: page, entry: entry)),
             own: state.isOwn(page: page, entry: entry), opens: { send(ClubGoalEvent.OpenRider(did: entry.actor.did.value)) })
+    }
+
+    private func listMe() {
+        send(ClubGoalEvent.ListMe.shared)
     }
 
     private func send(_ event: ClubGoalEvent) {

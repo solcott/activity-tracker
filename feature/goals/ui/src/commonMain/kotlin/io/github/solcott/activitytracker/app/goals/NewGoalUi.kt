@@ -166,7 +166,15 @@ private fun ColumnScope.GoalFields(state: NewGoalState, enabled: Boolean) {
             label = state.targetLabel.string(),
             enabled = enabled,
             lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(keyboardType = if (state.showsMark) KeyboardType.Text else KeyboardType.Number),
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType =
+                        when {
+                            state.showsMark -> KeyboardType.Text
+                            state.wholeTarget -> KeyboardType.Number
+                            else -> KeyboardType.Decimal
+                        },
+                ),
             supportingText = (state.markBestLine ?: state.historyLine)?.string(),
         )
     }

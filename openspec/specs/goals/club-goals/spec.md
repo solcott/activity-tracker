@@ -108,8 +108,8 @@ A member who joined SHALL be served their share: their own total over the span u
 - **WHEN** a member who joined has turned off "List me in this club's stats"
 - **THEN** in place of the share they see "You're not listed in this club's stats" with List me
 
-### Requirement: Top riders and who joined
-A member SHALL be served the goal's top riders: listed members ranked by their totals over the span, highest first, with ties ordered stably, paged with a cursor. Their own entry SHALL be served with every page. The ranking SHALL leave out members blocked either way with the viewer, or hidden by label. They SHALL also be served how many members joined, as a count only.
+### Requirement: The goal's board and who joined
+A member SHALL be served the goal's board: listed members ranked by their totals over the span, highest first, with ties ordered stably, paged with a cursor. Their own entry SHALL be served with every page. The ranking SHALL leave out members blocked either way with the viewer, or hidden by label. They SHALL also be served how many members joined, as a count only.
 
 #### Scenario: Own place
 - **WHEN** a member ranked 9th opens the goal's page
@@ -136,15 +136,21 @@ In the last two cases it SHALL have no progress and SHALL be offered for deletio
 Opening a club goal SHALL show its page:
 - a kicker naming the club, sport and span ("WASATCH RIDERS · RIDE · DECEMBER") over the goal's name;
 - a card with the total against the target and its pace, and the span's cumulative chart against a dashed even-pace line with a Today rule;
-- for members, three figures: You gave (or Join), Riders counted and Joined;
-- for members, a Top riders card with the first three ranks and the member's own row, then All riders;
+- for members, three figures: You gave (or Join), how many counted ("Riders counted") and Joined;
+- for members, the board's card ("Top riders") with the first three ranks and the member's own row, then the whole first page ("All riders");
 - a footer saying which activities count.
+
+The count's label, the board's title and its All button SHALL name the board's people by the goal's sport: riders for Ride and E-bike, runners for Run, swimmers for Swim, hikers for Hike, paddlers for Paddle, skiers for Nordic and Alpine, athletes for Other, and members for a goal counting every club sport.
 
 A member who joined SHALL find Leave goal in the page's menu. Owners and admins SHALL find Change, End and Delete there. A non-member SHALL see only the kicker, name, card and footer.
 
 #### Scenario: A member's page
 - **WHEN** a member who joined opens "10,000 km in December" on Dec 11
-- **THEN** it shows "3,920 km of 10,000 · 1 day ahead", the chart, 214 km You gave, 41 Riders counted, 38 Joined and the top riders with their own row
+- **THEN** it shows "3,920 km of 10,000 · 1 day ahead", the chart, 214 km You gave, 41 Riders counted, 38 Joined and Top riders with their own row
+
+#### Scenario: The board named by sport
+- **WHEN** a member opens a Run goal, and then a goal counting every club sport
+- **THEN** the first says Runners counted, Top runners and All runners, and the second Members counted, Top members and All members
 
 ### Requirement: The new club goal form
 New club goal SHALL show:
@@ -158,6 +164,18 @@ It SHALL commit from the save bar, which names the goal and its sport beside Add
 #### Scenario: Public club
 - **WHEN** an admin of a Public club opens New club goal
 - **THEN** the form says anyone signed in sees the goal and the club's total, and only members see who gave what
+
+#### Scenario: What the club did before
+- **WHEN** an admin sets ride distance from Dec 1 to Dec 31, and the club rode 9,105 km from Sep 30 to Oct 30 and 8,240 km from Oct 31 to Nov 30
+- **THEN** the form says "In the last two 31-day spans the club did 9,105 km, then 8,240 km", counted as the club's stats count for them, and says it again for the measure or sport they choose next
+
+#### Scenario: Spans end before today
+- **WHEN** an admin sets a goal that starts after today
+- **THEN** the two spans end yesterday, never counting today or later
+
+#### Scenario: No line without a span
+- **WHEN** the end comes before the start, or the AppView can't answer
+- **THEN** the form shows no line of what the club did
 
 ### Requirement: Club goals are native on every platform
 The club goal screens SHALL be drawn with the shared Compose UI on Android, desktop and web and natively in SwiftUI on iOS, with the same order, words and taps. Every chart SHALL be read by assistive technology as one sentence ("10,000 km in December: 3,920 km, 1 day ahead").

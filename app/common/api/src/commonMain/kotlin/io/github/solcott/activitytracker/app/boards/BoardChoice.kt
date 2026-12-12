@@ -71,6 +71,11 @@ object RankBoardTexts {
     /** A place on a board: a label, not a quantity, so never grouped (ui/number-format). */
     fun rank(rank: Int): AppText = AppText.written(rank.toString())
 
+    /** Whether [rank] takes the podium accent: the first three. */
+    fun isPodium(rank: Int): Boolean = rank <= PODIUM
+
+    private const val PODIUM = 3
+
     /** "Reached [day]": the day an entry reached its count. */
     fun reached(day: AppText): AppText = AppText.named("mayors_reached", day)
 }

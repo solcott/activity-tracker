@@ -84,9 +84,7 @@ data class GoalGlance(
     /** Whether a tile or row draws its bar: never a mark's, whose best isn't a share of its target. */
     fun showsBar(goal: GoalView): Boolean = !goal.isMark
 
-    fun share(goal: GoalView): Double =
-        goal.clubGoal?.period?.let { if (it.target > 0) (it.value.toDouble() / it.target).coerceIn(0.0, 1.0) else 0.0 }
-            ?: GoalTexts.share(goal)
+    fun share(goal: GoalView): Double = goal.clubGoal?.period?.let { GoalTexts.share(it) } ?: GoalTexts.share(goal)
 
     fun paceShare(goal: GoalView): Double? =
         goal.clubGoal?.let { GoalTexts.paceShare(it.period, today) } ?: GoalTexts.paceShare(goal, today)

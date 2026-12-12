@@ -211,6 +211,42 @@ extension View {
     }
 }
 
+/// The viewer's own place as a section of its own under a board's rows, headed "Your place", while it isn't among them (a club's
+/// board, a club goal's riders); `pinnedPlace` is a full board's.
+struct YourPlaceSection<Row: View>: View {
+    private let row: Row
+
+    init(@ViewBuilder row: () -> Row) {
+        self.row = row()
+    }
+
+    var body: some View {
+        Section {
+            row
+        } header: {
+            SectionHeader(.leaderboardYourPlace)
+        }
+    }
+}
+
+/// That the viewer isn't listed on a board (a club's stats, a club goal's riders), muted across the row, then List me while `onListMe`
+/// is given: a member who left every club's stats gets the note alone, since only Settings lists them again. As the shared
+/// `NotListedRow`.
+struct NotListedRow: View {
+    let text: any AppText
+    let onListMe: (() -> Void)?
+
+    var body: some View {
+        HStack {
+            Text(text).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            if let onListMe {
+                Spacer(minLength: 8)
+                AppTextButton(.clubStatsListMe, action: onListMe)
+            }
+        }
+    }
+}
+
 /// Two `LeaderCardView`s side by side (a segment's Leaderboard and Mayor, a dive site's Top regular and Your dives), one under the other
 /// when too narrow; side by side they share the taller one's height.
 struct LeaderCardsRow<Cards: View>: View {

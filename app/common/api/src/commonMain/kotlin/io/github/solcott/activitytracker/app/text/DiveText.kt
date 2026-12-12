@@ -62,7 +62,7 @@ object DiveText {
     fun surfaceInterval(minutes: Int): AppText {
         val hours = minutes / MINUTES_PER_HOUR
         return if (hours < HOURS_PER_DAY) {
-            AppText.named("unit_hours_minutes", AppText.written("$hours"), AppText.written("${minutes % MINUTES_PER_HOUR}"))
+            DurationText.hoursMinutes(minutes)
         } else {
             AppText.named(
                 "unit_days_hours",

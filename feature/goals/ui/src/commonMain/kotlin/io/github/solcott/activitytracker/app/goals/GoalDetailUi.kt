@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -49,7 +48,6 @@ import io.github.solcott.activitytracker.app.ui.chart.PeriodBarSwatch
 import io.github.solcott.activitytracker.app.ui.chart.PeriodBars
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.goal_change
 import io.github.solcott.activitytracker.composeApp.resources.goal_change_line
@@ -119,9 +117,7 @@ private fun LazyListScope.detailItems(state: GoalDetailState, detail: GoalHistor
 
 @Composable
 private fun Head(state: GoalDetailState, detail: GoalHistory) {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        GoalKicker(state.kicker(detail))
-        Text(state.name(detail).string(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    GoalHead(state.kicker(detail), state.name(detail).string()) {
         if (state.isOwn) GoalAudience(detail.goal.visibility)
         if (detail.saveWaiting) SaveWaitingNote(GoalTexts.saveWaiting)
     }
@@ -133,14 +129,8 @@ private fun ThisPeriod(state: GoalDetailState, detail: GoalHistory) {
     val progress = state.progress(detail) ?: return
     Column {
         AppSectionHeader(state.periodTitle(detail).string())
-        AppCard {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(progress.string(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                state.periodLine(detail)?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (state.showsBar(detail)) GoalBar(state.share(detail), state.paceShare(detail), dimmed = state.isDimmed(detail))
-            }
+        GoalFigureCard(progress.string(), state.periodLine(detail)?.string()) {
+            if (state.showsBar(detail)) GoalBar(state.share(detail), state.paceShare(detail), dimmed = state.isDimmed(detail))
         }
     }
 }
@@ -233,7 +223,7 @@ private fun Strips(state: GoalDetailState, detail: GoalHistory) {
             onToggle = { toggle(state.choosingVisibility, GoalDetailEvent.ChooseVisibility) },
         ) {
             ChoiceOptions(
-                remember { VisibilityTexts.options(approvesFollowers = false).toImmutableList() },
+                remember(detail.goal.record.kind) { state.visibilityOptions(detail).toImmutableList() },
                 selected = detail.goal.visibility ?: "self",
                 onSelect = { send(GoalDetailEvent.VisibilityChosen(it)) },
                 Modifier.padding(bottom = 12.dp),
@@ -328,8 +318,6 @@ private fun EndCard(state: GoalDetailState) {
         }
     }
 }
-
-private const val HEAD_KEY = "head"
 
 /** The kinds [GoalDetailState.legend] names, in its order. */
 private val LegendKinds = listOf(PeriodBarKind.Met, PeriodBarKind.Missed, PeriodBarKind.Skipped, PeriodBarKind.Paused)

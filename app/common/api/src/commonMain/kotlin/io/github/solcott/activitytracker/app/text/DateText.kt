@@ -74,6 +74,14 @@ object DateText {
      */
     fun isoDate(text: String): AppText = LocalDate.Formats.ISO.parseOrNull(text)?.let(::of) ?: AppText.written(text)
 
+    /** A `YYYY-MM-DD` date as [monthDay] writes it, "Jun 22"; the text itself when it isn't one. */
+    fun isoMonthDay(text: String): AppText =
+        LocalDate.Formats.ISO.parseOrNull(text)?.let { monthDay(it.month.number, it.day) } ?: AppText.written(text)
+
+    /** A `YYYY-MM-DD` date as [monthYear] writes it, "Jun 2024"; the text itself when it isn't one. */
+    fun isoMonthYear(text: String): AppText =
+        LocalDate.Formats.ISO.parseOrNull(text)?.let { monthYear(it.year, it.month.number) } ?: AppText.written(text)
+
     /**
      * A wall clock with no zone ([dateTime], a dive log's start before a zone is picked) written as [at] writes a moment: "Oct 16, 2024 at
      * 5:30 PM". Read as UTC at offset 0, it formats back to its own hour and minute on the device's 12- or 24-hour clock.

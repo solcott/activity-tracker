@@ -91,19 +91,24 @@ object GoalFormTexts {
     /** What a stored target shows as in the field. */
     fun typedTarget(record: GoalRecord, units: UnitSystem): String {
         val value = record.targets?.lastOrNull()?.value ?: return ""
-        return if (record.kind == GoalKind.MARK) typedMark(record, value) else typedAmount(record, value, units)
+        return if (record.kind == GoalKind.MARK) typedMark(record, value)
+        else typedAmount(value, record.measure, sessions = record.kind == GoalKind.SESSIONS, units)
     }
 
     /** A mark's stored target as typed: an FTP's watts, else a time as m:ss or h:mm:ss. */
     private fun typedMark(record: GoalRecord, value: Int): String =
         if (record.mark?.subject == MarkSubject.FTP) value.toString() else formatClock(value.toLong())
 
-    private fun typedAmount(record: GoalRecord, value: Int, units: UnitSystem): String {
+    /**
+     * A stored amount as its field shows it, in [units]: a count of [sessions] as it is, else [measure]'s hours, climb or distance, to a
+     * tenth at most. A goal's target and a club goal's.
+     */
+    fun typedAmount(value: Int, measure: String?, sessions: Boolean, units: UnitSystem): String {
         val shown =
             when {
-                record.kind == GoalKind.SESSIONS -> value.toDouble()
-                record.measure == GoalMeasure.MOVING_TIME -> value.toDouble() / SECONDS_PER_HOUR
-                record.measure == GoalMeasure.ELEVATION_GAIN -> UnitConversions.toElevationUnit(value.toDouble(), units)
+                sessions -> value.toDouble()
+                measure == GoalMeasure.MOVING_TIME -> value.toDouble() / SECONDS_PER_HOUR
+                measure == GoalMeasure.ELEVATION_GAIN -> UnitConversions.toElevationUnit(value.toDouble(), units)
                 else -> UnitConversions.toDistanceUnit(value.toDouble(), units)
             }
         val whole = shown.roundToInt()

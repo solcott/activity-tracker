@@ -32,11 +32,14 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.GoalBar
+import io.github.solcott.activitytracker.app.ui.GoalKicker
 import io.github.solcott.activitytracker.app.ui.ListScreen
+import io.github.solcott.activitytracker.app.ui.NotListedRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.WeekStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
+import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -58,8 +61,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_goal_delete
 import io.github.solcott.activitytracker.composeApp.resources.club_goal_from_your_clubs
 import io.github.solcott.activitytracker.composeApp.resources.club_goal_from_your_clubs_line
 import io.github.solcott.activitytracker.composeApp.resources.club_goal_join
-import io.github.solcott.activitytracker.composeApp.resources.club_goal_not_listed
-import io.github.solcott.activitytracker.composeApp.resources.club_stats_list_me
 import io.github.solcott.activitytracker.composeApp.resources.goal_more
 import io.github.solcott.activitytracker.composeApp.resources.goal_new
 import io.github.solcott.activitytracker.composeApp.resources.goal_paused_strip
@@ -294,7 +295,8 @@ private fun MarkRow(state: GoalsState, goal: GoalView) {
 @Composable
 private fun ClubGoalRow(state: GoalsState, goal: GoalView) {
     val clubGoal = goal.clubGoal
-    GoalCardRow(onClick = { clubGoal?.let { state.eventSink(GoalsEvent.OpenClubGoal(it.uri.value)) } }) {
+    // A goal whose club goal is gone has no page to open: its row isn't a control, so only Delete answers a tap.
+    GoalCardRow(onClick = { clubGoal?.let { state.eventSink(GoalsEvent.OpenClubGoal(it.uri.value)) } }, enabled = clubGoal != null) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 clubGoal?.let { ClubAvatar(it.club, size = 36.dp) }
@@ -305,7 +307,7 @@ private fun ClubGoalRow(state: GoalsState, goal: GoalView) {
                     }
                 }
                 if (state.offersDeleteGone(goal)) {
-                    AppTextButton(onClick = { state.eventSink(GoalsEvent.DeleteGone(goal.uri.value)) }) {
+                    AppDestructiveButton(onClick = { state.eventSink(GoalsEvent.DeleteGone(goal.uri.value)) }) {
                         Text(stringResource(Res.string.club_goal_delete))
                     }
                 }
@@ -316,17 +318,10 @@ private fun ClubGoalRow(state: GoalsState, goal: GoalView) {
                 Text(it.string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             }
             if (state.isNotListed(goal)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(Res.string.club_goal_not_listed),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    AppTextButton(onClick = { state.eventSink(GoalsEvent.ListMe(goal.uri.value)) }) {
-                        Text(stringResource(Res.string.club_stats_list_me))
-                    }
-                }
+                NotListedRow(
+                    ClubGoalTexts.notListed.string(),
+                    onListMe = { state.eventSink(GoalsEvent.ListMe(goal.uri.value)) }.takeIf { state.canListMe(goal) },
+                )
             }
         }
     }

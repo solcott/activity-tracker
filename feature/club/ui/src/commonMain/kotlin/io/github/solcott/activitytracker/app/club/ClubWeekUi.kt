@@ -17,13 +17,16 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.ClubEventCardBody
 import io.github.solcott.activitytracker.app.ui.ClubIdentityRow
 import io.github.solcott.activitytracker.app.ui.GoalBar
+import io.github.solcott.activitytracker.app.ui.GoalKicker
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.WeekStrip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import kotlinx.datetime.LocalDate
@@ -94,7 +97,8 @@ private fun WeekCard(state: ClubState) {
                 }
                 if (week.offersSetGoal) {
                     if (above) AppStripDivider(Modifier.padding(horizontal = 16.dp))
-                    AppTextButton({ state.eventSink(ClubEvent.NewGoal) }, Modifier.padding(8.dp)) { Text(ClubPageTexts.setGoal.string()) }
+                    // The card's list of goals ends with its add row (DESIGN.md "Create actions"), as a card the athlete grows does.
+                    AppAddRow(ClubPageTexts.setGoal.string(), onClick = { state.eventSink(ClubEvent.NewGoal) })
                 }
             }
         }
@@ -109,7 +113,11 @@ private fun WeekCard(state: ClubState) {
 private fun GoalRow(state: ClubState, goal: ClubGoalView, today: LocalDate) {
     val joined = state.isJoined(goal)
     Row(
-        Modifier.fillMaxWidth().highlight().clickable { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) }.padding(16.dp),
+        // A row spanning the card: its highlight fills it to the edges (DESIGN.md "Card rows").
+        Modifier.fillMaxWidth()
+            .highlight(placement = HighlightPlacement.Fill)
+            .clickable { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) }
+            .highlightInset(placement = HighlightPlacement.Fill),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -141,11 +149,7 @@ internal fun LazyListScope.visitorGoals(state: ClubState) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    ClubPageTexts.visitorKicker(goal).string().uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                GoalKicker(ClubPageTexts.visitorKicker(goal))
                 Text(goal.record.name, style = MaterialTheme.typography.titleMedium)
                 Text(
                     ClubPageTexts.visitorLine(goal, today, LocalUnitSystem.current).string(),
