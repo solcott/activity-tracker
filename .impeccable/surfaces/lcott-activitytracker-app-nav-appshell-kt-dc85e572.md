@@ -68,6 +68,8 @@ The web footer on every framed page. Sketch: `.impeccable/mocks/decision/web-foo
 6. **B · Source code in debug builds only.**
 7. **B · Narrow.** Under 600dp, About folds into one `onDuskMuted` line under Explore and You ("Privacy · @alice.test"), each part a link.
 
+**Finish review (2026-12-12, code-only, no captures): fix.** Six material fixes, all applied: short paned pages now show the footer at the window's foot; on paned pages the footer waits for the longer pane, not the shorter (`PanesThenFooter`); "Signed in as @handle" reads on one line with the handle underlined; the privacy page drops its dead Home link; its unconfirmed "we don't sell your data" line is marked for the maintainer to confirm; production web builds count as release (no Source code link). Ceiling: the privacy page uses the admin site's plain tokens, not the brand sky, as the round chose. Before it ships: desktop (1440) and phone (390) captures in `.impeccable/review/`.
+
 ## Signed-out round (web-signed-out-site, 2026-12-12)
 
 The web signed out: the front page, sign-in and a shared link's arrival. Sketch: `.impeccable/mocks/decision/web-signed-out-site-details.html`. Every pick is the recommended option:
