@@ -66,7 +66,7 @@ New features whose screens went through a decision round:
 | `indoor-venues` | The venue page and the venue picker, with its one-time location ask | not started |
 | `nearby-amenities` | Amenity rows and markers along paths and segments, dive centres near a dive site | not started |
 | `whitewater-sections` | A section's class, rapids, access points and flow card | not started |
-| `winter-trails` | Snowmobile, sled and snowshoe groups and the season filter | direction chosen: winter trails follow the sport (all A): snowmobile segments on shared lines, never ranked, as Snowmobile in the Sport chip; Sled under Snow (renamed from Ski & snowboard); snowshoe routes as hike with a mark in the sign kicker; Winter only in the row line, no season control (`surfaces/itytracker-app-segment-segmentbrowseui-kt-716b9a6c.md`, Winter round) |
+| `winter-trails` | Snowmobile, sled and snowshoe groups and the season filter | done: winter trails follow the sport (all A): snowmobile segments on shared lines, never ranked ("Your rides", "Snowmobile rides aren't ranked."), Snowmobile its own sport in the Sport chip; Sled under Snow (renamed from Ski & snowboard) with a "Snow type" second chip; snowshoe routes as hike with "Snowshoe route" in the sign kicker and a Use row; "❄ Winter only" ending the row line in its muted ink, no season control; finish review passed after two wrap fixes (`surfaces/itytracker-app-segment-segmentbrowseui-kt-716b9a6c.md`, Winter round) |
 | `lap-tracks` | The lap-track page, best-lap rows and the activity badge | not started |
 
 Each change's proposal names the iOS views for its screens.

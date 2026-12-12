@@ -68,3 +68,13 @@ Decisions taken while recording (not in the sketch):
 - Sled runs are downhill only and, as alpine runs, say no one-way wording: every sled run goes down.
 - With Snow chosen, the second chip's filter is named "Snow type" (it read "Snow", which the Sport chip now says): it reads "Snow type" at All snow, read aloud "Snow type: All snow", and the kind once one is chosen.
 - iOS draws all of it natively in `SegmentBrowseView` and `PathPage`, the chips as `AppMenuChip`s, as now.
+
+### Finish review (Winter round, 2026-12-12)
+
+Verdict: fix, then pass. Both platforms, light and dark, match the round: the muted Winter only suffix with the snowflake, Snow and "Snow type", Snowmobile as its own sport with no second chip, the club chips' Sled and Snowmobile, the "Trail · Hike · Snowshoe route" kicker and the folded "Winter only", "Your rides" with "Snowmobile rides aren't ranked." alone when there are none, and no efforts part on a sled run. Captures: the Android screenshot references (`SegmentBrowseStates_*_{winterValley,snowmobile,skiAndSnowboard}`, `SegmentWinter_*`, `PathStates_*_snowshoe*`) and the iOS snapshots (`segmentBrowse-sample.*`, `path-sample.snowshoe*`, `segmentVariant-sample.{snowmobile,snowmobileNoRides,sled}`).
+
+Fixes applied:
+- The line's end could be cut off by the row line's two-line cap on Android: a line with an end now takes up to three lines.
+- The snowflake and its words could part at a wrap: a no-break space joins the dot to the line and the glyph to "Winter only" on both platforms, so a wrap breaks only after the dot.
+
+Decided, not changed: the sketch's row "Hike · ❄ Snowshoe · Winter only" is not built. Pick 6 puts the snowshoe mark in the Trail page's sign kicker, and the browse spec's Moose Meadow row ends "❄ Winter only": a hiker sees the snowshoe route on its page, and browse stays a sport and season line.
