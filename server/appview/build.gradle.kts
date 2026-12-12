@@ -152,6 +152,8 @@ dependencies {
     implementation(libs.htmx)
     // Club calendar feeds (clubs/club-events).
     implementation(libs.ical4j)
+    // Reserved names' matching (identity/reserved-names): NFKC case folding and confusable skeletons.
+    implementation(libs.icu4j)
     implementation(libs.ipaddress)
     // Decodes labelers' subscribeLabels frames (DAG-CBOR); the server only, clients never see CBOR.
     implementation(libs.jackson.dataformat.cbor)
