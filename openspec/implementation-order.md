@@ -19,7 +19,7 @@ The app shells' redesign (`.impeccable/surfaces/app-shells-dusk-dock.md`) and th
 | A5 | `settings-split-heading` | A3 (Android and desktop) | One heading over Settings' split, beside the finished bar and sidebar. |
 | A6 | `web-live-ranges` | A1 | Web only; draws the sky's ranges from the week. |
 
-`web-footer-everywhere` (web only) needs nothing beyond the archived `web-shell`. `web-signed-out-site` (web only, planned in full) follows it, since its signed-out footer uses the footer's About.
+`web-footer-everywhere` (web only) needs nothing beyond the archived `web-shell`. `web-signed-out-site` (web only, planned in full) follows it, since its signed-out footer uses the footer's About. `web-shared-pages-signed-out` (web only, proposal only) follows `web-signed-out-site`, whose frame and shared-link notice it reuses; it also changes the AppView (anonymous routes, rate limits, the opt-out) and a lexicon.
 
 ## Track B: places
 
