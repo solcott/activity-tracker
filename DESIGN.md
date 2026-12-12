@@ -223,6 +223,7 @@ Amber goes only where something was given or stands out: a given like or repost,
   - **Trail:** park brown `#5A3E2B` with cream `#F3E6C8` lettering, muted `#D9C6A3`, a routed groove, and a cream rating tile.
   - **Paved:** asphalt `#2B2B2B` with white lettering, muted `#C9C9C9`, white edge lines, and a dashed yellow `#F2C200` centre line.
   - **Dive:** navy `#1A3A8F` with white lettering, muted `#C9D4F2`, and the diver-down flag's red `#D21F26` with its white stripe.
+  - **Overhead band** (a cave's or cavern's dive sign): deep navy `#10275F` under a white hairline at 14% (`#24FFFFFF`), the title in the sign's white and its line in `#E3E9F8`, each above 7:1.
   - **Summit and pass:** granite `#3D4148` with near-white `#F4F4F2` lettering, muted `#C4C8CE`, faint engraved contour rings (white at 8%, `#14FFFFFF`), and an elevation tile in the lettering's near-white with the glyph and figure in the granite. A white hairline at 20% (`#33FFFFFF`) parts it from a dark sheet.
   - The name reaches 7:1 on its panel and the kicker 4.5:1. In dark, the paved, dive and summit signs draw a faint white hairline under them to part them from the sheet.
 
@@ -247,6 +248,9 @@ The web shell's own colours (`WebChromeColors`: `WebChromeLight`, `WebChromeDark
 
 #### The Sign Colours Stay On Signs Rule
 **The Sign Colours Stay On Signs Rule.** Park brown, asphalt, the centre-line yellow, dive navy and summit granite belong to the place sign alone. They never tint a card, chip, button or map line, and nothing else on the page borrows them; a status badge on a sign takes the sign's ink over a faint fill of it, never the theme's colours. Place rows have two marks that stand for a sign rather than borrow from it: a dive site's violet ring and, the one place a sign's colour leaves the sign, a summit's or pass's granite swatch holding its glyph in the sign's ink (Place row), so the row reads as the same place as its page.
+
+#### The Warning Stays In The Sign Rule
+**The Warning Stays In The Sign Rule.** A place's standing danger (a cave's or cavern's overhead environment) is part of its sign, a band in the sign's own deeper colour under its figures, never an error banner, a red or amber alert, or a card of its own. It is the same on every visit, so it reads as the sign's fixed text, not as news; red stays the diver-down flag's, and amber kudos.
 
 #### The Amber Is Kudos Rule
 **The Amber Is Kudos Rule.** The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment on a Trail page's map and a highlighted stretch of a route (map browse marks its selection with a violet halo instead). It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.
@@ -443,6 +447,7 @@ Every page that browses places on a map (Trails & roads, Dive sites) is the map 
 
 ### Place row
 Every list of places (browse rows, dive sites, starred segments) draws a place one way (`PlaceRow` in `:app-common-ui`; `PlaceRow` in `iosApp/iosApp/Design`): the trail-sign swatch (a violet ring for a dive site; for a summit or pass a 22px granite swatch, 5px corners, holding the peak or saddle glyph 10px tall in the sign's ink, `SummitSwatch`; iOS `PlaceMark.summit`), the name, a muted line of what it is, and how far away it is trailing as value over unit ("0.12" over "km away"), or the item's length on a list that isn't about where you are, then any trailing control (a starred segment's star). Rows fill their card (Card rows); in a lazy list each row draws its share of the card (`Modifier.lazyCardRow`), so the card is never one composable.
+- **A cave's or cavern's line arrow** (sites/cave-dive-sites): every dive site's ring is 22px with a 2.5px violet border, as wide as a summit's swatch, and a cave's or cavern's holds the cave diver's line arrow (`line_arrow`, the arrow a diver clips to the guideline pointing out, 14px in violet). It is unread: the row's line says "Cave · Dive site". On a map (the site's page, dive site browse) the same arrow stands at the site's centre, 17px in a 28px ringed disc of the surface colour with a small shadow (`LineArrowMapMark`), so it reads over any basemap.
 
 ### Place sign
 *Signature component.* The board heading a place's page (`PlaceSignView` in Compose and SwiftUI, drawing Kotlin's `PlaceSign`), edge to edge at the top of its sheet:
@@ -451,6 +456,7 @@ Every list of places (browse rows, dive sites, starred segments) draws a place o
 - **The paved centre line** is a row of its own between the name and the figures, edge to edge, so a name that wraps never runs over it.
 - **Figures:** up to four Stat Blocks with muted labels, each with its detail under it (a segment's loss under its gain).
 - **The summit and pass sign:** the granite board with faint contour rings engraved in it, concentric around a point past its bottom right corner as a map's contours ring a summit, as the trail sign has its groove. Its mark is the elevation tile, like a summit benchmark: the sign's near-white ink, 8px corners, at least 56px square and growing with large text rather than clipping, holding the peak glyph (a pass's saddle) over the figure in the athlete's units and its unit under it ("4,123" over "m"), all in the granite. Without a known elevation the tile holds the larger glyph alone, which no screen reader reads (the kicker names the kind); with one, the tile reads as one phrase, "Elevation 4,123 m". The kicker is the kind alone ("Summit", "Pass"), and an active summit shows no badge. Its figures are Visits, This year and Athletes, each left out when it is zero, and none on a site that isn't active. Light and dark draw it alike.
+- **The overhead band** (a dive site typed cave or cavern, sites/cave-dive-sites): the kicker names the type ("Cave · Dive site", "Cavern · Dive site"), and under the figures, edge to edge, a band in the deeper overhead navy under a hairline holds the warning triangle (20px, the sign's ink) beside the title "Overhead environment" in semibold over its line in the band's lighter ink ("Cave training required. Stay at the entry without it."; a cavern's, "…Stay within sight of daylight."), 12px inside, the sides lined up with the sign's. It reads as one phrase, the title then the line. The Warning Stays In The Sign Rule keeps it there.
 - **Margins:** 16px sides and bottom, and 24px on top, which leaves room for the sheet's grabber, drawn over the sign in its muted colour.
 
 ### Place page
