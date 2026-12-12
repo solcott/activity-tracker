@@ -234,7 +234,7 @@ class ClubEventViews(
                 .limit(MAX_FEED_EVENTS)
                 .toList()
         CalendarFeed.write(
-            calendarName = row[Clubs.displayName] ?: row[Clubs.handle],
+            calendarName = clubNamesShown(listOf(clubIdentityOf(row))).getValue(row[Clubs.did]),
             events = rows.map { feedEventOf(it) },
             stamp = clock.now(),
         )
@@ -496,14 +496,18 @@ internal fun JdbcTransaction.clubEventsOf(activities: Collection<String>, viewer
         .orderBy(ClubEvents.startsAt to SortOrder.DESC)
         .filter { shownClubRow(it[ClubEvents.clubDid], viewer) != null }
         .distinctBy { it[ClubEventActivities.activityUri] }
-        .associate {
-            it[ClubEventActivities.activityUri] to
-                ActivityClubEvent(
-                    AtUri(it[ClubEvents.uri]),
-                    name = it[ClubEvents.name].orEmpty(),
-                    club = Did(it[ClubEvents.clubDid]),
-                    clubName = it[Clubs.displayName] ?: it[Clubs.handle],
-                )
+        .let { rows ->
+            val names =
+                clubNamesShown(rows.map { IdentityOf(it[ClubEvents.clubDid], it[Clubs.handle], it[Clubs.displayName], club = true) })
+            rows.associate {
+                it[ClubEventActivities.activityUri] to
+                    ActivityClubEvent(
+                        AtUri(it[ClubEvents.uri]),
+                        name = it[ClubEvents.name].orEmpty(),
+                        club = Did(it[ClubEvents.clubDid]),
+                        clubName = names.getValue(it[ClubEvents.clubDid]),
+                    )
+            }
         }
 }
 

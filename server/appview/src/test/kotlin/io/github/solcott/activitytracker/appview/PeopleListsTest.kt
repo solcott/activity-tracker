@@ -333,6 +333,8 @@ class PeopleListsTest {
                 count
             }
         }
+        // The first read also loads the reserved names, which the process then keeps (identity/reserved-names).
+        statements(dids.take(1))
         assertEquals(statements(dids.take(2)), statements(dids))
     }
 }

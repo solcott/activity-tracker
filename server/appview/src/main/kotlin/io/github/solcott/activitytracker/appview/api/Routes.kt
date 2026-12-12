@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
+import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
@@ -177,6 +178,7 @@ fun Route.xrpcRoutes(
     xrpcQuery(GetSiteVisits.method, verifier) { params, viewer -> views.siteVisits(viewer, params) }
     xrpcQuery(GetDiveSiteDives.method, verifier) { params, viewer -> views.diveSiteDives(viewer, params) }
     xrpcViewerQuery(SearchActors.method, verifier) { params, viewer -> search.search(viewer, params) }
+    xrpcViewerQuery(CheckName.method, verifier) { params, viewer -> search.checkName(viewer, params) }
     xrpcQuery(GetFollowers.method, verifier) { params, viewer -> graph.followers(viewer, params) }
     xrpcQuery(GetFollows.method, verifier) { params, viewer -> graph.follows(viewer, params) }
     xrpcViewerQuery(GetFollowRequests.method, verifier) { params, viewer -> graph.followRequests(viewer, params) }

@@ -32,10 +32,15 @@ internal fun JdbcTransaction.organizationViewsOf(
         identities.keys
             .toList()
             .inChunks { chunk ->
-                Actors.select(Actors.did, Actors.displayName, Actors.avatarCid)
+                Actors.select(Actors.did, Actors.handle, Actors.displayName, Actors.avatarCid)
                     .where { Actors.did inList chunk }
                     .map {
-                        it[Actors.did] to (it[Actors.displayName] to avatars.url(it[Actors.did], it[Actors.avatarCid]))
+                        it[Actors.did] to
+                            Named(
+                                IdentityOf(it[Actors.did], it[Actors.handle], it[Actors.displayName]),
+                                shownName = it[Actors.displayName],
+                                avatar = avatars.url(it[Actors.did], it[Actors.avatarCid]),
+                            )
                     }
             }
             .toMap()
@@ -54,24 +59,37 @@ internal fun JdbcTransaction.organizationViewsOf(
                 Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName, Clubs.avatarCid, Clubs.metaPublic)
                     .where { Clubs.did inList chunk }
                     .map {
-                        it[Clubs.did] to (clubNameShown(it, seen = it[Clubs.metaPublic]) to clubImages.clubImageOf(it, it[Clubs.avatarCid]))
+                        it[Clubs.did] to
+                            Named(
+                                clubIdentityOf(it),
+                                shownName = clubNameShown(it, seen = it[Clubs.metaPublic]),
+                                avatar = clubImages.clubImageOf(it, it[Clubs.avatarCid]),
+                            )
                     }
             }
             .toMap()
+    // Reserved names and outside verifications (identity/reserved-names, identity/outside-verifications): a withheld name shows as nothing.
+    val shown = shownIdentities((accounts.values + clubs.values).map { it.identity })
     return identities
         .filterKeys { it !in accounts || it in served }
         .mapValues { (did, identity) ->
-            val (name, avatar) = accounts[did] ?: clubs[did] ?: (null to null)
+            val named = accounts[did] ?: clubs[did]
+            val shownIdentity = shown[did]
             val orgClass = classes[did]
             OrganizationView(
                 Did(did),
                 handle = Handle(identity.handle),
                 kind = identity.kind,
-                displayName = name,
-                avatar = avatar,
+                displayName = named?.shownName?.takeUnless { shownIdentity?.nameReserved == NameReserved.NAME },
+                avatar = named?.avatar,
                 domain = domains.of(identity.handle)?.let(::Handle),
                 organizationClass = orgClass?.value,
                 classSource = orgClass?.source,
+                verifiedBy = shownIdentity?.verifiedBy,
+                nameReserved = shownIdentity?.nameReserved,
             )
         }
 }
+
+/** An organization's identity, the name a signed-out reader sees, and its avatar. */
+private class Named(val identity: IdentityOf, val shownName: String?, val avatar: String?)

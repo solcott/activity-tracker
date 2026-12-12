@@ -37,23 +37,29 @@ internal fun JdbcTransaction.resolveShownActor(viewer: Did?, actor: String): Str
 internal fun JdbcTransaction.requireShownActor(viewer: Did?, actor: String): String =
     resolveShownActor(viewer, actor) ?: throw XrpcError(HttpStatusCode.BadRequest.value, "ActorNotFound", "Unknown actor $actor")
 
-/** Basic views of [dids], with each account's labels and listed sports, in two queries. */
+/**
+ * Basic views of [dids], with each account's labels, listed sports and counted outside verifications, a reserved name it doesn't own
+ * withheld (identity/reserved-names), in a few queries.
+ */
 internal fun JdbcTransaction.basicProfiles(dids: Collection<String>, avatars: AvatarUrls): Map<String, ProfileViewBasic> {
     val distinct = dids.distinct()
     val labels = labelViews(distinct.associateWith { null })
-    return Actors.selectAll()
-        .where { Actors.did inList distinct }
-        .associate {
-            it[Actors.did] to
-                ProfileViewBasic(
-                    did = Did(it[Actors.did]),
-                    handle = Handle(it[Actors.handle]),
-                    displayName = it[Actors.displayName],
-                    avatar = avatars.url(it[Actors.did], it[Actors.avatarCid]),
-                    labels = labels[it[Actors.did]],
-                    sports = ProfileSportRules.decodeSports(it[Actors.sports]),
-                )
-        }
+    val rows = Actors.selectAll().where { Actors.did inList distinct }.toList()
+    val shown = shownIdentities(rows.map { IdentityOf(it[Actors.did], it[Actors.handle], it[Actors.displayName]) })
+    return rows.associate {
+        val identity = shown.getValue(it[Actors.did])
+        it[Actors.did] to
+            ProfileViewBasic(
+                did = Did(it[Actors.did]),
+                handle = Handle(it[Actors.handle]),
+                displayName = identity.name,
+                avatar = avatars.url(it[Actors.did], it[Actors.avatarCid]),
+                labels = labels[it[Actors.did]],
+                sports = ProfileSportRules.decodeSports(it[Actors.sports]),
+                verifiedBy = identity.verifiedBy,
+                nameReserved = identity.nameReserved,
+            )
+    }
 }
 
 /** [viewer]'s like of each of [uris] they liked. They may see every row, so their own like is always admitted. */
