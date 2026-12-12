@@ -7,6 +7,7 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraph
 import io.github.solcott.activitytracker.app.App
 import io.github.solcott.activitytracker.app.NetworkConfigs
+import io.github.solcott.activitytracker.app.PENDING_LINK_KEY
 import io.github.solcott.activitytracker.app.di.AppGraph
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -40,15 +41,15 @@ fun main() {
     if ("state" in params && ("code" in params || "error" in params)) {
         window.history.replaceState(null, "", window.location.pathname)
         MainScope().launch { graph.authCoordinator.handleRedirect(params) }
-        window.sessionStorage.getItem(PENDING_LINK)?.let(graph.linkRequests::request)
+        window.sessionStorage.getItem(PENDING_LINK_KEY)?.let(graph.linkRequests::request)
     } else if (window.location.pathname != "/") {
         graph.linkRequests.request(window.location.pathname + window.location.search)
     }
     // A link waiting for sign-in survives its full-page redirect in this tab's storage.
     MainScope().launch {
         graph.linkRequests.pending.collect { request ->
-            if (request == null) window.sessionStorage.removeItem(PENDING_LINK)
-            else window.sessionStorage.setItem(PENDING_LINK, request.link.path)
+            if (request == null) window.sessionStorage.removeItem(PENDING_LINK_KEY)
+            else window.sessionStorage.setItem(PENDING_LINK_KEY, request.link.path)
         }
     }
 
@@ -70,9 +71,6 @@ fun main() {
     // index.html's spinner covers the wasm download; the app draws from here.
     document.getElementById("loading")?.remove()
 }
-
-/** Where a link waiting for sign-in is kept across sign-in's full-page redirect. */
-private const val PENDING_LINK = "activitytracker.pendingLink"
 
 /** Asks the browser to confirm leaving: it shows its own message, whatever is returned. */
 private fun askBeforeUnload(event: Event): String {
