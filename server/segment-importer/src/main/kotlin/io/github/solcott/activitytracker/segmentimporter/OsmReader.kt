@@ -190,7 +190,8 @@ internal object OsmReader {
 
         private fun visit(id: Long, lat: Double, lng: Double, tags: Map<String, String>) {
             if (id in coords) coords.set(id, lat, lng)
-            if (tags.isNotEmpty() && (DiveSiteTags.isDiveSite(tags) || PeakTags.mayBePeak(tags) || ClimbingTags.mayBeClimbing(tags))) kept += OsmNode(id, tags, lat, lng)
+            if (tags.isNotEmpty() && (DiveSiteTags.isDiveSite(tags) || PeakTags.mayBePeak(tags) || ClimbingTags.mayBeClimbing(tags)))
+                kept += OsmNode(id, tags, lat, lng)
         }
     }
 

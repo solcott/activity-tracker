@@ -27,7 +27,10 @@ internal class OsmData(
     val timestamp: Instant? = null,
     /** The agency lines whose closures leave out OSM candidates along them. */
     val agencyLines: List<AgencyLine> = emptyList(),
-    /** Tagged nodes with their positions; only a site read keeps any: dive sites, peaks and passes ([PeakTags.mayBePeak]), and climbing ([ClimbingTags.mayBeClimbing]). */
+    /**
+     * Tagged nodes with their positions; only a site read keeps any: dive sites, peaks and passes ([PeakTags.mayBePeak]), and climbing
+     * ([ClimbingTags.mayBeClimbing]).
+     */
     val nodes: List<OsmNode> = emptyList(),
     /** The kept saddle nodes that lie on a `highway` way, as the site read finds them; [peaks] also looks through [ways]. */
     val onHighway: Set<Long> = emptySet(),

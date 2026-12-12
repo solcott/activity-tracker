@@ -102,7 +102,16 @@ class PublishSitesTest {
     @Test
     fun aCragIsPublishedWithItsClimbing() = runTest {
         appView()
-        val climbing = SiteClimbing(styles = listOf(ClimbingStyle.SPORT), routes = 64, gradeSystem = GradeSystem.YDS, gradeMin = "5.10a", gradeMax = "5.13d", rock = "sandstone", area = "Red River Gorge")
+        val climbing =
+            SiteClimbing(
+                styles = listOf(ClimbingStyle.SPORT),
+                routes = 64,
+                gradeSystem = GradeSystem.YDS,
+                gradeMin = "5.10a",
+                gradeMax = "5.13d",
+                rock = "sandstone",
+                area = "Red River Gorge",
+            )
         val crag = site("osm-way-8", "Left Flank").copy(kind = SiteKind.CRAG, radius = 120, climbing = climbing)
         assertEquals(listOf("osm-way-8"), publishSites(clients, listOf(crag), clock).published)
         val record = AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-way-8")))

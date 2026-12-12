@@ -9,7 +9,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The crag pass of `extract-sites` (sites/site-import): crags, boulder fields and areas from OSM's climbing scheme, on [OsmBuilder] data. */
+/**
+ * The crag pass of `extract-sites` (sites/site-import): crags, boulder fields and areas from OSM's climbing scheme, on [OsmBuilder] data.
+ */
 class ExtractCragsTest {
     @Test
     fun aMappedCragWayIsACrag() {
@@ -71,7 +73,13 @@ class ExtractCragsTest {
         assertEquals("Horse Pens 40", field.name)
         assertTrue(field.radius in 409..411, "${field.radius}")
         assertEquals(
-            SiteClimbing(styles = listOf(ClimbingStyle.BOULDER), routes = 214, gradeSystem = GradeSystem.V_SCALE, gradeMin = "V0", gradeMax = "V11"),
+            SiteClimbing(
+                styles = listOf(ClimbingStyle.BOULDER),
+                routes = 214,
+                gradeSystem = GradeSystem.V_SCALE,
+                gradeMin = "V0",
+                gradeMax = "V11",
+            ),
             field.climbing,
         )
     }
@@ -124,17 +132,40 @@ class ExtractCragsTest {
     @Test
     fun aTaggedCragCarriesItsStylesRoutesAndRock() {
         val data = osm {
-            node(1, 37.78, -83.69, climbing("crag", "Left Flank") + ("climbing:sport" to "64") + ("climbing:rock" to "sandstone") + gradeTags("yds_class", "5.10a", "5.13d"))
+            node(
+                1,
+                37.78,
+                -83.69,
+                climbing("crag", "Left Flank") +
+                    ("climbing:sport" to "64") +
+                    ("climbing:rock" to "sandstone") +
+                    gradeTags("yds_class", "5.10a", "5.13d"),
+            )
         }
         assertEquals(
-            SiteClimbing(styles = listOf(ClimbingStyle.SPORT), routes = 64, gradeSystem = GradeSystem.YDS, gradeMin = "5.10a", gradeMax = "5.13d", rock = "sandstone"),
+            SiteClimbing(
+                styles = listOf(ClimbingStyle.SPORT),
+                routes = 64,
+                gradeSystem = GradeSystem.YDS,
+                gradeMin = "5.10a",
+                gradeMax = "5.13d",
+                rock = "sandstone",
+            ),
             data.crags().single().climbing,
         )
     }
 
     @Test
     fun stylesKeepTheRecordsOrderAndRoutesPreferTheirOwnTag() {
-        val tags = climbing("crag", "Mixed") + mapOf("climbing:boulder" to "yes", "climbing:trad" to "3", "climbing:toprope" to "no", "climbing:sport" to "5", "climbing:routes" to "12")
+        val tags =
+            climbing("crag", "Mixed") +
+                mapOf(
+                    "climbing:boulder" to "yes",
+                    "climbing:trad" to "3",
+                    "climbing:toprope" to "no",
+                    "climbing:sport" to "5",
+                    "climbing:routes" to "12",
+                )
         val climbing = osm { node(1, 0.0, 0.0, tags) }.crags().single().climbing
         assertEquals(listOf(ClimbingStyle.SPORT, ClimbingStyle.TRAD, ClimbingStyle.BOULDER), climbing.styles)
         assertEquals(12, climbing.routes)

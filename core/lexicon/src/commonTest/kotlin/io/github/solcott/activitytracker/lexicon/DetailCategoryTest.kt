@@ -138,7 +138,8 @@ class DetailCategoryTest {
 
     @Test
     fun cragPickSplitsAndMergesLikeThePolyline() {
-        val climb = RIDE.copy(sport = Sport.CLIMB, crag = CragPick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/osm-way-1")))
+        val climb =
+            RIDE.copy(sport = Sport.CLIMB, crag = CragPick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/osm-way-1")))
         val categories = mapOf(DetailCategory.MAP to Visibility.FOLLOWERS)
         val stored = DetailCategory.recordFor(climb, Visibility.PUBLIC, categories)
         assertNull(stored.crag)

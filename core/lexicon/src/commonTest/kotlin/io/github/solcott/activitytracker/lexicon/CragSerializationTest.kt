@@ -79,7 +79,13 @@ class CragSerializationTest {
         val record =
             crag(
                 "Horse Pens 40",
-                SiteClimbing(styles = listOf(ClimbingStyle.BOULDER), routes = 214, gradeSystem = GradeSystem.V_SCALE, gradeMin = "V0", gradeMax = "V11"),
+                SiteClimbing(
+                    styles = listOf(ClimbingStyle.BOULDER),
+                    routes = 214,
+                    gradeSystem = GradeSystem.V_SCALE,
+                    gradeMin = "V0",
+                    gradeMax = "V11",
+                ),
             )
         val json = AtJson.encodeToJsonElement(SiteRecord.serializer(), record).jsonObject
         val climbing = json.getValue("climbing").jsonObject
@@ -114,7 +120,11 @@ class CragSerializationTest {
         assertEquals(none, AtJson.decodeFromJsonElement(ActivityRecord.serializer(), noneJson))
 
         val details =
-            ActivityDetailsRecord(activity = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3k"), createdAt = at, crag = CragPick(site = cragUri))
+            ActivityDetailsRecord(
+                activity = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3k"),
+                createdAt = at,
+                crag = CragPick(site = cragUri),
+            )
         val detailsJson = AtJson.encodeToJsonElement(ActivityDetailsRecord.serializer(), details).jsonObject
         assertEquals(details, AtJson.decodeFromJsonElement(ActivityDetailsRecord.serializer(), detailsJson))
     }

@@ -14,7 +14,8 @@ import kotlinx.serialization.json.Json
 
 /**
  * The sites file's format, apart from the candidates file's; bump it when what a line holds changes. 2 added [SiteEntry.kind], 3
- * [SiteEntry.elevation] and [SiteEntry.attribution] (sites/summits), 4 [SiteEntry.diveType] and [SiteEntry.access] (cave-dive-sites), 5 [SiteEntry.climbing] (climbing-crags).
+ * [SiteEntry.elevation] and [SiteEntry.attribution] (sites/summits), 4 [SiteEntry.diveType] and [SiteEntry.access] (cave-dive-sites), 5
+ * [SiteEntry.climbing] (climbing-crags).
  */
 internal const val SITES_VERSION = 5
 
@@ -65,9 +66,9 @@ internal data class SiteEntry(
 private val json = Json { explicitNulls = false }
 
 /**
- * Reads [pbf]'s dive sites, summits, passes and crags, adds [gnis]'s summits that no OSM summit already covers and [wrecks]' NOAA charted wrecks
- * that no OSM dive site already covers, no deeper than [wrecksMaxDepthM] (sites/site-import), and writes them for [region] to [out]. With
- * [wrecks], the NOAA wrecks left out for an OSM dive site of an agreeing name are listed in [wreckReviewOf] ([out]).
+ * Reads [pbf]'s dive sites, summits, passes and crags, adds [gnis]'s summits that no OSM summit already covers and [wrecks]' NOAA charted
+ * wrecks that no OSM dive site already covers, no deeper than [wrecksMaxDepthM] (sites/site-import), and writes them for [region] to [out].
+ * With [wrecks], the NOAA wrecks left out for an OSM dive site of an agreeing name are listed in [wreckReviewOf] ([out]).
  */
 @Suppress("LongParameterList") // The extract and each optional source with its settings, as the command line gives them.
 internal fun extractSites(

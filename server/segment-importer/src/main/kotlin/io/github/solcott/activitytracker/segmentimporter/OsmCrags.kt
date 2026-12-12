@@ -27,8 +27,8 @@ internal data class OsmCrag(
 /**
  * What OSM's climbing scheme says of an element (sites/site-import, the wiki's Climbing and Climbing/Grading pages):
  * - a crag is a named `climbing=crag`, or a named `natural=cliff|rock|bare_rock|stone` with `sport=climbing` and no `climbing` tag;
- * - an area (`climbing=area`) is a boulder field when it holds boulders and no crag, or says `climbing:boulder=yes` and holds no crag;
- *   any other area only names its crags;
+ * - an area (`climbing=area`) is a boulder field when it holds boulders and no crag, or says `climbing:boulder=yes` and holds no crag; any
+ *   other area only names its crags;
  * - a boulder (`climbing=boulder`) is counted into the boulder field holding it, else is a site of its own;
  * - routes (`climbing=route`, `route_bottom`, `route_top`) are never sites, only counted.
  */
@@ -84,12 +84,11 @@ internal object ClimbingTags {
         count(tags["climbing:routes"]) ?: STYLES.mapNotNull { (key, _) -> count(tags[key]) }.takeIf { it.isNotEmpty() }?.sum()
 
     /** The first grade system with a minimum or maximum, as (system, min, max), dropping over-long grades; null when none. */
-    fun gradesOf(tags: Map<String, String>): Triple<String, String?, String?>? =
-        GRADE_SYSTEMS.firstNotNullOfOrNull { (key, system) ->
-            val min = grade(tags["climbing:grade:$key:min"])
-            val max = grade(tags["climbing:grade:$key:max"])
-            if (min == null && max == null) null else Triple(system, min, max)
-        }
+    fun gradesOf(tags: Map<String, String>): Triple<String, String?, String?>? = GRADE_SYSTEMS.firstNotNullOfOrNull { (key, system) ->
+        val min = grade(tags["climbing:grade:$key:min"])
+        val max = grade(tags["climbing:grade:$key:max"])
+        if (min == null && max == null) null else Triple(system, min, max)
+    }
 
     fun rockOf(tags: Map<String, String>): String? =
         tags["climbing:rock"]?.trim()?.takeIf { it.isNotEmpty() && it.length <= SiteClimbing.MAX_ROCK_LENGTH }
@@ -153,8 +152,9 @@ internal fun OsmData.crags(): List<OsmCrag> {
     val nameAreas = areas - fields.toSet()
     fun areaOf(element: ClimbingElement): String? =
         nameAreas.filter { it.holds(element) }.minByOrNull { it.extent }?.name?.let(ClimbingTags::areaName)
-    fun childRoutes(element: ClimbingElement): Int =
-        elements.count { (ClimbingTags.isRoute(it.tags) || ClimbingTags.isBoulder(it.tags)) && element.holds(it) }
+    fun childRoutes(element: ClimbingElement): Int = elements.count {
+        (ClimbingTags.isRoute(it.tags) || ClimbingTags.isBoulder(it.tags)) && element.holds(it)
+    }
 
     val fromCrags = crags.map { crag ->
         crag.toCrag(climbingOf(crag.tags, styles = ClimbingTags.stylesOf(crag.tags), childCount = childRoutes(crag), area = areaOf(crag)))
@@ -190,7 +190,14 @@ private fun climbingOf(tags: Map<String, String>, styles: List<String>, childCou
 }
 
 private fun ClimbingElement.toCrag(climbing: SiteClimbing): OsmCrag =
-    OsmCrag(type, id, requireNotNull(name), centre, if (type == OsmMember.Type.NODE) CragRadius.of(centre, emptyList()) else CragRadius.of(centre, points), climbing)
+    OsmCrag(
+        type,
+        id,
+        requireNotNull(name),
+        centre,
+        if (type == OsmMember.Type.NODE) CragRadius.of(centre, emptyList()) else CragRadius.of(centre, points),
+        climbing,
+    )
 
 /** Every element of the climbing scheme with a known position, with its outline rings (closed ways) and relation members. */
 private fun OsmData.climbingElements(): List<ClimbingElement> {
@@ -199,7 +206,11 @@ private fun OsmData.climbingElements(): List<ClimbingElement> {
     fun pointOf(id: Long): GeoPoint? = coords[id] ?: nodesById[id]?.let { GeoPoint(it.lat, it.lng) }
     fun wayPoints(way: OsmWay): List<GeoPoint> = way.nodes.distinct().mapNotNull(::pointOf)
     fun ringOf(way: OsmWay): List<GeoPoint>? =
-        way.nodes.takeIf { it.size >= MIN_RING_NODES && it.first() == it.last() }?.toList()?.mapNotNull(::pointOf)?.takeIf { it.size >= MIN_RING_NODES }
+        way.nodes
+            .takeIf { it.size >= MIN_RING_NODES && it.first() == it.last() }
+            ?.toList()
+            ?.mapNotNull(::pointOf)
+            ?.takeIf { it.size >= MIN_RING_NODES }
     fun memberPoints(member: OsmMember): List<GeoPoint> =
         when (member.type) {
             OsmMember.Type.WAY -> waysById[member.ref]?.let(::wayPoints).orEmpty()
@@ -216,13 +227,15 @@ private fun OsmData.climbingElements(): List<ClimbingElement> {
     ): ClimbingElement? {
         if (!ClimbingTags.mayBeClimbing(tags)) return null
         val centre = siteCentroid(points) ?: return null
-        val name = tags["name"]?.trim()?.takeIf { it.isNotEmpty() && textFits(it, SiteRecord.MAX_NAME_LENGTH, SiteRecord.MAX_NAME_GRAPHEMES) }
+        val name =
+            tags["name"]?.trim()?.takeIf { it.isNotEmpty() && textFits(it, SiteRecord.MAX_NAME_LENGTH, SiteRecord.MAX_NAME_GRAPHEMES) }
         return ClimbingElement(type, id, tags, name, points, centre, rings, members)
     }
     return nodes.mapNotNull { element(OsmMember.Type.NODE, it.id, it.tags, listOf(GeoPoint(it.lat, it.lng))) } +
         ways.mapNotNull { way -> element(OsmMember.Type.WAY, way.id, way.tags, wayPoints(way), listOfNotNull(ringOf(way))) } +
         relations.mapNotNull { rel ->
-            val rings = rel.members.filter { it.type == OsmMember.Type.WAY && it.role != "inner" }.mapNotNull { waysById[it.ref]?.let(::ringOf) }
+            val rings =
+                rel.members.filter { it.type == OsmMember.Type.WAY && it.role != "inner" }.mapNotNull { waysById[it.ref]?.let(::ringOf) }
             element(
                 OsmMember.Type.RELATION,
                 rel.id,
