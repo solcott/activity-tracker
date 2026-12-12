@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.navigationevent.NavigationEventInfo
@@ -153,8 +154,9 @@ fun ShellAddScrim(add: ShellAdd, modifier: Modifier = Modifier) {
 }
 
 /**
- * Add on desktop (ui/app-shell): a violet pill split in two. Its main part, "[label]", runs [onMain] (Manual activity, ⌘N or Ctrl+N from
- * the menu bar); its arrow opens [items] (Manual activity and Import a file) in an [AppMenu].
+ * Add on desktop (ui/app-shell): a violet toolbar control split in two, as tall as the toolbar's search field with its 8dp corners. Its
+ * main part, "[label]", runs [onMain] (Manual activity, ⌘N or Ctrl+N from the menu bar); its arrow opens [items] (Manual activity and
+ * Import a file) in an [AppMenu].
  */
 @Composable
 fun ShellAddSplitButton(
@@ -166,26 +168,30 @@ fun ShellAddSplitButton(
 ) {
     val colors = shellColors()
     val more = stringResource(Res.string.shell_add_more)
-    Row(modifier.height(SPLIT_HEIGHT).clip(CircleShape).background(colors.selected), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(SPLIT_HEIGHT).clip(SPLIT_SHAPE).background(colors.selected), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onMain).handCursor().padding(start = 14.dp, end = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onMain).handCursor().padding(start = 10.dp, end = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PlatformIcon(AppIcon.Add, null, tint = colors.onDusk, size = 18.dp)
-            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.onDusk)
+            PlatformIcon(AppIcon.Add, null, tint = colors.onDusk, size = SPLIT_ICON)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                color = colors.onDusk,
+            )
         }
-        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 8.dp).background(colors.onDuskMuted))
+        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 7.dp).background(colors.onDusk.copy(alpha = SPLIT_DIVIDER_ALPHA)))
         Box {
             Box(
                 Modifier.fillMaxHeight()
                     .clickable(role = Role.Button) { add.expanded = true }
                     .handCursor()
                     .semantics { contentDescription = more }
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                PlatformIcon(AppIcon.ChevronDown, null, tint = colors.onDusk, size = 18.dp)
+                PlatformIcon(AppIcon.ChevronDown, null, tint = colors.onDusk, size = SPLIT_ICON)
             }
             AppMenu(expanded = add.expanded, onDismiss = { add.expanded = false }, items = items)
         }
@@ -279,4 +285,7 @@ private const val RAIL_MENU_LINGER_MS = 300L
 private val RAIL_FAB_SIZE = 56.dp
 private val RAIL_MENU_GAP = 16.dp
 private const val SCRIM_ALPHA = 0.32f
-private val SPLIT_HEIGHT = 40.dp
+private val SPLIT_HEIGHT = 30.dp
+private val SPLIT_SHAPE = RoundedCornerShape(8.dp)
+private val SPLIT_ICON = 15.dp
+private const val SPLIT_DIVIDER_ALPHA = 0.3f

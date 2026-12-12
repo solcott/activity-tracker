@@ -1,5 +1,11 @@
 package io.github.solcott.activitytracker.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -28,11 +34,14 @@ import com.slack.circuit.subcircuit.LocalSubCircuit
 import io.github.solcott.activitytracker.app.di.AppGraph
 import io.github.solcott.activitytracker.app.di.SessionGraph
 import io.github.solcott.activitytracker.app.di.circuits
+import io.github.solcott.activitytracker.app.di.shell
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.links.LinkOpener
 import io.github.solcott.activitytracker.app.login.LoginScreen
 import io.github.solcott.activitytracker.app.nav.AppShell
 import io.github.solcott.activitytracker.app.nav.BackStackSync
+import io.github.solcott.activitytracker.app.nav.LocalDesktopWindow
+import io.github.solcott.activitytracker.app.nav.MAC_TITLE_BAR_HEIGHT
 import io.github.solcott.activitytracker.app.nav.appNavDecoration
 import io.github.solcott.activitytracker.app.nav.openLink
 import io.github.solcott.activitytracker.app.record.RecordScreen
@@ -44,7 +53,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.LocalIsNavRoot
 import io.github.solcott.activitytracker.app.ui.logToKermit
 import io.github.solcott.activitytracker.app.ui.onRouteImageSession
 import io.github.solcott.activitytracker.app.ui.theme.AppTheme
+import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.lexicon.Did
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -77,7 +89,7 @@ fun App(
         if (!restored) return@AppTheme
         val current = session
         if (current == null) {
-            CircuitCompositionLocals(graph.circuits.appCircuit.circuit) { CircuitContent(LoginScreen) }
+            CircuitCompositionLocals(graph.circuits.appCircuit.circuit) { UnderTitleBar { CircuitContent(LoginScreen) } }
         } else {
             key(current.did) {
                 val sessionGraph = remember { graph.createSessionGraph(current) }
@@ -102,10 +114,14 @@ fun App(
                             SessionMode.Unknown -> Unit
                             // Only the leave, which resumes; nothing else runs, since it would write behind the leave.
                             SessionMode.Leaving ->
-                                CompositionLocalProvider(LocalIsNavRoot provides true) { CircuitContent(LeaveScreen(resume = true)) }
+                                CompositionLocalProvider(LocalIsNavRoot provides true) {
+                                    UnderTitleBar { CircuitContent(LeaveScreen(resume = true)) }
+                                }
                             // Nothing is sent until the athlete discards this device's work or rejoins, which brings the app back.
                             SessionMode.LeftElsewhere ->
-                                CompositionLocalProvider(LocalIsNavRoot provides true) { CircuitContent(LeftElsewhereScreen) }
+                                CompositionLocalProvider(LocalIsNavRoot provides true) {
+                                    UnderTitleBar { CircuitContent(LeftElsewhereScreen) }
+                                }
                             SessionMode.Open -> {
                                 ImportsActive(sessionGraph, onImportsActive)
                                 SessionContent(graph, sessionGraph, current.did, onRootPop, backStackSync)
@@ -115,6 +131,20 @@ fun App(
                 }
             }
         }
+    }
+}
+
+/**
+ * [content] below macOS's transparent title bar, whose row the desktop shell's toolbar takes (ui/desktop-window): a screen outside the
+ * shell leaves it the traffic lights' row, which drags the window. As it is elsewhere.
+ */
+@Composable
+private fun UnderTitleBar(content: @Composable () -> Unit) {
+    val window = LocalDesktopWindow.current
+    val titleBar = window != null && window.fullWindowContent
+    Column(Modifier.fillMaxSize()) {
+        if (titleBar) Spacer(Modifier.fillMaxWidth().height(MAC_TITLE_BAR_HEIGHT).then(checkNotNull(window).titleBarArea))
+        Box(Modifier.weight(1f)) { content() }
     }
 }
 
@@ -180,8 +210,22 @@ private fun SessionContent(
     }
     backStackSync.Sync(backStack, navigator, did.value)
     val avatar by sessionGraph.sessionRunner.ownAvatar.collectAsState()
-    AppShell(backStack, navigator, viewerDid = did.value, avatarUrl = avatar, canRecord = graph.locationTracker.isSupported) {
-        contentModifier ->
+    val handoff = sessionGraph.shell.searchHandoff
+    // Desktop's panel lists the athlete's clubs; nothing is read where no panel shows them (a count costs a request per club).
+    val sidebarClubs = sessionGraph.shell.sidebarClubs
+    val desktop = LocalUiPlatform.current == UiPlatform.Desktop
+    if (desktop) LaunchedEffect(sidebarClubs) { sidebarClubs.run() }
+    val clubList by sidebarClubs.clubs.collectAsState()
+    val clubs = remember(clubList) { clubList.toImmutableList() }
+    AppShell(
+        backStack,
+        navigator,
+        viewerDid = did.value,
+        avatarUrl = avatar,
+        canRecord = graph.locationTracker.isSupported,
+        clubs = clubs,
+        onSearch = handoff::handOff,
+    ) { contentModifier ->
         NavigableCircuitContent(
             navigator = navigator,
             navStack = backStack,
