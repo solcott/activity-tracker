@@ -455,6 +455,11 @@
         "name": "web-title-fade",
         "value": "alpha follows sky collapsedFraction from 0.7 to 1",
         "purpose": "The page title fading into the web bar; the sky scrolls away unsquashed (exitUntilCollapsedScrollBehavior)."
+      },
+      {
+        "name": "web-ranges-grow-in",
+        "value": "tween(600ms, CubicBezierEasing(0.05, 0.7, 0.1, 1)), once per page visit; later changes spring(DampingRatioNoBouncy, StiffnessMediumLow)",
+        "purpose": "WeekRanges (ui/adaptive/SkyWeek.kt): the feed's and own profile's ranges rise from flat ground (SkyWeek.Pending while the week loads) the first time a page shows the week in a visit, easing out; a later change moves each day from its height on a no-bounce spring, keeping its speed; none with reduced motion (reducesMotion())."
       }
     ],
     "breakpoints": [
@@ -790,6 +795,14 @@
       "description": "The web shell footer: mirrored ranges rising into a dusk band with the name and tagline, Explore and You link columns.",
       "html": "<footer class=\"ds-web-foot\"><div class=\"ds-web-about\"><strong>Activity Tracker</strong><p>Your training, in your own account.</p></div><div><h4>Explore</h4><a href=\"#\">Feed</a><a href=\"#\">Search</a><a href=\"#\">Clubs</a></div><div><h4>You</h4><a href=\"#\">Profile</a><a href=\"#\">Settings</a><a href=\"#\">Export your data</a></div></footer>",
       "css": ".ds-web-foot{display:flex;gap:32px;padding:20px 32px 40px;background:#2B2140;color:rgba(255,255,255,.72);font-family:Inter,system-ui,sans-serif;font-size:14px}.ds-web-about{flex:2}.ds-web-about strong{color:#fff;font-size:15px}.ds-web-foot>div:not(.ds-web-about){flex:1;display:flex;flex-direction:column}.ds-web-foot h4{margin:0 0 6px;color:#fff;font-size:14px;font-weight:600}.ds-web-foot a{color:inherit;text-decoration:none;padding:4px 0}.ds-web-foot a:hover,.ds-web-foot a:focus-visible{color:#fff;text-decoration:underline}"
+    },
+    {
+      "name": "Web Sky Week",
+      "kind": "chrome",
+      "refersTo": "web-near-range",
+      "description": "The web sky's ranges from the athlete's weeks (WeekRanges): this week the near range, last week the far, a peak a day as tall as its moving time against the busiest day (never under an hour), days to come as ground, the week over the content's 1040dp with low foothills beyond (the window's width under 600dp). Hover or focus shows a white pill in the sky's ink, 8dp over a 4dp white dot on the summit; one focus stop, arrows move along the days; described to screen readers only.",
+      "html": "<div class=\"ds-sky-week\" role=\"img\" tabindex=\"0\" aria-label=\"This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h\"><span class=\"ds-sky-week-label\">Fri · 1 h 35 m</span><i class=\"ds-sky-week-dot\"></i></div>",
+      "css": ".ds-sky-week { position: relative; height: 120px; background: #5B3FC4; } .ds-sky-week-label { position: absolute; background: #FFFFFF; color: #5B3FC4; font: 500 12px/16px Inter, system-ui, sans-serif; padding: 4px 10px; border-radius: 9999px; white-space: nowrap; } .ds-sky-week-dot { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #FFFFFF; } @media (prefers-reduced-motion: reduce) { .ds-sky-week * { animation: none; } }"
     },
     {
       "name": "Summit Sign and Swatch",
