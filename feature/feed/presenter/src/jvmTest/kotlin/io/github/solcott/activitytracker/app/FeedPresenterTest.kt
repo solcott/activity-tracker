@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.BulkWrites
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
@@ -61,6 +62,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
+import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
@@ -193,6 +195,7 @@ class FeedPresenterTest {
                     quotesOf(r.db, r.clients, r.feed),
                     r.goals,
                     r.units,
+                    AthleteWeek(r.db, r.clients, r.feed, Clock.System, Logger),
                 )
             },
             block = block,
@@ -228,6 +231,17 @@ class FeedPresenterTest {
                         zonesGate?.await()
                         respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
                     }
+                    path == "/xrpc/${Nsid.FEED_GET_AUTHOR_ACTIVITIES_BY_START}" -> {
+                        weekReads.incrementAndGet()
+                        weekRead.complete(Unit)
+                        respond(
+                            AtJson.encodeToString(
+                                GetAuthorActivitiesByStart.Output.serializer(),
+                                GetAuthorActivitiesByStart.Output(emptyList()),
+                            ),
+                            headers = json,
+                        )
+                    }
                     path == "/xrpc/${Nsid.FEED_GET_TIMELINE}" || path == "/xrpc/${Nsid.FEED_GET_AUTHOR_ACTIVITIES}" -> {
                         val params = request.url.parameters.entries().associate { it.key to it.value }
                         queries += path.removePrefix("/xrpc/") to params
@@ -245,6 +259,12 @@ class FeedPresenterTest {
         ) {
             expectSuccess = false
         }
+
+    /** How many times the athlete's week was read (goals/athlete-week). */
+    private val weekReads = AtomicInteger()
+
+    /** Completed once the athlete's week is first read. */
+    private val weekRead = CompletableDeferred<Unit>()
 
     /** Holds the privacy zones read (the route re-trim) until completed; null answers at once. */
     private var zonesGate: CompletableDeferred<Unit>? = null
@@ -301,6 +321,7 @@ class FeedPresenterTest {
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),
         )
 
+    @Suppress("LongMethod") // Builds each of the feed presenter's dependencies over one session, in a line each.
     private suspend fun filterTest(
         scope: String = OAuthClientConfig.DEFAULT_SCOPE,
         registry: RetainedStateRegistry = RetainedStateRegistry(),
@@ -360,6 +381,7 @@ class FeedPresenterTest {
                             quotesOf(db, clients, feed),
                             GoalRepository(clients, Clock.System, zones.goalSaves),
                             UnitsRepository(profiles, Logger, UnitSystem.Metric),
+                            AthleteWeek(db, clients, feed, Clock.System, Logger),
                         )
                         .also { last = it }
                 }
@@ -509,6 +531,19 @@ class FeedPresenterTest {
             val settled = awaitUntil { !it.content.isLoading }
             assertEquals(listOf(bobsFollowersRun.uri), settled.activities.map { it.uri })
             assertEquals(null, settled.content.errorOrNull)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRefreshReadsTheAthletesWeekAgain() = runTest {
+        filterTest {
+            val loaded = awaitRefreshed()
+            assertEquals(0, weekReads.get(), "the feed alone doesn't read the week; the session runs it")
+            loaded.eventSink(FeedEvent.Refresh)
+            awaitRefreshed()
+            weekRead.await()
+            assertEquals(1, weekReads.get())
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.UploadSummary
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -86,6 +87,7 @@ fun FeedPresenter(
     quotes: QuotePosts,
     goals: GoalRepository,
     unitsRepository: UnitsRepository,
+    athleteWeek: AthleteWeek,
 ): FeedState {
     val viewerDid = profiles.did.value
     // Retained, so the scope and filter survive opening an activity and coming back.
@@ -183,6 +185,8 @@ fun FeedPresenter(
 
             FeedEvent.Refresh -> {
                 refresh.retry()
+                // The athlete's week reads the AppView again too (goals/athlete-week); it keeps the last week if that fails.
+                flights.launch("athleteWeek") { athleteWeek.refresh() }
             }
 
             is FeedEvent.SetScope -> {

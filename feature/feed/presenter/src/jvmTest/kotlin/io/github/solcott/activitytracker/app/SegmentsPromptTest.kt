@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.feed.FeedState
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.UploadQueue
@@ -142,6 +143,7 @@ class SegmentsPromptTest {
     /** Sends the last [feedTest]'s queued writes, returning how many weren't sent. */
     private var sync: suspend () -> Int = { 0 }
 
+    @Suppress("LongMethod") // Builds each of the feed presenter's dependencies over one session, in a line each.
     private suspend fun feedTest(scope: String = OAuthClientConfig.DEFAULT_SCOPE, block: suspend ReceiveTurbine<FeedState>.() -> Unit) {
         val (db, _, clients) = signedInTestSession(http, scope = scope)
         val localLikes = LocalLikes()
@@ -197,6 +199,7 @@ class SegmentsPromptTest {
                     quotesOf(db, clients, feed),
                     goals = GoalRepository(clients, Clock.System, zones.goalSaves),
                     unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
+                    athleteWeek = AthleteWeek(db, clients, feed, Clock.System, Logger),
                 )
             },
             block = block,
