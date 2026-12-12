@@ -52,6 +52,34 @@ internal class GenericWords private constructor(val language: String, private va
 
         val ENGLISH: GenericWords = forLanguage("en")
 
+        /**
+         * The words wreck names drop before they're compared (sites/site-import): vessel prefixes, as [NameAgreement] splits them ("F/V" is
+         * "f v"), and words such as "Wreck", so "U-352" agrees with "U-352 Wreck" and "SS Thistlegorm" with "Thistlegorm".
+         */
+        val WRECKS: GenericWords =
+            GenericWords(
+                "en",
+                listOf(
+                        "Wreck of the",
+                        "Shipwreck",
+                        "Wreck",
+                        "USCGC",
+                        "U S S",
+                        "USS",
+                        "F V",
+                        "M V",
+                        "S V",
+                        "S S",
+                        "R V",
+                        "T V",
+                        "SS",
+                        "of the",
+                        "The",
+                    )
+                    .sortedByDescending { it.length },
+                setOf("the", "a", "an"),
+            )
+
         /** The words for the ISO 639-1 [code], or none for a language with no list. */
         fun forLanguage(code: String): GenericWords {
             val (words, articles) = LISTS[code] ?: (emptyList<String>() to emptySet())

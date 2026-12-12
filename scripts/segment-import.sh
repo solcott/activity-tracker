@@ -5,14 +5,17 @@
 # trails and named roads those segments, and athletes' segments there, lie on (segments/path-import). Each step must
 # succeed before the next runs, and every step is safe to repeat, so a scheduler can simply run this again.
 #
-#   scripts/segment-import.sh <region> [--all] [--sites | --sites-only] [--handoff]
+#   scripts/segment-import.sh <region> [--all] [--sites | --sites-only] [--wrecks] [--handoff]
 #   scripts/segment-import.sh <region> [file.osm.pbf] [--agency usfs|nps|blm=<file.geojsonl>]... [--dataset <mapping.json>=<file.geojsonl>]... [--lang <code>] [--all] [--sites] [--handoff]
 #
 # With no inputs, the region's preset (scripts/segment-regions/<region>.conf) names them, and scripts/segment-fetch.sh downloads them first.
 # --all publishes every staged candidate that duplicates no live segment, ridden or not. --sites then also extracts the region's dive sites, summits and passes
 # from its whole OSM extract (and a US preset's GNIS_STATE file's summits OSM lacks) (a preset's download, not the trails-only cut) and publishes those that duplicate no live site
 # (sites/site-import); a preset's SITES_BBOX first cuts that extract to its box (eg-red-sea: Egypt's Red Sea coast, not its
-# Mediterranean one). --sites-only does just that, skipping the segment steps. --handoff finally republishes the segments and sites athletes deleted or left behind while others still
+# Mediterranean one). --sites-only does just that, skipping the segment steps. --wrecks, with --sites or --sites-only and a preset, also
+# fetches NOAA's charted wrecks in the preset's SITES_BBOX (else its BBOX) and adds the named ones OSM lacks as dive sites, no deeper than
+# the preset's WRECKS_MAX_DEPTH (60 m unless set); those near an OSM dive site of the same name are listed for review in
+# build/segment-import/<region>-sites-wreck-review.tsv instead. --handoff finally republishes the segments and sites athletes deleted or left behind while others still
 # used them, whatever their region (segments/segment-handoffs).
 #
 # The service account comes from SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD and SEGMENT_IMPORTER_PDS_URL (and APPVIEW_URL,
@@ -27,13 +30,14 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: scripts/segment-import.sh <region> [file.osm.pbf] [--agency usfs|nps|blm=<file.geojsonl>]... [--dataset <mapping.json>=<file.geojsonl>]... [--lang <code>] [--all] [--sites | --sites-only] [--handoff]" >&2
+  echo "usage: scripts/segment-import.sh <region> [file.osm.pbf] [--agency usfs|nps|blm=<file.geojsonl>]... [--dataset <mapping.json>=<file.geojsonl>]... [--lang <code>] [--all] [--sites | --sites-only] [--wrecks] [--handoff]" >&2
   echo "  dataset: a city, county or state trail layer read through its mapping file (scripts/segment-datasets/<id>.json)" >&2
   echo "  region: lower-case letters, digits and dashes, such as us-utah; with no inputs, its preset in scripts/segment-regions names them" >&2
   echo "  lang: the region's two-letter language code, en unless given (or the preset's)" >&2
   echo "  --all: publish every staged candidate, ridden or not" >&2
   echo "  --sites: also publish the region's OSM dive sites, from the whole extract (cut to the preset's SITES_BBOX, if it sets one)" >&2
   echo "  --sites-only: publish only the dive sites, skipping the segment steps" >&2
+  echo "  --wrecks: with --sites or --sites-only and a preset, also publish NOAA's named charted wrecks OSM lacks" >&2
   echo "  --handoff: also republish handed-off segments and sites, of every region" >&2
   exit 2
 }
@@ -48,6 +52,9 @@ all=false
 sites=false
 segments=true
 handoff=false
+wrecks=false
+wrecks_file=
+wrecks_max_depth=
 sites_bbox=
 gnis=
 pbf=
@@ -61,6 +68,9 @@ while [[ $# -gt 0 ]]; do
   elif [[ $1 == --sites-only ]]; then
     sites=true
     segments=false
+    shift
+  elif [[ $1 == --wrecks ]]; then
+    wrecks=true
     shift
   elif [[ $1 == --handoff ]]; then
     handoff=true
@@ -99,14 +109,22 @@ while [[ $# -gt 0 ]]; do
   fi
 done
 
+# NOAA wrecks come only with sites, and only for a preset, whose box they're fetched in (sites/site-import).
+if $wrecks && { ! $sites || [[ ${#inputs[@]} -gt 0 ]]; }; then
+  echo "--wrecks needs --sites or --sites-only, and a preset region with no input files" >&2
+  usage
+fi
+
 if [[ ${#inputs[@]} -eq 0 ]]; then
   preset="scripts/segment-regions/$region.conf"
   [[ -f "$preset" ]] || {
     echo "No inputs and no preset for $region: give its files, or add $preset" >&2
     exit 2
   }
-  scripts/segment-fetch.sh "$region"
-  AGENCIES='' DATASETS='' REGION_LANG='' SITES_BBOX='' GNIS_STATE=''
+  fetch_args=()
+  ! $wrecks || fetch_args=(--wrecks)
+  scripts/segment-fetch.sh "$region" ${fetch_args[@]+"${fetch_args[@]}"}
+  AGENCIES='' DATASETS='' REGION_LANG='' SITES_BBOX='' GNIS_STATE='' WRECKS_MAX_DEPTH=''
   # shellcheck source=/dev/null
   source "$preset"
   fetched="build/segment-import/$region"
@@ -117,6 +135,8 @@ if [[ ${#inputs[@]} -eq 0 ]]; then
   [[ -n "$lang" ]] || lang="${REGION_LANG:-en}"
   sites_bbox="$SITES_BBOX"
   [[ -z "$GNIS_STATE" ]] || gnis="$fetched/gnis.txt"
+  ! $wrecks || wrecks_file="$fetched/noaa-wrecks.geojsonl"
+  wrecks_max_depth="$WRECKS_MAX_DEPTH"
 fi
 [[ -n "$lang" ]] || lang=en
 if $sites && [[ -z "$pbf" ]]; then
@@ -176,9 +196,11 @@ if $sites; then
     pbf="$clipped"
   fi
   echo "==> extract-sites $region"
-  gnis_args=()
-  [[ -z "$gnis" ]] || gnis_args=(--gnis "$gnis")
-  importer extract-sites "$pbf" --region "$region" --out "$sites_out" ${gnis_args[@]+"${gnis_args[@]}"}
+  site_args=()
+  [[ -z "$gnis" ]] || site_args=(--gnis "$gnis")
+  [[ -z "$wrecks_file" ]] || site_args+=(--wrecks "$wrecks_file")
+  [[ -z "$wrecks_file" || -z "$wrecks_max_depth" ]] || site_args+=(--wrecks-max-depth "$wrecks_max_depth")
+  importer extract-sites "$pbf" --region "$region" --out "$sites_out" ${site_args[@]+"${site_args[@]}"}
   echo "==> publish-sites $sites_out"
   importer publish-sites "$sites_out"
 fi
