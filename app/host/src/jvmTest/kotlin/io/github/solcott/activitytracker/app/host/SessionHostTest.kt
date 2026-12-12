@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.host
 
 import io.github.solcott.activitytracker.app.SessionMode
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.links.AppLink
 import io.github.solcott.activitytracker.app.links.AppLinks
@@ -10,6 +11,7 @@ import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
+import io.github.solcott.activitytracker.app.record.RecordingPill
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
@@ -22,7 +24,9 @@ import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.data.activity.WeekSummary
+import io.github.solcott.activitytracker.data.clubs.SidebarClub
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,16 +52,18 @@ class SessionHostTest {
     private val fakes = FakePresenters()
     private val steps = OpenSteps()
     private val links = LinkRequests(AppLinks(null))
-    private var recovered = false
+    private val recorder = FakeRecording()
+    private val clubs = FakeClubs()
     private val host =
         SessionHost(
             session = sessionOf("did:plc:alice"),
             factories = fakes.factories,
             subFactories = emptySet(),
             runner = SessionRunner(steps),
-            recording = { recovered },
+            recording = recorder,
             links = links,
             handles = { handle -> "did:plc:alice".takeIf { handle == "alice.test" } },
+            clubs = clubs,
         )
     private val feed = host.stack(TopLevelDestination.Feed)
     private val search = host.stack(TopLevelDestination.Search)
@@ -467,8 +473,83 @@ class SessionHostTest {
     }
 
     @Test
+    fun theRecordingShowsAsThePillThroughPauseAndStop() = runTest {
+        start()
+        assertNull(host.shownRecording.value.recording)
+
+        recorder.pill.value = RecordingPill(elapsedSeconds = 1_471, distanceMeters = 5_150.0, sport = "run", paused = false)
+        runCurrent()
+        assertEquals(1_471, host.shownRecording.value.recording?.elapsedSeconds)
+
+        host.pauseRecording()
+        runCurrent()
+        assertEquals(true, host.shownRecording.value.recording?.paused)
+        host.resumeRecording()
+        runCurrent()
+        assertEquals(false, host.shownRecording.value.recording?.paused)
+        assertEquals(listOf("pause", "resume"), recorder.asked)
+
+        recorder.pill.value = null
+        runCurrent()
+        assertNull(host.shownRecording.value.recording)
+    }
+
+    @Test
+    fun thePillOpensRecordWhereItAlreadyIsElseOnTheChosenTab() = runTest {
+        start()
+        host.select(TopLevelDestination.Clubs)
+        host.openRecording()
+        runCurrent()
+        assertEquals(RecordScreen, host.stack(TopLevelDestination.Clubs).top.screen)
+
+        host.stack(TopLevelDestination.Clubs).goTo(activity)
+        host.select(TopLevelDestination.Feed)
+        host.openRecording()
+        runCurrent()
+        assertEquals(TopLevelDestination.Clubs, host.selected.value)
+        assertEquals(RecordScreen, host.stack(TopLevelDestination.Clubs).top.screen, "shown, not pushed twice")
+        assertEquals(listOf<Any>(FeedScreen), feed.screens)
+    }
+
+    @Test
+    fun aSidebarClubOpensOnClubsAndShowsThatTab() = runTest {
+        start()
+        val clubsStack = host.stack(TopLevelDestination.Clubs)
+        val root = clubsStack.screens.single()
+        host.openClub("did:plc:divers")
+        runCurrent()
+        assertEquals(TopLevelDestination.Clubs, host.selected.value)
+        assertEquals(listOf(root, ClubScreen("did:plc:divers")), clubsStack.screens)
+
+        host.select(TopLevelDestination.Feed)
+        host.openClub("did:plc:divers")
+        assertEquals(listOf(root, ClubScreen("did:plc:divers")), clubsStack.screens, "not pushed twice")
+    }
+
+    @Test
+    fun theSidebarsClubsAreReadOnlyWhileAUiAsks() = runTest {
+        start()
+        assertEquals(0, clubs.reads)
+        assertEquals(emptyList(), host.shownClubs.value.clubs)
+
+        host.wantsSidebarClubs(true)
+        runCurrent()
+        assertEquals(1, clubs.reads)
+        assertEquals(listOf(2), host.shownClubs.value.clubs.map { it.unread })
+
+        host.reloadSidebarClubs()
+        runCurrent()
+        assertEquals(2, clubs.reads, "read afresh")
+
+        host.wantsSidebarClubs(false)
+        host.reloadSidebarClubs()
+        runCurrent()
+        assertEquals(2, clubs.reads)
+    }
+
+    @Test
     fun anUnfinishedRecordingOpensRecordOverTheFeed() = runTest {
-        recovered = true
+        recorder.recovered = true
         start()
 
         assertEquals(listOf(FeedScreen, RecordScreen), feed.screens)
@@ -512,6 +593,39 @@ class SessionHostTest {
         assertEquals(TopLevelDestination.Feed, host.selected.value)
         assertEquals(listOf<Any>(AthleteSearchScreen), search.screens)
         assertEquals(listOf<Any>(FeedScreen), fakes.running)
+    }
+}
+
+/** A recorder the tests drive: what it recovers, the recording it shows, and the pauses and resumes asked of it. */
+internal class FakeRecording : RecordingControl {
+    var recovered = false
+    val pill = MutableStateFlow<RecordingPill?>(null)
+    val asked = mutableListOf<String>()
+
+    override suspend fun recover(did: Did): Boolean = recovered
+
+    override fun live(did: Did): Flow<RecordingPill?> = pill
+
+    override fun pause() {
+        asked += "pause"
+        pill.value = pill.value?.copy(paused = true)
+    }
+
+    override fun resume() {
+        asked += "resume"
+        pill.value = pill.value?.copy(paused = false)
+    }
+}
+
+/** Clubs the tests list, counting each read the host starts. */
+internal class FakeClubs : ShellClubs {
+    override val clubs = MutableStateFlow<List<SidebarClub>>(emptyList())
+    var reads = 0
+
+    override suspend fun run() {
+        reads++
+        clubs.value = listOf(SidebarClub("did:plc:divers", "Salt Lake Divers", null, 2))
+        awaitCancellation()
     }
 }
 

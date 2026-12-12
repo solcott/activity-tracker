@@ -9,16 +9,17 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.subcircuit.SubPresenterFactory
-import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.app.SessionMode
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.links.AppLinks
 import io.github.solcott.activitytracker.app.links.HandleResolution
 import io.github.solcott.activitytracker.app.links.LinkOpener
 import io.github.solcott.activitytracker.app.links.LinkRequests
 import io.github.solcott.activitytracker.app.links.OpenedLink
 import io.github.solcott.activitytracker.app.links.StackEdit
+import io.github.solcott.activitytracker.app.nav.ShellAccessory
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination
 import io.github.solcott.activitytracker.app.nav.screen
 import io.github.solcott.activitytracker.app.record.RecordScreen
@@ -28,12 +29,12 @@ import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.location.ActivityRecorder
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -46,6 +47,7 @@ import kotlinx.coroutines.launch
 @Stable
 @SingleIn(SessionScope::class)
 @Inject
+@Suppress("TooManyFunctions") // What a native shell reports: tabs, back, the leave, and the accessory's and sidebar's actions.
 class SessionHost
 // Internal for the same reason as AppHost's.
 @Suppress("LongParameterList") // What the session graph injects: the presenters, the sub-screens', and what opens links.
@@ -54,9 +56,10 @@ internal constructor(
     factories: Set<Presenter.Factory>,
     subFactories: Set<SubPresenterFactory>,
     private val runner: SessionRunner,
-    private val recording: RecordingRecovery,
+    private val recording: RecordingControl,
     private val links: LinkRequests,
     handles: HandleResolution,
+    private val clubs: ShellClubs,
 ) {
     val did: Did = session.did
 
@@ -84,6 +87,30 @@ internal constructor(
     /** The athlete's profile photo (ui/app-shell), which the tab bar draws as You. Wrapped for Swift, like [shownMode]; null with none. */
     val shownAvatar: StateFlow<ShownAvatar> = runner.ownAvatar.mapState(::ShownAvatar)
 
+    /**
+     * The recording in progress as the shell shows it outside Record (ui/app-shell: iOS's tab bar accessory), its time moving each second
+     * while it runs; null while nothing records. Wrapped for Swift, like [shownMode].
+     */
+    val shownRecording: StateFlow<ShownRecording>
+        field = MutableStateFlow(ShownRecording(null))
+
+    /**
+     * The athlete's clubs with their unread discussion counts, for a sidebar's Your clubs (ui/ios-native-shell): empty until a UI asks for
+     * them with [wantsSidebarClubs]. Wrapped for Swift, like [shownMode].
+     */
+    val shownClubs: StateFlow<ShownClubs> = clubs.clubs.mapState(::ShownClubs)
+
+    /** Whether a UI shows a sidebar listing the clubs, and each time it asks for them afresh; see [wantsSidebarClubs]. */
+    private val sidebarWanted = MutableStateFlow(false)
+    private val sidebarReads = MutableStateFlow(0)
+
+    /**
+     * When the tab bar's accessory shows and as what ([ShellAccessory]). Here so Swift export carries the rule: a type of this module
+     * reaches Swift only through a signature that names it.
+     */
+    val accessory: ShellAccessory
+        get() = ShellAccessory
+
     /** One stack per tab, in the tabs' order. */
     val tabs: List<TabStack> = TopLevelDestination.entries.map { TabStack(it, it.screen(did.value), presenters, keys) }
 
@@ -110,6 +137,54 @@ internal constructor(
     /** Opens one of the shell's Add choices (ui/app-shell) on the chosen tab's stack: Add from Clubs opens over the club's page. */
     fun add(kind: ShellAddKind) {
         current().goTo(kind.screen())
+    }
+
+    /** Pauses the recording in progress, from the shell's recording pill. */
+    fun pauseRecording() {
+        recording.pause()
+    }
+
+    /** Resumes the paused recording, from the shell's recording pill. */
+    fun resumeRecording() {
+        recording.resume()
+    }
+
+    /**
+     * Shows Record for the recording in progress, from the shell's recording pill: the tab whose stack already holds Record, up to it, else
+     * Record opened as Add's Record choice is, on the chosen tab.
+     */
+    fun openRecording() {
+        val holding = tabs.firstOrNull { stack -> stack.records.value.any { it.screen == RecordScreen } }
+        if (holding == null) {
+            add(ShellAddKind.Record)
+        } else {
+            selected.value = holding.destination
+            holding.popTo(holding.records.value.indexOfFirst { it.screen == RecordScreen } + 1)
+        }
+    }
+
+    /**
+     * Opens the club [did]'s page on the Clubs tab and shows that tab, from a sidebar's Your clubs (ui/ios-native-shell). The stack keeps
+     * what it holds; the club is pushed on top, unless it is already there.
+     */
+    fun openClub(did: String) {
+        val stack = stack(TopLevelDestination.Clubs)
+        val club = ClubScreen(did)
+        if (stack.records.value.last().screen != club) stack.goTo(club)
+        selected.value = TopLevelDestination.Clubs
+    }
+
+    /**
+     * Says whether the UI lays out a sidebar that lists the athlete's clubs ([shownClubs]): they and their unread counts are read only
+     * while it does, since a count costs a request per club.
+     */
+    fun wantsSidebarClubs(wants: Boolean) {
+        sidebarWanted.value = wants
+    }
+
+    /** Reads the sidebar's clubs and counts afresh while they're wanted: the UI calls it when the app returns to the foreground. */
+    fun reloadSidebarClubs() {
+        sidebarReads.value += 1
     }
 
     /**
@@ -152,6 +227,16 @@ internal constructor(
         // An unfinished recording of this account's, from before the app stopped, is offered back first, and one still going since its
         // session expired is shown as it is (record/gps-recording).
         launch { if (recording.recover(did)) current().goTo(RecordScreen) }
+        // The recording as the shell's pill shows it; nothing once the app closes.
+        launch {
+            try {
+                recording.live(did).collect { shownRecording.value = ShownRecording(it) }
+            } finally {
+                shownRecording.value = ShownRecording(null)
+            }
+        }
+        // The sidebar's clubs, only while a UI shows a sidebar; each reload reads them afresh.
+        launch { combine(sidebarWanted, sidebarReads) { wanted, _ -> wanted }.collectLatest { if (it) clubs.run() } }
         // A link, or a notification's request (Record, Account), waiting since before the app opened or arriving now. A newer one
         // replaces one still being read.
         launch {
@@ -230,21 +315,4 @@ fun sessionHostOf(
     steps: SessionSteps,
     links: LinkRequests = LinkRequests(AppLinks(null)),
     handles: HandleResolution = HandleResolution { null },
-): SessionHost = SessionHost(session, factories, subFactories, SessionRunner(steps), { false }, links, handles)
-
-/** Whether an unfinished recording of an account's should be shown when its session opens. */
-fun interface RecordingRecovery {
-    /** Brings back what was being recorded for [did] before the app stopped, and says whether Record should open on it. */
-    suspend fun recover(did: Did): Boolean
-}
-
-/** [RecordingRecovery] over the app's recorder. */
-@ContributesBinding(SessionScope::class)
-@Inject
-class RecorderRecovery(private val recorder: ActivityRecorder) : RecordingRecovery {
-    override suspend fun recover(did: Did): Boolean {
-        recorder.recover(did.value)
-        val state = recorder.state.value
-        return state.recovered || state.inProgressFor(did.value)
-    }
-}
+): SessionHost = SessionHost(session, factories, subFactories, SessionRunner(steps), RecordingControl.None, links, handles, ShellClubs.None)

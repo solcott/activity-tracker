@@ -39,9 +39,10 @@ class AppHostTest {
                         fakes.factories,
                         emptySet(),
                         SessionRunner(NoLeaveSteps()),
-                        { false },
+                        RecordingControl.None,
                         LinkRequests(AppLinks(null)),
                         { null },
+                        ShellClubs.None,
                     )
                     .also { made += it }
 

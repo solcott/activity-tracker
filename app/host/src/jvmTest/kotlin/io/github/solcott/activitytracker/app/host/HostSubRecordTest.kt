@@ -28,9 +28,10 @@ class HostSubRecordTest {
             factories = fakes.factories,
             subFactories = subFakes.factories,
             runner = SessionRunner(OpenSteps()),
-            recording = { false },
+            recording = RecordingControl.None,
             links = LinkRequests(AppLinks(null)),
             handles = { null },
+            clubs = ShellClubs.None,
         )
     private val feed = host.stack(TopLevelDestination.Feed)
     private val filter = TestSubScreen("filter")
