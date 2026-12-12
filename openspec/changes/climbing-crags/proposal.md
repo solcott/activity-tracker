@@ -7,36 +7,44 @@ Climb, Bouldering and Mountaineering are tracked sports, but a climbing activity
 ## What Changes
 
 - **Import.** `extract-sites` reads named elements tagged `climbing=area`, `climbing=crag` or `climbing=boulder` (or `sport=climbing` on a cliff or rock) as `crag` sites. A polygon is placed at its centroid with a radius from its extent; a node gets a default radius. The details keep what OSM says: route count (`climbing:routes`), grade range (`climbing:grade:*:min/max` as strings), styles (sport, trad, top-rope, boulder) and rock. An area that contains crags is kept as the crags' parent, not as a site of its own (open question 1).
-- **Other sources.** OpenBeta is evaluated for US coverage, and used only if its current licence allows it (open question 2). Mountain Project and theCrag are out: their data isn't openly licensed. Agency climbing-management layers can come through the existing dataset mapping files.
+- **Other sources.** OpenBeta was evaluated and is left out (see below). Mountain Project and theCrag are out: their data isn't openly licensed. Agency climbing-management layers can come through the existing dataset mapping files.
 - **Visits.** A Climb, Bouldering or Mountaineering activity visits the crag whose radius holds most of its track, or its start when the track is short. When a track can't tell (no GPS, or two crags in range), the athlete can pick the crag on the activity. That pick is a detail at the activity's Map category tier, never in the public record.
 - **Conditions and closures.** Crag pages show the site conditions card, and official seasonal closures (raptor nesting) when an agency dataset gives them, like `segments/official-trail-status`.
 - **Not in this change:** individual routes and ticks (`climbing-route-ticks`) and climbing gyms (`indoor-venues`).
 
 ## Design round
 
-This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/climbing-crags-*.html`; they're working material and aren't committed.
+Done (2026-12-12). The sketch is `.impeccable/mocks/decision/climbing-crags-details.html`; it's working material and isn't committed. Every pick was the recommended A:
 
-- **Surfaces:** the crag page (its sign, Regulars, conditions and seasonal closures) and the Crag picker on a climbing activity in Edit activity, on Compose and iOS.
-- **Builds on** `SiteScreen` (`feature/site/ui/.../SiteUi.kt`, iOS `SitePage`), the trail page's official status for closures, and Edit activity's cards (`EditActivityUi.kt`, iOS `EditActivityView`). The sign is one of the place-sign family the trailhead place pages started (park brown for a trail, navy with the diver-down flag for a dive site): the first site-kind round to run settles how a kind's sign differs, and later site-kind changes extend it rather than start again.
-- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `SiteUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
-- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+1. **A sandstone board with a grade tile.** A rust board (`#7A3B1E`) with cross-bedding lines. Its tile shows a carabiner (or the boulder glyph) over the grade range. The figures are Routes, Visits and Climbers.
+2. **Styles in the kicker, area under the name.** "Sport · Trad · Crag" or "Bouldering", with "Red River Gorge" as a muted line.
+3. **The trail's Conditions card, with crag tags.** Climbers' reports (Dry, Damp, Wet, Seeping) lead the sheet.
+4. **The official band leads Conditions.** An agency's or steward's closure is a band at the card's head, as on a trail.
+5. **One site per boulder field.** Rows show the sandstone swatch and the grade range trailing.
+6. **A Crag strip in Edit activity's About card.** It lists the crags on the track first, then None, then search.
+
+The direction is recorded in the site page's surface brief (`.impeccable/surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`, "Crag round"). The tasks open with it and close with the Impeccable finish review against it.
 
 ## Capabilities
 
 ### New Capabilities
-- `sites/crags`: crag sites, their import and details, the visit rule (track or athlete's pick), and seasonal closures.
+- `sites/crags`: crag sites and their climbing details, the dwell visit rule and the athlete's pick, the Crag strip, the sign, page, rows and activity card, climbers' condition reports, and agency and steward closures.
 
 ### Modified Capabilities
-- `sites/site-import`: extraction gains the climbing rules.
-- `sites/site-conditions`: conditions reports apply to crags, with climbing-specific choices (dry, damp, wet, seeping).
+- `sites/site-import`: extraction gains the crag, boulder-field and area rules, and climbing data comes only from open sources.
+- `sites/site-kinds`: `crag` becomes a known kind with its own page look.
+- `sites/site-visits`: a crag visit may come from the athlete's pick.
+- `sites/site-conditions`: a dive site's card stays as it is; a crag's shows climbers' reports instead.
+- `segments/trail-updates`: a steward's update may name crags.
 
 ## Impact
 
-- **Importer:** climbing rules in `OsmData`, area/crag parentage, and possibly an OpenBeta reader.
-- **AppView:** crag visits, the athlete's crag pick in detail visibility, and closures.
-- **Clients:** the crag sign look, a "Crag" picker on climbing activities, and fixtures.
+- **Importer:** climbing rules in `OsmData`, boulder fields and area names; no OpenBeta reader.
+- **AppView:** the dwell visit rule, the athlete's crag pick in detail visibility, crag reports, and dataset and steward closures (a migration).
+- **Clients:** the crag sign look and rows, the shared Conditions card, the activity's Crag card, the Crag strip, and fixtures, on Compose and SwiftUI.
 - **Depends on** `generic-sites`. `climbing-route-ticks` depends on this.
-- **Open questions:**
-  1. Should areas be sites too (a big area like Red River Gorge), or only crags and boulders?
-  2. OpenBeta's licence and terms for redistribution as public repo records.
-  3. Should a boulder field with hundreds of `climbing=boulder` nodes collapse into one site?
+- **Lexicons:** `feed.site#climbing`, `crag` on `feed.activity` and `feed.activityDetails`, a new `feed.siteReport`, two queries, and crag subjects on `club.trailUpdate`. Implementation uses the `lexicon-change` skill.
+- **Settled in the design round (2026-12-12):**
+  1. Areas aren't sites: a crag keeps its area's name as text, and a boulder-only area is one boulder-field site.
+  2. OpenBeta is left out. Its content is CC0, but its bulk files are "temporarily unavailable", its API publishes no terms, and its 2020 US route set came from Mountain Project.
+  3. A boulder field collapses into one site with a problem count.
