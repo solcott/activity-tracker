@@ -239,12 +239,17 @@ internal fun weekRange(
     return foothills.filter { it.x < span.start - clear } + days + foothills.filter { it.x > span.end + clear }
 }
 
-/** The default range's [points] (pixels) brought down to foothills: the same shape, its tallest [FOOTHILL_TOP] of the height. */
+/**
+ * The default range's [points] (pixels) brought down to foothills: the same rises and falls, from the ground (its lowest point) to at most
+ * [FOOTHILL_TOP] of the height (its highest).
+ */
 internal fun foothills(points: List<Offset>, span: SkySpan, height: Float, ground: Float): List<Offset> {
-    if (span.start <= 0f) return emptyList()
-    val tallest = points.maxOf { ground - it.y }.takeIf { it > 0f } ?: return emptyList()
-    val scale = (ground - (1 - FOOTHILL_TOP) * height) / tallest
-    return points.map { Offset(it.x, ground - (ground - it.y).coerceAtLeast(0f) * scale) }
+    if (span.start <= 0f || points.isEmpty()) return emptyList()
+    val highest = points.minOf { it.y }
+    val lowest = points.maxOf { it.y }
+    if (lowest <= highest) return emptyList()
+    val tallest = ground - (1 - FOOTHILL_TOP) * height
+    return points.map { Offset(it.x, ground - (lowest - it.y) / (lowest - highest) * tallest) }
 }
 
 /**

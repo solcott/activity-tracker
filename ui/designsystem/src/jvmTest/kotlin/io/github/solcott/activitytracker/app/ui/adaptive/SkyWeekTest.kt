@@ -98,6 +98,7 @@ class SkyWeekTest {
         val wide = SkySpan.of(1440f, compact = false, onePx)
         val hills = foothills(listOf(Offset(10f, 20f), Offset(50f, 100f), Offset(1400f, 40f)), wide, 120f, 106.8f)
         assertEquals(120f * 0.7f, hills.minOf { it.y }, 0.01f)
+        assertEquals(106.8f, hills.maxOf { it.y }, 0.01f, "their lowest is the ground")
         assertEquals(null, wide.dayAt(100f), "the foothills select no day")
         assertEquals(4, wide.dayAt(wide.dayX(4)))
     }
