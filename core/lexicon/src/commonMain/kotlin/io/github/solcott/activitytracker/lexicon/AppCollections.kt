@@ -24,6 +24,7 @@ object AppCollections {
                 Nsid.ACTOR_SEGMENT_PREFS,
                 Nsid.ACTOR_SHARE_PREFS,
                 Nsid.CLUB_EVENT_DETAILS,
+                Nsid.CLUB_GOAL,
                 Nsid.CLUB_PIN,
                 Nsid.CLUB_PROFILE,
                 Nsid.CLUB_RSVP_DETAILS,

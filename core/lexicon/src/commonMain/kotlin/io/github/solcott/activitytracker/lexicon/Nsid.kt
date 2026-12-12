@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.CheckSite
 import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubPinRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
@@ -54,6 +55,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetBlocks
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
@@ -450,6 +453,12 @@ object Nsid {
      * there, so it isn't in [indexedCollections].
      */
     const val CLUB_PROFILE = ClubProfileRecord.TYPE
+
+    /**
+     * A goal a club sets for its members (goals/club-goals), written as the club by its owners or admins in its [SPACE_CLUB] space and
+     * indexed only from there, so it isn't in [indexedCollections].
+     */
+    const val CLUB_GOAL = ClubGoalRecord.TYPE
     const val PLACE_SEARCH_PLACES = SearchPlaces.NSID
     const val CLUB_GET_CLUB = GetClub.NSID
     const val CLUB_GET_CLUBS = GetClubs.NSID
@@ -459,6 +468,8 @@ object Nsid {
     const val CLUB_GET_CLUB_FEED = GetClubFeed.NSID
     const val CLUB_GET_CLUB_STATS = GetClubStats.NSID
     const val CLUB_GET_CLUB_LEADERBOARD = GetClubLeaderboard.NSID
+    const val CLUB_GET_CLUB_GOALS = GetClubGoals.NSID
+    const val CLUB_GET_CLUB_GOAL = GetClubGoal.NSID
     /** Procedure: a club exists or changed, so the AppView syncs it and asks to join it as a reader. */
     const val CLUB_NOTIFY_CLUB = NotifyClub.NSID
     /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */

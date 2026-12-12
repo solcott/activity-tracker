@@ -120,3 +120,12 @@ val ClubTrailUpdateRecord.effectiveExpiry: Instant
 /** [status] as a reader treats it: open or closed, else none (an unknown value is ignored). */
 val ClubTrailUpdateRecord.knownStatus: String?
     get() = status?.takeIf { it == OfficialTrailState.OPEN || it == OfficialTrailState.CLOSED }
+
+/**
+ * The most days a club goal may span, start and end counted (goals/club-goals): the AppView drops a longer one, and the form refuses it.
+ */
+const val CLUB_GOAL_MAX_DAYS: Int = 366
+
+/** Whether [measure] can count [sport]: "other" has no distance or climbing, so only time and activities count for it. */
+fun clubGoalMeasureFits(measure: String, sport: String?): Boolean =
+    sport != ClubStatSport.OTHER || measure == ClubGoalMeasure.MOVING_TIME || measure == ClubGoalMeasure.COUNT

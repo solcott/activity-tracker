@@ -239,6 +239,14 @@
         }
       }
     },
+    "app.activitytracker.club.defs#clubGoalView": {
+      "fields": {
+        "status": {
+          "constants": "ClubGoalStatus",
+          "reason": "Where a club goal stands, named for what they are."
+        }
+      }
+    },
     "app.activitytracker.club.defs#clubView": {
       "fields": {
         "memberListVisibility": {
@@ -508,6 +516,20 @@
         "output": {
           "type": "kotlinx.serialization.json.JsonObject",
           "reason": "The lexicon declares no output; the AppView answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "app.activitytracker.club.goal": {
+      "kotlin": "ClubGoalRecord",
+      "reason": "Named for the club it belongs to, as the club types are, and apart from goal.goal's GoalRecord.",
+      "fields": {
+        "measure": {
+          "constants": "ClubGoalMeasure",
+          "reason": "What a club goal totals, apart from GoalMeasure, which has no count."
+        },
+        "sport": {
+          "constants": "ClubStatSport",
+          "reason": "The club sports, shared with its stats and board."
         }
       }
     },
@@ -2017,6 +2039,10 @@
         "state": {
           "constants": "GoalState",
           "reason": "A goal's states, named for what they are."
+        },
+        "clubGoalState": {
+          "constants": "ClubGoalState",
+          "reason": "Why a joined goal's club goal is or isn't shown, named for what they are."
         }
       }
     },
@@ -2055,6 +2081,10 @@
       },
       "keepUnknownFields": true,
       "reason": "Keeps the fields a newer client adds, so editing, pausing or skipping a goal here drops nothing (goals/goal-met-marks)."
+    },
+    "app.activitytracker.goal.goal#club": {
+      "kotlin": "GoalClub",
+      "reason": "Named for the goal it belongs to; Club alone says nothing in the shared package."
     },
     "app.activitytracker.goal.goal#event": {
       "kotlin": "GoalEvent",

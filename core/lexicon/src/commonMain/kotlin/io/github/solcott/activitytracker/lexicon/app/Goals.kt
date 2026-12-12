@@ -2,6 +2,8 @@
 
 package io.github.solcott.activitytracker.lexicon.app
 
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Nsid
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -27,7 +29,10 @@ fun goalDate(text: String?): LocalDate? = text?.let { runCatching { LocalDate.pa
 val GoalRecord.repeats: Boolean
     get() = every in GoalEvery.all
 
-/** Whether a client understands the goal: a known kind with what that kind needs. A goal from a newer version is listed, not counted. */
+/**
+ * Whether a client counts the goal itself: a known kind with what that kind needs. A goal from a newer version is listed, not counted. A
+ * club goal isn't known here: its progress is its club goal's ([clubGoal]).
+ */
 val GoalRecord.known: Boolean
     get() =
         when (kind) {
@@ -37,6 +42,10 @@ val GoalRecord.known: Boolean
             GoalKind.MARK -> !targets.isNullOrEmpty() && mark?.known == true
             else -> false
         }
+
+/** The `club.goal` a club-kind goal follows (goals/club-goals), when it names one; null for any other kind. */
+val GoalRecord.clubGoal: AtUri?
+    get() = club?.goal?.uri?.takeIf { kind == GoalKind.CLUB && it.collection == Nsid.CLUB_GOAL && it.rkey != null }
 
 /** Whether a mark's subject is one this version counts, with what it needs: a segment, or one of the standard distances. */
 val GoalMark.known: Boolean

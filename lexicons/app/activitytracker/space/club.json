@@ -6,8 +6,8 @@
       "type": "space",
       "key": "literal:self",
       "title": "Club details",
-      "description": "A club's own Activity Tracker details, beside its Atmosphere Groups meta space (where the host lets a group write only org.atgrp.about and org.atgrp.config). Created by the club's owner at creation, under an org.atgrp.policy that follows meta's: public when meta is, otherwise readable by the club's members and the AppView's app role. Owners and admins write it as the club. The AppView syncs it with its app role and indexes club.profile and an organization's club.stewardshipApplication.",
-      "collections": ["app.activitytracker.club.profile", "app.activitytracker.club.stewardshipApplication"]
+      "description": "A club's own Activity Tracker details, beside its Atmosphere Groups meta space (where the host lets a group write only org.atgrp.about and org.atgrp.config). Created by the club's owner at creation, under an org.atgrp.policy that follows meta's: public when meta is, otherwise readable by the club's members and the AppView's app role. Owners and admins write it as the club. The AppView syncs it with its app role and indexes club.profile, club.goal and an organization's club.stewardshipApplication.",
+      "collections": ["app.activitytracker.club.profile", "app.activitytracker.club.stewardshipApplication", "app.activitytracker.club.goal"]
     }
   }
 }
