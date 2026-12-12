@@ -3306,10 +3306,10 @@
     <string name="dive_site_dives">Dives here</string>
     <string name="dive_site_no_dives">No dives here that you can see yet</string>
     <string name="dive_site_kind">Dive site</string>
+    <string name="site_kind_place">Place</string>
     <string name="dive_site_figure_radius">Radius</string>
     <string name="dive_site_figure_dives">Dives</string>
     <string name="dive_site_figure_deepest">Deepest</string>
-    <string name="site_kind_place">Place</string>
     <string name="dive_site_figure_water">Water</string>
     <string name="dive_site_figure_visibility">Visibility</string>
     <string name="dive_site_figure_typical">Typical depth</string>
@@ -3478,10 +3478,10 @@
     <string name="post_card_proposes">Proposes “%1$s”</string>
     <string name="post_card_segment">Name for segment %1$s</string>
     <string name="post_card_dive_site">Name for dive site %1$s</string>
+    <string name="post_card_site">Name for place %1$s</string>
     <string name="post_card_unavailable">This post can't be shown in this version of the app.</string>
     <string name="post_status_open">Open for votes</string>
     <string name="post_status_adopted">Adopted</string>
-    <string name="post_card_site">Name for place %1$s</string>
     <string name="post_status_rejected">Rejected</string>
     <string name="post_status_expired">Expired</string>
     <string name="post_status_superseded">Another name was adopted</string>

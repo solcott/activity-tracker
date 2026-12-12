@@ -30757,17 +30757,6 @@
         }
       }
     },
-    "post_card_unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This post can't be shown in this version of the app."
-          }
-        }
-      }
-    },
     "post_card_site" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30775,6 +30764,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name for place %1$@"
+          }
+        }
+      }
+    },
+    "post_card_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This post can't be shown in this version of the app."
           }
         }
       }
@@ -37060,17 +37060,6 @@
         }
       }
     },
-    "split_activity_message" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The combined activity is deleted, with its likes and comments. Each recording it was built from stays as an activity of its own."
-          }
-        }
-      }
-    },
     "site_kind_place" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37078,6 +37067,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Place"
+          }
+        }
+      }
+    },
+    "split_activity_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The combined activity is deleted, with its likes and comments. Each recording it was built from stays as an activity of its own."
           }
         }
       }
