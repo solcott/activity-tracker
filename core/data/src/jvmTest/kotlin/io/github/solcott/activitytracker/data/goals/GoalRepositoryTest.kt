@@ -4,15 +4,29 @@ import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
+import io.github.solcott.activitytracker.lexicon.app.GoalClub
 import io.github.solcott.activitytracker.lexicon.app.GoalEvent
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalMark
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPause
+import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalTarget
@@ -21,9 +35,12 @@ import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentChoice
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.clubGoal
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -287,5 +304,78 @@ class GoalRepositoryTest {
         serve(view(Visibility.FOLLOWERS))
 
         assertEquals(1, repository.goals("did:plc:bob").size)
+    }
+
+    private val clubGoalUri = AtUri.of(Did("did:plc:club"), Nsid.CLUB_GOAL, "3kgdec")
+
+    private fun clubGoal(joinedGoal: AtUri? = null) =
+        ClubGoalView(
+            uri = clubGoalUri,
+            cid = Cid("bafyclubgoal"),
+            club =
+                ClubViewBasic(
+                    did = Did("did:plc:club"),
+                    handle = Handle("lonepeak.clubs.test"),
+                    displayName = "Lone Peak Riders",
+                    sports = listOf("ride"),
+                    kind = ClubKind.CLUB,
+                    joinPolicy = JoinPolicy.INVITE,
+                    visibility = ClubVisibility.PUBLIC,
+                    memberCount = 3,
+                    access = ClubAccess.FULL,
+                ),
+            record =
+                ClubGoalRecord(
+                    "10,000 km in December",
+                    measure = ClubGoalMeasure.DISTANCE,
+                    target = 10_000_000,
+                    start = "2026-12-01",
+                    end = "2026-12-31",
+                    createdAt = created,
+                ),
+            status = ClubGoalStatus.IN_PROGRESS,
+            period = GoalPeriodView("2026-12-01", end = "2026-12-31", target = 10_000_000, value = 0, outcome = GoalOutcome.IN_PROGRESS),
+            viewer = ClubGoalViewerState(listed = true, joinedGoal = joinedGoal),
+        )
+
+    @Test
+    fun joiningFromTheClubPageSavesAnOnlyMeClubGoal() = runTest {
+        serve()
+        val joined = goals().join(clubGoal())
+        send()
+
+        assertEquals(setOf(Visibility.SELF), pds.placesOf(Nsid.GOAL_GOAL, joined.rkey!!))
+        val record =
+            AtJson.decodeFromJsonElement(
+                GoalRecord.serializer(),
+                pds.stored.getValue(Visibility.SELF).getValue("${Nsid.GOAL_GOAL}/${joined.rkey}"),
+            )
+        assertEquals(GoalKind.CLUB, record.kind)
+        assertEquals(clubGoalUri, record.clubGoal)
+    }
+
+    @Test
+    fun aSecondJoinIsRefusedWhileTheFirstIsQueuedOrSaved() = runTest {
+        serve()
+        val repository = goals()
+        val first = repository.join(clubGoal())
+        // Still queued: the overlay knows it.
+        assertFailsWith<AlreadyJoinedException> { repository.join(clubGoal()) }
+        send()
+        // Saved, as the AppView tells it.
+        assertFailsWith<AlreadyJoinedException> { repository.join(clubGoal(joinedGoal = first)) }
+    }
+
+    @Test
+    fun leavingDeletesTheJoinedGoal() = runTest {
+        val record =
+            GoalRecord(kind = GoalKind.CLUB, createdAt = created, club = GoalClub(goal = StrongRef(clubGoalUri, Cid("bafyclubgoal"))))
+        store(Visibility.SELF, record)
+        serve(view(Visibility.SELF, record))
+
+        goals().leave(clubGoalUri, joinedGoal = uri)
+        send()
+
+        assertNull(storedAt(Visibility.SELF))
     }
 }

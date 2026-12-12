@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.GroupSessionStore
 import io.github.solcott.activitytracker.data.clubs.testClubConfig
 import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.testClubGoalRepository
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
@@ -46,6 +47,7 @@ import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearRepository
+import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.ImportSaveStore
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
@@ -75,6 +77,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActorGearItem
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
@@ -82,6 +85,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
@@ -303,6 +308,9 @@ class SessionTestFixture {
     /** Which private calendar feed URL the AppView serves Alice (clubs/club-events): each reset gives the next. */
     var calendarFeedVersion = 1
 
+    /** The club goals the AppView serves (`club.getClubGoals` by club, `club.getClubGoal` by URI; goals/club-goals). */
+    val servedClubGoals = mutableListOf<ClubGoalView>()
+
     /** Whether the AppView lists Alice in a club (`club.getClubs`), which offers Show in club feeds. */
     var inAClub = false
 
@@ -320,6 +328,9 @@ class SessionTestFixture {
 
     /** Whether the group host fails `querySubjects`. */
     var failClubReports = false
+
+    /** Each `putRecord` or `deleteRecord` the group host was sent as Lone Peak Runners (goals/club-goals), as its input, in order. */
+    val clubSpaceWrites = mutableListOf<JsonObject>()
 
     /** The URLs a club sign-in opened in the browser, in order. */
     val clubSignInsOpened = mutableListOf<String>()
@@ -351,8 +362,19 @@ class SessionTestFixture {
     private fun MockRequestHandleScope.groupHostAnswer(request: HttpRequestData): HttpResponseData? {
         if (request.url.host != "host.test") return null
         val json = headersOf("Content-Type", "application/json")
+        val path = request.url.encodedPath
         return when {
-            !request.url.encodedPath.endsWith(Nsid.ATGRP_MOD_QUERY_SUBJECTS) -> null
+            // A policy with no owner or admin grant, so a club goal's write needs no policy change first.
+            path.endsWith("com.atproto.space.getSpace") -> {
+                val space = request.url.parameters["space"].orEmpty()
+                val policy = """{"${'$'}type":"org.atgrp.policy","grants":[{"role":"member","read":true}],"publicRead":true}"""
+                respond("""{"space":"$space","policy":$policy}""", headers = json)
+            }
+            path.endsWith("com.atproto.space.putRecord") || path.endsWith("com.atproto.space.deleteRecord") -> {
+                clubSpaceWrites += AtJson.parseToJsonElement(body(request)).jsonObject
+                respond("""{"uri":"at://did:plc:lonepeak/x/y","cid":"bafyclub"}""", headers = json)
+            }
+            !path.endsWith(Nsid.ATGRP_MOD_QUERY_SUBJECTS) -> null
             failClubReports -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
             else -> respond("""{"subjects":[${clubOpenReports.joinToString(",")}]}""", headers = json)
         }
@@ -723,6 +745,30 @@ class SessionTestFixture {
                         respond("""{"clubs":[${if (inAClub) club else ""}]}""", headers = json)
                     }
 
+                    "/xrpc/${Nsid.CLUB_GET_CLUB}" -> {
+                        val basic =
+                            """{"did":"did:plc:lonepeak","handle":"lonepeak.test","displayName":"Lone Peak Runners",""" +
+                                """"sports":["run","ride"],""" +
+                                """"kind":"club","joinPolicy":"open","visibility":"public","memberCount":12,"access":"full"}"""
+                        respond("""{"club":{"basic":$basic,"memberListVisibility":"members","rules":[]}}""", headers = json)
+                    }
+
+                    "/xrpc/${Nsid.CLUB_GET_CLUB_GOALS}" -> {
+                        val club = request.url.parameters["club"].orEmpty()
+                        val goals = servedClubGoals.filter { it.club.did.value == club }
+                        respond(AtJson.encodeToString(GetClubGoals.Output.serializer(), GetClubGoals.Output(goals)), headers = json)
+                    }
+
+                    "/xrpc/${Nsid.CLUB_GET_CLUB_GOAL}" -> {
+                        val goal = servedClubGoals.firstOrNull { it.uri.value == request.url.parameters["uri"] }
+                        if (goal == null) respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
+                        else
+                            respond(
+                                AtJson.encodeToString(GetClubGoal.Output.serializer(), GetClubGoal.Output(goal, riders = emptyList())),
+                                headers = json,
+                            )
+                    }
+
                     "/xrpc/${Nsid.CLUB_GET_CALENDAR_FEED}" ->
                         respond("""{"url":"https://appview.test/calendar/feed$calendarFeedVersion.ics"}""", headers = json)
 
@@ -923,6 +969,8 @@ class SessionTestFixture {
         val sharePrefs: SharePrefsRepository,
         /** Alice's goals (goals/goals-page), over [servedGoals] and the outbox's goal saves. */
         val goals: GoalRepository,
+        /** The goals of Alice's clubs (goals/club-goals), over [servedClubGoals], set as the club through [clubSessions]. */
+        val clubGoals: ClubGoalRepository,
         /** Alice's private stars on segments, from her `self` space. */
         val segmentStars: SegmentStars,
         val segmentLookups: SegmentRepository,
@@ -1059,6 +1107,7 @@ class SessionTestFixture {
             testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs),
             SharePrefsRepository(clients, Clock.System, zones.selfRecords, zones.formy),
             GoalRepository(clients, Clock.System, zones.goalSaves),
+            testClubGoalRepository(session, http, sessions = clubSessions, clubs = clubs),
             SegmentStars(clients, zones.writer, zones.outbox, Clock.System),
             SegmentRepository(clients),
             OrganizationRepository(clients, zones.writer, zones.outbox, Clock.System),

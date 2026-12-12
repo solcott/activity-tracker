@@ -141,6 +141,12 @@ class ClubEventsScopeMissingException(val club: Did) : Exception("Sign in as $cl
  */
 class ClubTrailsScopeMissingException(val club: Did) : Exception("Sign in as $club again to look after trails")
 
+/**
+ * The athlete's session as [club] was granted before club goals, so it can't write the club's goals (goals/club-goals): nothing was
+ * written, and they sign in as the club again.
+ */
+class ClubGoalsScopeMissingException(val club: Did) : Exception("Sign in as $club again to set its goals")
+
 /** [domain] doesn't point at the club yet, or isn't a domain the host takes as a handle: Manage club shows the record to add. */
 class ClubDomainNotPointingException(val domain: String, cause: Throwable) : Exception("$domain doesn't point at the club yet", cause)
 

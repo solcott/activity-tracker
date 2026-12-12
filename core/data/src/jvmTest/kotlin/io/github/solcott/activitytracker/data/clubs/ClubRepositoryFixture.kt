@@ -68,6 +68,9 @@ open class ClubRepositoryFixture {
     /** Canned AppView answers by NSID, as JSON. */
     protected val appViewAnswers = mutableMapOf<String, String>()
 
+    /** XRPC errors the AppView answers, by NSID, as a 400 naming the error. */
+    protected val appViewErrors = mutableMapOf<String, String>()
+
     /** Canned group host answers by NSID, as JSON, ahead of the fixture's own (club moderation's `org.atgrp.mod.*`). */
     protected val hostAnswers = mutableMapOf<String, String>()
 
@@ -136,6 +139,8 @@ open class ClubRepositoryFixture {
         when {
             refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
             host == "appview.test" && method in appViewAnswers -> json(appViewAnswers.getValue(method))
+            host == "appview.test" && method in appViewErrors ->
+                json("""{"error":"${appViewErrors.getValue(method)}"}""", HttpStatusCode.BadRequest)
             host == "host.test" && method in hostAnswers -> json(hostAnswers.getValue(method))
             (method == "com.atproto.space.createSpace" || method == "com.atproto.space.updateSpace") &&
                 failingSpaceTypes.any { it in body } -> json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)

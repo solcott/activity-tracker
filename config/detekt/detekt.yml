@@ -131,6 +131,8 @@ activitytracker:
       - ClubEventRepository
       # A steward club's trail updates and their photos, posted as the club (segments/trail-updates).
       - ClubTrailRepository
+      # A club's goals, set as the club by its owners and admins (goals/club-goals).
+      - ClubGoalWrites
       - LeaveJob
       - ProfileSetup
       # The sweep's done marker, written only once its rewrites are sent.

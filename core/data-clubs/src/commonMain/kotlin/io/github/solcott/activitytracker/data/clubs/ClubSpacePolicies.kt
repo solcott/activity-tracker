@@ -29,8 +29,8 @@ import kotlinx.serialization.json.put
 private const val PUBLIC_READ = "publicRead"
 
 /**
- * The club space (design D7), read as meta is: by anyone when [metaPublic], else by every role; owners and admins write its profile and an
- * organization's stewardship application (clubs/trail-stewards).
+ * The club space (design D7), read as meta is: by anyone when [metaPublic], else by every role; owners and admins write its profile, an
+ * organization's stewardship application (clubs/trail-stewards) and the club's goals (goals/club-goals).
  */
 fun clubSpacePolicy(metaPublic: Boolean): SpacePolicy {
     val write = listOf(CLUB_SPACE_WRITE)
@@ -99,7 +99,7 @@ internal fun eventsSpacePolicy(): SpacePolicy {
 
 /** What owners and admins write as the club in its club space. */
 internal const val CLUB_SPACE_WRITE =
-    "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}"
+    "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}&collection=${Nsid.CLUB_GOAL}"
 
 /**
  * An organization club's trails space (segments/trail-updates): anyone may read it; owners, admins and members with the `steward` role
@@ -137,21 +137,21 @@ internal suspend fun OwnSpaces.setPublicRead(space: SpaceUri, public: Boolean) {
 
 /**
  * Gives owners and admins [CLUB_SPACE_WRITE] in the club space [space], keeping the rest of its policy as the host holds it: a club made
- * before stewardship applications has them write its profile alone. Changes nothing when they already may.
+ * before stewardship applications has them write its profile alone, and one made before club goals no goals. Changes nothing when they
+ * already may.
  */
 internal suspend fun OwnSpaces.grantClubSpaceWrite(space: SpaceUri) {
     val json = groupPolicyOf(space)
     val policy = AtJson.decodeFromJsonElement(GroupPolicy.serializer(), JsonObject(json.filterKeys { it != "\$type" }))
     val writers = setOf(ClubRole.OWNER, ClubRole.ADMIN)
     if (policy.grants.filter { it.role in writers }.all { CLUB_SPACE_WRITE in it.permissions.orEmpty() }) return
-    // The profile-only write CLUB_SPACE_WRITE widens is replaced; every other permission a writer's grant holds stays.
+    // An earlier write CLUB_SPACE_WRITE widens is replaced; every other permission a writer's grant holds stays.
     val grants =
         policy.grants.map { grant ->
             if (grant.role !in writers) grant
             else
                 grant.copy(
-                    permissions =
-                        grant.permissions.orEmpty().filter { it != PROFILE_ONLY_WRITE && it != CLUB_SPACE_WRITE } + CLUB_SPACE_WRITE,
+                    permissions = grant.permissions.orEmpty().filter { it !in EARLIER_WRITES && it != CLUB_SPACE_WRITE } + CLUB_SPACE_WRITE,
                 )
         }
     updatePolicyKey(space, GRANTS, AtJson.encodeToJsonElement(ListSerializer(GroupPolicy.Grant.serializer()), grants), json)
@@ -178,6 +178,13 @@ private const val GRANTS = "grants"
 
 /** What owners and admins wrote in the club space before stewardship applications: the profile alone. */
 private const val PROFILE_ONLY_WRITE = "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}"
+
+/** What owners and admins wrote in the club space before club goals: the profile and a stewardship application. */
+private const val BEFORE_GOALS_WRITE =
+    "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}"
+
+/** The writes [CLUB_SPACE_WRITE] replaced, each widened by the next. */
+private val EARLIER_WRITES = setOf(PROFILE_ONLY_WRITE, BEFORE_GOALS_WRITE)
 
 /** What the page shows of a club the AppView can't read (clubs/club-page): its handle, and nothing it would have to read. */
 internal fun unavailableClub(did: Did, handle: Handle): ClubView =
