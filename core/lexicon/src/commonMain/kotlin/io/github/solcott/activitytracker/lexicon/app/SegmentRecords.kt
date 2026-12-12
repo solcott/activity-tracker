@@ -3,9 +3,16 @@ package io.github.solcott.activitytracker.lexicon.app
 // Helpers beside the generated place records (feed.segment, feed.path, feed.diveSite, feed.segmentTrack), and the values the AppView
 // derives for them, which no lexicon of theirs states.
 
-/** The sport groups on snow: lift-served, backcountry and nordic. */
+/** The sport groups on snow: lift-served, backcountry, nordic and sled. */
 val SegmentSportGroup.snow: List<String>
     get() = SNOW
+
+/**
+ * The groups whose runs only go down, alpine pistes and sled runs: their direction goes without saying, so nothing calls them one-way or
+ * gives them a climb.
+ */
+val SegmentSportGroup.downhillOnly: List<String>
+    get() = DOWNHILL_ONLY
 
 /** The longest a segment of any group may be along its line, in meters. */
 val SegmentSportGroup.MAX_METERS: Int
@@ -16,8 +23,8 @@ fun SegmentSportGroup.minMeters(group: String): Int = if (group == SegmentSportG
 
 /**
  * The fastest average speed over a segment of [group] that leaderboards rank, in mm/s (segments/segment-leaderboards): 100 km/h for rides,
- * 40 for runs, 30 for hikes, 120 for skiing, alpine included, and 25 for paddling. A faster effort stays on its activity but off every
- * board.
+ * 40 for runs, 30 for hikes, 120 for skiing, alpine and sledding included, 150 for snowmobiling and 25 for paddling. A faster effort stays
+ * on its activity but off every board; snowmobile efforts are never ranked, so their cap only drops GPS spikes from the listed efforts.
  */
 fun SegmentSportGroup.maxSpeedMmPerS(group: String): Int =
     when (group) {
@@ -26,7 +33,9 @@ fun SegmentSportGroup.maxSpeedMmPerS(group: String): Int =
         SegmentSportGroup.HIKE -> MAX_HIKE_MM_PER_S
         SegmentSportGroup.SKI,
         SegmentSportGroup.NORDIC,
-        SegmentSportGroup.ALPINE -> MAX_SKI_MM_PER_S
+        SegmentSportGroup.ALPINE,
+        SegmentSportGroup.SLED -> MAX_SKI_MM_PER_S
+        SegmentSportGroup.SNOWMOBILE -> MAX_SNOWMOBILE_MM_PER_S
         else -> MAX_PADDLE_MM_PER_S
     }
 
@@ -41,13 +50,15 @@ fun SegmentSportGroup.passTolerance(group: String, kind: String?): PassTolerance
 /** Distances in meters a pass must keep to a segment's start, end and line ([SegmentSportGroup.passTolerance]). */
 data class PassTolerance(val startM: Int, val endM: Int, val corridorM: Int)
 
-private val SNOW = with(SegmentSportGroup) { listOf(ALPINE, SKI, NORDIC) }
+private val SNOW = with(SegmentSportGroup) { listOf(ALPINE, SKI, NORDIC, SLED) }
+private val DOWNHILL_ONLY = with(SegmentSportGroup) { listOf(ALPINE, SLED) }
 private const val MIN_RIDE_METERS = 500
 private const val MIN_OTHER_METERS = 200
 private const val MAX_RIDE_MM_PER_S = 27_778
 private const val MAX_RUN_MM_PER_S = 11_111
 private const val MAX_HIKE_MM_PER_S = 8_333
 private const val MAX_SKI_MM_PER_S = 33_333
+private const val MAX_SNOWMOBILE_MM_PER_S = 41_667
 private const val MAX_PADDLE_MM_PER_S = 6_944
 private val DEFAULT_TOLERANCE = PassTolerance(startM = 25, endM = 25, corridorM = 30)
 private val ALPINE_RUN_TOLERANCE = PassTolerance(startM = 40, endM = 40, corridorM = 50)
@@ -72,6 +83,19 @@ val SegmentKind.ranked: List<String>
     get() = RANKED
 
 private val RANKED = SegmentKind.all.filter { SegmentKind.isRanked(it) }
+
+/**
+ * Whether efforts on a segment of [group] and [kind] are ranked: on leaderboards and Mayors boards and marked as the athlete's fastest. A
+ * lift's never are (segments/segment-lifts), nor a snowmobile segment's (segments/segment-leaderboards). The one rule every board and
+ * screen asks.
+ */
+fun SegmentSportGroup.isRanked(group: String, kind: String?): Boolean = SegmentKind.isRanked(kind) && group !in UNRANKED_GROUPS
+
+/** The groups whose efforts are never ranked, whatever their kind, for queries. */
+val SegmentSportGroup.unranked: List<String>
+    get() = UNRANKED_GROUPS
+
+private val UNRANKED_GROUPS = listOf(SegmentSportGroup.SNOWMOBILE)
 
 /** The radius range's lower end, in meters: the lexicon's `minimum` for [DiveSiteRecord.radius]. */
 val DiveSiteRecord.Companion.MIN_RADIUS: Int

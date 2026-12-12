@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.sport
 
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.of
 import kotlin.test.Test
 import kotlin.test.assertNotEquals
@@ -17,10 +18,14 @@ class ClubStatSportCatalogTest {
         types.forEach { (sport, sub) -> assertTrue(ClubStatSport.of(sport, sub) in ClubStatSport.all, "$sport/$sub") }
     }
 
+    /**
+     * Snowmobile rides match `snowmobile` segments (segments/segment-records) but stay in [ClubStatSport.OTHER]: a motorized sport's
+     * distance has no place on a club's distance boards, so it counts as moving time and an activity.
+     */
     @Test
     fun segmentTypesAreNotOther() {
         types
-            .filter { (sport, sub) -> SegmentSport.of(sport, sub) != null }
+            .filter { (sport, sub) -> SegmentSport.of(sport, sub) != null && sport != Sport.SNOWMOBILE }
             .forEach { (sport, sub) -> assertNotEquals(ClubStatSport.OTHER, ClubStatSport.of(sport, sub), "$sport/$sub") }
     }
 }

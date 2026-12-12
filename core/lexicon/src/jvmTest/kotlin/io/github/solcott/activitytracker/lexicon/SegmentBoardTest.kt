@@ -41,6 +41,9 @@ class SegmentBoardTest {
                 .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
                 .map { it.get(null) as String }
         val grouped = sports.filter { SegmentSport.of(it, null) != null || SegmentSport.of(it, SubSport.BACKCOUNTRY) != null }
-        assertEquals(grouped.toSet() + SegmentBoard.E_BIKE, SegmentBoard.all.toSet())
+        // Snowmobile efforts are never ranked, so snowmobiling has no board.
+        val ranked = grouped - Sport.SNOWMOBILE
+        assertEquals(ranked.toSet() + SegmentBoard.E_BIKE, SegmentBoard.all.toSet())
+        assertEquals(null, SegmentBoard.of(Sport.SNOWMOBILE, null))
     }
 }
