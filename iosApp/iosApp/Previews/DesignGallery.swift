@@ -369,6 +369,73 @@
             }
         }
 
+        /// Add as the shell's action (ui/app-shell): its own violet disc and the folded card's labelled pill, each opening the system menu
+        /// of Kotlin's choices, on the page and on dusk.
+        static var shellAdd: some View {
+            VStack(spacing: 16) {
+                HStack(spacing: 16) {
+                    ShellAddMenu(canRecord: true, choose: { _ in }) { ShellAddLabel() }
+                    ShellAddMenu(canRecord: false, choose: { _ in }) { ShellAddLabel(size: 56) }
+                }
+                HStack(spacing: 16) {
+                    ShellAddMenu(canRecord: true, choose: { _ in }) { ShellAddLabel() }
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity)
+                .background(ShellColors.dusk, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemGroupedBackground))
+        }
+
+        /// The Your week card (ui/app-shell) in each sample: a full week, Monday folded, one run, a new best day.
+        static func yourWeek(_ name: String) -> some View {
+            ScrollView {
+                if let week = Samples.yourWeek[name] {
+                    YourWeekCard(week: week, canRecord: true) { _ in }.padding(16)
+                }
+            }
+            .background(Color(.systemGroupedBackground))
+            .environment(\.stats, Stats(units: .Imperial))
+        }
+
+        /// The tab bar with You as the athlete's photo (ui/app-shell): chosen and ringed, or not, and the person icon with no photo.
+        static func youTab(photo: Bool, selected: Bool) -> some View {
+            let picture = photo ? samplePhoto : nil
+            return TabView(selection: .constant(selected ? 3 : 0)) {
+                ForEach(Array([AppIcon.feed, .search, .clubs].enumerated()), id: \.offset) { index, icon in
+                    Tab(value: index) {
+                        Color(.systemGroupedBackground)
+                    } label: {
+                        Label {
+                            Text(verbatim: ["Feed", "Search", "Clubs"][index])
+                        } icon: {
+                            Image(icon)
+                        }
+                    }
+                }
+                Tab(value: 3) {
+                    Color(.systemGroupedBackground)
+                } label: {
+                    YouTabLabel(title: AppText.Companion.shared.written(text: "You"), photo: picture, selected: selected)
+                }
+            }
+        }
+
+        /// A stand-in photo for the avatar: a violet and amber diagonal, so the crop and ring read.
+        static let samplePhoto: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { context in
+            UIColor(red: 0.36, green: 0.25, blue: 0.77, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+            UIColor(red: 0.96, green: 0.72, blue: 0.24, alpha: 1).setFill()
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: 64, y: 0))
+            path.addLine(to: CGPoint(x: 64, y: 64))
+            path.addLine(to: CGPoint(x: 0, y: 64))
+            path.close()
+            path.fill()
+        }
+
         /// Chips' pieces: a chip that opens a sheet, with the menu chip's chevron, filled and not, and a menu chip's label in a menu of
         /// its own.
         static var chipPieces: some View {
@@ -1065,6 +1132,10 @@
     }
 
     #Preview("Buttons") { DesignGallery.buttons }
+    #Preview("Shell Add") { DesignGallery.shellAdd }
+    #Preview("You tab") { DesignGallery.youTab(photo: true, selected: true) }
+    #Preview("Your week") { DesignGallery.yourWeek("full") }
+    #Preview("Your week, folded") { DesignGallery.yourWeek("folded") }
     #Preview("Notices") { DesignGallery.notices }
     #Preview("Save bars") { DesignGallery.saveBars }
     #Preview("Publish bars") { DesignGallery.publishBars }

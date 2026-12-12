@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.feed
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.shell.ShellAddChoices
+import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
@@ -26,6 +28,15 @@ enum class FeedAddKind {
     Manual,
     Import,
 }
+
+/** The feed's kind for one of the shell's Add choices. */
+val ShellAddKind.feedKind: FeedAddKind
+    get() =
+        when (this) {
+            ShellAddKind.Record -> FeedAddKind.Record
+            ShellAddKind.Manual -> FeedAddKind.Manual
+            ShellAddKind.Import -> FeedAddKind.Import
+        }
 
 /** One entry of the feed's Add menu: what it starts, its words, and the event it sends. */
 @Immutable
@@ -59,17 +70,15 @@ object FeedTexts {
     fun scopes(state: FeedState): List<FeedScopeOption> = state.scopes.map { FeedScopeOption(it, scope(it), chosen = it == state.scope) }
 
     /** "Add activity": the Add menu's name, read aloud. */
-    fun add(): AppText = AppText.named("feed_add")
+    fun add(): AppText = ShellAddChoices.label()
 
     /**
      * The Add menu: Record when [recordInMenu] (where recording isn't a button of its own) and this device can record, then a manual
      * activity and an imported file.
      */
-    fun addChoices(state: FeedState, recordInMenu: Boolean): List<FeedAddChoice> = buildList {
-        if (recordInMenu && state.canRecord) add(FeedAddChoice(FeedAddKind.Record, AppText.named("feed_record")))
-        add(FeedAddChoice(FeedAddKind.Manual, AppText.named("feed_add_manual")))
-        add(FeedAddChoice(FeedAddKind.Import, AppText.named("feed_import")))
-    }
+    fun addChoices(state: FeedState, recordInMenu: Boolean): List<FeedAddChoice> =
+        // The shell's rule (ui/app-shell), until the feed's own Add is gone.
+        ShellAddChoices.choices(canRecord = recordInMenu && state.canRecord).map { FeedAddChoice(it.kind.feedKind, it.label) }
 
     /**
      * The empty feed's message, once it has loaded nothing: that nothing matches the filters, or how to start (record, or add by hand where

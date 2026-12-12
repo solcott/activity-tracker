@@ -20,9 +20,11 @@ import io.github.solcott.activitytracker.app.links.LinkRequests
 import io.github.solcott.activitytracker.app.links.OpenedLink
 import io.github.solcott.activitytracker.app.links.StackEdit
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination
+import io.github.solcott.activitytracker.app.nav.screen
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
+import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
@@ -79,6 +81,9 @@ internal constructor(
      */
     val shownWeek: StateFlow<ShownWeek> = runner.week.mapState(::ShownWeek)
 
+    /** The athlete's profile photo (ui/app-shell), which the tab bar draws as You. Wrapped for Swift, like [shownMode]; null with none. */
+    val shownAvatar: StateFlow<ShownAvatar> = runner.ownAvatar.mapState(::ShownAvatar)
+
     /** One stack per tab, in the tabs' order. */
     val tabs: List<TabStack> = TopLevelDestination.entries.map { TabStack(it, it.screen(did.value), presenters, keys) }
 
@@ -100,6 +105,11 @@ internal constructor(
     /** Chooses a tab. Choosing the one already on screen returns it to its first screen. */
     fun select(destination: TopLevelDestination) {
         if (destination == selected.value) stack(destination).popTo(1) else selected.value = destination
+    }
+
+    /** Opens one of the shell's Add choices (ui/app-shell) on the chosen tab's stack: Add from Clubs opens over the club's page. */
+    fun add(kind: ShellAddKind) {
+        current().goTo(kind.screen())
     }
 
     /**

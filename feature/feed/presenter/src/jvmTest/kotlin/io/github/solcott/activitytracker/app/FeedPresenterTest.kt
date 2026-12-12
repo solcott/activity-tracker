@@ -24,7 +24,10 @@ import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteEvent
+import io.github.solcott.activitytracker.app.record.ImportActivityScreen
+import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
+import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
@@ -93,6 +96,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -165,14 +169,18 @@ class FeedPresenterTest {
         )
     }
 
+    @Suppress("LongParameterList") // Each a fake a test may replace, defaulted for the rest.
     private suspend fun presenterTest(
         navigator: FakeNavigator,
         tracker: LocationTracker,
         seed: suspend Repos.() -> Unit = {},
         http: HttpClient = this.http,
+        athleteWeek: CompletableDeferred<AthleteWeek>? = null,
         block: suspend ReceiveTurbine<FeedState>.() -> Unit,
     ) {
         val r = repos(http).apply { seed() }
+        val week = AthleteWeek(r.db, r.clients, r.feed, Clock.System, Logger)
+        athleteWeek?.complete(week)
         val uploads = UploadQueue(r.db, r.clients, r.rejected, Clock.System, testImportSaves(r.db))
         val names = namesOf(r.db, r.clients, r.feed)
         val reports = ReportRepository(r.clients)
@@ -195,7 +203,7 @@ class FeedPresenterTest {
                     quotesOf(r.db, r.clients, r.feed),
                     r.goals,
                     r.units,
-                    AthleteWeek(r.db, r.clients, r.feed, Clock.System, Logger),
+                    week,
                 )
             },
             block = block,
@@ -848,6 +856,36 @@ class FeedPresenterTest {
         presenterTest(FakeNavigator(FeedScreen), UnsupportedLocationTracker()) {
             val state = awaitItem()
             assertFalse(state.canRecord)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theOwnFeedCarriesTheAthletesWholeWeekInEitherScope() = runTest {
+        val athleteWeek = CompletableDeferred<AthleteWeek>()
+        presenterTest(FakeNavigator(FeedScreen), FakeLocationTracker(), athleteWeek = athleteWeek) {
+            assertNull(awaitItem().week, "unknown until the session first builds it")
+            // The session runs the week; a build here stands in for it.
+            athleteWeek.await().refresh()
+            val following = awaitUntil { it.week != null }
+            following.eventSink(FeedEvent.SetScope(FeedScope.Mine))
+            val mine = awaitUntil { it.scope == FeedScope.Mine }
+            assertEquals(following.week, mine.week, "the card describes the athlete, not the scope or filter")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun addFromTheFoldedWeekOpensItsChoice() = runTest {
+        val navigator = FakeNavigator(FeedScreen)
+        presenterTest(navigator, FakeLocationTracker()) {
+            val state = awaitItem()
+            state.eventSink(FeedEvent.Add(ShellAddKind.Manual))
+            assertEquals(ManualActivityScreen, navigator.awaitNextScreen())
+            state.eventSink(FeedEvent.Add(ShellAddKind.Import))
+            assertEquals(ImportActivityScreen(), navigator.awaitNextScreen())
+            state.eventSink(FeedEvent.Add(ShellAddKind.Record))
+            assertEquals(RecordScreen, navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

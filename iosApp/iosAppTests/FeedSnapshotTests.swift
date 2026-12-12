@@ -13,10 +13,11 @@ import Testing
 struct FeedSnapshotTests {
     nonisolated private static let samples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "unsent", "paused", "imported", "posts", "reposted",
-        "quotes", "askingGroups", "days",
+        "quotes", "askingGroups", "days", "weekFolded",
     ]
     nonisolated private static let variants = [
         "mine", "emptyFiltered", "emptyManualOnly", "askingSegments", "actionFailed", "pausedTomorrow", "goals", "goalMarks", "goalsMet",
+        "goalClub",
     ]
 
     @Test(arguments: samples + variants)

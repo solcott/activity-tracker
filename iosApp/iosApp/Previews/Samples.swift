@@ -165,6 +165,11 @@
         /// host runs it: at the default, or narrowed for a narrowed feed.
         static var feed: [String: FeedState] { FeedPackage.FeedSamples.shared.all }
         static var feedVariants: [String: FeedState] { FeedPackage.FeedSamples.shared.variants }
+        /// The Your week card (ui/app-shell): a full week, Monday folded, one run, and a new best day.
+        static var yourWeek: [String: WeekSummary] {
+            let samples = AppPackage.week.YourWeekSamples.shared
+            return ["full": samples.full, "folded": samples.folded, "oneRun": samples.oneRun, "bestDay": samples.bestDay]
+        }
         static var feedFilterBar: FeedFilterState { FeedFilterPackage.FeedFilterSamples.shared.`default` }
         static func feedFilterBar(for state: FeedState) -> FeedFilterState {
             state.filter.isNarrowed ? FeedFilterPackage.FeedFilterSamples.shared.narrowed : feedFilterBar

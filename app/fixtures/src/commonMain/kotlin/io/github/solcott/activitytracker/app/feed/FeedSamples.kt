@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeRepostedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeUnavailableQuote
 import io.github.solcott.activitytracker.app.goals.goalGlance
 import io.github.solcott.activitytracker.app.report.Reporting
+import io.github.solcott.activitytracker.app.week.YourWeekSamples
 import io.github.solcott.activitytracker.data.activity.UploadSummary
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CardRoute
@@ -86,6 +87,7 @@ object FeedSamples {
             scopes = persistentListOf(FeedScope.Following, FeedScope.Mine),
             filter = FeedFilter.Default,
             filterScreen = FeedFilterScreen(),
+            week = YourWeekSamples.full,
             eventSink = {},
         )
 
@@ -100,6 +102,10 @@ object FeedSamples {
 
     val loaded: FeedState
         get() = state(ContentStates.loaded(items))
+
+    /** Loaded, on Monday morning before any activity: the Your week card folded to one line (ui/app-shell). */
+    val weekFolded: FeedState
+        get() = state(ContentStates.loaded(items)).copy(week = YourWeekSamples.folded)
 
     val refreshing: FeedState
         get() = state(ContentStates.refreshing(items))
@@ -211,6 +217,7 @@ object FeedSamples {
                 "quotes" to quotes,
                 "askingGroups" to askingGroups,
                 "days" to days,
+                "weekFolded" to weekFolded,
             )
 
     /**

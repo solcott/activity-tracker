@@ -41,6 +41,7 @@ Sketch: `.impeccable/mocks/decision/app-shell-foundation-pieces.html` (not commi
 - **You when selected: the pill plus a ring (4B).** The avatar sits in the same selected pill as every destination, with a 2px ring (white on dusk, violet on glass).
 - **Add's choices: Android's Expressive FAB menu (5A), iOS's system menu from the accessory's Add (5C), desktop's split button (5E):** Add activity opens Manual activity (⌘N), its arrow lists Manual activity and Import a file (⌘O).
 - Only the feed gets the card in this change; the web keeps its week for the side column and the sky.
+- **Finish review (2026-12-11, from code; nothing rendered yet): pass with fixes.** Palette, card, folded state, bar scale, dark and Add's three presentations match. Fixed: You keeps the person glyph until the photo has loaded; the ring is white on dusk and violet on light or glass (DESIGN.md); the folded Add's touch target is at least 48dp; the wide card's bars cap at 360dp. Kept: the card's time reads "6 h 12", as the spec's scenario does, rather than the stat figures' "6 h 12 min". The platform rounds render these pieces and run the screenshot pass.
 
 ## Open for the per-platform rounds
 - Clubs' and You's first pages: whether they get a card of their own in the Your week slot (D's idea) or only the feed has one.

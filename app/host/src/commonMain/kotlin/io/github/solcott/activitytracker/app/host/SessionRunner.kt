@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.importsave.ImportSaveRunner
 import io.github.solcott.activitytracker.data.importsave.ImportSaveStore
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSetup
 import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsRepository
 import io.github.solcott.activitytracker.data.sites.SiteMoves
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -62,10 +64,17 @@ class SessionRunner(private val steps: SessionSteps) {
         get() = steps.week
 
     /**
-     * Runs the session until cancelled. Asking whether the PDS hosts spaces, reading the athlete's units and keeping their week built start
-     * at once, whatever the mode: the week only reads, so it shows offline and before the leave checks answer. The still-here check runs
-     * once [mode] is known not to be a leave here. The background work runs only while the mode is [SessionMode.Open] and that check is
-     * done: it stops when the mode leaves open and starts again when it returns.
+     * The athlete's profile photo (ui/app-shell), which every shell draws as You: null until read and while they have none. Read at the
+     * session's start and again after each profile save is sent.
+     */
+    val ownAvatar: StateFlow<String?>
+        get() = steps.ownAvatar
+
+    /**
+     * Runs the session until cancelled. Asking whether the PDS hosts spaces, reading the athlete's units and avatar and keeping their week
+     * built start at once, whatever the mode: the week and the avatar only read, so it shows offline and before the leave checks answer.
+     * The still-here check runs once [mode] is known not to be a leave here. The background work runs only while the mode is
+     * [SessionMode.Open] and that check is done: it stops when the mode leaves open and starts again when it returns.
      */
     suspend fun run(): Unit = coroutineScope {
         // Null until known, like the mode.
@@ -74,6 +83,7 @@ class SessionRunner(private val steps: SessionSteps) {
         launch { steps.resolveSpacesSupport() }
         launch { steps.refreshUnits() }
         launch { steps.runWeek() }
+        launch { steps.runAvatar() }
         launch { steps.leaving.collect { leaving.value = it } }
         launch { combine(leaving, steps.left) { here, elsewhere -> sessionModeOf(here, elsewhere) }.collect { mode.value = it } }
         // collectLatest: a leave starting here mid-check cancels it, and it is asked again if the leave is undone.
@@ -115,6 +125,12 @@ interface SessionSteps {
     /** Keeps [week] built for the session (`AthleteWeek.run`). Runs until cancelled. */
     suspend fun runWeek()
 
+    /** The athlete's profile photo's URL, null until [runAvatar] reads it and while they have none. */
+    val ownAvatar: StateFlow<String?>
+
+    /** Reads [ownAvatar] now and again each time a profile save has been sent. Runs until cancelled. */
+    suspend fun runAvatar()
+
     /** Asks, before anything is sent for the account, whether the athlete left on another device; the answer shows in [left]. */
     suspend fun checkStillHere()
 
@@ -146,6 +162,7 @@ class RepositorySessionSteps(
     private val formyDeletes: FormyDeleteSweep,
     private val siteMoves: SiteMoves,
     private val athleteWeek: AthleteWeek,
+    private val profiles: ProfileRepository,
 ) : SessionSteps {
     override val leaving: Flow<Boolean>
         get() = accountMarks.observeLeaving(session.did).map { it != null }
@@ -164,6 +181,20 @@ class RepositorySessionSteps(
         get() = athleteWeek.week
 
     override suspend fun runWeek() = athleteWeek.run()
+
+    override val ownAvatar: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
+
+    override suspend fun runAvatar() {
+        // Waiting is false at the start and again each time a save has been sent, so each of those reads the profile again; a failed read
+        // keeps the photo shown.
+        profiles.saveWaiting
+            .distinctUntilChanged()
+            .filter { !it }
+            .collect {
+                runSuspendCatching { profiles.ownProfile() }.onSuccess { profile -> ownAvatar.value = profile.avatarUrl }
+            }
+    }
 
     override suspend fun checkStillHere() {
         sessionClients.checkStillHere()

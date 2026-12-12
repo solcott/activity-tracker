@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The feed (feed/feed-filter, feed/posts, feed/import-cards, data/outbox), the Feed tab's root, drawn from the states `FeedPresenter`
 /// publishes: one inset grouped list of the filter bar (the host's sub-screen, `FeedFilterBar`), the upload rows opening the queue, a
-/// refresh's failure and a failed action, the segments and grouping prompts, and the timeline as native activity, import and post cards
+/// refresh's failure and a failed action, the athlete's Your week card on their own feed, the segments and grouping prompts, and the timeline as native activity, import and post cards
 /// in its order under day headers (`FeedDays`), or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
 /// load's progress or failure shows under it. Its title names the scope, which only a chip leading the filters chooses (a large
 /// title shows no menu, and a menu on the inline title would offer the scope twice); Add sits in the bar; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
@@ -109,6 +109,15 @@ struct FeedPage: View {
     }
 
     @ViewBuilder private var loaded: some View {
+        // The athlete's week heads their own feed (ui/app-shell), a section of its own on the page's ground; its folded Add offers
+        // Add's choices.
+        if let week = state.week {
+            Section {
+                YourWeekCard(week: week, canRecord: state.canRecord) { send(FeedEvent.Add(kind: $0)) }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+        }
         if state.goals.showsAny {
             FeedGoalTiles(
                 goals: state.goals, onAll: { send(FeedEvent.OpenGoals.shared) }, onGoal: { send(FeedEvent.OpenGoal(uri: $0)) })

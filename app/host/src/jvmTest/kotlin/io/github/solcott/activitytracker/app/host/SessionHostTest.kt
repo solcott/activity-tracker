@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.app.links.AppLinks
 import io.github.solcott.activitytracker.app.links.LinkRequests
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.record.ImportActivityScreen
+import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
@@ -18,6 +20,7 @@ import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -90,6 +93,38 @@ class SessionHostTest {
         steps.week.value = week
 
         assertEquals(week, host.shownWeek.value.week)
+    }
+
+    @Test
+    fun theAthletesAvatarIsTheSessionsAndASavedPhotoReplacesIt() {
+        assertNull(host.shownAvatar.value.url)
+
+        steps.ownAvatar.value = "https://pds.test/blob/old"
+        assertEquals("https://pds.test/blob/old", host.shownAvatar.value.url)
+
+        // A profile save with a new photo: the session reads the profile again once the save is sent.
+        steps.ownAvatar.value = "https://pds.test/blob/new"
+        assertEquals("https://pds.test/blob/new", host.shownAvatar.value.url)
+    }
+
+    @Test
+    fun addOpensItsChoiceOnTheChosenTabsStack() = runTest {
+        start()
+        host.select(TopLevelDestination.Clubs)
+        runCurrent()
+
+        host.add(ShellAddKind.Manual)
+        runCurrent()
+
+        val clubs = host.stack(TopLevelDestination.Clubs)
+        assertEquals(ManualActivityScreen, clubs.records.value.last().screen)
+        assertEquals(2, clubs.records.value.size)
+        assertEquals(listOf<Any>(FeedScreen), feed.screens)
+
+        host.select(TopLevelDestination.Feed)
+        host.add(ShellAddKind.Import)
+        runCurrent()
+        assertEquals(listOf(FeedScreen, ImportActivityScreen()), feed.screens)
     }
 
     @Test
@@ -497,6 +532,10 @@ internal class OpenSteps : SessionSteps {
     override val week = MutableStateFlow<WeekSummary?>(null)
 
     override suspend fun runWeek() = Unit
+
+    override val ownAvatar = MutableStateFlow<String?>(null)
+
+    override suspend fun runAvatar() = Unit
 
     override suspend fun checkStillHere() = Unit
 
