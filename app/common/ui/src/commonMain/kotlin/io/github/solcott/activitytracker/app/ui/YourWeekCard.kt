@@ -56,8 +56,8 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The Your week card at the head of the athlete's feed (ui/app-shell): on dusk, "Your week" and the dates, this week's time, distance and
- * activities, then seven day bars with today's white. Narrow, the figures sit over the bars; wide, beside them. With no activities yet
- * it folds to one row with Add, which opens the shell's Add ([LocalShellAdd]) where the shell offers one, else [addItems] in a menu; the
+ * activities, then seven day bars with today's white. Narrow, the figures sit over the bars; wide, beside them. With no activities yet it
+ * folds to one row with Add, which opens the shell's Add ([LocalShellAdd]) where the shell offers one, else [addItems] in a menu; the
  * week's first activity opens it on [StripMotion]. A screen reader reads it as one sentence ([YourWeekTexts.spoken]).
  *
  * What it says and draws is [YourWeekTexts]', which the native card draws too.
