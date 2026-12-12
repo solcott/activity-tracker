@@ -205,6 +205,51 @@ struct ActivityFormGearStrip: View {
     }
 }
 
+/// A climb's crag as a strip of the form (sites/crags; the shared `ActivityFormCragStrip`): the choice on its line ("Left Flank · from
+/// your track"), opening to the crags near the track, nearest first, then None, as an inline picker, then a search over every crag by
+/// name with its answers under it. What each says is Kotlin's `CragStripTexts`.
+struct ActivityFormCragStrip: View {
+    let field: CragField
+    @Binding var isOpen: Bool
+    var enabled = true
+    @State private var query: TextFieldModel
+    @Environment(\.stats) private var stats
+
+    init(field: CragField, isOpen: Binding<Bool>, enabled: Bool = true) {
+        self.field = field
+        _isOpen = isOpen
+        self.enabled = enabled
+        _query = State(initialValue: TextFieldModel(field.query))
+    }
+
+    var body: some View {
+        let texts = CragStripTexts.shared
+        let selected = texts.selected(field: field)
+        DisclosureGroup(isExpanded: $isOpen) {
+            ChoiceList(
+                Text(texts.title), options: texts.nearby(field: field, units: stats.units), selected: selected, enabled: enabled,
+                onSelect: pick)
+            AppTextField(
+                label: texts.search, model: query, state: field.query, layout: .row, hint: Text(texts.searchHint)
+            )
+            .disabled(!enabled)
+            if field.noResults {
+                Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
+            }
+            let results = texts.results(field: field, units: stats.units)
+            if !results.isEmpty {
+                ChoiceList(Text(texts.search), options: results, selected: selected, enabled: enabled, onSelect: pick)
+            }
+        } label: {
+            StripLabel(Text(texts.title), summary: Text(texts.summary(field: field)))
+        }
+    }
+
+    private func pick(_ key: String) {
+        field.eventSink(CragStripTexts.shared.pick(key: key))
+    }
+}
+
 /// The form's Who sees it strip (the shared `ActivityFormVisibilityStrip`): the activity's audience, then each detail category's, and
 /// the cap's note.
 struct ActivityFormVisibilityStrip: View {

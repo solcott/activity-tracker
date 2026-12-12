@@ -14,7 +14,7 @@ struct ActivityFormsSnapshotTests {
     nonisolated private static let editSamples = ["loading", "failed", "loaded"]
     nonisolated private static let editVariants = [
         "full", "twoChanges", "dive", "noRecording", "pastLimit", "saving", "saveFailed", "confirmDiscard", "confirmNarrowing",
-        "confirmCoreCharts", "visibilityWaiting", "keptPublic",
+        "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong"]
@@ -87,6 +87,16 @@ struct ActivityFormsSnapshotTests {
         assertAppSnapshot(
             of: Form { ActivityFormVisibilityStrip(fields: state.visibility, isOpen: .constant(true)) },
             size: CGSize(width: 393, height: 700), named: "full")
+    }
+
+    /// The Crag strip opened (sites/crags): the crags near the track, nearest first, then None, the athlete's pick checked, and the
+    /// search under them.
+    @Test func cragStripOpen() throws {
+        let state = try #require(Samples.editActivityVariants["cragPicker"])
+        let crag = try #require(state.crag)
+        assertAppSnapshot(
+            of: Form { ActivityFormCragStrip(field: crag, isOpen: .constant(true)) }, size: CGSize(width: 393, height: 600),
+            named: "cragPicker")
     }
 
     @Test(arguments: ["", "gravel", "zzz"])

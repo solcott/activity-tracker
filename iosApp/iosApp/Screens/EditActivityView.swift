@@ -65,6 +65,7 @@ private struct EditActivityForm: View {
     private static let titleStrip = "title"
     private static let photosStrip = "photos"
     private static let diveSiteStrip = "diveSite"
+    private static let cragStrip = "crag"
     private static let activityStrip = "activity"
 
     var body: some View {
@@ -83,6 +84,10 @@ private struct EditActivityForm: View {
                     isOpen: Binding(
                         get: { open == Self.titleStrip || !state.textsFit }, set: { open = $0 ? Self.titleStrip : nil }),
                     enabled: enabled, withDiveSite: false)
+                // A climb's crag, after its title (sites/crags).
+                if let crag = state.crag {
+                    ActivityFormCragStrip(field: crag, isOpen: .strip(Self.cragStrip, of: $open), enabled: enabled)
+                }
                 ActivityFormPhotosStrip(fields: details, isOpen: .strip(Self.photosStrip, of: $open), enabled: enabled)
                 if let gear = state.gear {
                     ActivityFormGearStrip(gear: gear, enabled: enabled)
