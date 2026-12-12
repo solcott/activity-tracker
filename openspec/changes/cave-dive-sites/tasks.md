@@ -18,19 +18,19 @@
 
 ## 4. Apps: shared texts, sign and marks
 
-- [ ] 4.1 Add the strings to `:ui-resources`: the two kickers, "Overhead environment", the cave and cavern lines, "Access", "Entry fee" and "Permit required". Build the kicker, row line and Access line in the site texts from `diveType` and `access`, the Access line only for `osm`/`agency` sources. Verify `SitePageTextsTest` and `SiteBrowseTextsTest` cover each `sites/site-records` scenario (kickers, unknown type, type on a summit, the three Access cases, the athlete's record).
-- [ ] 4.2 Add `PlaceSignWarning` to `PlaceSign`, set by `signOf` for overhead dive sites. Draw the band in `PlaceSignView`: the darker navy from `PlaceSignColors.Dive`, the triangle, and the title over the line, merged for screen readers. Verify `PlaceSignColorsTest` gives 7:1 for both lines on the band, and a UI test finds one merged node with the full phrase and no band on an untyped site.
-- [ ] 4.3 Add the line arrow vector to `:ui-resources`, traced from `cave-dive-sites-mark.html`'s final path. Add `BrowseMark.Site(overhead)`, and draw the arrow in `PlaceMark` and on browse's selection card. Verify `PlaceRowUiTest` and the `PlaceRowScreenshots` (ordinary, cave, cavern) pass.
-- [ ] 4.4 Draw the arrow at an overhead site's centre on the site page's map and the browse map. Add cave and cavern sample states to `:app-fixtures`. Verify the presenter tests, `ContentLoadingConformanceTest` and new screenshots of the cave site page at rest and at its lowest detent pass, then record them with `:androidApp:updateDebugScreenshotTestDefaultTestSuite`.
+- [x] 4.1 Add the strings to `:ui-resources`: the two kickers, "Overhead environment", the cave and cavern lines, "Access", "Entry fee" and "Permit required". Build the kicker, row line and Access line in the site texts from `diveType` and `access`, the Access line only for `osm`/`agency` sources. Verify `SitePageTextsTest` and `SiteBrowseTextsTest` cover each `sites/site-records` scenario (kickers, unknown type, type on a summit, the three Access cases, the athlete's record).
+- [x] 4.2 Add `PlaceSignWarning` to `PlaceSign`, set by `signOf` for overhead dive sites. Draw the band in `PlaceSignView`: the darker navy from `PlaceSignColors.Dive`, the triangle, and the title over the line, merged for screen readers. Verify `PlaceSignColorsTest` gives 7:1 for both lines on the band, and a UI test finds one merged node with the full phrase and no band on an untyped site.
+- [x] 4.3 Add the line arrow vector to `:ui-resources`, traced from `cave-dive-sites-mark.html`'s final path. Add `BrowseMark.Site(overhead)`, and draw the arrow in `PlaceMark` and on browse's selection card. Verify `PlaceRowUiTest` and the `PlaceRowScreenshots` (ordinary, cave, cavern) pass.
+- [x] 4.4 Draw the arrow at an overhead site's centre on the site page's map and the browse map. Add cave and cavern sample states to `:app-fixtures`. Verify the presenter tests, `ContentLoadingConformanceTest` and new screenshots of the cave site page at rest and at its lowest detent pass, then record them with `:androidApp:updateDebugScreenshotTestDefaultTestSuite`.
 
 ## 5. iOS
 
-- [ ] 5.1 Run `generateIosResources`. Draw the band in `PlaceSignView.swift`/`PlaceSignStyle`, the arrow in `PlaceRow.swift`'s mark and on the iOS maps, and the Access line on `SitePage`, all from the shared state. Export what Swift needs. Verify the simulator `xcodebuild`, the Swift stub check, `SiteTextTests`, and new snapshots for a cave site, a cavern site and a browse list pass.
+- [x] 5.1 Run `generateIosResources`. Draw the band in `PlaceSignView.swift`/`PlaceSignStyle`, the arrow in `PlaceRow.swift`'s mark and on the iOS maps, and the Access line on `SitePage`, all from the shared state. Export what Swift needs. Verify the simulator `xcodebuild`, the Swift stub check, `SiteTextTests`, and new snapshots for a cave site, a cavern site and a browse list pass.
 
 ## 6. Finish
 
-- [ ] 6.1 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief's Cave round and the sketches, on Compose captures and iOS snapshots, light and dark. Apply its material fixes and record the verdict in the brief. Verify the brief has the round's Finish review.
-- [ ] 6.2 Add to DESIGN.md:
+- [x] 6.1 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief's Cave round and the sketches, on Compose captures and iOS snapshots, light and dark. Apply its material fixes and record the verdict in the brief. Verify the brief has the round's Finish review.
+- [x] 6.2 Add to DESIGN.md:
   - Place sign: the overhead band, a new rule that the warning stays in the sign;
   - Place row: the line arrow in the ring;
   - the sidecar.

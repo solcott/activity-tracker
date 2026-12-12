@@ -63,3 +63,13 @@ Picks from `.impeccable/mocks/decision/cave-dive-sites-details.html` and `cave-d
 5. **B · Access line.** An imported site's About gains "Access: Entry fee · Permit required · <operator>", each piece only when known; athletes' sites show none.
 
 Refuses: a red or amber alert card (colour stays on signs; DESIGN.md's Amber Is Kudos rule), a dismissible warning, and any directions past the entry.
+
+### Finish review (Dec 12, 2026)
+
+Verdict: fix. The band, both types' lines, the kickers and the line arrow in the ring match the sketches in light and dark on both platforms, and the band holds at the sheet's lowest height. Fixed:
+1. The map's line arrow had no capture: the Compose previews now place it at the site's centre by the preview's own fit (`PlacedMarks`), on the site page and browse.
+2. The large-text rows cut off before the caves: the cave and cavern rows are their own component preview (`CavePlaceRows`).
+3. The Access line had no capture: `cavernAbout` with the sheet up in Compose (`CavernAccess`) and in the iPad's column on iOS (`cavernAbout-iPad`).
+4. iOS's map mark ring was 2pt: now 2.5, as the Compose mark and both rows' rings.
+
+Known limit: MapKit annotations don't draw in iOS snapshots, so the iOS map mark is checked in the app only.
