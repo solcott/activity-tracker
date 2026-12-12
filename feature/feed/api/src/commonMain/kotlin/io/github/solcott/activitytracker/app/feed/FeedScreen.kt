@@ -13,8 +13,10 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteFields
 import io.github.solcott.activitytracker.app.report.Reporting
+import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.UploadSummary
+import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -80,6 +82,11 @@ data class FeedState(
     val quote: QuoteFields = QuoteFields(),
     /** The athlete's own goals in progress, as tiles at the head of their Following feed (goals/goals-page); none on any other. */
     val goals: GoalGlance = GoalGlance(),
+    /**
+     * The athlete's week (goals/athlete-week), which the Your week card at the feed's head draws (ui/app-shell): the whole week whatever
+     * the scope or filter, since it describes the athlete. Null until it's first built.
+     */
+    val week: WeekSummary? = null,
     val eventSink: (FeedEvent) -> Unit,
 ) : CircuitUiState {
     /** [content]'s items: the last loaded, or none yet. */
@@ -142,6 +149,9 @@ sealed interface FeedEvent {
     data object AddManual : FeedEvent
 
     data object Import : FeedEvent
+
+    /** One of the shell's Add choices (ui/app-shell), from the folded Your week card's Add. */
+    data class Add(val kind: ShellAddKind) : FeedEvent
 
     /** Opens the upload queue, from the uploading row or the refused one ([FeedState.uploads]). */
     data object OpenUploads : FeedEvent

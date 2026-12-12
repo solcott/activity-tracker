@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
+import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -159,6 +160,8 @@ fun FeedPresenter(
         }
     val glance = GoalGlance(ownGoals.toImmutableList(), isOwn = true, today = goals.today(), units = units)
 
+    // The feed is only ever the athlete's own (both scopes), so it always carries their week (ui/app-shell).
+    val week by athleteWeek.week.collectAsState()
     val revealed = rememberRevealed()
     return FeedState(
         content,
@@ -176,6 +179,7 @@ fun FeedPresenter(
         reporting = reporting,
         quote = quoting.fields,
         goals = glance,
+        week = week,
     ) { event ->
         when (event) {
             FeedEvent.OpenGoals -> navigator.goTo(GoalsScreen(viewerDid))
@@ -228,6 +232,16 @@ fun FeedPresenter(
 
             FeedEvent.Import -> {
                 navigator.goTo(ImportActivityScreen())
+            }
+
+            is FeedEvent.Add -> {
+                navigator.goTo(
+                    when (event.kind) {
+                        ShellAddKind.Record -> RecordScreen
+                        ShellAddKind.Manual -> ManualActivityScreen
+                        ShellAddKind.Import -> ImportActivityScreen()
+                    },
+                )
             }
 
             FeedEvent.OpenUploads -> {

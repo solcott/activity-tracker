@@ -58,6 +58,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -118,13 +119,14 @@ fun FeedUi(state: FeedState, modifier: Modifier = Modifier) {
                     if (platform.hasPointer) {
                         AppIconButton(AppIcon.Refresh, stringResource(Res.string.feed_refresh), { state.eventSink(FeedEvent.Refresh) })
                     }
-                    // The web shell's bar has Add activity of its own (ui/web-shell).
-                    if (LocalWebChrome.current == null) AddActivityMenu(state)
+                    // A shell that offers Add (the web's header, and each app shell once it places one) leaves the feed none of its own
+                    // (ui/app-shell).
+                    if (LocalShellAdd.current == null) AddActivityMenu(state)
                 },
             )
         },
         floatingActionButton = {
-            if (state.canRecord && platform == UiPlatform.Android) {
+            if (state.canRecord && platform == UiPlatform.Android && LocalShellAdd.current == null) {
                 ExtendedFloatingActionButton(
                     onClick = { state.eventSink(FeedEvent.Record) },
                     icon = { PlatformIcon(AppIcon.Record, null) },
@@ -193,6 +195,8 @@ private fun Timeline(
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
     val headers = remember(state.items, now.toLocalDateTime(zone).date, zone) { state.dayHeaders(now, zone) }
+    // The athlete's week heads their feed on Android and desktop (ui/app-shell); the web keeps its week for its side column.
+    val week = state.week?.takeIf { LocalWebChrome.current == null }
     ReadableList(listState, modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
             state = listState,
@@ -201,37 +205,8 @@ private fun Timeline(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            val uploads = state.uploads
-            FeedUploadTexts.refused(uploads)?.let { refused ->
-                item(key = "rejected") {
-                    AppTextButton(onClick = { state.eventSink(FeedEvent.OpenUploads) }) {
-                        Text(refused.string(), color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-            FeedUploadTexts.uploading(uploads)?.let { uploading ->
-                item(key = "uploading") {
-                    AppTextButton(onClick = { state.eventSink(FeedEvent.OpenUploads) }) {
-                        Column {
-                            Text(uploading.string(), style = MaterialTheme.typography.bodySmall)
-                            FeedUploadTexts.importsPaused(uploads)?.let { paused ->
-                                Text(
-                                    paused.string(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            FeedUploadTexts.pausedUntil(uploads, LocalClock.current.now(), LocalTimeZone.current)?.let { until ->
-                                Text(
-                                    until.string(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            week?.let { yourWeek(state, it) }
+            uploadRows(state)
             item {
                 RefreshStatus(
                     state.content,
@@ -245,8 +220,9 @@ private fun Timeline(
             if (state.askSegments) item { SegmentsPrompt(state) }
             if (state.askGroups) item { GroupsPrompt(state) }
             val leading =
-                FeedUploadTexts.refused(uploads) != null ||
-                    FeedUploadTexts.uploading(uploads) != null ||
+                week != null ||
+                    FeedUploadTexts.refused(state.uploads) != null ||
+                    FeedUploadTexts.uploading(state.uploads) != null ||
                     state.error != null ||
                     state.askSegments ||
                     state.askGroups
@@ -333,7 +309,7 @@ private fun AddActivityMenu(state: FeedState, modifier: Modifier = Modifier) {
     }
 }
 
-private fun addIcon(kind: FeedAddKind): AppIcon =
+internal fun addIcon(kind: FeedAddKind): AppIcon =
     when (kind) {
         FeedAddKind.Record -> AppIcon.Record
         FeedAddKind.Manual -> AppIcon.ManualEntry
