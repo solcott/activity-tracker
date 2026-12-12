@@ -5,6 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import io.github.solcott.activitytracker.data.layout.ShellPalette
 
 /*
  * The brand ("High country"): violet, with amber for likes and highlights (tertiary). Full Material 3 tonal role sets from HCT tonal
@@ -96,7 +97,8 @@ val BrandDark: ColorScheme =
 /**
  * The web shell's colours (ui/web-shell): the violet sky its header and page headings sit in, the two mountain ranges that close the sky
  * (the far one darker, the near one lighter, meeting the page), and the dusk the footer is drawn in. Light and dark keep the same roles;
- * dark deepens the sky so white type keeps its contrast and the near range doesn't glare against the dark page.
+ * dark deepens the sky so white type keeps its contrast and the near range doesn't glare against the dark page. The light sky, near range
+ * and dusk are the app shells' ([ShellPalette]), so the web and the apps can't drift; dark keeps the web's own deeper steps.
  */
 @Immutable
 data class WebChromeColors(
@@ -112,14 +114,14 @@ data class WebChromeColors(
 
 val WebChromeLight =
     WebChromeColors(
-        sky = Color(0xFF5B3FC4),
+        sky = Color(ShellPalette.Light.selected),
         onSky = Color(0xFFFFFFFF),
         onSkyMuted = Color(0xB8FFFFFF),
         farRange = Color(0xFF7C63DC),
-        nearRange = Color(0xFFB9A8FF),
-        dusk = Color(0xFF2B2140),
-        onDusk = Color(0xFFFFFFFF),
-        onDuskMuted = Color(0xB8FFFFFF),
+        nearRange = Color(ShellPalette.Light.nearRange),
+        dusk = Color(ShellPalette.Light.dusk),
+        onDusk = Color(ShellPalette.Light.onDusk),
+        onDuskMuted = Color(ShellPalette.Light.onDuskMuted),
     )
 
 val WebChromeDark =
