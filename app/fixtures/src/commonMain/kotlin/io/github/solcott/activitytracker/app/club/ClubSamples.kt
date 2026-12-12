@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
+import io.github.solcott.activitytracker.app.goals.ClubGoalFixtures
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
@@ -19,6 +20,8 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
@@ -365,7 +368,19 @@ object ClubSamples {
                 "nothingThisWeek" to onFeedWith(ClubWeek(today = thisWeek.today, eventsKnown = true)),
                 "memberOnAbout" to onFeedWith(thisWeek, ClubTab.About, firstEight),
                 "allMembers" to onFeedWith(thisWeek, ClubTab.About, firstEight).copy(allMembersShown = true),
+                // goals/club-goals: December's goal under the week's totals, to join or joined, and an owner's prompt with no goal.
+                "clubGoal" to onFeedWith(goalWeek(listOf(notJoinedGoal))),
+                "clubGoalJoined" to onFeedWith(goalWeek(listOf(ClubGoalFixtures.december))),
+                "setClubGoal" to onFeedWith(goalWeek(emptyList()).copy(offersSetGoal = true)),
             )
+
+    /** December's goal, which the viewer hasn't joined. */
+    private val notJoinedGoal: ClubGoalView
+        get() = ClubGoalFixtures.december.copy(viewer = ClubGoalViewerState(listed = true))
+
+    /** Friday, December 11, 2026, with this week's run totals and [goals] in progress. */
+    private fun goalWeek(goals: List<ClubGoalView>) =
+        ClubWeek(today = ClubGoalFixtures.today, sport = ClubStatSport.RUN, total = runTotal, goals = goals.toImmutableList())
 
     /** This week's run totals: 48 activities by 17 members. */
     private val runTotal = ClubStatsTotal(distance = 412_600, movingTime = 141_300, elevationGain = 6_840, count = 48, members = 17)
@@ -485,6 +500,15 @@ object ClubSamples {
         get() =
             mapOf(
                 "join" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.OPEN)), members),
+                // A Public club's goal for a signed-in non-member (goals/club-goals).
+                "visitorGoal" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(outsider(JoinPolicy.OPEN)),
+                        members,
+                        visitorGoals = persistentListOf(ClubGoalFixtures.december.copy(viewer = null, joined = null)),
+                        today = LocalDate(2026, 12, 11),
+                    ),
                 "request" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.APPROVAL)), members),
                 "requested" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.APPROVAL)), members, requested = true),
                 "inviteOnly" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.INVITE))),

@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
@@ -33,6 +34,8 @@ import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
+import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
@@ -53,6 +56,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 /**
  * A club's page (clubs/club-page, clubs/club-membership): the club, its first members, and the one main action the viewer's membership
@@ -81,6 +86,8 @@ fun ClubPresenter(
     listingAsks: ClubListingAsks,
     eventsRepo: ClubEventRepository,
     trailsRepo: ClubTrailRepository,
+    clubGoals: ClubGoalRepository,
+    goalsRepo: GoalRepository,
 ): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -215,7 +222,11 @@ fun ClubPresenter(
             flights = flights,
             clock = clock,
         )
-    val week = rememberClubWeek(club?.basic?.did?.takeIf { shell.isMember }, events.eventsOn, reload.key, eventsRepo, statsRepo, clock)
+    val goalsHere = rememberClubGoals(club, shell.isMember, reload.key, clubGoals, goalsRepo, navigator, flights) { error = it }
+    val ownerOrAdmin = shell.isMember && club?.basic?.viewer?.roles.orEmpty().any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
+    val week =
+        rememberClubWeek(club?.basic?.did?.takeIf { shell.isMember }, events.eventsOn, reload.key, eventsRepo, statsRepo, clock)
+            ?.copy(goals = goalsHere.goals.toImmutableList(), offersSetGoal = ownerOrAdmin && goalsHere.goals.isEmpty())
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
     LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }
@@ -305,6 +316,9 @@ fun ClubPresenter(
         openSeries = events.openSeries,
         seriesDates = events.seriesDates,
         week = week,
+        visitorGoals = (if (shell.isMember) emptyList() else goalsHere.goals).toImmutableList(),
+        joinedGoals = goalsHere.joined,
+        today = week?.today ?: remember(clock) { clock.todayIn(TimeZone.currentSystemDefault()) },
         allMembersShown = allMembersShown,
         trails = trails.content,
         canPostTrails = trails.canPost,
@@ -312,6 +326,7 @@ fun ClubPresenter(
     ) { event ->
         if (discussions.on(event)) return@ClubState
         if (trails.on(event)) return@ClubState
+        if (goalsHere.on(event)) return@ClubState
         if (events.on(event)) return@ClubState
         when (event) {
             ClubEvent.Back -> navigator.pop()
@@ -421,7 +436,10 @@ fun ClubPresenter(
             is ClubEvent.OpenTrail,
             is ClubEvent.ChangeTrailStatus,
             ClubEvent.PostToSeveral,
-            ClubEvent.RetryTrails -> Unit
+            ClubEvent.RetryTrails,
+            is ClubEvent.OpenGoal,
+            is ClubEvent.JoinGoal,
+            ClubEvent.NewGoal -> Unit
         }
     }
 }

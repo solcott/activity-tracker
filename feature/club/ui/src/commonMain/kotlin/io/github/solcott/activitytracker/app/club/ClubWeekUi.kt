@@ -3,22 +3,30 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.ClubEventCardBody
 import io.github.solcott.activitytracker.app.ui.ClubIdentityRow
+import io.github.solcott.activitytracker.app.ui.GoalBar
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.WeekStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
+import kotlinx.datetime.LocalDate
 
 // The member's top of the club page (design D2, D3): the identity row and the This week card.
 
@@ -48,6 +56,7 @@ internal fun LazyListScope.week(state: ClubState, wide: Boolean) {
  * This week at the club (design D3): under its heading, one card holding the next ride as the Events view's card body (opening the event),
  * then the week strip with its ringed event days and the week line of this week's totals, each only when it has something to show.
  */
+@Suppress("CyclomaticComplexMethod") // The totals line, each goal row and the set-a-goal offer, each shown only when it has something.
 @Composable
 private fun WeekCard(state: ClubState) {
     val week = state.week ?: return
@@ -78,6 +87,76 @@ private fun WeekCard(state: ClubState) {
                         }
                     }
                 }
+                val above = week.next != null || week.showsStrip || line != null
+                week.goals.forEachIndexed { index, goal ->
+                    if (above || index > 0) AppStripDivider(Modifier.padding(horizontal = 16.dp))
+                    GoalRow(state, goal, week.today)
+                }
+                if (week.offersSetGoal) {
+                    if (above) AppStripDivider(Modifier.padding(horizontal = 16.dp))
+                    AppTextButton({ state.eventSink(ClubEvent.NewGoal) }, Modifier.padding(8.dp)) { Text(ClubPageTexts.setGoal.string()) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A club goal in progress (goals/club-goals): its name, "3,920 km · 1 day ahead · 38 joined", its bar with even pace marked, and Join or
+ * Joined; the row opens the goal's page.
+ */
+@Composable
+private fun GoalRow(state: ClubState, goal: ClubGoalView, today: LocalDate) {
+    val joined = state.isJoined(goal)
+    Row(
+        Modifier.fillMaxWidth().highlight().clickable { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) }.padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(goal.record.name, style = MaterialTheme.typography.titleSmall)
+            Text(
+                ClubPageTexts.goalRow(goal, today, LocalUnitSystem.current).string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            GoalBar(ClubPageTexts.goalShare(goal), ClubPageTexts.goalPaceShare(goal, today))
+        }
+        AppSecondaryButton({ state.eventSink(ClubEvent.JoinGoal(goal.uri.value)) }, enabled = !joined) {
+            Text(ClubPageTexts.joinLabel(joined).string())
+        }
+    }
+}
+
+/**
+ * A Public club's goals in progress for a non-member (goals/club-goals), under the main action: a card each with its span's kicker, its
+ * name, total and pace, its bar, and where the total comes from; no Join, riders or joined count.
+ */
+internal fun LazyListScope.visitorGoals(state: ClubState) {
+    if (state.visitorGoals.isEmpty()) return
+    items(state.visitorGoals, key = { "visitor-goal-${it.uri.value}" }) { goal ->
+        val today = state.today ?: return@items
+        AppCard(
+            onClick = { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    ClubPageTexts.visitorKicker(goal).string().uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(goal.record.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    ClubPageTexts.visitorLine(goal, today, LocalUnitSystem.current).string(),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                GoalBar(ClubPageTexts.goalShare(goal), ClubPageTexts.goalPaceShare(goal, today))
+                Text(
+                    ClubPageTexts.visitorFrom(goal).string(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

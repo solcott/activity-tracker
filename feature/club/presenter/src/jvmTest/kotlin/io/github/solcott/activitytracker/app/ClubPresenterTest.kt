@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.app.club.ClubInvitePeoplePresenter
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
 import io.github.solcott.activitytracker.app.club.ClubModerationNotices
 import io.github.solcott.activitytracker.app.club.ClubModerationTexts
+import io.github.solcott.activitytracker.app.club.ClubPageTexts
 import io.github.solcott.activitytracker.app.club.ClubPresenter
 import io.github.solcott.activitytracker.app.club.ClubReviewEvent
 import io.github.solcott.activitytracker.app.club.ClubReviewPresenter
@@ -102,6 +103,7 @@ import io.github.solcott.activitytracker.data.clubs.GroupSessions
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
+import io.github.solcott.activitytracker.data.clubs.testClubGoalRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.AppDatabase
@@ -111,6 +113,8 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
+import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
@@ -133,6 +137,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
@@ -154,6 +160,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
@@ -628,6 +635,12 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    path.endsWith(Nsid.CLUB_GET_CLUB_GOALS) ->
+                        respond(
+                            AtJson.encodeToString(GetClubGoals.Output.serializer(), GetClubGoals.Output(servedGoals)),
+                            HttpStatusCode.OK,
+                            json,
+                        )
                     path.endsWith(GetClubStats.method.nsid) && failingStats ->
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetClubStats.method.nsid) ->
@@ -763,6 +776,10 @@ class ClubPresenterTest {
     /** The club's events (clubs/club-events); built with [clubs]. */
     private lateinit var eventsRepo: ClubEventRepository
     private lateinit var trailsRepo: ClubTrailRepository
+
+    /** The club's goals and the athlete's own (goals/club-goals); built with [clubs]. */
+    private lateinit var clubGoals: ClubGoalRepository
+    private lateinit var goalsRepo: GoalRepository
     private lateinit var segmentsRepo: SegmentRepository
 
     /** Whether the club has an events space; without, its authority answers `SpaceNotFound`. */
@@ -779,6 +796,9 @@ class ClubPresenterTest {
 
     /** Whether `club.getEvents` fails. */
     private var failingEvents = false
+
+    /** The goals `club.getClubGoals` serves (goals/club-goals). */
+    private var servedGoals = emptyList<ClubGoalView>()
 
     /** How many activities `club.getClubStats` counts. */
     private var statsCount = 5
@@ -917,6 +937,8 @@ class ClubPresenterTest {
         wireDiscussions(test.clients, test.db, sessions, zones)
         val repository = ClubRepository(test.clients, sessions, oauth, identity, http, test.db, Clock.System, config)
         moderation = ClubModerationRepository(test.clients, sessions, repository, Clock.System)
+        goalsRepo = GoalRepository(test.clients, Clock.System, zones.goalSaves)
+        clubGoals = testClubGoalRepository(test, http, config, store, repository)
         return repository
     }
 
@@ -1249,6 +1271,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1279,6 +1303,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1312,6 +1338,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1347,6 +1375,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null && it.members.isNotEmpty() }
@@ -1385,6 +1415,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
@@ -1408,6 +1440,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             assertEquals(ClubAction.Requested, awaitUntil { it.view != null && it.requested }.action)
@@ -1436,6 +1470,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             assertEquals(ClubAction.InviteOnly, awaitUntil { it.view != null }.action)
@@ -1464,6 +1500,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1501,6 +1539,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1951,6 +1991,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val loaded = awaitUntil { it.content.hasLoaded }
@@ -1991,6 +2033,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             awaitUntil { it.content.hasLoaded }.eventSink(ClubEvent.SelectTab(ClubTab.Stats))
@@ -2022,6 +2066,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val member = awaitUntil { it.listedHere == true }
@@ -2068,6 +2114,8 @@ class ClubPresenterTest {
             listingAsks,
             eventsRepo,
             trailsRepo,
+            clubGoals,
+            goalsRepo,
         )
 
     @Test
@@ -2493,6 +2541,75 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun aClubGoalInProgressIsARowInTheWeekWithJoin() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        servedGoals = listOf(TestClubGoals.goal().copy(viewer = ClubGoalViewerState(listed = true)))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val shown = awaitUntil { it.week?.goals?.isNotEmpty() == true }
+            val goal = assertNotNull(shown.week).goals.single()
+            assertEquals("10,000 km in December", goal.record.name)
+            assertFalse(shown.isJoined(goal))
+            assertEquals(AppText.named("club_goal_join"), ClubPageTexts.joinLabel(shown.isJoined(goal)))
+            assertFalse(assertNotNull(shown.week).offersSetGoal, "a plain member sets no goal")
+            assertTrue(shown.visitorGoals.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aVisitorToAPublicClubSeesItsGoalsWithoutAWeek() = runTest {
+        club = fakeClubView()
+        servedGoals = listOf(TestClubGoals.goal().copy(viewer = null, joined = null, contributors = 41))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val outsider = awaitUntil { it.visitorGoals.isNotEmpty() }
+            assertNull(outsider.week)
+            assertEquals(AppText.count("club_goal_from_members", 41), ClubPageTexts.visitorFrom(outsider.visitorGoals.single()))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aMembersOnlyClubsVisitorReadsNoGoals() = runTest {
+        club = fakeClubView().let { it.copy(basic = it.basic.copy(visibility = ClubVisibility.PRIVATE)) }
+        servedGoals = listOf(TestClubGoals.goal())
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val outsider = awaitUntil { it.view != null }
+            testScheduler.runCurrent()
+            assertTrue(outsider.visitorGoals.isEmpty())
+            assertTrue(queries.none { Nsid.CLUB_GET_CLUB_GOALS in it }, "a private club's goals aren't asked for")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anAdminWithNoGoalIsOfferedToSetOne() = runTest {
+        club = fakeClubView(roles = listOf("admin", "member"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val admin = awaitUntil { it.week != null }
+            assertTrue(assertNotNull(admin.week).offersSetGoal)
+            assertTrue(admin.week?.hasAnything == true)
+            assertTrue(admin.offersNewGoal)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aModeratorIsNotOfferedToSetAGoal() = runTest {
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val moderator = awaitUntil { it.week != null }
+            assertFalse(assertNotNull(moderator.week).offersSetGoal)
+            assertFalse(moderator.offersNewGoal)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aNonMemberReadsNoWeek() = runTest {
         club = fakeClubView()
         upcomingEvents = listOf(weekEvent("3ks", weekDay(6)))
@@ -2838,6 +2955,7 @@ class ClubPresenterTest {
         }
     }
 
+    @Suppress("LongMethod") // Two presenter runs, each naming every repository the club page takes.
     @Test
     fun aMemberOfAClubThatShowsMembersIsAskedOnceAndNotNowSavesNothing() = runTest {
         club = fakeClubView(roles = listOf("member"), showsMembers = true)
@@ -2860,6 +2978,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val asked = awaitUntil { it.askingListing }
@@ -2890,6 +3010,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val again = awaitUntil { it.shownToNonMembers != null }
@@ -2919,6 +3041,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             awaitUntil { it.askingListing }.eventSink(ClubEvent.AnswerListing(show = true))
@@ -2951,6 +3075,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val member = awaitUntil { it.listedHere != null }
@@ -2981,6 +3107,8 @@ class ClubPresenterTest {
                 listingAsks,
                 eventsRepo,
                 trailsRepo,
+                clubGoals,
+                goalsRepo,
             )
         }) {
             val outsider = awaitUntil { it.view != null }

@@ -554,7 +554,7 @@ object ClubSettingsTexts {
      * Manage club's and Invite people's button without a session as the club on this device (design D6): Sign in as the club, or that it
      * waits for the browser while [signingIn].
      */
-    fun signIn(signingIn: Boolean): AppText = AppText.named(if (signingIn) "club_signing_in" else "club_sign_in_as")
+    fun signIn(signingIn: Boolean): AppText = ClubTexts.signIn(signingIn)
 
     /** The only-owner notice: "You're the only owner", then what to do about it. */
     val oneOwnerTitle: AppText = AppText.named("club_settings_one_owner")
