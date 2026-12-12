@@ -121,6 +121,10 @@ object SiteSamples {
     val cavern: SiteState
         get() = state(ContentStates.loaded(fakeCavernSite()))
 
+    /** [cavern] with About open: the Access line, each piece the import knew (fee, permit, operator). */
+    val cavernAbout: SiteState
+        get() = cavern.copy(openStrip = SiteStrip.About)
+
     val all: Map<String, SiteState>
         get() =
             mapOf(
@@ -292,6 +296,7 @@ object SiteSamples {
                 "passCrossed" to passCrossed,
                 "cave" to cave,
                 "cavern" to cavern,
+                "cavernAbout" to cavernAbout,
             )
 }
 

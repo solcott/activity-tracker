@@ -81,7 +81,7 @@ fun ActivityMap(
 ) {
     // Previews, tests and screenshot tools draw the route without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area, second, secondGaps)
+        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area, second, secondGaps, lineArrowAt)
         return
     }
     // What the map draws is RouteMap's (dev/shared-display-text): curves through the stored points (feed/route-line-detail), with markers

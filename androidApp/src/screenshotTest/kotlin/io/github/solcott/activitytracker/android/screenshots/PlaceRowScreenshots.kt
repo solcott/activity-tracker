@@ -48,18 +48,29 @@ private fun PlaceRows() {
             PlaceRow(
                 AppText.written(site.site.currentName),
                 SiteBrowseTexts.line(site.site, units),
-                Modifier.lazyCardRow(first = false, last = false)
+                Modifier.lazyCardRow(first = false, last = true)
                     .highlight(selected = false, placement = HighlightPlacement.Fill)
                     .highlightInset(placement = HighlightPlacement.Fill),
                 mark = BrowseMark.Site(),
                 value = SiteBrowseTexts.awayParts(site.metersAway, units),
             )
-            // A cave and a cavern (sites/cave-dive-sites): the line arrow in the ring, the type as the line.
+        }
+    }
+}
+
+/** A cave's and a cavern's rows (sites/cave-dive-sites): the line arrow in the ring, the type as the line, beside wrapped large text. */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun CavePlaceRows() {
+    val units = UnitSystem.Metric
+    ComponentPreview {
+        Column {
             listOf(fakeCaveSite(), fakeCavernSite()).forEachIndexed { index, cave ->
                 PlaceRow(
                     AppText.written(cave.currentName),
                     SiteBrowseTexts.line(cave, units),
-                    Modifier.lazyCardRow(first = false, last = index == 1)
+                    Modifier.lazyCardRow(first = index == 0, last = index == 1)
                         .highlight(selected = false, placement = HighlightPlacement.Fill)
                         .highlightInset(placement = HighlightPlacement.Fill),
                     mark = SiteBrowseTexts.mark(cave),

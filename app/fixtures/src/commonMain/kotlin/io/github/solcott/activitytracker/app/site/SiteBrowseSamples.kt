@@ -114,8 +114,8 @@ object SiteBrowseSamples {
                         SiteArea(
                             persistentListOf(
                                 BrowsedSite(fakeCaveSite(), 400),
-                                BrowsedSite(fakeCavernSite(), 1_300),
                                 BrowsedSite(osmSite("3klittledevil", "Little Devil", 298_362_000, -826_985_000), 900),
+                                BrowsedSite(fakeCavernSite(), 1_300),
                             ),
                         ),
                     ),
