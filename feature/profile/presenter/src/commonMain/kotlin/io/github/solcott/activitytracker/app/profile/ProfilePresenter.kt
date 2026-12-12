@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
@@ -97,6 +98,7 @@ fun ProfilePresenter(
     unitsRepository: UnitsRepository,
     clubTrails: ClubTrailRepository,
     clock: Clock,
+    athleteWeek: AthleteWeek,
 ): ProfileState {
     val reload = rememberReload()
     // The header drives the page. Retained, so coming back from an activity shows it at once; a retry reloads under it.
@@ -224,6 +226,8 @@ fun ProfilePresenter(
                 ?.let { did -> runSuspendCatching { clubs.myClubs() }.getOrNull()?.firstOrNull { it.did == did } }
                 ?.let { it.displayName.ifBlank { it.handle.value } }
         }
+    // The athlete's own week for the web sky (ui/web-shell); never the viewer's on someone else's profile.
+    val week by athleteWeek.week.collectAsState()
     return ProfileState(
         content = header.mapContent { profile },
         activities = items,
@@ -239,6 +243,7 @@ fun ProfilePresenter(
         clubInviteCount = clubInviteCount,
         clubReportCount = clubReportCount,
         ownVisibility = ownVisibility.takeIf { isSelf },
+        week = week.takeIf { isSelf },
         error = error,
         reporting = reporting,
         revealed = rememberRevealed(),
