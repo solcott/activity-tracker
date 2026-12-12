@@ -47,6 +47,21 @@ A statewide extract runs for tens of minutes. Its steps log progress to stderr (
 every 30 s the items done, the rate and about how long is left, so estimate a run's time left from the latest line.
 `SEGMENT_IMPORTER_LOG=debug` logs every 5 s with per-step detail; `SEGMENT_IMPORTER_LOG=warn` turns progress off.
 
+## Cave and cavern dive sites
+
+`extract-sites` also reads named `natural=spring`, `natural=cave_entrance` and `natural=sinkhole` elements with a diving signal
+(`sport=scuba_diving` or `free_diving`, or any `scuba_diving:*` tag); a dry cave has none and is never imported. A dive site's overhead type
+is `scuba_diving:type` `cave` or `cavern`, else `cave` for a cave entrance or a `cave=yes` element, else none; cave and cavern nodes take
+100 m. Its access comes from `fee` (yes or an amount), `access` (`permit`, `private`, `customers`) and `operator` (100 graphemes at most).
+`publish-sites` writes both as the record's `diveType` and `access` (sites/site-import).
+
+- **Missed caves.** A spring basin hiding a cave that OSM doesn't tag gets no type, so no overhead warning. Before publishing a region with
+  springs or cenotes, look through its untyped springs and sinkholes in the sites file, and fix the tags in OpenStreetMap (add
+  `scuba_diving:type=cave` or `cavern`) rather than guessing here.
+- **Untyped backfill (follow-up).** `publish-sites` never rewrites a published site, so cave and cavern sites published before the type
+  existed stay untyped. Typing them needs a backfill step, which doesn't exist yet.
+- **Florida springs.** FDEP's springs layer has no open licence and no diving field, so it has no mapping (`scripts/segment-datasets/README.md`).
+
 ## Boundary datasets (land managers' jurisdictions)
 
 Operators approve a land manager's grant with a boundary (clubs/organization-accounts), picked on the admin site's Stewards page from

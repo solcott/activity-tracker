@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.DiveType
 import io.github.solcott.activitytracker.lexicon.app.ELEVATIONS
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.textFits
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -42,25 +45,50 @@ internal class OsmNode(val id: Long, val tags: Map<String, String>, val lat: Dou
 
 /**
  * An OSM element that is a dive site: its [type] and [id] key it, placed at [at] (a way or relation's centroid), with a [radius] in meters
- * from [DiveSiteRadius].
+ * from [DiveSiteRadius], its overhead [diveType] from [DiveSiteTags.typeOf] and its [access] from [SiteAccessTags].
  */
-internal data class OsmDiveSite(val type: OsmMember.Type, val id: Long, val name: String, val at: GeoPoint, val radius: Int)
+internal data class OsmDiveSite(
+    val type: OsmMember.Type,
+    val id: Long,
+    val name: String,
+    val at: GeoPoint,
+    val radius: Int,
+    val diveType: String? = null,
+    val access: SiteAccess? = null,
+)
 
 /**
  * What makes an OSM element a dive site: a name and `sport=scuba_diving` or `sport=free_diving`, on something that isn't a shop, amenity,
  * club, building or healthcare facility (a hyperbaric chamber), since dive shops, clubs and chambers carry the same sport tag. Facilities
  * mapped with the sport tag alone are told by their name: one with a [FACILITY_WORDS] word ("Dive Center", "Free diving platform",
  * "Confined Water Training Area") is no site. A shore site named for a resort or a jetty is kept, since those are dived.
+ *
+ * A spring, cave entrance or sinkhole ([OVERHEAD_NATURALS]) is rarely tagged with the sport, so one is a site with any diving signal: the
+ * sport, or any `scuba_diving:*` tag. A dry cave has none and is never a site.
  */
 internal object DiveSiteTags {
     private val SPORTS = setOf("scuba_diving", "free_diving")
+    private val OVERHEAD_NATURALS = setOf("spring", "cave_entrance", "sinkhole")
+    private val OVERHEAD_TYPES = setOf(DiveType.CAVE, DiveType.CAVERN)
+    private const val DIVING_KEY_PREFIX = "scuba_diving:"
     private val EXCLUDED = setOf("shop", "amenity", "club", "building", "healthcare")
     private val FACILITY_WORDS = setOf("center", "centre", "platform", "training", "school", "chamber")
     private val WORD = Regex("""\p{L}+""")
 
     /** Whether [tags] may make a site, before its name is checked: the reader keeps these elements. */
     fun isDiveSite(tags: Map<String, String>): Boolean =
-        tags["sport"]?.split(';')?.any { it.trim() in SPORTS } == true && EXCLUDED.none { it in tags }
+        (hasSport(tags) || tags["natural"] in OVERHEAD_NATURALS && tags.keys.any { it.startsWith(DIVING_KEY_PREFIX) }) &&
+            EXCLUDED.none { it in tags }
+
+    /**
+     * The site's overhead type (sites/site-import), first match wins: `scuba_diving:type` `cave` or `cavern`; a cave entrance, a cave;
+     * `cave=yes`, a cave; else none. A spring basin is overhead only when tagged so.
+     */
+    fun typeOf(tags: Map<String, String>): String? =
+        tags["scuba_diving:type"]?.split(';')?.map { it.trim() }?.firstOrNull { it in OVERHEAD_TYPES }
+            ?: DiveType.CAVE.takeIf { tags["natural"] == "cave_entrance" || tags["cave"] == "yes" }
+
+    private fun hasSport(tags: Map<String, String>): Boolean = tags["sport"]?.split(';')?.any { it.trim() in SPORTS } == true
 
     /** The site's name, or null when it has none or names a facility. */
     fun nameOf(tags: Map<String, String>): String? = tags["name"]?.trim()?.takeIf { it.isNotEmpty() && !namesFacility(it) }
@@ -100,17 +128,20 @@ internal fun OsmData.diveSites(): List<OsmDiveSite> {
 private inline fun siteOf(type: OsmMember.Type, id: Long, tags: Map<String, String>, points: () -> List<GeoPoint>): OsmDiveSite? {
     val name = DiveSiteTags.nameOf(tags)?.takeIf { DiveSiteTags.isDiveSite(tags) } ?: return null
     val known = points()
-    return centroid(known)?.let { at -> OsmDiveSite(type, id, name, at, DiveSiteRadius.of(tags, at, known)) }
+    return centroid(known)?.let { at ->
+        OsmDiveSite(type, id, name, at, DiveSiteRadius.of(tags, at, known), DiveSiteTags.typeOf(tags), SiteAccessTags.of(tags))
+    }
 }
 
 /**
  * How far around an OSM dive site's centre a dive's entry counts as a visit, in meters. OSM gives no size, so it's read from what the
  * element is, first match wins: one mapped as an outline covers its farthest point plus [SLACK_M] for a late surface fix or a boat's drift,
- * between [MIN_OUTLINE_M] and [MAX_M]; a wreck, compact and moored on, [WRECK_M]; a reef or wall, dived along, [REEF_M]; any other,
- * [OSM_SITE_RADIUS_M].
+ * between [MIN_OUTLINE_M] and [MAX_M]; a wreck, compact and moored on, [WRECK_M]; a cave or cavern, entered at one compact spot, [CAVE_M];
+ * a reef or wall, dived along, [REEF_M]; any other, [OSM_SITE_RADIUS_M].
  */
 internal object DiveSiteRadius {
     const val WRECK_M = 100
+    const val CAVE_M = 100
     const val REEF_M = 200
     const val SLACK_M = 50
     const val MIN_OUTLINE_M = 100
@@ -126,12 +157,34 @@ internal object DiveSiteRadius {
                 (farthest.roundToInt() + SLACK_M).coerceIn(MIN_OUTLINE_M, MAX_M)
             }
             matches(tags, WRECK) -> WRECK_M
+            DiveSiteTags.typeOf(tags) != null -> CAVE_M
             matches(tags, REEF) -> REEF_M
             else -> OSM_SITE_RADIUS_M
         }
 
     private fun matches(tags: Map<String, String>, kinds: Map<String, Set<String>>): Boolean = kinds.any { (key, values) ->
         tags[key]?.split(';')?.any { it.trim() in values } == true
+    }
+}
+
+/**
+ * How to get into a site, from its OSM tags (sites/site-import): a fee when `fee=yes` or `fee` holds an amount; a permit when `access` is
+ * `permit`, `private` or `customers`; the operator from `operator`, trimmed, when it fits the record's 100 graphemes. Null when none
+ * applies.
+ */
+internal object SiteAccessTags {
+    private val PERMIT = setOf("permit", "private", "customers")
+    private val DIGIT = Regex("""\d""")
+
+    fun of(tags: Map<String, String>): SiteAccess? {
+        val fee = tags["fee"]?.trim()?.lowercase()?.let { it == "yes" || DIGIT.containsMatchIn(it) } == true
+        val permit = tags["access"]?.split(';')?.any { it.trim() in PERMIT } == true
+        val operator =
+            tags["operator"]?.trim()?.takeIf {
+                it.isNotEmpty() && textFits(it, SiteAccess.MAX_OPERATOR_LENGTH, SiteAccess.MAX_OPERATOR_GRAPHEMES)
+            }
+        return if (!fee && !permit && operator == null) null
+        else SiteAccess(fee = fee.takeIf { it }, permit = permit.takeIf { it }, operator = operator)
     }
 }
 
