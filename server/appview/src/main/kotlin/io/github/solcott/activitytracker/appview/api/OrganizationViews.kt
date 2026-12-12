@@ -28,22 +28,7 @@ internal fun JdbcTransaction.organizationViewsOf(
     val identities = orgIdentitiesOf(dids)
     if (identities.isEmpty()) return emptyMap()
     val classes = orgClassesOf(identities.mapValues { it.value.handle }, domains)
-    val accounts =
-        identities.keys
-            .toList()
-            .inChunks { chunk ->
-                Actors.select(Actors.did, Actors.handle, Actors.displayName, Actors.avatarCid)
-                    .where { Actors.did inList chunk }
-                    .map {
-                        it[Actors.did] to
-                            Named(
-                                IdentityOf(it[Actors.did], it[Actors.handle], it[Actors.displayName]),
-                                shownName = it[Actors.displayName],
-                                avatar = avatars.url(it[Actors.did], it[Actors.avatarCid]),
-                            )
-                    }
-            }
-            .toMap()
+    val accounts = namedAccountsOf(identities.keys.toList(), avatars)
     // An account taken down or no longer active isn't named anywhere it would stand as an organization.
     val served =
         accounts.keys
@@ -52,22 +37,7 @@ internal fun JdbcTransaction.organizationViewsOf(
                 Actors.select(Actors.did).where { (Actors.did inList chunk) and accountServed(Actors.did) }.map { it[Actors.did] }
             }
             .toSet()
-    val clubs =
-        identities.keys
-            .filter { it !in accounts }
-            .inChunks { chunk ->
-                Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName, Clubs.avatarCid, Clubs.metaPublic)
-                    .where { Clubs.did inList chunk }
-                    .map {
-                        it[Clubs.did] to
-                            Named(
-                                clubIdentityOf(it, seen = it[Clubs.metaPublic]),
-                                shownName = clubNameShown(it, seen = it[Clubs.metaPublic]),
-                                avatar = clubImages.clubImageOf(it, it[Clubs.avatarCid]),
-                            )
-                    }
-            }
-            .toMap()
+    val clubs = namedClubsOf(identities.keys.filter { it !in accounts }, clubImages)
     // Reserved names and outside verifications (identity/reserved-names, identity/outside-verifications): a withheld name shows as nothing.
     val shown = shownIdentities((accounts.values + clubs.values).map { it.identity })
     return identities
@@ -93,3 +63,37 @@ internal fun JdbcTransaction.organizationViewsOf(
 
 /** An organization's identity, the name a signed-out reader sees, and its avatar. */
 private class Named(val identity: IdentityOf, val shownName: String?, val avatar: String?)
+
+/** Each of [dids] that is an indexed account, with its profile's name and avatar. */
+private fun namedAccountsOf(dids: List<String>, avatars: AvatarUrls): Map<String, Named> =
+    dids
+        .inChunks { chunk ->
+            Actors.select(Actors.did, Actors.handle, Actors.displayName, Actors.avatarCid)
+                .where { Actors.did inList chunk }
+                .map {
+                    it[Actors.did] to
+                        Named(
+                            IdentityOf(it[Actors.did], it[Actors.handle], it[Actors.displayName]),
+                            shownName = it[Actors.displayName],
+                            avatar = avatars.url(it[Actors.did], it[Actors.avatarCid]),
+                        )
+                }
+        }
+        .toMap()
+
+/** Each of [dids] that is a club, as a signed-out reader sees it. */
+private fun namedClubsOf(dids: List<String>, clubImages: ClubImageUrls): Map<String, Named> =
+    dids
+        .inChunks { chunk ->
+            Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName, Clubs.avatarCid, Clubs.metaPublic)
+                .where { Clubs.did inList chunk }
+                .map {
+                    it[Clubs.did] to
+                        Named(
+                            clubIdentityOf(it, seen = it[Clubs.metaPublic]),
+                            shownName = clubNameShown(it, seen = it[Clubs.metaPublic]),
+                            avatar = clubImages.clubImageOf(it, it[Clubs.avatarCid]),
+                        )
+                }
+        }
+        .toMap()

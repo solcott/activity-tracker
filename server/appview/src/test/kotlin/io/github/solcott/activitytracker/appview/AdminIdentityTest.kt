@@ -175,6 +175,7 @@ class AdminIdentityTest : AdminTestBase() {
         }
 
     @Test
+    @Suppress("LongMethod") // One flow: reserve, withhold, suggest, adopt.
     fun theReservationListsWithheldAccountsAndSuggestsVerifiedOnes() =
         adminTest({ identitySite() }) { http ->
             runBlocking { operations.trustVerifier(Did(bluesky), "Bluesky", Did(alice)) }

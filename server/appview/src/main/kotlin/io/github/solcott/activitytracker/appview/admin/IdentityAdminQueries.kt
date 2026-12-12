@@ -45,7 +45,10 @@ internal data class SuggestedOwner(val did: String, val handle: String, val veri
 internal data class AccountIdentity(val shown: ShownIdentity, val name: String?)
 
 /** Organization evidence on the Stewards page: its name as written, and its counted verifications. */
-data class OrgEvidence(val name: String?, val verifiedBy: List<Pair<String, Long>>)
+data class OrgEvidence(val name: String?, val verifiedBy: List<OrgVerification>)
+
+/** One counted outside verification of an organization: its verifier's name and when it verified, in epoch milliseconds. */
+data class OrgVerification(val verifier: String, val createdAt: Long)
 
 internal object IdentityAdminQueries {
     /** How many accounts and clubs a reservation's page lists as withheld, and suggests as owners, at most. */
@@ -146,7 +149,7 @@ internal object IdentityAdminQueries {
     suspend fun organization(db: Database, did: String): OrgEvidence? = db.tx {
         val subject = identitiesOf(listOf(did)).firstOrNull() ?: return@tx null
         val shown = shownIdentities(listOf(subject)).getValue(did)
-        OrgEvidence(subject.name, shown.verifiedBy.orEmpty().map { it.name to it.createdAt.toEpochMilliseconds() })
+        OrgEvidence(subject.name, shown.verifiedBy.orEmpty().map { OrgVerification(it.name, it.createdAt.toEpochMilliseconds()) })
     }
 
     /** Whether [identity]'s name or handle's first label matches [one] at all, before ownership is judged. */

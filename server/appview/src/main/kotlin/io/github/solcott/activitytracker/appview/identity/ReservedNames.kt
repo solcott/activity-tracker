@@ -56,10 +56,9 @@ class ReservedNames(val reservations: List<Reservation>) {
      * counted as staff of an owner. An outside verification alone never makes an owner.
      */
     fun owns(reservation: Reservation, holder: NameHolder): Boolean {
-        if (holder.did in reservation.ownerDids) return true
         val handle = holder.handle.lowercase()
-        if (handle != Handle.INVALID.value && reservation.ownerDomains.any { handle == it || handle.endsWith(".$it") }) return true
-        return holder.staffOf?.let { owns(reservation, it) } == true
+        val ownsHandle = handle != Handle.INVALID.value && reservation.ownerDomains.any { handle == it || handle.endsWith(".$it") }
+        return holder.did in reservation.ownerDids || ownsHandle || holder.staffOf?.let { owns(reservation, it) } == true
     }
 
     companion object {

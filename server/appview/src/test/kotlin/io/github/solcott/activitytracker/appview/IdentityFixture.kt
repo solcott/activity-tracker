@@ -44,6 +44,7 @@ open class IdentityFixture : ClubFixture() {
     }
 
     /** [verifier]'s `app.bsky.graph.verification` of [subject] at [rkey], as [handle] and [name]; null deletes it. */
+    @Suppress("LongParameterList") // One named default per field of the record a test varies.
     protected fun verify(
         subject: String?,
         handle: String = "",
@@ -57,7 +58,8 @@ open class IdentityFixture : ClubFixture() {
             Nsid.BSKY_GRAPH_VERIFICATION,
             rkey,
             subject?.let {
-                """{"${'$'}type":"${Nsid.BSKY_GRAPH_VERIFICATION}","subject":"$it","handle":"$handle","displayName":"$name","createdAt":"$at"}"""
+                """{"${'$'}type":"${Nsid.BSKY_GRAPH_VERIFICATION}","subject":"$it","handle":"$handle",""" +
+                    """"displayName":"$name","createdAt":"$at"}"""
             },
         )
 

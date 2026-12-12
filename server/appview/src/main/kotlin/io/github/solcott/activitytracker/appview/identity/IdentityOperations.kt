@@ -27,6 +27,7 @@ import org.jetbrains.exposed.v1.jdbc.update
  * operator actions call it and audit each call. Every reservation change drops this process's copy of the reservations, so views follow at
  * once here and within [ReservedNames.REFRESH] in other processes.
  */
+@Suppress("TooManyFunctions") // One per operator action on verifiers and reservations, each audited by the admin site.
 class IdentityOperations(
     private val db: Database,
     /** Queues a reindex of a verifier's `app.bsky.graph.verification` records, so its earlier ones count once it's trusted. */

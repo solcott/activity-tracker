@@ -58,6 +58,7 @@ class VerifiersPage(
         }
     }
 
+    @Suppress("ReturnCount") // One refusal per missing or unknown field.
     private suspend fun ActionCall.add(): ActionResult {
         val given = params["account"]?.trim()?.removePrefix("@").orEmpty()
         val name = params["name"]?.trim()?.takeIf { it.isNotEmpty() } ?: return noName()

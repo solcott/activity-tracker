@@ -80,18 +80,22 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
     }
 
     /** [subject] as reservations judge it when it is [viewer] or a club they manage, else null. */
-    private fun JdbcTransaction.holderFor(viewer: Did, subject: String): NameHolder? {
-        if (subject == viewer.value) {
-            val handle =
-                Actors.select(Actors.handle).where { Actors.did eq subject }.singleOrNull()?.get(Actors.handle) ?: Handle.INVALID.value
-            return NameHolder(subject, handle)
+    private fun JdbcTransaction.holderFor(viewer: Did, subject: String): NameHolder? =
+        when {
+            subject == viewer.value -> NameHolder(subject, actorHandle(subject) ?: Handle.INVALID.value)
+            confirmedRolesOf(subject, viewer).none { it in ClubRole.MANAGERS } -> null
+            else -> managedClubHolder(subject)
         }
-        if (confirmedRolesOf(subject, viewer).none { it in ClubRole.MANAGERS }) return null
-        val club = Clubs.select(Clubs.did, Clubs.handle).where { Clubs.did eq subject }.singleOrNull() ?: return null
-        val org = linksOf(clubs = listOf(subject)).singleOrNull()?.org
-        val orgHandle = org?.let { Actors.select(Actors.handle).where { Actors.did eq it }.singleOrNull()?.get(Actors.handle) }
-        return NameHolder(subject, club[Clubs.handle], staffOf = org?.let { NameHolder(it, orgHandle ?: Handle.INVALID.value) })
+
+    /** A club the viewer manages, with the organization it is staff of, if any. */
+    private fun JdbcTransaction.managedClubHolder(club: String): NameHolder? {
+        val row = Clubs.select(Clubs.did, Clubs.handle).where { Clubs.did eq club }.singleOrNull() ?: return null
+        val org = linksOf(clubs = listOf(club)).singleOrNull()?.org
+        return NameHolder(club, row[Clubs.handle], staffOf = org?.let { NameHolder(it, actorHandle(it) ?: Handle.INVALID.value) })
     }
+
+    private fun JdbcTransaction.actorHandle(did: String): String? =
+        Actors.select(Actors.handle).where { Actors.did eq did }.singleOrNull()?.get(Actors.handle)
 
     private companion object {
         const val RANK_EXACT = 0
