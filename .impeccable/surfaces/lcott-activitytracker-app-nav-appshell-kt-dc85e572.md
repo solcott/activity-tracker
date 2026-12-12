@@ -67,3 +67,15 @@ The web footer on every framed page. Sketch: `.impeccable/mocks/decision/web-foo
 5. **B · Privacy opens a public page on the AppView's site**, readable signed out, its text approved before release builds link to it.
 6. **B · Source code in debug builds only.**
 7. **B · Narrow.** Under 600dp, About folds into one `onDuskMuted` line under Explore and You ("Privacy · @alice.test"), each part a link.
+
+## Signed-out round (web-signed-out-site, 2026-12-12)
+
+The web signed out: the front page, sign-in and a shared link's arrival. Sketch: `.impeccable/mocks/decision/web-signed-out-site-details.html`. Every pick is the recommended option:
+1. **A · The front page is sign-in.** The sky says what this is ("Track every sport. Keep your data." over one line: your activities live in your own ATProto account, and you choose who sees each part). Under it, from 840dp, the promises card sits beside a sign-in card (the handle field, Sign in, "New to ATProto? Create an account"); narrower, the promises stack over the field. The header's Sign in moves focus to the field. There is no separate sign-in page.
+2. **A · The header signed out** shows the mark and name, Sign in as a white link where the avatar goes, and Create an account as the white pill where Add activity goes. It shows no Feed, Search or Clubs.
+3. **A · The default foothills.** The sky draws the still ranges a page without a week draws: no data, no hover.
+4. **A · A shared link's notice.** A visitor arriving by a link sees a notice in the promises' place ("Someone shared an activity with you": it opens once they've signed in, and what they can see depends on who it's shared with). The sky's heading names what's waiting ("Sign in to see this activity", or a profile, club, place or post). The field stays put.
+5. **A · No signed-out pages in this change.** Every link asks to sign in first. Showing a public activity signed out is a later change with its own privacy review.
+6. **A · A phone** shows the mark and a Sign in pill; Create an account sits on the page under Sign in, and the footer folds to one line.
+
+Refuses: a logo-and-two-buttons splash, a marketing carousel, and browsing the app's tabs signed out.

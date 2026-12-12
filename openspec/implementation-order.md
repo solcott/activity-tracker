@@ -4,7 +4,7 @@ A suggested order for the open changes in `openspec/changes/`. Update it when a 
 
 The changes fall into four tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
-**In progress:** `app-shell-foundation` (track A) and `noaa-wrecks` (track B). `athlete-week-summary`, `club-goals` and `peaks-and-passes` are archived.
+**In progress:** `ios-shell-dock` and `desktop-shell-dock` (track A, A3). `athlete-week-summary`, `app-shell-foundation`, `android-shell-bar`, `cave-dive-sites`, `noaa-wrecks`, `club-goals` and `peaks-and-passes` are archived. Planned in full and queued after A3: `feed-side-column`, `settings-split-heading`, `web-live-ranges`, `web-footer-everywhere`, then `web-signed-out-site`.
 
 ## Track A: shells and the week
 
@@ -19,7 +19,7 @@ The app shells' redesign (`.impeccable/surfaces/app-shells-dusk-dock.md`) and th
 | A5 | `settings-split-heading` | A3 (Android and desktop) | One heading over Settings' split, beside the finished bar and sidebar. |
 | A6 | `web-live-ranges` | A1 | Web only; draws the sky's ranges from the week. |
 
-`web-footer-everywhere` and `web-signed-out-site` (web only) need nothing beyond the archived `web-shell`. Run them whenever track A has a gap, for example while A3's design rounds are running.
+`web-footer-everywhere` (web only) needs nothing beyond the archived `web-shell`. `web-signed-out-site` (web only, planned in full) follows it, since its signed-out footer uses the footer's About.
 
 ## Track B: places
 

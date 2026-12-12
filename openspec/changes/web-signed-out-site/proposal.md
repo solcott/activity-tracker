@@ -7,9 +7,8 @@ Signed in, the web now looks like a website; signed out, it still opens straight
 ## What Changes
 
 - **The header signed out.** The violet header shows signed out too: the mark and name, and Sign in and Create an account in place of Add and You.
-- **A front page.** The web's signed-out root becomes a page under the header: a heading in the sky saying what the app is (your activities in your own ATProto account, you choose who sees each part), the ranges, then sign-in's promises and its two actions, and the footer.
-- **Sign-in under the header.** Signing in keeps the redesigned sign-in screen's content (`archive/2026-12-02-signin-safety-redesign`), framed by the header and sky rather than full screen.
-- **Shared links signed out** keep today's behaviour (the link waits through sign-in), with the front page's frame around the sign-in step.
+- **The front page is sign-in.** The web's signed-out root becomes a page under the header: a heading in the sky saying what the app is (your activities in your own ATProto account, you choose who sees each part), the default ranges, then sign-in's promises beside its form (stacked on narrow windows), and the footer. It keeps the redesigned sign-in's content (`archive/2026-12-02-signin-safety-redesign`). There's no separate sign-in page.
+- **Shared links signed out** keep today's behaviour (the link waits through sign-in), and the login screen now says what's waiting ("Someone shared an activity with you") in the promises' place, on every platform. On the web the sky reads "Sign in to see this activity" and the address bar keeps the link's path.
 
 ## Design round
 
@@ -26,13 +25,13 @@ This change needs a design, so it goes through an Impeccable decision round (`im
 - None.
 
 ### Modified Capabilities
-- `ui/web-shell`: the signed-out header and front page.
-- `auth/oauth-session` or `auth/create-account`, where sign-in's entry points are specified (to confirm when the specs are written).
+- `ui/web-shell`: the signed-out header, front page and footer.
+- `auth/oauth-session`: the promises beside the form on the web, and the shared link's notice.
+- `ui/web-history`: a waiting link keeps its address signed out.
 
 ## Impact
 
-- **UI:** `App.kt`'s signed-out branch on the web framed by the header; `WebHeader` with signed-out actions; `LoginUi` laid out under the sky.
-- **Links:** `:app-links` routes for the front page and sign-in.
-- **Depends on** `web-shell`.
-- **Open questions:**
-  1. Should a shared link to a public activity show that activity signed out (read-only, from the AppView) rather than asking to sign in first? That is a bigger change, with its own privacy review.
+- **UI:** `App.kt`'s signed-out branch on the web framed by the header; `WebHeader` and `WebFooter` with a signed-out mode; `LoginUi` laid out under the sky; iOS `LoginView` draws the new notice.
+- **Links:** `:app-links` names the kind of page a link opens; `LinkRequests` tells sign-in what's waiting. No new routes.
+- **Depends on** `web-shell` (archived) and `web-footer-everywhere` (the footer's About).
+- **Decided:** a shared public activity is not shown signed out in this change; that needs its own privacy review and is a later change.
