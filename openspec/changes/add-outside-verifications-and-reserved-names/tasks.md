@@ -2,34 +2,34 @@
 
 ## 1. Direction
 
-- [ ] 1.1 Re-read the surface brief (`.impeccable/surfaces/itytracker-app-profile-profileheaderui-kt-0fc9c057.md`) and the sketch (`.impeccable/mocks/decision/add-outside-verifications-details.html`) before editing any UI. Verify: the brief's FORM picks are quoted in the PR description.
+- [x] 1.1 Re-read the surface brief (`.impeccable/surfaces/itytracker-app-profile-profileheaderui-kt-0fc9c057.md`) and the sketch (`.impeccable/mocks/decision/add-outside-verifications-details.html`) before editing any UI. Verify: the brief's FORM picks are quoted in the PR description.
 
 ## 2. Lexicons
 
-- [ ] 2.1 Through the `lexicon-change` skill: add `verifiedBy` (verifier DID, shown name, createdAt), `verificationPaused` (to the subject only, with the name and handle verified) and `nameReserved` (`name` or `handle`) to `profileView`, `profileViewBasic`, `organizationView`, `organizationProfile` and the club views. Verify: `./gradlew lintLexicons` and `:core-lexicon:jvmTest --tests "*.LexiconMirrorTest"` pass.
-- [ ] 2.2 Through the `lexicon-change` skill: add the query `app.activitytracker.actor.checkName` (`name`, optional `subject`; returns `reserved` and the reservation's `name`). Verify: the mirror test and the `lexicon-auditor` agent report no mismatch.
-- [ ] 2.3 Add `app.bsky.graph.verification` to `Nsid` and `Nsid.indexedCollections`, with a hand-written model (subject, handle, displayName, createdAt). Verify: a decode test with a sample record.
+- [x] 2.1 Through the `lexicon-change` skill: add `verifiedBy` (verifier DID, shown name, createdAt), `verificationPaused` (to the subject only, with the name and handle verified) and `nameReserved` (`name` or `handle`) to `profileView`, `profileViewBasic`, `organizationView`, `organizationProfile` and the club views. Verify: `./gradlew lintLexicons` and `:core-lexicon:jvmTest --tests "*.LexiconMirrorTest"` pass.
+- [x] 2.2 Through the `lexicon-change` skill: add the query `app.activitytracker.actor.checkName` (`name`, optional `subject`; returns `reserved` and the reservation's `name`). Verify: the mirror test and the `lexicon-auditor` agent report no mismatch.
+- [x] 2.3 Add `app.bsky.graph.verification` to `Nsid` and `Nsid.indexedCollections`, with a hand-written model (subject, handle, displayName, createdAt). Verify: a decode test with a sample record.
 
 ## 3. AppView: outside verifications
 
-- [ ] 3.1 Flyway migration: `trusted_verifiers`, `outside_verifications`, `name_reservations`, `name_reservation_variants`, `name_reservation_owners`, the reverse scripted in its comments, H2-portable. Verify: `:server-appview:test` passes.
-- [ ] 3.2 Index `app.bsky.graph.verification` only from trusted authors, idempotently (create, update, delete); drop a verifier's rows when it is untrusted; reindex its collection when trusted. Verify: indexer tests for an untrusted author, redelivery, delete, untrust and a late trust.
-- [ ] 3.3 Count verifications when read (trusted, handle verified and equal lowercased, name shown equal after NFC, never a withheld name) and serve `verifiedBy` in the operator's order and `verificationPaused` to the subject alone. Verify: view tests for each scenario in `identity/outside-verifications`, including a club subject.
+- [x] 3.1 Flyway migration: `trusted_verifiers`, `outside_verifications`, `name_reservations`, `name_reservation_variants`, `name_reservation_owners`, the reverse scripted in its comments, H2-portable. Verify: `:server-appview:test` passes.
+- [x] 3.2 Index `app.bsky.graph.verification` only from trusted authors, idempotently (create, update, delete); drop a verifier's rows when it is untrusted; reindex its collection when trusted. Verify: indexer tests for an untrusted author, redelivery, delete, untrust and a late trust.
+- [x] 3.3 Count verifications when read (trusted, handle verified and equal lowercased, name shown equal after NFC, never a withheld name) and serve `verifiedBy` in the operator's order and `verificationPaused` to the subject alone. Verify: view tests for each scenario in `identity/outside-verifications`, including a club subject.
 
 ## 4. AppView: reserved names
 
-- [ ] 4.1 Add `com.ibm.icu:icu4j` (79.1) to the version catalog for `:server-appview` only, and `NameKey` (NFKC case fold, letters, marks and digits only, skeleton, fold again). Verify: unit tests for case, accents, spacing, punctuation, Cyrillic look-alikes, emoji and partial names.
-- [ ] 4.2 `ReservedNames`: load reservations at start and after each admin change, decide ownership (listed DID; listed domain or subdomain while it verifies; club linked to an owner). Verify: tests for every scenario in "Who owns a reservation".
-- [ ] 4.3 Withhold names in every view that carries an account's or club's name (profiles, organizations, clubs, feed authors, people lists, trail updates and official status), setting `nameReserved`; mark brand-like handles. Verify: a test per view family, and that the stored records are unchanged.
-- [ ] 4.4 Search: don't match a withheld name or a reserved handle label by that text. Verify: actor and club search tests.
-- [ ] 4.5 Serve `checkName` (signed in, rate-limited, owner-aware, never variants or owners). Verify: route tests including an owner and a different-subject check.
-- [ ] 4.6 Update `privacy-model.md` and `.agents/rules/appview.md` for the new public and operator data and `verificationPaused`. Verify: `scripts/check-agent-sync.sh` passes.
+- [x] 4.1 Add `com.ibm.icu:icu4j` (79.1) to the version catalog for `:server-appview` only, and `NameKey` (NFKC case fold, letters, marks and digits only, skeleton, fold again). Verify: unit tests for case, accents, spacing, punctuation, Cyrillic look-alikes, emoji and partial names.
+- [x] 4.2 `ReservedNames`: load reservations at start and after each admin change, decide ownership (listed DID; listed domain or subdomain while it verifies; club linked to an owner). Verify: tests for every scenario in "Who owns a reservation".
+- [x] 4.3 Withhold names in every view that carries an account's or club's name (profiles, organizations, clubs, feed authors, people lists, trail updates and official status), setting `nameReserved`; mark brand-like handles. Verify: a test per view family, and that the stored records are unchanged.
+- [x] 4.4 Search: don't match a withheld name or a reserved handle label by that text. Verify: actor and club search tests.
+- [x] 4.5 Serve `checkName` (signed in, rate-limited, owner-aware, never variants or owners). Verify: route tests including an owner and a different-subject check.
+- [x] 4.6 Update `privacy-model.md` and `.agents/rules/appview.md` for the new public and operator data and `verificationPaused`. Verify: `scripts/check-agent-sync.sh` passes.
 
 ## 5. Admin site
 
-- [ ] 5.1 Trusted outside verifiers page (add by handle or DID with a shown name, rename, reorder, remove, counts), audited. Verify: `AdminSiteTest` cases for each action and its audit row.
-- [ ] 5.2 Reserved names page (reservations, variants, owners, notes, withheld accounts, suggested owners from counted verifications), audited. Verify: admin tests for each.
-- [ ] 5.3 Account page: counted and paused verifications, withheld name or handle; application review: verification evidence and Reserve this name. Verify: admin tests.
+- [x] 5.1 Trusted outside verifiers page (add by handle or DID with a shown name, rename, reorder, remove, counts), audited. Verify: `AdminSiteTest` cases for each action and its audit row.
+- [x] 5.2 Reserved names page (reservations, variants, owners, notes, withheld accounts, suggested owners from counted verifications), audited. Verify: admin tests for each.
+- [x] 5.3 Account page: counted and paused verifications, withheld name or handle; application review: verification evidence and Reserve this name. Verify: admin tests.
 
 ## 6. Presenters
 
