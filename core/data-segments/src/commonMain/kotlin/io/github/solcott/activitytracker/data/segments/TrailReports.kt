@@ -238,19 +238,7 @@ class TrailReports(
         return photos.filterNot { it.report.value in deleted || it.image.fullsize in removed }
     }
 
-    private suspend fun uploadPhoto(photo: ReportPhoto): ActivityMedia.Image =
-        when (photo) {
-            is ReportPhoto.New -> clients.upload(photo.photo, held).copy(alt = photo.alt?.take(ActivityMedia.Image.MAX_ALT_LENGTH))
-            is ReportPhoto.Shared -> {
-                val image = photo.image
-                val place = clients.placeOf(photo.visibility)
-                val bytes = requireNotNull(clients.ownBlob(Cid(image.image.ref.link), place)) { "That photo isn't there any more" }
-                val ratio = image.aspectRatio
-                clients
-                    .upload(NewPhoto(bytes, image.image.mimeType, ratio?.width ?: 1, ratio?.height ?: 1), held)
-                    .copy(alt = (photo.alt ?: image.alt)?.take(ActivityMedia.Image.MAX_ALT_LENGTH))
-            }
-        }
+    private suspend fun uploadPhoto(photo: ReportPhoto): ActivityMedia.Image = clients.uploadReportPhoto(photo, held)
 
     private suspend fun write(segment: AtUri, change: (TrailReportChanges) -> TrailReportChanges, queue: suspend () -> Unit) {
         mutex.withLock {
@@ -261,6 +249,20 @@ class TrailReports(
         outbox.drain()
     }
 }
+
+/** Uploads a report's [photo] as a new public blob: a new one as picked, a shared one's bytes read from where its activity keeps them. */
+internal suspend fun SessionClients.uploadReportPhoto(photo: ReportPhoto, held: HeldPhotos): ActivityMedia.Image =
+    when (photo) {
+        is ReportPhoto.New -> upload(photo.photo, held).copy(alt = photo.alt?.take(ActivityMedia.Image.MAX_ALT_LENGTH))
+        is ReportPhoto.Shared -> {
+            val image = photo.image
+            val place = placeOf(photo.visibility)
+            val bytes = requireNotNull(ownBlob(Cid(image.image.ref.link), place)) { "That photo isn't there any more" }
+            val ratio = image.aspectRatio
+            upload(NewPhoto(bytes, image.image.mimeType, ratio?.width ?: 1, ratio?.height ?: 1), held)
+                .copy(alt = (photo.alt ?: image.alt)?.take(ActivityMedia.Image.MAX_ALT_LENGTH))
+        }
+    }
 
 /** A photo for a report: a new one picked on the device, or one of the athlete's own activity photos and that activity's visibility. */
 sealed interface ReportPhoto {
@@ -378,4 +380,4 @@ internal val POSTED_GRACE = 5.minutes
 private val SKEW = 1.minutes
 
 /** How many photos a segment's conditions show. */
-private const val PHOTOS_SHOWN = 4
+internal const val PHOTOS_SHOWN = 4
