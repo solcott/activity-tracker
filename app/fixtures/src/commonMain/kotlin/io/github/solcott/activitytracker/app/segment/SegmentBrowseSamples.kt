@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
+import io.github.solcott.activitytracker.lexicon.app.TrailSeason
 import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -242,7 +243,12 @@ object SegmentBrowseSamples {
         fakeSegment("3knordic", record = fakeSegmentRecord("Lower Loop", sport = SegmentSportGroup.NORDIC), distanceMeters = 5_000)
             .copy(trail = TrailAttributes(pisteGrooming = "classic_skating"))
 
-    /** Ski & snowboard, every kind of snow: the resort run Summit and a nordic loop, with the Resort, Backcountry, Nordic row under it. */
+    /** A sled run on no path, easy and open in winter alone (segments/segment-browse): its row ends "❄ Winter only". */
+    private val sledRun =
+        fakeSegment("3ksled", record = fakeSegmentRecord("Rodelbahn", sport = SegmentSportGroup.SLED), distanceMeters = 1_400)
+            .copy(trail = TrailAttributes(pisteDifficulty = "easy", seasons = listOf(TrailSeason.WINTER)))
+
+    /** Snow, every kind: the resort run Summit, a nordic loop and a sled run, with the Snow type chip beside the Sport chip. */
     val skiAndSnowboard: SegmentBrowseState
         get() =
             browsing(
@@ -251,11 +257,62 @@ object SegmentBrowseSamples {
                             persistentListOf(
                                 BrowsedRow(BrowseRow.Group(alone(summit)), 400),
                                 BrowsedRow(BrowseRow.Group(alone(nordicLoop)), 1_200),
+                                BrowsedRow(BrowseRow.Group(alone(sledRun)), 1_900),
                             ),
                         ),
                     ),
                 )
                 .copy(sport = BrowseSport.SNOW)
+
+    /** Corridor 7, a snowmobile trail open in winter alone (segments/segment-browse): its row ends "Snowmobile · ❄ Winter only". */
+    val corridor7 =
+        fakePath("corridor7", name = "Corridor 7", lengthMeters = 18_400, sports = listOf(SegmentSportGroup.SNOWMOBILE))
+            .copy(trail = TrailAttributes(seasons = listOf(TrailSeason.WINTER)))
+
+    /** Beaver Creek Trail, a summer trail with snowmobile segments too: its row names Snowmobile and doesn't say Winter only. */
+    val beaverCreek =
+        fakePath(
+            "beaver",
+            name = "Beaver Creek Trail",
+            lengthMeters = 6_200,
+            groupCount = 3,
+            sports = listOf(SegmentSportGroup.RIDE, SegmentSportGroup.HIKE, SegmentSportGroup.SNOWMOBILE),
+        )
+
+    /** Moose Meadow, a snowshoe-only loop: a hike trail marked as a snowshoe route, open in winter alone. */
+    val mooseMeadow =
+        fakePath("moose", name = "Moose Meadow", lengthMeters = 3_100, sports = listOf(SegmentSportGroup.HIKE))
+            .copy(trail = TrailAttributes(snowshoe = true, seasons = listOf(TrailSeason.WINTER)))
+
+    /** A valley in winter, every sport: Corridor 7, Beaver Creek Trail and Moose Meadow, the two winter-only rows saying so. */
+    val winterValley: SegmentBrowseState
+        get() =
+            browsing(
+                ContentStates.loaded(
+                    AreaRuns(
+                        persistentListOf(
+                            BrowsedRow(BrowseRow.Path(corridor7), 300),
+                            BrowsedRow(BrowseRow.Path(beaverCreek), 800),
+                            BrowsedRow(BrowseRow.Path(mooseMeadow), 1_600),
+                        ),
+                    ),
+                ),
+            )
+
+    /** The same valley under Snowmobile: Corridor 7 and Beaver Creek Trail, whose snowmobile segments it names. */
+    val snowmobile: SegmentBrowseState
+        get() =
+            browsing(
+                    ContentStates.loaded(
+                        AreaRuns(
+                            persistentListOf(
+                                BrowsedRow(BrowseRow.Path(corridor7), 300),
+                                BrowsedRow(BrowseRow.Path(beaverCreek), 800),
+                            ),
+                        ),
+                    ),
+                )
+                .copy(sport = BrowseSport.SNOWMOBILE)
 
     /** Nothing named so in this area: offers to search everywhere. */
     val nothingHere: SegmentBrowseState
@@ -285,6 +342,8 @@ object SegmentBrowseSamples {
                     "oneWayTrail" to oneWayTrail,
                     "paved" to paved,
                     "skiAndSnowboard" to skiAndSnowboard,
+                    "winterValley" to winterValley,
+                    "snowmobile" to snowmobile,
                     "nothingHere" to nothingHere,
                     "nowhere" to nowhere,
                     "locating" to locating,

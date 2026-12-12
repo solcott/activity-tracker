@@ -17,9 +17,19 @@ object PathTexts {
     /** What the path is: "Trail" or "Road". */
     fun kind(path: PathView): AppText = AppText.named(if (path.kind == PathKind.ROAD) "path_kind_road" else "path_kind_trail")
 
-    /** The sign's kicker (segments/path-page): what it is and its sport groups, as its summary names them: "Trail · Ride, Run, Hike". */
+    /**
+     * The sign's kicker (segments/path-page): what it is and its sport groups, as its summary names them, then "Snowshoe route" for a
+     * marked snowshoe route: "Trail · Ride, Run, Hike", "Trail · Hike · Snowshoe route".
+     */
     fun signKicker(path: PathView): AppText =
-        pathSportParts(path, path.sports).fold(kind(path)) { line, part -> AppText.dotted(line, part) }
+        (pathSportParts(path, path.sports) + listOfNotNull(snowshoeRoute.takeIf { path.trail?.snowshoe == true })).fold(kind(path)) {
+            line,
+            part ->
+            AppText.dotted(line, part)
+        }
+
+    /** What a marked snowshoe route's kicker ends with. */
+    val snowshoeRoute: AppText = AppText.named("trail_use_snowshoe")
 
     /** The sign's figures in [units]: its length, its listed segments, and how many of them are [closed] when any are. */
     fun signFigures(path: PathView, closed: Int, units: UnitSystem): List<SignFigure> =

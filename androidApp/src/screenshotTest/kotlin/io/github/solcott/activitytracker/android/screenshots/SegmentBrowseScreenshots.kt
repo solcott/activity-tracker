@@ -32,6 +32,8 @@ class SegmentBrowseStates :
                 "oneWayTrail" to SegmentBrowseSamples.oneWayTrail,
                 "paved" to SegmentBrowseSamples.paved,
                 "skiAndSnowboard" to SegmentBrowseSamples.skiAndSnowboard,
+                "winterValley" to SegmentBrowseSamples.winterValley,
+                "snowmobile" to SegmentBrowseSamples.snowmobile,
                 "nothingHere" to SegmentBrowseSamples.nothingHere,
                 "nowhere" to SegmentBrowseSamples.nowhere,
                 "locating" to SegmentBrowseSamples.locating,

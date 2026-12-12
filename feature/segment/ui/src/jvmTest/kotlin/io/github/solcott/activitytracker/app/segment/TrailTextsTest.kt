@@ -58,6 +58,7 @@ class TrailTextsTest {
                 TrailSeason.all.map { TrailAttributes(seasons = listOf(it)) } +
                 TrailAttributes(seasons = TrailSeason.all) +
                 TrailAttributes(seasonal = true) +
+                TrailAttributes(snowshoe = true) +
                 fakeTrailAttributes().copy(widthCm = 53, gradePercent = 12)
         val texts =
             every.flatMap { trail -> TrailTexts.rows(trail, null) }.flatMap { listOf(it.label, it.value) } +
@@ -255,4 +256,24 @@ class TrailTextsTest {
             is AppText.Plural -> listOf(text.name) + text.args.flatMap(::names)
             else -> emptyList()
         }
+
+    @Test
+    fun aSnowshoeRouteSaysSoInAccessAndSeason() {
+        val trail = TrailAttributes(snowshoe = true, seasons = listOf(TrailSeason.WINTER))
+        val access = TrailTexts.groups(trail, null).single()
+        assertEquals(AppText.named("trail_group_access"), access.title)
+        assertEquals(
+            listOf(AppText.named("trail_use_snowshoe"), AppText.named("trail_season_only_winter")),
+            access.rows.map { it.value },
+        )
+        assertEquals(AppText.named("trail_detail_use"), access.rows.first().label)
+        assertEquals(AppText.named("trail_season_only_winter"), TrailTexts.summary(trail), "the folded line says Winter only")
+    }
+
+    @Test
+    fun aSledRunShowsItsPisteDifficulty() {
+        val rows = TrailTexts.rows(TrailAttributes(pisteDifficulty = TrailPisteDifficulty.EASY), SegmentSportGroup.SLED)
+        assertEquals(listOf("trail_detail_piste"), rows.map { (it.label as AppText.Named).name })
+        assertEquals(AppText.named("trail_piste_easy"), rows.single().value)
+    }
 }

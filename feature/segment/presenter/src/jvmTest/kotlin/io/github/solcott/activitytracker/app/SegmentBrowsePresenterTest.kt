@@ -339,10 +339,11 @@ class SegmentBrowsePresenterTest {
     }
 
     @Test
-    fun skiAndSnowboardBrowsesEverySnowGroupUntilAKindIsChosen() = runTest {
+    fun snowBrowsesEverySnowGroupUntilAKindIsChosen() = runTest {
         val resort = segment("3ks", "Lynx", 300.0, sport = SegmentSportGroup.ALPINE)
         val nordic = segment("3kx", "Lower Loop", 400.0, sport = SegmentSportGroup.NORDIC)
-        area = listOf(near, resort, nordic)
+        val sled = segment("3kl", "Rodelbahn", 500.0, sport = SegmentSportGroup.SLED)
+        area = listOf(near, resort, nordic, sled)
         test {
             awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
             val all = awaitUntil { it.areaLoaded }
@@ -351,7 +352,7 @@ class SegmentBrowsePresenterTest {
             val snow = awaitUntil { it.sport == BrowseSport.SNOW && it.areaLoaded }
             assertNull(snow.surface, "snow has no surface row")
             assertEquals(BrowseSecondRow.SNOW, snow.secondRow)
-            assertEquals(listOf("Lynx", "Lower Loop"), names(snow))
+            assertEquals(listOf("Lynx", "Lower Loop", "Rodelbahn"), names(snow))
             assertEquals(SegmentSportGroup.snow, requests.last().second["sports"])
             assertNull(requests.last().second["sport"])
 
@@ -360,8 +361,29 @@ class SegmentBrowsePresenterTest {
             assertEquals(listOf("Lower Loop"), names(nordics))
             assertEquals(listOf(SegmentSportGroup.NORDIC), requests.last().second["sport"])
 
-            nordics.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.RUN))
+            nordics.eventSink(SegmentBrowseEvent.SnowChanged(SnowKind.SLED))
+            val sleds = awaitUntil { it.snow == SnowKind.SLED && it.areaLoaded }
+            assertEquals(listOf("Rodelbahn"), names(sleds))
+            assertEquals(listOf(SegmentSportGroup.SLED), requests.last().second["sport"])
+
+            sleds.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.RUN))
             assertNull(awaitUntil { it.sport == BrowseSport.RUN }.snow, "leaving snow forgets its kind")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun snowmobileBrowsesItsOwnGroupWithNoSecondRow() = runTest {
+        val corridor = segment("3kc", "Corridor 7", 300.0, sport = SegmentSportGroup.SNOWMOBILE)
+        val resort = segment("3ks", "Lynx", 400.0, sport = SegmentSportGroup.ALPINE)
+        area = listOf(near, corridor, resort)
+        test {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            awaitUntil { it.areaLoaded }.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.SNOWMOBILE))
+            val snowmobile = awaitUntil { it.sport == BrowseSport.SNOWMOBILE && it.areaLoaded }
+            assertEquals(BrowseSecondRow.NONE, snowmobile.secondRow)
+            assertEquals(listOf("Corridor 7"), names(snowmobile), "the resort's runs aren't listed")
+            assertEquals(listOf(SegmentSportGroup.SNOWMOBILE), requests.last().second["sport"])
             cancelAndIgnoreRemainingEvents()
         }
     }

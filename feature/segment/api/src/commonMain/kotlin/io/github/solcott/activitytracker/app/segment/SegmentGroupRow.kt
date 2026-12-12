@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.downhillOnly
 import io.github.solcott.activitytracker.lexicon.app.groupKey
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentClimb
@@ -78,13 +79,13 @@ data class SegmentGroupRow(
 
         /**
          * Which ways [sport]'s [members] go: both ways when they run in both directions, one way when they all run one way and are one-way
-         * (segments/segment-direction), never for alpine, and otherwise unstated.
+         * (segments/segment-direction), never for alpine or sled runs, and otherwise unstated.
          */
         private fun wayOf(sport: String, members: List<SegmentView>): SportWay {
             val first = members.first()
             val reference = lineOf(first)
             val bothWays = reference != null && members.mapNotNull(::lineOf).any { !sameWay(reference, it) }
-            val oneWay = !bothWays && sport != SegmentSportGroup.ALPINE && members.all { it.oneWay == true }
+            val oneWay = !bothWays && sport !in SegmentSportGroup.downhillOnly && members.all { it.oneWay == true }
             val direction = reference?.takeIf { oneWay }?.let { SegmentDirection.of(SegmentHeading.of(it), first.servedClimb()) }
             return SportWay(sport, direction, bothWays)
         }

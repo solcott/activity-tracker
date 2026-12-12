@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,10 +30,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.browse.PlaceLineEnd
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
@@ -42,7 +50,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.allDrawableResources
 import io.github.solcott.activitytracker.composeApp.resources.line_arrow
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
 
 /**
@@ -57,6 +67,7 @@ fun PlaceRow(
     modifier: Modifier = Modifier,
     mark: BrowseMark? = null,
     value: ValueParts? = null,
+    lineEnd: PlaceLineEnd? = null,
     control: (@Composable () -> Unit)? = null,
 ) {
     val nameStyle = MaterialTheme.typography.bodyLarge
@@ -91,16 +102,51 @@ fun PlaceRow(
         },
     ) {
         if (line != null) {
-            Text(
-                line.string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            PlaceLine(line, lineEnd)
         }
     }
 }
+
+/** A row's muted [line], ending with [end]'s glyph and words after a dot when it has one ("… · ❄ Winter only"). */
+@Composable
+private fun PlaceLine(line: AppText, end: PlaceLineEnd?) {
+    val text = line.string()
+    val icon = end?.let { Res.allDrawableResources[it.icon] }
+    val content =
+        if (end == null) AnnotatedString(text)
+        else
+            buildAnnotatedString {
+                // The dot stays with the line and the glyph with its words, so a wrap breaks only after the dot.
+                append(text)
+                append("\u00A0· ")
+                if (icon != null) {
+                    appendInlineContent(LINE_GLYPH, "❄")
+                    append("\u00A0")
+                }
+                append(end.text.string())
+            }
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val glyphs =
+        if (icon == null) emptyMap()
+        else
+            mapOf(
+                LINE_GLYPH to
+                    InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+                        Icon(painterResource(icon), contentDescription = null, tint = color)
+                    },
+            )
+    Text(
+        content,
+        style = MaterialTheme.typography.bodyMedium,
+        color = color,
+        // A line with an end may take a third line rather than cut the end off.
+        maxLines = if (end == null) 2 else 3,
+        overflow = TextOverflow.Ellipsis,
+        inlineContent = glyphs,
+    )
+}
+
+private const val LINE_GLYPH = "glyph"
 
 /** Whether this mark draws anything: an unrated line has no swatch, so its row leaves no room for one. */
 private val BrowseMark.draws: Boolean

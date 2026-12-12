@@ -387,6 +387,8 @@ class SharedTextNamesTest {
                         SegmentSportGroup.SKI,
                         SegmentSportGroup.ALPINE,
                         SegmentSportGroup.NORDIC,
+                        SegmentSportGroup.SLED,
+                        SegmentSportGroup.SNOWMOBILE,
                         SegmentSportGroup.PADDLE,
                     )
                     .map(SegmentTexts::sportGroup) +

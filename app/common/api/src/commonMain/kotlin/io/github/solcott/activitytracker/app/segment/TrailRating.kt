@@ -11,12 +11,12 @@ import io.github.solcott.activitytracker.lexicon.app.of
 
 /**
  * Which difficulty scales fit a sport group (segments/trail-attributes, segments/trail-ratings): the SAC scale for runs and hikes, the MTB
- * scales for rides, the piste difficulty for alpine. With no sport group ([sport] null) every scale fits.
+ * scales for rides, the piste difficulty for alpine and sled runs. With no sport group ([sport] null) every scale fits.
  */
 class TrailScales(sport: String?) {
     val hiking: Boolean = sport == null || sport == SegmentSportGroup.RUN || sport == SegmentSportGroup.HIKE
     val ride: Boolean = sport == null || sport == SegmentSportGroup.RIDE
-    val piste: Boolean = sport == null || sport == SegmentSportGroup.ALPINE
+    val piste: Boolean = sport == null || sport == SegmentSportGroup.ALPINE || sport == SegmentSportGroup.SLED
 }
 
 /**
@@ -39,9 +39,9 @@ enum class TrailRating {
         val unratedLabel: AppText = AppText.named("trail_rating_unrated")
 
         /**
-         * [trail]'s level for [sport]'s scale: a ride's IMBA rating, else its MTB scale; a run's or hike's SAC scale; an alpine run's piste
-         * difficulty. With no sport group the first scale [trail] has, in that order (IMBA, MTB, SAC, piste). Null without [trail], for
-         * other sport groups, and when the scale has no value it knows.
+         * [trail]'s level for [sport]'s scale: a ride's IMBA rating, else its MTB scale; a run's or hike's SAC scale; an alpine or sled
+         * run's piste difficulty. With no sport group the first scale [trail] has, in that order (IMBA, MTB, SAC, piste). Null without
+         * [trail], for other sport groups, and when the scale has no value it knows.
          */
         fun of(trail: TrailAttributes?, sport: String?): TrailRating? {
             if (trail == null) return null

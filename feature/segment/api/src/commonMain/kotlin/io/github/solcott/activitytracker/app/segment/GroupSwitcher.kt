@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.downhillOnly
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentDirection
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -52,11 +53,11 @@ data class GroupSwitcher(
         get() = options.first { it.uri == current }
 
     /**
-     * Whether the shown sport group goes only the shown segment's way, by its source data's rules: one-way, never alpine, with no member
-     * the other way. Its one direction is shown as a choice that can't be made ("Uphill only").
+     * Whether the shown sport group goes only the shown segment's way, by its source data's rules: one-way, never alpine or sled, with no
+     * member the other way. Its one direction is shown as a choice that can't be made ("Uphill only").
      */
     val oneWay: Boolean
-        get() = shownOneWay && shown.sport != SegmentSportGroup.ALPINE && options.none { it.sport == shown.sport && !it.forward }
+        get() = shownOneWay && shown.sport !in SegmentSportGroup.downhillOnly && options.none { it.sport == shown.sport && !it.forward }
 
     /** Whether the page shows the switcher: the segment group has another segment, or the shown one is [oneWay]. */
     val offered: Boolean

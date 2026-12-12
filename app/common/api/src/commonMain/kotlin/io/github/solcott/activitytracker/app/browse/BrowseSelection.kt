@@ -50,5 +50,11 @@ data class BrowseSelection(
         get() = (mark as? BrowseMark.Site)?.overhead == true
 }
 
+/**
+ * What ends a place row's muted line after its own text, in the line's colour: a glyph, by its drawable's name for the shared UI and its SF
+ * Symbol's for the native one, and a word ("❄ Winter only", segments/segment-browse). The glyph is decorative: the [text] says it.
+ */
+@Immutable data class PlaceLineEnd(val icon: String, val sfSymbol: String, val text: AppText)
+
 /** A figure's value and its unit apart, for a row's trailing stat ("0.12" over "km away"). */
 @Immutable data class ValueParts(val value: AppText, val unit: AppText)

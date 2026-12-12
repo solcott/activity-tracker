@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 
 /**
@@ -105,6 +106,9 @@ object SegmentPageTexts {
 
     /** The efforts' heading: Your rides on a [lift], else Your efforts. */
     fun efforts(lift: Boolean): AppText = AppText.named(if (lift) "segment_your_rides" else "segment_your_efforts")
+
+    /** What ends the efforts part of a group whose efforts are never ranked ("Snowmobile rides aren't ranked."); null for any other. */
+    fun unranked(sport: String): AppText? = named("segment_snowmobile_unranked").takeIf { sport == SegmentSportGroup.SNOWMOBILE }
 
     /** Under the heading when the viewer has none. */
     val noEfforts: AppText = AppText.named("segment_no_efforts")
