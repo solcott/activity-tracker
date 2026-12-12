@@ -25,13 +25,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 
-/** Which of the header's identity sheets is open. */
-private enum class IdentitySheet {
-    Verified,
-    Paused,
-    Reserved,
-}
-
 /**
  * The header's identity chips (identity/outside-verifications, identity/reserved-names), placed in its badge row after the domain badge: "✓
  * Verified by Bluesky", or, on the subject's own page while nothing counts, "Bluesky's verification paused", then "Name reserved". Each is
@@ -49,9 +42,27 @@ fun IdentityMarkBadges(marks: IdentityMarks, name: String, club: Boolean = false
     if (paused != null) Chip(VerificationTexts.pausedChip(paused), null) { open = IdentitySheet.Paused }
     if (reserved != null) Chip(VerificationTexts.nameReservedChip, null) { open = IdentitySheet.Reserved }
 
-    when (open) {
-        IdentitySheet.Verified ->
-            Sheet(VerificationTexts.sheetTitle, onDismiss = { open = null }) {
+    open?.let { sheet ->
+        AppBottomSheet(onDismiss = { open = null }, sheetState = rememberAppSheetState()) {
+            IdentityMarkSheet(sheet, marks, name, club = club)
+        }
+    }
+}
+
+/**
+ * The body of an identity chip's sheet ([IdentityMarkBadges]): the verifiers with the name and date each verified, then what a verification
+ * is; the pause and how it ends; or why the page shows its handle, never naming who reserved the name. iOS draws the same as
+ * `IdentityMarkSheet`.
+ */
+@Composable
+fun IdentityMarkSheet(sheet: IdentitySheet, marks: IdentityMarks, name: String, modifier: Modifier = Modifier, club: Boolean = false) {
+    Column(
+        modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when (sheet) {
+            IdentitySheet.Verified -> {
+                SheetTitle(VerificationTexts.sheetTitle)
                 marks.verifiedBy.forEach { Text(VerificationTexts.row(it, name).string(), style = MaterialTheme.typography.bodyLarge) }
                 Text(
                     VerificationTexts.sheetNote.string(),
@@ -59,37 +70,31 @@ fun IdentityMarkBadges(marks: IdentityMarks, name: String, club: Boolean = false
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        IdentitySheet.Paused ->
-            paused?.let {
-                Sheet(VerificationTexts.pausedChip(it), onDismiss = { open = null }) {
+            IdentitySheet.Paused ->
+                marks.pausedVerification?.let {
+                    SheetTitle(VerificationTexts.pausedChip(it))
                     Text(VerificationTexts.pausedBody(it).string(), style = MaterialTheme.typography.bodyLarge)
                 }
-            }
-        IdentitySheet.Reserved ->
-            Sheet(VerificationTexts.nameReservedChip, onDismiss = { open = null }) {
+            IdentitySheet.Reserved -> {
+                SheetTitle(VerificationTexts.nameReservedChip)
                 Text(
-                    VerificationTexts.nameReservedBody(reserved ?: NameReservedKind.Name, club).string(),
+                    VerificationTexts.nameReservedBody(marks.nameReserved ?: NameReservedKind.Name, club).string(),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
-        null -> Unit
+        }
     }
 }
 
+/**
+ * A chip that opens its sheet. Its hit area reaches the platform's minimum touch size beyond the badge, as every small clickable's does.
+ */
 @Composable
 private fun Chip(text: AppText, icon: AppIcon?, onClick: () -> Unit) {
     MarkBadge(text.string(), Modifier.clickable(role = Role.Button, onClick = onClick), icon = icon)
 }
 
 @Composable
-private fun Sheet(title: AppText, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    AppBottomSheet(onDismiss = onDismiss, sheetState = rememberAppSheetState()) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(title.string(), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-            content()
-        }
-    }
+private fun SheetTitle(title: AppText) {
+    Text(title.string(), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
 }

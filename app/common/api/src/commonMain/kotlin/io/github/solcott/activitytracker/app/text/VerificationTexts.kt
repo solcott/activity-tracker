@@ -29,9 +29,14 @@ object VerificationTexts {
     /** "Bluesky's verification paused": the subject's own chip in the verified chip's place. */
     fun pausedChip(paused: PausedVerification): AppText = AppText.named("verification_paused_chip", AppText.written(paused.name))
 
-    /** "Bluesky verified you as "Maya Lindqvist". It shows again when…": the paused chip's sheet. */
+    /** "Bluesky verified you as "Maya Lindqvist" (@maya.bsky.social). It shows again when…": the paused chip's sheet. */
     fun pausedBody(paused: PausedVerification): AppText =
-        AppText.named("verification_paused_body", AppText.written(paused.name), AppText.written(paused.verifiedName))
+        AppText.named(
+            "verification_paused_body",
+            AppText.written(paused.name),
+            AppText.written(paused.verifiedName),
+            AppText.written(paused.verifiedHandle.value),
+        )
 
     /** "Name reserved": the chip on a page whose name is withheld or whose handle is marked. */
     val nameReservedChip: AppText = AppText.named("name_reserved_chip")

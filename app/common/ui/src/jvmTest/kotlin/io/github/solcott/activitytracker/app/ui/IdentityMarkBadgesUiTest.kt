@@ -42,7 +42,7 @@ class IdentityMarkBadgesUiTest {
         }
         // One paused chip: the second header's counted verification takes its place.
         onNodeWithText("Bluesky’s verification paused").performClick()
-        onNodeWithText("Bluesky verified you as “Maya Lindqvist”", substring = true).assertExists()
+        onNodeWithText("Bluesky verified you as “Maya Lindqvist” (@maya.test)", substring = true).assertExists()
     }
 
     @Test

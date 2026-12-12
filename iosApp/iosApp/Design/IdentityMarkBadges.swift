@@ -10,38 +10,62 @@ struct IdentityMarkBadges: View {
     let name: String
     var club = false
 
-    private enum Sheet: Int, Identifiable {
-        case verified, paused, reserved
-        var id: Int { rawValue }
-    }
-
-    @State private var open: Sheet?
-
     var body: some View {
         if let verifier = marks.verifier {
-            chip(VerificationTexts.shared.chip(verification: verifier), icon: .check) { open = .verified }
+            IdentityChip(text: VerificationTexts.shared.chip(verification: verifier), icon: .check) {
+                IdentityMarkSheet(sheet: .verified, marks: marks, name: name, club: club)
+            }
         }
         if let paused = marks.pausedVerification {
-            chip(VerificationTexts.shared.pausedChip(paused: paused), icon: nil) { open = .paused }
+            IdentityChip(text: VerificationTexts.shared.pausedChip(paused: paused), icon: nil) {
+                IdentityMarkSheet(sheet: .paused, marks: marks, name: name, club: club)
+            }
         }
         if marks.nameReserved != nil {
-            chip(VerificationTexts.shared.nameReservedChip, icon: nil) { open = .reserved }
-        }
-        EmptyView()
-            .sheet(item: $open) { sheet in
-                sheetBody(sheet)
-                    .presentationDetents([.medium])
-                    .presentationDragIndicator(.visible)
+            IdentityChip(text: VerificationTexts.shared.nameReservedChip, icon: nil) {
+                IdentityMarkSheet(sheet: .reserved, marks: marks, name: name, club: club)
             }
+        }
     }
+}
 
-    private func chip(_ text: any AppText, icon: AppIcon?, action: @escaping () -> Void) -> some View {
-        Button(action: action) { MarkBadge(text: text, icon: icon) }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isButton)
+/// One chip and the sheet it opens. The sheet hangs off the chip's own button, a view that is drawn, so it presents wherever the badge
+/// row lays the chip out (a `FlowRow` places each child apart). The hit shape reaches 11 points past the chip on every side, so the
+/// 22-point chip takes a 44-point tap without the row growing.
+private struct IdentityChip<SheetBody: View>: View {
+    let text: any AppText
+    let icon: AppIcon?
+    @ViewBuilder let sheet: () -> SheetBody
+
+    @State private var open = false
+
+    var body: some View {
+        Button {
+            open = true
+        } label: {
+            MarkBadge(text: text, icon: icon)
+                .contentShape(Rectangle().inset(by: -11))
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $open) {
+            sheet()
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+        }
     }
+}
 
-    @ViewBuilder private func sheetBody(_ sheet: Sheet) -> some View {
+/// The body of an identity chip's sheet: the verifiers with the name and date each verified, then what a verification is; the pause and
+/// how it ends; or why the page shows its handle, never naming who reserved the name.
+struct IdentityMarkSheet: View {
+    enum Kind { case verified, paused, reserved }
+
+    let sheet: Kind
+    let marks: IdentityMarks
+    let name: String
+    var club = false
+
+    var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 switch sheet {

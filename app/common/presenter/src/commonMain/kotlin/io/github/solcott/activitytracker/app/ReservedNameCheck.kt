@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -24,6 +25,7 @@ val NAME_CHECK_DELAY = 500.milliseconds
 @Composable
 fun rememberReservedName(field: TextFieldState, enabled: Boolean = true, check: suspend (name: String) -> String?): String? {
     var reserved by remember(field) { mutableStateOf<String?>(null) }
+    val latestCheck by rememberUpdatedState(check)
     LaunchedEffect(field, enabled) {
         if (!enabled) return@LaunchedEffect
         snapshotFlow { field.text.toString().trim() }
@@ -34,7 +36,7 @@ fun rememberReservedName(field: TextFieldState, enabled: Boolean = true, check: 
                     return@collectLatest
                 }
                 delay(NAME_CHECK_DELAY)
-                reserved = check(name)
+                reserved = latestCheck(name)
             }
     }
     return reserved

@@ -224,7 +224,8 @@ fun ClubBadges(
     marks: IdentityMarks = IdentityMarks(),
     name: String = "",
 ) {
-    if (visibility == null && steward == null && domain == null && !marks.showsAny) return
+    val anyBadge = listOfNotNull(visibility, steward, domain).isNotEmpty()
+    if (!anyBadge && !marks.showsAny) return
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         visibility?.let { MarkBadge(it) }
         steward?.let { MarkBadge(it) }
