@@ -97,6 +97,10 @@ class SegmentBrowseThroughHostTest {
 
         override suspend fun runWeek() = Unit
 
+        override val ownAvatar = MutableStateFlow<String?>(null)
+
+        override suspend fun runAvatar() = Unit
+
         override suspend fun checkStillHere() = Unit
 
         override suspend fun runWork() = awaitCancellation()

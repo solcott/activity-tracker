@@ -28,13 +28,14 @@ class SessionRunnerTest {
     }
 
     @Test
-    fun untilALeaveIsKnownOnlySpacesSupportUnitsAndTheWeekRun() = runTest {
+    fun untilALeaveIsKnownOnlySpacesSupportUnitsTheWeekAndTheAvatarRun() = runTest {
         start()
 
         assertEquals(SessionMode.Unknown, runner.mode.value)
         assertEquals(1, steps.spacesResolved)
         assertEquals(1, steps.unitsRefreshed)
         assertEquals(1, steps.weekRuns)
+        assertEquals(1, steps.avatarRuns)
         assertEquals(0, steps.checksStarted)
         assertEquals(0, steps.workStarted)
     }
@@ -127,6 +128,7 @@ private class FakeSteps : SessionSteps {
     var spacesResolved = 0
     var unitsRefreshed = 0
     var weekRuns = 0
+    var avatarRuns = 0
     var checksStarted = 0
     var workStarted = 0
     var workStopped = 0
@@ -148,6 +150,13 @@ private class FakeSteps : SessionSteps {
 
     override suspend fun runWeek() {
         weekRuns++
+        awaitCancellation()
+    }
+
+    override val ownAvatar = MutableStateFlow<String?>(null)
+
+    override suspend fun runAvatar() {
+        avatarRuns++
         awaitCancellation()
     }
 

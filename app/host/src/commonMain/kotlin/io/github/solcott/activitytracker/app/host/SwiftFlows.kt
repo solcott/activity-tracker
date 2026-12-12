@@ -58,3 +58,6 @@ internal fun <T, R> mapState(source: () -> StateFlow<T>, transform: (T) -> R): S
 
         override suspend fun collect(collector: FlowCollector<R>): Nothing = source().collect { collector.emit(transform(it)) }
     }
+
+/** The athlete's profile photo at one moment, for `SessionHost.shownAvatar`: its URL, or null with none (or until it's read). */
+class ShownAvatar(val url: String?)
