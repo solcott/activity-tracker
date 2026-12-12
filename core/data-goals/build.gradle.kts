@@ -7,6 +7,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.coreDataActivity)
+            api(projects.coreDataClubs)
             api(projects.coreDataFeedstate)
 
             implementation(libs.compose.runtime.annotation)

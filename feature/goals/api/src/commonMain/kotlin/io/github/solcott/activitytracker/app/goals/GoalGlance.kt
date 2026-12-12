@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.app.goals
 
 import androidx.compose.runtime.Immutable
+import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalState
@@ -30,11 +32,14 @@ data class GoalGlance(
     val today: LocalDate = NO_DAY,
     val units: UnitSystem = UnitSystem.Metric,
 ) {
-    /** The goals in progress, this week's first; events and paused goals left out. */
+    /** The goals in progress, this week's first; events and paused goals left out, and club goals in while theirs is in progress. */
     val shown: ImmutableList<GoalView>
         get() =
             goals
-                .filter { it.record.known && it.state == GoalState.ACTIVE && it.current != null && it.counts }
+                .filter {
+                    (it.record.known && it.state == GoalState.ACTIVE && it.current != null && it.counts) ||
+                        (it.state == GoalState.ACTIVE && it.clubGoal?.status == ClubGoalStatus.IN_PROGRESS)
+                }
                 .sortedBy { if (it.isWeekly) 0 else 1 }
                 .toImmutableList()
 
@@ -58,19 +63,33 @@ data class GoalGlance(
 
     fun name(goal: GoalView): AppText = GoalTexts.name(goal.record, units)
 
-    /** A tile's kicker: the goal's name, "Run 40 km a week", so two goals of one sport and period never read alike. */
-    fun kicker(goal: GoalView): AppText = GoalTexts.name(goal.record, units)
+    /**
+     * A tile's kicker: the goal's name, "Run 40 km a week", so two goals of one sport and period never read alike; a club goal's club,
+     * "Wasatch Riders" (goals/club-goals).
+     */
+    fun kicker(goal: GoalView): AppText = goal.clubGoal?.let { AppText.written(it.club.displayName) } ?: GoalTexts.name(goal.record, units)
 
-    /** A tile's figure: "18 of 40 km", or a mark's "4:05 for 4:00" and "248 of 260 W" (goals/goal-marks). */
+    /**
+     * A tile's figure: "18 of 40 km", or a mark's "4:05 for 4:00" and "248 of 260 W" (goals/goal-marks), or a club goal's club total
+     * against its target, "3,920 of 10,000 km".
+     */
     fun progress(goal: GoalView): AppText? =
-        if (goal.isMark) MarkTexts.tile(goal) else goal.current?.let { GoalTexts.progress(goal.record, it, units) }
+        goal.clubGoal?.let { ClubGoalTexts.progress(it, units) }
+            ?: if (goal.isMark) MarkTexts.tile(goal) else goal.current?.let { GoalTexts.progress(goal.record, it, units) }
+
+    /** What a tile or row opens: a joined club goal's club goal page, or the goal's own. */
+    fun screenFor(uri: String): Screen =
+        goals.firstOrNull { it.uri.value == uri }?.clubGoal?.let { ClubGoalScreen(it.uri.value) } ?: GoalDetailScreen(uri)
 
     /** Whether a tile or row draws its bar: never a mark's, whose best isn't a share of its target. */
     fun showsBar(goal: GoalView): Boolean = !goal.isMark
 
-    fun share(goal: GoalView): Double = GoalTexts.share(goal)
+    fun share(goal: GoalView): Double =
+        goal.clubGoal?.period?.let { if (it.target > 0) (it.value.toDouble() / it.target).coerceIn(0.0, 1.0) else 0.0 }
+            ?: GoalTexts.share(goal)
 
-    fun paceShare(goal: GoalView): Double? = GoalTexts.paceShare(goal, today)
+    fun paceShare(goal: GoalView): Double? =
+        goal.clubGoal?.let { GoalTexts.paceShare(it.period, today) } ?: GoalTexts.paceShare(goal, today)
 
     /** A sessions goal's tile marks its sessions: how many it needs, at most [MAX_MARKS], and how many are done. */
     fun marks(goal: GoalView): Int = goal.current?.target?.takeIf { goal.isSessions && it <= MAX_MARKS } ?: 0
@@ -79,7 +98,8 @@ data class GoalGlance(
 
     /** A tile or row as its goal, value and target. */
     fun spoken(goal: GoalView): AppText =
-        if (goal.isMark) AppText.dotted(name(goal), MarkTexts.tile(goal)) else GoalTexts.barDescription(goal, units)
+        goal.clubGoal?.let { AppText.dotted(kicker(goal), AppText.written(it.record.name), ClubGoalTexts.progress(it, units)) }
+            ?: if (goal.isMark) AppText.dotted(name(goal), MarkTexts.tile(goal)) else GoalTexts.barDescription(goal, units)
 
     private val GoalView.isMark: Boolean
         get() = record.kind == GoalKind.MARK

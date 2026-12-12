@@ -19,6 +19,8 @@ object Goals : Table("goals"), TierRow, PlacedRow {
     val firstDay = varchar("first_day", 10)
     val endedAt = long("ended_at").nullable()
     val createdAt = long("created_at")
+    /** For a club-kind goal, the `club.goal` it follows (goals/club-goals): served only as a count of who joined (`privacy-model.md`). */
+    val clubGoalUri = varchar("club_goal_uri", 512).nullable()
     /** The raw record JSON: what views serve, and what the row becomes as a [RecordShadows] copy mid-move. */
     val record = text("record")
     val indexedAt = long("indexed_at")
@@ -100,4 +102,31 @@ object AthleteFtp : Table("athlete_ftp") {
     val setAt = long("set_at")
     val visibility = varchar("visibility", 16)
     override val primaryKey = PrimaryKey(authorDid, origin, position)
+}
+
+/**
+ * A club's goals (goals/club-goals), from the club's own copy of its club space, keyed by their repo-style URI. Progress is summed live
+ * from [AthleteDayTotals] over [startDay]..[endDay] for each viewer, never stored. [targetAtEnd] is the target the record had once its span
+ * passed, frozen there (`index/ClubGoalIndex.kt`). Who is served what of it: `privacy-model.md`'s Goals.
+ */
+object ClubGoals : Table("club_goals") {
+    val uri = varchar("uri", 512)
+    val clubDid = varchar("club_did", 255)
+    val rkey = varchar("rkey", 64)
+    val cid = varchar("cid", 255)
+    val name = varchar("goal_name", 1000)
+    val measure = varchar("measure", 32)
+    /** A club stat sport; null for every one of the club's sports. */
+    val sport = varchar("sport", 16).nullable()
+    val target = long("target")
+    val targetAtEnd = long("target_at_end").nullable()
+    /** Local epoch days, as [AthleteDayTotals.day]. */
+    val startDay = long("start_day")
+    val endDay = long("end_day")
+    val endedAt = long("ended_at").nullable()
+    val createdAt = long("created_at")
+    /** The raw record JSON, which views serve. */
+    val record = text("record")
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
 }

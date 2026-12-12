@@ -45,6 +45,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetBlocks
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
@@ -193,8 +195,13 @@ fun Route.clubRoutes(
     events: ClubEventViews,
     verifier: ServiceAuthVerifier,
     stewards: TrailStewardViews? = null,
+    clubGoals: ClubGoalViews? = null,
 ) {
     xrpcQuery(GetClub.method, verifier) { params, viewer -> clubs.club(viewer, params) }
+    if (clubGoals != null) {
+        xrpcViewerQuery(GetClubGoals.method, verifier) { params, viewer -> clubGoals.goals(viewer, params) }
+        xrpcViewerQuery(GetClubGoal.method, verifier) { params, viewer -> clubGoals.goal(viewer, params) }
+    }
     if (stewards != null) xrpcQuery(GetClubTrails.method, verifier) { params, viewer -> stewards.clubTrails(viewer, params) }
     xrpcViewerQuery(GetClubs.method, verifier) { params, viewer -> clubs.clubs(viewer, params) }
     xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.named(viewer, params) }

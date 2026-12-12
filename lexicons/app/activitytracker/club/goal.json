@@ -1,0 +1,35 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.goal",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A goal the club sets for its members' counted activities over one span (goals/club-goals), written as the club by its owners or admins in its app.activitytracker.space.club space. Progress is the club's stats totals over the span, which the AppView serves.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["name", "measure", "target", "start", "end", "createdAt"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Such as 10,000 km in December." },
+          "measure": {
+            "type": "string",
+            "maxLength": 32,
+            "knownValues": ["distance", "movingTime", "elevationGain", "count"],
+            "description": "What the goal totals. The sport other offers movingTime and count only. Readers show a measure they don't know with no progress."
+          },
+          "sport": {
+            "type": "string",
+            "maxLength": 32,
+            "knownValues": ["ride", "eBike", "run", "swim", "hike", "paddle", "nordic", "alpine", "other"],
+            "description": "The club stat sport it counts (clubs/club-stats), one of the club's sports. Absent means every one of the club's sports."
+          },
+          "target": { "type": "integer", "minimum": 1, "description": "Meters for distance and elevationGain, seconds for movingTime, activities for count." },
+          "start": { "type": "string", "maxLength": 10, "description": "The first local date it counts (YYYY-MM-DD)." },
+          "end": { "type": "string", "maxLength": 10, "description": "The last local date it counts (YYYY-MM-DD), at most 365 days after start." },
+          "endedAt": { "type": "string", "format": "datetime", "description": "Set when its runners end it before its end date; it counts nothing after." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

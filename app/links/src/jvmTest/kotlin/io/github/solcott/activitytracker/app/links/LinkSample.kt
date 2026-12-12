@@ -25,9 +25,11 @@ import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsScreen
+import io.github.solcott.activitytracker.app.goals.ClubGoalScreen
 import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.GoalPausesScreen
 import io.github.solcott.activitytracker.app.goals.GoalsScreen
+import io.github.solcott.activitytracker.app.goals.NewClubGoalScreen
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
@@ -112,6 +114,12 @@ val linkSamples: Map<String, LinkSample> =
                 "/club/did:plc:club/thread/did:plc:alice/3kthread1",
             ),
             LinkSample(ClubEventScreen("did:plc:club", "3kevent1"), "/club/did:plc:club/event/3kevent1"),
+            LinkSample(ClubGoalScreen("at://did:plc:club/${Nsid.CLUB_GOAL}/3kgoal1"), "/club/did:plc:club/goal/3kgoal1"),
+            LinkSample(NewClubGoalScreen("did:plc:club"), "/club/did:plc:club/goal/new"),
+            LinkSample(
+                NewClubGoalScreen("did:plc:club", "at://did:plc:club/${Nsid.CLUB_GOAL}/3kgoal1"),
+                "/club/did:plc:club/goal/3kgoal1/edit",
+            ),
             LinkSample(ProfileScreen(BOB), "/profile/$BOB"),
             LinkSample(FollowListScreen(BOB, FollowListKind.Followers), "/profile/$BOB/followers"),
             LinkSample(ActivityDetailScreen(ACT, suggestOnOpen = true), "/profile/$BOB/activity/3kact", ActivityDetailScreen(ACT)),

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.PdsLookup
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.ClubGoals
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRules
@@ -28,6 +29,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -307,6 +309,86 @@ class ClubSyncTest : SpaceSyncFixture() {
         val discovery = ClubDiscovery(db, clubSyncer, indexer, joiner = null, clock = clock)
         assertFalse(runBlocking { discovery.notified(Did(bob), Did(bob)) })
         assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
+    }
+
+    private fun clubGoal(
+        measure: String = "distance",
+        sport: String? = "ride",
+        target: Long = 500_000,
+        start: String = "2026-10-01",
+        end: String = "2026-10-31",
+    ) =
+        """{"${'$'}type":"${Nsid.CLUB_GOAL}","name":"October miles","measure":"$measure",""" +
+            sport?.let { """"sport":"$it",""" }.orEmpty() +
+            """"target":$target,"start":"$start","end":"$end","createdAt":"2026-10-01T07:00:00Z"}"""
+
+    /** Target, frozen target and span by rkey. */
+    private fun clubGoalRows(): Map<String, Triple<Long, Long?, Pair<Long, Long>>> =
+        transaction(db) {
+            ClubGoals.selectAll().associate {
+                it[ClubGoals.rkey] to
+                    Triple(it[ClubGoals.target], it[ClubGoals.targetAtEnd], it[ClubGoals.startDay] to it[ClubGoals.endDay])
+            }
+        }
+
+    @Test
+    fun clubGoalsAreReadFromTheClubsOwnCopyOnly() {
+        seedClub()
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg1", clubGoal())
+        // Alice's own copy of the club space: a member can't set a club goal.
+        pds.putWriter(clubSpace, Did(alice), Nsid.CLUB_GOAL, "3kg2", clubGoal())
+        declare()
+        syncClubs()
+        val october = LocalDate(2026, 10, 1).toEpochDays() to LocalDate(2026, 10, 31).toEpochDays()
+        assertEquals(mapOf("3kg1" to Triple(500_000L, null, october)), clubGoalRows())
+
+        pds.delete(clubSpace, Nsid.CLUB_GOAL, "3kg1")
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertTrue(clubGoalRows().isEmpty())
+    }
+
+    @Test
+    fun clubGoalsBreakingARuleAreDropped() {
+        seedClub()
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg1", clubGoal())
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg2", clubGoal(start = "2026-01-01", end = "2027-01-02"))
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg3", clubGoal(sport = "other"))
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg4", clubGoal(sport = "other", measure = "count", target = 50))
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg5", clubGoal(sport = "skate"))
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg6", clubGoal(start = "2026-01-01", end = "2026-12-31", sport = null))
+        declare()
+        syncClubs()
+        assertEquals(setOf("3kg1", "3kg4", "3kg6"), clubGoalRows().keys, "a span over 366 days, other's distance, an unknown sport")
+
+        // A rewrite that breaks a rule takes the goal away rather than keeping the version before.
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg1", clubGoal(target = 0))
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertEquals(setOf("3kg4", "3kg6"), clubGoalRows().keys)
+    }
+
+    @Test
+    fun aTargetLoweredAfterTheSpanIsJudgedByTheTargetItHad() {
+        seedClub()
+        // September has ended everywhere by October 14; October hasn't.
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg1", clubGoal(start = "2026-09-01", end = "2026-09-30"))
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg2", clubGoal())
+        declare()
+        syncClubs()
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg1", clubGoal(start = "2026-09-01", end = "2026-09-30", target = 1_000))
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg2", clubGoal(target = 1_000))
+        transaction(db) { clubDue() }
+        syncClubs()
+        val rows = clubGoalRows()
+        assertEquals(1_000L to 500_000L, rows.getValue("3kg1").let { it.first to it.second })
+        assertEquals(1_000L to null, rows.getValue("3kg2").let { it.first to it.second }, "a span still running takes the new target")
+
+        // A later rewrite keeps the target it had at the end.
+        pds.put(clubSpace, Nsid.CLUB_GOAL, "3kg1", clubGoal(start = "2026-09-01", end = "2026-09-30", target = 2_000))
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertEquals(500_000L, clubGoalRows().getValue("3kg1").second)
     }
 
     /** Every club space due now. */

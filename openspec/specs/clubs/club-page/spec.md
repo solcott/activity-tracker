@@ -178,6 +178,7 @@ Each member SHALL be a person row with their role as a neutral badge and a menu 
 On every view but About, a member SHALL see a This week card above the views, holding, each only when there is something to show:
 - the club's next upcoming event that isn't cancelled, with its date, name, time, meeting place, Going count and the member's own answer, opening the event page
 - the week from Monday to Sunday, marking today and each day with one of the club's events, a marked day opening its event (or Events when it has several)
+- a row per club goal in progress, under a rule: its name, its total, how it stands against even pace and how many joined, a bar with an ink tick at even pace, and Join, or Joined once the member has; the row opens the club goal's page
 - this week's club totals for the club's default sport: members, activities and distance
 
 The card SHALL show nothing about which days members were active, and SHALL be absent when none of its parts has anything to show. A non-member SHALL never see it.
@@ -191,12 +192,16 @@ The card SHALL show nothing about which days members were active, and SHALL be a
 - **THEN** the card shows only this week's totals
 
 #### Scenario: Nothing this week
-- **WHEN** a member opens a club with no events and nothing counted this week
+- **WHEN** a member opens a club with no events, no goal in progress and nothing counted this week
 - **THEN** there is no This week card
 
 #### Scenario: Ridden days stay private
 - **WHEN** a member opens the card after another member rode on Wednesday
 - **THEN** Wednesday is not marked
+
+#### Scenario: A club goal in progress
+- **WHEN** a member opens Wasatch Riders on Dec 11 with "10,000 km in December" at 3,920 km and 38 joined
+- **THEN** the card shows the goal's row reading "3,920 km · 1 day ahead · 38 joined" with its bar and Join
 
 ### Requirement: Steward clubs show Our trails
 An approved steward club's page SHALL offer an Our trails view after Events, listing every trail and segment it looks after, closed first then open. Each row SHALL show the name, the notice or tags with when it was last updated, and its status. For members who may post, a row's status SHALL open the status sheet: Open or Closed, a reopening date, a notice, condition tags and up to 4 photos, posted as the club. Those members SHALL also be able to post one update to several trails.
@@ -226,3 +231,17 @@ Each Our trails row's status SHALL be a status badge: Closed in the error tint w
 #### Scenario: Open
 - **WHEN** a rider sees Round Valley open on Our trails
 - **THEN** its status is Open in the notice tint with the check, not an outlined pill
+
+### Requirement: A Public club shows its goals to non-members
+A signed-in non-member of a Public club SHALL see, under the club's main action and above the views, a card per club goal in progress: a kicker with the goal's span, its name, its total and how it stands against even pace, a bar with an ink tick at even pace, and a line saying how many members' activities it comes from and to join the club to take part. It SHALL offer no Join for the goal, no riders and no joined count.
+
+#### Scenario: Visitor
+- **WHEN** a signed-in non-member opens Public Wasatch Riders with "10,000 km in December" in progress
+- **THEN** they see "DECEMBER GOAL", the goal's name, "3,920 km · 1 day ahead", its bar and "From 41 members' rides. Join the club to take part."
+
+### Requirement: Owners and admins set club goals from the club page
+A club's owners and admins SHALL find New club goal in the club page's member menu and, while the club has no goal in progress, as a strip at the foot of the This week card ("Set a club goal"). Both SHALL open the new club goal form (`goals/club-goals`). No other member SHALL be offered either.
+
+#### Scenario: Admin with no goal
+- **WHEN** an admin opens their club, which has no goal in progress
+- **THEN** the This week card ends with "Set a club goal", and the member menu offers New club goal

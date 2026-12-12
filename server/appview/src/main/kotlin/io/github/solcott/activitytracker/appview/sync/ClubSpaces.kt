@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.appview.index.setWriterRev
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
 import io.github.solcott.activitytracker.appview.index.upsertClubEvent
 import io.github.solcott.activitytracker.appview.index.upsertClubEventDetails
+import io.github.solcott.activitytracker.appview.index.upsertClubGoal
 import io.github.solcott.activitytracker.appview.index.upsertClubRecord
 import io.github.solcott.activitytracker.appview.index.upsertClubRsvp
 import io.github.solcott.activitytracker.appview.index.upsertClubRsvpDetails
@@ -82,6 +83,7 @@ class ClubSpaces(
                 when (collection) {
                     Nsid.CALENDAR_EVENT -> upsertClubEvent(space.authority, rkey, cid, record, jobs, now)
                     Nsid.CLUB_EVENT_DETAILS -> upsertClubEventDetails(space.authority, rkey, record, jobs, now)
+                    Nsid.CLUB_GOAL -> upsertClubGoal(space.authority, rkey, cid, record, now)
                     else -> upsertClubRecord(space, collection, rkey, record, now)
                 }
             }

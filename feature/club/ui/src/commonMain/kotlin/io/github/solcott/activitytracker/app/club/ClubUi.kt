@@ -135,6 +135,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                                 contentPadding = padding + PAGE_PADDING,
                             ) {
                                 identity(state, club, retry, leave)
+                                visitorGoals(state)
                                 week(state, wide = true)
                             }
                             LazyColumn(
@@ -149,6 +150,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                     } else {
                         LazyColumn(Modifier.fillMaxSize(), state = identityList, contentPadding = padding + PAGE_PADDING) {
                             if (state.foldsHeader) memberIdentity(state, retry, leave) else identity(state, club, retry, leave)
+                            visitorGoals(state)
                             week(state, wide = false)
                             tabs(state)
                             tabContent(state, club)
@@ -336,6 +338,7 @@ internal fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
                         add(AppMenuItem(stringResource(Res.string.club_invite_people)) { state.eventSink(ClubEvent.InvitePeople) })
                     }
                     if (state.canManage) add(AppMenuItem(stringResource(Res.string.club_manage)) { state.eventSink(ClubEvent.Manage) })
+                    if (state.offersNewGoal) add(AppMenuItem(ClubPageTexts.newGoal.string()) { state.eventSink(ClubEvent.NewGoal) })
                     state.shownHere?.let { shown ->
                         add(
                             AppMenuItem(ClubPageTexts.showMineHere.string(), checked = shown) {

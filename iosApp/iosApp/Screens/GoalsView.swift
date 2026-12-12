@@ -32,6 +32,7 @@ struct GoalsView: View {
                             switch card.kind {
                             case .Events: eventRow(goal)
                             case .Marks: markRow(goal)
+                            case .Club: clubRow(goal)
                             default: longerRow(page, goal)
                             }
                         }
@@ -184,6 +185,50 @@ struct GoalsView: View {
         }
     }
 
+    /// A joined club goal (goals/club-goals), as a Distance & time goal is drawn: the club's avatar, the name, the club and sport, the club's
+    /// total against pace and its chart, and the athlete's share or the not-listed line with List me; one whose club goal is gone says why,
+    /// with Delete.
+    private func clubRow(_ goal: GoalView) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                if let clubGoal = goal.clubGoal { send(GoalsEvent.OpenClubGoal(uri: clubGoal.uri.value)) }
+            } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        if let club = goal.clubGoal?.club { ClubAvatar(club: club, size: 36) }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(state.name(goal: goal)).foregroundStyle(Color(.label))
+                            if let line = state.clubLine(goal: goal) {
+                                Text(line).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if let total = state.clubTotal(goal: goal) {
+                        Text(total).font(.subheadline).foregroundStyle(Color(.label))
+                    }
+                    if let chart = state.clubChart(goal: goal) {
+                        LineChartView(chart: chart, height: Self.paceHeight, interactive: false)
+                    }
+                    if let gave = state.clubGave(goal: goal) {
+                        Text(gave).font(.subheadline.weight(.semibold)).foregroundStyle(Color(.label))
+                    }
+                }
+            }
+            .buttonStyle(.borderless)
+            if state.offersDeleteGone(goal: goal) {
+                AppTextButton(.clubGoalDelete) { send(GoalsEvent.DeleteGone(uri: goal.uri.value)) }
+            }
+            if state.isNotListed(goal: goal) {
+                HStack {
+                    Text(.clubGoalNotListed).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    AppTextButton(.clubStatsListMe) { send(GoalsEvent.ListMe(uri: goal.uri.value)) }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
     /// An event's or a mark's name over its line, filling the row's width up to what trails it.
     private func nameAndLine(_ goal: GoalView) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -236,6 +281,40 @@ struct GoalsView: View {
         .listStatusRow()
         if state.offersKinds {
             kinds
+        }
+        if let page = state.content.data as? GoalsPage {
+            fromYourClubs(page)
+        }
+    }
+
+    /// From your clubs: the athlete's clubs' goals in progress, each with an outlined Join (goals/club-goals).
+    @ViewBuilder private func fromYourClubs(_ page: GoalsPage) -> some View {
+        let goals = page.fromClubs.elements(as: ClubGoalView.self)
+        if !goals.isEmpty {
+            Section {
+                ForEach(goals, id: \.uri.value) { goal in
+                    HStack(spacing: 12) {
+                        Button {
+                            send(GoalsEvent.OpenClubGoal(uri: goal.uri.value))
+                        } label: {
+                            HStack(spacing: 12) {
+                                ClubAvatar(club: goal.club, size: 36)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(goal.record.name).foregroundStyle(Color(.label))
+                                    Text(state.fromClubsLine(goal: goal)).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                        .buttonStyle(.borderless)
+                        AppSecondaryButton(.clubGoalJoin, small: true) { send(GoalsEvent.JoinClubGoal(uri: goal.uri.value)) }
+                    }
+                }
+            } header: {
+                SectionHeader(Text(.clubGoalFromYourClubs))
+            } footer: {
+                Text(.clubGoalFromYourClubsLine)
+            }
         }
     }
 

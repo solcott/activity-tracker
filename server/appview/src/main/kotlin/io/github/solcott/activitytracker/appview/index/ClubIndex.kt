@@ -61,7 +61,7 @@ object ClubSpaceTypes {
             // same space, or from members about an account. Its labeler declaration gives its values' severity.
             Nsid.ATGRP_MEMBERS to
                 setOf(Nsid.ATGRP_MEMBERSHIP, Nsid.ATGRP_ROLE, Nsid.ATGRP_RULE, POLICY, Nsid.ATGRP_LABELER, Nsid.LABEL_RECORD),
-            Nsid.SPACE_CLUB to setOf(Nsid.CLUB_PROFILE, Nsid.CLUB_STEWARDSHIP_APPLICATION),
+            Nsid.SPACE_CLUB to setOf(Nsid.CLUB_PROFILE, Nsid.CLUB_STEWARDSHIP_APPLICATION, Nsid.CLUB_GOAL),
             // The club's own copy holds only its pins; members' copies are read as writers ([WRITER_COLLECTIONS]).
             Nsid.SPACE_CLUB_DISCUSSION to setOf(Nsid.CLUB_PIN, Nsid.LABEL_RECORD),
             // The club's own copy holds its events; members' copies are read as writers ([EVENT_WRITER_COLLECTIONS]).
@@ -111,6 +111,7 @@ internal fun JdbcTransaction.clubRkeys(space: SpaceUri, collection: String): Set
         Nsid.ATGRP_RULE -> ClubRules.select(ClubRules.rkey).where { ClubRules.clubDid eq club }.map { it[ClubRules.rkey] }.toSet()
         Nsid.CLUB_PIN -> clubPinRkeys(space.authority)
         Nsid.CLUB_TRAIL_UPDATE -> clubTrailUpdateRkeys(space.authority)
+        Nsid.CLUB_GOAL -> clubGoalRkeys(space.authority)
         Nsid.LABEL_RECORD -> clubLabelRkeys(space)
         Nsid.CALENDAR_EVENT -> clubEventRkeys(space.authority, details = false)
         Nsid.CLUB_EVENT_DETAILS -> clubEventRkeys(space.authority, details = true)
@@ -255,6 +256,7 @@ internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: Strin
         Nsid.ATGRP_RULE -> ClubRules.deleteWhere { (clubDid eq club) and (ClubRules.rkey eq rkey) }
         Nsid.CLUB_PIN -> deleteClubPin(space.authority, rkey)
         Nsid.CLUB_TRAIL_UPDATE -> deleteClubTrailUpdate(space.authority, rkey)
+        Nsid.CLUB_GOAL -> deleteClubGoal(space.authority, rkey)
         Nsid.CLUB_STEWARDSHIP_APPLICATION -> deleteStewardshipApplication(space.authority)
         Nsid.LABEL_RECORD -> deleteClubLabel(space, rkey)
         Nsid.ATGRP_LABELER -> deleteClubLabeler(space.authority)
@@ -341,6 +343,7 @@ internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
     deleteClubDiscussionRowsOf(did)
     deleteClubEventRowsOf(did)
     deleteStewardRowsOf(did)
+    deleteClubGoalsOf(did)
     ClubMembers.deleteWhere { memberDid eq did.value }
     ClubMembers.deleteWhere { clubDid eq did.value }
     ClubRoles.deleteWhere { clubDid eq did.value }

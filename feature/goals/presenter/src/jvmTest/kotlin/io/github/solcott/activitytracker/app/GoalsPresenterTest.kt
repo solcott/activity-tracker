@@ -13,6 +13,11 @@ import io.github.solcott.activitytracker.app.goals.GoalsScreen
 import io.github.solcott.activitytracker.app.goals.GoalsState
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.goals.isSkipped
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.uistate.hasLoaded
@@ -32,7 +37,7 @@ class GoalsPresenterTest {
         block: suspend ReceiveTurbine<GoalsState>.() -> Unit,
     ) {
         val repos = fixture.repos()
-        presenterTestOf({ GoalsPresenter(screen, navigator, repos.goals, repos.units) }, block = block)
+        presenterTestOf({ GoalsPresenter(screen, navigator, repos.goals, repos.units, repos.clubPrefs, repos.clubGoals) }, block = block)
     }
 
     @Test
@@ -71,6 +76,37 @@ class GoalsPresenterTest {
             state.eventSink(GoalsEvent.New(GoalKind.SESSIONS))
             assertEquals(NewGoalScreen(kind = GoalKind.SESSIONS), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anEmptyPageOffersTheClubsGoalsAndJoiningPutsOneInTheClubCard() = runTest {
+        fixture.inAClub = true
+        fixture.servedClubGoals += TestClubGoals.goal()
+        test(GoalsScreen(fixture.did.value)) {
+            val state = awaitUntil { it.content.data?.fromClubs?.isNotEmpty() == true }
+            val offered = state.content.data!!.fromClubs.single()
+            assertEquals(AtUri.of(Did("did:plc:lonepeak"), Nsid.CLUB_GOAL, "3kclubdec"), offered.uri)
+            state.eventSink(GoalsEvent.JoinClubGoal(offered.uri.value))
+            val joined = awaitUntil { s -> s.content.data?.cards?.any { it.kind == GoalCardKind.Club } == true }
+            assertEquals("10,000 km in December", joined.content.data!!.cards.single().goals.single().record.name)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClubGoalAlreadyJoinedIsNotOffered() = runTest {
+        fixture.inAClub = true
+        fixture.servedClubGoals +=
+            TestClubGoals.goal().let { it.copy(viewer = ClubGoalViewerState(listed = true, joinedGoal = TestGoals.weekly().uri)) }
+        fixture.servedClubGoals += TestClubGoals.goal(rkey = "3kover", status = ClubGoalStatus.MET)
+        test(GoalsScreen(fixture.did.value)) {
+            val state = awaitUntil { it.content.hasLoaded }
+            testScheduler.runCurrent()
+            assertTrue(state.content.data!!.isEmpty)
+            // The clubs' goals are read after the page: no state that follows offers one.
+            val later = cancelAndConsumeRemainingEvents().filterIsInstance<app.cash.turbine.Event.Item<GoalsState>>().map { it.value }
+            assertTrue((listOf(state) + later).all { it.content.data?.fromClubs.isNullOrEmpty() })
         }
     }
 

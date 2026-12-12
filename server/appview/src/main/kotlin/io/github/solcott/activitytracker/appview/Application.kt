@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.CalendarFeedTokens
 import io.github.solcott.activitytracker.appview.api.ClubDiscussionViews
 import io.github.solcott.activitytracker.appview.api.ClubEventViews
+import io.github.solcott.activitytracker.appview.api.ClubGoalViews
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
 import io.github.solcott.activitytracker.appview.api.ClubStatsViews
 import io.github.solcott.activitytracker.appview.api.ClubViews
@@ -599,8 +600,10 @@ private fun Route.publicRoutes(
             config.publicUrl,
             clock,
         )
-    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, events, verifier, stewards)
+    val clubStats = ClubStatsViews(db, clubViews, avatars, clock)
+    val clubGoals = ClubGoalViews(db, clubViews, clubStats, clock)
+    clubRoutes(clubViews, clubStats, views, discussions, events, verifier, stewards, clubGoals)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
-    goalRoutes(GoalViews(db, clock), verifier)
+    goalRoutes(GoalViews(db, clock, clubGoals), verifier)
 }

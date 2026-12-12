@@ -88,20 +88,26 @@ object GoalTexts {
     fun every(every: String?): AppText = AppText.Named("goal_a_$every", fallback = AppText.written(every.orEmpty()))
 
     /** A one-span goal's dates in its name: "in December", "in 2027", or "Dec 1 to Feb 28". */
-    fun span(record: GoalRecord): AppText =
-        when (val whole = wholeSpan(record)) {
-            null -> spanDates(record)
+    fun span(record: GoalRecord): AppText = span(record.start, record.end)
+
+    /** Dates from [start] to [end] in a name: "in December", "in 2027", or "Dec 1 to Feb 28". */
+    fun span(start: String?, end: String?): AppText =
+        when (val whole = wholeSpan(start, end)) {
+            null -> spanDates(start, end)
             else -> AppText.named("goal_in_span", whole)
         }
 
     /** A one-span goal's dates as a title: "December", "2027", or "Dec 1 to Feb 28". */
-    fun spanTitle(record: GoalRecord): AppText = wholeSpan(record) ?: spanDates(record)
+    fun spanTitle(record: GoalRecord): AppText = spanTitle(record.start, record.end)
+
+    /** Dates from [start] to [end] as a title: "December", "2027", or "Dec 1 to Feb 28". */
+    fun spanTitle(start: String?, end: String?): AppText = wholeSpan(start, end) ?: spanDates(start, end)
 
     // A whole month or year, by its name; null for other dates.
     @Suppress("ReturnCount") // Each missing part returns as soon as it shows.
-    private fun wholeSpan(record: GoalRecord): AppText? {
-        val start = goalDate(record.start) ?: return null
-        val end = goalDate(record.end) ?: return null
+    private fun wholeSpan(startDate: String?, endDate: String?): AppText? {
+        val start = goalDate(startDate) ?: return null
+        val end = goalDate(endDate) ?: return null
         return when {
             start.day == 1 && start.month == end.month && start.year == end.year && end.plusDays(1).month != end.month ->
                 AppText.named("month_long_${start.month.number}")
@@ -112,9 +118,9 @@ object GoalTexts {
     }
 
     @Suppress("ReturnCount") // Each missing part returns as soon as it shows.
-    private fun spanDates(record: GoalRecord): AppText {
-        val start = goalDate(record.start) ?: return AppText.written("")
-        val end = goalDate(record.end) ?: return DateText.of(start)
+    private fun spanDates(startDate: String?, endDate: String?): AppText {
+        val start = goalDate(startDate) ?: return AppText.written("")
+        val end = goalDate(endDate) ?: return DateText.of(start)
         return AppText.named("goal_dates", DateText.of(start), DateText.of(end))
     }
 
@@ -169,11 +175,13 @@ object GoalTexts {
             )
 
     private fun progressNumber(record: GoalRecord, value: Long, units: UnitSystem): AppText =
-        when {
-            record.kind == GoalKind.SESSIONS -> AppText.whole(value)
-            record.measure == GoalMeasure.MOVING_TIME -> time(value)
-            record.measure == GoalMeasure.ELEVATION_GAIN ->
-                AppText.whole(UnitConversions.toElevationUnit(value.toDouble(), units).roundToLong())
+        if (record.kind == GoalKind.SESSIONS) AppText.whole(value) else number(record.measure, value, units)
+
+    /** The number before "of" in a volume's progress, without its unit: "3,920", "5 h 20 min", "1,200". */
+    fun number(measure: String?, value: Long, units: UnitSystem): AppText =
+        when (measure) {
+            GoalMeasure.MOVING_TIME -> time(value)
+            GoalMeasure.ELEVATION_GAIN -> AppText.whole(UnitConversions.toElevationUnit(value.toDouble(), units).roundToLong())
             else -> AppText.written(formatWhole(UnitConversions.toDistanceUnit(value.toDouble(), units).roundToLong()))
         }
 

@@ -79,11 +79,12 @@ data class OAuthClientConfig(
          * as do the host's moderation queries. The `rpc` permission lets the club mint service auth for `notifyClub`, which only the club
          * itself may send to have the AppView ask to join again (clubs/club-hosting); `aud=*` since the AppView's DID differs per
          * environment. An organization club also writes its stewardship application into its club space, and creates its trails space and
-         * writes trail updates there as the club, which members with the `steward` role may do too (clubs/trail-stewards).
+         * writes trail updates there as the club, which members with the `steward` role may do too (clubs/trail-stewards). Owners and
+         * admins also set the club's goals in its club space (goals/club-goals).
          */
         const val CLUB_SCOPE =
             "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}" +
-                "&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}&action=read&action=create" +
+                "&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}&collection=${Nsid.CLUB_GOAL}&action=read&action=create" +
                 "&action=update&action=delete&manage=create&manage=update " +
                 "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}" +
                 "&action=read&action=create&action=update&action=delete&manage=create&manage=update " +

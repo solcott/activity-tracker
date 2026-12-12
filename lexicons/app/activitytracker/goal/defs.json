@@ -23,7 +23,13 @@
         "pausedUntil": { "type": "string", "maxLength": 10, "description": "While paused, the date it counts again. Absent while paused: until resumed." },
         "pauseNote": { "type": "string", "description": "The current pause's note. Served to its athlete only." },
         "current": { "type": "ref", "ref": "#periodView", "description": "The current (or, for an ended or past one-span goal, last) period, counted for the viewer." },
-        "run": { "type": "integer", "minimum": 0, "description": "How many periods in a row a repeating goal was met, ending with the latest that has an outcome; skipped and paused periods neither add nor break it." }
+        "run": { "type": "integer", "minimum": 0, "description": "How many periods in a row a repeating goal was met, ending with the latest that has an outcome; skipped and paused periods neither add nor break it." },
+        "clubGoal": { "type": "ref", "ref": "app.activitytracker.club.defs#clubGoalView", "description": "For a club goal, the club goal it follows, when the viewer may be served it (goals/club-goals). Its viewer state is served to the goal's athlete only." },
+        "clubGoalState": {
+          "type": "string",
+          "knownValues": ["shown", "removed", "notMember", "hidden"],
+          "description": "For a club goal: shown with clubGoal, removed once the club goal is deleted, notMember once its athlete left the club, hidden when the viewer may not be served the club goal."
+        }
       }
     },
     "periodView": {

@@ -3624,6 +3624,7 @@
     <string name="goal_kind_example_event">A marathon on a date, in a target time</string>
     <string name="goal_card_volume">Distance &amp; time</string>
     <string name="goal_card_events">Events</string>
+    <string name="goal_card_club">Club</string>
     <string name="goal_name_volume_every">%1$s %2$s %3$s</string>
     <string name="goal_name_volume_span">%1$s %2$s %3$s</string>
     <string name="goal_name_every">%1$s %2$s</string>
@@ -3696,6 +3697,63 @@
         <item quantity="other">%1$d days behind</item>
     </plurals>
     <string name="goal_on_pace">On pace</string>
+    <string name="club_goal_every_sport">Every club sport</string>
+    <string name="club_goal_status_met">Met</string>
+    <string name="club_goal_status_missed">Missed</string>
+    <string name="club_goal_status_ended">Ended</string>
+    <plurals name="club_goal_joined">
+        <item quantity="one">%1$d joined</item>
+        <item quantity="other">%1$d joined</item>
+    </plurals>
+    <plurals name="club_goal_rider_activities">
+        <item quantity="one">%1$d activity</item>
+        <item quantity="other">%1$d activities</item>
+    </plurals>
+    <plurals name="club_goal_counted">
+        <item quantity="one">%1$d rider counted</item>
+        <item quantity="other">%1$d riders counted</item>
+    </plurals>
+    <string name="club_goal_you_gave">You gave %1$s</string>
+    <string name="club_goal_you_gave_label">You gave</string>
+    <string name="club_goal_not_listed">You're not listed in this club's stats</string>
+    <string name="club_goal_removed">This club goal was removed</string>
+    <string name="club_goal_not_member">You're no longer in this club</string>
+    <string name="club_goal_hidden">This club goal isn't shown to you</string>
+    <string name="club_goal_who_public">This club is Public, so anyone signed in sees the goal and the club's total. Only members see who gave what.</string>
+    <string name="club_goal_who_members">Only members see the goal, the club's total and who gave what.</string>
+    <string name="club_goal_counts">Counts members' Public, Followers and Mutuals activities, as club stats do.</string>
+    <string name="club_goal_join_club">Join the club to take part.</string>
+    <string name="club_goal_from_your_clubs">From your clubs</string>
+    <string name="club_goal_from_your_clubs_line">Your activities already count. Join to follow your share here.</string>
+    <string name="club_goal_delete">Delete</string>
+    <string name="club_goal_action_leave">Leave goal</string>
+    <string name="club_goal_action_change">Change</string>
+    <string name="club_goal_action_end">End goal</string>
+    <string name="club_goal_action_delete">Delete goal</string>
+    <string name="club_goal_riders_counted">Riders counted</string>
+    <string name="club_goal_joined_label">Joined</string>
+    <string name="club_goal_top_riders">Top riders</string>
+    <string name="club_goal_all_riders">All riders</string>
+    <string name="club_goal_delete_title">Delete this club goal?</string>
+    <string name="club_goal_delete_line">Members who joined it will see that it was removed.</string>
+    <string name="club_goal_more">More</string>
+    <string name="club_goal_new_title">New club goal</string>
+    <string name="club_goal_set">Set a club goal</string>
+    <string name="club_goal_span_goal">%1$s goal</string>
+    <plurals name="club_goal_from_members">
+        <item quantity="one">From %1$s member's activities. Join the club to take part.</item>
+        <item quantity="other">From %1$s members' activities. Join the club to take part.</item>
+    </plurals>
+    <string name="club_goal_change_title">Change club goal</string>
+    <string name="club_goal_measure_count">Activities</string>
+    <string name="club_goal_target_activities">Activities</string>
+    <string name="club_goal_name_label">Name</string>
+    <string name="club_goal_club_label">Club</string>
+    <string name="club_goal_sport_label">Sport</string>
+    <string name="club_goal_ended_cannot_change">This goal has ended, so it can't be changed.</string>
+    <string name="club_goal_join">Join</string>
+    <string name="club_goal_joined_button">Joined</string>
+    <string name="club_goal_there">%1$s% there</string>
     <string name="goal_event_today">Today</string>
     <plurals name="goal_days_to_go">
         <item quantity="one">%1$d day to go</item>

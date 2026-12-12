@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
 import io.github.solcott.activitytracker.appview.db.ClubEventActivities
 import io.github.solcott.activitytracker.appview.db.ClubEventWriters
 import io.github.solcott.activitytracker.appview.db.ClubEvents
+import io.github.solcott.activitytracker.appview.db.ClubGoals
 import io.github.solcott.activitytracker.appview.db.ClubLabelers
 import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubMembers
@@ -1056,6 +1057,7 @@ class Indexer(
                 StewardshipSubjects to "deleteClubRowsOf (deleteStewardRowsOf)",
                 ClubTrailUpdates to "deleteClubRowsOf (deleteStewardRowsOf)",
                 ClubTrailUpdateBlobs to "deleteClubRowsOf (deleteStewardRowsOf)",
+                ClubGoals to "deleteClubRowsOf (deleteClubGoalsOf)",
             )
 
         /** What a comment and a like in a club's discussion space may name. */

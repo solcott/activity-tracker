@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.goals
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -13,20 +14,25 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
+import io.github.solcott.activitytracker.lexicon.app.GoalClub
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalProgress
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.clubGoal
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.neverPauses
 import io.github.solcott.activitytracker.lexicon.app.skipped
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
 import io.github.solcott.dataresult.Outcome
@@ -41,6 +47,9 @@ import kotlinx.datetime.todayIn
 
 /** The athlete has no goal at the URI asked for, or the viewer may not see it. */
 class GoalNotFoundException : NoSuchElementException("No such goal")
+
+/** The athlete already follows that club goal with a goal of their own (goals/club-goals): one per club goal. */
+class AlreadyJoinedException(val goal: AtUri) : IllegalStateException("Already joined")
 
 /**
  * Goals (goals/goal-records, goals/goal-pauses): read from the AppView, which counts each one's progress per viewer, and written as
@@ -198,6 +207,36 @@ class GoalRepository(private val clients: SessionClients, private val clock: Clo
 
     /** Deletes [goal] from wherever it's stored, with its pause note. */
     suspend fun delete(goal: GoalView) = change(goal, GoalChange.Delete)
+
+    /**
+     * Joins [clubGoal] (goals/club-goals): an Only me goal of kind `club` naming it, unless [visibility] says otherwise, queued like any
+     * goal. A club goal the athlete already follows, saved or still queued, is refused ([AlreadyJoinedException]).
+     */
+    suspend fun join(clubGoal: ClubGoalView, visibility: String = Visibility.SELF): AtUri {
+        clubGoal.viewer?.joinedGoal?.let { throw AlreadyJoinedException(it) }
+        joinedGoalOf(clubGoal.uri, null)?.let { throw AlreadyJoinedException(it.uri) }
+        val record =
+            GoalRecord(
+                kind = GoalKind.CLUB,
+                createdAt = clock.now(),
+                name = clubGoal.record.name,
+                club = GoalClub(goal = StrongRef(clubGoal.uri, clubGoal.cid)),
+            )
+        return add(record, visibility)
+    }
+
+    /** Leaves [clubGoal]: the athlete's own goal following it is deleted, and the club's total is unchanged. Nothing to leave is done. */
+    suspend fun leave(clubGoal: AtUri, joinedGoal: AtUri? = null) {
+        joinedGoalOf(clubGoal, joinedGoal)?.let { delete(it) }
+    }
+
+    /**
+     * The athlete's own goal following [clubGoal], queued changes laid over, ended ones included; [served] is the one the AppView named,
+     * read on its own when the list doesn't hold it.
+     */
+    private suspend fun joinedGoalOf(clubGoal: AtUri, served: AtUri?): GoalView? =
+        goals(clients.did.value, includeEnded = true).firstOrNull { it.uri == served || it.record.clubGoal == clubGoal }
+            ?: served?.let { uri -> runSuspendCatching { goal(uri).goal }.getOrNull() }
 
     private suspend fun change(goal: GoalView, change: GoalChange, to: String = placeOf(goal)) =
         queue(GoalSavePayload(rkeyOf(goal), to, change, from = listOf(placeOf(goal))), goal.record)

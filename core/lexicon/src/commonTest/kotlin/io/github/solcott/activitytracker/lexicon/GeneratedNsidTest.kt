@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.CheckSite
 import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
 import io.github.solcott.activitytracker.lexicon.app.ClubPinRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
@@ -51,6 +52,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetBlocks
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
+import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
@@ -365,6 +368,7 @@ class GeneratedNsidTest {
         val records =
             mapOf(
                 Nsid.CLUB_PROFILE to ClubProfileRecord.TYPE,
+                Nsid.CLUB_GOAL to ClubGoalRecord.TYPE,
                 Nsid.CLUB_THREAD to ClubThreadRecord.TYPE,
                 Nsid.CLUB_PIN to ClubPinRecord.TYPE,
                 Nsid.CLUB_EVENT_DETAILS to ClubEventDetailsRecord.TYPE,
@@ -381,6 +385,8 @@ class GeneratedNsidTest {
                 Nsid.CLUB_GET_CLUB_FEED to GetClubFeed.method.nsid,
                 Nsid.CLUB_GET_CLUB_STATS to GetClubStats.method.nsid,
                 Nsid.CLUB_GET_CLUB_LEADERBOARD to GetClubLeaderboard.method.nsid,
+                Nsid.CLUB_GET_CLUB_GOALS to GetClubGoals.method.nsid,
+                Nsid.CLUB_GET_CLUB_GOAL to GetClubGoal.method.nsid,
                 Nsid.CLUB_NOTIFY_CLUB to NotifyClub.method.nsid,
                 Nsid.CLUB_GET_THREADS to GetThreads.method.nsid,
                 Nsid.CLUB_GET_THREAD to GetThread.method.nsid,
@@ -407,7 +413,7 @@ class GeneratedNsidTest {
         assertEquals("any", AthleteSpaceType.KEY)
         listOf(ClubSpaceType.KEY, ClubDiscussionSpaceType.KEY).forEach { assertEquals("literal:self", it) }
         assertEquals(Nsid.ACTOR_PRIVATE_DETAILS, AthleteSpaceType.collections.first())
-        assertEquals(listOf(Nsid.CLUB_PROFILE, Nsid.CLUB_STEWARDSHIP_APPLICATION), ClubSpaceType.collections)
+        assertEquals(listOf(Nsid.CLUB_PROFILE, Nsid.CLUB_STEWARDSHIP_APPLICATION, Nsid.CLUB_GOAL), ClubSpaceType.collections)
     }
 
     @Test

@@ -125,6 +125,29 @@ class GoalsTest : GearTestBase() {
     }
 
     @Test
+    fun aJoinedClubGoalNamesItsClubGoalFromAnyTier() = testApplication {
+        start()
+        val clubGoal = "at://did:plc:club/${Nsid.CLUB_GOAL}/3kg1"
+        put(
+            Nsid.GOAL_GOAL,
+            Visibility.SELF,
+            "3kjoin",
+            clubKindGoal(clubGoal),
+        )
+        // One that names something other than a club goal isn't a club goal.
+        put(
+            Nsid.GOAL_GOAL,
+            Visibility.SELF,
+            "3kjoin2",
+            clubKindGoal(weeklyUri),
+        )
+        assertEquals(listOf(clubGoal), goalRows().map { it[Goals.clubGoalUri] })
+
+        remove(Nsid.GOAL_GOAL, Visibility.SELF, "3kjoin")
+        assertTrue(goalRows().isEmpty())
+    }
+
+    @Test
     fun theWeekCountsRunsOnly() = testApplication {
         start()
         runWeekly(Visibility.SELF)
@@ -248,5 +271,13 @@ class GoalsTest : GearTestBase() {
         run("3r3", "2026-12-08", 9_000)
         val values = client.ok(GetGoalHistoryPreview.method, "kind=volume&measure=distance&every=week&sports=run&periods=3", alice).values
         assertEquals(listOf(0, 41_000, 36_000), values)
+    }
+
+    /** A club-kind goal naming [uri] as its club goal. */
+    private fun clubKindGoal(uri: String): String =
+        """{"kind":"club","club":{"goal":{"uri":"$uri","cid":"$CLUB_GOAL_CID"}},"createdAt":"2026-11-01T12:00:00Z"}"""
+
+    private companion object {
+        const val CLUB_GOAL_CID = "bafyreihwzzyxpay7qndclffr6usq5te3of4fra7yucklue2b5ckxhq7aeq"
     }
 }

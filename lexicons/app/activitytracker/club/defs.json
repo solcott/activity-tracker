@@ -327,6 +327,46 @@
         "event": { "type": "ref", "ref": "#eventView" },
         "club": { "type": "ref", "ref": "#clubViewBasic" }
       }
+    },
+    "clubGoalView": {
+      "type": "object",
+      "description": "A club goal as the viewer is served it (goals/club-goals): served to the club's confirmed members and, for a Public club, to any signed-in viewer. Totals and counts only, never an activity.",
+      "required": ["uri", "cid", "club", "record", "status", "period"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "cid": { "type": "string", "format": "cid" },
+        "club": { "type": "ref", "ref": "#clubViewBasic" },
+        "record": { "type": "ref", "ref": "app.activitytracker.club.goal" },
+        "status": {
+          "type": "string",
+          "knownValues": ["upcoming", "inProgress", "met", "missed", "ended"],
+          "description": "upcoming before its start, inProgress in its span until met, met once its total reaches the target, missed when its span passed short of it, ended when its runners ended it early."
+        },
+        "period": {
+          "type": "ref",
+          "ref": "app.activitytracker.goal.defs#periodView",
+          "description": "Its span, the target it counts against (once the span has passed, the target its record had at its end) and the club's total counted for the viewer, with elapsed for pace."
+        },
+        "days": {
+          "type": "array",
+          "description": "The club's running total by the end of each day of the span so far, for its chart.",
+          "items": { "type": "ref", "ref": "app.activitytracker.goal.defs#dayValue" }
+        },
+        "contributors": { "type": "integer", "minimum": 0, "description": "How many members' activities count in the total." },
+        "joined": { "type": "integer", "minimum": 0, "description": "How many members joined it, as a count only. Served to the club's confirmed members only." },
+        "viewer": { "type": "ref", "ref": "#clubGoalViewerState", "description": "Absent for a non-member." }
+      }
+    },
+    "clubGoalViewerState": {
+      "type": "object",
+      "description": "A member's own relation to a club goal. Served to that member only.",
+      "required": ["listed"],
+      "properties": {
+        "joinedGoal": { "type": "string", "format": "at-uri", "description": "Their club-kind app.activitytracker.goal.goal naming this goal, when they joined it." },
+        "share": { "type": "integer", "minimum": 0, "description": "Their own total over the span, counted as the club's is, in the goal's measure. Absent when not listed." },
+        "listed": { "type": "boolean", "description": "Whether they're listed in the club's stats." },
+        "canManage": { "type": "boolean", "description": "Whether they're an owner or admin, who may change, end and delete it." }
+      }
     }
   }
 }

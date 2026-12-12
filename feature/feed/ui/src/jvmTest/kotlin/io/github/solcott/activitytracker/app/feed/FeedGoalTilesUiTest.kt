@@ -36,6 +36,12 @@ class FeedGoalTilesUiTest {
     }
 
     @Test
+    fun aClubGoalsTileReadsAsTheClubAndItsTotal() = runComposeUiTest {
+        setContent { AppPreview { FeedUi(FeedSamples.variants.getValue("goalClub")) } }
+        onNodeWithContentDescription("Lone Peak Riders · 10,000 km in December · 3,920 of 10,000 km", substring = true).assertExists()
+    }
+
+    @Test
     fun noGoalsNoTiles() = runComposeUiTest {
         setContent { AppPreview { FeedUi(FeedSamples.loaded) } }
         onNodeWithText("Your goals").assertDoesNotExist()

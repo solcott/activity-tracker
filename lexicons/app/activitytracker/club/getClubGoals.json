@@ -1,0 +1,39 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getClubGoals",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A club's goals in progress and upcoming, then those ended in the last 30 days, most recent first (goals/club-goals). Served to its confirmed members and, for a Public club, to any signed-in viewer. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["club"],
+        "properties": {
+          "club": { "type": "string", "format": "did" },
+          "today": { "type": "string", "maxLength": 10, "description": "The viewer's current date (YYYY-MM-DD). Ignored unless within a day of the AppView's current date in UTC." }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["goals"],
+          "properties": {
+            "goals": {
+              "type": "array",
+              "items": { "type": "ref", "ref": "app.activitytracker.club.defs#clubGoalView" }
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "name": "ClubNotFound"
+        },
+        {
+          "name": "NotAllowed"
+        }
+      ]
+    }
+  }
+}

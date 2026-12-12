@@ -9,6 +9,12 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 
 /** What club screens say, chosen here for the shared and the native UI (dev/shared-display-text). */
 object ClubTexts {
+    /**
+     * A club owner's page without a session as the club on this device (design D6): Sign in as the club, or that it waits for the browser
+     * while [signingIn]. Manage club, Invite people, the club's own forms and New club goal (goals/club-goals) show it.
+     */
+    fun signIn(signingIn: Boolean): AppText = AppText.named(if (signingIn) "club_signing_in" else "club_sign_in_as")
+
     /** The club's sports, joined ("Ride and Run"), or null for a club with none. */
     fun sports(club: ClubViewBasic): AppText? =
         AppText.joined(club.sports.map { AppText.Named("segment_sport_$it", fallback = AppText.written(it)) })

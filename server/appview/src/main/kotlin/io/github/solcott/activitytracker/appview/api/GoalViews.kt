@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ClubGoals
 import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
 import io.github.solcott.activitytracker.appview.db.Goals
@@ -11,6 +12,8 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalState
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
@@ -29,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.MarkSubject
+import io.github.solcott.activitytracker.lexicon.app.clubGoal
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
 import io.github.solcott.activitytracker.lexicon.app.known
@@ -70,7 +74,12 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
  * store and serve to whom, met marks included: `privacy-model.md`'s Goals. A mark goal counts the viewer's view of segment efforts,
  * `activity_best_efforts` and `athlete_ftp` ([markAttempts], goals/goal-marks), served as dates and values alone.
  */
-class GoalViews(private val db: Database, private val clock: Clock = Clock.System) {
+class GoalViews(
+    private val db: Database,
+    private val clock: Clock = Clock.System,
+    /** Club goals, for a joined goal's club goal (goals/club-goals); none in tests that don't serve them. */
+    private val clubGoals: ClubGoalViews? = null,
+) {
     /** [GetGoals]: the athlete's goals the viewer may see, current ones first. */
     suspend fun goals(viewer: Did, params: GetGoals.Params): GetGoals.Output = db.tx {
         val did = requireShownActor(viewer, params.actor)
@@ -101,7 +110,7 @@ class GoalViews(private val db: Database, private val clock: Clock = Clock.Syste
         val owner = viewer.value == row[Goals.authorDid]
         val metBy = if (owner) metByOf(listOf(row[Goals.uri])) else emptyMap()
         GetGoal.Output(
-            goal = goalView(row, record, progress, owner, metBy),
+            goal = goalView(row, record, progress, owner, metBy, viewer),
             periods =
                 progress.past.take((params.limit ?: DEFAULT_PERIODS).coerceIn(1, GetGoal.MAX_LIMIT)).map {
                     it.withMetBy(row[Goals.uri], metBy).servedTo(owner)
@@ -141,7 +150,7 @@ class GoalViews(private val db: Database, private val clock: Clock = Clock.Syste
         // A viewer reads one athlete's goals at a time, so they're the athlete's own for all of them or none.
         val owner = rows.firstOrNull()?.get(Goals.authorDid) == viewer.value
         val metBy = if (owner) metByOf(rows.map { it[Goals.uri] }) else emptyMap()
-        return rows.map { row -> goalView(row, row.goalRecord(), progress.getValue(row[Goals.uri]), owner, metBy) }
+        return rows.map { row -> goalView(row, row.goalRecord(), progress.getValue(row[Goals.uri]), owner, metBy, viewer) }
     }
 
     /** Each goal's progress for [viewer]: one grouped read of its athlete's counted activities since the earliest goal's first day. */
@@ -178,7 +187,9 @@ class GoalViews(private val db: Database, private val clock: Clock = Clock.Syste
         progress: GoalProgress,
         owner: Boolean,
         metBy: Map<MarkKey, GoalMetBy>,
+        viewer: Did,
     ): GoalView {
+        val club = if (record.kind == GoalKind.CLUB) clubGoalOf(row, record, owner, viewer, progress.today) else null
         val pause = if (owner && progress.state == GoalState.PAUSED) record.pauseOn(progress.today) else null
         val note = pause?.let {
             GoalPauseNotes.select(GoalPauseNotes.note)
@@ -196,7 +207,33 @@ class GoalViews(private val db: Database, private val clock: Clock = Clock.Syste
             pauseNote = note,
             current = progress.current?.withMetBy(row[Goals.uri], metBy)?.servedTo(owner),
             run = progress.run,
+            clubGoal = club?.first,
+            clubGoalState = club?.second,
         )
+    }
+
+    /**
+     * A joined goal's club goal and why it is or isn't shown (goals/club-goals): removed once deleted or its club is gone; notMember once
+     * the athlete left the club; hidden from a viewer the club goal isn't served to; else shown, with the athlete's own share only to them.
+     */
+    @Suppress("ReturnCount") // Each reason it isn't shown returns as soon as it shows.
+    private fun JdbcTransaction.clubGoalOf(
+        row: ResultRow,
+        record: GoalRecord,
+        owner: Boolean,
+        viewer: Did,
+        today: LocalDate,
+    ): Pair<ClubGoalView?, String> {
+        val uri = record.clubGoal?.value ?: return null to ClubGoalState.REMOVED
+        val clubGoalRow = ClubGoals.select(ClubGoals.clubDid).where { ClubGoals.uri eq uri }.singleOrNull()
+        val clubGoals = clubGoals
+        if (clubGoalRow == null || clubGoals == null) return null to ClubGoalState.REMOVED
+        if (!isConfirmedMember(clubGoalRow[ClubGoals.clubDid], Did(row[Goals.authorDid]))) return null to ClubGoalState.NOT_MEMBER
+        return when (val read = with(clubGoals) { clubGoalFor(uri, viewer, today.toString()) }) {
+            is ClubGoalRead.Shown -> read.view.let { if (owner) it else it.copy(viewer = null) } to ClubGoalState.SHOWN
+            ClubGoalRead.Removed -> null to ClubGoalState.REMOVED
+            ClubGoalRead.NotMember -> null to ClubGoalState.HIDDEN
+        }
     }
 
     /** For the athlete's own [goals]: the activity each met period's mark shows on (goals/goal-met-marks). */

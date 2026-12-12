@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
@@ -350,6 +351,12 @@ data class ClubState(
     val rulesOpen: Boolean = false,
     /** This week at the club (design D3), read for members only; null until known or for anyone else. */
     val week: ClubWeek? = null,
+    /** A Public club's goals in progress for a signed-in non-member (goals/club-goals), a card each; empty for members and anyone else. */
+    val visitorGoals: ImmutableList<ClubGoalView> = persistentListOf(),
+    /** The club goals joined from this page, by URI, shown as Joined until the AppView says so. */
+    val joinedGoals: ImmutableList<String> = persistentListOf(),
+    /** The viewer's day, which sets where even pace stands on a visitor's goal card; null until known. */
+    val today: LocalDate? = null,
     /** Whether About lists every member the club shows the viewer rather than the first eight. */
     val allMembersShown: Boolean = false,
     /** The trails a steward club looks after, closed then open (clubs/trail-stewards); loaded only while Our trails is shown. */
@@ -547,6 +554,13 @@ data class ClubState(
 
     /** Whether [tab] is offered, asked per tab since a list of enums can't reach Swift. */
     fun offers(tab: ClubTab): Boolean = tab in tabs
+
+    /** Whether the member has joined [goal], here or before. */
+    fun isJoined(goal: ClubGoalView): Boolean = goal.viewer?.joinedGoal != null || goal.uri.value in joinedGoals
+
+    /** Whether the Member menu offers New club goal: to owners and admins (goals/club-goals). */
+    val offersNewGoal: Boolean
+        get() = isOwnerOrAdmin
 
     /** Whether the viewer is an owner or admin, who turn discussions on and pin threads. */
     val isOwnerOrAdmin: Boolean
@@ -818,6 +832,15 @@ sealed interface ClubEvent {
 
     /** Opens the New event sheet, or signs in as the club first when the organiser's session can't write events. */
     data object NewEvent : ClubEvent
+
+    /** Opens a club goal's page. */
+    data class OpenGoal(val uri: String) : ClubEvent
+
+    /** Joins a club goal from its This week row; a goal already joined opens its page instead. */
+    data class JoinGoal(val uri: String) : ClubEvent
+
+    /** Opens the new club goal form, for owners and admins. */
+    data object NewGoal : ClubEvent
 
     /** Turns events on for a club without them, for its owners and admins. */
     data object TurnOnEvents : ClubEvent

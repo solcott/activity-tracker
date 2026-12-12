@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.calendar.WeekDay
 import io.github.solcott.activitytracker.app.calendar.WeekStrip
+import io.github.solcott.activitytracker.app.goals.ClubGoalTexts
+import io.github.solcott.activitytracker.app.goals.GoalTexts
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -12,6 +14,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
@@ -41,6 +44,10 @@ data class ClubWeek(
     val eventsKnown: Boolean = false,
     val sport: String? = null,
     val total: ClubStatsTotal? = null,
+    /** The club's goals in progress (goals/club-goals), a row each under a rule. */
+    val goals: ImmutableList<ClubGoalView> = persistentListOf(),
+    /** Whether the card ends with "Set a club goal": to owners and admins while the club has no goal in progress. */
+    val offersSetGoal: Boolean = false,
 ) {
     /** Whether the strip shows: this week's events are known and there is one. */
     val showsStrip: Boolean
@@ -52,7 +59,7 @@ data class ClubWeek(
 
     /** Whether the card has anything to show; with nothing, it is left out. */
     val hasAnything: Boolean
-        get() = next != null || showsStrip || showsTotals
+        get() = next != null || showsStrip || showsTotals || goals.isNotEmpty() || offersSetGoal
 
     /** This week's events on [day], in the order they start. */
     fun eventsOn(day: LocalDate): List<ClubEventView> = events.filter { ClubPageTexts.dayOf(it) == day }
@@ -134,6 +141,35 @@ object ClubPageTexts {
 
     val listingAskShow: AppText = AppText.named("club_listing_ask_show")
     val listingAskNotNow: AppText = AppText.named("club_listing_ask_not_now")
+
+    /** A club goal's row in the This week card: "3,920 km · 1 day ahead · 38 joined". */
+    fun goalRow(goal: ClubGoalView, today: LocalDate, units: UnitSystem): AppText = ClubGoalTexts.row(goal, today, units)
+
+    /** A club goal's bar: its total as a share of the target. */
+    fun goalShare(goal: ClubGoalView): Double {
+        val target = goal.period.target
+        return if (target > 0) (goal.period.value.toDouble() / target).coerceIn(0.0, 1.0) else 0.0
+    }
+
+    /** Where even pace stands on a club goal's bar on [today]; null outside its span. */
+    fun goalPaceShare(goal: ClubGoalView, today: LocalDate): Double? = GoalTexts.paceShare(goal.period, today)
+
+    /** A non-member's card's kicker: "December goal"; UIs set it in capitals. */
+    fun visitorKicker(goal: ClubGoalView): AppText =
+        AppText.named("club_goal_span_goal", GoalTexts.spanTitle(goal.record.start, goal.record.end))
+
+    /** A non-member's card's line: "3,920 km · 1 day ahead". */
+    fun visitorLine(goal: ClubGoalView, today: LocalDate, units: UnitSystem): AppText = ClubGoalTexts.line(goal, today, units)
+
+    /** A non-member's card's foot: "From 41 members' activities. Join the club to take part." */
+    fun visitorFrom(goal: ClubGoalView): AppText = AppText.count("club_goal_from_members", goal.contributors ?: 0)
+
+    /** The This week card's strip for owners and admins with no goal in progress, and the Member menu's item. */
+    val setGoal: AppText = AppText.named("club_goal_set")
+    val newGoal: AppText = AppText.named("club_goal_new_title")
+
+    /** A club goal row's button: Join, or Joined once the member has. */
+    fun joinLabel(joined: Boolean): AppText = AppText.named(if (joined) "club_goal_joined_button" else "club_goal_join")
 
     /** The This week card's heading. */
     val weekHeading: AppText = AppText.named("club_week_heading")

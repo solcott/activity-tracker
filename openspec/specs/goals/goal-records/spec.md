@@ -11,7 +11,8 @@ An athlete SHALL be able to set goals of these kinds:
 - **volume**: a total of distance, moving time or elevation gain over a period, for chosen sports or every sport;
 - **sessions**: a number of activities over a period, for chosen sports or every sport;
 - **event**: a named, dated race or trip, with an optional distance and an optional target time;
-- **mark**: a best to reach, on a segment, in FTP or over a standard distance (`goals/goal-marks`).
+- **mark**: a best to reach, on a segment, in FTP or over a standard distance (`goals/goal-marks`);
+- **club**: a club goal the athlete joined, which it names and follows (`goals/club-goals`).
 The kind SHALL be an open value. A client SHALL list a goal of a kind it doesn't know as "A goal from a newer version", with no progress, and SHALL NOT change or drop it.
 
 #### Scenario: A kind from a newer client
@@ -29,6 +30,10 @@ The kind SHALL be an open value. A client SHALL list a goal of a kind it doesn't
 #### Scenario: An FTP
 - **WHEN** the athlete sets "FTP 260 W"
 - **THEN** the goal is a mark goal for FTP with a target of 260 watts
+
+#### Scenario: A club goal joined
+- **WHEN** the athlete joins Wasatch Riders' "10,000 km in December"
+- **THEN** the goal is a club goal naming that club goal, with no target or period of its own, stored in their Only me space
 
 ### Requirement: Periods and targets
 A volume or sessions goal SHALL either repeat every week, month or year, or cover one span with a start and an end date. A mark goal SHALL cover one span from its start, ending on its date to reach it by when it has one. Targets SHALL be whole numbers in metres, seconds, sessions or watts. Changing a goal's target SHALL apply from the current period on, and past periods SHALL keep the target they had; changing a mark's target SHALL judge the whole mark against the new target.
@@ -69,3 +74,10 @@ The AppView SHALL index goals from athletes' repos and every tier space and SHAL
 #### Scenario: Blocked viewer
 - **WHEN** someone the athlete blocked opens their profile
 - **THEN** they are served none of the athlete's goals
+
+### Requirement: What others are served of a joined club goal
+A club-kind goal widened beyond Only me SHALL be served to the viewers its tier admits, as any goal is. Such a viewer SHALL be served the club goal's name, and the club's total only when they may be served the club goal itself (`goals/club-goals`). They SHALL never be served the athlete's share.
+
+#### Scenario: A follower outside the club
+- **WHEN** a follower who isn't a member of a members-only club opens the athlete's Followers club goal
+- **THEN** they see the club goal's name and no total and no share

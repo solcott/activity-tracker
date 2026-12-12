@@ -45,6 +45,8 @@ extension ScreenRegistry {
         registry.register(SettingsScreen.self, SettingsState.self) { state in SettingsView(state: state) }
         registry.register(GoalsScreen.self, GoalsState.self) { state in GoalsView(state: state) }
         registry.register(GoalDetailScreen.self, GoalDetailState.self) { state in GoalDetailView(state: state) }
+        registry.register(ClubGoalScreen.self, ClubGoalState.self) { state in ClubGoalPage(state: state) }
+        registry.register(NewClubGoalScreen.self, NewClubGoalState.self) { state in NewClubGoalView(state: state) }
         registry.register(NewGoalScreen.self, NewGoalState.self) { state in NewGoalView(state: state) }
         registry.register(GoalPausesScreen.self, GoalPausesState.self) { state in GoalPausesView(state: state) }
         registry.register(ActivityDefaultsScreen.self, ActivityDefaultsState.self) { state in ActivityDefaultsView(state: state) }

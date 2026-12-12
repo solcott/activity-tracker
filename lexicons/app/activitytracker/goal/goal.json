@@ -13,8 +13,8 @@
           "kind": {
             "type": "string",
             "maxLength": 32,
-            "knownValues": ["volume", "sessions", "event", "mark"],
-            "description": "What the goal counts: a total of measure (volume), a number of activities (sessions), a dated event, or a best to reach (mark, goals/goal-marks). Readers list a kind they don't know as a goal from a newer version, with no progress, and keep it when they rewrite the record."
+            "knownValues": ["volume", "sessions", "event", "mark", "club"],
+            "description": "What the goal counts: a total of measure (volume), a number of activities (sessions), a dated event, a best to reach (mark, goals/goal-marks), or a club goal the athlete joined (club, goals/club-goals). Readers list a kind they don't know as a goal from a newer version, with no progress, and keep it when they rewrite the record."
           },
           "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The event's name, such as Salt Lake Marathon. Optional for other kinds, whose name readers build from their fields." },
           "sports": {
@@ -45,6 +45,7 @@
             "items": { "type": "ref", "ref": "#target" }
           },
           "event": { "type": "ref", "ref": "#event", "description": "An event goal's date, distance and target time." },
+          "club": { "type": "ref", "ref": "#club", "description": "A club goal's link to the app.activitytracker.club.goal it follows. A club goal carries no measure, sports, period or targets of its own." },
           "pauses": {
             "type": "array",
             "maxLength": 100,
@@ -92,6 +93,13 @@
         "date": { "type": "string", "maxLength": 10, "description": "The event's date." },
         "distance": { "type": "integer", "minimum": 1, "description": "Meters an activity on the date must cover." },
         "time": { "type": "integer", "minimum": 1, "description": "Seconds of elapsed time to finish within." }
+      }
+    },
+    "club": {
+      "type": "object",
+      "required": ["goal"],
+      "properties": {
+        "goal": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.club.goal joined." }
       }
     },
     "pause": {

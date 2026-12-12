@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalMark
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
+import io.github.solcott.activitytracker.lexicon.app.clubGoal
 import io.github.solcott.activitytracker.lexicon.app.firstDay
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.known
@@ -34,7 +35,10 @@ internal fun JdbcTransaction.upsertGoal(author: Did, uri: AtUri, cid: String, js
     requireBounded(record)
     // A mark of a subject from a newer client is kept, like a kind from one, and listed with no progress.
     val newerMark = record.kind == GoalKind.MARK && record.mark?.subject?.let { it !in MarkSubject.all } == true
-    if (record.kind in GoalKind.all && !newerMark) require(record.known) { "goal missing what its kind needs" }
+    when {
+        record.kind == GoalKind.CLUB -> requireNotNull(record.clubGoal) { "club goal missing its club goal" }
+        record.kind in GoalKind.all && !newerMark -> require(record.known) { "goal missing what its kind needs" }
+    }
     place(Nsid.GOAL_GOAL, uri, cid, json, placement, placement.visibility, now) {
         Goals.upsert {
             it[Goals.uri] = uri.value
@@ -44,6 +48,7 @@ internal fun JdbcTransaction.upsertGoal(author: Did, uri: AtUri, cid: String, js
             it[firstDay] = record.firstDay.toString()
             it[endedAt] = record.endedAt?.toEpochMilliseconds()
             it[createdAt] = record.createdAt.toEpochMilliseconds()
+            it[clubGoalUri] = record.clubGoal?.value
             it[Goals.record] = AtJson.encodeToString(JsonObject.serializer(), json)
             it[indexedAt] = now
         }

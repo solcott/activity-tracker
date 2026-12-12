@@ -41,6 +41,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
  * the club's confirmed members ([ClubViews.statsScope]), even where its feed is shown to non-members, and never an activity, its start or
  * its own figures.
  */
+@Suppress("TooManyFunctions") // One per stats query, plus the club goal totals that read the same day totals.
 class ClubStatsViews(
     private val db: Database,
     private val clubs: ClubViews,
@@ -86,12 +87,26 @@ class ClubStatsViews(
         val rankBy = params.rankBy ?: ClubStatSport.rankings(params.sport).first()
         if (rankBy !in ClubStatSport.rankings(params.sport)) invalidRequest("A ${params.sport} board doesn't rank by $rankBy")
         val shown = shownTo(viewer, scope.listed)
+        val totals = memberTotals(scope.listed.filter { it in shown }, params.sport, windowOf(period)).filterValues { it.count > 0 }
+        boardPage(viewer, scope, totals, rankBy, params.limit, params.cursor)
+    }
+
+    /**
+     * A page of [totals] ranked by [rankBy], highest first and ties by DID, with [viewer]'s own place on every page while they're a member:
+     * the club's board, and a club goal's top riders (goals/club-goals).
+     */
+    @Suppress("LongParameterList") // The ranking and its page.
+    internal fun JdbcTransaction.boardPage(
+        viewer: Did,
+        scope: StatsScope,
+        totals: Map<String, Totals>,
+        rankBy: String,
+        limit: Int?,
+        cursor: String?,
+    ): GetClubLeaderboard.Output {
         val ranked =
-            memberTotals(scope.listed.filter { it in shown }, params.sport, windowOf(period))
-                .filterValues { it.count > 0 }
-                .entries
-                .sortedWith(compareByDescending<Map.Entry<String, Totals>> { metricOf(it.value, rankBy) }.thenBy { it.key })
-        val page = offsetPage(ranked, params.limit, params.cursor)
+            totals.entries.sortedWith(compareByDescending<Map.Entry<String, Totals>> { metricOf(it.value, rankBy) }.thenBy { it.key })
+        val page = offsetPage(ranked, limit, cursor)
         val ownIndex = ranked.indexOfFirst { it.key == viewer.value }
         val profiles = basicProfiles(page.items.map { it.key } + listOfNotNull(viewer.value.takeIf { ownIndex >= 0 }), avatars)
         fun entryOf(index: Int, entry: Map.Entry<String, Totals>) =
@@ -103,14 +118,76 @@ class ClubStatsViews(
                 elevationGain = entry.value.elevationGain,
                 count = entry.value.count,
             )
-        val offset = offsetOf(params.cursor)
+        val offset = offsetOf(cursor)
         val own =
             when {
                 !scope.viewerMember -> null
                 !scope.viewerListed -> ClubOwnPlace(listed = false)
                 else -> ClubOwnPlace(listed = true, entry = ownIndex.takeIf { it >= 0 }?.let { entryOf(it, ranked[it]) })
             }
-        GetClubLeaderboard.Output(page.items.mapIndexed { i, entry -> entryOf(offset + i, entry) }, cursor = page.cursor, own = own)
+        return GetClubLeaderboard.Output(page.items.mapIndexed { i, entry -> entryOf(offset + i, entry) }, cursor = page.cursor, own = own)
+    }
+
+    /**
+     * A club goal's totals for [viewer] (goals/club-goals): each of the club's listed members the board shows them, summed across [sports]
+     * over [window] (only those with an activity counted), and the same members' sum by local day for its chart. Counted as the stats are.
+     */
+    internal fun JdbcTransaction.goalTotals(viewer: Did, scope: StatsScope, sports: List<String>, window: DayWindow): GoalTotals {
+        val shown = shownTo(viewer, scope.listed).let { shown -> scope.listed.filter { it in shown } }
+        val members =
+            sports
+                .map { memberTotals(shown, it, window) }
+                .fold(emptyMap<String, Totals>()) { sum, more ->
+                    (sum.keys + more.keys).associateWith { (sum[it] ?: Totals.ZERO) + (more[it] ?: Totals.ZERO) }
+                }
+                .filterValues { it.count > 0 }
+        return GoalTotals(members, dayTotals(shown, sports, window))
+    }
+
+    /** [members]' totals in [sports] by local day over [window], less their taken-down activities. */
+    private fun JdbcTransaction.dayTotals(members: List<String>, sports: List<String>, window: DayWindow): Map<Long, Totals> {
+        if (members.isEmpty() || sports.isEmpty()) return emptyMap()
+        val rows =
+            AthleteDayTotals.selectAll()
+                .where {
+                    (AthleteDayTotals.did inList members) and
+                        (AthleteDayTotals.sport inList sports) and
+                        inWindow(AthleteDayTotals.day, window.since, window.until)
+                }
+                .groupBy({ it[AthleteDayTotals.day] }) {
+                    Totals(
+                        it[AthleteDayTotals.distance],
+                        it[AthleteDayTotals.movingTime],
+                        it[AthleteDayTotals.elevationGain],
+                        it[AthleteDayTotals.count],
+                    )
+                }
+                .mapValues { (_, all) -> all.fold(Totals.ZERO, Totals::plus) }
+        val takenDown =
+            Activities.select(
+                    Activities.startedOn,
+                    Activities.distance,
+                    Activities.movingTime,
+                    Activities.elapsedTime,
+                    Activities.elevationGain,
+                )
+                .where {
+                    (Activities.authorDid inList members) and
+                        countsInStats() and
+                        labelled(Activities.uri, LabelValues.TAKEDOWN, Activities.cid) and
+                        (Activities.statSport inList sports) and
+                        inWindow(Activities.startedOn, window.since, window.until)
+                }
+                .groupBy({ checkNotNull(it[Activities.startedOn]) { "a counted activity has a start day" } }) {
+                    Totals(
+                        it[Activities.distance] ?: 0,
+                        it[Activities.movingTime] ?: it[Activities.elapsedTime] ?: 0,
+                        it[Activities.elevationGain] ?: 0,
+                        1,
+                    )
+                }
+                .mapValues { (_, all) -> all.fold(Totals.ZERO, Totals::plus) }
+        return rows.mapValues { (day, totals) -> takenDown[day]?.let { totals - it } ?: totals }
     }
 
     /** [members] the board may show [viewer]: in no block with them either way, and without `!hide` (the viewer always sees themselves). */
@@ -226,13 +303,17 @@ class ClubStatsViews(
 
     /** [period]'s days, against the viewer's [today] when it is within a day of the AppView's date in UTC, else that date. */
     private fun windowOf(period: String, today: String? = null): DayWindow {
-        val utc = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(clock.now().toEpochMilliseconds()), ZoneOffset.UTC)
-        val viewers =
-            today?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeIf { abs(it.toEpochDay() - utc.toEpochDay()) <= 1 }
-        val window = boardWindow(period, viewers ?: utc)
+        val window = boardWindow(period, todayOf(today))
         val since = window.since?.let { LocalDate.parse(it).toEpochDay() }
         val until = window.until?.let { LocalDate.parse(it).toEpochDay() }
         return DayWindow(since, until)
+    }
+
+    /** The viewer's [today] when it is within a day of the AppView's date in UTC, else that date. */
+    internal fun todayOf(today: String?): LocalDate {
+        val utc = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(clock.now().toEpochMilliseconds()), ZoneOffset.UTC)
+        return today?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeIf { abs(it.toEpochDay() - utc.toEpochDay()) <= 1 }
+            ?: utc
     }
 
     private companion object {
@@ -242,16 +323,20 @@ class ClubStatsViews(
         fun requireSport(sport: String) {
             if (sport !in ClubStatSport.all) invalidRequest("Unknown club sport: $sport")
         }
-
-        fun metricOf(totals: Totals, rankBy: String): Long =
-            when (rankBy) {
-                ClubRankBy.MOVING_TIME -> totals.movingTime
-                ClubRankBy.ELEVATION_GAIN -> totals.elevationGain
-                ClubRankBy.COUNT -> totals.count.toLong()
-                else -> totals.distance
-            }
     }
 }
+
+/** A club goal's members' totals over its window, and the club's by local day ([ClubStatsViews.goalTotals]). */
+internal data class GoalTotals(val members: Map<String, Totals>, val byDay: Map<Long, Totals>)
+
+/** [totals]' figure for [rankBy], a [ClubRankBy] value: a club goal's measures share them (distance, movingTime, elevationGain, count). */
+internal fun metricOf(totals: Totals, rankBy: String): Long =
+    when (rankBy) {
+        ClubRankBy.MOVING_TIME -> totals.movingTime
+        ClubRankBy.ELEVATION_GAIN -> totals.elevationGain
+        ClubRankBy.COUNT -> totals.count.toLong()
+        else -> totals.distance
+    }
 
 /** A period's local days, [since] inclusive and [until] exclusive, each null when unbounded. */
 internal data class DayWindow(val since: Long?, val until: Long?) {

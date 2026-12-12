@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.TestSession
+import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
 
@@ -82,4 +83,23 @@ suspend fun testClubModerationRepository(
     val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
     val groups = GroupSessions(checkNotNull(session.manager.restore()) { "signed in" }, sessions, oauth, http, Clock.System, Logger)
     return ClubModerationRepository(session.clients, groups, clubs ?: testClubRepository(session, http, config, sessions), Clock.System)
+}
+
+/** For tests: club goals on [session] (goals/club-goals), set as the club through [http] against [config]'s group host. */
+suspend fun testClubGoalRepository(
+    session: TestSession,
+    http: HttpClient,
+    config: AtprotoConfig = testClubConfig(),
+    sessions: GroupSessionStore = testClubSessions(session.db),
+    clubs: ClubRepository? = null,
+): ClubGoalRepository {
+    val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
+    val groups = GroupSessions(checkNotNull(session.manager.restore()) { "signed in" }, sessions, oauth, http, Clock.System, Logger)
+    return ClubGoalRepository(
+        session.clients,
+        session.db,
+        ClubGoalWrites(groups),
+        clubs ?: testClubRepository(session, http, config, sessions),
+        Clock.System,
+    )
 }

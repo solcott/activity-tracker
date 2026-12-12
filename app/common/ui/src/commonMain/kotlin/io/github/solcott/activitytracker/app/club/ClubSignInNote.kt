@@ -13,9 +13,12 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.string
 
-/** What Manage club and Invite people show without a session as the club here: why, and Sign in as the club (design D6). */
+/**
+ * What a club owner's page (Manage club, Invite people, the club's forms, New club goal) shows without a session as the club here: why, and
+ * Sign in as the club (design D6).
+ */
 @Composable
-internal fun ClubSignInNote(
+fun ClubSignInNote(
     signingIn: Boolean,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
@@ -24,7 +27,7 @@ internal fun ClubSignInNote(
     Column(modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ErrorText(UiError(UiError.Kind.ClubSessionMissing))
         AppButton(onClick = onSignIn, enabled = !signingIn) {
-            Text(ClubSettingsTexts.signIn(signingIn).string())
+            Text(ClubTexts.signIn(signingIn).string())
         }
     }
 }

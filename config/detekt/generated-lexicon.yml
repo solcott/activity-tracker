@@ -52,6 +52,12 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ClubEventView
       - io.github.solcott.activitytracker.lexicon.app.ClubEventViewerState
       - io.github.solcott.activitytracker.lexicon.app.ClubEventsWhen
+      - io.github.solcott.activitytracker.lexicon.app.ClubGoalMeasure
+      - io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
+      - io.github.solcott.activitytracker.lexicon.app.ClubGoalState
+      - io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
+      - io.github.solcott.activitytracker.lexicon.app.ClubGoalView
+      - io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
       - io.github.solcott.activitytracker.lexicon.app.ClubKind
       - io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
       - io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
@@ -151,6 +157,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
       - io.github.solcott.activitytracker.lexicon.app.GetClub
       - io.github.solcott.activitytracker.lexicon.app.GetClubFeed
+      - io.github.solcott.activitytracker.lexicon.app.GetClubGoal
+      - io.github.solcott.activitytracker.lexicon.app.GetClubGoals
       - io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
       - io.github.solcott.activitytracker.lexicon.app.GetClubStats
       - io.github.solcott.activitytracker.lexicon.app.GetClubTrails
@@ -205,6 +213,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetTrailReports
       - io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
       - io.github.solcott.activitytracker.lexicon.app.GoalAttempt
+      - io.github.solcott.activitytracker.lexicon.app.GoalClub
       - io.github.solcott.activitytracker.lexicon.app.GoalDayValue
       - io.github.solcott.activitytracker.lexicon.app.GoalEvent
       - io.github.solcott.activitytracker.lexicon.app.GoalEvery
