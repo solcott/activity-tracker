@@ -68,14 +68,14 @@ The list lives beside `TabStack` in the shell. It isn't saved across restarts.
 ### Search hand-off
 
 The search field is the shell's own `TextFieldState`. Return:
-- puts the query into `SearchHandoff`, a session-scoped holder whose interface is in the search `-api` and is bound in `:core-data` (`StateFlow<String?>`);
+- puts the query into `SearchHandoff`, a session-scoped holder whose interface is in the search `-api` and is bound in the search `-presenter` (`SessionSearchHandoff`; `:core-data` names no feature), its pending query snapshot state rather than a `StateFlow`, since no `-api` module has coroutines;
 - selects Search.
 
 `AthleteSearchPresenter` takes a handed-off query into its `TextFieldState` and clears the hand-off. ⌘F focuses the field, through a `FocusRequester` the shell owns.
 
 ### Menus and shortcuts in `desktopApp`
 
-`main.kt` builds Compose Desktop's `MenuBar` inside the `Window` from a `DesktopCommands` interface the shell provides. `DesktopCommands` carries each command's action and `enabled` state, and lives in `:app-host`-free `composeApp/desktopMain`, so the menu and the shell read one source. `KeyShortcut` on each `Item` gives the shortcuts, which the menu bar fires on every OS. ⌃⌘S and ⌘[ / ⌘] are listed under View and Go.
+`main.kt` builds Compose Desktop's `MenuBar` inside the `Window` from a `DesktopCommands` interface the shell provides. `DesktopCommands` carries each command's action and `enabled` state, and lives in `composeApp`'s `commonMain` beside the shell that builds it (on `DesktopWindow`, `LocalDesktopWindow`), so the menu and the shell read one source. A full-screen flow disables every command, Back included: its own page has its way out and may ask first. `KeyShortcut` on each `Item` gives the shortcuts, which the menu bar fires on every OS. ⌃⌘S and ⌘[ / ⌘] are listed under View and Go.
 
 On macOS:
 - `Desktop.setPreferencesHandler` routes the app menu's Settings… and `setAboutHandler` routes About.
