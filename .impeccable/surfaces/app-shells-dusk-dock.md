@@ -43,7 +43,6 @@ Sketch: `.impeccable/mocks/decision/app-shell-foundation-pieces.html` (not commi
 - Only the feed gets the card in this change; the web keeps its week for the side column and the sky.
 
 ## Open for the per-platform rounds
-- Desktop window chrome: draw into the title bar (a library such as Jewel's decorated window) or keep the OS title bar above the toolbar?
 - Clubs' and You's first pages: whether they get a card of their own in the Your week slot (D's idea) or only the feed has one.
 
 ## Android round (android-shell-bar, 2026-12-11)
@@ -63,3 +62,11 @@ Sketch: `.impeccable/mocks/decision/ios-shell-dock-details.html` (not committed)
 - **iPad's Your clubs rows carry unread discussion counts (5B).**
 - **iPad's sidebar opens with an Add activity row (6B),** beside the accessory on Feed.
 - **The sidebar and Settings' split follow the content's width (7A):** no new rule.
+
+## Desktop round (desktop-shell-dock, 2026-12-11)
+Sketch: `.impeccable/mocks/decision/desktop-shell-dock-details.html` (not committed). Verdict:
+- **macOS draws into the title bar with the window's own properties (1A):** full-size content view and a transparent title bar, the traffic lights inside the dusk panel, the toolbar in the title bar's row. No library: Jewel's decorated window would need JetBrains Runtime shipped and brings IntelliJ's UI and icons.
+- **Windows and Linux keep the system title bar, with the menu bar under it (2A).**
+- **Narrow windows collapse the panel to a 64dp column of icons under 840dp (3A).**
+- **Search is a field in the toolbar (4A):** ⌘F focuses it, Return opens Search with the query.
+- **The panel's Your clubs carry unread discussion counts (5A),** as iPad's sidebar.

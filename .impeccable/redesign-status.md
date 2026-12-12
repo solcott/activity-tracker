@@ -79,7 +79,7 @@ The shells around the signed-in screens: the web's website frame, then the app s
 | 3 | `app-shell-foundation` | Shell colours (dusk, violet, the week's bars) in Compose and SwiftUI, the Your week card, Add as the shell's action, the avatar as You, DESIGN.md's App shells | direction chosen: E · Floating dusk dock (`surfaces/app-shells-dusk-dock.md`); proposal only |
 | 4 | `android-shell-bar` | Phones: F's dusk bar with Add above it; tablets: D's 96dp dusk rail with Add at its top | details settled; planned in full |
 | 4 | `ios-shell-dock` | The feed's accessory (the week and Add; the live recording on every tab), a search tab, iPad's sidebar with Add and Your clubs | details settled; planned in full |
-| 4 | `desktop-shell-dock` | The inset dusk sidebar panel with Your clubs, a unified toolbar with search and Add, a real menu bar, shortcuts, the remembered window | direction chosen; proposal only |
+| 4 | `desktop-shell-dock` | The inset dusk sidebar panel with Your clubs, a unified toolbar with search and Add, a real menu bar, shortcuts, the remembered window | details settled; planned in full |
 | 5 | `feed-side-column` | The wide feed's side column on every platform; on the web, content under the heading and filters in the header | not started |
 | 6 | `settings-split-heading` | One heading over Settings' split: the web's sky, one bar on Android tablets and desktop | not started |
 | 7 | `web-live-ranges` | The web's ranges from this week and last week, a label per peak, the grow-in | not started |
