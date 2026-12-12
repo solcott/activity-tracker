@@ -1,0 +1,36 @@
+---
+version: 1
+slug: "acker-app-profile-organizationheaderui-kt-6f2f5ec2"
+primary_target: "feature/profile/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/profile/OrganizationHeaderUi.kt"
+related_targets: ["feature/profile/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/profile/ProfileHeaderUi.kt","feature/settings/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/settings/OrganizationSettingsUi.kt","feature/settings/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/settings/VerifiedOrganizationsUi.kt","feature/club/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/club/ClubUi.kt","feature/club/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/club/ClubSettingsUi.kt","iosApp/iosApp/Screens/OrganizationHeader.swift","iosApp/iosApp/Screens/ProfilePage.swift","iosApp/iosApp/Screens/OrganizationSettingsView.swift","iosApp/iosApp/Screens/VerifiedOrganizationsView.swift","iosApp/iosApp/Screens/ClubPage.swift","iosApp/iosApp/Screens/ClubSettingsView.swift"]
+---
+
+# Delegated verifiers
+
+Mode: Operate. Audience: athletes, parents and visitors deciding whether a team, chapter or district is part of the league it claims; governing bodies (NICA, a state league, IMBA, a Forest Service region) vouching for the organizations they know; operators who trust verifiers and set their scope (admin site, which follows its own redesigned look). Job: a visitor sees at a glance that a trusted body vouches for an organization and reaches that body in a tap; a league sees and manages every organization it vouches for, and learns when one stops matching. Constraints: Compose (Android, desktop, web) and SwiftUI over one shared state; every word chosen in Kotlin (`VerificationTexts` from `add-outside-verifications-and-reserved-names`, `OrganizationTexts`, `ProfileTexts`); no new visual language, only D2's neutral "Verified by" `MarkBadge` chip and sheet, its paused chip, the page's existing tabs and rows; vouches name only organizations, never athletes; OpenSpec change `add-delegated-verifiers`, which builds on D2 (`surfaces/itytracker-app-profile-profileheaderui-kt-0fc9c057.md`).
+
+## Direction contract
+
+THESIS: A vouch is one more source behind D2's single "Verified by" chip, and a league's vouches are its Teams; it refuses a second checkmark style, a chip per source, and any list of athletes.
+
+OWN-WORLD: The header's existing badge row: "✓ Verified by Utah League · NICA" in the same neutral chip as "✓ Verified by Bluesky", its sheet saying who vouched, how ("Team in Utah League"), when, and who vouches for the voucher, with "Open Utah League" to reach it. A league's page gains a tab beside Updates and Activities, named by its vouches' relation ("Teams · 48"), of plain organization rows. Organization settings gains one row, "Verified organizations", opening a list page with search and a confirm sheet.
+
+STORY: A parent opens Park City Composite (@pcmtb.bsky.social, no domain) and reads "✓ Verified by Utah League · NICA"; tapping it says "Team in Utah League, verified Mar 3, 2026. NICA verifies the Utah League." with Open Utah League. The Utah League's page has a Teams · 48 tab. The league's admin opens Organization settings → Verified organizations, searches "park city", taps the team, checks the name and handle in the sheet, leaves Team picked and taps Verify. Months later the team renames itself; the league's list flags "Renamed from Park City Composite · not shown" with Verify again, and the team's own page shows "Utah League's verification paused".
+
+FIRST VIEWPORT: Phone, a team's organization header: avatar, name, handle, the chip row (Team, Verified by Utah League · NICA), about, tabs. A league's page on its Teams tab: header, tabs, the first rows. Verified organizations: the scope line ("NICA lets you verify teams in Utah."), search, rows.
+
+FORM: Details round (`.impeccable/mocks/decision/add-delegated-verifiers-details.html`), picks taken 2026-12-12:
+1. Badge: A, D2's one "Verified by" chip; a vouch is another source in the operator's order (a delegated vouch in its root's place), reading "Verified by Utah League · NICA" when delegated; the sheet lists every source and date.
+2. Member of: B (not the recommended A), in the chip's sheet only: each vouch's relation and verifier ("Team in Utah League"), with "Open Utah League" to its page; no header line.
+3. A league's members: A, a tab beside Updates and Activities, named by the commonest relation ("Teams", "Chapters", "Districts", "Members"), grouped by relation when mixed, shown only when it vouches for at least one.
+4. Where a league vouches: A, a "Verified organizations" row in Organization settings (and in Manage club for a club league) opening its own page: scope line, search, rows with a menu holding Revoke.
+5. Vouching: A, a confirm sheet with the subject's name, handle and kind as they will be recorded, the relation (defaulting from the kind), and "May verify its own …" only for a root verifier whose trust allows delegation.
+6. Stale vouch: A, the verifier's list flags it with Verify again; the subject's own page shows D2's paused chip ("Utah League's verification paused"); nobody else sees anything.
+7. Admin: A, D2's one Trusted verifiers list, each row counting Bluesky verifications, vouches or both, with the vouch scope (kinds, region, delegation).
+Product picks (all recommended): a. region is an optional boundary picked like a land manager's, checked against the subject's club home location (an individual account's linked club's); no location never counts under a regional trust. b. a root verifier must be an organization whose domain verifies both ways, checked when read; a delegate needs only its counted vouch. c. D2's handle and name rule plus the kind, within the trust's kinds and region. d. a trust may cover any organization kinds. e. `mayVouch` lists kinds within the root's; one level only. f. no consent step; objections go to reports. g. a reservation may list verifiers as owners, compared against the record's name as written. h. a club league vouches from Manage club through its club sign-in. i. the vouching search lists organizations only, out-of-scope ones dimmed with the reason. j. `actor.vouch` keyed by the subject's DID; every record is stored and counted when read.
+
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md's badge rule updated for vouches.
+
+Signature interaction: tapping the Verified by chip opens a short sheet saying who vouches, how, and since when, with the way to that body. Motion grammar: the platform's sheet; nothing decorative.
+
+Mockups (working material, not committed): `.impeccable/mocks/decision/add-delegated-verifiers-details.html`.

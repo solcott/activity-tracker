@@ -13,7 +13,7 @@ Governing bodies already know who belongs to them. NICA knows its leagues and te
 - **Vouches are public records in the verifier's repo.** A new `actor.vouch` record names the subject's DID, the handle and name the subject had when vouched, its kind and a relation (member, chapter, team or district). It may also say the subject may vouch in turn, one level only, for kinds within the verifier's own.
 - **A vouch counts only while it still describes the subject.** That means the verifier is still trusted, the subject still has the vouched handle and name, and the subject's kind is one the verifier may vouch for. A change to the subject's handle or name voids the vouch until the verifier writes a new one. Deleting the record ends it.
 - **One level of delegation.** If NICA's trust allows delegation, NICA can vouch for the Utah League as able to vouch for teams, and the Utah League's vouches for its teams then count. A vouch two levels below the operator's trust never counts.
-- **What a vouch shows.** The subject's badge reads "Verified by NICA" (or "Verified by Utah League · NICA"). The organization page shows "Member of" with the verifier. A league's page lists the organizations it vouches for, as "Teams" or "Chapters".
+- **What a vouch shows.** The subject's badge reads "Verified by NICA" (or "Verified by Utah League · NICA"), the same chip as an outside verification. The chip's sheet says how the subject belongs ("Team in Utah League") and opens the verifier's page. A league's page lists the organizations it vouches for in a tab, as "Teams" or "Chapters".
 - **Vouches grant nothing.** A vouch never grants stewardship, land-manager jurisdiction or course grants. It may be shown as evidence on the admin site's review queue.
 - **Vouches cover only organizations.** A vouch whose subject isn't a declared organization is ignored, and no view lists one. A team's athletes, many of them minors, are never vouched for or listed through this change.
 
@@ -26,7 +26,8 @@ Out of scope: honouring Bluesky's `app.bsky.graph.verification` (in `add-outside
 
 ### Modified Capabilities
 - `clubs/organization-accounts`: the `league` and `team` kinds, and a badge that shows a counted vouch as a source of verification beside a domain.
-- `admin/segment-tools`: managing trusted verifiers, and showing counted vouches on the organization review queue.
+- `admin/account-tools`: the trusted verifiers' vouch scope, a verifier's vouches, vouches on the account page, and verifiers as reservation owners.
+- `admin/segment-tools`: showing counted vouches on the organization review queue.
 
 ## Impact
 
@@ -44,5 +45,7 @@ Out of scope: honouring Bluesky's `app.bsky.graph.verification` (in `add-outside
 - **Clients:**
   - Vouching for an organization from a league's organization settings: search, then vouch, then revoke.
   - The badge's "Verified by" source.
-  - "Member of" and the members list on the organization page.
-- **Design round:** when this change is proposed in full (design, specs, tasks), its client surfaces go through an Impeccable design round before the specs are written.
+  - How the subject belongs, in the badge's sheet, and the members tab on a league's page.
+  - The verifier's list flags a vouch that stopped matching, and the subject sees it paused.
+- **Design round:** done 2026-12-12 (`.impeccable/surfaces/acker-app-profile-organizationheaderui-kt-6f2f5ec2.md`): the recommended picks, except that "Member of" lives in the badge's sheet rather than a header line.
+- **Depends on** `add-outside-verifications-and-reserved-names` (its trusted-verifier table, Verified by chip, paused chip, admin pages and reservations), which must merge first.
