@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.auth
 
+import io.github.solcott.activitytracker.data.activity.AthleteWeekCleanup
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.UploadQueuePendingWork
 import io.github.solcott.activitytracker.data.clubs.ClubSessionCleanup
@@ -30,6 +31,7 @@ fun testAccountCleanups(
         ClubSessionCleanup(clubSessions),
         RecentSearchesCleanup(db),
         LiveSegmentsCleanup(db),
+        AthleteWeekCleanup(db),
     )
 
 /** Every domain's [PendingWorkCheck], as the session graph collects them. */
