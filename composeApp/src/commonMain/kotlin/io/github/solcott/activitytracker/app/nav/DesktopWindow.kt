@@ -31,6 +31,12 @@ class DesktopWindow(
     /** Whether the window fills the screen, which the View menu's item names. */
     var fullScreen: Boolean by mutableStateOf(false)
 
+    /**
+     * Whether the shell's toolbar shows, so on macOS the traffic lights move into its row, inside the panel; a full-screen flow or sign-in
+     * keeps them in the title bar's row. `desktopApp` follows it.
+     */
+    var toolbarShown: Boolean by mutableStateOf(false)
+
     /** Focuses the toolbar's search field (⌘F). */
     val searchFocus: FocusRequester = FocusRequester()
 

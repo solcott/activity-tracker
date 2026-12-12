@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.desktop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,6 +126,10 @@ private fun FrameWindowScope.SetUpWindow(state: WindowState, desktop: DesktopWin
             desktop.titleBarArea = Modifier.macTitleBar(window, state, TitleBarDoubleClick.current())
             installMacAppMenu(desktop, onAbout = { showAbout(appName) })
         }
+    }
+    if (isMac) {
+        val inset = desktop.toolbarShown
+        SideEffect(inset) { MacTrafficLights.place(appName, inset) }
     }
     desktop.fullScreen = state.placement == WindowPlacement.Fullscreen
 }

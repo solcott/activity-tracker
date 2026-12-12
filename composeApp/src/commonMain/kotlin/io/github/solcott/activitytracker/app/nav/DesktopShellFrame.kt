@@ -116,6 +116,10 @@ internal fun DesktopShellPanel(
         select(TopLevelDestination.Clubs)
         navigator.goTo(ClubScreen(club))
     }
+    DisposableEffect(window) {
+        window.toolbarShown = true
+        onDispose { window.toolbarShown = false }
+    }
     Row(Modifier.fillMaxSize()) {
         DesktopPanel(
             form,
