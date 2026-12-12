@@ -2,19 +2,19 @@
 
 ## 1. Before starting
 
-- [ ] 1.1 Read the surface brief's "Cave round" (`.impeccable/surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`) and the sketches `.impeccable/mocks/decision/cave-dive-sites-details.html` and `cave-dive-sites-mark.html`. Merge `main` into the branch. Verify browse's map and search read `siteView.record` rather than indexed columns for what they draw. If they don't, stop and report before going further (design.md, "No AppView column or migration").
+- [x] 1.1 Read the surface brief's "Cave round" (`.impeccable/surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`) and the sketches `.impeccable/mocks/decision/cave-dive-sites-details.html` and `cave-dive-sites-mark.html`. Merge `main` into the branch. Verify browse's map and search read `siteView.record` rather than indexed columns for what they draw. If they don't, stop and report before going further (design.md, "No AppView column or migration").
 
 ## 2. Lexicons
 
-- [ ] 2.1 Add `diveType` (open enum: `cave`, `cavern`) and `access` (`#siteAccess`: `fee`, `permit`, `operator` of at most 100 graphemes) to `feed.site` and `feed.defs`, following the `lexicon-change` skill. Verify `./gradlew lintLexicons` passes.
-- [ ] 2.2 Regenerate the `feed` namespace and add `DiveType.isOverhead`. Verify `:core-lexicon:jvmTest` passes: `LexiconMirrorTest`, plus a serialization test for a cave site with access.
-- [ ] 2.3 Note both fields as public record fields in `.agents/rules/privacy-model.md`, and run the `lexicon-auditor` agent over `feed.site` and `feed.defs`. Verify it reports no mismatch and `scripts/check-agent-sync.sh` passes.
+- [x] 2.1 Add `diveType` (open enum: `cave`, `cavern`) and `access` (`#siteAccess`: `fee`, `permit`, `operator` of at most 100 graphemes) to `feed.site` and `feed.defs`, following the `lexicon-change` skill. Verify `./gradlew lintLexicons` passes.
+- [x] 2.2 Regenerate the `feed` namespace and add `DiveType.isOverhead`. Verify `:core-lexicon:jvmTest` passes: `LexiconMirrorTest`, plus a serialization test for a cave site with access.
+- [x] 2.3 Note both fields as public record fields in `.agents/rules/privacy-model.md`, and run the `lexicon-auditor` agent over `feed.site` and `feed.defs`. Verify it reports no mismatch and `scripts/check-agent-sync.sh` passes.
 
 ## 3. Importer
 
-- [ ] 3.1 Extract named diving `natural=spring`, `cave_entrance` and `sinkhole` elements, with the type rule (`scuba_diving:type`, cave entrance, `cave=yes`) and 100 m for cave and cavern nodes. Verify `ExtractSitesTest` covers each `sites/site-import` scenario: spring tagged for diving, dry cave, cave entrance without a type tag, open spring basin, cavern on a cave entrance, and the cave entrance's radius.
-- [ ] 3.2 Read `fee`, `access` and `operator` into the entry's access. Make `publish-sites` write `diveType` and `access`. Verify tests for the paid spring park, no access tags, and an over-long operator dropped, plus `PublishSitesTest`.
-- [ ] 3.3 Check the licence of Florida DEP's springs layer. If it's open, add its `segment-datasets` mapping (named springs marked for diving) and a test that a spring within 50 m of a live site isn't published. If not, record why in the folder's README. Update the `segment-import` skill with the new rules, the missed-cave note and the untyped-backfill follow-up. Verify `scripts/check-agent-sync.sh` passes.
+- [x] 3.1 Extract named diving `natural=spring`, `cave_entrance` and `sinkhole` elements, with the type rule (`scuba_diving:type`, cave entrance, `cave=yes`) and 100 m for cave and cavern nodes. Verify `ExtractSitesTest` covers each `sites/site-import` scenario: spring tagged for diving, dry cave, cave entrance without a type tag, open spring basin, cavern on a cave entrance, and the cave entrance's radius.
+- [x] 3.2 Read `fee`, `access` and `operator` into the entry's access. Make `publish-sites` write `diveType` and `access`. Verify tests for the paid spring park, no access tags, and an over-long operator dropped, plus `PublishSitesTest`.
+- [x] 3.3 Check the licence of Florida DEP's springs layer. If it's open, add its `segment-datasets` mapping (named springs marked for diving) and a test that a spring within 50 m of a live site isn't published. If not, record why in the folder's README. Update the `segment-import` skill with the new rules, the missed-cave note and the untyped-backfill follow-up. Verify `scripts/check-agent-sync.sh` passes.
 
 ## 4. Apps: shared texts, sign and marks
 
