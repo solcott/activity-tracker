@@ -30,10 +30,12 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.ELEVATIONS
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.asSite
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
+import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -79,6 +81,19 @@ internal fun storedSiteRecord(text: String): SiteRecord {
     val json = AtJson.parseToJsonElement(text).jsonObject
     return if ("kind" in json) AtJson.decodeFromJsonElement(SiteRecord.serializer(), json)
     else AtJson.decodeFromJsonElement(DiveSiteRecord.serializer(), json).asSite()
+}
+
+/**
+ * A site's [access] as stored and served (cave-dive-sites): its operator trimmed, and dropped when blank or over the lexicon's limits, as
+ * an over-long attribution is; null when nothing is left.
+ */
+internal fun validAccess(access: SiteAccess?): SiteAccess? {
+    access ?: return null
+    val operator =
+        access.operator?.trim()?.takeIf {
+            it.isNotEmpty() && it.length <= SiteAccess.MAX_OPERATOR_LENGTH && graphemeCount(it) <= SiteAccess.MAX_OPERATOR_GRAPHEMES
+        }
+    return access.copy(operator = operator).takeIf { it.fee != null || it.permit != null || it.operator != null }
 }
 
 /** The `feed.diveSite` URI a `feed.site` at [uri] moves from: the same author and rkey. */
@@ -147,7 +162,11 @@ internal fun JdbcTransaction.upsertSite(
         it[authorDid] = author.value
         it[Sites.name] = name.take(MAX_NAME_LENGTH)
         it[currentName] = name.take(MAX_NAME_LENGTH)
-        it[Sites.record] = AtJson.encodeToString(SiteRecord.serializer(), record.copy(name = name, attribution = attribution))
+        it[Sites.record] =
+            AtJson.encodeToString(
+                SiteRecord.serializer(),
+                record.copy(name = name, attribution = attribution, access = validAccess(record.access)),
+            )
         it[latE7] = record.lat
         it[lngE7] = record.lng
         it[radiusM] = record.radius
