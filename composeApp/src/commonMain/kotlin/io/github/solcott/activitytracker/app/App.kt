@@ -180,7 +180,8 @@ private fun SessionContent(
     }
     backStackSync.Sync(backStack, navigator, did.value)
     val avatar by sessionGraph.sessionRunner.ownAvatar.collectAsState()
-    AppShell(backStack, navigator, viewerDid = did.value, avatarUrl = avatar) { contentModifier ->
+    AppShell(backStack, navigator, viewerDid = did.value, avatarUrl = avatar, canRecord = graph.locationTracker.isSupported) {
+        contentModifier ->
         NavigableCircuitContent(
             navigator = navigator,
             navStack = backStack,

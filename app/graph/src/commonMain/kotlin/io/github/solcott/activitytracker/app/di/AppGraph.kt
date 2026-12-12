@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
 import io.github.solcott.activitytracker.location.ActivityRecorder
+import io.github.solcott.activitytracker.location.LocationTracker
 
 /**
  * Common view of the app graph. Each platform declares the real `@DependencyGraph(AppScope::class)` (`AndroidAppGraph`, `IosAppGraph`,
@@ -28,6 +29,9 @@ interface AppGraph : SessionGraph.Factory {
     val authRepository: AuthRepository
     val authCoordinator: AuthCoordinator
     val activityRecorder: ActivityRecorder
+
+    /** The device's GPS: whether it can record, which decides Record among the shell's Add choices. */
+    val locationTracker: LocationTracker
     val importSaves: ImportSaves
     val dataExports: DataExports
 
