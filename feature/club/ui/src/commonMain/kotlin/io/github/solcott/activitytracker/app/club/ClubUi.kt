@@ -133,7 +133,6 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
             if (club != null) {
                 WithWindowWidth(Modifier.fillMaxSize()) { width ->
                     val leave = { confirmingLeave = true }
-                    val direction = LocalLayoutDirection.current
                     val wide = width == WindowWidth.Expanded
                     if (wide) {
                         // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
@@ -159,21 +158,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                             }
                         }
                     } else {
-                        val footer = showsWebFooter()
-                        val listPadding = padding + PAGE_PADDING
-                        LazyColumn(
-                            Modifier.fillMaxSize(),
-                            state = identityList,
-                            // On the web the site footer closes the page, so no gap under it (ui/web-shell).
-                            contentPadding = if (footer) listPadding.withoutBottom(direction) else listPadding,
-                        ) {
-                            if (state.foldsHeader) memberIdentity(state, retry, leave) else identity(state, club, retry, leave)
-                            visitorGoals(state)
-                            week(state, wide = false)
-                            tabs(state)
-                            tabContent(state, club)
-                            if (footer) webFooterItem(identityList, 16.dp, listPadding.calculateStartPadding(direction))
-                        }
+                        NarrowClubPage(state, club, identityList, padding + PAGE_PADDING, retry, leave)
                     }
                     LoadMoreAtEnd(if (wide) contentList else identityList, state.canLoadMoreHere) {
                         state.eventSink(
@@ -217,6 +202,33 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
             onDismiss = { state.eventSink(ClubEvent.AnswerListing(show = false)) },
             cancelLabel = ClubPageTexts.listingAskNotNow.string(),
         )
+    }
+}
+
+/** The page in one column under 840dp: the header (folded into one row on Feed for a member), then the tab's content. */
+@Composable
+private fun NarrowClubPage(
+    state: ClubState,
+    club: ClubView,
+    list: LazyListState,
+    listPadding: PaddingValues,
+    retry: () -> Unit,
+    leave: () -> Unit,
+) {
+    val footer = showsWebFooter()
+    val direction = LocalLayoutDirection.current
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        state = list,
+        // On the web the site footer closes the page, so no gap under it (ui/web-shell).
+        contentPadding = if (footer) listPadding.withoutBottom(direction) else listPadding,
+    ) {
+        if (state.foldsHeader) memberIdentity(state, retry, leave) else identity(state, club, retry, leave)
+        visitorGoals(state)
+        week(state, wide = false)
+        tabs(state)
+        tabContent(state, club)
+        if (footer) webFooterItem(list, 16.dp, listPadding.calculateStartPadding(direction))
     }
 }
 

@@ -198,39 +198,24 @@ private fun PanedProfile(
     val padding = contentPadding + PaddingValues(16.dp)
     // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
     PanesThenFooter(persistentListOf(paneState, listState)) { panes ->
-        PanedProfileRow(state, contentPadding, padding, retry, paneState, listState, motion, panes)
-    }
-}
-
-@Composable
-@Suppress("LongParameterList")
-private fun PanedProfileRow(
-    state: ProfileState,
-    contentPadding: PaddingValues,
-    padding: PaddingValues,
-    retry: () -> Unit,
-    paneState: LazyListState,
-    listState: LazyListState,
-    motion: ProfileLayoutMotion?,
-    modifier: Modifier,
-) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-        Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
-            LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
-                item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
+        Row(panes, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
+                LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
+                    item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
+                }
+                AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
             }
-            AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
-        }
-        Box(Modifier.weight(1f, fill = false).widthIn(max = LIST_MAX_WIDTH).fillMaxHeight()) {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                state = listState,
-                contentPadding = padding,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                profileLists(state, retry, motion)
+            Box(Modifier.weight(1f, fill = false).widthIn(max = LIST_MAX_WIDTH).fillMaxHeight()) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding = padding,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    profileLists(state, retry, motion)
+                }
+                AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
             }
-            AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
         }
     }
 }

@@ -38,16 +38,18 @@ import kotlinx.collections.immutable.ImmutableList
  * the window's foot; otherwise they take the window's height and the footer follows once the page ends: a scroll moves the page only when
  * no list can scroll on, and a scroll back up hides the footer before any list moves. Outside the web shell, [panes] alone.
  */
+// One branch runs at a time, so the panes are placed once.
+@Suppress("ContentSlotReused")
 @Composable
-fun PanesThenFooter(lists: ImmutableList<LazyListState>, panes: @Composable (Modifier) -> Unit) {
+fun PanesThenFooter(lists: ImmutableList<LazyListState>, modifier: Modifier = Modifier, panes: @Composable (Modifier) -> Unit) {
     if (!showsWebFooter()) {
-        panes(Modifier.fillMaxSize())
+        panes(modifier.fillMaxSize())
         return
     }
     val page = rememberScrollState()
     val connection = remember(page, lists) { PageEndsLast(page, lists) }
     var footerHeight by remember { mutableIntStateOf(0) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val window = constraints.maxHeight
         val room = (window - footerHeight).coerceAtLeast(0)
         // Each list's whole height against the room left above the footer, never its current viewport, so the choice can't flip back.
@@ -67,11 +69,16 @@ fun PanesThenFooter(lists: ImmutableList<LazyListState>, panes: @Composable (Mod
  */
 private fun LazyListState.contentHeight(): Int? {
     val info = layoutInfo
-    if (info.totalItemsCount == 0) return info.beforeContentPadding + info.afterContentPadding
-    val first = info.visibleItemsInfo.firstOrNull() ?: return null
-    val last = info.visibleItemsInfo.last()
-    if (first.index != 0 || last.index != info.totalItemsCount - 1 || firstVisibleItemScrollOffset != 0) return null
-    return info.beforeContentPadding + last.offset + last.size + info.afterContentPadding
+    val rows = info.visibleItemsInfo
+    val whole =
+        rows.isEmpty() && info.totalItemsCount == 0 ||
+            rows.isNotEmpty() &&
+                rows.first().index == 0 &&
+                rows.last().index == info.totalItemsCount - 1 &&
+                firstVisibleItemScrollOffset == 0
+    if (!whole) return null
+    val end = rows.lastOrNull()?.let { it.offset + it.size } ?: 0
+    return info.beforeContentPadding + end + info.afterContentPadding
 }
 
 /**

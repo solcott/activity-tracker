@@ -43,15 +43,16 @@ fun <T> ContentStateLayout(
     when (val shown = ContentShown.of(state, errorKind)) {
         is ContentShown.Content -> content(state.data)
         is ContentShown.Failure ->
-            StateBody(modifier, contentPadding) {
+            StateBody(contentPadding, modifier) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ErrorText(shown.error, Modifier.testTag(TestTags.LOAD_ERROR))
                     AppTextButton(onClick = onRetry, Modifier.testTag(TestTags.RETRY)) { Text(stringResource(Res.string.action_retry)) }
                 }
             }
         ContentShown.Progress ->
-            StateBody(modifier, contentPadding, centered = true) {
-                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+            StateBody(contentPadding, modifier, centered = true) {
+                // Off the web the spinner sits exactly where it always has: centred in the page.
+                Box(if (showsWebFooter()) Modifier.fillMaxWidth().padding(24.dp) else Modifier, contentAlignment = Alignment.Center) {
                     AppProgressIndicator(Modifier.testTag(TestTags.LOADING))
                 }
             }
@@ -62,8 +63,15 @@ fun <T> ContentStateLayout(
  * A first load's spinner or failure filling the page: [centered] in it or at its top. In the web shell it sits under the sky with the site
  * footer at the window's foot ([FooterAtFoot], ui/web-shell).
  */
+// One branch runs at a time, so the body is placed once.
+@Suppress("ContentSlotReused")
 @Composable
-private fun StateBody(modifier: Modifier, contentPadding: PaddingValues, centered: Boolean = false, body: @Composable () -> Unit) {
+private fun StateBody(
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    centered: Boolean = false,
+    body: @Composable () -> Unit,
+) {
     if (showsWebFooter()) {
         FooterAtFoot(modifier.fillMaxSize(), contentPadding, centered = centered) { body() }
     } else {

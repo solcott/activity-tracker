@@ -55,7 +55,9 @@ Compose:
     # into and every list ends with the footer of, however deep in the page they sit (ui/web-shell). LocalShellAdd is the shell's Add
     # (ui/app-shell): while a shell offers it, the feed hides its own Add and Record, and the Your week card's folded Add opens it; LocalShellFabInset
     # is the room Android's phone shell asks every page's AppScaffold to leave under its content for the floating Add, however deep the page.
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset
+    # LocalShowsFooter is a full-window map's opt-out of that footer (ui/web-shell): the map pages set it round whatever they draw, however
+    # deep the list or state that would end with the footer sits.
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true
