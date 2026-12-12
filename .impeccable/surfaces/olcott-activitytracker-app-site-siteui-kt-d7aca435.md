@@ -2,7 +2,7 @@
 version: 1
 slug: "olcott-activitytracker-app-site-siteui-kt-d7aca435"
 primary_target: "feature/site/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/site/SiteUi.kt"
-related_targets: ["iosApp/iosApp/Screens/SitePage.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/PlaceSignView.kt","iosApp/iosApp/Design/PlaceSignView.swift","iosApp/iosApp/Design/PlaceSignStyle.swift","ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/theme/PlaceSignColors.kt","feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/ActivityDetailUi.kt","iosApp/iosApp/Screens/ActivityPage.swift","iosApp/iosApp/Screens/ActivityPageCards.swift"]
+related_targets: ["iosApp/iosApp/Screens/SitePage.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/PlaceSignView.kt","iosApp/iosApp/Design/PlaceSignView.swift","iosApp/iosApp/Design/PlaceSignStyle.swift","ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/theme/PlaceSignColors.kt","feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/ActivityDetailUi.kt","iosApp/iosApp/Screens/ActivityPage.swift","iosApp/iosApp/Screens/ActivityPageCards.swift","feature/edit/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/edit/EditActivityUi.kt","iosApp/iosApp/Screens/EditActivityView.swift"]
 ---
 
 # Places: the summit and pass page, and an activity's Summits and passes card
@@ -73,3 +73,26 @@ Verdict: fix. The band, both types' lines, the kickers and the line arrow in the
 4. iOS's map mark ring was 2pt: now 2.5, as the Compose mark and both rows' rings.
 
 Known limit: MapKit annotations don't draw in iOS snapshots, so the iOS map mark is checked in the app only.
+
+## Crag round (climbing-crags, 2026-12-12)
+
+Mode: Operate. Audience: a climber after a day out or choosing where to go: sport or trad, how hard, whether the rock is dry, whether it's closed for nesting. Constraints as above, plus Edit activity's About card (`EditActivityUi.kt`, iOS `EditActivityView`) for the Crag picker; OpenSpec change `climbing-crags`.
+
+Picks from `.impeccable/mocks/decision/climbing-crags-details.html` (all A, the recommended options):
+1. **A · Sandstone board with a grade tile.** The fourth sign look, `PlaceSignLook.Crag`:
+   - rust sandstone `#7A3B1E`, cream ink `#F7EADB`, muted `#E2C6AA`, with faint cross-bedding lines drawn behind (as granite has contour rings and the trail its groove);
+   - the cream tile in the mark's slot holds the carabiner over the grade range, in the system OSM gives it (YDS, V-grades, French, UIAA), as written; with no grades it holds the carabiner alone;
+   - a boulder field's tile holds the boulder glyph instead;
+   - figures Routes (Problems for a boulder field), Visits and Climbers, each left out when zero or unknown.
+2. **A · Styles in the kicker, area under the name.** "Sport · Trad · Crag" (at most two styles, then the kind), "Bouldering" for a boulder field; the area's name ("Red River Gorge") as one muted line under the name, absent when there is none.
+3. **A · The trail's Conditions card, with crag tags.** Climbers' reports (Dry, Damp, Wet, Seeping; a note; photos) in the trail page's Conditions card (DESIGN.md "Trail conditions"): the lead tag large, who and when, the other tags, the latest note, Report on the title row. It is the sheet's lead card (`mapSheetLead()`). With no report in 14 days: "No recent reports".
+4. **A · The official band leads Conditions.** A seasonal closure (an agency dataset's, or an approved steward's) is the trail page's status band at the head of the one Conditions card, in the error container with who set it and until when; the sign's status slot reads Closed. The One Authority Rule holds; sign colours stay on signs.
+5. **A · One site per boulder field.** An area whose children are all boulders is one site with a problem count and grade range. Place rows take the sandstone swatch (the summit swatch's rule) with the carabiner or the boulder glyph, the kicker's words and area as the line, and the grade range trailing as value over the route or problem count.
+6. **A · A Crag strip in Edit activity's About card.** Beside Sport and Title, as Dive site is for a dive: closed, it names the crag and where it came from ("Left Flank · from your track"); open, it lists the crags the track passed, nearest first with the track's pick marked, then None and Search crags. On iOS a DisclosureGroup row with an inline picker. Save names the change ("Save · Crag").
+
+Refuses: a light sign (glare in dark mode, no edge on the sheet), conditions or closures on the sign, a sign colour on the closure, a card on the activity page nagging for a crag, and every boulder as a site.
+
+Decisions taken while recording (not in the sketch):
+- Areas holding crags aren't sites; OpenBeta stays out of this change.
+- The pick follows the Map category: shown only to those who may see the activity's map.
+- A climbing activity with a crag visit the viewer may see shows a Crag card holding its place row, above Summits and passes, as the summit card does.
