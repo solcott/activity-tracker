@@ -27,30 +27,28 @@ struct SessionView: View {
 }
 
 /// The signed-in app: a navigation stack per tab. Kotlin owns which tab is chosen and what each stack holds; this shows them and reports
-/// what the athlete did.
+/// what the athlete did (ui/ios-native-shell). Feed, Clubs and You are the system's tabs, Search its search tab, drawn apart where the
+/// system places it, and You the athlete's photo. The tab bar never minimizes, and from iOS 26.1 its bottom accessory is the feed's dusk
+/// pill on Feed, or the recording on every tab while one runs (`FeedAccessory`, Kotlin's `ShellAccessory`). On an iPad the tabs are
+/// sidebar-adaptable: the sidebar opens with Add activity, then the destinations, then Your clubs with their unread discussion counts,
+/// which Kotlin reads only while a sidebar shows (`SessionHost.wantsSidebarClubs`).
 private struct TabsView: View {
     let session: SessionHost
     /// The athlete's photo for You's tab, once loaded (`YouTabImage`).
     @State private var photo: UIImage?
     @Environment(\.displayScale) private var scale
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Whether the tabs adapt to a sidebar: an iPad at its regular width. An iPhone keeps the plain tab bar.
+    private var sidebar: Bool { UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular }
 
     var body: some View {
         Following(session.shownTab) { shown in
-            // Choosing the tab already on screen reaches `select` too, which returns that tab to its first screen.
-            TabView(selection: Binding(get: { shown.destination }, set: { session.select(destination: $0) })) {
-                ForEach(session.tabs, id: \.destination) { stack in
-                    Tab(value: stack.destination) {
-                        StackView(stack: stack)
-                    } label: {
-                        if stack.destination == .You {
-                            YouTabLabel(title: stack.destination.title, photo: photo, selected: shown.destination == .You)
-                        } else {
-                            Label {
-                                Text(stack.destination.title)
-                            } icon: {
-                                Image(stack.destination.icon)
-                            }
-                        }
+            Following(session.shownRecording) { recording in
+                Following(session.shownWeek) { week in
+                    Following(session.shownClubs) { clubs in
+                        tabs(chosen: shown.destination, week: week.week, recording: recording.recording, clubs: sidebar ? clubs.clubs : [])
                     }
                 }
             }
@@ -60,6 +58,135 @@ private struct TabsView: View {
             Following(session.shownAvatar) { shown in
                 Color.clear.task(id: shown.url) { photo = await YouTabImage.load(shown.url, scale: scale) }
             }
+        }
+        .onChange(of: sidebar, initial: true) { session.wantsSidebarClubs(wants: sidebar) }
+        .onChange(of: scenePhase) { if scenePhase == .active { session.reloadSidebarClubs() } }
+    }
+
+    private func tabs(chosen: TopLevelDestination, week: WeekSummary?, recording: RecordingPill?, clubs: [SidebarClub]) -> some View {
+        ShellTabs(
+            destinations: session.tabs.map(\.destination), chosen: chosen, photo: photo, sidebar: sidebar, clubs: clubs,
+            accessory: FeedAccessory(
+                week: week, recording: recording, add: { session.add(kind: $0) }, openRecording: { session.openRecording() },
+                pause: { session.pauseRecording() }, resume: { session.resumeRecording() }),
+            choose: { tab in
+                // Choosing the tab already on screen reaches `select` too, which returns that tab to its first screen. A club in the
+                // sidebar opens its page on Clubs, which Kotlin then chooses.
+                switch tab {
+                case .destination(let destination): session.select(destination: destination)
+                case .club(let did): session.openClub(did: did)
+                }
+            },
+            add: { session.add(kind: $0) }
+        ) { destination in
+            StackView(stack: session.stack(destination: destination))
+        }
+    }
+}
+
+/// The tabs as the system draws them, around each destination's [content] (ui/ios-native-shell): Feed, Clubs and You as tabs, Search as
+/// the search tab, You as the athlete's photo, and with [sidebar] the iPad's sidebar, opening with Add activity and closing with Your
+/// clubs and their unread counts (hidden with no clubs). From iOS 26.1 [accessory] is the tab bar's bottom accessory where Kotlin's
+/// `ShellAccessory` shows it. `SessionView` draws it over the session; the gallery and snapshots over samples.
+struct ShellTabs<Content: View>: View {
+    /// The tabs, in Kotlin's order (`SessionHost.tabs`).
+    let destinations: [TopLevelDestination]
+    let chosen: TopLevelDestination
+    let photo: UIImage?
+    let sidebar: Bool
+    let clubs: [SidebarClub]
+    let accessory: FeedAccessory
+    let choose: (ShellTab) -> Void
+    let add: (ShellAddKind) -> Void
+    @ViewBuilder let content: (TopLevelDestination) -> Content
+
+    var body: some View {
+        let recording = accessory.recording != nil
+        TabView(selection: Binding(get: { ShellTab.destination(chosen) }, set: choose)) {
+            // In Kotlin's order; Search is the system's search tab, which it draws apart. No section: a section without a header
+            // shows an empty row with a collapse chevron in the sidebar.
+            ForEach(destinations, id: \.self) { destination in
+                Tab(value: ShellTab.destination(destination), role: destination == .Search ? .search : nil) {
+                    content(destination)
+                } label: {
+                    label(destination)
+                }
+            }
+            if sidebar && !clubs.isEmpty {
+                TabSection {
+                    ForEach(clubs, id: \.did) { club in
+                        Tab(value: ShellTab.club(club.did)) {
+                            // Never shown: choosing the club opens its page on Clubs.
+                            Color.clear
+                        } label: {
+                            SidebarClubLabel(club: club)
+                        }
+                        .badge(club.unread.map { Int($0) } ?? 0)
+                    }
+                } header: {
+                    Text(.clubsYours)
+                }
+                // The sidebar's alone: an upright iPad shows the top tab bar, where the section would be a tab of its own.
+                .defaultVisibility(.hidden, for: .tabBar)
+            }
+        }
+        .sidebarAdaptable(sidebar)
+        .neverMinimizing()
+        .tabViewSidebarHeader {
+            // The phone and the iPad record; Record leads Add's choices.
+            ShellAddMenu(canRecord: true, choose: add) {
+                Label {
+                    Text(ShellAddChoices.shared.label())
+                } icon: {
+                    Image(AppIcon.add)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .padding(.vertical, 6)
+        }
+        .feedAccessory(shows: ShellAccessory.shared.shows(tab: chosen, recording: recording), accessory: accessory)
+        .environment(
+            \.feedPillShows, FeedAccessoryAvailability.feedPillShows(supported: FeedAccessoryAvailability.supported, recording: recording))
+    }
+
+    @ViewBuilder private func label(_ destination: TopLevelDestination) -> some View {
+        if destination == .You {
+            YouTabLabel(title: destination.title, photo: photo, selected: chosen == .You)
+        } else {
+            Label {
+                Text(destination.title)
+            } icon: {
+                Image(destination.icon)
+            }
+        }
+    }
+}
+
+/// What the tab view chooses between: a destination's tab, or a club in the iPad sidebar's Your clubs.
+enum ShellTab: Hashable {
+    case destination(TopLevelDestination)
+    case club(String)
+}
+
+extension View {
+    /// Tabs that adapt to a sidebar, on an iPad only: an iPhone keeps the plain tab bar.
+    @ViewBuilder fileprivate func sidebarAdaptable(_ on: Bool) -> some View {
+        if on { tabViewStyle(.sidebarAdaptable) } else { self }
+    }
+
+    /// The tab bar keeps its full size on scroll (iOS 26), so the accessory is never folded inline.
+    @ViewBuilder fileprivate func neverMinimizing() -> some View {
+        if #available(iOS 26.0, *) { tabBarMinimizeBehavior(.never) } else { self }
+    }
+
+    /// The feed's accessory (`FeedAccessory`) as the tab bar's bottom accessory, from iOS 26.1, whose `isEnabled` overload draws no empty
+    /// capsule while it's off. Before it, nothing: the feed's bar keeps Add.
+    @ViewBuilder fileprivate func feedAccessory(shows: Bool, accessory: FeedAccessory) -> some View {
+        if #available(iOS 26.1, *) {
+            tabViewBottomAccessory(isEnabled: shows) { accessory }
+        } else {
+            self
         }
     }
 }
@@ -141,6 +268,43 @@ private struct StackEntry: Hashable {
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(record.key)
+    }
+}
+
+/// A club's row in the iPad sidebar's Your clubs: its logo, or its initial on its colour until the logo loads or with none, and its name.
+/// A tab's label takes only an image, so the logo is drawn into a `UIImage` first (`YouTabImage`'s way).
+private struct SidebarClubLabel: View {
+    let club: SidebarClub
+    @State private var logo: UIImage?
+    @Environment(\.displayScale) private var scale
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Label {
+            Text(verbatim: club.name)
+        } icon: {
+            if let image = render() {
+                Image(uiImage: image).id(scheme)
+            } else {
+                Image(AppIcon.clubs)
+            }
+        }
+        .task(id: club.avatar) { logo = await YouTabImage.load(club.avatar, scale: scale) }
+    }
+
+    private func render() -> UIImage? {
+        let size = YouTabImage.size
+        let content = Group {
+            if let logo {
+                Image(uiImage: logo).resizable().scaledToFill().frame(width: size, height: size).clipShape(ClubAvatar.shape(size))
+            } else {
+                ClubAvatar(did: club.did, name: club.name, avatar: nil, size: size)
+            }
+        }
+        .environment(\.colorScheme, scheme)
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = scale
+        return renderer.uiImage?.withRenderingMode(.alwaysOriginal)
     }
 }
 

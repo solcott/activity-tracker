@@ -701,6 +701,10 @@ typealias WeekDayWhen = AppPackage.week.WeekDayWhen
 typealias WeekSummary = ExportedKotlinPackages.io.github.solcott.activitytracker.data.activity.WeekSummary
 typealias ShownWeek = HostPackage.ShownWeek
 typealias ShownAvatar = HostPackage.ShownAvatar
+typealias ShownRecording = HostPackage.ShownRecording
+typealias ShownClubs = HostPackage.ShownClubs
+typealias ShellAccessory = ExportedKotlinPackages.io.github.solcott.activitytracker.app.nav.ShellAccessory
+typealias SidebarClub = ExportedKotlinPackages.io.github.solcott.activitytracker.data.clubs.SidebarClub
 
 // Search (ios-native-search): the Search tab's contract and what it says; the left-elsewhere choice and what it says.
 typealias SearchPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.search
@@ -1058,6 +1062,8 @@ typealias RecordScreen = RecordPackage.RecordScreen
 typealias RecordState = RecordPackage.RecordState
 typealias RecordEvent = RecordPackage.RecordEvent
 typealias RecordTexts = RecordPackage.RecordTexts
+typealias RecordingPill = RecordPackage.RecordingPill
+typealias RecordingPillTexts = RecordPackage.RecordingPillTexts
 typealias RecordAction = RecordPackage.RecordAction
 typealias RecordControl = RecordPackage.RecordControl
 typealias RecordPhase = RecordPackage.RecordPhase
