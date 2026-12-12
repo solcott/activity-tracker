@@ -60,8 +60,12 @@ for band in harbour approach coastal general; do
     }
     jq -c --arg band "$band" '.features[] | .properties.band = $band' <<<"$page" >>"$out.part"
     count=$((count + rows))
-    [[ $rows -eq $size ]] || break
-    offset=$((offset + size))
+    # The server caps a page at its own maxRecordCount, which may be under $size: it says more are left with exceededTransferLimit (at
+    # the top level, or in properties in some versions), so a short page ends the band only when that's absent. The next page starts
+    # after the rows actually returned.
+    more=$(jq -r '(.exceededTransferLimit // .properties.exceededTransferLimit // false) | tostring' <<<"$page")
+    [[ $rows -gt 0 && ($more == true || $rows -eq $size) ]] || break
+    offset=$((offset + rows))
   done
   echo "    $band: $count named or noted wreck points"
 done
