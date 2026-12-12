@@ -28,4 +28,5 @@
 - [ ] 5.1 On the web (`scripts/dev.sh --seed alice`, `:webApp:wasmJsBrowserDevelopmentRun`), check a short page, the feed with the AppView stopped, the activity page, map browse, and the footer at 1440dp and 390dp. Record the result here.
 - [ ] 5.2 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief's round and the sketch. Apply its material fixes and record the verdict in the brief. Update DESIGN.md's "Web shell" footer and the sidecar, and move the change's row in `.impeccable/redesign-status.md` to done. Verify `impeccable context` shows them.
   - First review (code only): fix, six material fixes applied. Second review: All data's list now holds the footer back too (applied, with a test); disposition recapture until `.impeccable/review/desktop.png` (1440) and `mobile.png` (390) exist, which need 5.1's browser run. DESIGN.md, `design.json` and the brief are updated; the status row says what's left instead of done.
-- [ ] 5.3 Run `./gradlew check`. Verify it passes.
+- [x] 5.3 Run `./gradlew check`. Verify it passes.
+  - Passed 2026-12-12 at d420c94c (`check --continue`, every test task green).
