@@ -92,6 +92,7 @@ import io.github.solcott.activitytracker.appview.segments.SegmentClaims
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
+import io.github.solcott.activitytracker.appview.segments.SiteClosurePoller
 import io.github.solcott.activitytracker.appview.segments.boardEffortsReady
 import io.github.solcott.activitytracker.appview.sync.BskyBlockBackfill
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
@@ -393,6 +394,10 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
         val officialStatus = config.trailDatasetsDir?.let { OfficialStatusPoller(db, outbound.http, StatusDatasets.read(File(it))) }
         if (officialStatus != null) supervisor.loop(WorkerNames.OFFICIAL_STATUS) { officialStatus.run(it) }
         else registry.disabled(WorkerNames.OFFICIAL_STATUS, WorkerKind.LOOP, "TRAIL_DATASETS_DIR is not set")
+        // Agencies' site closures (sites/crags), from the same mapping files' siteClosures blocks.
+        val siteClosures = config.trailDatasetsDir?.let { SiteClosurePoller(db, outbound.http, StatusDatasets.read(File(it))) }
+        if (siteClosures != null) supervisor.loop(WorkerNames.SITE_CLOSURES) { siteClosures.run(it) }
+        else registry.disabled(WorkerNames.SITE_CLOSURES, WorkerKind.LOOP, "TRAIL_DATASETS_DIR is not set")
         StartedWorkers(jetstream, labels)
     }
 
@@ -590,6 +595,7 @@ private fun Route.publicRoutes(
             segmentImporter = config.segmentImporter,
             names = config.segmentNames,
             media = MediaUrls(config.publicUrl),
+            stewards = stewards,
         ),
         verifier,
     )

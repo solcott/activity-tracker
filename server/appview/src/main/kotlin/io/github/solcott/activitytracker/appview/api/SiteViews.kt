@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.appview.index.siteDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.storedSiteRecord
 import io.github.solcott.activitytracker.appview.index.validPositionE7
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
+import io.github.solcott.activitytracker.appview.segments.closureStatusOf
 import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.appview.segments.mayPropose
 import io.github.solcott.activitytracker.appview.segments.requireImporter
@@ -50,6 +51,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSite
 import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
 import io.github.solcott.activitytracker.lexicon.app.GetSiteReports
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.MAX_DIVES
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
@@ -72,6 +74,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 import io.github.solcott.activitytracker.lexicon.app.asDiveSite
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
+import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.medianOfLongs
 import io.github.solcott.activitytracker.location.pointE7
 import kotlin.time.Clock
@@ -111,6 +114,7 @@ class SiteViews(
     private val names: SegmentNameRules = SegmentNameRules(),
     /** Links to crag report photos (sites/crags), through the media redirect. */
     private val media: MediaUrls = MediaUrls(""),
+    private val stewards: TrailStewardViews? = null,
 ) {
     /** A site whatever its status, with its names and the viewer's naming flags. `NotFound` when it isn't served or of an unknown kind. */
     suspend fun site(viewer: Did?, params: GetSite.Params): GetSite.Output = db.tx {
@@ -139,9 +143,20 @@ class SiteViews(
                     viewer = state,
                     visitCounts = if (logged && row[Sites.status] == SegmentStatus.ACTIVE) visitCounts(viewer, uri) else null,
                     cragConditions = if (crag) cragConditionsOf(uri, viewer, clock.now().toEpochMilliseconds(), avatars, media) else null,
+                    officialStatus = if (crag) cragClosure(row) else null,
+                    stewardship = if (crag) stewards?.run { stewardshipsOf(listOf(uri)) }?.get(uri) else null,
+                    landManager = if (crag) stewards?.run { stewardshipsOf(listOf(uri), GrantRole.LAND_MANAGER) }?.get(uri) else null,
                 ),
         )
     }
+
+    /** What the closure layers say of an imported crag now (sites/crags); an athlete's takes none. */
+    private fun JdbcTransaction.cragClosure(row: ResultRow) =
+        if (!segmentImporter.isImporter(row[Sites.authorDid])) null
+        else
+            closureStatusOf(SiteKind.CRAG, GeoPoint(row[Sites.latE7] / E7, row[Sites.lngE7] / E7), clock.now()) { dids ->
+                stewards?.run { verifiedOrgViews(dids) }.orEmpty()
+            }
 
     /** A crag's reports [viewer] is listed, newest first (sites/crags). `NotFound` when the site isn't served. */
     suspend fun siteReports(viewer: Did?, params: GetSiteReports.Params): GetSiteReports.Output = db.tx {
@@ -701,3 +716,5 @@ private fun notFound() = notFound("Site not found")
 
 /** Whether a site is indexed at [uri], whatever its status or labels. */
 private fun JdbcTransaction.siteIndexed(uri: String): Boolean = Sites.select(Sites.uri).where { Sites.uri eq uri }.any()
+
+private const val E7 = 1e7

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.appview.db.ClubTrailUpdates
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.StewardshipApplications
 import io.github.solcott.activitytracker.appview.db.StewardshipSubjects
 import io.github.solcott.activitytracker.appview.db.Stewardships
@@ -125,10 +126,10 @@ internal val APPLICATION_AREA =
         StewardshipApplications.areaMaxLng,
     )
 
-/** The collections a stewardship and a trail update may name. */
-private val TRAIL_SUBJECTS = setOf(Nsid.FEED_PATH, Nsid.FEED_SEGMENT)
+/** The collections a stewardship and a trail update may name: trails, and sites (sites/crags; views serve it on crags only). */
+private val TRAIL_SUBJECTS = setOf(Nsid.FEED_PATH, Nsid.FEED_SEGMENT, Nsid.FEED_SITE)
 
-/** Whether [uri] names a path or a segment, which a stewardship and a trail update may name. */
+/** Whether [uri] names a path, a segment or a site, which a stewardship and a trail update may name. */
 internal fun isTrailSubject(uri: AtUri): Boolean = uri.collection in TRAIL_SUBJECTS && uri.rkey != null
 
 /** [isTrailSubject] for a string, false when it's no AT-URI. */
@@ -229,15 +230,35 @@ private class Coverage(val steward: Map<String, ActiveSteward>, val aliases: Map
 
 private fun isSegment(uri: String) = AtUri(uri).collection == Nsid.FEED_SEGMENT
 
-/** The boxes of the path and segment [uris]. */
+private fun isSite(uri: String) = AtUri(uri).collection == Nsid.FEED_SITE
+
+/** The boxes of the path, segment and site [uris]; a site's is its centre. */
 private fun JdbcTransaction.boxesOf(uris: Collection<String>): Map<String, StewardBox> {
-    val (segments, paths) = uris.partition(::isSegment)
-    return boxesIn(Segments, Segments.uri, segments) + boxesIn(Paths, Paths.uri, paths)
+    val (sites, lines) = uris.partition(::isSite)
+    val (segments, paths) = lines.partition(::isSegment)
+    return boxesIn(Segments, Segments.uri, segments) +
+        boxesIn(Paths, Paths.uri, paths) +
+        sitesAt(sites).mapValues { (_, at) -> StewardBox(at.first, at.second, at.first, at.second) }
 }
 
-/** The lines of the path and segment [uris]: a segment's one, a path's pieces; one that doesn't decode is left out. */
+/** The centres of the site [uris] in 1e-7 degrees. */
+private fun JdbcTransaction.sitesAt(uris: List<String>): Map<String, Pair<Int, Int>> =
+    uris
+        .inChunks { chunk ->
+            Sites.select(Sites.uri, Sites.latE7, Sites.lngE7)
+                .where { Sites.uri inList chunk }
+                .map { it[Sites.uri] to (it[Sites.latE7] to it[Sites.lngE7]) }
+        }
+        .toMap()
+
+/**
+ * The lines of the path, segment and site [uris]: a segment's one, a path's pieces, a site's centre as a line of one position; one that
+ * doesn't decode is left out.
+ */
 private fun JdbcTransaction.linesOf(uris: Collection<String>): Map<String, List<List<GeoPoint>>> {
-    val (segments, paths) = uris.partition(::isSegment)
+    val (sites, trails) = uris.partition(::isSite)
+    val siteLines = sitesAt(sites).map { (uri, at) -> uri to listOf(listOf(GeoPoint(at.first / E7, at.second / E7))) }
+    val (segments, paths) = trails.partition(::isSegment)
     val segmentLines = segments.inChunks { chunk ->
         Segments.select(Segments.uri, Segments.line)
             .where { Segments.uri inList chunk }
@@ -252,8 +273,10 @@ private fun JdbcTransaction.linesOf(uris: Collection<String>): Map<String, List<
                 row[Paths.uri] to row[Paths.lines].lines().filter { it.isNotBlank() }.mapNotNull(SegmentGeometry::decodePolyline)
             }
     }
-    return (segmentLines + pathLines).toMap()
+    return (segmentLines + pathLines + siteLines).toMap()
 }
+
+private const val E7 = 1e7
 
 private fun JdbcTransaction.boxesIn(table: BoxedLineTable, uri: Column<String>, uris: List<String>): Map<String, StewardBox> =
     uris

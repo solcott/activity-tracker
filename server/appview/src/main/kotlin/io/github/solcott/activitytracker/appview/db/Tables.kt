@@ -783,8 +783,8 @@ object SiteReportBlobs : PhotoBlobTable("site_report_blobs", recordColumn = "rep
 }
 
 /**
- * Each closure-bearing dataset the AppView polls (sites/crags, `siteClosures` mappings): the kind it closes, why and who sets it, its season
- * (`MM-DD` days in [timeZone]) when it has one, and its schedule, as [OfficialStatusDatasets] keeps a status-bearing one's.
+ * Each closure-bearing dataset the AppView polls (sites/crags, `siteClosures` mappings): the kind it closes, why and who sets it, its
+ * season (`MM-DD` days in [timeZone]) when it has one, and its schedule, as [OfficialStatusDatasets] keeps a status-bearing one's.
  */
 object SiteClosureDatasets : Table("site_closure_datasets") {
     val id = varchar("id", 64)
@@ -804,8 +804,8 @@ object SiteClosureDatasets : Table("site_closure_datasets") {
 
 /**
  * Each closure dataset's features (sites/crags, `siteClosures` mappings), polled with geometry: its shape ([ClosureShape]'s JSON), the
- * bounding box in 1e-7 degrees it may close sites in (a point's widened by 100 m), the live [featureState] when
- * the mapping reads a status field (null for a seasonal one) and [since] when a poll first saw it so.
+ * bounding box in 1e-7 degrees it may close sites in (a point's widened by 100 m), the live [featureState] when the mapping reads a status
+ * field (null for a seasonal one) and [since] when a poll first saw it so.
  */
 object SiteClosureFeatures : Table("site_closure_features") {
     val datasetId = varchar("dataset_id", 64)
