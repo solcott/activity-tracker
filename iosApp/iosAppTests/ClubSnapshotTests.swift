@@ -12,7 +12,7 @@ struct ClubSnapshotTests {
     nonisolated private static let homeVariants = ["comingUp", "threeInvites", "newOnYours", "requestOnly", "discover", "signInAgain"]
     nonisolated private static let clubSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubVariants = [
-        "join", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",
+        "join", "visitorGoal", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",
         "outsiderOpenFeed", "outsiderOnFeed", "shownHereFailed", "askListing", "rulesSheet", "rulesSheetRequest", "banned",
     ]
     /// The rules to agree to before joining (clubs/club-moderation), drawn on their own, since a sheet doesn't render in a snapshot of the page.
@@ -21,7 +21,9 @@ struct ClubSnapshotTests {
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     /// This week at the club for a member, on Feed and on About (redesign-club-page D3).
-    nonisolated private static let weekSamples = ["midweek", "noNextRide", "eventsOff", "nothingThisWeek", "memberOnAbout", "allMembers"]
+    nonisolated private static let weekSamples = [
+        "midweek", "noNextRide", "eventsOff", "nothingThisWeek", "memberOnAbout", "allMembers", "clubGoal", "clubGoalJoined", "setClubGoal",
+    ]
     /// A 13-inch iPad's width, upright: wide enough for the club's side pane.
     private let wide = CGSize(width: 1_032, height: 1_000)
     nonisolated private static let statsSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]

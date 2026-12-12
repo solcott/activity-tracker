@@ -11,7 +11,10 @@ import Testing
 struct GoalsSnapshotTests {
     nonisolated private static let content = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let goalsSamples = content + ["empty"]
-    nonisolated private static let goalsVariants = ["skipped", "others", "othersEmpty", "weekMet", "skipFailed", "allPaused", "twoMarks"]
+    nonisolated private static let goalsVariants = [
+        "skipped", "others", "othersEmpty", "weekMet", "skipFailed", "allPaused", "twoMarks", "oneClubGoal", "clubNotListed", "clubRemoved",
+        "fromYourClubs",
+    ]
     nonisolated private static let detailVariants = [
         "span", "others", "choosingPause", "confirmingEnd", "saveWaiting", "firstWeek", "sayWhenMet", "mark", "ftpMark",
     ]
@@ -20,6 +23,8 @@ struct GoalsSnapshotTests {
         "blank", "event", "change", "saving", "sayWhenMet", "saveFailed", "confirmDiscard", "mark", "distanceMark", "ftpMark",
     ]
     nonisolated private static let pausesVariants = ["until", "pauseFailed"]
+    nonisolated private static let clubGoalVariants = ["notJoined", "nonMember", "owner", "confirmingDelete"]
+    nonisolated private static let newClubGoalVariants = ["blank", "privateClub", "ended", "confirmDiscard"]
 
     /// An 11-inch iPad's width, upright.
     private let pad = CGSize(width: 834, height: 1194)
@@ -48,6 +53,18 @@ struct GoalsSnapshotTests {
         assertAppSnapshot(of: page { GoalPausesView(state: state) }, named: sample)
     }
 
+    @Test(arguments: content + clubGoalVariants)
+    func clubGoal(sample: String) throws {
+        let state = try #require(Samples.clubGoal[sample] ?? Samples.clubGoalVariants[sample])
+        assertAppSnapshot(of: page { ClubGoalPage(state: state) }, named: sample)
+    }
+
+    @Test(arguments: newGoalSamples + newClubGoalVariants)
+    func newClubGoal(sample: String) throws {
+        let state = try #require(Samples.newClubGoal[sample] ?? Samples.newClubGoalVariants[sample])
+        assertAppSnapshot(of: page { NewClubGoalView(state: state) }, named: sample)
+    }
+
     @Test func goalsOnAnIPad() throws {
         let state = try #require(Samples.goals["loaded"])
         assertAppSnapshot(of: page { GoalsView(state: state) }, size: pad, named: "loaded")
@@ -67,6 +84,10 @@ struct GoalsSnapshotTests {
         #expect(Set(Samples.newGoalVariants.keys) == Set(Self.newGoalVariants))
         #expect(Set(Samples.goalPauses.keys) == Set(Self.content))
         #expect(Set(Samples.goalPausesVariants.keys) == Set(Self.pausesVariants))
+        #expect(Set(Samples.clubGoal.keys) == Set(Self.content))
+        #expect(Set(Samples.clubGoalVariants.keys) == Set(Self.clubGoalVariants))
+        #expect(Set(Samples.newClubGoal.keys) == Set(Self.newGoalSamples))
+        #expect(Set(Samples.newClubGoalVariants.keys) == Set(Self.newClubGoalVariants))
     }
 
     private func page(@ViewBuilder _ content: () -> some View) -> some View {

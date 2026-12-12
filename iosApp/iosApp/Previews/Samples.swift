@@ -198,6 +198,10 @@
         static var goalsVariants: [String: GoalsState] { GoalsPackage.GoalsSamples.shared.variants }
         static var goalDetail: [String: GoalDetailState] { GoalsPackage.GoalDetailSamples.shared.all }
         static var goalDetailVariants: [String: GoalDetailState] { GoalsPackage.GoalDetailSamples.shared.variants }
+        static var clubGoal: [String: ClubGoalState] { GoalsPackage.ClubGoalSamples.shared.all }
+        static var clubGoalVariants: [String: ClubGoalState] { GoalsPackage.ClubGoalSamples.shared.variants }
+        static var newClubGoal: [String: NewClubGoalState] { GoalsPackage.NewClubGoalSamples.shared.all }
+        static var newClubGoalVariants: [String: NewClubGoalState] { GoalsPackage.NewClubGoalSamples.shared.variants }
         static var newGoal: [String: NewGoalState] { GoalsPackage.NewGoalSamples.shared.all }
         static var newGoalVariants: [String: NewGoalState] { GoalsPackage.NewGoalSamples.shared.variants }
         static var goalPauses: [String: GoalPausesState] { GoalsPackage.GoalPausesSamples.shared.all }

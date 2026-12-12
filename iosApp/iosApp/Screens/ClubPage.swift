@@ -144,6 +144,7 @@ struct ClubPage: View {
             } else if let club = state.view {
                 header(club.basic).listStatusRow()
                 mainAction.listStatusRow()
+                visitorGoals.listStatusRow()
             }
             ListErrorRow(state.error)
             if let note = state.accessNote {
@@ -234,9 +235,75 @@ struct ClubPage: View {
                         }
                         .padding(16)
                     }
+                    let above = week.next != nil || week.showsStrip || line != nil
+                    let goals = week.goals.elements(as: ClubGoalView.self)
+                    ForEach(Array(goals.enumerated()), id: \.element.uri.value) { index, goal in
+                        if above || index > 0 { Divider().padding(.leading, 16) }
+                        goalRow(goal, today: week.today)
+                    }
+                    if week.offersSetGoal {
+                        if above { Divider().padding(.leading, 16) }
+                        AppTextButton(ClubPageTexts.shared.setGoal) { send(ClubEvent.NewGoal.shared) }.padding(16)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .appCardBackground()
+            }
+        }
+    }
+
+    /// A club goal in progress (goals/club-goals): its name, "3,920 km · 1 day ahead · 38 joined", its bar with even pace marked, and Join
+    /// or Joined; the row opens the goal's page.
+    private func goalRow(_ goal: ClubGoalView, today: KotlinLocalDate) -> some View {
+        let joined = state.isJoined(goal: goal)
+        return HStack(spacing: 12) {
+            Button {
+                send(ClubEvent.OpenGoal(uri: goal.uri.value))
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(goal.record.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color(.label))
+                    Text(ClubPageTexts.shared.goalRow(goal: goal, today: today, units: shownStats.units))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    GoalBar(
+                        share: ClubPageTexts.shared.goalShare(goal: goal),
+                        pace: ClubPageTexts.shared.goalPaceShare(goal: goal, today: today))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            AppSecondaryButton(ClubPageTexts.shared.joinLabel(joined: joined), small: true) {
+                send(ClubEvent.JoinGoal(uri: goal.uri.value))
+            }
+            .disabled(joined)
+        }
+        .padding(16)
+    }
+
+    /// A Public club's goals in progress for a non-member (goals/club-goals): a card each with its span's kicker, name, total and pace,
+    /// bar, and where the total comes from; no Join, riders or joined count.
+    @ViewBuilder
+    private var visitorGoals: some View {
+        if let today = state.today {
+            ForEach(state.visitorGoals.elements(as: ClubGoalView.self), id: \.uri.value) { goal in
+                Button {
+                    send(ClubEvent.OpenGoal(uri: goal.uri.value))
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        GoalKicker(text: ClubPageTexts.shared.visitorKicker(goal: goal))
+                        Text(goal.record.name).font(.headline).foregroundStyle(Color(.label))
+                        Text(ClubPageTexts.shared.visitorLine(goal: goal, today: today, units: shownStats.units))
+                            .font(.subheadline).foregroundStyle(Color(.label))
+                        GoalBar(
+                            share: ClubPageTexts.shared.goalShare(goal: goal),
+                            pace: ClubPageTexts.shared.goalPaceShare(goal: goal, today: today))
+                        Text(ClubPageTexts.shared.visitorFrom(goal: goal)).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .appCardBackground()
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -299,6 +366,7 @@ struct ClubPage: View {
             RefreshStatusView(state: state.content, errorKind: .LoadClub) { send(ClubEvent.Retry.shared) }
             header(club.basic)
             mainAction
+            visitorGoals
             if let error = state.error {
                 ErrorMessage(error)
             }
@@ -407,6 +475,13 @@ struct ClubPage: View {
                         send(ClubEvent.Manage.shared)
                     } label: {
                         Text(.clubManage)
+                    }
+                }
+                if state.offersNewGoal {
+                    Button {
+                        send(ClubEvent.NewGoal.shared)
+                    } label: {
+                        Text(ClubPageTexts.shared.newGoal)
                     }
                 }
                 // Whether this club's feed shows the member's activities, saved at once (clubs/club-feed).
