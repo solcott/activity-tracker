@@ -65,7 +65,7 @@ fun SitePresenter(
     val content =
         produceRetainedContentState<SiteView?>(null, reload.key) {
             combine(sites.siteOutcome(uri), names.changes, reports.changes) { outcome, _, _ ->
-                outcome.mapData { site -> site?.let { reports.applyTo(names.applyTo(it)) } }
+                outcome.mapData { site -> reports.applyTo(names.applyTo(site)) }
             }
         }
     val site = content.data
