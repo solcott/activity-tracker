@@ -497,8 +497,9 @@
     <string name="login_waiting_for_browser">Continue in your browser…</string>
     <string name="login_sign_in">Sign in</string>
     <string name="login_sign_in_again">Sign in again to give Activity Tracker the permissions it now needs.</string>
-    <!-- Sign-in's headline: its two sentences, which a narrow web page puts on a line each. -->
+    <!-- Sign-in's headline: its two sentences on one line, or on a phone's width a line each. -->
     <string name="login_headline">%1$s %2$s</string>
+    <string name="login_headline_lines">%1$s\n%2$s</string>
     <string name="login_headline_track">Track every sport.</string>
     <string name="login_headline_keep">Keep your data.</string>
     <!-- The web's page while sign-in finishes, after the account's server sends the athlete back. -->

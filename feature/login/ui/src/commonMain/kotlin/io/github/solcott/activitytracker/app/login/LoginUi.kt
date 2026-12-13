@@ -100,7 +100,7 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    headlineText(compact = pinned),
+                    LoginTexts.headline(compact = pinned).string(),
                     Modifier.semantics { heading() }.padding(top = 8.dp),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -112,14 +112,6 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
     }
     state.createAccount?.let { CreateAccountSheet(it) }
 }
-
-/**
- * The headline. A phone has no room for it on one line, so there each sentence takes a line of its own, rather than "Keep" ending the first
- * and "your data." the second.
- */
-@Composable
-private fun headlineText(compact: Boolean): String =
-    if (compact) LoginTexts.headlineSentences.map { it.string() }.joinToString("\n") else LoginTexts.headline.string()
 
 /**
  * Sign-in as the web's front page (ui/web-shell), under the shell's header: the headline and what the app is as the page's heading in the
@@ -151,7 +143,8 @@ private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
     }
     WithWindowWidth(modifier.fillMaxSize()) { width ->
         val heading = LoginTexts.heading(state)
-        val title = if (heading == LoginTexts.headline) headlineText(compact = width == WindowWidth.Compact) else heading.string()
+        val title =
+            if (heading == LoginTexts.headline) LoginTexts.headline(compact = width == WindowWidth.Compact).string() else heading.string()
         AppScaffold(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = { AppTopBar(title, subtitle = LoginTexts.lede(state)?.string(), scrollBehavior = scrollBehavior) },
