@@ -126,6 +126,10 @@ extension ScreenRegistry {
 
         // The dive site page (ios-native-map), the first drawn with the native route map, with its names and the name sheet.
         registry.register(SiteScreen.self, SiteState.self) { state in SitePage(state: state) }
+        registry.register(RouteScreen.self, RouteState.self) { state in RoutePage(state: state) }
+        registry.register(CragRoutesScreen.self, CragRoutesState.self) { state in CragRoutesView(state: state) }
+        registry.register(CreateRouteScreen.self, CreateRouteState.self) { state in CreateRouteView(state: state) }
+        registry.register(ClimbingPyramidScreen.self, ClimbingPyramidState.self) { state in ClimbingPyramidView(state: state) }
 
         // The interactive maps (ios-native-interactive-maps): a segment's enlarged map, segment and dive site browse (which the Search tab
         // embeds, and which draw natively too if anything pushes them), and accepting an invite.

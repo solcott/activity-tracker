@@ -92,6 +92,10 @@ struct ProfilePage: View {
             ProfileGoalsCard(
                 goals: state.goals, onAll: { send(ProfileEvent.OpenGoals.shared) }, onGoal: { send(ProfileEvent.OpenGoal(uri: $0)) })
         }
+        // The athlete's climbing, after the Goals card (climbing/route-ticks).
+        if state.showsClimbing {
+            ProfileClimbingCard(state: state) { send(ProfileEvent.OpenClimbing.shared) }
+        }
         actions
         ProfileAbout(state: state)
     }
