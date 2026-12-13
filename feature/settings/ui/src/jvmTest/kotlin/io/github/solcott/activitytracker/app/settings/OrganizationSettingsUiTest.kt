@@ -86,4 +86,22 @@ class OrganizationSettingsUiTest {
         onNodeWithText("Discard").performClick()
         assertEquals(OrganizationSettingsEvent.Discard, events.last())
     }
+
+    /** A brand has no club strip, and its notice says where its review stands. */
+    @Test
+    fun aBrandShowsItsReviewAndNoClub() = runComposeUiTest {
+        setContent { AppPreview { OrganizationSettingsUi(OrganizationSettingsSamples.variants.getValue("brandWaitingForReview")) } }
+        onNodeWithText("Brand").assertExists()
+        onNodeWithText("Waiting for review").assertExists()
+        onNodeWithText("Club").assertDoesNotExist()
+    }
+
+    /** An approved brand shows no notice. */
+    @Test
+    fun anApprovedBrandShowsNoNotice() = runComposeUiTest {
+        setContent { AppPreview { OrganizationSettingsUi(OrganizationSettingsSamples.variants.getValue("brandApproved")) } }
+        onNodeWithText("Waiting for review").assertDoesNotExist()
+        onNodeWithText("Not approved as a brand").assertDoesNotExist()
+        onNodeWithText("Club").assertDoesNotExist()
+    }
 }

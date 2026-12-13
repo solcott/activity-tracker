@@ -228,12 +228,13 @@ private fun PanedProfile(
 }
 
 /**
- * The page's tabs ([ProfileState.tabs]: an athlete's Activities and Posts, an organization's Updates and Posts) and the chosen list, none
- * while the viewer blocks the account.
+ * The page's tabs ([ProfileState.tabs]: an athlete's Activities and Posts, an organization's Updates and Posts, a brand's Posts alone with
+ * no tab row) and the chosen list, none while the viewer blocks the account.
  */
 private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, motion: ProfileLayoutMotion?) {
     val tabs = state.tabs
-    if (state.showsActivities) {
+    // A single tab (a brand's Posts) draws no tab row: its list sits directly under the header.
+    if (state.showsActivities && state.showsTabRow) {
         item(key = TABS_KEY) {
             AppSegmentedControl(
                 labels = tabs.map { it.label.string() }.toImmutableList(),

@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.lexicon.app.BrandReview
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -19,6 +20,7 @@ class OrganizationTextNamesTest {
             listOf(
                 texts.title,
                 texts.intro,
+                texts.introBrand,
                 texts.declare,
                 texts.kindLabel,
                 texts.about,
@@ -49,6 +51,7 @@ class OrganizationTextNamesTest {
                         listOfNotNull(notice.text, notice.help, notice.action)
                     }
                 } +
+                BrandReview.all.mapNotNull(OrganizationTexts::brandNotice).flatMap { listOf(it.title, it.body) } +
                 listOfNotNull(texts.summary(null, known = true)) +
                 texts.kinds.mapNotNull { texts.summary(it, known = true) }
         val missing = chosen.flatMap(::names).distinct().filterNot { it in Res.allStringResources }

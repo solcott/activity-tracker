@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.BrandNotice
 import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
@@ -68,7 +69,7 @@ fun OrganizationSettingsUi(state: OrganizationSettingsState, modifier: Modifier 
         if (state.content.data.noticeTitle != null) {
             ReservedNameNotice(state)
         } else {
-            Text(texts.intro.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(state.intro.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         state.error?.let { ErrorText(it) }
         if (!state.declared) {
@@ -106,6 +107,15 @@ private fun ReservedNameNotice(state: OrganizationSettingsState) {
             AppSecondaryButton({ state.eventSink(OrganizationSettingsEvent.EditProfile) }) { Text(load.noticeAction.string()) }
         },
     )
+}
+
+/** A brand's review notice (clubs/organization-accounts): where its review stands and what comes next, over the form it is about. */
+@Composable
+private fun BrandReviewNotice(notice: BrandNotice) {
+    AppBanner(AppBannerTone.Info) {
+        Text(notice.title.string(), style = MaterialTheme.typography.titleSmall)
+        Text(notice.body.string(), style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 /**
@@ -161,20 +171,24 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
             onToggle = { toggle("kind") },
             onSelect = { state.eventSink(OrganizationSettingsEvent.KindChanged(it)) },
         )
-        AppStripDivider()
-        ChoiceStrip(
-            texts.clubLabel.string(),
-            state.clubName.string(),
-            state.clubOptions,
-            state.clubKey,
-            enabled = !state.saving,
-            isOpen = open == "club",
-            onToggle = { toggle("club") },
-            onSelect = { state.eventSink(OrganizationSettingsEvent.ClubChanged(texts.clubOf(it))) },
-            note = if (state.clubs.isEmpty()) texts.noClubs else state.linkNote,
-            explanation = ExplanationText(texts.clubHelp),
-        )
+        // A brand names no club and applies for nothing (clubs/organization-accounts): no club strip or link note.
+        if (state.showsClub) {
+            AppStripDivider()
+            ChoiceStrip(
+                texts.clubLabel.string(),
+                state.clubName.string(),
+                state.clubOptions,
+                state.clubKey,
+                enabled = !state.saving,
+                isOpen = open == "club",
+                onToggle = { toggle("club") },
+                onSelect = { state.eventSink(OrganizationSettingsEvent.ClubChanged(texts.clubOf(it))) },
+                note = if (state.clubs.isEmpty()) texts.noClubs else state.linkNote,
+                explanation = ExplanationText(texts.clubHelp),
+            )
+        }
     }
+    state.brandNotice?.let { BrandReviewNotice(it) }
     state.clubNotices.forEach { notice -> ClubNotice(notice, busy = state.signingInAsClub, onEvent = state.eventSink) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppTextField(state.about, Modifier.fillMaxWidth(), label = texts.about.string(), enabled = !state.saving)
