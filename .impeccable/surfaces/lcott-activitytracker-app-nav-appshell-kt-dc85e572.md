@@ -44,6 +44,8 @@ Settings on a wide window, from 840dp, on the web, Android tablets and desktop. 
 
 Refuses: two full bars side by side, a sky over half the window, and a footer that jumps between pages.
 
+Finish review (2026-12-12, on screenshot-suite renders of the Android tablet, the web theme at 1440 and the desktop theme, and Compose desktop renders of the web theme at 1440 and 900, desktop and tablet, light and dark; captures in `.impeccable/review/settings-split/`, kept local): pass with fixes, all applied. The panes' sides on the web now leave out the panes' own 16dp content margin, so the list's cards sit on the wordmark's edge and the page's cards end on the 1040dp content's edge, as on every web page. The page header's title sat 4dp inside its cards' edge; it's now on it, where a back arrow's glyph sits. The footer was missing from the captures; `web-1440-footer.png` and `web-1440-footer-account.png` show it full width under both panes once both have ended, after a long and a short page. Kept: one heading over the split on every platform, the compact header with no container, no list header. Ceiling, not in this round: on Android tablets and desktop the page's readable column is centred in what the list leaves, about 100dp from it. Still to do: a live check in a signed-in browser at 1440 and 900.
+
 ## Live ranges round (web-live-ranges, 2026-12-12)
 
 The sky on the web feed and the athlete's own profile. Sketch: `.impeccable/mocks/decision/web-live-ranges-details.html`. Every pick is the recommended option:
