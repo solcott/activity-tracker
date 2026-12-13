@@ -25,6 +25,21 @@ internal fun applySpotReportChanges(served: SpotConditions?, changes: SiteReport
     return shown.copy(latestNote = shown.latestNote?.takeUnless { it.uri.value in changes.deleted })
 }
 
+/** [tag] named by one more report: listed from 1 reporter when new, else [add] more. */
+private fun MutableList<SpotConditionTag>.addHazard(tag: String, add: Int) {
+    val at = indexOfFirst { it.value == tag }
+    if (at < 0) this += SpotConditionTag(tag, reporters = 1) else this[at] = this[at].copy(reporters = this[at].reporters + add)
+}
+
+/** [group]'s lead with one more report of [tag]: listed from 1 reporter when the group has none, [add] more when it leads with [tag]. */
+private fun MutableList<SpotConditionLead>.addLead(group: SiteConditionGroup, tag: String, add: Int) {
+    val at = indexOfFirst { it.group == group.token }
+    when {
+        at < 0 -> this += SpotConditionLead(group = group.token, value = tag, reporters = 1)
+        this[at].value == tag -> this[at] = this[at].copy(reporters = this[at].reporters + add)
+    }
+}
+
 /** These conditions with [report] laid over them, its answers counted once for its athlete unless [counted]. */
 private fun SpotConditions.withReport(report: SiteReportView, counted: Boolean): SpotConditions {
     val photos = report.images
@@ -40,17 +55,7 @@ private fun SpotConditions.withReport(report: SiteReportView, counted: Boolean):
     val hazards = shown.hazards.toMutableList()
     for (tag in report.conditions) {
         val group = SiteConditionGroup.of(tag) ?: continue
-        if (group == SiteConditionGroup.HAZARDS) {
-            val at = hazards.indexOfFirst { it.value == tag }
-            if (at < 0) hazards += SpotConditionTag(tag, reporters = 1)
-            else hazards[at] = hazards[at].copy(reporters = hazards[at].reporters + add)
-        } else if (group.singleChoice) {
-            val at = groups.indexOfFirst { it.group == group.token }
-            when {
-                at < 0 -> groups += SpotConditionLead(group = group.token, value = tag, reporters = 1)
-                groups[at].value == tag -> groups[at] = groups[at].copy(reporters = groups[at].reporters + add)
-            }
-        }
+        if (group == SiteConditionGroup.HAZARDS) hazards.addHazard(tag, add) else if (group.singleChoice) groups.addLead(group, tag, add)
     }
     return shown.copy(
         groups = groups.sortedBy { lead -> SiteConditionGroup.entries.indexOfFirst { it.token == lead.group } },
