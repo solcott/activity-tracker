@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.ELEVATIONS
+import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -79,6 +80,10 @@ data class SiteState(
     val status: TrailStatusSheet? = null,
     /** Whether an official or steward closure applies to the crag now ([CragPageTexts.closed]), read by the presenter. */
     val closed: Boolean = false,
+    /**
+     * A crag's Routes card (sites/crags, climbing/route-records); null for any other site, until it loads, and for a crag without routes.
+     */
+    val routes: CragRoutesCard? = null,
     val eventSink: (SiteEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s site: the last loaded, or null before the first. */
@@ -283,4 +288,13 @@ sealed interface SiteEvent {
 
     /** Opens [strip], closing the one open, or closes it when it's the one open. */
     data class ToggleStrip(val strip: SiteStrip) : SiteEvent
+
+    /** Opens a route of a crag's Routes card. */
+    data class OpenRoute(val route: RouteViewBasic) : SiteEvent
+
+    /** Opens the crag's Crag routes page ("All 64 routes"). */
+    data object OpenCragRoutes : SiteEvent
+
+    /** Shows [style]'s routes in the Routes card, or every style's for null. */
+    data class RouteStyleChosen(val style: String?) : SiteEvent
 }

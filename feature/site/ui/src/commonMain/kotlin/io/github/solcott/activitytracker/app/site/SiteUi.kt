@@ -55,6 +55,7 @@ import io.github.solcott.activitytracker.app.segment.CreatedBy
 import io.github.solcott.activitytracker.app.segment.CreditLines
 import io.github.solcott.activitytracker.app.segment.PlaceStatus
 import io.github.solcott.activitytracker.app.segment.TrailReportSheets
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityMap
@@ -66,7 +67,9 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.RouteRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
@@ -74,6 +77,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.pagedFooter
@@ -196,6 +200,8 @@ private fun SheetList(
                 }
             }
         }
+        // A crag's routes, after Top regular and Your visits (sites/crags).
+        state.routes?.let { routes -> item { RoutesCard(routes, state.eventSink) } }
         item { Strips(state, site) }
         dives(state)
     }
@@ -303,6 +309,48 @@ private fun YourDivesCard(regulars: RegularsSummary, state: SiteState, modifier:
         modifier = modifier,
         stacked = true,
     )
+}
+
+/**
+ * A crag's Routes card (climbing/route-records): style chips at a crag of two or more styles, its first routes easiest first under a
+ * heading per grade band, then "All 64 routes" opening the Crag routes page.
+ */
+@Composable
+private fun RoutesCard(card: CragRoutesCard, eventSink: (SiteEvent) -> Unit, modifier: Modifier = Modifier) {
+    AppCard(modifier.fillMaxWidth().testTag(CragRoutesTags.CARD)) {
+        Column(Modifier.padding(vertical = 12.dp)) {
+            Text(
+                AppText.named("route_crag_routes").string(),
+                Modifier.padding(horizontal = 16.dp),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            StyleChips(card.summary.chips, card::isChosen, onChoose = { eventSink(SiteEvent.RouteStyleChosen(it)) })
+            card.bands.forEach { band ->
+                Text(
+                    band.heading.string(),
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).testTag(CragRoutesTags.BAND),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                band.routes.forEach { route ->
+                    val view = card.viewOf(route)
+                    RouteRow(
+                        route,
+                        onClick = { eventSink(SiteEvent.OpenRoute(route)) },
+                        best = view?.viewer?.best,
+                        ascents = view?.ascents,
+                        modifier = Modifier.testTag(CragRoutesTags.ROW),
+                    )
+                }
+            }
+            AppListRow(
+                title = card.allText.string(),
+                modifier = Modifier.testTag(CragRoutesTags.ALL),
+                onClick = { eventSink(SiteEvent.OpenCragRoutes) },
+                placement = HighlightPlacement.Fill,
+            )
+        }
+    }
 }
 
 /** Names and About in one card, each opening in place, one at a time. */

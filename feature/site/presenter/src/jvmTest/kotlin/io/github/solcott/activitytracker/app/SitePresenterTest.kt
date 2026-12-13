@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.segment.ReportEvent
+import io.github.solcott.activitytracker.app.site.CragRoutesScreen
 import io.github.solcott.activitytracker.app.site.SiteEvent
 import io.github.solcott.activitytracker.app.site.SitePhoto
 import io.github.solcott.activitytracker.app.site.SitePresenter
@@ -17,6 +18,7 @@ import io.github.solcott.activitytracker.app.site.SiteRegularsPresenter
 import io.github.solcott.activitytracker.app.site.SiteRegularsScreen
 import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.site.SiteStrip
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
@@ -33,6 +35,7 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SiteReports
+import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -76,6 +79,9 @@ class SitePresenterTest {
     /** The conditions the AppView serves, as JSON; null fails the read. */
     private var conditions: String? = """{"dives":12,"medianTemperature":265,"months":[]}"""
     private var failDives = false
+    /** The crag's routes the AppView serves, as JSON route views; empty for a crag without routes. */
+    private var cragRoutes = emptyList<String>()
+    private var styleCounts = ""
     private val regularsRequested = mutableListOf<Map<String, String>>()
 
     private fun dive(rkey: String) =
@@ -115,6 +121,13 @@ class SitePresenterTest {
                         val own = """{"rank":9,"athlete":{"did":"$alice","handle":"alice.test"},"visits":3,"reachedOn":"2026-10-20"}"""
                         respond("""{"entries":[$bob],"viewer":$own}""", headers = json)
                     }
+                    "/xrpc/${Nsid.FEED_GET_CRAG_ROUTES}" -> {
+                        val shown = cragRoutes.filter { r -> params["style"]?.let { r.contains(""""style":"$it"""") } ?: true }
+                        respond(
+                            """{"routes":[${shown.joinToString(",")}],"styleCounts":[$styleCounts],"total":${shown.size}}""",
+                            headers = json,
+                        )
+                    }
                     else -> respond("", HttpStatusCode.NotFound)
                 }
             },
@@ -127,6 +140,7 @@ class SitePresenterTest {
     private lateinit var clubs: ClubRepository
     private lateinit var clubTrails: ClubTrailRepository
     private lateinit var clubSignIn: ClubSignIn
+    private lateinit var routes: RouteRepository
 
     private suspend fun sites(): SiteRepository {
         val session = signedInTestSession(http, did = alice)
@@ -134,6 +148,7 @@ class SitePresenterTest {
         val writer = OutboxWriter(db, clients, Clock.System)
         val outbox = OutboxProcessor(db, clients, Logger)
         names = SegmentNames(clients, writer, outbox, Clock.System)
+        routes = RouteRepository(clients, writer, outbox, Clock.System)
         reports = SiteReports(clients, writer, outbox, Clock.System, FeedRepository(db, clients, LocalLikes(), Logger).state)
         val clubSessions = testClubSessions(db)
         clubs = testClubRepository(session, http, sessions = clubSessions)
@@ -149,7 +164,7 @@ class SitePresenterTest {
 
     @Composable
     private fun present(sites: SiteRepository, navigator: Navigator = FakeNavigator(screen)) =
-        SitePresenter(screen, navigator, sites, names, reports, clubs, clubTrails, clubSignIn, Clock.System)
+        SitePresenter(screen, navigator, sites, names, reports, clubs, clubTrails, clubSignIn, routes, Clock.System)
 
     @Test
     fun aCragOffersItsClimbersAReportAndPostsIt() = runTest {
@@ -207,6 +222,52 @@ class SitePresenterTest {
             val posted = reports.changes.value.values.single().posted.single()
             assertEquals(setOf(SiteCondition.HEAD_HIGH, SiteCondition.CLEAN), posted.conditions.toSet())
             assertEquals(170, posted.waterTemp)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun route(name: String, grade: String?, rkey: String, style: String = "sport") =
+        """{"uri":"at://did:plc:imp/${Nsid.FEED_ROUTE}/$rkey","cid":"bafy$rkey","creator":{"did":"did:plc:imp","handle":"imp.test"},""" +
+            """"record":{"crag":{"uri":"$uri","cid":"bafysite"},"name":"$name","style":"$style","source":"osm",""" +
+            """"license":"ODbL-1.0","createdAt":"2026-09-01T00:00:00Z"""" +
+            (grade?.let { ""","grade":"$it","gradeSystem":"yds"""" } ?: "") +
+            """},"crag":{"uri":"$uri","kind":"crag","name":"Blue Hole"},"ascents":3,"climbers":3,"status":"active"}"""
+
+    /** sites/crags: the Routes card bands the crag's first routes, offers chips with two styles, and a chip narrows it. */
+    @Test
+    fun aCragsRoutesCardBandsItsRoutesWithStyleChips() = runTest {
+        kind = "crag"
+        cragView = ""","viewer":{"canReport":false},"cragConditions":{"climbers":0,"tags":[],"photoCount":0}"""
+        cragRoutes =
+            listOf(route("Bathtub Mary", "5.10a", "r1"), route("Crack Attack", "5.10b", "r2", "trad"), route("Snyder", "5.11c", "r3"))
+        styleCounts = """{"style":"sport","count":58},{"style":"trad","count":6}"""
+        val sites = sites()
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ present(sites, navigator) }) {
+            val loaded = awaitUntil { it.routes != null }
+            val card = assertNotNull(loaded.routes)
+            assertEquals(listOf("5.10", "5.11"), card.bands.map { (it.heading as AppText.Written).text })
+            assertEquals(64, card.summary.all)
+            assertEquals(3, card.summary.chips.size, "All, Sport 58 and Trad 6")
+            loaded.eventSink(SiteEvent.RouteStyleChosen("trad"))
+            val trad = awaitUntil { it.routes?.style == "trad" && it.routes?.routes?.size == 1 }
+            assertEquals("Crack Attack", trad.routes?.routes?.single()?.record?.name)
+            trad.eventSink(SiteEvent.OpenCragRoutes)
+            assertEquals(CragRoutesScreen(uri, "Blue Hole"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aCragWithoutRoutesHasNoRoutesCard() = runTest {
+        kind = "crag"
+        cragView = ""","viewer":{"canReport":false},"cragConditions":{"climbers":0,"tags":[],"photoCount":0}"""
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val loaded = awaitUntil { it.reports.card != null }
+            testScheduler.advanceUntilIdle()
+            // No newer state means none added the card since.
+            assertNull(runCatching { expectMostRecentItem() }.getOrDefault(loaded).routes)
             cancelAndIgnoreRemainingEvents()
         }
     }
