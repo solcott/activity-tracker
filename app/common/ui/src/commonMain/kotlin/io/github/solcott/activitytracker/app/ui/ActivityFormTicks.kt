@@ -39,20 +39,6 @@ import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-/** Test tags of the Routes strip and its sheet (climbing/route-ticks). */
-object ActivityFormTicksTags {
-    const val STRIP = "activity_form_ticks"
-    const val TICK = "activity_form_tick"
-    const val ADD = "activity_form_ticks_add"
-    const val ADD_LIST = "activity_form_ticks_add_list"
-    const val ADD_MISSING = "activity_form_ticks_add_missing"
-    const val SHEET = "activity_form_tick_sheet"
-    const val FELT = "activity_form_tick_felt"
-    const val FELT_EASIER = "activity_form_tick_felt_easier"
-    const val FELT_HARDER = "activity_form_tick_felt_harder"
-    const val REMOVE = "activity_form_tick_remove"
-}
-
 /**
  * An outdoor climb's ticks as a strip of the activity form (climbing/route-ticks): closed, "3 routes · hardest 5.11c"; open, a row per tick
  * (grade chip, name, result and felt grade) opening its sheet, then Add route, which lists the crag's routes by grade under a search over
