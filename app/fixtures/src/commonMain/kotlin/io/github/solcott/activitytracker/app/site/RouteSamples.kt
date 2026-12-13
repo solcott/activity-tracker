@@ -147,15 +147,16 @@ object RouteSamples {
     /** [route]'s ascents: Bob's flash, Alice's redpoint (pinned first) and Carol's attempt. */
     fun ascents(of: RouteView = route): List<AscentView> =
         listOf(
-            ascent(of, Fixed.BOB, "3kclimbbob", "2026-05-30", TickResult.FLASH, note = null),
-            ascent(of, Fixed.ALICE, "3kclimbalice", "2026-05-24", TickResult.REDPOINT, note = "Clipped the chains at last"),
-            ascent(of, Fixed.CAROL, "3kclimbcarol", "2026-05-20", TickResult.ATTEMPT, note = "Pumped at the third bolt"),
+            ascent(of, Fixed.BOB, "2026-05-30", TickResult.FLASH, note = null),
+            ascent(of, Fixed.ALICE, "2026-05-24", TickResult.REDPOINT, note = "Clipped the chains at last"),
+            ascent(of, Fixed.CAROL, "2026-05-20", TickResult.ATTEMPT, note = "Pumped at the third bolt"),
         )
 
-    private fun ascent(route: RouteView, athlete: Did, rkey: String, day: String, result: String, note: String?) =
+    /** [athlete]'s ascent of [route] on [day], on their climb `3kclimb<name>` (3kclimbbob for did:plc:bob). */
+    private fun ascent(route: RouteView, athlete: Did, day: String, result: String, note: String?) =
         AscentView(
             athlete = fakeProfileBasic(athlete),
-            activity = Fixed.uri(athlete, Nsid.FEED_ACTIVITY, rkey),
+            activity = Fixed.uri(athlete, Nsid.FEED_ACTIVITY, "3kclimb" + athlete.value.substringAfterLast(':')),
             startedOn = day,
             tick = Tick(StrongRef(route.uri, route.cid), result = result, note = note),
             send = TickResult.isSend(result),

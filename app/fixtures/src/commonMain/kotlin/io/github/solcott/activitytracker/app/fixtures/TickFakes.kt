@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.fixtures
 
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -23,17 +24,16 @@ import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 fun fakeTickCrag(): SiteViewBasic =
     fakeCrag().let { SiteViewBasic(it.uri, kind = it.kind, name = it.record.name, status = it.status, climbing = it.record.climbing) }
 
-/** A route at Left Flank as a tick or a pyramid names it, imported from OpenStreetMap; [rkey] defaults to one made from its name. */
+/** A route at Left Flank as a tick or a pyramid names it, imported from OpenStreetMap, its rkey made from its name ([fakeRouteUri]). */
 fun fakeTickedRoute(
     name: String,
     grade: String?,
     style: String = ClimbingStyle.SPORT,
     system: String? = GradeSystem.YDS,
     length: Int? = 20,
-    rkey: String = "3kroute" + name.lowercase().filter { it.isLetterOrDigit() },
 ): RouteViewBasic =
     RouteViewBasic(
-        uri = Fixed.uri(Did("did:plc:importer"), Nsid.FEED_ROUTE, rkey),
+        uri = fakeRouteUri("3kroute" + name.lowercase().filter { it.isLetterOrDigit() }),
         crag = fakeTickCrag(),
         name = name,
         style = style,
@@ -41,6 +41,9 @@ fun fakeTickedRoute(
         gradeSystem = system?.takeIf { grade != null },
         length = length,
     )
+
+/** The URI of the importer's route [rkey]. */
+fun fakeRouteUri(rkey: String): AtUri = Fixed.uri(Did("did:plc:importer"), Nsid.FEED_ROUTE, rkey)
 
 /** A tick of [route] as `getActivity` serves it. */
 fun fakeTickView(
@@ -101,13 +104,14 @@ fun fakePyramid(kind: String, system: String, counts: Map<String, Int>): Pyramid
                     List(count) { n ->
                         val route =
                             fakeTickedRoute(
-                                if (n == 0) PYRAMID_NAMES[i % PYRAMID_NAMES.size] else "${PYRAMID_NAMES[i % PYRAMID_NAMES.size]} ${n + 1}",
-                                grade,
-                                style = if (boulder) ClimbingStyle.BOULDER else ClimbingStyle.SPORT,
-                                system = system,
-                                length = if (boulder) null else 20,
-                                rkey = "3kpyr$system$i$n".filter { it.isLetterOrDigit() }.lowercase(),
-                            )
+                                    if (n == 0) PYRAMID_NAMES[i % PYRAMID_NAMES.size]
+                                    else "${PYRAMID_NAMES[i % PYRAMID_NAMES.size]} ${n + 1}",
+                                    grade,
+                                    style = if (boulder) ClimbingStyle.BOULDER else ClimbingStyle.SPORT,
+                                    system = system,
+                                    length = if (boulder) null else 20,
+                                )
+                                .copy(uri = fakeRouteUri("3kpyr$system$i$n".filter { it.isLetterOrDigit() }.lowercase()))
                         PyramidRoute(
                             route = route,
                             result = if (n % 2 == 0) TickResult.REDPOINT else TickResult.FLASH,
