@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.app.edit
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -165,7 +165,8 @@ internal fun rememberEditTicks(
     val edits = rememberRetained(uri) { TickEdits() }
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
-    val cragUri = crag?.chosen?.uri
+    val chosenCrag = crag?.chosen
+    val cragUri = chosenCrag?.uri
     val adding = offered && edits.adding
     val cragRoutes = rememberCragRoutes(cragUri?.takeIf { adding }, routes)
     val results = rememberRouteSearch(trimmed.takeIf { adding }.orEmpty(), cragUri, routes)
@@ -183,7 +184,7 @@ internal fun rememberEditTicks(
             ticks = rows.toImmutableList(),
             add =
                 if (adding) {
-                    addRouteList(crag?.chosen?.name, cragUri != null, cragRoutes, query, results)
+                    addRouteList(chosenCrag?.name, cragUri != null, cragRoutes, query, results)
                 } else {
                     null
                 },
@@ -197,7 +198,7 @@ internal fun rememberEditTicks(
                 }
                 is TicksEvent.PickRoute -> edits.known[event.uri]?.let { edits.open(it, note) }
                 is TicksEvent.OpenTick -> edits.open(rows, event.index, note)
-                TicksEvent.AddMissing -> cragUri?.let { onAddMissing(it, crag?.chosen?.name.orEmpty(), trimmed) }
+                TicksEvent.AddMissing -> chosenCrag?.let { onAddMissing(it.uri, it.name, trimmed) }
                 else -> edits.onSheetEvent(event, rows, note)
             }
         }
@@ -220,12 +221,15 @@ private fun seededRows(shown: ActivityView): List<TickRow> {
 private fun unlistedRoute(uri: AtUri): RouteViewBasic =
     RouteViewBasic(uri = uri, crag = SiteViewBasic(uri = uri, kind = SiteKind.CRAG, name = ""), name = "", style = "")
 
-/** Opens the sheet on a route Add a missing route published (or offered instead) for [crag], a new tick, and takes it. */
+/**
+ * Opens the sheet on a route Add a missing route published (or offered instead) for [crag], a new tick, and takes it, once the composition
+ * that read it applies; taking it clears [RoutePicks.pending], so it opens once.
+ */
 @Composable
 private fun TakePickedRoute(picks: RoutePicks, crag: String?, edits: TickEdits, note: TextFieldState) {
     val picked = picks.pending?.takeIf { crag != null && it.crag == crag }
-    LaunchedEffect(picked) {
-        val route = picked ?: return@LaunchedEffect
+    SideEffect {
+        val route = picked ?: return@SideEffect
         val tickable = TickableRoute(route.view, route.ref)
         edits.known[route.view.uri.value] = tickable
         edits.open(tickable, note)
