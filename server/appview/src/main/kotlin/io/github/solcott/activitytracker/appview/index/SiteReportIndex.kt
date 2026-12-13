@@ -77,20 +77,14 @@ internal fun JdbcTransaction.upsertSiteReport(json: JsonObject, author: Did, uri
     }
     if (stored == null && !mayReportSite(site, author.value, now)) return
     val note = record.note?.trim()?.let { ActivityRecord.clampText(it, SiteReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
-    writeSiteReport(KeptSiteReport(uri.value, cid, author.value, site, note, tags, waterTemp, photos), stored, now)
+    writeSiteReport(KeptSiteReport(uri.value, cid, author.value, site, KeptReportContent(note, tags, waterTemp, photos)), stored, now)
 }
 
-/** What the indexer keeps of an accepted site report. */
-private class KeptSiteReport(
-    val uri: String,
-    val cid: String,
-    val author: String,
-    val site: String,
-    val note: String?,
-    val tags: List<String>,
-    val waterTemp: Int?,
-    val photos: List<ActivityMedia.Image>,
-)
+/** What the indexer keeps of an accepted site report: where it is from and what it says. */
+private class KeptSiteReport(val uri: String, val cid: String, val author: String, val site: String, val content: KeptReportContent)
+
+/** What an accepted site report says: its note, condition tags, water temperature and photos. */
+private class KeptReportContent(val note: String?, val tags: List<String>, val waterTemp: Int?, val photos: List<ActivityMedia.Image>)
 
 /** Writes [report] with its tags and photos, keeping a rewrite's first indexing time and day from [stored]. */
 private fun JdbcTransaction.writeSiteReport(report: KeptSiteReport, stored: ResultRow?, now: Long) {
@@ -99,18 +93,18 @@ private fun JdbcTransaction.writeSiteReport(report: KeptSiteReport, stored: Resu
         it[SiteReports.cid] = report.cid
         it[authorDid] = report.author
         it[siteUri] = report.site
-        it[note] = report.note
-        it[hasConditions] = report.tags.isNotEmpty() || report.waterTemp != null
-        it[SiteReports.waterTemp] = report.waterTemp
+        it[note] = report.content.note
+        it[hasConditions] = report.content.tags.isNotEmpty() || report.content.waterTemp != null
+        it[SiteReports.waterTemp] = report.content.waterTemp
         it[indexedAt] = stored?.get(SiteReports.indexedAt) ?: now
         it[dayUtc] = stored?.get(SiteReports.dayUtc) ?: utcDate(now).toString()
     }
     SiteReportTags.deleteWhere { reportUri eq report.uri }
-    SiteReportTags.batchInsert(report.tags) { tag ->
+    SiteReportTags.batchInsert(report.content.tags) { tag ->
         this[SiteReportTags.reportUri] = report.uri
         this[SiteReportTags.tag] = tag
     }
-    replacePhotos(SiteReportBlobs, report.uri, report.author, report.photos)
+    replacePhotos(SiteReportBlobs, report.uri, report.author, report.content.photos)
 }
 
 /** Deleted site reports, with their tags and photos. */
