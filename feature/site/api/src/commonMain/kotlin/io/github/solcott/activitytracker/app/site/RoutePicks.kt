@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.site
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 
@@ -12,7 +14,14 @@ import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
  * [ref] is what a tick names the route by: a published route's carries `TicksChange.PENDING_ROUTE_CID` until the save's move reads the real
  * CID, an existing route's its served CID. [view] is the row the tick editor shows. [added] is true for a route the form just published.
  */
-@Immutable data class PickedRoute(val crag: String, val ref: StrongRef, val view: RouteViewBasic, val added: Boolean)
+@Immutable
+data class PickedRoute(val crag: String, val uri: String, val cid: String, val view: RouteViewBasic, val added: Boolean) {
+    constructor(crag: String, ref: StrongRef, view: RouteViewBasic, added: Boolean) : this(crag, ref.uri.value, ref.cid.value, view, added)
+
+    /** The route's strong ref, kept as its [uri] and [cid] since the lexicon's type isn't stable for Compose. */
+    val ref: StrongRef
+        get() = StrongRef(AtUri(uri), Cid(cid))
+}
 
 /**
  * The session's hand-back from the Add route form to its opener (bound per session in `:feature-site-presenter`). The form sets [pending]
