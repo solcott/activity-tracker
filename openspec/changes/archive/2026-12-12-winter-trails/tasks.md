@@ -42,7 +42,7 @@
 
 ## Workflow follow-up
 
-- Desktop and web browse rows: keep the ❄ icon on the same line as "Winter only" when a row wraps (Skia line-breaks after an inline placeholder whatever follows it).
+- [x] Desktop and web browse rows: keep the ❄ icon on the same line as "Winter only" when a row wraps (Skia line-breaks after an inline placeholder whatever follows it). Done (Dec 12, 2026): the shared `PlaceRow` draws the glyph and its words as one inline placeholder measured to fit them, so a wrap breaks only after the dot, on Android, desktop and web. iOS keeps its `Text` ending, where the no-break space holds the symbol to its words.
 - A sledding activity type, so sled runs gain efforts and boards.
 - Agency datasets' snowmobile and snowshoe uses (Forest Service managed uses, BLM modes, UGRC), once the OSM rules have run on a preset.
 - Re-run the segment import for presets with winter trails and publish.
