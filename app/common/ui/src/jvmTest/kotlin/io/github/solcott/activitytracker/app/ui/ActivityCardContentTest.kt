@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.CardStatsText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
@@ -17,6 +18,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.GoalMet
+import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -102,6 +104,35 @@ class ActivityCardContentTest {
         assertFalse(card.noticesFirst)
         assertTrue(card.notices().isEmpty())
         assertTrue(card.locks().isEmpty())
+    }
+
+    private fun labels(activity: ActivityView) = card(activity).stats(UnitSystem.Metric).map { (it.label as AppText.Named).name }
+
+    @Test
+    fun aClimbsHardestSendTakesDistancesPlaceWithItsRoutes() {
+        val stats = card(ActivityCardSamples.climb).stats(UnitSystem.Metric)
+        assertEquals(listOf("card_figure_hardest", "card_figure_routes", "stat_time"), stats.map { (it.label as AppText.Named).name })
+        assertEquals(AppText.written("5.11c"), stats[0].value)
+        assertEquals(AppText.whole(3), stats[1].value)
+    }
+
+    @Test
+    fun aClimbWhoseTicksAreHiddenShowsTheSportsFigures() {
+        val hidden = ActivityCardSamples.climb.copy(tickSummary = null)
+        assertEquals(CardStatsText.of(card(hidden).record, UnitSystem.Metric), card(hidden).stats(UnitSystem.Metric))
+    }
+
+    @Test
+    fun ticksWithNoSendShowTheSportsFigures() {
+        val noSend = ActivityCardSamples.climb.copy(tickSummary = TickSummary(count = 2, sends = 0, firstSends = 0))
+        assertEquals(listOf("stat_time"), labels(noSend))
+    }
+
+    @Test
+    fun aFullRowLeavesRoutesOut() {
+        // A sport with distance, time and a rate: Hardest takes distance's place and there's no room for Routes.
+        val ride = ActivityCardSamples.ride.copy(tickSummary = ActivityCardSamples.climb.tickSummary)
+        assertEquals(listOf("card_figure_hardest", "stat_time", "stat_speed"), labels(ride))
     }
 
     @Test

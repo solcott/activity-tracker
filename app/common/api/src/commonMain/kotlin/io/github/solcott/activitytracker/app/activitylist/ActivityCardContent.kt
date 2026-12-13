@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
+import io.github.solcott.activitytracker.app.segment.RouteTexts
+import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
@@ -242,8 +244,20 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     /** What the athlete wrote about it, shown to two lines. Not `description`, which Swift export leaves out (dev/ios-swift-interop). */
     fun descriptionText(): String? = record.description
 
-    /** Its figures in [units] (`CardStatsText`). */
-    fun stats(units: UnitSystem): List<LabeledText> = CardStatsText.of(record, units)
+    /**
+     * Its figures in [units] (`CardStatsText`). A climb whose ticks the viewer was served with a graded send (climbing/route-ticks,
+     * feed/feed-cards) shows the hardest send ("5.11c Hardest") in place of distance, then its tick count ("3 Routes") when the sport's
+     * figures leave room for it among [MAX_FIGURES].
+     */
+    fun stats(units: UnitSystem): List<LabeledText> {
+        val usual = CardStatsText.of(record, units)
+        val hardest = RouteTexts.cardHardest(activity.tickSummary) ?: return usual
+        val rest = usual - setOfNotNull(CardStatsText.distance(record.sport, record.distance?.toDouble(), units))
+        val routes = RouteTexts.cardRoutes(activity.tickSummary)?.takeIf { rest.size + 2 <= MAX_FIGURES }
+        return listOfNotNull(hardest.labeled(), routes?.labeled()) + rest
+    }
+
+    private fun SignFigure.labeled() = LabeledText(label, value)
 
     /**
      * The line after the figures naming the goals it met (goals/goal-met-marks): one mark's words ("Weekly distance goal met"), "2 goals
@@ -271,6 +285,9 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     override fun hashCode(): Int = activity.hashCode() * 31 + isOwn.hashCode()
 
     companion object {
+        /** The most figures a card shows in its row. */
+        const val MAX_FIGURES = 3
+
         /** [activity]'s card for the signed-in [viewerDid]. */
         fun of(activity: ActivityView, viewerDid: String): ActivityCardContent =
             ActivityCardContent(activity, isOwn = activity.author.did.value == viewerDid)
