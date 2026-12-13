@@ -6,7 +6,8 @@ import SwiftUI
 /// badge, "Left Flank · Red River Gorge" opening the crag, Ascents and Climbers), on a wider window the sign and the list in a column beside
 /// the map. The sheet's list: the Grade card as its lead (`GradeBarsView`), then the Ascents the viewer may see as the boards' rows without
 /// ranks, their own first in the "you" tint, newest first, page by page, each opening its activity. The bar shows no title, since the sign
-/// names the page, and its back button names the crag (`RouteState.backTitle`). Every word is Kotlin's (`RouteTexts`, `RouteState`).
+/// names the page. Its back button is the stack's own, naming the crag when the crag's page or its routes are under it, which give
+/// it the crag's name (`backButtonTitle`). Every word is Kotlin's (`RouteTexts`, `RouteState`).
 struct RoutePage: View {
     let state: RouteState
 
@@ -19,24 +20,7 @@ struct RoutePage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .cardSpacing()
-        .pageTitle(
-            Text(verbatim: state.route?.record.name ?? state.backTitle ?? ""), canGoBack: false, titleShown: state.route == nil
-        )
-        .appToolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    send(RouteEvent.Back.shared)
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(.chevronBack).fontWeight(.semibold)
-                        if let back = state.backTitle {
-                            Text(verbatim: back).lineLimit(1)
-                        }
-                    }
-                }
-                .accessibilityLabel(state.backTitle.map { Text(verbatim: $0) } ?? Text(.actionBack))
-            }
-        }
+        .pageTitle(Text(verbatim: state.route?.record.name ?? state.backTitle ?? ""), titleShown: state.route == nil)
     }
 
     private var list: some View {
@@ -58,7 +42,8 @@ struct RoutePage: View {
             }
         } row: { ascent in
             RankRow(
-                rank: AppText.Companion.shared.written(text: ""), accented: false, athlete: ascent.athlete, detail: state.ascentDetail(ascent: ascent),
+                rank: AppText.Companion.shared.written(text: ""), accented: false, athlete: ascent.athlete,
+                detail: state.ascentDetail(ascent: ascent),
                 value: AppStrings.string(state.ascentResult(ascent: ascent)), own: state.isOwn(ascent: ascent),
                 note: state.ascentNote(ascent: ascent), showsRank: false
             ) {

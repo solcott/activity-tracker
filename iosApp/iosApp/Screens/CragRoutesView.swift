@@ -43,6 +43,8 @@ struct CragRoutesView: View {
             EmptyMessage(.routeCragNone)
         }
         .pageTitle(Text(state.title))
+        // A route opened from here goes back to "Left Flank", not to the page's longer title.
+        .backButtonTitle(state.cragName.isEmpty ? nil : state.cragName)
     }
 
     /// The search's matches while it searches, else the loaded routes under their grade bands' headings.
@@ -74,8 +76,12 @@ struct CragRouteStyleChips: View {
         if !chips.isEmpty {
             FlowRow {
                 ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                    AppChip(filled: isChosen(chip)) { choose(chip.style) } label: { Text(chip.label) }
-                        .accessibilityAddTraits(isChosen(chip) ? .isSelected : [])
+                    AppChip(filled: isChosen(chip)) {
+                        choose(chip.style)
+                    } label: {
+                        Text(chip.label)
+                    }
+                    .accessibilityAddTraits(isChosen(chip) ? .isSelected : [])
                 }
             }
             .padding(.vertical, 4)

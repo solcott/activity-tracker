@@ -30,6 +30,8 @@ struct SitePage: View {
         .pageTitle(
             Text(verbatim: state.site.map { PlaceNameTexts.shared.currentName(site: $0) } ?? ""), titleShown: state.site == nil
         )
+        // A route opened from a crag's Routes card goes back to the crag by name, even while the sign hides the bar's title.
+        .backButtonTitle(state.site.map { PlaceNameTexts.shared.currentName(site: $0) })
         .placeNames(state.names)
         // A crag's report sheet and its steward's status sheet (sites/crags).
         .trailReportSheet(state.reports)

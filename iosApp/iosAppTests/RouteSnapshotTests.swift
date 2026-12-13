@@ -42,6 +42,17 @@ struct RouteSnapshotTests {
             size: CGSize(width: 1_180, height: 1_200), named: "loaded-iPad")
     }
 
+    /// Pushed over the crag's routes: the stack's own back button, named for the crag (`backButtonTitle`), not the page's title.
+    @Test func routeOverCragRoutes() throws {
+        let crag = try #require(Samples.cragRoutes["loaded"])
+        let route = try #require(Samples.route["loaded"])
+        assertAppSnapshot(
+            of: NavigationStack {
+                CragRoutesView(state: crag).navigationDestination(isPresented: .constant(true)) { RoutePage(state: route) }
+            }
+            .environment(\.clock, Samples.clock), size: Self.tall, named: "overCragRoutes")
+    }
+
     @Test(arguments: cragRoutesSamples + cragRoutesVariants)
     func cragRoutes(sample: String) throws {
         let state = try #require(Samples.cragRoutes[sample] ?? Samples.cragRoutesVariants[sample])
