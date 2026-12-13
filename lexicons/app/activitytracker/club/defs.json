@@ -45,7 +45,10 @@
         "classSource": { "type": "string", "knownValues": ["auto", "operator"], "description": "Where class comes from. Present with class." },
         "staffOf": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView", "description": "The organization account the club acts for, while the link counts both ways (clubs/organization-accounts). Absent otherwise." },
         "membersShown": { "type": "boolean", "description": "Whether the club shows its members to signed-in non-members (its profile's membersShown, and not Private): they see only the members who chose to be listed. Absent means no." },
-        "viewer": { "type": "ref", "ref": "#viewerState" }
+        "viewer": { "type": "ref", "ref": "#viewerState" },
+        "verifiedBy": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.actor.defs#outsideVerification" }, "description": "As profileView's: the club's counted outside verifications, matched against its name. Absent when none counts." },
+        "verificationPaused": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.actor.defs#pausedVerification" }, "description": "To the club's managers alone, as profileView's. Absent otherwise." },
+        "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "As profileView's: with name, displayName is left out and the club shows as its handle. Absent otherwise." }
       }
     },
     "clubView": {

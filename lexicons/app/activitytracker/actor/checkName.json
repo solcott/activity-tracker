@@ -1,0 +1,33 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.actor.checkName",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Whether a name is reserved for an organization other than the given account or club (identity/reserved-names), so a client can warn before it is used. Never names a reservation's variants or owners. Requires auth; rate-limited like search.",
+      "parameters": {
+        "type": "params",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 640, "description": "The name to check, as typed." },
+          "subject": {
+            "type": "string",
+            "format": "did",
+            "description": "The account or club the name is for: the caller, or a club the caller manages. Absent for a club not yet created, which owns nothing."
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["reserved"],
+          "properties": {
+            "reserved": { "type": "boolean", "description": "True when the name matches a reservation the subject doesn't own." },
+            "name": { "type": "string", "maxLength": 640, "description": "The reservation's name as written. Present when reserved." }
+          }
+        }
+      }
+    }
+  }
+}

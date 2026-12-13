@@ -22,4 +22,5 @@ private fun EditProfileStates(@PreviewParameter(EditProfileStates::class) state:
     ScreenPreview { EditProfileUi(state) }
 }
 
-class EditProfileStates : OtherSamples<EditProfileState>(EditProfileSamples.all)
+class EditProfileStates :
+    OtherSamples<EditProfileState>(EditProfileSamples.all + EditProfileSamples.variants.filterKeys { it == "reservedName" })

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.sport.SportTypeGroup
 import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.CalendarDate
@@ -84,6 +85,13 @@ data class EditProfileState(
     val changes: ImmutableList<AppText> = persistentListOf(),
     /** Asking whether to drop [changes] before leaving. */
     override val confirmDiscard: Boolean = false,
+    /**
+     * The reservation the typed display name falls under for someone else (identity/reserved-names), as written, or null: checked once
+     * typing pauses, and only ever a warning, never holding Save back.
+     */
+    val reservedName: String? = null,
+    /** The athlete's handle, which a withheld name shows in its place. */
+    val handle: String = "",
     val eventSink: (EditProfileEvent) -> Unit,
 ) : CircuitUiState, SavesChanges, DiscardsChanges {
     override fun back() = eventSink(EditProfileEvent.Back)
@@ -98,6 +106,10 @@ data class EditProfileState(
      */
     val bio: TextFieldState
         get() = description
+
+    /** The display name field's warning while [reservedName] is someone else's: it will show as [handle]. Null for none. */
+    val nameWarning: AppText?
+        get() = reservedName?.let { VerificationTexts.fieldWarning(it, club = false, handle = handle) }
 
     /** False until the form is filled from the current profile, so a save can't blank fields the athlete never saw. */
     val loaded: Boolean

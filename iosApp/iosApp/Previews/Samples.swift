@@ -59,6 +59,10 @@
         static var inboxVariants: [String: InboxState] { InboxPackage.InboxSamples.shared.variants }
 
         /// Accounts as lists of people show them (graph/people-lists), each related to the samples' viewer, Alice, in one way.
+        /// The identity chips' sheets (identity/outside-verifications, identity/reserved-names): the marks each draws, by sheet.
+        static var identitySheets: [String: IdentityMarks] {
+            ExportedKotlinPackages.io.github.solcott.activitytracker.app.fixtures.VerificationFakes.shared.sheets
+        }
         static let people = ExportedKotlinPackages.io.github.solcott.activitytracker.app.fixtures.People.shared
 
         /// Clubs: My clubs, a club page, search, creating and managing one (invites are the Inbox's); states beyond content loading apart.

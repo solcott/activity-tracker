@@ -29998,6 +29998,94 @@
         }
       }
     },
+    "name_reserved_body_account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This account’s name is reserved for an organization that hasn’t confirmed it owns this account, so it shows as its handle. Nothing else about the account changes."
+          }
+        }
+      }
+    },
+    "name_reserved_body_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This club’s name is reserved for an organization that hasn’t confirmed it owns this club, so it shows as its handle. Nothing else about the club changes."
+          }
+        }
+      }
+    },
+    "name_reserved_chip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name reserved"
+          }
+        }
+      }
+    },
+    "name_reserved_field_account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” is a reserved name. Unless this account belongs to %1$@, it will show as @%2$@."
+          }
+        }
+      }
+    },
+    "name_reserved_field_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” is a reserved name. Unless this club belongs to %1$@, it will show as its handle."
+          }
+        }
+      }
+    },
+    "name_reserved_handle_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This handle looks like a name reserved for an organization that hasn’t confirmed it owns this account, so search doesn’t find it by that name. Nothing else changes."
+          }
+        }
+      }
+    },
+    "name_reserved_notice_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” is reserved. Unless this account belongs to %1$@, it shows as @%2$@."
+          }
+        }
+      }
+    },
+    "name_reserved_notice_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your name is reserved"
+          }
+        }
+      }
+    },
     "nav_clubs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -49134,6 +49222,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "–"
+          }
+        }
+      }
+    },
+    "verification_chip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified by %1$@"
+          }
+        }
+      }
+    },
+    "verification_paused_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ verified you as “%2$@” (@%3$@). It shows again when your name and handle match, or when %1$@ verifies you again."
+          }
+        }
+      }
+    },
+    "verification_paused_chip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@’s verification paused"
+          }
+        }
+      }
+    },
+    "verification_row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ verified %2$@ on %3$@"
+          }
+        }
+      }
+    },
+    "verification_sheet_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifiers this app trusts confirm who an account is. A verification shows while the name and handle still match what was verified."
+          }
+        }
+      }
+    },
+    "verification_sheet_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified"
           }
         }
       }

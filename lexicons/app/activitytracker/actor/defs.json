@@ -26,7 +26,10 @@
           "type": "ref",
           "ref": "#latestActivity",
           "description": "The athlete's newest activity the caller may see. Served only in lists of people (search, follow lists, follow requests, an invite's inviter), never in getBlocks or getMutes, and absent for a signed-out caller or when they may see none."
-        }
+        },
+        "verifiedBy": { "type": "array", "items": { "type": "ref", "ref": "#outsideVerification" }, "description": "Its counted outside verifications (identity/outside-verifications), in the operator's order of trusted verifiers. Absent when none counts." },
+        "verificationPaused": { "type": "array", "items": { "type": "ref", "ref": "#pausedVerification" }, "description": "To its subject alone (the account, or a club's managers): the verifications that would count but for a changed name or handle. Absent otherwise." },
+        "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "name when its name matches a reservation it doesn't own, so displayName is left out and it shows as its handle; handle when only its handle's first label does (identity/reserved-names). Absent otherwise." }
       }
     },
     "latestActivity": {
@@ -56,7 +59,10 @@
         "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager"], "description": "A client reads an unknown value as trailOrganization." },
         "domain": { "type": "string", "format": "handle", "description": "Its handle when it is a domain of its own that resolves back to it, shown with a domain badge. Absent otherwise." },
         "class": { "type": "string", "knownValues": ["government", "education"], "description": "Its class while its domain verifies: from a .gov, .mil or .edu domain, or set by an operator. Absent otherwise; a client shows an unknown value as none." },
-        "classSource": { "type": "string", "knownValues": ["auto", "operator"], "description": "Where class comes from. Present with class." }
+        "classSource": { "type": "string", "knownValues": ["auto", "operator"], "description": "Where class comes from. Present with class." },
+        "verifiedBy": { "type": "array", "items": { "type": "ref", "ref": "#outsideVerification" }, "description": "Its counted outside verifications (identity/outside-verifications), in the operator's order of trusted verifiers. Absent when none counts." },
+        "verificationPaused": { "type": "array", "items": { "type": "ref", "ref": "#pausedVerification" }, "description": "To its subject alone (the account, or a club's managers): the verifications that would count but for a changed name or handle. Absent otherwise." },
+        "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "name when its name matches a reservation it doesn't own, so displayName is left out and it shows as its handle; handle when only its handle's first label does (identity/reserved-names). Absent otherwise." }
       }
     },
     "organizationProfile": {
@@ -72,7 +78,32 @@
         "classSource": { "type": "string", "knownValues": ["auto", "operator"] },
         "club": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailClubView", "description": "Its linked club, while the link counts both ways. Absent otherwise." },
         "clubClaimed": { "type": "string", "format": "did", "description": "To the account itself only: the club its record names while that club doesn't name it back." },
-        "grant": { "type": "ref", "ref": "#organizationGrant", "description": "Its stewardship or land-manager grant while it counts. Absent otherwise." }
+        "grant": { "type": "ref", "ref": "#organizationGrant", "description": "Its stewardship or land-manager grant while it counts. Absent otherwise." },
+        "verifiedBy": { "type": "array", "items": { "type": "ref", "ref": "#outsideVerification" }, "description": "Its counted outside verifications (identity/outside-verifications), in the operator's order of trusted verifiers. Absent when none counts." },
+        "verificationPaused": { "type": "array", "items": { "type": "ref", "ref": "#pausedVerification" }, "description": "To its subject alone (the account, or a club's managers): the verifications that would count but for a changed name or handle. Absent otherwise." },
+        "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "name when its name matches a reservation it doesn't own, so displayName is left out and it shows as its handle; handle when only its handle's first label does (identity/reserved-names). Absent otherwise." }
+      }
+    },
+    "outsideVerification": {
+      "type": "object",
+      "description": "An app.bsky.graph.verification from a trusted outside verifier that counts: its handle and display name still match the subject's (identity/outside-verifications).",
+      "required": ["verifier", "name", "createdAt"],
+      "properties": {
+        "verifier": { "type": "string", "format": "did", "description": "The verifier's DID." },
+        "name": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The name the operator set for the verifier, never read from its profile." },
+        "createdAt": { "type": "string", "format": "datetime", "description": "When the verifier verified the subject, from its record." }
+      }
+    },
+    "pausedVerification": {
+      "type": "object",
+      "description": "A verification from a trusted outside verifier that would count but for a changed name or handle. Served to its subject alone.",
+      "required": ["verifier", "name", "createdAt", "verifiedHandle", "verifiedName"],
+      "properties": {
+        "verifier": { "type": "string", "format": "did" },
+        "name": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "As outsideVerification's." },
+        "createdAt": { "type": "string", "format": "datetime" },
+        "verifiedHandle": { "type": "string", "format": "handle", "description": "The handle the verification was given for." },
+        "verifiedName": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The display name the verification was given for." }
       }
     },
     "organizationGrant": {
@@ -116,7 +147,10 @@
         "followsCount": { "type": "integer" },
         "viewer": { "type": "ref", "ref": "#viewerState" },
         "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "Labels on the athlete's account (their DID) and on their profile record. Absent when there are none." },
-        "organization": { "type": "ref", "ref": "#organizationProfile", "description": "Set when the account declared itself an organization (actor.organization): shown as one. Absent otherwise." }
+        "organization": { "type": "ref", "ref": "#organizationProfile", "description": "Set when the account declared itself an organization (actor.organization): shown as one. Absent otherwise." },
+        "verifiedBy": { "type": "array", "items": { "type": "ref", "ref": "#outsideVerification" }, "description": "Its counted outside verifications (identity/outside-verifications), in the operator's order of trusted verifiers. Absent when none counts." },
+        "verificationPaused": { "type": "array", "items": { "type": "ref", "ref": "#pausedVerification" }, "description": "To its subject alone (the account, or a club's managers): the verifications that would count but for a changed name or handle. Absent otherwise." },
+        "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "name when its name matches a reservation it doesn't own, so displayName is left out and it shows as its handle; handle when only its handle's first label does (identity/reserved-names). Absent otherwise." }
       }
     },
     "viewerState": {

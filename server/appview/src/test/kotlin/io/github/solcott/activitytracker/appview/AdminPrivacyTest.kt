@@ -6,8 +6,11 @@ import io.github.solcott.activitytracker.appview.admin.AdminRoutes
 import io.github.solcott.activitytracker.appview.admin.AdminSite
 import io.github.solcott.activitytracker.appview.admin.HealthPage
 import io.github.solcott.activitytracker.appview.admin.HealthSources
+import io.github.solcott.activitytracker.appview.admin.IdentityAdminQueries
 import io.github.solcott.activitytracker.appview.admin.JobQueuesPage
+import io.github.solcott.activitytracker.appview.admin.ReservedNamesPage
 import io.github.solcott.activitytracker.appview.admin.StewardsPage
+import io.github.solcott.activitytracker.appview.admin.VerifiersPage
 import io.github.solcott.activitytracker.appview.api.PdsLookup
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
@@ -19,6 +22,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.identity.IdentityOperations
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.ops.WorkerRegistry
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
@@ -101,7 +105,11 @@ class AdminPrivacyTest : AdminTestBase() {
             JobQueuesPage(SegmentQueue(db, SegmentJobs(), clock), clock),
             segments.page,
             AccountsPage(db, indexer, BskyBlockBackfill(db, indexer, unusedHttp, PdsLookup { null }), reindexer, null),
-            StewardsPage(StewardshipDecisions(db, ClubDomains.ANY, clock), BoundaryCandidateStore(db, null, clock)),
+            StewardsPage(StewardshipDecisions(db, ClubDomains.ANY, clock), BoundaryCandidateStore(db, null, clock)) {
+                IdentityAdminQueries.organization(db, it)
+            },
+            VerifiersPage(db, IdentityOperations(db, clock = clock)) { null },
+            ReservedNamesPage(db, IdentityOperations(db, clock = clock)),
         )
 
     /** What no page may print: the marker (record content), the voter's and rider's DIDs, and the effort's elapsed time. */

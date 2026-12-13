@@ -94,6 +94,7 @@ typealias OrganizationSettingsScreen = SettingsPackage.OrganizationSettingsScree
 typealias OrganizationSettingsState = SettingsPackage.OrganizationSettingsState
 typealias OrganizationSettingsEvent = SettingsPackage.OrganizationSettingsEvent
 typealias OrganizationSettingsTexts = SettingsPackage.OrganizationSettingsTexts
+typealias OrganizationSettingsLoad = SettingsPackage.OrganizationSettingsLoad
 typealias OrganizationClubChoice = SettingsPackage.OrganizationClubChoice
 typealias OrganizationClubNotice = SettingsPackage.OrganizationClubNotice
 typealias ClubFeedChoiceRow = SettingsPackage.ClubFeedChoiceRow
@@ -1097,3 +1098,11 @@ typealias ModerationSubjectTexts = AppPackage.moderation.ModerationSubjectTexts
 // Photo compression (ios-libwebp-photos): Kotlin's steps, which the Swift compressor runs with libwebp.
 typealias PhotoCompression = AppPackage.edit.PhotoCompression
 typealias PhotoStep = AppPackage.edit.PhotoStep
+
+// Outside verifications and reserved names (identity/outside-verifications, identity/reserved-names).
+typealias IdentityPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.identity
+typealias IdentityMarks = IdentityPackage.IdentityMarks
+typealias NameReservedKind = IdentityPackage.NameReservedKind
+typealias VerificationTexts = TextPackage.VerificationTexts
+typealias OutsideVerification = LexiconAppPackage.OutsideVerification
+typealias PausedVerification = LexiconAppPackage.PausedVerification

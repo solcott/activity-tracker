@@ -14,6 +14,7 @@ struct ClubSnapshotTests {
     nonisolated private static let clubVariants = [
         "join", "visitorGoal", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",
         "outsiderOpenFeed", "outsiderOnFeed", "shownHereFailed", "askListing", "rulesSheet", "rulesSheetRequest", "banned",
+        "verified", "nameReserved",
     ]
     /// The rules to agree to before joining (clubs/club-moderation), drawn on their own, since a sheet doesn't render in a snapshot of the page.
     nonisolated private static let rulesSheets = ["rulesSheet", "rulesSheetRequest"]
@@ -51,6 +52,7 @@ struct ClubSnapshotTests {
     nonisolated private static let discoverVariants = ["blank", "nearMe", "nearMeRun"]
     nonisolated private static let createSamples = [
         "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing", "membersShown", "organization",
+        "reservedName",
     ]
 
     @Test(arguments: homeSamples + homeVariants)

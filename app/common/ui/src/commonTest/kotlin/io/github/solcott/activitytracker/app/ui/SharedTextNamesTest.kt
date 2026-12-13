@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.DetailsFormTexts
 import io.github.solcott.activitytracker.app.gear.GearTexts
 import io.github.solcott.activitytracker.app.icon.SportIconNames
+import io.github.solcott.activitytracker.app.identity.NameReservedKind
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
@@ -61,6 +62,7 @@ import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.app.text.ZoneNameText
 import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
 import io.github.solcott.activitytracker.app.visibility.DetailsSummary
@@ -82,6 +84,8 @@ import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
@@ -96,6 +100,8 @@ import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
 import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
+import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
+import io.github.solcott.activitytracker.lexicon.app.PausedVerification
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
@@ -189,9 +195,37 @@ class SharedTextNamesTest {
                 listOf(false, true).flatMap { touch -> listOf(false, true).map { MapBrowseTexts.rowAction(it, touch) } } +
                 listOf(DomainText.badge("drapertrails.org", null), DomainText.description("drapertrails.org", null)) +
                 OrganizationClass.all.flatMap { listOf(DomainText.badge("slco.gov", it), DomainText.description("slco.gov", it)) } +
+                verificationTexts() +
                 // The string an unknown sensor falls back to.
                 (LabelText.sensorType("unknown") as AppText.Named).fallback!!
         assertAllExist(texts)
+    }
+
+    /** Every text of [VerificationTexts], for each kind and owner it varies by. */
+    private fun verificationTexts(): List<AppText> {
+        val verified = OutsideVerification(Did("did:plc:bsky"), name = "Bluesky", createdAt = Instant.fromEpochSeconds(0))
+        val paused =
+            PausedVerification(
+                Did("did:plc:bsky"),
+                name = "Bluesky",
+                createdAt = Instant.fromEpochSeconds(0),
+                verifiedHandle = Handle("maya.test"),
+                verifiedName = "Maya",
+            )
+        return listOf(
+            VerificationTexts.chip(verified),
+            VerificationTexts.sheetTitle,
+            VerificationTexts.row(verified, "Maya", TimeZone.UTC),
+            VerificationTexts.sheetNote,
+            VerificationTexts.pausedChip(paused),
+            VerificationTexts.pausedBody(paused),
+            VerificationTexts.nameReservedChip,
+            VerificationTexts.fieldWarning("Specialized", club = true),
+            VerificationTexts.fieldWarning("Specialized", club = false, handle = "spesh.test"),
+            VerificationTexts.noticeTitle,
+            VerificationTexts.noticeBody("Specialized", "spesh.test"),
+            VerificationTexts.editProfile,
+        ) + NameReservedKind.entries.flatMap { kind -> listOf(false, true).map { VerificationTexts.nameReservedBody(kind, it) } }
     }
 
     /** A value of every kind whose text names a string. */

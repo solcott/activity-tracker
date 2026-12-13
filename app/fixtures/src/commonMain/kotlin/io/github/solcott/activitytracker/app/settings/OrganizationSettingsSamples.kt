@@ -56,6 +56,8 @@ object OrganizationSettingsSamples {
         get() =
             mapOf(
                 "notDeclared" to OrganizationSettingsState(content = ContentStates.loaded(load.copy(declared = false))),
+                // The account's name is reserved for someone else (identity/reserved-names): the notice with Edit profile.
+                "reservedName" to declared(load.copy(reservedName = "Specialized", handle = "spesh.bsky.social")),
                 "edited" to edited(),
                 "confirmingDiscard" to edited().copy(confirmDiscard = true),
                 "noClubChosen" to declared().copy(club = null),

@@ -548,7 +548,9 @@ struct ClubPage: View {
                     visibility: ClubTexts.shared.visibility(club: club),
                     steward: state.stewardBadge,
                     domain: state.domain,
-                    organizationClass: state.organizationClass
+                    organizationClass: state.organizationClass,
+                    marks: state.identityMarks,
+                    name: club.displayName
                 )
                 // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account (clubs/organization-accounts).
                 if let staff = state.staffOf {

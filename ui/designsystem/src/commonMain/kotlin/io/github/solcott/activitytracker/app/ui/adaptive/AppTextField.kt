@@ -1,19 +1,25 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.textfield.TextFieldState
 
 /**
  * A text field over a [TextFieldState]. It is an outlined field with a floating [label]. A [placeholder] always shows in an empty field,
- * with the [label] floating above it.
+ * with the [label] floating above it. A [warning] (a reserved name) shows in [supportingText]'s place in the warning tone, muted text after
+ * the warning glyph (DESIGN.md "The Semantic Colours Only Rule"), never the error colour, and an error's text wins over it.
  */
 @Composable
 fun AppTextField(
@@ -25,6 +31,7 @@ fun AppTextField(
     readOnly: Boolean = false,
     isError: Boolean = false,
     supportingText: String? = null,
+    warning: String? = null,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -41,7 +48,18 @@ fun AppTextField(
         label = label?.let { { Text(it) } },
         labelPosition = TextFieldLabelPosition.Cutout(isAlwaysMinimized = placeholder != null),
         placeholder = placeholder?.let { { Text(it) } },
-        supportingText = supportingText?.let { { Text(it) } },
+        supportingText =
+            when {
+                warning != null && !isError -> {
+                    {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top) {
+                            PlatformIcon(AppIcon.Warning, null, size = 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(warning)
+                        }
+                    }
+                }
+                else -> supportingText?.let { { Text(it) } }
+            },
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         keyboardOptions = keyboardOptions,

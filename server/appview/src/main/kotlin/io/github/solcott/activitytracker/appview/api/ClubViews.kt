@@ -141,6 +141,7 @@ class ClubViews(
                 .limit(SEARCH_CANDIDATES)
                 .toList()
                 .let { rows -> if (viewer == null) rows else rows.filterNot { it[Clubs.did] in clubsHiddenFromSearch(viewer, rows) } }
+                .let { rows -> if (query == null) rows else findableClubs(rows, query) }
         val counts = memberCounts(candidates.map { it[Clubs.did] })
         val bySize = compareByDescending<ResultRow> { counts[it[Clubs.did]] ?: 0 }.thenBy { it[Clubs.did] }
         val ranked =
@@ -419,10 +420,14 @@ class ClubViews(
                 else -> ClubVisibility.PUBLIC
             }
         val organization = stewards?.run { clubOrganizationOf(did) }
+        // Reserved names and outside verifications (identity/reserved-names, identity/outside-verifications): a withheld name shows as the
+        // handle, and a paused verification goes only to the club's managers.
+        val identity = shownIdentity(clubIdentityOf(row, seen))
+        val manages = state != null && !banned && state.member && state.roles.any { it in ClubRole.MANAGERS }
         return ClubViewBasic(
             did = Did(did),
             handle = Handle(row[Clubs.handle]),
-            displayName = clubNameShown(row, seen),
+            displayName = if (identity.nameReserved == NameReserved.NAME) row[Clubs.handle] else clubNameShown(row, seen),
             sports = if (seen) sportsOf(did) else emptyList(),
             kind = kindShown(row, seen),
             joinPolicy = joinPolicyShown(row, seen),
@@ -439,7 +444,19 @@ class ClubViews(
             homeLocation = if (seen) placeOf(row) else null,
             membersShown = membersShownTo(row, seen),
             viewer = state,
+            verifiedBy = identity.verifiedBy,
+            verificationPaused = identity.paused?.takeIf { manages },
+            nameReserved = identity.nameReserved,
         )
+    }
+
+    /** Those of [rows] search may list for [query]: not by a withheld name, nor by a handle's reserved first label ([findableBy]). */
+    private fun JdbcTransaction.findableClubs(rows: List<ResultRow>, query: String): List<ResultRow> {
+        val shown = shownIdentities(rows.map(::clubIdentityOf))
+        return rows.filter { row ->
+            val identity = shown.getValue(row[Clubs.did])
+            findableBy(query, row[Clubs.did], row[Clubs.handle], identity.name, identity.nameReserved, ClubSearchText::fold)
+        }
     }
 
     /** True when [row]'s club, Public or Unlisted, shows members who chose it to non-members; null otherwise, as the field is left out. */

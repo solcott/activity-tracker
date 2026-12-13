@@ -76,6 +76,16 @@ class ClubUiTest {
     }
 
     @Test
+    fun aReservedNameWarnsUnderTheFieldAndCreateStaysEnabled() {
+        show({ CreateClubUi(CreateClubSamples.all.getValue("reservedName")) }) {
+            onNodeWithText("“Specialized” is a reserved name. Unless this club belongs to Specialized, it will show as its handle.")
+                .performScrollTo()
+                .assertExists()
+            onAllNodesWithText("Create club").filter(hasClickAction()).onFirst().assertIsEnabled()
+        }
+    }
+
+    @Test
     fun aMemberIsAskedOnceWhetherNonMembersMaySeeThem() {
         val events = mutableListOf<ClubEvent>()
         show({ ClubUi(ClubSamples.variants.getValue("askListing").copy(eventSink = { events += it })) }) {

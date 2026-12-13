@@ -10,7 +10,9 @@ struct TextFieldOptions {
 }
 
 /// A text field over a Kotlin text field state, with its label and, when there is some, the text under it that explains it
-/// (dev/ios-swift-interop, ui/ios-design-system). A field the screen marks as wrong shows that text in the error colour.
+/// (dev/ios-swift-interop, ui/ios-design-system). A field the screen marks as wrong shows that text in the error colour. A `warning`
+/// (a reserved name) shows in its place in the warning tone, secondary text after the warning glyph, never the error colour, and an
+/// error's text wins over it.
 ///
 /// `layout` says where it sits: on its own, with its label above a filled box (sign-in); as a row of the system's grouped form, its label
 /// leading and its text trailing on one line; or in a form with its label above text that grows to several lines (notes).
@@ -40,33 +42,34 @@ struct AppTextField: View {
     private let options: TextFieldOptions
     private let hint: Text?
     private let supportingText: String?
+    private let warning: String?
     private let isError: Bool
     private let onSubmit: () -> Void
 
     init(
         label: LocalizedStringResource, model: TextFieldModel, state: KotlinTextFieldState, layout: Layout = .stacked,
-        options: TextFieldOptions = TextFieldOptions(), hint: Text? = nil, supportingText: String? = nil, isError: Bool = false,
-        onSubmit: @escaping () -> Void = {}
+        options: TextFieldOptions = TextFieldOptions(), hint: Text? = nil, supportingText: String? = nil, warning: String? = nil,
+        isError: Bool = false, onSubmit: @escaping () -> Void = {}
     ) {
         self.init(
             labelText: Text(label), model: model, state: state, layout: layout, options: options, hint: hint,
-            supportingText: supportingText, isError: isError, onSubmit: onSubmit)
+            supportingText: supportingText, warning: warning, isError: isError, onSubmit: onSubmit)
     }
 
     /// A field whose label Kotlin chooses (the starting distance's, by the athlete's units).
     init(
         label: any AppText, model: TextFieldModel, state: KotlinTextFieldState, layout: Layout = .stacked,
-        options: TextFieldOptions = TextFieldOptions(), hint: Text? = nil, supportingText: String? = nil, isError: Bool = false,
-        onSubmit: @escaping () -> Void = {}
+        options: TextFieldOptions = TextFieldOptions(), hint: Text? = nil, supportingText: String? = nil, warning: String? = nil,
+        isError: Bool = false, onSubmit: @escaping () -> Void = {}
     ) {
         self.init(
             labelText: Text(label), model: model, state: state, layout: layout, options: options, hint: hint,
-            supportingText: supportingText, isError: isError, onSubmit: onSubmit)
+            supportingText: supportingText, warning: warning, isError: isError, onSubmit: onSubmit)
     }
 
     private init(
         labelText: Text, model: TextFieldModel, state: KotlinTextFieldState, layout: Layout, options: TextFieldOptions, hint: Text?,
-        supportingText: String?, isError: Bool, onSubmit: @escaping () -> Void
+        supportingText: String?, warning: String?, isError: Bool, onSubmit: @escaping () -> Void
     ) {
         label = labelText
         self.hint = hint
@@ -75,6 +78,7 @@ struct AppTextField: View {
         self.layout = layout
         self.options = options
         self.supportingText = supportingText
+        self.warning = warning
         self.isError = isError
         self.onSubmit = onSubmit
     }
@@ -106,7 +110,18 @@ struct AppTextField: View {
                     .multilineTextAlignment(.leading)
                     .fieldBox(isError: isError)
             }
-            if let supportingText {
+            if let warning, !isError {
+                // An HStack, not a Label: a grouped form gives a Label's icon a wide column of its own.
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(AppIcon.warning).imageScale(.small).accessibilityHidden(true)
+                    Text(warning)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.leading, layout == .stacked || layout == .bare ? 4 : 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+            } else if let supportingText {
                 Text(supportingText)
                     .font(.caption)
                     .foregroundStyle(isError ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))

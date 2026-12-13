@@ -26,6 +26,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
@@ -61,7 +63,12 @@ fun OrganizationSettingsUi(state: OrganizationSettingsState, modifier: Modifier 
         sidePane = false,
     ) {
         RefreshStatus(state.content, UiError.Kind.LoadOrganization, onRetry = retry)
-        Text(texts.intro.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // The reserved name notice takes the intro's place (DESIGN.md "Notices"), so the form never moves.
+        if (state.content.data.noticeTitle != null) {
+            ReservedNameNotice(state)
+        } else {
+            Text(texts.intro.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         state.error?.let { ErrorText(it) }
         if (!state.declared) {
             AppButton({ state.eventSink(OrganizationSettingsEvent.Declare) }) { Text(texts.declare.string()) }
@@ -83,6 +90,21 @@ fun OrganizationSettingsUi(state: OrganizationSettingsState, modifier: Modifier 
             onDismiss = { state.eventSink(OrganizationSettingsEvent.DismissUndeclare) },
         )
     }
+}
+
+/** "Your name is reserved" (identity/reserved-names): the account's name will show as its handle, with Edit profile to change it. */
+@Composable
+private fun ReservedNameNotice(state: OrganizationSettingsState) {
+    val load = state.content.data
+    val title = load.noticeTitle ?: return
+    val body = load.noticeBody ?: return
+    AppNotice(
+        title.string(),
+        body.string(),
+        action = {
+            AppSecondaryButton({ state.eventSink(OrganizationSettingsEvent.EditProfile) }) { Text(load.noticeAction.string()) }
+        },
+    )
 }
 
 /**

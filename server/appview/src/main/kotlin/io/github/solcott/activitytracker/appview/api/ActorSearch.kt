@@ -1,9 +1,15 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.identity.NameHolder
+import io.github.solcott.activitytracker.appview.identity.ReservedNames.Companion.reservedNames
+import io.github.solcott.activitytracker.appview.segments.linksOf
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.CheckName
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import org.jetbrains.exposed.v1.core.Case
@@ -16,6 +22,7 @@ import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 
 /**
@@ -50,9 +57,45 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
                     .offset(offset.toLong())
                     .map { it[Actors.did] }
             val profiles = listedProfiles(rows, viewer, avatars)
-            SearchActors.Output(actors = rows.mapNotNull { profiles[it] }, cursor = nextOffset(offset, pageSize, rows.size))
+            // Filtered after the query (identity/reserved-names): a withheld name, or a handle's reserved first label, finds no one.
+            val found =
+                rows
+                    .mapNotNull { profiles[it] }
+                    .filter {
+                        findableBy(q, it.did.value, it.handle.value, it.displayName, it.nameReserved, String::lowercase)
+                    }
+            SearchActors.Output(actors = found, cursor = nextOffset(offset, pageSize, rows.size))
         }
     }
+
+    /**
+     * [CheckName] (identity/reserved-names): whether [CheckName.Params.name] is reserved for someone other than its subject, the caller or
+     * a club they manage. Any other subject, or none (a club not yet created), owns nothing, so the answer never tells whether another
+     * account owns a reservation. Only the reservation's name as written is told, never its variants or owners.
+     */
+    suspend fun checkName(viewer: Did, params: CheckName.Params): CheckName.Output = db.tx {
+        val holder = params.subject?.value?.let { subject -> holderFor(viewer, subject) } ?: NameHolder("", Handle.INVALID.value)
+        val reservation = reservedNames().withheld(params.name.take(CheckName.MAX_NAME_LENGTH), holder)
+        CheckName.Output(reserved = reservation != null, name = reservation?.name)
+    }
+
+    /** [subject] as reservations judge it when it is [viewer] or a club they manage, else null. */
+    private fun JdbcTransaction.holderFor(viewer: Did, subject: String): NameHolder? =
+        when {
+            subject == viewer.value -> NameHolder(subject, actorHandle(subject) ?: Handle.INVALID.value)
+            confirmedRolesOf(subject, viewer).none { it in ClubRole.MANAGERS } -> null
+            else -> managedClubHolder(subject)
+        }
+
+    /** A club the viewer manages, with the organization it is staff of, if any. */
+    private fun JdbcTransaction.managedClubHolder(club: String): NameHolder? {
+        val row = Clubs.select(Clubs.did, Clubs.handle).where { Clubs.did eq club }.singleOrNull() ?: return null
+        val org = linksOf(clubs = listOf(club)).singleOrNull()?.org
+        return NameHolder(club, row[Clubs.handle], staffOf = org?.let { NameHolder(it, actorHandle(it) ?: Handle.INVALID.value) })
+    }
+
+    private fun JdbcTransaction.actorHandle(did: String): String? =
+        Actors.select(Actors.handle).where { Actors.did eq did }.singleOrNull()?.get(Actors.handle)
 
     private companion object {
         const val RANK_EXACT = 0

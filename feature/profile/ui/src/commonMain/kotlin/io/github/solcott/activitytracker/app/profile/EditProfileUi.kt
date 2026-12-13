@@ -136,6 +136,8 @@ private fun IdentityCard(state: EditProfileState, modifier: Modifier = Modifier)
                 isError = !state.displayNameValid,
                 enabled = state.loaded,
                 singleLine = true,
+                // A reserved name only warns (identity/reserved-names): Save stays enabled.
+                warning = state.nameWarning,
             )
             LimitedTextField(
                 state.description,
@@ -373,6 +375,7 @@ private fun LimitedTextField(
     enabled: Boolean,
     singleLine: Boolean,
     modifier: Modifier = Modifier,
+    warning: AppText? = null,
 ) {
     AppTextField(
         state,
@@ -380,6 +383,7 @@ private fun LimitedTextField(
         enabled = enabled,
         label = label,
         supportingText = counter?.string(),
+        warning = warning?.string(),
         isError = isError,
         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = 3),
     )

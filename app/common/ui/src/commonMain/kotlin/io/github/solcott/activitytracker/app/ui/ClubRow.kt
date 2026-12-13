@@ -32,6 +32,7 @@ import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.avatarInitial
 import io.github.solcott.activitytracker.app.club.ClubRowKind
 import io.github.solcott.activitytracker.app.club.ClubRowTexts
+import io.github.solcott.activitytracker.app.identity.IdentityMarks
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
@@ -210,14 +211,26 @@ fun ClubRowsCard(title: String?, count: Int, modifier: Modifier = Modifier, row:
 
 /**
  * A club's badges, in the one order every club header shows them: its [visibility], an approved steward's "Steward of 14 trails" and its
- * verified [domain]. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
+ * verified [domain], then the identity [marks] ([IdentityMarkBadges], whose verified sheet names [name]). Wrapping, so a badge moves under
+ * the others rather than being squeezed beside them; nothing when there are none.
  */
 @Composable
-fun ClubBadges(visibility: String?, steward: String?, domain: String?, modifier: Modifier = Modifier, organizationClass: String? = null) {
-    if (visibility == null && steward == null && domain == null) return
+fun ClubBadges(
+    visibility: String?,
+    steward: String?,
+    domain: String?,
+    modifier: Modifier = Modifier,
+    organizationClass: String? = null,
+    marks: IdentityMarks = IdentityMarks(),
+    name: String = "",
+) {
+    val anyBadge = listOfNotNull(visibility, steward, domain).isNotEmpty()
+    if (!anyBadge && !marks.showsAny) return
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         visibility?.let { MarkBadge(it) }
         steward?.let { MarkBadge(it) }
         domain?.let { DomainBadge(it, organizationClass = organizationClass) }
+        // The club page's verified, paused and Name reserved chips (identity/outside-verifications, identity/reserved-names).
+        IdentityMarkBadges(marks, name, club = true)
     }
 }

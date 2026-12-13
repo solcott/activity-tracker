@@ -48,6 +48,7 @@ struct SettingsPagesSnapshotTests {
 
     @Test(arguments: [
         "notDeclared", "edited", "confirmingDiscard", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare", "clubOwed",
+        "reservedName",
     ])
     func organizationSettingsVariants(sample: String) throws {
         let state = try #require(Samples.organizationSettingsVariants[sample])
@@ -70,7 +71,7 @@ struct SettingsPagesSnapshotTests {
         #expect(
             Set(Samples.organizationSettingsVariants.keys) == [
                 "notDeclared", "edited", "confirmingDiscard", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare",
-                "clubOwed",
+                "clubOwed", "reservedName",
             ])
     }
 

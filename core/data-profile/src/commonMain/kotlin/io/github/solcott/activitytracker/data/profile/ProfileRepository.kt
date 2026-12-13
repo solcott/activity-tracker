@@ -51,6 +51,18 @@ class ProfileRepository(
     logger: Logger,
     internal val saves: ProfileSaves,
 ) {
+    private val names = NameChecks(clients)
+
+    /**
+     * The reservation [name] falls under for someone other than the signed-in account (identity/reserved-names), or null; null when the
+     * check fails.
+     */
+    suspend fun reservedName(name: String): String? = names.reservedFor(name, clients.did)
+
+    /** The signed-in athlete's handle, as the session holds it. */
+    val handle: String
+        get() = clients.handle.value
+
     private val logger = logger.withTag("ProfileRepository")
 
     val did

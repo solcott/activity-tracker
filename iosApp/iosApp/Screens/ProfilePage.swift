@@ -318,8 +318,9 @@ struct ProfileHeader: View {
     }
 
     @ViewBuilder private var badges: some View {
-        if state.followsYou || state.approvesFollowers {
+        if state.followsYou || state.approvesFollowers || state.identityMarks.showsAny {
             FlowRow(spacing: 6, lineSpacing: 6) {
+                IdentityMarkBadges(marks: state.identityMarks, name: state.identityName)
                 if state.followsYou {
                     MarkBadge(text: ProfileTexts.shared.followsYou)
                 }

@@ -529,10 +529,12 @@ class Views(
             resolveShownActor(viewer, actor)?.takeUnless { viewer?.value != it && isProfileTakenDown(it) }
                 ?: throw XrpcError(HttpStatusCode.BadRequest.value, "ProfileNotFound", "Unknown actor $actor")
         val row = Actors.selectAll().where { Actors.did eq did }.single()
+        val identity = shownIdentity(IdentityOf(did, row[Actors.handle], row[Actors.displayName]))
+        val paused = identity.pausedFor(did, viewer)
         ProfileView(
             did = Did(row[Actors.did]),
             handle = Handle(row[Actors.handle]),
-            displayName = row[Actors.displayName],
+            displayName = identity.name,
             description = row[Actors.description],
             avatar = avatars.url(did, row[Actors.avatarCid]),
             details = publicDetails(row),
@@ -551,7 +553,13 @@ class Views(
             followsCount = Follows.selectAll().where { (Follows.authorDid eq did) and followShownTo(viewer, Follows.subjectDid) }.count(),
             viewer = viewer?.let { v -> viewerState(v.value, did) },
             labels = profileLabels(did),
-            organization = stewards?.run { organizationProfileOf(did, viewer) },
+            organization =
+                stewards
+                    ?.run { organizationProfileOf(did, viewer) }
+                    ?.copy(verifiedBy = identity.verifiedBy, verificationPaused = paused, nameReserved = identity.nameReserved),
+            verifiedBy = identity.verifiedBy,
+            verificationPaused = paused,
+            nameReserved = identity.nameReserved,
         )
     }
 

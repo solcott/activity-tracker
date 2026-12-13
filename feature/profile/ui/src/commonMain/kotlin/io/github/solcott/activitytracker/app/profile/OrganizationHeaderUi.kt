@@ -18,10 +18,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.IdentityMarkBadges
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -91,6 +93,7 @@ private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org:
         ) {
             MarkBadge(org.kind.string())
             org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
+            IdentityMarkBadges(state.identityMarks, profile.shownName)
             if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
         }
         org.grant?.let {

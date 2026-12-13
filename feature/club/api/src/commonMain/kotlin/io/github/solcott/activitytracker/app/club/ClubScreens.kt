@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.calendar.WeekDay
+import io.github.solcott.activitytracker.app.identity.IdentityMarks
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
@@ -410,6 +411,13 @@ data class ClubState(
     /** The loaded club, typed for Swift. */
     val view: ClubView?
         get() = content.data
+
+    /**
+     * The header's "Verified by" or paused chip and its Name reserved chip (identity/outside-verifications, identity/reserved-names). The
+     * AppView sends a paused verification only to the club's managers.
+     */
+    val identityMarks: IdentityMarks
+        get() = content.data?.basic?.let { IdentityMarks.of(it.verifiedBy, it.verificationPaused, it.nameReserved) } ?: IdentityMarks()
 
     /** What the club says about itself; a getter, since Swift export drops a member named `description`. */
     val about: String?

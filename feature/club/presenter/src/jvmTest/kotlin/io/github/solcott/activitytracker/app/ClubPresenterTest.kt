@@ -134,6 +134,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
@@ -293,6 +294,9 @@ class ClubPresenterTest {
 
     /** Whether the AppView fails `getClubStats`. */
     private var failingStats = false
+
+    /** Each `actor.checkName` asked, as its `name` and `subject` (empty for none); a name containing "Specialized" is reserved. */
+    private val nameChecks = CopyOnWriteArrayList<Pair<String, String>>()
     private val http =
         HttpClient(
             MockEngine { request ->
@@ -300,6 +304,19 @@ class ClubPresenterTest {
                 if (request.url.host == "appview.test") queries += "$path?${request.url.encodedQuery}"
                 if ("sports=run" in request.url.encodedQuery) searchedRun.complete(Unit)
                 when {
+                    path.endsWith(CheckName.NSID) -> {
+                        val name = request.url.parameters["name"].orEmpty()
+                        nameChecks += name to request.url.parameters["subject"].orEmpty()
+                        val reserved = "Specialized".takeIf { name.contains(it, ignoreCase = true) }
+                        respond(
+                            AtJson.encodeToString(
+                                CheckName.Output.serializer(),
+                                CheckName.Output(reserved = reserved != null, name = reserved),
+                            ),
+                            HttpStatusCode.OK,
+                            json,
+                        )
+                    }
                     failingHost && request.url.host == "host.test" && !path.endsWith("describeServer") ->
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetClubViews.method.nsid) ->
@@ -1127,6 +1144,24 @@ class ClubPresenterTest {
             ready.name.edit { append(" Club") }
             awaitUntil { it.name.text.endsWith("Club") }
             assertEquals("lpr", ready.handle.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aReservedClubNameWarnsAndCreateStaysOffered() = runTest {
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitUntil { it.domain != null }
+            blank.name.edit { append("Specialized Riders") }
+            blank.eventSink(CreateClubEvent.ToggleSport("ride"))
+            val warned = awaitUntil { it.reservedName != null && it.sports.isNotEmpty() }
+            assertEquals(AppText.named("name_reserved_field_club", AppText.written("Specialized")), warned.nameWarning)
+            assertTrue(warned.canCreate, "a warning never holds Create back")
+            // A club not made yet owns nothing, so no subject is named.
+            assertEquals("Specialized Riders" to "", nameChecks.last())
+            warned.name.edit { replace(0, length, "Lone Peak Riders") }
+            awaitUntil { it.reservedName == null }
             cancelAndIgnoreRemainingEvents()
         }
     }

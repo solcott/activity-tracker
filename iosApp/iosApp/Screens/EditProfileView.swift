@@ -87,6 +87,8 @@ struct EditProfileView: View {
                     options: TextFieldOptions(capitalization: .words),
                     supportingText: state.displayNameCounterShown || !state.displayNameValid
                         ? AppStrings.string(state.displayNameCounter) : nil,
+                    // A reserved name only warns (identity/reserved-names): Save stays enabled.
+                    warning: state.nameWarning.map { AppStrings.string($0) },
                     isError: !state.displayNameValid)
                 AppTextField(
                     label: .editProfileDescription, model: bio, state: state.bio, layout: .multiline,

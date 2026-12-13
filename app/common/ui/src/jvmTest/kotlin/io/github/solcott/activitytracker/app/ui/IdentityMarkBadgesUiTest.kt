@@ -1,0 +1,56 @@
+package io.github.solcott.activitytracker.app.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.fixtures.VerificationFakes
+import io.github.solcott.activitytracker.app.identity.IdentityMarks
+import io.github.solcott.activitytracker.app.identity.NameReservedKind
+import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
+
+/** The header's identity chips and their sheets (identity/outside-verifications, identity/reserved-names). */
+@OptIn(ExperimentalTestApi::class)
+class IdentityMarkBadgesUiTest {
+    @Test
+    fun theVerifiedChipOpensASheetNamingTheVerifierAndItsDate() = runComposeUiTest {
+        setContent {
+            AppPreview {
+                Column { IdentityMarkBadges(IdentityMarks(verifiedBy = persistentListOf(VerificationFakes.bluesky)), "Maya Lindqvist") }
+            }
+        }
+        onNodeWithText("Verified by Bluesky").performClick()
+        onNodeWithText("Bluesky verified Maya Lindqvist on Apr 21, 2026").assertExists()
+    }
+
+    @Test
+    fun aPausedVerificationShowsOnlyWhileNothingCounts() = runComposeUiTest {
+        val paused = VerificationFakes.paused("Maya Lindqvist", "maya.test")
+        setContent {
+            AppPreview {
+                Column {
+                    IdentityMarkBadges(IdentityMarks(paused = persistentListOf(paused)), "Maya L")
+                    IdentityMarkBadges(
+                        IdentityMarks(verifiedBy = persistentListOf(VerificationFakes.bluesky), paused = persistentListOf(paused)),
+                        "Maya L",
+                    )
+                }
+            }
+        }
+        // One paused chip: the second header's counted verification takes its place.
+        onNodeWithText("Bluesky’s verification paused").performClick()
+        onNodeWithText("Bluesky verified you as “Maya Lindqvist” (@maya.test)", substring = true).assertExists()
+    }
+
+    @Test
+    fun theNameReservedChipExplainsInTheClubsWords() = runComposeUiTest {
+        setContent {
+            AppPreview { Column { IdentityMarkBadges(IdentityMarks(nameReserved = NameReservedKind.Name), "spesh.test", club = true) } }
+        }
+        onNodeWithText("Name reserved").performClick()
+        onNodeWithText("This club’s name is reserved", substring = true).assertExists()
+    }
+}

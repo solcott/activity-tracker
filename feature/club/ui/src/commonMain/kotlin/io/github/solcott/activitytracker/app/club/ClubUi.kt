@@ -439,6 +439,8 @@ private fun Header(club: ClubView, state: ClubState) {
                 state.stewardBadge?.string(),
                 state.domain,
                 organizationClass = state.organizationClass,
+                marks = state.identityMarks,
+                name = basic.displayName,
             )
             // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account.
             state.staffOf?.let { staff ->

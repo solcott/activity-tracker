@@ -36,6 +36,63 @@ class EditProfilePresenterTest {
     private val fixture = SessionTestFixture()
 
     @Test
+    fun aReservedDisplayNameWarnsAndSaveStaysOffered() = runTest {
+        fixture.profileRecord = """{"displayName":"Alice","sports":["run"]}"""
+        fixture.reservedNames += "Specialized"
+        val repos = fixture.repos()
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
+            val loaded = awaitUntil { it.loaded }
+            assertNull(loaded.nameWarning)
+            loaded.displayName.setTextAndPlaceCursorAtEnd("Specialized")
+            val warned = awaitUntil { it.reservedName != null }
+            assertEquals("Specialized", warned.reservedName)
+            assertEquals(
+                AppText.named("name_reserved_field_account", AppText.written("Specialized"), AppText.written(repos.profiles.handle)),
+                warned.nameWarning,
+            )
+            assertTrue(warned.valid, "a warning never holds Save back")
+            // The athlete's own account is the subject, so a reservation they own answers nothing.
+            assertEquals("Specialized" to fixture.did.value, fixture.nameChecks.last())
+            warned.displayName.setTextAndPlaceCursorAtEnd("Alice")
+            awaitUntil { it.reservedName == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aNewerNameWinsOverACheckInFlightAndAFailedCheckWarnsOfNothing() = runTest {
+        fixture.profileRecord = """{"displayName":"Alice","sports":["run"]}"""
+        fixture.reservedNames += "Specialized"
+        val gate = CompletableDeferred<Unit>()
+        fixture.nameCheckGate = gate
+        val repos = fixture.repos()
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
+            val loaded = awaitUntil { it.loaded }
+            loaded.displayName.setTextAndPlaceCursorAtEnd("Specialized")
+            // The check of "Specialized" is in flight when the name changes again: only the newer name's answer shows.
+            assertEquals("Specialized", fixture.nameChecksAsked.receive())
+            fixture.failNameChecks = true
+            loaded.displayName.setTextAndPlaceCursorAtEnd("Specialized Alice")
+            assertEquals("Specialized Alice", fixture.nameChecksAsked.receive())
+            gate.complete(Unit)
+            // The failed check warns of nothing; a later one that answers does.
+            fixture.failNameChecks = false
+            loaded.displayName.setTextAndPlaceCursorAtEnd("Specialized Riders")
+            assertEquals("Specialized Riders", fixture.nameChecksAsked.receive())
+            val warned = awaitUntil {
+                assertTrue(it.reservedName == null || it.displayName.text.toString() == "Specialized Riders", "only the last check warns")
+                it.reservedName != null
+            }
+            assertEquals("Specialized", warned.reservedName)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun sportsAreLoadedToggledCappedAndSaved() = runTest {
         fixture.profileRecord = """{"displayName":"Alice","sports":["run"]}"""
         val repos = fixture.repos()

@@ -226,6 +226,8 @@ private fun ColumnScope.NameFields(state: CreateClubState, handleWrong: Boolean)
         state.name,
         Modifier.fillMaxWidth(),
         label = stringResource(Res.string.create_club_name),
+        // A reserved name only warns (identity/reserved-names): Create and Save stay enabled.
+        warning = state.nameWarning?.string(),
         lineLimits = TextFieldLineLimits.SingleLine,
     )
     // A club's handle is its account's, which Edit profile doesn't change.
