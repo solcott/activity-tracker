@@ -232,6 +232,13 @@ The signed-out header's Sign in SHALL move keyboard focus to the handle field an
 - **WHEN** someone scrolled to the footer chooses Sign in in the header
 - **THEN** the page scrolls to the handle field and the field has focus
 
+### Requirement: Focus rings follow the keyboard
+The web header's and footer's links and buttons SHALL show their focus ring, and their focused look, only for focus the keyboard moved there, as a browser's `:focus-visible` does: a pointer press SHALL leave them unringed, and the next key press SHALL show the ring wherever focus is.
+
+#### Scenario: Clicking the mark
+- **WHEN** someone clicks the header's mark with a mouse
+- **THEN** no focus ring stays around it, and pressing Tab then rings the control focus moves to
+
 ### Requirement: The front page's footer
 Signed out, the site footer SHALL hold the app's name and what it is, and About, and SHALL show no Explore or You and no handle.
 

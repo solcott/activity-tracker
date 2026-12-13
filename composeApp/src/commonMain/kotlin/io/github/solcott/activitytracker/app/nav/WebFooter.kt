@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.nav
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.collectIsFocusVisibleAsState
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
 import io.github.solcott.activitytracker.app.ui.handleLabel
@@ -218,7 +218,7 @@ private fun FooterLink(text: String, small: Boolean = false, underlined: Boolean
     val colors = webChromeColors()
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
+    val focused by interactions.collectIsFocusVisibleAsState()
     val lit = hovered || focused
     Text(
         text,

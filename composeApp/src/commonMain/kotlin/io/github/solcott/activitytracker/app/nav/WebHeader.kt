@@ -6,8 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,9 +71,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeTitle
+import io.github.solcott.activitytracker.app.ui.adaptive.collectIsFocusVisibleAsState
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
+import io.github.solcott.activitytracker.app.ui.adaptive.withoutFocus
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.app_name
@@ -170,12 +172,13 @@ private fun RowScope.SignedInBar(mode: WebHeaderMode.SignedIn, chrome: WebChrome
 internal fun Wordmark(onClick: () -> Unit) {
     val colors = webChromeColors()
     val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
+    val focused by interactions.collectIsFocusVisibleAsState()
     val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier.skyFocusRing(focused, colors.onSky, shape)
             .clip(shape)
-            .clickable(interactions, LocalIndication.current, role = Role.Button, onClick = onClick)
+            .indication(interactions.withoutFocus(), LocalIndication.current)
+            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
             .handCursor()
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -211,7 +214,7 @@ private fun HeaderLink(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = webChromeColors()
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
+    val focused by interactions.collectIsFocusVisibleAsState()
     Box(
         Modifier.fillMaxHeight()
             .drawBehind {
@@ -256,14 +259,15 @@ private fun AddActivity(navigator: Navigator, add: ShellAdd, compact: Boolean) {
     val manual = stringResource(Res.string.feed_add_manual)
     val import = stringResource(Res.string.feed_import)
     val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
+    val focused by interactions.collectIsFocusVisibleAsState()
     Box {
         Row(
             Modifier.skyFocusRing(focused, colors.onSky, CircleShape)
                 .clip(CircleShape)
                 .background(colors.onSky)
                 // A white ripple would vanish on the white pill: it presses in the sky's violet.
-                .clickable(interactions, ripple(color = colors.sky), role = Role.Button, onClick = { add.expanded = true })
+                .indication(interactions.withoutFocus(), ripple(color = colors.sky))
+                .clickable(interactions, indication = null, role = Role.Button, onClick = { add.expanded = true })
                 .handCursor()
                 // The wide pill's label names it; the compact round one is the icon alone.
                 .then(if (compact) Modifier.semantics { contentDescription = label } else Modifier)
@@ -294,14 +298,15 @@ private fun YouButton(selected: Boolean, onClick: () -> Unit) {
     val colors = webChromeColors()
     val label = TopLevelDestination.You.title.string()
     val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
+    val focused by interactions.collectIsFocusVisibleAsState()
     Box(
         Modifier.size(36.dp)
             .skyFocusRing(focused, colors.onSky, CircleShape)
             .clip(CircleShape)
             .background(colors.onSky.copy(alpha = 0.16f))
             .border(2.dp, if (selected) colors.onSky else colors.onSky.copy(alpha = 0.5f), CircleShape)
-            .clickable(interactions, LocalIndication.current, role = Role.Tab, onClick = onClick)
+            .indication(interactions.withoutFocus(), LocalIndication.current)
+            .clickable(interactions, indication = null, role = Role.Tab, onClick = onClick)
             .handCursor()
             .semantics {
                 this.selected = selected

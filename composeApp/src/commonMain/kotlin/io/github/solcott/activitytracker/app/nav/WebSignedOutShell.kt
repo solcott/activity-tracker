@@ -16,6 +16,7 @@ import androidx.compose.ui.zIndex
 import io.github.solcott.activitytracker.app.login.LocalLoginShellActions
 import io.github.solcott.activitytracker.app.login.LoginShellActions
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.ProvideFocusVisibility
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -47,16 +48,19 @@ fun WebSignedOutShell(modifier: Modifier = Modifier, content: @Composable () -> 
                 createAccount = actions::createAccount,
             )
         }
-    WithWindowWidth(modifier.fillMaxSize()) { width ->
-        Column(Modifier.fillMaxSize()) {
-            // Over the page, so its shadow falls on the content passing under it.
-            WebHeader(mode, chrome, compact = width == WindowWidth.Compact, Modifier.zIndex(1f))
-            CompositionLocalProvider(LocalWebChrome provides chrome, LocalLoginShellActions provides actions) {
-                Column(
-                    Modifier.weight(1f)
-                        .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-                ) {
-                    content()
+    // Rings show for keyboard focus only, as a browser's :focus-visible.
+    ProvideFocusVisibility(modifier.fillMaxSize()) {
+        WithWindowWidth(Modifier.fillMaxSize()) { width ->
+            Column(Modifier.fillMaxSize()) {
+                // Over the page, so its shadow falls on the content passing under it.
+                WebHeader(mode, chrome, compact = width == WindowWidth.Compact, Modifier.zIndex(1f))
+                CompositionLocalProvider(LocalWebChrome provides chrome, LocalLoginShellActions provides actions) {
+                    Column(
+                        Modifier.weight(1f)
+                            .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                    ) {
+                        content()
+                    }
                 }
             }
         }

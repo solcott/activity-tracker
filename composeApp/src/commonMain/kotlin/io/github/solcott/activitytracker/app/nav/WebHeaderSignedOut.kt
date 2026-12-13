@@ -3,8 +3,8 @@ package io.github.solcott.activitytracker.app.nav
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,8 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.login.LoginTexts
+import io.github.solcott.activitytracker.app.ui.adaptive.collectIsFocusVisibleAsState
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
+import io.github.solcott.activitytracker.app.ui.adaptive.withoutFocus
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.login_sign_in
@@ -63,7 +65,7 @@ private fun HeaderTextLink(text: String, onClick: () -> Unit, modifier: Modifier
     val colors = webChromeColors()
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
+    val focused by interactions.collectIsFocusVisibleAsState()
     val shape = RoundedCornerShape(6.dp)
     Text(
         text,
@@ -85,13 +87,14 @@ private fun HeaderTextLink(text: String, onClick: () -> Unit, modifier: Modifier
 private fun SkyPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = webChromeColors()
     val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
+    val focused by interactions.collectIsFocusVisibleAsState()
     Box(
         modifier
             .skyFocusRing(focused, colors.onSky, CircleShape)
             .clip(CircleShape)
             .background(colors.onSky)
-            .clickable(interactions, ripple(color = colors.sky), role = Role.Button, onClick = onClick)
+            .indication(interactions.withoutFocus(), ripple(color = colors.sky))
+            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
             .handCursor()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {

@@ -64,7 +64,9 @@ Compose:
     # LocalContentAlignment is the web shell's line-up (ui/web-shell): every readable column, however deep, starts under the heading.
     # LocalLoginShellActions is the signed-out web shell's header reaching the sign-in page under it (ui/web-shell): its Sign in focuses
     # the page's field and its mark scrolls the page to the top, which LoginUi's contract has no parameter for.
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment,LocalLoginShellActions
+    # LocalFocusVisibility is the web shell's :focus-visible (ui/web-shell): whether the last press was a key's, which every ringed
+    # control in the header and footer reads however deep it sits.
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment,LocalLoginShellActions,LocalFocusVisibility
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true
