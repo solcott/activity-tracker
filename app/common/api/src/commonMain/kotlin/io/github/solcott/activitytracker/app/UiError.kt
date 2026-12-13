@@ -48,6 +48,17 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
 
         /** A new dive site couldn't be queued to be published. */
         PublishDiveSite,
+
+        /** A climbing route's page, a crag's routes, and an athlete's pyramid of sends (climbing/route-records, climbing/route-ticks). */
+        LoadClimbingRoute,
+        LoadCragRoutes,
+        LoadPyramid,
+
+        /** A new route couldn't be checked for duplicates, so it wasn't published. */
+        CheckRoute,
+
+        /** A new route couldn't be queued to be published. */
+        PublishRoute,
         LoadLikes,
         LoadReposts,
         LoadComments,
