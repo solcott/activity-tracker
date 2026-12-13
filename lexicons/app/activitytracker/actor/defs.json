@@ -56,7 +56,7 @@
         "handle": { "type": "string", "format": "handle", "description": "handle.invalid when it doesn't resolve back to the DID." },
         "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
         "avatar": { "type": "string", "format": "uri" },
-        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager", "league", "team"], "description": "A client reads an unknown value as trailOrganization." },
+        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager", "league", "team", "brand"], "description": "A client reads an unknown value as trailOrganization. A brand is served as one only while an operator's approval counts." },
         "domain": { "type": "string", "format": "handle", "description": "Its handle when it is a domain of its own that resolves back to it, shown with a domain badge. Absent otherwise." },
         "class": { "type": "string", "knownValues": ["government", "education"], "description": "Its class while its domain verifies: from a .gov, .mil or .edu domain, or set by an operator. Absent otherwise; a client shows an unknown value as none." },
         "classSource": { "type": "string", "knownValues": ["auto", "operator"], "description": "Where class comes from. Present with class." },
@@ -71,7 +71,8 @@
       "description": "An account's organization side on its profile (clubs/organization-accounts), from its actor.organization.",
       "required": ["kind"],
       "properties": {
-        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager", "league", "team"] },
+        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager", "league", "team", "brand"] },
+        "brandReview": { "type": "string", "knownValues": ["waitingForDomain", "waitingForReview", "approved", "declined"], "description": "To the account itself only, when its kind is brand: where its operator review stands. waitingForDomain while its handle isn't a domain of its own that verifies, waitingForReview while no operator has decided for that domain. A client shows an unknown value as none." },
         "about": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000 },
         "contact": { "type": "string", "maxLength": 2000, "maxGraphemes": 200 },
         "domain": { "type": "string", "format": "handle", "description": "As organizationView's." },
