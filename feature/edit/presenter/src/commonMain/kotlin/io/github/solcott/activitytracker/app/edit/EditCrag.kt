@@ -16,11 +16,13 @@ import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.CragChange
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityCragView
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -43,50 +45,25 @@ internal fun rememberEditCrag(shown: ActivityView?, type: ActivityType, sites: S
     var picked by rememberRetained(uri) { mutableStateOf<CragChange?>(null) }
     // Every crag the strip has shown, so a pick keeps its name once the search moves on.
     val known = rememberRetained(uri) { mutableStateMapOf<String, CragOption>() }
-    val nearby by
-        produceState<List<ActivityCragView>?>(null, uri, offered) {
-            value = if (offered && uri != null) runSuspendCatching { sites.activityCrags(uri) }.getOrNull().orEmpty() else null
-        }
+    val nearby = rememberNearbyCrags(uri?.takeIf { offered }, sites)
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
-    val results by
-        produceState(emptyList<SiteView>(), trimmed, offered) {
-            if (!offered || trimmed.isEmpty()) {
-                value = emptyList()
-                return@produceState
-            }
-            delay(SEARCH_DEBOUNCE_MS)
-            value = runSuspendCatching { sites.searchCrags(trimmed) }.getOrNull().orEmpty()
-        }
+    val results = rememberCragSearch(trimmed.takeIf { offered }.orEmpty(), sites)
     if (!offered || shown == null) return remember { EditCrag(null, null) }
 
     val nearbyOptions = nearby.orEmpty().map { it.option() }
     val resultOptions = results.map { it.option(distance = null, fromTrack = false) }
-    shown.site
-        ?.takeIf { it.kind == SiteKind.CRAG }
-        ?.let { visited ->
-            known.getOrPut(visited.uri.value) {
-                CragOption(visited.uri.value, visited.name, visited.climbing?.area, boulder = CragTexts.isBoulderField(visited.climbing))
-            }
-        }
+    shown.site?.takeIf { it.kind == SiteKind.CRAG }?.let { known.getOrPut(it.uri.value) { it.option() } }
     (nearbyOptions + resultOptions).forEach { known[it.uri] = it }
 
     val seeded = shown.effectiveRecord().crag?.let { CragChange(it.site?.value) }
     val pick = picked ?: seeded
-    val trackChoice = nearbyOptions.firstOrNull { it.fromTrack }
-    val chosenUri = if (pick != null) pick.site else trackChoice?.uri
-    val chosen = chosenUri?.let { known[it] ?: CragOption(it, "") }
-    val source =
-        when {
-            chosen == null -> CragSource.None
-            pick != null -> CragSource.Pick
-            else -> CragSource.Track
-        }
+    val chosen = (if (pick != null) pick.site else nearbyOptions.firstOrNull { it.fromTrack }?.uri)?.let { known[it] ?: CragOption(it, "") }
     val field =
         CragField(
             nearby = nearbyOptions.toImmutableList(),
             chosen = chosen,
-            source = source,
+            source = sourceOf(chosen, pick),
             loading = nearby == null,
             hasTrack = nearbyOptions.isNotEmpty(),
             query = query,
@@ -100,6 +77,40 @@ internal fun rememberEditCrag(shown: ActivityView?, type: ActivityType, sites: S
     val change = picked?.takeIf { seeded == null || it.site != seeded.site }
     return EditCrag(field, change)
 }
+
+/** The crags near [activity]'s track, nearest first; null while they load or with no activity, none after a failed read. */
+@Composable
+private fun rememberNearbyCrags(activity: AtUri?, sites: SiteRepository): List<ActivityCragView>? {
+    val nearby by
+        produceState<List<ActivityCragView>?>(null, activity) {
+            value = activity?.let { runSuspendCatching { sites.activityCrags(it) }.getOrNull().orEmpty() }
+        }
+    return nearby
+}
+
+/** Where the strip's [chosen] crag comes from: the athlete's [pick] when they made one, else the track. */
+private fun sourceOf(chosen: CragOption?, pick: CragChange?): CragSource =
+    when {
+        chosen == null -> CragSource.None
+        pick != null -> CragSource.Pick
+        else -> CragSource.Track
+    }
+
+/** The crags named [query], a moment after the athlete stops typing; none for a blank query or after a failed search. */
+@Composable
+private fun rememberCragSearch(query: String, sites: SiteRepository): List<SiteView> {
+    val results by
+        produceState(emptyList<SiteView>(), query) {
+            value = emptyList()
+            if (query.isEmpty()) return@produceState
+            delay(SEARCH_DEBOUNCE_MS)
+            value = runSuspendCatching { sites.searchCrags(query) }.getOrNull().orEmpty()
+        }
+    return results
+}
+
+/** The crag an activity's visit names, as the strip lists it. */
+private fun SiteViewBasic.option(): CragOption = CragOption(uri.value, name, climbing?.area, boulder = CragTexts.isBoulderField(climbing))
 
 private fun ActivityCragView.option(): CragOption = site.option(distance, fromTrack = chosen == true)
 

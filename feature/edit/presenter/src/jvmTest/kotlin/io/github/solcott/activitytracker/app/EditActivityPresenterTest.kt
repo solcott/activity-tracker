@@ -170,10 +170,11 @@ class EditActivityPresenterTest {
 
     private fun cragView(rkey: String, name: String, distance: Int? = null, chosen: Boolean = false): String {
         val site =
-            """{"uri":"at://did:plc:importer/${Nsid.FEED_SITE}/$rkey","cid":"bafycrag","kind":"crag","creator":{"did":"did:plc:importer",""" +
-                """"handle":"importer.test"},"record":{"${'$'}type":"${Nsid.FEED_SITE}","kind":"crag","name":"$name",""" +
-                """"lat":377800000,"lng":-836800000,"radius":75,"source":"osm","license":"ODbL-1.0","createdAt":"2026-01-01T00:00:00Z"},"status":"active",""" +
-                """"indexedAt":"2026-01-01T00:00:00Z"}"""
+            """{"uri":"at://did:plc:importer/${Nsid.FEED_SITE}/$rkey","cid":"bafycrag","kind":"crag",""" +
+                """"creator":{"did":"did:plc:importer","handle":"importer.test"},""" +
+                """"record":{"${'$'}type":"${Nsid.FEED_SITE}","kind":"crag","name":"$name",""" +
+                """"lat":377800000,"lng":-836800000,"radius":75,"source":"osm","license":"ODbL-1.0",""" +
+                """"createdAt":"2026-01-01T00:00:00Z"},"status":"active","indexedAt":"2026-01-01T00:00:00Z"}"""
         return if (distance == null) site else """{"site":$site,"distance":$distance${if (chosen) ""","chosen":true""" else ""}}"""
     }
 

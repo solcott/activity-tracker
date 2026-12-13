@@ -154,35 +154,39 @@ internal fun applySiteReportChanges(served: CragConditions?, changes: SiteReport
     var shown = served ?: CragConditions(climbers = 0, tags = emptyList(), photoCount = 0)
     var counted = false
     for (report in pending.sortedBy { it.indexedAt }) {
-        val photos = report.images
-        shown =
-            shown.copy(
-                latestNote = if (report.note != null) report else shown.latestNote,
-                photoCount = shown.photoCount + photos.size,
-                photos = (photos + shown.photos.orEmpty()).take(PHOTOS_SHOWN),
-            )
-        if (report.conditions.isEmpty()) continue
-        val climbers =
-            (listOfNotNull(shown.lead?.let { it to (shown.leadClimbers ?: 0) }) + shown.tags.map { it.value to it.climbers })
-                .toMap()
-                .toMutableMap()
-        if (!counted) report.conditions.forEach { climbers[it] = (climbers[it] ?: 0) + 1 }
-        val lead = climbers.entries.maxWith(compareBy<Map.Entry<String, Int>> { it.value }.thenBy { it.key in report.conditions }).key
-        shown =
-            shown.copy(
-                climbers = shown.climbers + if (counted) 0 else 1,
-                lead = lead,
-                leadClimbers = climbers[lead],
-                tags =
-                    climbers
-                        .filterKeys { it != lead }
-                        .map { (value, n) -> CragConditionTag(value, climbers = n) }
-                        .sortedByDescending { it.climbers },
-                latestAt = report.indexedAt,
-            )
-        counted = true
+        shown = shown.withReport(report, counted)
+        if (report.conditions.isNotEmpty()) counted = true
     }
     return shown.copy(
         latestNote = shown.latestNote?.takeUnless { it.uri.value in changes.deleted },
+    )
+}
+
+/** These conditions with [report] laid over them: its note and photos, and its tags counted once for its athlete unless [counted]. */
+private fun CragConditions.withReport(report: SiteReportView, counted: Boolean): CragConditions {
+    val photos = report.images
+    val shown =
+        copy(
+            latestNote = if (report.note != null) report else latestNote,
+            photoCount = photoCount + photos.size,
+            photos = (photos + this.photos.orEmpty()).take(PHOTOS_SHOWN),
+        )
+    if (report.conditions.isEmpty()) return shown
+    val climbers =
+        (listOfNotNull(shown.lead?.let { it to (shown.leadClimbers ?: 0) }) + shown.tags.map { it.value to it.climbers })
+            .toMap()
+            .toMutableMap()
+    if (!counted) report.conditions.forEach { climbers[it] = (climbers[it] ?: 0) + 1 }
+    val lead = climbers.entries.maxWith(compareBy<Map.Entry<String, Int>> { it.value }.thenBy { it.key in report.conditions }).key
+    return shown.copy(
+        climbers = shown.climbers + if (counted) 0 else 1,
+        lead = lead,
+        leadClimbers = climbers[lead],
+        tags =
+            climbers
+                .filterKeys { it != lead }
+                .map { (value, n) -> CragConditionTag(value, climbers = n) }
+                .sortedByDescending { it.climbers },
+        latestAt = report.indexedAt,
     )
 }

@@ -73,7 +73,8 @@ object CragPageTexts {
                 ?.takeUnless { it.isEmpty }
         val official =
             site.officialStatus?.takeUnless { steward?.replacesOfficialBand == true }?.let { OfficialStatusTexts.band(it, now, zone) }
-        if (conditions == null && !mayReport && !offersStatus && official == null && steward == null) return null
+        val shows = conditions != null || mayReport || offersStatus || official != null || steward != null
+        if (!shows) return null
         val current = conditions != null && conditions.climbers > 0
         val photos = conditions?.photos.orEmpty().take(STRIP)
         val total = conditions?.photoCount ?: 0
@@ -119,8 +120,9 @@ object CragPageTexts {
     /** "Last report: Wet, 3 weeks ago", for conditions no longer current; null when none was tagged. */
     private fun lastReport(conditions: CragConditions, now: Instant, zone: TimeZone): AppText? {
         val at = conditions.lastReportAt ?: return null
-        val tags = AppText.joined(conditions.lastReportTags.orEmpty().map(::tag)) ?: return null
-        return AppText.named("trail_conditions_last", tags, TrailReportTexts.age(at, now, zone))
+        return AppText.joined(conditions.lastReportTags.orEmpty().map(::tag))?.let {
+            AppText.named("trail_conditions_last", it, TrailReportTexts.age(at, now, zone))
+        }
     }
 
     private fun note(report: SiteReportView, now: Instant, zone: TimeZone): ReportNote? =

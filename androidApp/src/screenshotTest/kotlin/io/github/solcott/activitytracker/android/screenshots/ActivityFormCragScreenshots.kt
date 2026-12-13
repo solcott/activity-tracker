@@ -7,8 +7,8 @@ import io.github.solcott.activitytracker.app.ui.ActivityFormCragStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 
 /**
- * The Crag strip opened in the About card's strip card (sites/crags): the crags near the track, nearest first with the track's pick marked, then None, the
- * athlete's pick chosen, and the search under them.
+ * The Crag strip opened in the About card's strip card (sites/crags): the crags near the track, nearest first with the track's pick marked,
+ * then None, the athlete's pick chosen, and the search under them.
  */
 @PreviewTest
 @PreviewComponentVariants

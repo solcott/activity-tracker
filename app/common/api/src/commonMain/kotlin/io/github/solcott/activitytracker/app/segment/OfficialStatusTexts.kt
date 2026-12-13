@@ -39,9 +39,9 @@ object OfficialStatusTexts {
                 AppText.named("crag_closure_until", DayText.day(it.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date))
             }
         val reason = status.reason?.takeIf { it.isNotBlank() }?.let(AppText::written)
-        if (reason != null || until != null) return AppText.dotted(listOfNotNull(reason, until, checked)) ?: checked
-        val since = status.since?.let { since(it, now, zone) } ?: return checked
-        return AppText.dotted(since, checked)
+        val lead =
+            if (reason != null || until != null) listOfNotNull(reason, until) else listOfNotNull(status.since?.let { since(it, now, zone) })
+        return AppText.dotted(lead + checked) ?: checked
     }
 
     /** "Since 8:15 AM" today, "Since yesterday", else "Since October 26, 2026". */

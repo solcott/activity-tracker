@@ -35,6 +35,7 @@ data class SignGrades(val boulder: Boolean, val low: String?, val high: String?)
 }
 
 /** What the apps say about a crag's climbing (sites/crags, DESIGN.md "Place sign"): its kicker, styles, grades and counts. */
+@Suppress("TooManyFunctions") // One per line of the crag sign, row and About, which both UIs ask by name.
 object CragTexts {
     /** The most styles the kicker names before the kind. */
     const val KICKER_STYLES = 2

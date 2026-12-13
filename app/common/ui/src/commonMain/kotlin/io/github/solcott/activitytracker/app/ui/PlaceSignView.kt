@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
@@ -87,14 +86,7 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
     val edge = colors.edge?.takeIf { dark }
     Column(
         modifier.fillMaxWidth().testTag(TestTags.PLACE_SIGN).background(colors.panel).drawBehind {
-            when (sign.look) {
-                PlaceSignLook.Trail -> routedGroove(colors.detail)
-                PlaceSignLook.Paved -> edgeLines(colors.detail)
-                PlaceSignLook.Dive -> Unit
-                PlaceSignLook.Summit,
-                PlaceSignLook.Pass -> contourRings(colors.detail)
-                PlaceSignLook.Crag -> crossBedding(colors.detail)
-            }
+            signTexture(sign.look, colors.detail)
             edge?.let { drawLine(it, Offset(0f, size.height), Offset(size.width, size.height), HAIRLINE.toPx()) }
         },
     ) {
@@ -102,10 +94,7 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
         Column(Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = TOP, bottom = SIDE)) {
             CompositionLocalProvider(LocalContentColor provides colors.ink) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP)) {
-                    if (sign.showsRatings) RatingTile(sign.ratings, sign.ratingsLabel)
-                    if (sign.showsFlag) DiveFlag()
-                    if (sign.showsTile) ElevationTile(sign, colors)
-                    if (sign.showsGrades) GradeTile(sign.grades, colors)
+                    Mark(sign, colors)
                     Column(Modifier.weight(1f)) {
                         Text(sign.kicker.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                         Text(
@@ -137,6 +126,17 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
             }
         }
         sign.warning?.let { OverheadBand(it, colors) }
+    }
+}
+
+/** The mark in the sign's leading slot: a trail's rating tile, a dive's flag, a summit's elevation tile or a crag's grade tile. */
+@Composable
+private fun Mark(sign: PlaceSign, colors: PlaceSignColors) {
+    when {
+        sign.showsRatings -> RatingTile(sign.ratings, sign.ratingsLabel)
+        sign.showsFlag -> DiveFlag()
+        sign.showsTile -> ElevationTile(sign, colors)
+        sign.showsGrades -> GradeTile(sign.grades, colors)
     }
 }
 
@@ -302,62 +302,6 @@ private fun DrawScope.diamond(color: Color, at: Offset, side: Float) {
     rotate(DIAMOND_TURN, at) { drawRect(color, Offset(at.x - side / 2, at.y - side / 2), Size(side, side)) }
 }
 
-/** The trail sign's routed groove, inset from its edges as a carved sign's border is. */
-private fun DrawScope.routedGroove(color: Color) {
-    val inset = GROOVE_INSET.toPx()
-    drawRoundRect(
-        color,
-        Offset(inset, inset),
-        Size(size.width - inset * 2, size.height - inset * 2),
-        CornerRadius(GROOVE_CORNER.toPx()),
-        style = Stroke(GROOVE.toPx()),
-    )
-}
-
-/**
- * The summit sign's engraved contour rings: concentric ellipses around a point beyond its bottom right corner, as a topographic map's
- * contours ring a summit, faint enough to read as texture in the granite.
- */
-private fun DrawScope.contourRings(color: Color) {
-    val centre = Offset(size.width * RINGS_CENTRE_X, size.height * RINGS_CENTRE_Y)
-    val step = RING_STEP.toPx()
-    val stroke = Stroke(HAIRLINE.toPx())
-    val farthest = maxOf(centre.x, size.width - centre.x) + size.height * RINGS_CENTRE_Y
-    clipRect {
-        var radius = step
-        while (radius < farthest * RINGS_REACH) {
-            val ry = radius * RING_FLATTEN
-            drawOval(color, Offset(centre.x - radius, centre.y - ry), Size(radius * 2, ry * 2), style = stroke)
-            radius += step
-        }
-    }
-}
-
-/** The crag sign's cross-bedding: faint lines sloping gently across the sandstone in sets, as a sandstone face's beds run. */
-private fun DrawScope.crossBedding(color: Color) {
-    val stroke = HAIRLINE.toPx()
-    val step = BED_STEP.toPx()
-    clipRect {
-        var y = -size.width * BED_SLOPE
-        var set = 0
-        while (y < size.height + size.width * BED_SLOPE) {
-            // Alternate sets lean the other way, as cross-beds do.
-            val slope = if (set % 2 == 0) BED_SLOPE else -BED_SLOPE / 2
-            drawLine(color, Offset(0f, y), Offset(size.width, y + size.width * slope), stroke)
-            y += step
-            if ((y / step).toInt() % BED_SET == 0) set++
-        }
-    }
-}
-
-/** The paved sign's white edge lines along its top and bottom, as a road's fog lines run. */
-private fun DrawScope.edgeLines(color: Color) {
-    val inset = EDGE_LINE_INSET.toPx()
-    val width = EDGE_LINE.toPx()
-    drawLine(color, Offset(0f, inset), Offset(size.width, inset), width)
-    drawLine(color, Offset(0f, size.height - inset), Offset(size.width, size.height - inset), width)
-}
-
 private const val DARK_SURFACE = 0.5f
 private const val NAME_LINES = 3
 private const val FLAG_BAND = 0.24f
@@ -367,12 +311,6 @@ private const val DIAMOND = 0.7f
 private const val DIAMOND_TURN = 45f
 private const val DOUBLE_SPREAD = 0.95f
 private const val DOUBLE_SIZE = 0.9f
-private const val RINGS_CENTRE_X = 0.85f
-private const val RINGS_CENTRE_Y = 1.2f
-private const val RINGS_REACH = 1.5f
-private const val RING_FLATTEN = 0.7f
-private const val BED_SLOPE = 0.12f
-private const val BED_SET = 4
 
 private val SIDE: Dp = 16.dp
 private val TOP: Dp = 24.dp
@@ -396,18 +334,11 @@ private val FLAG_WIDTH: Dp = 64.dp
 private val FLAG_HEIGHT: Dp = 46.dp
 private val FLAG_EDGE: Dp = 3.dp
 private val FLAG_CORNER: Dp = 3.dp
-private val GROOVE: Dp = 2.dp
-private val GROOVE_INSET: Dp = 6.dp
-private val GROOVE_CORNER: Dp = 16.dp
-private val EDGE_LINE: Dp = 2.dp
-private val EDGE_LINE_INSET: Dp = 5.dp
 private val ELEVATION_TILE: Dp = 56.dp
 private val ELEVATION_TILE_CORNER: Dp = 8.dp
 private val TILE_PADDING: Dp = 4.dp
 private val GLYPH: Dp = 10.dp
 private val GLYPH_ALONE: Dp = 18.dp
 private val GLYPH_GAP: Dp = 2.dp
-private val RING_STEP: Dp = 15.dp
-private val BED_STEP: Dp = 9.dp
 private val CRAG_GLYPH: Dp = 16.dp
 private val CRAG_GLYPH_ALONE: Dp = 26.dp

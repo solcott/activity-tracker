@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.update
  */
 @SingleIn(SessionScope::class)
 @Inject
+@Suppress("TooManyFunctions") // One read per thing a site page, browse, search or a form asks of the AppView.
 class SiteRepository(private val clients: SessionClients) {
     /** The dives the signed-in athlete published a site from this session ([SitePublisher]), so their pages can say so. */
     val createdFrom: StateFlow<Set<AtUri>>
