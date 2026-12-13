@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
+import io.github.solcott.activitytracker.appview.db.RouteTicks
 import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -37,6 +38,7 @@ import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.narrowestByOrNull
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.takesTicks
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -214,6 +216,8 @@ private fun JdbcTransaction.upsertActivity(
                             SkiRun(r.elapsed.coerceAtLeast(0), descent = r.descent.coerceAtLeast(0))
                         },
                     cardPreview = record.cardPreview?.take(ActivityRecord.MAX_CARD_PREVIEW_LENGTH),
+                    // The AppView ignores ticks on an activity that doesn't take them (climbing/route-ticks), so it serves none.
+                    ticks = boundedTicks(record.ticks).takeIf { ActivityRecord.takesTicks(record.sport, record.subSport) },
                 ),
             )
         it[sport] = record.sport.take(MAX_SPORT_LENGTH)
@@ -259,6 +263,8 @@ private fun JdbcTransaction.upsertActivity(
     }
     replaceActivityGear(uri, author, placement, ActivityGear.SOURCE_RECORD, record.gear)
     replaceBestEfforts(uri, author, placement, ActivityBestEfforts.SOURCE_RECORD, record.bestEfforts)
+    // Only an outdoor climb takes ticks (climbing/route-ticks); a details record's are kept and judged by the activity when read.
+    replaceTicks(uri, author, placement, RouteTicks.SOURCE_RECORD, record.ticks, ActivityRecord.takesTicks(record.sport, record.subSport))
     copyIndexed(uri, author, copyOf, now)
     // Copies of it indexed first, as a rebuild may index them, pair once it's here.
     if (firstIndexed) pairWaitingCopies(uri.value, now = now)

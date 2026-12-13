@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.appview.index.recheckSiteDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.rederiveGoalMarks
 import io.github.solcott.activitytracker.appview.index.replaceCells
 import io.github.solcott.activitytracker.appview.index.trackOf
+import io.github.solcott.activitytracker.appview.index.updateRouteStatuses
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -234,14 +235,16 @@ class SegmentMatcher(
     }
 
     /**
-     * The status pass: the segment step ([SegmentPasses.updateSegmentStatuses]: promotes, archives and rechecks duplicates), then the
-     * dive-site step, in one transaction. Exposed for tests.
+     * The status pass: the segment step ([SegmentPasses.updateSegmentStatuses]: promotes, archives and rechecks duplicates), then the site
+     * step and the route step ([updateRouteStatuses]), in one transaction. Exposed for tests.
      */
     suspend fun updateStatuses() {
         val now = clock.now().toEpochMilliseconds()
         db.tx {
             with(passes) { updateSegmentStatuses(now, null) }
             updateSiteStatuses(now)
+            // Routes' statuses (climbing/route-records) beside the sites'.
+            updateRouteStatuses(now, segmentImporter)
         }
     }
 

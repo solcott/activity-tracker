@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
+import io.github.solcott.activitytracker.appview.db.Routes
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SiteReports
@@ -138,6 +139,8 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.FEED_SITE to byUri(Sites.uri, Sites.cid),
         Nsid.FEED_DIVE_SITE to byUri(Sites.uri, Sites.cid),
         Nsid.FEED_PATH to byUri(Paths.uri, Paths.cid),
+        // Climbing routes (climbing/route-records); a route is kept even before its crag is indexed.
+        Nsid.FEED_ROUTE to byUri(Routes.uri, Routes.cid),
         // Shared activities (feed/formy-activities), from the repo only.
         Nsid.FORMY_ACTIVITY to byUri(FormyActivities.uri, FormyActivities.cid),
         Nsid.GRAPH_FOLLOW to byUri(Follows.uri),

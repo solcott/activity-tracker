@@ -3,6 +3,9 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.ActivityTierRow
 import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Paths
+import io.github.solcott.activitytracker.appview.db.RouteCreations
+import io.github.solcott.activitytracker.appview.db.RouteTicks
+import io.github.solcott.activitytracker.appview.db.Routes
 import io.github.solcott.activitytracker.appview.db.SegmentCreations
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
@@ -11,6 +14,7 @@ import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.index.CREATION_WINDOW_MS
+import io.github.solcott.activitytracker.appview.index.DAILY_ROUTE_LIMIT
 import io.github.solcott.activitytracker.appview.index.DAILY_SEGMENT_LIMIT
 import io.github.solcott.activitytracker.appview.index.DAILY_SITE_LIMIT
 import io.github.solcott.activitytracker.appview.segments.isImporter
@@ -113,6 +117,29 @@ internal val SitePlace =
                 DAILY_SITE_LIMIT,
                 "sites",
             ),
+    )
+
+/**
+ * Climbing routes (climbing/route-records): their uses are ticks, so a proposed route is listed to its creator and to athletes who ticked
+ * it, at any tier.
+ */
+internal val RoutePlace =
+    Place(
+        Routes.uri,
+        Routes.cid,
+        Routes.authorDid,
+        Routes.status,
+        RouteTicks,
+        RouteTicks.routeUri,
+        used = { athlete ->
+            exists(
+                RouteTicks.select(RouteTicks.activityUri).where {
+                    (RouteTicks.routeUri eq Routes.uri) and (RouteTicks.authorDid eq athlete)
+                },
+            )
+        },
+        notFound = { notFound("Route not found") },
+        creations = Creations(RouteCreations.authorDid, RouteCreations.routeUri, RouteCreations.createdAt, DAILY_ROUTE_LIMIT, "routes"),
     )
 
 /**
