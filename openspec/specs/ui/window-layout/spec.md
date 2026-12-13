@@ -46,3 +46,10 @@ A window less than 500dp tall SHALL NOT get a screen's wide layout, however wide
 #### Scenario: Just tall enough
 - **WHEN** a window is 840dp wide and 500dp tall
 - **THEN** a screen shows its wide layout
+
+### Requirement: Desktop keeps its panel at every width
+The desktop app SHALL NOT switch to a bottom bar or a navigation rail at any width: its navigation SHALL be the sidebar panel, collapsed to icons under 840dp (`ui/app-shell`). Screens inside it SHALL still pick their compact, medium or wide layout by the width they get.
+
+#### Scenario: A 500dp window
+- **WHEN** the athlete narrows the desktop window to 500dp
+- **THEN** the icon panel stays at the left, no bottom bar shows, and the activity page shows its compact layout

@@ -35,7 +35,7 @@ Before the window shows, on macOS, the root pane gets:
 - `apple.awt.transparentTitleBar = true`
 - `apple.awt.windowTitleVisible = false`
 
-These are Corretto's (OpenJDK's) own properties. The panel's top pads 28dp for the traffic lights. The toolbar's empty space carries a drag modifier (`WindowDraggableArea`), and its double-click calls the system's zoom through `Taskbar`/AWT, following `AppleActionOnDoubleClick` read from `defaults`.
+These are Corretto's (OpenJDK's) own properties. They leave the traffic lights in the 28pt title bar row, straddling the panel's rounded corner, so while the shell's toolbar shows (`DesktopWindow.toolbarShown`) the window also gets an empty `NSToolbar` in the unified style (`MacTrafficLights`, through the JDK's foreign function API on AppKit's main thread, no library): the title bar becomes 52pt, the toolbar's height, and AppKit keeps the lights centred in it and inset from the corner, inside the panel, through resizes and full screen. Sign-in and full-screen flows drop the toolbar, so their lights stay in the 28pt row their bars sit under. Clicks in the taller title bar still reach the content (checked on macOS). The panel's top pads 28dp, so its rows start under the lights. The toolbar's empty space carries a drag modifier (`WindowDraggableArea`), and its double-click calls the system's zoom through `Taskbar`/AWT, following `AppleActionOnDoubleClick` read from `defaults`.
 
 - *Alternative: Jewel's `decorated-window`* (checked: 0.43, Compose 1.13 beta). It needs JetBrains Runtime shipped and brings IntelliJ's UI, icons and JNA. Declined in the round.
 
@@ -68,14 +68,14 @@ The list lives beside `TabStack` in the shell. It isn't saved across restarts.
 ### Search hand-off
 
 The search field is the shell's own `TextFieldState`. Return:
-- puts the query into `SearchHandoff`, a session-scoped holder whose interface is in the search `-api` and is bound in `:core-data` (`StateFlow<String?>`);
+- puts the query into `SearchHandoff`, a session-scoped holder whose interface is in the search `-api` and is bound in the search `-presenter` (`SessionSearchHandoff`; `:core-data` names no feature), its pending query snapshot state rather than a `StateFlow`, since no `-api` module has coroutines;
 - selects Search.
 
 `AthleteSearchPresenter` takes a handed-off query into its `TextFieldState` and clears the hand-off. ⌘F focuses the field, through a `FocusRequester` the shell owns.
 
 ### Menus and shortcuts in `desktopApp`
 
-`main.kt` builds Compose Desktop's `MenuBar` inside the `Window` from a `DesktopCommands` interface the shell provides. `DesktopCommands` carries each command's action and `enabled` state, and lives in `:app-host`-free `composeApp/desktopMain`, so the menu and the shell read one source. `KeyShortcut` on each `Item` gives the shortcuts, which the menu bar fires on every OS. ⌃⌘S and ⌘[ / ⌘] are listed under View and Go.
+`main.kt` builds Compose Desktop's `MenuBar` inside the `Window` from a `DesktopCommands` interface the shell provides. `DesktopCommands` carries each command's action and `enabled` state, and lives in `composeApp`'s `commonMain` beside the shell that builds it (on `DesktopWindow`, `LocalDesktopWindow`), so the menu and the shell read one source. A full-screen flow disables every command, Back included: its own page has its way out and may ask first. `KeyShortcut` on each `Item` gives the shortcuts, which the menu bar fires on every OS. ⌃⌘S and ⌘[ / ⌘] are listed under View and Go.
 
 On macOS:
 - `Desktop.setPreferencesHandler` routes the app menu's Settings… and `setAboutHandler` routes About.

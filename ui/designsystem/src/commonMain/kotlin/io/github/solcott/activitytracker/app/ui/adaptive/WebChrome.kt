@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -31,13 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -54,7 +50,6 @@ import io.github.solcott.activitytracker.app.ui.theme.WebChromeDark
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeLight
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_back
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -68,24 +63,9 @@ import org.jetbrains.compose.resources.stringResource
 class WebChrome(
     /** What the site's footer says under its ranges: the shell's links. Every page's list or column ends with it ([WebChromeFooter]). */
     val footer: @Composable () -> Unit = {},
-) {
+) : ShellPageHolder {
     /** The page whose heading is in the sky now, or null for a page with no [AppTopBar]. */
-    var page: WebPage? by mutableStateOf(null)
-        internal set
-}
-
-/** A page's heading as the web shell's bar shows it once the page has scrolled: its [title], [titleMenu], and its sky's [barState]. */
-@Stable
-class WebPage internal constructor() {
-    var title: String by mutableStateOf("")
-        internal set
-
-    var titleMenu: ImmutableList<AppMenuItem>? by mutableStateOf(null)
-        internal set
-
-    /** How far the sky has scrolled away: its `collapsedFraction` is 1 once the heading and ranges are under the bar. */
-    var barState: TopAppBarState? by mutableStateOf(null)
-        internal set
+    override var page: ShellPage? by mutableStateOf(null)
 }
 
 /**
@@ -123,25 +103,14 @@ internal fun SkyTopBar(
     titleShown: Boolean = true,
     skyWeek: SkyWeek? = null,
 ) {
-    val page = remember(chrome) { WebPage() }
+    val page = remember(chrome) { ShellPage() }
     page.title = title
     page.titleMenu = titleMenu
     page.barState = barState
-    DisposableEffect(chrome, page) {
-        chrome.page = page
-        onDispose { if (chrome.page === page) chrome.page = null }
-    }
+    RegisterShellPage(chrome, page)
     val colors = webChromeColors()
-    Layout(
-        content = { SkyContent(colors, title.takeIf { titleShown }, back, subtitle, titleMenu, titleIcon, actions, skyWeek) },
-        // Keyboard focus reaching its back button or actions brings the heading back, rather than focusing what has scrolled away.
-        modifier.clipToBounds().onFocusChanged { if (it.hasFocus) barState?.heightOffset = 0f },
-    ) { measurables, constraints ->
-        val placeable = measurables.single().measure(constraints.copy(minHeight = 0, maxHeight = Int.MAX_VALUE))
-        val full = placeable.height
-        barState?.let { if (it.heightOffsetLimit != -full.toFloat()) it.heightOffsetLimit = -full.toFloat() }
-        val offset = (barState?.heightOffset ?: 0f).roundToInt()
-        layout(placeable.width, (full + offset).coerceAtLeast(0)) { placeable.place(0, offset) }
+    ScrollAwayHeading(barState, modifier) {
+        SkyContent(colors, title.takeIf { titleShown }, back, subtitle, titleMenu, titleIcon, actions, skyWeek)
     }
 }
 
@@ -218,17 +187,16 @@ private fun SkyContent(
 
 /**
  * The shown page's title in the shell's bar, once its heading has scrolled most of the way under it: it fades in over the last stretch, and
- * keeps the heading's [WebPage.titleMenu]. Nothing while the heading is in view, or for a page with no heading.
+ * keeps the heading's [ShellPage.titleMenu]. Nothing while the heading is in view, or for a page with no heading.
  */
 @Composable
 fun WebChromeTitle(chrome: WebChrome, modifier: Modifier = Modifier) {
     val page = chrome.page
-    val state = page?.barState
-    val shown by remember(state) { derivedStateOf { state != null && state.collapsedFraction > TITLE_FROM } }
-    if (page == null || state == null || !shown) return
+    val shown by remember(page) { derivedStateOf { page?.titleInBar == true } }
+    if (page == null || !shown) return
     val colors = webChromeColors()
     Row(
-        modifier.graphicsLayer { alpha = ((state.collapsedFraction - TITLE_FROM) / (1f - TITLE_FROM)).coerceIn(0f, 1f) },
+        modifier.graphicsLayer { alpha = page.titleAlpha },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.padding(end = 16.dp).width(1.dp).height(24.dp).background(colors.onSky.copy(alpha = 0.28f)))
@@ -237,9 +205,6 @@ fun WebChromeTitle(chrome: WebChrome, modifier: Modifier = Modifier) {
         }
     }
 }
-
-/** How far the sky has scrolled away before the bar starts to show the title. */
-private const val TITLE_FROM = 0.7f
 
 /**
  * The site's footer, which closes a page's list or column in the web shell: the ranges again, seen from the other side, rising from a dusk

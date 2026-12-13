@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.search.AthleteSearchPresenter
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchState
 import io.github.solcott.activitytracker.app.search.AthleteSearchUi
+import io.github.solcott.activitytracker.app.search.SessionSearchHandoff
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
 import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
 import io.github.solcott.activitytracker.app.testProfiles
@@ -63,7 +64,7 @@ class SearchTabSegmentsTest {
         val circuit =
             Circuit.Builder()
                 .addPresenter<AthleteSearchScreen, AthleteSearchState> { _, navigator, _ ->
-                    presenterOf { AthleteSearchPresenter(navigator, athletes, profiles, recent) }
+                    presenterOf { AthleteSearchPresenter(navigator, athletes, profiles, recent, SessionSearchHandoff()) }
                 }
                 .addUi<AthleteSearchScreen, AthleteSearchState> { state, modifier -> AthleteSearchUi(state, modifier) }
                 .addPresenter<SegmentBrowseScreen, BrowseStub> { _, navigator, _ ->

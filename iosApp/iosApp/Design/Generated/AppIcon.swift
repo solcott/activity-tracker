@@ -22,6 +22,7 @@ enum AppIcon: CaseIterable {
     case delete
     case more
     case menu
+    case sidebar
     case pin
     case hide
     case unhide
@@ -95,6 +96,7 @@ enum AppIcon: CaseIterable {
         case .delete: "trash"
         case .more: "ellipsis.circle"
         case .menu: "line.3.horizontal"
+        case .sidebar: "sidebar.left"
         case .pin: "pin.fill"
         case .hide: "eye.slash"
         case .unhide: "eye"

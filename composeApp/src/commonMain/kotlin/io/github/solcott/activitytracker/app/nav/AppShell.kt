@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,14 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.ShortNavigationBarItemDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
@@ -56,6 +51,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.slack.circuit.backstack.SaveableBackStack
@@ -73,6 +69,8 @@ import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.ui.YouAvatar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellFabInset
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
@@ -89,17 +87,22 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.app_name
+import io.github.solcott.activitytracker.data.clubs.SidebarClub
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The signed-in app's navigation chrome around [content] (the navigable screens): on phones and narrow windows an attached dusk bar
  * (Material 3 Expressive's short navigation bar) with the violet Add floating above it, which hides while a page scrolls down; on tablets
- * and mid-width windows the attached dusk rail (Expressive's collapsed wide rail) with Add at its top; a sidebar on wide desktop windows;
- * and on the web, a website's header at every width ([WebHeader]), whose violet sky each page's heading continues ([LocalWebChrome]).
- * Full-screen flows ([TopLevelDestination.showsNavigation]) hide it, and the on-screen keyboard hides the phone's bar and Add.
+ * and mid-width windows the attached dusk rail (Expressive's collapsed wide rail) with Add at its top; on desktop at every width the inset
+ * dusk panel ([DesktopPanel], icons only under 840dp) beside a unified toolbar ([DesktopToolbar]) that holds the pages' bars
+ * ([LocalDesktopChrome]) and Add; and on the web, a website's header at every width ([WebHeader]), whose violet sky each page's heading
+ * continues ([LocalWebChrome]). Full-screen flows ([TopLevelDestination.showsNavigation]) hide it, and the on-screen keyboard hides the
+ * phone's bar and Add.
+ *
+ * On desktop the shell keeps the window's menu bar commands ([DesktopWindow.commands]) and each tab's Forward ([ForwardHistory]), lists the
+ * athlete's [clubs] in the panel, and hands a query typed in the toolbar to Search ([onSearch]) before selecting it.
  *
  * Add's choices ([ShellAddChoices]: Record where the device records ([canRecord]), Manual activity, Import a file) open on the current
  * tab's stack. While the shell offers Add it provides [LocalShellAdd], so the feed drops its own.
@@ -123,12 +126,16 @@ fun AppShell(
     canRecord: Boolean = false,
     /** Whether the on-screen keyboard is open, which hides the phone's bar and Add. */
     imeVisible: Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0,
+    /** The athlete's clubs, which desktop's panel lists under Your clubs. */
+    clubs: ImmutableList<SidebarClub> = persistentListOf(),
+    /** Hands a query typed in desktop's toolbar to the Search tab ([io.github.solcott.activitytracker.app.search.SearchHandoff]). */
+    onSearch: (String) -> Unit = {},
     content: @Composable (Modifier) -> Unit,
 ) {
     val platform = LocalUiPlatform.current
     val root = backStack.rootRecord?.screen
     val current = root?.let { TopLevelDestination.of(it, viewerDid) }
-    val showNavigation = backStack.topRecord?.screen?.let(TopLevelDestination::showsNavigation) ?: false
+    val showNavigation = showsNavigation(backStack)
     val select: (TopLevelDestination) -> Unit = { destination -> selectTab(backStack, navigator, viewerDid, destination, toRoot = true) }
 
     // Moves (rather than recreates) the screens when a resize swaps the layout.
@@ -168,18 +175,24 @@ fun AppShell(
     val hideAdd = with(LocalDensity.current) { remember { AddScrollHider(ADD_HIDE_AFTER.toPx()) } }
     // A new page shows Add again, whatever the last one was scrolled to.
     SideEffect(backStack.topRecord?.key) { hideAdd.reset() }
+    val window = LocalDesktopWindow.current ?: remember { DesktopWindow() }
+    val desktopChrome = remember { DesktopChrome() }
+    val commands =
+        if (platform == UiPlatform.Desktop) {
+            desktopCommands(backStack, navigator, viewerDid, current, showNavigation, window, desktopChrome, select)
+        } else {
+            null
+        }
+    val search: (String) -> Unit = { query ->
+        onSearch(query)
+        select(TopLevelDestination.Search)
+    }
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val style =
-            when {
-                !showNavigation -> null
-                platform == UiPlatform.Web -> NavigationStyle.Website
-                maxWidth < WindowWidth.MEDIUM_MIN -> NavigationStyle.Bar
-                platform.hasPointer && maxWidth >= SIDEBAR_MIN -> NavigationStyle.Sidebar
-                else -> NavigationStyle.Rail
-            }
+        val style = NavigationStyle.of(platform, maxWidth, showNavigation)
         val compact = maxWidth < WindowWidth.MEDIUM_MIN
         when (style) {
-            null -> screens(Modifier.fillMaxSize())
+            // A full-screen flow on macOS leaves the transparent title bar its row, so its own bar isn't under the traffic lights.
+            null -> FullScreenFlow(platform == UiPlatform.Desktop && window.fullWindowContent, window, screens)
             NavigationStyle.Bar -> {
                 // The keyboard takes the bar's place, so a page's field sits just above it.
                 val showBar = !imeVisible
@@ -241,22 +254,47 @@ fun AppShell(
                         )
                     }
                 }
-            NavigationStyle.Sidebar ->
-                Row(Modifier.fillMaxSize()) {
-                    Sidebar(current, select, avatarUrl)
-                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    screens(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)))
-                }
+            NavigationStyle.Panel ->
+                DesktopShellPanel(
+                    PanelForm.of(maxWidth, window.sidebarHidden),
+                    current,
+                    select,
+                    navigator,
+                    avatarUrl,
+                    clubs,
+                    window,
+                    desktopChrome,
+                    checkNotNull(commands),
+                    shellAdd,
+                    addLabel,
+                    addItems,
+                    search,
+                    screens,
+                )
         }
     }
 }
 
-private enum class NavigationStyle {
+/** How the shell navigates on a platform and at a width. */
+internal enum class NavigationStyle {
     Bar,
     Rail,
-    Sidebar,
+    /** Desktop's inset dusk panel and unified toolbar, at every width (ui/app-shell, ui/window-layout). */
+    Panel,
     /** The web's website shell: a pinned header over pages whose headings sit in its violet sky (ui/web-shell). */
-    Website,
+    Website;
+
+    companion object {
+        /** The style on [platform] at [width], or null where a full-screen flow hides the navigation ([showsNavigation] false). */
+        fun of(platform: UiPlatform, width: Dp, showsNavigation: Boolean): NavigationStyle? =
+            when {
+                !showsNavigation -> null
+                platform == UiPlatform.Web -> Website
+                platform == UiPlatform.Desktop -> Panel
+                width < WindowWidth.MEDIUM_MIN -> Bar
+                else -> Rail
+            }
+    }
 }
 
 /** The phone's attached dusk bar (ui/app-shell): Expressive's short navigation bar, its dusk running under the gesture area. */
@@ -404,43 +442,9 @@ private fun addIcon(kind: ShellAddKind): AppIcon =
         ShellAddKind.Import -> AppIcon.Import
     }
 
-/** A web-app sidebar: the app's name, then the destinations. */
-@Composable
-private fun Sidebar(
-    current: TopLevelDestination?,
-    select: (TopLevelDestination) -> Unit,
-    avatarUrl: String?,
-    modifier: Modifier = Modifier,
-) {
-    Surface(modifier.width(SIDEBAR_WIDTH).fillMaxHeight(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(
-            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
-                .padding(horizontal = 12.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                stringResource(Res.string.app_name),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 20.dp),
-            )
-            TopLevelDestination.entries.forEach { destination ->
-                NavigationDrawerItem(
-                    label = { DestinationLabel(destination) },
-                    selected = destination == current,
-                    onClick = { select(destination) },
-                    icon = { DestinationIcon(destination, current, avatarUrl, ring = shellColors().selected) },
-                    modifier = Modifier.handCursor(),
-                )
-            }
-            Box(Modifier.weight(1f))
-        }
-    }
-}
-
 /**
- * [destination]'s icon in the rail, bar or sidebar, filled while it is the [current] one; You is the athlete's photo, in a [ring] while
- * selected (white on the dusk bar and rail, violet on the light sidebar).
+ * [destination]'s icon in the rail or bar, filled while it is the [current] one; You is the athlete's photo, in a [ring] while selected
+ * (white on the dusk bar and rail).
  */
 @Composable
 private fun DestinationIcon(destination: TopLevelDestination, current: TopLevelDestination?, avatarUrl: String?, ring: Color) {
@@ -452,15 +456,11 @@ private fun DestinationIcon(destination: TopLevelDestination, current: TopLevelD
     }
 }
 
-/** [destination]'s name in the rail, bar or sidebar. */
+/** [destination]'s name in the rail or bar. */
 @Composable
 private fun DestinationLabel(destination: TopLevelDestination) {
     Text(destination.title.string())
 }
-
-/** Material's expanded window class, where a pointer platform has room for a permanent sidebar. */
-private val SIDEBAR_MIN = 840.dp
-private val SIDEBAR_WIDTH = 240.dp
 
 /** The room pages leave under their content on phones for Add: its 56dp and its 16dp margins (ui/app-shell). */
 private val SHELL_FAB_INSET = 88.dp
@@ -479,3 +479,7 @@ internal const val SHELL_RAIL_TAG = "shellRail"
 
 /** The app's repository, which the web footer links in debug builds. */
 private const val SOURCE_URL = "https://github.com/solcott/activity-tracker"
+
+/** Whether the page on top shows the shell's navigation: not in a full-screen flow. */
+private fun showsNavigation(backStack: SaveableBackStack): Boolean =
+    backStack.topRecord?.screen?.let(TopLevelDestination::showsNavigation) ?: false

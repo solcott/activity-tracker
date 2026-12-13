@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.search.AthleteSearchPresenter
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchState
 import io.github.solcott.activitytracker.app.search.SearchMode
+import io.github.solcott.activitytracker.app.search.SessionSearchHandoff
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
@@ -124,9 +125,11 @@ class AthleteSearchPresenterTest {
         )
     }
 
+    private val handoff = SessionSearchHandoff()
+
     @Composable
     private fun present(navigator: FakeNavigator, deps: Deps): AthleteSearchState =
-        AthleteSearchPresenter(navigator, deps.athletes, deps.profiles, deps.recent)
+        AthleteSearchPresenter(navigator, deps.athletes, deps.profiles, deps.recent, handoff)
 
     private val AthleteSearchState.handles
         get() = results.items.map { it.handle.value }
@@ -168,6 +171,23 @@ class AthleteSearchPresenterTest {
             val cleared = awaitUntil { it.query.text.isEmpty() && !it.results.hasLoaded }
             assertEquals(LoadStatus.Idle, cleared.results.refresh, "nothing shows as searching")
             assertEquals(emptyList(), cleared.results.items)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aQueryHandedFromTheToolbarFillsTheFieldAndSearchesAthletes() = runTest {
+        val repo = athletes()
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
+            val blank = awaitItem()
+            blank.eventSink(AthleteSearchEvent.ModeChanged(SearchMode.Segments))
+            awaitUntil { it.mode == SearchMode.Segments }
+            handoff.handOff("c")
+            val searched = awaitUntil { it.searched && it.handles.isNotEmpty() }
+            assertEquals("c", searched.query.text.toString())
+            assertEquals(SearchMode.Athletes, searched.mode, "a handed query searches athletes")
+            assertEquals(listOf("carol.test"), searched.handles)
+            assertEquals(null, handoff.pending, "taken once")
             cancelAndIgnoreRemainingEvents()
         }
     }
