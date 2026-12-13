@@ -12,12 +12,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.record.CragEvent
+import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.ui.ActivityFormTags
+import io.github.solcott.activitytracker.app.ui.ActivityFormTicksTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 
 /** Edit activity (feed/activity-visibility, ui/card-pages) from its samples: the cards, the save bar and the recording's rows. */
 @OptIn(ExperimentalTestApi::class)
@@ -55,6 +58,31 @@ class EditActivityUiTest {
         onNodeWithText("None").performClick()
         onNodeWithText("Search crags").assertExists()
         assertEquals(listOf<CragEvent>(CragEvent.Pick(null)), picks)
+    }
+
+    /** climbing/route-ticks: a climb's Routes strip reads its ticks, the Save bar names Routes, and a tick opens its sheet. */
+    @Test
+    fun aClimbsRoutesStripListsItsTicks() = runComposeUiTest {
+        val events = mutableListOf<TicksEvent>()
+        val state = EditActivitySamples.variants.getValue("ticked")
+        setContent { AppPreview { EditActivityUi(state.copy(ticks = state.ticks?.copy(eventSink = { events += it }))) } }
+        onNodeWithText("3 routes · hardest 5.11c").assertExists()
+        onAllNodesWithText("Routes").fetchSemanticsNodes().isNotEmpty().let(::assertTrue)
+        onNodeWithTag(ActivityFormTicksTags.STRIP).performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Redpoint · felt 5.11b").assertExists()
+        onNodeWithText("Return of Chris Snyder").performClick()
+        onNodeWithTag(ActivityFormTicksTags.ADD).performScrollTo().performClick()
+        assertEquals(listOf(TicksEvent.OpenTick(2), TicksEvent.OpenAdd), events)
+    }
+
+    /** climbing/route-ticks: an indoor climb takes no ticks, so it has the Crag strip but no Routes strip. */
+    @Test
+    fun anIndoorClimbHasNoRoutesStrip() = runComposeUiTest {
+        val ticked = EditActivitySamples.variants.getValue("ticked")
+        setContent { AppPreview { EditActivityUi(ticked.copy(ticks = null, changes = persistentListOf())) } }
+        onNodeWithTag(ActivityFormTags.CRAG).assertExists()
+        onNodeWithTag(ActivityFormTicksTags.STRIP).assertDoesNotExist()
     }
 
     /** A run visits no crag: no strip. */

@@ -32,6 +32,8 @@ import io.github.solcott.activitytracker.app.ui.ActivityFormPhotosStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormSport
 import io.github.solcott.activitytracker.app.ui.ActivityFormSportStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormTags
+import io.github.solcott.activitytracker.app.ui.ActivityFormTicksStrip
+import io.github.solcott.activitytracker.app.ui.ActivityFormTicksTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormTitleStrip
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
@@ -150,6 +152,16 @@ private fun ColumnScope.Cards(state: EditActivityState) {
             state.crag?.let {
                 AppStripDivider()
                 ActivityFormCragStrip(it, open == ActivityFormTags.CRAG, enabled, onToggle = { toggle(ActivityFormTags.CRAG) })
+            }
+            // An outdoor climb's ticks, under Crag (climbing/route-ticks).
+            state.ticks?.let {
+                AppStripDivider()
+                ActivityFormTicksStrip(
+                    it,
+                    open == ActivityFormTicksTags.STRIP,
+                    enabled,
+                    onToggle = { toggle(ActivityFormTicksTags.STRIP) },
+                )
             }
             AppStripDivider()
             ActivityFormPhotosStrip(details, open == ActivityFormTags.PHOTOS, enabled, onToggle = { toggle(ActivityFormTags.PHOTOS) })
