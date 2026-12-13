@@ -13,7 +13,7 @@ struct ActivityPageSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let variants = [
         "ownRide", "run", "missingZones", "likesShown", "combineSuggestion", "hidden", "segments", "summits", "shared", "ownShared",
-        "metGoal", "crag", "cragHidden",
+        "metGoal", "crag", "cragHidden", "surfSession", "surfNoSpot",
     ]
     /// The mosaic in each shape it takes (feed/activity-page-layout).
     nonisolated private static let mosaics = ["photos", "rideNoPower", "diveWithPhoto", "skiDay", "strength", "minimal"]

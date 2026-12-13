@@ -90,6 +90,22 @@ private fun ActivityDetailCrag() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("crag")) }
 }
 
+/** A surf session at its spot: the Spot card's row with the time inside trailing (sites/water-spots). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailSurfSession() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("surfSession")) }
+}
+
+/** The owner's session at a break no spot covers: Not at a spot yet, and Add spot (sites/water-spots). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailSurfNoSpot() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("surfNoSpot")) }
+}
+
 /** A climb whose crag the viewer may not see (Map hidden): no Crag card (sites/crags). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)

@@ -35,6 +35,6 @@ private fun CreateDiveSiteVariants(@PreviewParameter(CreateDiveSiteVariantStates
 class CreateDiveSiteVariantStates :
     OtherSamples<CreateSiteState>(
         CreateSiteSamples.variants.filterKeys {
-            it in setOf("nameOpen", "visibilityOpen", "limitReached", "checkFailed", "publishing")
+            it in setOf("nameOpen", "visibilityOpen", "limitReached", "checkFailed", "publishing", "createSpot")
         },
     )
