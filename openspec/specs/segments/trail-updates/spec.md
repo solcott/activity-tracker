@@ -65,3 +65,10 @@ A club event of kind `workday` that names a trail SHALL show on that trail's pag
 #### Scenario: Work day
 - **WHEN** Draper Trail Alliance schedules a work day on Corner Canyon for Sat, Apr 26
 - **THEN** the Trail page shows "Work day · Sat, Apr 26, 8:00 AM" with Help out
+
+### Requirement: A trail update may name crags
+A `club.trailUpdate` MAY name crag sites among its subjects, with the same status, reopening date, notice, photos and expiry as for a trail. Its condition tags for a crag SHALL be the crag report's (Dry, Damp, Wet, Seeping). The AppView SHALL apply it to a crag only within the club's grant (`sites/crags`).
+
+#### Scenario: Closing a crag
+- **WHEN** a climbing coalition posts Closed until Jun 1 for Left Flank
+- **THEN** a `club.trailUpdate` naming the Left Flank site is written as the club in its trails space, expiring at the end of Jun 1

@@ -7,14 +7,18 @@ What a site's kind is and the settings each kind carries, so every kind of place
 ## Requirements
 
 ### Requirement: Every site has one known kind
-A `feed.site` SHALL name exactly one kind, an open enum. The AppView SHALL index only sites of kinds it knows and SHALL drop others, re-indexing them when a later release learns their kind. The known kinds SHALL be `dive`, `summit` and `pass` until another change adds one.
+A `feed.site` SHALL name exactly one kind, an open enum. The AppView SHALL index only sites of kinds it knows and SHALL drop others, re-indexing them when a later release learns their kind. The known kinds SHALL be `dive`, `summit`, `pass` and `crag` until another change adds one.
 
 #### Scenario: Dive site
 - **WHEN** the AppView indexes a `feed.site` of kind `dive` that is otherwise valid
 - **THEN** it indexes it as a dive site
 
+#### Scenario: Crag
+- **WHEN** the AppView indexes an importer's `feed.site` of kind `crag` that is otherwise valid
+- **THEN** it indexes it as a crag
+
 #### Scenario: Kind not yet known
-- **WHEN** a `feed.site` of kind `crag` arrives before the AppView knows that kind
+- **WHEN** a `feed.site` of kind `spot` arrives before the AppView knows that kind
 - **THEN** the AppView doesn't index or serve it
 
 ### Requirement: Each kind carries its settings
@@ -32,7 +36,7 @@ The `feed.site` schema SHALL accept a radius of 10 m to 5000 m, so any kind's bo
 - **THEN** the record is valid to its PDS but the AppView doesn't index it
 
 ### Requirement: The site page and browse take their look from the kind
-The shared site page SHALL take its sign's look and kicker, its figures and which cards it shows from the site's kind. Browse SHALL list only sites of the kinds it was opened for. A dive site SHALL keep the dive sign, its Conditions card, its photos, its leader cards and its dives. A summit or pass SHALL take the granite sign with its elevation tile (`sites/summits`).
+The shared site page SHALL take its sign's look and kicker, its figures and which cards it shows from the site's kind. Browse SHALL list only sites of the kinds it was opened for. A dive site SHALL keep the dive sign, its Conditions card, its photos, its leader cards and its dives. A summit or pass SHALL take the granite sign with its elevation tile (`sites/summits`). A crag SHALL take the sandstone sign with its grade tile and its climbers' Conditions card (`sites/crags`).
 
 #### Scenario: Dive site page
 - **WHEN** a viewer opens a site of kind `dive`
@@ -41,6 +45,10 @@ The shared site page SHALL take its sign's look and kicker, its figures and whic
 #### Scenario: Summit page
 - **WHEN** a viewer opens a site of kind `summit`
 - **THEN** the page shows the granite sign reading "Summit" with its elevation tile, and no Conditions card or photos
+
+#### Scenario: Crag page
+- **WHEN** a viewer opens a site of kind `crag`
+- **THEN** the page shows the sandstone sign with its grade tile and the crag's Conditions card, and no dive photos
 
 ### Requirement: The apps share the kinds' creation bounds
 The apps SHALL read each kind's radius bounds and default from shared code that agrees with the AppView's settings, and SHALL offer creation only for kinds athletes may create, from an activity of a sport the kind admits.

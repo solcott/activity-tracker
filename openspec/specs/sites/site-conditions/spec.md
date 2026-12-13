@@ -25,7 +25,7 @@ Conditions SHALL give, over the dives used, the lowest, median and highest water
 - **THEN** the conditions give no visibility
 
 ### Requirement: The site screen shows conditions
-The site screen SHALL show the conditions in a Conditions card first under its sign, in the viewer's units: the water temperature, visibility and typical depth as Stat Blocks, and the number of dives they come from with how recent the newest is, and a month-by-month view when more than one month has dives. Without conditions the card SHALL read "No conditions yet".
+A dive site's screen SHALL show the conditions in a Conditions card first under its sign, in the viewer's units: the water temperature, visibility and typical depth as Stat Blocks, and the number of dives they come from with how recent the newest is, and a month-by-month view when more than one month has dives. Without conditions the card SHALL read "No conditions yet". A crag's Conditions card SHALL show climbers' reports and closures instead (`sites/crags`).
 
 #### Scenario: Imperial viewer
 - **WHEN** a viewer using imperial units opens a site with conditions
@@ -38,3 +38,7 @@ The site screen SHALL show the conditions in a Conditions card first under its s
 #### Scenario: No conditions
 - **WHEN** no dive the viewer may see at the site carries conditions
 - **THEN** the card reads "No conditions yet"
+
+#### Scenario: Crag
+- **WHEN** a viewer opens a crag
+- **THEN** its Conditions card shows climbers' reports, with no water, visibility or depth
