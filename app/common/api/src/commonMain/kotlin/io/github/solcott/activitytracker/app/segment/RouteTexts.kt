@@ -147,12 +147,15 @@ object RouteTexts {
         AppText.dotted(listOfNotNull(AppText.written(route.crag.name), CragTexts.area(route.crag.climbing)))
             ?: AppText.written(route.crag.name)
 
-    /** A route row's line: style and length (and pitches), then the viewer's best result with a check ("Sport · 20 m · ✓ Flash"). */
-    fun rowLine(route: RouteViewBasic, best: String? = null): AppText? {
-        val boulder = isBoulder(route)
-        val bestText = best?.let { AppText.named("tick_result_sent", result(it, boulder)) }
-        return AppText.dotted(listOfNotNull(style(route.style), length(route.length), pitches(route.pitches), bestText))
-    }
+    /**
+     * A route row's line: style and length (and pitches), then the viewer's best result ("Sport · 20 m · Flash"), which each UI draws
+     * after a check icon: the line's text ends with [rowBest]'s.
+     */
+    fun rowLine(route: RouteViewBasic, best: String? = null): AppText? =
+        AppText.dotted(listOfNotNull(style(route.style), length(route.length), pitches(route.pitches), rowBest(route, best)))
+
+    /** The viewer's best result at the end of a route row's line ("Flash"), which a check icon leads; null with none. */
+    fun rowBest(route: RouteViewBasic, best: String?): AppText? = best?.let { result(it, isBoulder(route)) }
 
     /** A row's ascents ("22"); null at none. */
     fun ascents(count: Int?): AppText? = count?.takeIf { it > 0 }?.let(AppText::whole)

@@ -3483,7 +3483,6 @@
     <string name="tick_result_send_meaning">Topped it after tries</string>
     <string name="tick_result_more">More…</string>
     <string name="tick_result_more_meaning">Pinkpoint, repeat, attempt, top-rope, follow</string>
-    <string name="tick_result_sent">✓ %1$s</string>
     <string name="route_kind_route">%1$s route</string>
     <string name="route_kind_boulder">Boulder problem</string>
     <string name="route_kind_route_plain">Route</string>

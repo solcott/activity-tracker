@@ -16,6 +16,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -79,8 +87,8 @@ fun ResultChip(result: String, modifier: Modifier = Modifier, boulder: Boolean =
 }
 
 /**
- * A route's row (climbing/route-records): the grade chip, the name, its style and length with the viewer's best result ("Sport · 20 m · ✓
- * Flash"), and its ascents trailing; opens the route.
+ * A route's row (climbing/route-records): the grade chip, the name, its style and length with the viewer's best result ("Sport · 20 m ·
+ * ✓ Flash", the check an icon), and its ascents trailing; opens the route.
  */
 @Composable
 fun RouteRow(
@@ -111,17 +119,36 @@ fun RouteRow(
                 else -> null
             },
     ) {
-        line?.let {
-            Text(
-                it.string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        line?.let { RouteRowLine(it.string(), RouteTexts.rowBest(route, best)?.string()) }
     }
 }
+
+/** A route row's line, the viewer's best result at its end led by a check icon ([AppIcon.Check]). */
+@Composable
+private fun RouteRowLine(text: String, best: String?) {
+    val style = MaterialTheme.typography.bodySmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val content = buildAnnotatedString {
+        if (best != null && text.endsWith(best)) {
+            append(text.removeSuffix(best))
+            appendInlineContent(CHECK, "✓")
+            append("\u00A0")
+            append(best)
+        } else {
+            append(text)
+        }
+    }
+    val check =
+        mapOf(
+            CHECK to
+                InlineTextContent(Placeholder(style.fontSize, style.fontSize, PlaceholderVerticalAlign.TextCenter)) {
+                    PlatformIcon(AppIcon.Check, contentDescription = null, size = with(LocalDensity.current) { style.fontSize.toDp() }, tint = color)
+                }
+        )
+    Text(content, style = style, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis, inlineContent = check)
+}
+
+private const val CHECK = "check"
 
 /**
  * A route's Grade card body (climbing/route-ticks): a bar per grade climbers said, in the system's order, the given grade bold, the most

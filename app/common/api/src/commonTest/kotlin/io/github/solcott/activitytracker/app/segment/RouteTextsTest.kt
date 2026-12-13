@@ -69,7 +69,7 @@ class RouteTextsTest {
     @Test
     fun aRowReadsStyleLengthAndTheBestResultWithACheck() {
         val line = RouteTexts.rowLine(burrito, TickResult.FLASH)
-        val flash = AppText.named("tick_result_sent", AppText.Named("tick_result_flash", fallback = AppText.written("flash")))
+        val flash = AppText.Named("tick_result_flash", fallback = AppText.written("flash"))
         assertEquals(dot(AppText.named("climbing_style_sport"), AppText.named("route_length", AppText.whole(20)), flash), line)
     }
 
