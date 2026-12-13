@@ -19,6 +19,16 @@ private fun IdentitySheetVerified() {
     }
 }
 
+/** A delegated vouch (clubs/delegated-verification): how the club belongs, who verifies its verifier, and Open on the league. */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun IdentitySheetVouched() {
+    ComponentPreview {
+        IdentityMarkSheet(IdentitySheet.Verified, VerificationFakes.sheets.getValue("vouched"), "Park City Composite", onOpen = { _, _ -> })
+    }
+}
+
 /** The owner's paused verification: the name and handle it was given for, and how it shows again. */
 @PreviewTest
 @PreviewComponentVariants
