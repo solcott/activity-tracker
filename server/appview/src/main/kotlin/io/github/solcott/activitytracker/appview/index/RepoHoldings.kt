@@ -143,6 +143,12 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.BSKY_GRAPH_BLOCK to byUri(Blocks.uri, origin = Blocks.origin),
         // Trusted outside verifiers' verifications (identity/outside-verifications), from the repo only.
         Nsid.BSKY_GRAPH_VERIFICATION to byUri(OutsideVerifications.uri),
+        // Only its label is kept, on the account's row: held while the label is set, so a repo without the profile clears it.
+        Nsid.BSKY_ACTOR_PROFILE to
+            { author, _ ->
+                val labelled = Actors.select(Actors.did).where { (Actors.did eq author.value) and (Actors.bskyNoUnauthenticated eq true) }
+                if (labelled.empty()) emptyMap() else mapOf(BskyProfileIndex.RKEY to null)
+            },
         // Never stored: a known club stands for its declaration.
         Nsid.ATGRP_DECLARATION to
             { author, _ ->

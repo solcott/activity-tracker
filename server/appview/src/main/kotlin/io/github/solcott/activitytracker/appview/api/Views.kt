@@ -560,6 +560,8 @@ class Views(
             verifiedBy = identity.verifiedBy,
             verificationPaused = paused,
             nameReserved = identity.nameReserved,
+            // Their own Bluesky choice (profile/signed-out-visibility), for their Settings alone.
+            signedOutLabel = row[Actors.bskyNoUnauthenticated].takeIf { it && viewer?.value == did },
         )
     }
 

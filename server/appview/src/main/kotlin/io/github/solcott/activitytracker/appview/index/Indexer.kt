@@ -200,6 +200,7 @@ class Indexer(
 
     /** Bluesky blocks, from Jetstream here and from athletes' repos through `BskyBlockBackfill`. */
     val bskyBlocks = BskyBlockIndex(db, clock)
+    val bskyProfiles = BskyProfileIndex(db, clock)
     private val outsideVerifications = OutsideVerificationIndex(db, clock)
 
     /** The segment matcher's queue, which indexing fills in the transaction of each change that calls for a match. */
@@ -343,6 +344,18 @@ class Indexer(
                     else -> RepoWriteResult.INVALID
                 }
             }
+        } else if (collection == Nsid.BSKY_ACTOR_PROFILE) {
+            // Before ensureActor: every Bluesky account writes one, and only athletes' self-labels are read.
+            lockedOn(uri) {
+                when {
+                    guard?.invoke() == false -> RepoWriteResult.HELD
+                    uri.rkey != BskyProfileIndex.RKEY -> RepoWriteResult.INVALID
+                    else -> {
+                        bskyProfiles.put(author, record)
+                        RepoWriteResult.WRITTEN
+                    }
+                }
+            }
         } else if (collection == Nsid.BSKY_GRAPH_VERIFICATION) {
             // Before ensureActor: every account on the network may write these, and only trusted verifiers' are kept.
             lockedOn(uri) {
@@ -362,6 +375,10 @@ class Indexer(
             if (guard?.invoke() == false) return@lockedOn false
             // A club whose meta stops being public drops its declaration; its spaces' sync decides what's left.
             if (collection == Nsid.ATGRP_DECLARATION) return@lockedOn true
+            if (collection == Nsid.BSKY_ACTOR_PROFILE) {
+                if (uri.rkey == BskyProfileIndex.RKEY) bskyProfiles.clear(Did(uri.authority))
+                return@lockedOn true
+            }
             db.tx { delete(collection, uri, Placement.REPO) }
             true
         }
@@ -1259,6 +1276,7 @@ private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, no
         it[training] = ProfileDetailRules.encodeTraining(details?.training)
         it[followPolicy] = record?.followPolicy?.takeIf { policy -> policy == FollowPolicy.APPROVE }
         it[sports] = ProfileSportRules.encodeSports(record?.sports)
+        it[signedOutHidden] = record?.hideWhenSignedOut == true
         // A client can date its record ahead. A phone a little fast dates its sign-up a moment after it's indexed, so that's taken as now;
         // one further in the future isn't shown.
         it[profileCreatedAt] =

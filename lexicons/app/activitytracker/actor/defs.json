@@ -150,6 +150,7 @@
         "organization": { "type": "ref", "ref": "#organizationProfile", "description": "Set when the account declared itself an organization (actor.organization): shown as one. Absent otherwise." },
         "verifiedBy": { "type": "array", "items": { "type": "ref", "ref": "#outsideVerification" }, "description": "Its counted outside verifications (identity/outside-verifications), in the operator's order of trusted verifiers. Absent when none counts." },
         "verificationPaused": { "type": "array", "items": { "type": "ref", "ref": "#pausedVerification" }, "description": "To its subject alone (the account, or a club's managers): the verifications that would count but for a changed name or handle. Absent otherwise." },
+        "signedOutLabel": { "type": "boolean", "description": "To the athlete alone: true when their Bluesky profile carries the !no-unauthenticated self-label, which hides them from people who aren't signed in whatever their profile's hideWhenSignedOut says. Absent otherwise." },
         "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "name when its name matches a reservation it doesn't own, so displayName is left out and it shows as its handle; handle when only its handle's first label does (identity/reserved-names). Absent otherwise." }
       }
     },

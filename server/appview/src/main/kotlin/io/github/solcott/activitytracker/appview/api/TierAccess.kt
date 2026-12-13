@@ -35,7 +35,7 @@ internal fun visibleTo(
     viewerSets: Boolean = false,
 ): Op<Boolean> =
     when {
-        viewer == null -> (visibility eq Visibility.PUBLIC) and servedToAll(author, record, cid)
+        viewer == null -> (visibility eq Visibility.PUBLIC) and served(null as Expression<String>?, author, record, cid)
         viewerSets -> admitsBySets(viewer.value, visibility, author) and served(stringParam(viewer.value), author, record, cid)
         else -> admits(stringParam(viewer.value), visibility, author) and served(stringParam(viewer.value), author, record, cid)
     }

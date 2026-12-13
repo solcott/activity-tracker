@@ -102,6 +102,24 @@ class PostInteractionsTest : PostTestBase() {
         notFound { views.comments(me, GetComments.Params(post)) }
     }
 
+    // ---------------------------------------------------------------- Signed out (profile/signed-out-visibility)
+
+    @Test
+    fun anOptedOutAuthorsPostIsNotFoundSignedOutOnly() {
+        aliceProposes()
+        share()
+        comment(bob, "3kc1", Visibility.PUBLIC)
+        comment(carol, "3kc2", Visibility.PUBLIC)
+        commit(carol, Nsid.ACTOR_PROFILE, "self", """{"displayName":"c","hideWhenSignedOut":true}""")
+        assertEquals(1, postFor(null).commentCount, "carol's comment is left out signed out")
+        assertEquals(listOf(commentUri(bob, "3kc1")), listed(null).map { it.first })
+        assertEquals(2, postFor(bob).commentCount)
+
+        commit(alice, Nsid.ACTOR_PROFILE, "self", """{"hideWhenSignedOut":true}""")
+        assertNotFoundEverywhere(null)
+        assertEquals(postUri(), postFor(bob).uri.value, "signed in, as before")
+    }
+
     // ---------------------------------------------------------------- Likes
 
     @Test

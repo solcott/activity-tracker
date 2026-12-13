@@ -48,7 +48,7 @@ class SpaceAccess(private val db: Database, private val self: Did) {
         // A user in a block with the authority, made by either, reads none of their spaces, public included; nor does anyone while the
         // authority's account isn't served: taken down, suspended or deactivated. The user's own status doesn't matter, as in visibleTo.
         !isBlocked(user.value, authority.value) &&
-            isAccountServed(authority.value, viewer = null) &&
+            isAccountServedToAll(authority.value) &&
             when (key) {
                 AthleteSpace.PUBLIC -> true
                 AthleteSpace.FOLLOWERS -> follows(user.value, authority.value)
