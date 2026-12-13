@@ -21,7 +21,6 @@ import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.data.segments.BoardMeta
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
@@ -29,7 +28,6 @@ import io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
-import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.SegmentElevationSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -43,8 +41,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.Sport
-import io.github.solcott.activitytracker.lexicon.app.TrackType
-import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
@@ -55,7 +51,6 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
 import io.github.solcott.activitytracker.lexicon.app.TrailSeason
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
-import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
@@ -455,148 +450,6 @@ object SegmentSamples {
             )
         }
 
-    /** A lap track of [type] (segments/lap-tracks): an importer segment of kind `track`, [ranked] as the AppView says. */
-    fun track(
-        rkey: String,
-        name: String,
-        sport: String,
-        type: String,
-        ranked: Boolean,
-        lapMeters: Long,
-        trail: TrailAttributes? = null,
-    ): SegmentView =
-        fakeSegment(
-                rkey,
-                record =
-                    fakeSegmentRecord(
-                        name = name,
-                        sport = sport,
-                        source = SegmentSource.OSM,
-                        license = "ODbL-1.0",
-                        kind = SegmentKind.TRACK,
-                    ),
-                distanceMeters = lapMeters,
-                status = SegmentStatus.ACTIVE,
-            )
-            .copy(track = TrackView(type, ranked), trail = trail)
-
-    /** A session on [track]: [laps] laps in [elapsed] seconds, its best lap [bestLapMs] when the AppView serves one. */
-    fun session(
-        track: SegmentView,
-        elapsed: Long,
-        laps: Int?,
-        bestLapMs: Int?,
-        startOffset: Long = 600,
-        startedOn: String = "2026-05-31",
-        rank: Int? = null,
-        best: Boolean? = null,
-    ): EffortView =
-        fakeEffort(fakeSegmentBasic(track), elapsed = elapsed, startOffset = startOffset, startedOn = startedOn, rank = rank, best = best)
-            .copy(lapCount = laps, bestLapMs = bestLapMs)
-
-    /** Highland High Track, a ranked 400 m running track: the sign's tartan and lap tile, Best laps, and the viewer's sessions. */
-    val runningTrack: SegmentState
-        get() {
-            val oval =
-                track("highland-high", "Highland High Track", SegmentSportGroup.RUN, TrackType.RUNNING, ranked = true, lapMeters = 400)
-            return SegmentState(
-                content = ContentStates.loaded(oval),
-                polyline = oval.record.line,
-                efforts =
-                    persistentListOf(
-                        session(oval, elapsed = 1_920, laps = 18, bestLapMs = 82_340, best = true, rank = 4),
-                        session(oval, elapsed = 1_530, laps = 15, bestLapMs = 84_910, startedOn = "2026-05-24"),
-                    ),
-                starred = false,
-                leaderboard =
-                    LeaderboardSummary(
-                        leader =
-                            LeaderboardEntry(1, fakeProfileBasic(Fixed.BOB), session(oval, elapsed = 2_400, laps = 24, bestLapMs = 74_200)),
-                        viewer =
-                            LeaderboardEntry(
-                                4,
-                                fakeProfileBasic(Fixed.ALICE),
-                                session(oval, elapsed = 1_920, laps = 18, bestLapMs = 82_340),
-                            ),
-                    ),
-            )
-        }
-
-    /** Highland High Track for a viewer with no sessions on it. */
-    val runningTrackNoSessions: SegmentState
-        get() = runningTrack.copy(efforts = persistentListOf())
-
-    /** A 250 m velodrome under the ranked length: Your sessions, laps and time on the track, and the short-track line. */
-    val velodrome: SegmentState
-        get() {
-            val oval =
-                track("valley-velodrome", "Valley Velodrome", SegmentSportGroup.RIDE, TrackType.CYCLING, ranked = false, lapMeters = 250)
-            return SegmentState(
-                content = ContentStates.loaded(oval),
-                polyline = oval.record.line,
-                efforts = persistentListOf(session(oval, elapsed = 3_062, laps = 96, bestLapMs = null)),
-                starred = false,
-            )
-        }
-
-    /** Riverside Cycle Circuit, a ranked 3.6 km cycle circuit: Best laps to the tenth. */
-    val cycleCircuit: SegmentState
-        get() {
-            val loop =
-                track(
-                    "riverside-circuit",
-                    "Riverside Cycle Circuit",
-                    SegmentSportGroup.RIDE,
-                    TrackType.CYCLING,
-                    ranked = true,
-                    lapMeters = 3_600,
-                )
-            return SegmentState(
-                content = ContentStates.loaded(loop),
-                polyline = loop.record.line,
-                efforts = persistentListOf(session(loop, elapsed = 3_062, laps = 9, bestLapMs = 318_400, best = true, rank = 12)),
-                starred = false,
-            )
-        }
-
-    /** Thunder Kart Circuit, a motor circuit: its laps and best lap listed, never ranked. */
-    val kartCircuit: SegmentState
-        get() {
-            val circuit =
-                track("thunder-kart", "Thunder Kart Circuit", SegmentSportGroup.MOTOR, TrackType.CIRCUIT, ranked = false, lapMeters = 1_100)
-            return SegmentState(
-                content = ContentStates.loaded(circuit),
-                polyline = circuit.record.line,
-                efforts =
-                    persistentListOf(
-                        session(circuit, elapsed = 871, laps = 15, bestLapMs = 56_240),
-                        session(circuit, elapsed = 702, laps = 12, bestLapMs = 57_910, startedOn = "2026-05-17"),
-                    ),
-                starred = false,
-            )
-        }
-
-    /** Ridgeline Pump Track, a dirt pump track: time on the track alone, never ranked. */
-    val pumpTrack: SegmentState
-        get() {
-            val pump =
-                track(
-                    "ridgeline-pump",
-                    "Ridgeline Pump Track",
-                    SegmentSportGroup.RIDE,
-                    TrackType.PUMP,
-                    ranked = false,
-                    lapMeters = 140,
-                    trail = TrailAttributes(surfaces = listOf(TrailSurface("dirt", 100))),
-                )
-            return SegmentState(
-                content = ContentStates.loaded(pump),
-                polyline = pump.record.line,
-                efforts = persistentListOf(session(pump, elapsed = 1_380, laps = null, bestLapMs = null)),
-                starred = false,
-            )
-        }
-
     /** Corridor 7 for a viewer with no rides on it: the efforts part says only that snowmobile rides aren't ranked. */
     val snowmobileNoRides: SegmentState
         get() = snowmobile.copy(efforts = persistentListOf())
@@ -759,12 +612,12 @@ object SegmentSamples {
                 SNOWMOBILE to snowmobile,
                 SNOWMOBILE_NO_RIDES to snowmobileNoRides,
                 SLED to sled,
-                RUNNING_TRACK to runningTrack,
-                RUNNING_TRACK_NO_SESSIONS to runningTrackNoSessions,
-                VELODROME to velodrome,
-                CYCLE_CIRCUIT to cycleCircuit,
-                KART_CIRCUIT to kartCircuit,
-                PUMP_TRACK to pumpTrack,
+                RUNNING_TRACK to LapTrackSamples.runningTrack,
+                RUNNING_TRACK_NO_SESSIONS to LapTrackSamples.runningTrackNoSessions,
+                VELODROME to LapTrackSamples.velodrome,
+                CYCLE_CIRCUIT to LapTrackSamples.cycleCircuit,
+                KART_CIRCUIT to LapTrackSamples.kartCircuit,
+                PUMP_TRACK to LapTrackSamples.pumpTrack,
                 // The athlete's time goal ending the efforts (goals/goal-marks).
                 TIME_GOAL to
                     loaded.copy(
@@ -827,35 +680,6 @@ object SegmentMapSamples {
 }
 
 object SegmentLeaderboardSamples {
-    /**
-     * Highland High Track's board of best laps (segments/lap-tracks): best laps to the tenth, each over its session's laps, and the viewer
-     * pinned at 14 with their gap to the tenth.
-     */
-    val bestLaps: SegmentLeaderboardState
-        get() {
-            val oval = SegmentSamples.runningTrack.segment!!
-            fun entry(rank: Int, athlete: ProfileViewBasic, laps: Int, bestLapMs: Int) =
-                LeaderboardEntry(
-                    rank,
-                    athlete,
-                    SegmentSamples.session(oval, elapsed = laps * 90L, laps = laps, bestLapMs = bestLapMs, rank = rank),
-                )
-            val viewer = entry(14, fakeProfileBasic(Fixed.ALICE), 18, 82_340)
-            return SegmentLeaderboardState(
-                oval.record.name,
-                entries =
-                    PagedStates.end(
-                        listOf(
-                            entry(1, fakeProfileBasic(Fixed.BOB), 24, 74_200),
-                            entry(2, fakeProfileBasic(Fixed.CAROL), 12, 77_850),
-                            entry(3, fakeProfileBasic(DAVE, displayName = "Dave"), 10, 79_100),
-                        ),
-                        BoardMeta(viewer),
-                    ),
-                viewerEntry = viewer,
-            )
-        }
-
     val entries: ImmutableList<LeaderboardEntry> =
         persistentListOf(
             fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.BOB), elapsed = 230),
@@ -901,7 +725,7 @@ object SegmentLeaderboardSamples {
                 )
             val ownRow = SegmentLeaderboardState(name, entries = PagedStates.loaded(entries, BoardMeta(entries[1]), PagedStates.NEXT))
             return mapOf(
-                "bestLaps" to bestLaps,
+                "bestLaps" to LapTrackSamples.bestLaps,
                 "filtered" to filtered,
                 "firstPage" to filtered.copy(entries = PagedStates.loading(), viewerEntry = null),
                 "ownRow" to ownRow,

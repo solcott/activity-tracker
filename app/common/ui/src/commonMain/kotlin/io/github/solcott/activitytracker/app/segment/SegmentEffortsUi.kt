@@ -29,7 +29,8 @@ import org.jetbrains.compose.resources.painterResource
  * One effort as a row: [label] (the segment's name on an activity page, the date on a segment page), with its time, marked "PR" when it's
  * the athlete's fastest the viewer may see and with its rank when it's in the top 10 of the viewer's leaderboard, and with [showStatus] its
  * segment's status when it isn't active, and with [showKind] its [SegmentKindIcon]. The athlete's own effort that leaderboards don't rank
- * says why. Tapping it calls [onClick].
+ * says why. On a lap track (segments/lap-tracks) the time is its best lap or its time on the track, with the muted word saying which under
+ * it, and its laps and time on the track as a line under [label]. Tapping it calls [onClick].
  */
 @Composable
 @Suppress("LongParameterList") // The effort, its label and click, then what the row shows beside it.
@@ -50,7 +51,12 @@ fun EffortRow(
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             val notes =
-                listOfNotNull(EffortTexts.status(effort).takeIf { showStatus }, EffortTexts.notRanked(effort), EffortTexts.eBike(effort))
+                listOfNotNull(
+                    EffortTexts.track(effort),
+                    EffortTexts.status(effort).takeIf { showStatus },
+                    EffortTexts.notRanked(effort),
+                    EffortTexts.eBike(effort),
+                )
             notes.forEach { note ->
                 Text(note.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -70,7 +76,16 @@ fun EffortRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(EffortTexts.time(effort), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Column(horizontalAlignment = Alignment.End) {
+            Text(EffortTexts.time(effort), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            if (TrackTexts.isTrack(effort)) {
+                Text(
+                    TrackTexts.valueLabel(effort).string(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

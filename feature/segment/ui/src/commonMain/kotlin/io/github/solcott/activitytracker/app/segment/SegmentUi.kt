@@ -20,6 +20,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNames
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.LeaderCard
@@ -236,19 +237,20 @@ private fun Boards(state: SegmentState, modifier: Modifier = Modifier) {
             grow(1f)
             shrink(0f)
         }
-        LeaderboardCard(state.leaderboard, onClick = { state.eventSink(SegmentEvent.OpenLeaderboard) }, card)
+        LeaderboardCard(state.leaderboardTitle, state.leaderboard, onClick = { state.eventSink(SegmentEvent.OpenLeaderboard) }, card)
         state.mayor?.let { mayor -> MayorCard(mayor, onClick = { state.eventSink(SegmentEvent.OpenMayors) }, card, stacked = true) }
     }
 }
 
 /**
- * The Leaderboard card (segments/segment-leaderboards): its leader's time, or that no one is on it, and the viewer's own time and place;
- * the title alone while [leaderboard] hasn't loaded or failed to. Tapping it opens the leaderboard.
+ * The Leaderboard card (segments/segment-leaderboards), titled [title] ("Best laps" on a ranked track): its leader's time, or that no one
+ * is on it, and the viewer's own time and place; the title alone while [leaderboard] hasn't loaded or failed to. Tapping it opens the
+ * leaderboard.
  */
 @Composable
-private fun LeaderboardCard(leaderboard: LeaderboardSummary?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun LeaderboardCard(title: AppText, leaderboard: LeaderboardSummary?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     LeaderCard(
-        title = SegmentPageTexts.leaderboard.string(),
+        title = title.string(),
         leader = leaderboard?.leader?.athlete,
         leaderValue = leaderboard?.leader?.let { SegmentPageTexts.leaderboardValue(it).string() }.orEmpty(),
         noneText = leaderboard?.let { SegmentPageTexts.leaderboardNone.string() },

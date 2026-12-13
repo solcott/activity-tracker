@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -16,17 +17,17 @@ import kotlin.test.assertTrue
 class LapTrackTextsTest {
     private val tracks =
         listOf(
-            SegmentSamples.runningTrack,
-            SegmentSamples.runningTrackNoSessions,
-            SegmentSamples.velodrome,
-            SegmentSamples.cycleCircuit,
-            SegmentSamples.kartCircuit,
-            SegmentSamples.pumpTrack,
+            LapTrackSamples.runningTrack,
+            LapTrackSamples.runningTrackNoSessions,
+            LapTrackSamples.velodrome,
+            LapTrackSamples.cycleCircuit,
+            LapTrackSamples.kartCircuit,
+            LapTrackSamples.pumpTrack,
         )
 
     @Test
     fun aRankedTrackShowsBestLapsAndNoTimeGoal() {
-        val track = SegmentSamples.runningTrack
+        val track = LapTrackSamples.cycleCircuit
         assertTrue(track.segment!!.ranksEfforts)
         assertTrue(track.showsBoards)
         assertEquals(TrackTexts.bestLaps, track.leaderboardTitle)
@@ -38,7 +39,7 @@ class LapTrackTextsTest {
 
     @Test
     fun anUnrankedTrackListsYourSessionsWithItsLine() {
-        listOf(SegmentSamples.velodrome, SegmentSamples.kartCircuit, SegmentSamples.pumpTrack).forEach { track ->
+        listOf(LapTrackSamples.runningTrack, LapTrackSamples.velodrome, LapTrackSamples.kartCircuit, LapTrackSamples.pumpTrack).forEach { track ->
             val segment = track.segment!!
             assertFalse(segment.ranksEfforts, segment.record.name)
             assertFalse(track.showsBoards, segment.record.name)
@@ -49,29 +50,29 @@ class LapTrackTextsTest {
 
     @Test
     fun theSignTakesTheTrackLookAndLapTile() {
-        val sign = SegmentSamples.runningTrack.sign(UnitSystem.Metric)!!
+        val sign = LapTrackSamples.runningTrack.sign(UnitSystem.Metric)!!
         assertEquals(PlaceSignLook.Tartan, sign.look)
         assertTrue(sign.showsLap)
         assertTrue(sign.showsLaneLines)
         assertEquals(AppText.whole(400), sign.lap!!.value)
-        val kart = SegmentSamples.kartCircuit.sign(UnitSystem.Metric)!!
+        val kart = LapTrackSamples.kartCircuit.sign(UnitSystem.Metric)!!
         assertEquals(PlaceSignLook.Kerb, kart.look)
         assertTrue(kart.showsKerb)
-        assertEquals(PlaceSignLook.Trail, SegmentSamples.pumpTrack.sign(UnitSystem.Metric)!!.look)
+        assertEquals(PlaceSignLook.Trail, LapTrackSamples.pumpTrack.sign(UnitSystem.Metric)!!.look)
         assertEquals(
             listOf(TrackTexts.lapFigure),
-            SegmentPageTexts.figures(SegmentSamples.runningTrack.segment!!, null, UnitSystem.Metric).map { it.label },
+            SegmentPageTexts.figures(LapTrackSamples.runningTrack.segment!!, null, UnitSystem.Metric).map { it.label },
         )
     }
 
     @Test
     fun theBoardRanksBestLapsToTheTenth() {
-        val board = SegmentLeaderboardSamples.bestLaps
+        val board = LapTrackSamples.bestLaps
         assertTrue(board.bestLaps)
         assertEquals(TrackTexts.bestLaps, board.title)
         val first = board.entries.items.first()
-        assertEquals(AppText.written("1:14.2"), SegmentBoardTexts.time(first))
-        assertEquals(TrackTexts.ofLaps(24), board.laps(first))
+        assertEquals(AppText.written("5:01.8"), SegmentBoardTexts.time(first))
+        assertEquals(TrackTexts.ofLaps(12), board.laps(first))
         assertEquals(LapTimeFormat.behindFirst(8_100), board.gap)
         assertFalse(SegmentLeaderboardState("Ridge").bestLaps)
     }
@@ -80,7 +81,8 @@ class LapTrackTextsTest {
     fun browseOffersMotor() {
         assertEquals(listOf(SegmentSportGroup.MOTOR), BrowseSport.MOTOR.groups)
         assertEquals(BrowseSecondRow.NONE, BrowseSport.MOTOR.secondRow)
-        assertEquals(AppText.named("segment_sport_motor"), SegmentBrowseTexts.sportChip(BrowseSport.MOTOR))
+        // Named for the Motor string, with the group's token as its fallback, as every sport group's chip is.
+        assertEquals("segment_sport_motor", assertIs<AppText.Named>(SegmentBrowseTexts.sportChip(BrowseSport.MOTOR)).name)
     }
 
     @Test
@@ -96,7 +98,7 @@ class LapTrackTextsTest {
                     SegmentPageTexts.signKicker(segment),
                     SegmentPageTexts.heading(segment),
                 ) + state.efforts.flatMap { listOfNotNull(EffortTexts.track(it), TrackTexts.valueLabel(it)) }
-            } + SegmentLeaderboardSamples.bestLaps.let { listOfNotNull(it.title, it.gap) }
+            } + LapTrackSamples.bestLaps.let { listOfNotNull(it.title, it.gap) }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
