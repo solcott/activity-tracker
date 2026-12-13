@@ -76,6 +76,7 @@ internal object TrailAttributeCombiner {
                 dog = line.strictest(TrailDog.all, strict = setOf(TrailDog.NO)) { it.dog },
                 horse = line.strictest(TrailHorse.all) { it.horse },
                 wheelchair = line.wheelchair(),
+                snowshoe = true.takeIf { line.covered { facts -> facts.snowshoe } },
                 seasons = seasons?.toList(),
                 seasonal = true.takeIf { seasonal == true && seasons == null && open == null },
                 openFrom = open?.from,
@@ -247,6 +248,9 @@ internal object TrailAttributeCombiner {
                 else -> null
             }
         }
+
+        /** Whether the stretches marked by [value] cover enough of the line. */
+        fun covered(value: (WayFacts) -> Boolean?): Boolean = covers(given(value).filter { it.first }.sumOf { it.second })
 
         /** The one value every stretch giving one gives, when they cover enough of the line; null when they disagree. */
         fun <T : Any> agreed(value: (WayFacts) -> T?): T? {

@@ -1342,11 +1342,11 @@
     <string name="segment_browse_all_sports">All</string>
     <string name="segment_browse_scope_area">This area</string>
     <string name="segment_browse_scope_everywhere">Everywhere</string>
-    <string name="segment_browse_sport_snow">Ski &amp; snowboard</string>
+    <string name="segment_browse_sport_snow">Snow</string>
     <string name="segment_browse_snow_all">All snow</string>
     <string name="segment_browse_chip_sport">Sport</string>
     <string name="segment_browse_chip_surface">Surface</string>
-    <string name="segment_browse_chip_snow">Snow</string>
+    <string name="segment_browse_chip_snow">Snow type</string>
     <string name="map_browse_heading_area">In this area · %1$s</string>
     <string name="map_browse_heading_results">Results</string>
     <string name="map_browse_clear_selection">Clear selection</string>
@@ -1367,6 +1367,7 @@
     <string name="segment_browse_snow_resort">Resort</string>
     <string name="segment_browse_snow_backcountry">Backcountry</string>
     <string name="segment_browse_snow_nordic">Nordic</string>
+    <string name="segment_browse_snow_sled">Sled</string>
     <string name="segment_browse_surface_any">Any surface</string>
     <string name="segment_browse_surface_paved">Paved</string>
     <string name="segment_browse_surface_mixed">Mixed</string>
@@ -1460,6 +1461,8 @@
     <string name="trail_detail_horse">Horses</string>
     <string name="trail_detail_wheelchair">Accessibility</string>
     <string name="trail_detail_season">Season</string>
+    <string name="trail_detail_use">Use</string>
+    <string name="trail_use_snowshoe">Snowshoe route</string>
     <string name="trail_detail_operator">Maintained by</string>
     <string name="trail_detail_website">Website</string>
     <string name="trail_detail_smoothness">Smoothness</string>
@@ -3202,8 +3205,11 @@
     <string name="segment_sport_ski">Backcountry ski</string>
     <string name="segment_sport_alpine">Resort ski</string>
     <string name="segment_sport_nordic">Nordic ski</string>
+    <string name="segment_sport_sled">Sled</string>
+    <string name="segment_sport_snowmobile">Snowmobile</string>
     <string name="segment_kind_ski_run">Ski run</string>
     <string name="segment_kind_ski_lift">Ski lift</string>
+    <string name="segment_snowmobile_unranked">Snowmobile rides aren't ranked.</string>
     <string name="segment_heading_northbound">Northbound</string>
     <string name="segment_heading_eastbound">Eastbound</string>
     <string name="segment_heading_southbound">Southbound</string>

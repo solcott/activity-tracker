@@ -3,7 +3,8 @@ package io.github.solcott.activitytracker.lexicon.app
 /**
  * Which [SegmentSportGroup] an activity type can match segments in. An activity type maps to at most one group; indoor and virtual types
  * and whitewater map to none, so they never match a segment. Lift-served skiing and snowboarding are [SegmentSportGroup.ALPINE];
- * backcountry skiing is [SegmentSportGroup.SKI] and cross-country skiing [SegmentSportGroup.NORDIC].
+ * backcountry skiing is [SegmentSportGroup.SKI] and cross-country skiing [SegmentSportGroup.NORDIC]. Snowmobiling is
+ * [SegmentSportGroup.SNOWMOBILE] and snowshoeing [SegmentSportGroup.HIKE]; nothing maps to [SegmentSportGroup.SLED] yet.
  */
 object SegmentSport {
     /** An activity type's [group], and whether it's an e-bike ride (marked on its efforts). */
@@ -24,6 +25,7 @@ object SegmentSport {
             Sport.SNOWSHOE to SegmentSportGroup.HIKE,
             Sport.XC_SKI to SegmentSportGroup.NORDIC,
             Sport.SNOWBOARD to SegmentSportGroup.ALPINE,
+            Sport.SNOWMOBILE to SegmentSportGroup.SNOWMOBILE,
             Sport.KAYAK to SegmentSportGroup.PADDLE,
             Sport.CANOE to SegmentSportGroup.PADDLE,
             Sport.SUP to SegmentSportGroup.PADDLE,
@@ -42,6 +44,11 @@ object SegmentSport {
     }
 }
 
-/** The board of an activity of [sport] and [subSport], or null when it can't match segments (segments/segment-leaderboards). */
+/**
+ * The board of an activity of [sport] and [subSport], or null when it can't match segments or its group has no boards, as snowmobiling
+ * hasn't (segments/segment-leaderboards).
+ */
 fun SegmentBoard.of(sport: String, subSport: String?): String? =
-    SegmentSport.of(sport, subSport)?.let { if (it.eBike) SegmentBoard.E_BIKE else sport }
+    SegmentSport.of(sport, subSport)
+        ?.takeUnless { it.group == SegmentSportGroup.SNOWMOBILE }
+        ?.let { if (it.eBike) SegmentBoard.E_BIKE else sport }

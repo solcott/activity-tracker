@@ -58,6 +58,24 @@ class SegmentLayoutStates :
         },
     )
 
+/**
+ * Winter segments (segments/segment-page): a snowmobile segment's rides with the line saying they aren't ranked, the same with no rides,
+ * and a sled run with no boards or efforts part.
+ */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun SegmentWinter(@PreviewParameter(SegmentWinterStates::class) state: SegmentState) {
+    ScreenPreview { SegmentUi(state) }
+}
+
+class SegmentWinterStates :
+    OtherSamples<SegmentState>(
+        SegmentSamples.variants.filterKeys {
+            it in setOf(SegmentSamples.SNOWMOBILE, SegmentSamples.SNOWMOBILE_NO_RIDES, SegmentSamples.SLED)
+        },
+    )
+
 /** The Conditions card (segments/trail-reports): Muddy leading with photos, Closed in the error colour, and asking a recent rider. */
 @PreviewTest
 @PreviewTallPhoneSize

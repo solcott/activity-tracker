@@ -41,11 +41,9 @@ import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
-import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.currentName
-import io.github.solcott.activitytracker.lexicon.app.isRanked
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.combineOutcomes
@@ -113,8 +111,9 @@ fun SegmentPresenter(
     val group = remember(segment, detail.data?.groupMembers) { segment?.let { GroupSwitcher.of(it, detail.data?.groupMembers.orEmpty()) } }
     // The star is extra: unknown (null) hides it rather than showing it unstarred.
     LaunchedEffect(shown, reload.key) { if (!flights.isRunning(SegmentEvent.ToggleStar)) starred = stars.isStarred(uri) }
-    // A lift has no boards (segments/segment-lifts), so it's never treated as one that could.
-    val active = segment?.let { SegmentStatus.of(it.status) == SegmentStatus.ACTIVE && SegmentKind.isRanked(it.record.kind) } == true
+    // A lift, snowmobile segment or sled run has no boards (segments/segment-lifts, segments/segment-page), so it's never treated as one
+    // that could.
+    val active = segment?.let { SegmentStatus.of(it.status) == SegmentStatus.ACTIVE && it.ranksEfforts } == true
     val boards = rememberBoards(segments, uri, screen.board, active, reload.key)
     val pathUris = remember(segment?.paths) { segment?.paths.orEmpty().toImmutableList() }
     val trails = rememberTrails(segments, pathUris)
@@ -224,12 +223,12 @@ private fun rememberTrails(segments: SegmentRepository, pathUris: ImmutableList<
 
 /**
  * The athlete's time goal on [segment] (goals/goal-marks, design decision 10), read from their own goals, which `getGoals` already serves
- * them, again with each change to their goals: its line, or Set a time goal. Null on a lift, before the segment loads, and when the read
- * fails, so the page shows without it.
+ * them, again with each change to their goals: its line, or Set a time goal. Null where efforts aren't ranked (`ranksEfforts`), before the
+ * segment loads, and when the read fails, so the page shows without it.
  */
 @Composable
 private fun rememberTimeGoal(goals: GoalRepository, segment: SegmentView?, loadKey: Int): SegmentTimeGoal? {
-    val uri = segment?.uri?.value?.takeIf { SegmentKind.isRanked(segment.record.kind) }
+    val uri = segment?.uri?.value?.takeIf { segment.ranksEfforts }
     val changes by goals.changes.collectAsState()
     val own by
         produceState<List<GoalView>?>(null, uri, loadKey, changes) {

@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.PADDLE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RIDE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RUN
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.SKI
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.SLED
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.SNOWMOBILE
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailPisteDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
@@ -101,5 +103,15 @@ class TrailRatingTest {
     fun labels() {
         assertEquals(AppText.named("trail_rating_intermediate"), INTERMEDIATE.label)
         assertEquals(AppText.named("trail_rating_unrated"), TrailRating.unratedLabel)
+    }
+
+    @Test
+    fun aSledRunReadsItsPisteDifficulty() {
+        assertEquals(EASY, TrailRating.of(TrailAttributes(pisteDifficulty = TrailPisteDifficulty.EASY), SLED))
+    }
+
+    @Test
+    fun aSnowmobileCorridorIsUnrated() {
+        assertNull(TrailRating.of(TrailAttributes(pisteDifficulty = TrailPisteDifficulty.EASY), SNOWMOBILE))
     }
 }

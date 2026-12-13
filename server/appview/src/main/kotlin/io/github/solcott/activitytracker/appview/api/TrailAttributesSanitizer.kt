@@ -55,6 +55,7 @@ internal object TrailAttributesSanitizer {
                 dog = trail.dog.within(TrailDog.all),
                 horse = trail.horse.within(TrailHorse.all),
                 wheelchair = trail.wheelchair.within(TrailWheelchair.all),
+                snowshoe = true.takeIf { trail.snowshoe == true },
                 seasons = seasons,
                 // Only for a seasonal trail with no seasons or dates known, as the lexicon defines it.
                 seasonal = true.takeIf { trail.seasonal == true && seasons == null && dates == null },

@@ -82,7 +82,8 @@ struct SegmentBrowseView: View {
     private func row(_ row: any BrowseRow, line: any AppText, away: ValueParts?) -> some View {
         let selected = state.isSelected(row: row)
         return PlaceRow(
-            mark: .rating(row.rating), name: Text(SegmentBrowseTexts.shared.name(row: row)), line: Text(line), value: away,
+            mark: .rating(row.rating), name: Text(SegmentBrowseTexts.shared.name(row: row)),
+            line: Text(line).ending(SegmentBrowseTexts.shared.lineEnd(row: row)), value: away,
             opens: { send(state.tapRowEvent(row: row)) }
         )
         .mapBrowseRow(selected: selected)

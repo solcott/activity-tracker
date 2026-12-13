@@ -14,11 +14,15 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.string
 
-/** The viewer's efforts, fastest first, ending with their time goal here or Set a time goal (goals/goal-marks). */
-internal fun LazyListScope.efforts(state: SegmentState, lift: Boolean) {
+/**
+ * The viewer's efforts, fastest first, ending with their time goal here or Set a time goal (goals/goal-marks), or on a snowmobile segment
+ * with the line saying its rides aren't ranked; nothing on a sled run.
+ */
+internal fun LazyListScope.efforts(state: SegmentState) {
+    if (!state.showsEfforts) return
     // Over the efforts' rows, whose text starts at the list's edge, with more room above it than under it.
-    item { AppSectionHeader(SegmentPageTexts.efforts(lift).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
-    if (state.efforts.isEmpty()) {
+    item { AppSectionHeader(state.effortsHeading.string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
+    if (state.saysNoEfforts) {
         item {
             Text(
                 SegmentPageTexts.noEfforts.string(),
@@ -35,6 +39,15 @@ internal fun LazyListScope.efforts(state: SegmentState, lift: Boolean) {
                 onClick = { state.eventSink(SegmentEvent.OpenActivity(effort.activity)) },
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+    state.unrankedNote?.let { note ->
+        item(key = "unranked") {
+            Text(
+                note.string(),
+                Modifier.mapSheetLead(state.efforts.isEmpty() && !state.showsBoards),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
     state.timeGoal?.let { goal ->

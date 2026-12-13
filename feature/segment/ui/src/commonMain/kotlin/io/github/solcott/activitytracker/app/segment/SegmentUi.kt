@@ -175,7 +175,7 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
         state.group?.takeIf { it.offered }?.let { group -> item { GroupChoices(group, state.eventSink) } }
         // The middle sheet shows the sign and the boards, or the first effort without them (ui/card-pages).
         if (state.showsBoards) item { Boards(state, Modifier.mapSheetLead()) }
-        efforts(state, lift)
+        efforts(state)
         // What it's like now (segments/trail-reports).
         state.reports.card?.let { card ->
             item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = { state.eventSink(SegmentEvent.OpenWorkday(it)) }) }

@@ -113,6 +113,7 @@ internal fun extract(
     for (line in unmatchedReport(agencyData)) println(line)
     for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
     writeQuality(QualityReport.of(data, agency, agencyData, tread), out)
+    println(QualityReport.winterSummary(data))
     paths?.let { file ->
         val media = agencyData?.media.orEmpty()
         val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence, media), matcher)

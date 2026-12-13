@@ -147,5 +147,6 @@ private fun BrowseRowItem(state: SegmentBrowseState, hover: MapBrowseHover, row:
         ),
         mark = BrowseMark.Line(row.rating),
         value = away,
+        lineEnd = SegmentBrowseTexts.lineEnd(row),
     )
 }

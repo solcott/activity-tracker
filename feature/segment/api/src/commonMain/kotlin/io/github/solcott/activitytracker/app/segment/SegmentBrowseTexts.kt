@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.browse.PlaceLineEnd
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabeledText
@@ -11,6 +12,8 @@ import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailSeason
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.SegmentDirection
 import kotlinx.collections.immutable.persistentListOf
@@ -30,7 +33,7 @@ object SegmentBrowseTexts {
     /** One choice of the sport chip: a sport group's name, or All for every group (null). */
     fun sportChoice(sport: String?): AppText = sport?.let(::sport) ?: allSports
 
-    /** A sport chip: a group's name ("Ride"), "Ski & snowboard" for every group on snow, or All (null). */
+    /** A sport chip: a group's name ("Ride", "Snowmobile"), "Snow" for every group on snow, or All (null). */
     fun sportChip(sport: BrowseSport?): AppText =
         when (sport) {
             null -> allSports
@@ -38,13 +41,14 @@ object SegmentBrowseTexts {
             else -> sport(sport.groups.single())
         }
 
-    /** A kind of snow's chip ("Resort", "Backcountry", "Nordic"), or All snow for all three (null). */
+    /** A kind of snow's chip ("Resort", "Backcountry", "Nordic", "Sled"), or All snow for all four (null). */
     fun snowChoice(snow: SnowKind?): AppText =
         when (snow) {
             null -> AppText.named("segment_browse_snow_all")
             SnowKind.RESORT -> AppText.named("segment_browse_snow_resort")
             SnowKind.BACKCOUNTRY -> AppText.named("segment_browse_snow_backcountry")
             SnowKind.NORDIC -> AppText.named("segment_browse_snow_nordic")
+            SnowKind.SLED -> AppText.named("segment_browse_snow_sled")
         }
 
     /** A surface's chip ("Paved", "Mixed", "Unpaved"), or Any surface (null). */
@@ -77,6 +81,24 @@ object SegmentBrowseTexts {
 
     /** A place row's muted line: an area row's details without the distance, which trails it ([awayParts]). */
     fun line(run: BrowsedRow, units: UnitSystem): AppText = details(run.row, units)
+
+    /**
+     * What ends a row's line (segments/segment-browse): the snowflake and "Winter only" when its served trail attributes give winter as
+     * their only season (every member's, for a segment group); null for any other row. A snowshoe route says so on its Trail page's sign,
+     * not here.
+     */
+    fun lineEnd(row: BrowseRow): PlaceLineEnd? = WINTER_ONLY.takeIf { winterOnly(row) }
+
+    /** Whether [row]'s lines are open in winter alone: a trail's or road's own season, or every member's of a segment group. */
+    fun winterOnly(row: BrowseRow): Boolean =
+        when (row) {
+            is BrowseRow.Path -> winterOnly(row.path.trail)
+            is BrowseRow.Group -> row.group.members.all { winterOnly(it.trail) }
+        }
+
+    private fun winterOnly(trail: TrailAttributes?): Boolean = trail?.seasons?.distinct() == listOf(TrailSeason.WINTER)
+
+    private val WINTER_ONLY = PlaceLineEnd(icon = "ac_unit", sfSymbol = "snowflake", text = AppText.named("trail_season_only_winter"))
 
     /** How far an area row is, value and unit apart, trailing its place row: "0.12" over "km away". */
     fun awayParts(metersAway: Int, units: UnitSystem): ValueParts = MapBrowseTexts.awayParts(metersAway, units)
@@ -127,10 +149,10 @@ object SegmentBrowseTexts {
             AppText.written(state.browse.nameQuery),
         )
 
-    /** The Sport chip's label: "Sport" while every group is browsed, else the chosen sport ("Ride", "Ski & snowboard"). */
+    /** The Sport chip's label: "Sport" while every group is browsed, else the chosen sport ("Ride", "Snow"). */
     fun sportChipLabel(sport: BrowseSport?): AppText = sport?.let(::sportChip) ?: AppText.named("segment_browse_chip_sport")
 
-    /** The second chip's label: "Surface" or "Snow" at its first choice, else the choice; null where there's no second chip. */
+    /** The second chip's label: "Surface" or "Snow type" at its first choice, else the choice; null where there's no second chip. */
     fun secondChipLabel(row: BrowseSecondRow, snow: SnowKind?, surface: SurfaceClass?): AppText? =
         when (row) {
             BrowseSecondRow.SURFACE -> surface?.let(::surfaceChoice) ?: AppText.named("segment_browse_chip_surface")
@@ -144,7 +166,7 @@ object SegmentBrowseTexts {
     /** The Sport filter's name. */
     val sportFilter: AppText = AppText.named("segment_browse_chip_sport")
 
-    /** The second chip's filter name: "Surface" or "Snow"; null where there's none. */
+    /** The second chip's filter name: "Surface" or "Snow type"; null where there's none. */
     fun secondFilter(row: BrowseSecondRow): AppText? =
         when (row) {
             BrowseSecondRow.SURFACE -> AppText.named("segment_browse_chip_surface")

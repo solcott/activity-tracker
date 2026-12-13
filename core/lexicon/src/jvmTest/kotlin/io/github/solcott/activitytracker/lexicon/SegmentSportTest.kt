@@ -30,6 +30,7 @@ class SegmentSportTest {
             Sport.XC_SKI to SegmentSportGroup.NORDIC,
             Sport.SKI to SegmentSportGroup.ALPINE,
             Sport.SNOWBOARD to SegmentSportGroup.ALPINE,
+            Sport.SNOWMOBILE to SegmentSportGroup.SNOWMOBILE,
             Sport.KAYAK to SegmentSportGroup.PADDLE,
             Sport.CANOE to SegmentSportGroup.PADDLE,
             Sport.SUP to SegmentSportGroup.PADDLE,
@@ -83,6 +84,26 @@ class SegmentSportTest {
     }
 
     @Test
+    fun winterSportsMapToTheirGroups() {
+        assertEquals(Grouped(SegmentSportGroup.SNOWMOBILE), SegmentSport.of(Sport.SNOWMOBILE, null))
+        assertEquals(Grouped(SegmentSportGroup.HIKE), SegmentSport.of(Sport.SNOWSHOE, null))
+        val all = constants(Sport::class.java) + constants(SubSport::class.java)
+        for (sport in constants(Sport::class.java)) {
+            for (sub in listOf(null) + all) {
+                check(SegmentSport.of(sport, sub)?.group != SegmentSportGroup.SLED) { "$sport:$sub maps to sled" }
+            }
+        }
+    }
+
+    @Test
+    fun groupsAreInAppOrder() {
+        assertEquals(
+            listOf("ride", "run", "hike", "ski", "alpine", "nordic", "sled", "snowmobile", "paddle"),
+            SegmentSportGroup.all,
+        )
+    }
+
+    @Test
     fun alpineRunsHaveAWiderPassTolerance() {
         val wide = PassTolerance(startM = 40, endM = 40, corridorM = 50)
         val usual = PassTolerance(startM = 25, endM = 25, corridorM = 30)
@@ -111,6 +132,8 @@ class SegmentSportTest {
                 SegmentSportGroup.SKI to 200,
                 SegmentSportGroup.ALPINE to 200,
                 SegmentSportGroup.NORDIC to 200,
+                SegmentSportGroup.SLED to 200,
+                SegmentSportGroup.SNOWMOBILE to 200,
                 SegmentSportGroup.PADDLE to 200,
             ),
             minimums,
@@ -128,6 +151,8 @@ class SegmentSportTest {
                 SegmentSportGroup.SKI to 33_333,
                 SegmentSportGroup.ALPINE to 33_333,
                 SegmentSportGroup.NORDIC to 33_333,
+                SegmentSportGroup.SLED to 33_333,
+                SegmentSportGroup.SNOWMOBILE to 41_667,
                 SegmentSportGroup.PADDLE to 6_944,
             ),
             caps,

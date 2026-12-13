@@ -214,6 +214,7 @@ internal class SharedTread(data: OsmData) {
                 dog = pick(TrailDetail.DOG, osm.dog, agency.dog),
                 horse = pick(TrailDetail.HORSE, osm.horse, agency.horse),
                 wheelchair = pick(TrailDetail.WHEELCHAIR, osm.wheelchair, agency.wheelchair),
+                snowshoe = osm.snowshoe ?: agency.snowshoe,
                 seasonal = season?.seasonal,
                 seasons = season?.seasons,
                 open = season?.open,

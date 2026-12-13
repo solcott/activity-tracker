@@ -362,6 +362,14 @@ object PathSamples {
     val trail: PathState
         get() = page(ContentStates.loaded(content.copy(path = SegmentBrowseSamples.annsTrail.copy(trail = fakeTrailAttributes()))))
 
+    /** Moose Meadow, a snowshoe-only loop (segments/path-page): its kicker ends "Snowshoe route" and its folded details say Winter only. */
+    val snowshoe: PathState
+        get() = page(ContentStates.loaded(content.copy(path = SegmentBrowseSamples.mooseMeadow)))
+
+    /** [snowshoe] with its Trail details unfolded: the Access & season card reads "Snowshoe route" and "Winter only". */
+    val snowshoeExpanded: PathState
+        get() = snowshoe.copy(detailsExpanded = true)
+
     /** [trail] with its Trail details unfolded into their cards. */
     val trailExpanded: PathState
         get() = trail.copy(detailsExpanded = true)
@@ -521,6 +529,8 @@ object PathSamples {
                     MEDIA_EXPANDED to mediaExpanded,
                     SECTION_MEDIA to sectionMedia,
                     SECTION_MEDIA_EXPANDED to sectionMediaExpanded,
+                    SNOWSHOE to snowshoe,
+                    SNOWSHOE_EXPANDED to snowshoeExpanded,
                 )
 
     const val ONE_WAY = "oneWay"
@@ -533,6 +543,8 @@ object PathSamples {
     const val SECTION_MEDIA_EXPANDED = "sectionMediaExpanded"
 
     const val TRAIL = "trail"
+    const val SNOWSHOE = "snowshoe"
+    const val SNOWSHOE_EXPANDED = "snowshoeExpanded"
     const val CONDITIONS = "conditions"
     const val OFFICIAL_CLOSED = "officialClosed"
     const val STEWARDED = "stewarded"

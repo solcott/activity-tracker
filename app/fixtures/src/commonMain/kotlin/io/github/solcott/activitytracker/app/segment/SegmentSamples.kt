@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
+import io.github.solcott.activitytracker.lexicon.app.TrailSeason
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -420,6 +421,59 @@ object SegmentSamples {
             )
         }
 
+    /** Corridor 7, an active snowmobile segment open in winter alone (segments/segment-page): the viewer's two rides, never ranked. */
+    val snowmobile: SegmentState
+        get() {
+            val corridor =
+                fakeSegment(
+                        "corridor7",
+                        record =
+                            fakeSegmentRecord(
+                                name = "Corridor 7",
+                                sport = SegmentSportGroup.SNOWMOBILE,
+                                source = SegmentSource.OSM,
+                                license = "ODbL-1.0",
+                            ),
+                        distanceMeters = 12_400,
+                        status = SegmentStatus.ACTIVE,
+                    )
+                    .copy(trail = TrailAttributes(seasons = listOf(TrailSeason.WINTER)))
+            return SegmentState(
+                content = ContentStates.loaded(corridor),
+                polyline = corridor.record.line,
+                efforts =
+                    persistentListOf(
+                        fakeEffort(fakeSegmentBasic(corridor), elapsed = 1_260, startOffset = 300),
+                        fakeEffort(fakeSegmentBasic(corridor), elapsed = 1_410, startOffset = 5_400),
+                    ),
+                starred = false,
+            )
+        }
+
+    /** Corridor 7 for a viewer with no rides on it: the efforts part says only that snowmobile rides aren't ranked. */
+    val snowmobileNoRides: SegmentState
+        get() = snowmobile.copy(efforts = persistentListOf())
+
+    /** The Rodelbahn, an active sled run (segments/segment-page): its Piste difficulty, and no boards, efforts part or time goal. */
+    val sled: SegmentState
+        get() {
+            val run =
+                fakeSegment(
+                        "rodelbahn",
+                        record =
+                            fakeSegmentRecord(
+                                name = "Rodelbahn",
+                                sport = SegmentSportGroup.SLED,
+                                source = SegmentSource.OSM,
+                                license = "ODbL-1.0",
+                            ),
+                        distanceMeters = 1_400,
+                        status = SegmentStatus.ACTIVE,
+                    )
+                    .copy(trail = TrailAttributes(pisteDifficulty = "easy", seasons = listOf(TrailSeason.WINTER)))
+            return SegmentState(content = ContentStates.loaded(run), polyline = run.record.line, starred = false)
+        }
+
     /**
      * An active OpenStreetMap segment the viewer starred, as the Segment page's whole layout shows it (segments/segment-page): a profile,
      * its leaderboard's leader and the viewer's place, its Mayor and the viewer's place on that board, the trail it lies on, Trail details
@@ -555,6 +609,9 @@ object SegmentSamples {
                 ONE_WAY to oneWay,
                 GROUP_BY_CLIMB to groupByClimb,
                 LOCAL_DATASET to localDataset,
+                SNOWMOBILE to snowmobile,
+                SNOWMOBILE_NO_RIDES to snowmobileNoRides,
+                SLED to sled,
                 // The athlete's time goal ending the efforts (goals/goal-marks).
                 TIME_GOAL to
                     loaded.copy(
@@ -572,6 +629,9 @@ object SegmentSamples {
     const val GROUP_BY_CLIMB = "groupByClimb"
     const val LOCAL_DATASET = "localDataset"
     const val TIME_GOAL = "timeGoal"
+    const val SNOWMOBILE = "snowmobile"
+    const val SNOWMOBILE_NO_RIDES = "snowmobileNoRides"
+    const val SLED = "sled"
 }
 
 object SegmentMapSamples {

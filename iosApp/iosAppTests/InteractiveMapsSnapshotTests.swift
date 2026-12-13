@@ -16,13 +16,16 @@ struct InteractiveMapsSnapshotTests {
         "loading", "failed", "loaded", "refreshFailed", "selected", "tooWide", "nameResults", "nothingHere", "nowhere", "locating",
     ]
     /// Segment browse also lists a segment group's segments as one row (segments/segment-groups); dive sites have no segment groups.
-    nonisolated private static let segmentBrowseSamples = browseSamples + ["groupResults"]
+    nonisolated private static let segmentBrowseSamples =
+        browseSamples + [
+            "groupResults", "skiAndSnowboard", "winterValley", "snowmobile",
+        ]
     /// The Trail page (segments/path-page).
     nonisolated private static let pathSamples = [
         "loading", "failed", "loaded", "refreshFailed", "selected", "ride", "empty", "oneWay", "sections", "sectionsCollapsed", "trail",
         "trailExpanded", "trailVarying", "filters", "filtered", "noMatches", "profile", "profileSelected",
         "conditions", "officialClosed", "stewarded", "stewardDisagrees", "media", "mediaExpanded", "sectionMedia", "sectionMediaExpanded",
-        "pavedRoad", "pavedLongName",
+        "pavedRoad", "pavedLongName", "snowshoe", "snowshoeExpanded",
     ]
     nonisolated private static let inviteSamples = ["loading", "failed", "empty", "loaded", "overlapping", "accepting", "signInAgain"]
     /// An 11-inch iPad on its side: wide enough for browse's list beside its map.

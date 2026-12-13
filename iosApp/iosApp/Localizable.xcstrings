@@ -35020,7 +35020,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snow"
+            "value" : "Snow type"
           }
         }
       }
@@ -35212,13 +35212,24 @@
         }
       }
     },
+    "segment_browse_snow_sled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sled"
+          }
+        }
+      }
+    },
     "segment_browse_sport_snow" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ski & snowboard"
+            "value" : "Snow"
           }
         }
       }
@@ -36422,6 +36433,17 @@
         }
       }
     },
+    "segment_snowmobile_unranked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snowmobile rides aren't ranked."
+          }
+        }
+      }
+    },
     "segment_sport_alpine" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36495,6 +36517,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Backcountry ski"
+          }
+        }
+      }
+    },
+    "segment_sport_sled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sled"
+          }
+        }
+      }
+    },
+    "segment_sport_snowmobile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snowmobile"
           }
         }
       }
@@ -44177,6 +44221,17 @@
         }
       }
     },
+    "trail_detail_use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use"
+          }
+        }
+      }
+    },
     "trail_detail_visibility" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -46230,6 +46285,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wood"
+          }
+        }
+      }
+    },
+    "trail_use_snowshoe" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snowshoe route"
           }
         }
       }

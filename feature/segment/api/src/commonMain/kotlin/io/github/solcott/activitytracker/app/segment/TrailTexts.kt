@@ -164,13 +164,14 @@ object TrailTexts {
             trail.gradePercent?.takeIf { it >= 0 }?.let { row("trail_detail_grade", named("unit_percent", AppText.whole(it))) },
         )
 
-    /** Lighting, dogs, horses, accessibility, the season, who maintains it and its website. */
+    /** Lighting, dogs, horses, accessibility, a snowshoe route's use, the season, who maintains it and its website. */
     private fun access(trail: TrailAttributes): List<TrailDetail> =
         listOfNotNull(
             word("trail_detail_lit", trail.lit, TrailLit.all, "trail_lit_"),
             word("trail_detail_dog", trail.dog, TrailDog.all, "trail_dog_"),
             word("trail_detail_horse", trail.horse, TrailHorse.all, "trail_horse_"),
             word("trail_detail_wheelchair", trail.wheelchair, TrailWheelchair.all, "trail_wheelchair_"),
+            named("trail_use_snowshoe").takeIf { trail.snowshoe == true }?.let { row("trail_detail_use", it) },
             season(trail)?.let { row("trail_detail_season", it) },
             trail.operator?.trim()?.takeIf { it.isNotEmpty() }?.let { row("trail_detail_operator", AppText.written(it)) },
             website(trail.website)?.let { TrailDetail(named("trail_detail_website"), AppText.written(it), link = it, key = "website") },

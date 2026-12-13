@@ -6,8 +6,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.snow
 
 /**
- * A sport chip of Trails & roads (segments/segment-browse): one `SegmentSportGroup`, or [SNOW] for every group on snow, which [SnowKind]
- * narrows. All is no chip (null).
+ * A sport chip of Trails & roads (segments/segment-browse): one `SegmentSportGroup`, or [SNOW] for every group on snow (resort,
+ * backcountry, nordic and sled), which [SnowKind] narrows. All is no chip (null).
  */
 enum class BrowseSport(
     /** The sport groups it browses, in [SegmentSportGroup.all] order. */
@@ -17,19 +17,21 @@ enum class BrowseSport(
     RUN(listOf(SegmentSportGroup.RUN)),
     HIKE(listOf(SegmentSportGroup.HIKE)),
     SNOW(SegmentSportGroup.snow),
+    SNOWMOBILE(listOf(SegmentSportGroup.SNOWMOBILE)),
     PADDLE(listOf(SegmentSportGroup.PADDLE));
 
-    /** Which second row it shows: snow's kinds, nothing on water, else the surface. */
+    /** Which second row it shows: snow's kinds, nothing on water or snowmobile trails, else the surface. */
     val secondRow: BrowseSecondRow
         get() =
             when (this) {
                 SNOW -> BrowseSecondRow.SNOW
+                SNOWMOBILE,
                 PADDLE -> BrowseSecondRow.NONE
                 else -> BrowseSecondRow.SURFACE
             }
 }
 
-/** Where on snow [BrowseSport.SNOW] browses: resorts' runs, backcountry tours, or nordic loops; null for all three. */
+/** Where on snow [BrowseSport.SNOW] browses: resorts' runs, backcountry tours, nordic loops or sled runs; null for all four. */
 enum class SnowKind(
     /** Its `SegmentSportGroup`. */
     val group: String,
@@ -37,6 +39,7 @@ enum class SnowKind(
     RESORT(SegmentSportGroup.ALPINE),
     BACKCOUNTRY(SegmentSportGroup.SKI),
     NORDIC(SegmentSportGroup.NORDIC),
+    SLED(SegmentSportGroup.SLED),
 }
 
 /** The row of choices under the sport chips: the surface, snow's kinds, or none. */

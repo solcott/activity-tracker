@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import java.util.PriorityQueue
@@ -101,6 +102,12 @@ internal object TrailBuilder {
 
     /** How far a trail may follow ways that carry its own ref between two of its parts unless the extract says, in meters. */
     const val DEFAULT_REF_BRIDGE_M = 1_000.0
+
+    /**
+     * How far a snowmobile trail may follow roads open to snowmobiles ([TrailTags.isSnowmobileRoad]) between two of its parts, in meters:
+     * corridors run on unplowed roads for miles, so as far as the longest segment.
+     */
+    const val SNOWMOBILE_ROAD_M = 50_000.0
 
     /** How many parent trails a family keeps per group; with more paths, it keeps only its longest. */
     private const val MAX_PARENT_PATHS = 4
@@ -302,10 +309,14 @@ internal object TrailBuilder {
 
         /**
          * The shortest join from [start], the end of a chain whose end way is [own], to one of [ends] (each another chain's index and end
-         * way): along any walkable ways within [BRIDGE_M], or ways that carry a ref of [own] within [refBridgeM]; the plain one on a tie.
+         * way): along any walkable ways within [BRIDGE_M], ways that carry a ref of [own] within [refBridgeM], or for a snowmobile trail
+         * roads open to snowmobiles within [SNOWMOBILE_ROAD_M]; the plain one on a tie.
          */
         fun from(start: Long, own: OsmWay, ends: Map<Long, Pair<Int, OsmWay>>): Bridge? {
             val plain = search(start, BRIDGE_M, ::walkable) { it in ends }
+            val byRoad =
+                if (group != SegmentSportGroup.SNOWMOBILE) null
+                else search(start, SNOWMOBILE_ROAD_M, { walkable(it) && TrailTags.isSnowmobileRoad(it.tags) }) { it in ends }
             val byRef =
                 TrailTags.refs(own.tags)
                     .filter { refBridgeM > BRIDGE_M }
@@ -315,7 +326,7 @@ internal object TrailBuilder {
                         }
                     }
                     .minByOrNull { it.first }
-            val best = listOfNotNull(plain, byRef).minByOrNull { it.first } ?: return null
+            val best = listOfNotNull(plain, byRef, byRoad).minByOrNull { it.first } ?: return null
             return Bridge(best.first, ends.getValue(best.second).first, best.third)
         }
 
@@ -395,9 +406,10 @@ internal object TrailBuilder {
 
     /**
      * Each named route relation's way members, in order, joined end to end and reversed as needed. Ways that are [TrailRules.excluded] or
-     * missing are left out, except a road of at most [BRIDGE_M] open to the relation's groups, kept where it joins the members on both
-     * sides. A member that doesn't join starts a new trail, so a relation with gaps gives one trail per joined stretch. From each end of a
-     * stretch, ways of another named trail are dropped while a way of the relation's own name or family is left.
+     * missing are left out (a snowmobile route keeps the roads open to snowmobiles, [TrailTags.isMember]), except a road of at most
+     * [BRIDGE_M] open to the relation's groups, kept where it joins the members on both sides. A member that doesn't join starts a new
+     * trail, so a relation with gaps gives one trail per joined stretch. From each end of a stretch, ways of another named trail are
+     * dropped while a way of the relation's own name or family is left.
      */
     private fun relationTrails(relations: List<OsmRelation>, ways: Map<Long, OsmWay>, data: OsmData, words: GenericWords): List<Trail> =
         relations.flatMap { relation ->
@@ -409,7 +421,7 @@ internal object TrailBuilder {
                     .mapNotNull { ways[it.ref] }
                     .mapNotNull { way ->
                         when {
-                            !way.rules.excluded(way.tags) -> Placed(way, reversed = false)
+                            member(way, groups) -> Placed(way, reversed = false)
                             sharedRoad(way, groups, data) -> Placed(way, reversed = false, bridge = true)
                             else -> null
                         }
@@ -426,6 +438,10 @@ internal object TrailBuilder {
                 .filter { it.isNotEmpty() }
                 .flatMap { chain -> groups.map { group -> trail(name, words.shorten(name), group, TrailKind.RELATION, chain, data) } }
         }
+
+    /** Whether a relation of [groups] keeps [way] as its own member ([TrailTags.isMember] for OSM ways). */
+    private fun member(way: OsmWay, groups: Set<String>): Boolean =
+        if (way.rules == TrailTags) TrailTags.isMember(way.tags, groups) else !way.rules.excluded(way.tags)
 
     /** Whether a relation of [groups] may keep [way] as shared tread: a road at most [BRIDGE_M] long, open to all of them. */
     private fun sharedRoad(way: OsmWay, groups: Set<String>, data: OsmData): Boolean =
