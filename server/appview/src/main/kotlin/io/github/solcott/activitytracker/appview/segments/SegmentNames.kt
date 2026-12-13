@@ -29,6 +29,8 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
+import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -106,15 +108,26 @@ internal val NAME_PROPOSALS =
 
 private const val MM_PER_M = 1_000L
 
-/** The effort's average speed is within its segment's group cap: `elapsed * cap >= distance * 1000`, in integers both databases run. */
+/**
+ * The effort's average speed is within its segment's group cap: `elapsed * cap >= distance * 1000`, in integers both databases run; on a
+ * track (segments/lap-tracks), its best lap's over the lap, `best_lap_ms * cap >= distance * 1e6`, and none without a best lap.
+ */
 internal fun plausibleEffort(): Op<Boolean> =
     SegmentSportGroup.all
         .map { group ->
-            (Segments.sport eq group) and
-                (SegmentEfforts.elapsedS.times(SegmentSportGroup.maxSpeedMmPerS(group).toLong()) greaterEq
-                    Segments.distanceM.times(MM_PER_M))
+            val cap = SegmentSportGroup.maxSpeedMmPerS(group).toLong()
+            val run =
+                (Segments.kind neq SegmentKind.TRACK) and
+                    (SegmentEfforts.elapsedS.times(cap) greaterEq Segments.distanceM.times(MM_PER_M))
+            val track =
+                (Segments.kind eq SegmentKind.TRACK) and
+                    SegmentEfforts.bestLapMs.isNotNull() and
+                    (SegmentEfforts.bestLapMs.times(cap) greaterEq Segments.distanceM.times(MICROS_PER_M))
+            (Segments.sport eq group) and (run or track)
         }
         .reduce { a, b -> a or b }
+
+private const val MICROS_PER_M = 1_000_000L
 
 /**
  * Proposals with no `!hide` or `!takedown` on their record (at the stored version) or their proposer's account: only these are listed,

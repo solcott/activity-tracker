@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.appview.index.groupKey
 import io.github.solcott.activitytracker.appview.index.lastEffortAt
 import io.github.solcott.activitytracker.appview.index.mayReport
 import io.github.solcott.activitytracker.appview.index.resolveHandoff
+import io.github.solcott.activitytracker.appview.index.validKind
 import io.github.solcott.activitytracker.appview.index.validLine
 import io.github.solcott.activitytracker.appview.index.validPositionE7
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
@@ -92,6 +93,9 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SegmentTracks
+import io.github.solcott.activitytracker.lexicon.app.TrackView
+import io.github.solcott.activitytracker.appview.segments.Tracks
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
@@ -119,6 +123,8 @@ import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.Coalesce
+import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.Expression
@@ -518,7 +524,9 @@ class SegmentViews(
             leadersOf(
                 viewer,
                 segments.filter {
-                    SegmentSportGroup.isRanked(it[Segments.sport], it[Segments.kind]) && it[Segments.status] == SegmentStatus.ACTIVE
+                    val track = trackViewOf(it[Segments.kind], it[Segments.trackType], it[Segments.distanceM])
+                    SegmentSportGroup.isRanked(it[Segments.sport], it[Segments.kind], track) &&
+                        it[Segments.status] == SegmentStatus.ACTIVE
                 },
             )
         GetPath.Output(
@@ -601,7 +609,7 @@ class SegmentViews(
                 SegmentBoardEfforts.segmentUri,
                 SegmentBoardEfforts.board,
                 SegmentBoardEfforts.authorDid,
-                SegmentBoardEfforts.elapsedS,
+                SegmentBoardEfforts.rankMs,
                 SegmentBoardEfforts.startedOn,
             )
             .where { visible and (SegmentBoardEfforts.authorDid inList wanted.map { it.second }.distinct()) }
@@ -621,7 +629,7 @@ class SegmentViews(
     private fun earliestFastest(rows: List<ResultRow>): String =
         rows
             .minWith(
-                compareBy({ it[SegmentBoardEfforts.elapsedS] }, { it[SegmentBoardEfforts.startedOn] }, { it[SegmentBoardEfforts.id] }),
+                compareBy({ it[SegmentBoardEfforts.rankMs] }, { it[SegmentBoardEfforts.startedOn] }, { it[SegmentBoardEfforts.id] }),
             )[SegmentBoardEfforts.id]
 
     /** One segment's board: the segment and its [SegmentBoard] type. */
@@ -946,17 +954,17 @@ class SegmentViews(
         val sport = Activities.select(Activities.sport).where { Activities.uri eq params.activity.value }.first()[Activities.sport]
         val own = viewer != null && author == viewer.value
         val reasons = if (own) notRankedReasons(params.activity.value) else emptyMap()
-        // Only an active run has boards, and only the fastest of this activity's efforts on a board can be the athlete's entry on it, so
-        // the rest skip the board queries.
+        // Only an active run or ranked track has boards, and only the fastest of this activity's efforts on a board can be the athlete's
+        // entry on it, so the rest skip the board queries.
         fun ranked(effort: EffortView) =
             SegmentStatus.of(effort.segment.status) == SegmentStatus.ACTIVE &&
-                SegmentSportGroup.isRanked(effort.segment.sport, effort.segment.kind)
+                SegmentSportGroup.isRanked(effort.segment.sport, effort.segment.kind, effort.segment.track)
         val candidates =
             efforts
                 .filter(::ranked)
                 .groupBy { it.segment.uri to it.eBike }
                 .values
-                .mapNotNull { onBoard -> onBoard.minByOrNull { it.elapsed } }
+                .mapNotNull { onBoard -> onBoard.minByOrNull(::rankMsOf) }
         val ranks = topRanks(viewer, params.activity.authority, candidates, sport)
         GetActivitySegments.Output(
             efforts.map { effort ->
@@ -968,11 +976,20 @@ class SegmentViews(
         )
     }
 
-    /** One athlete's efforts on a segment the viewer may see, fastest first; `NotFound` when the segment isn't served. */
+    /**
+     * One athlete's efforts on a segment the viewer may see, fastest first: on a ranked track by best lap, on any other track newest first
+     * (segments/lap-tracks); `NotFound` when the segment isn't served.
+     */
     suspend fun segmentEfforts(viewer: Did?, params: GetSegmentEfforts.Params): GetSegmentEfforts.Output = db.tx {
         requireServedPlace(SegmentPlace, viewer, params.segment.value)
         val athlete = resolveShownActor(viewer, params.actor) ?: return@tx GetSegmentEfforts.Output(emptyList())
         val limit = Paging.clamp(params.limit)
+        val track =
+            Segments.select(Segments.kind, Segments.trackType, Segments.distanceM)
+                .where { Segments.uri eq params.segment.value }
+                .firstOrNull()
+                ?.let { trackViewOf(it[Segments.kind], it[Segments.trackType], it[Segments.distanceM]) }
+        if (track != null) return@tx trackSessions(viewer, params, athlete, limit, track.ranked)
         val efforts =
             effortViews(
                 viewer,
@@ -984,6 +1001,44 @@ class SegmentViews(
             )
         val next = nextCursor(efforts, limit) { cursorOf(it.elapsed, effortId(it)) }
         GetSegmentEfforts.Output(efforts, cursor = next)
+    }
+
+    /** [segmentEfforts] on a track: by best lap, fastest first, when [ranked]; else newest first. */
+    private fun JdbcTransaction.trackSessions(
+        viewer: Did?,
+        params: GetSegmentEfforts.Params,
+        athlete: String,
+        limit: Int,
+        ranked: Boolean,
+    ): GetSegmentEfforts.Output {
+        val mine = (SegmentEfforts.segmentUri eq params.segment.value) and (SegmentEfforts.authorDid eq athlete)
+        if (ranked) {
+            val lap = Coalesce(SegmentEfforts.bestLapMs, longLiteral(Long.MAX_VALUE))
+            val efforts =
+                effortViews(
+                    viewer,
+                    mine and keysetAfter(lap, SegmentEfforts.id, params.cursor),
+                    order = listOf(lap to SortOrder.ASC, SegmentEfforts.id to SortOrder.ASC),
+                    limit = limit,
+                )
+            return GetSegmentEfforts.Output(
+                efforts,
+                cursor = nextCursor(efforts, limit) { cursorOf(it.bestLapMs?.toLong() ?: Long.MAX_VALUE, effortId(it)) },
+            )
+        }
+        val efforts =
+            effortViews(
+                viewer,
+                mine and keysetBefore(SegmentEfforts.startedAt, SegmentEfforts.id, params.cursor),
+                order = listOf(SegmentEfforts.startedAt to SortOrder.DESC, SegmentEfforts.id to SortOrder.DESC),
+                limit = limit,
+            )
+        val next = nextCursor(efforts, limit) { last ->
+            val startedAt =
+                SegmentEfforts.select(SegmentEfforts.startedAt).where { SegmentEfforts.id eq effortId(last) }.first()[SegmentEfforts.startedAt]
+            cursorOf(startedAt, effortId(last))
+        }
+        return GetSegmentEfforts.Output(efforts, cursor = next)
     }
 
     /**
@@ -1046,7 +1101,13 @@ class SegmentViews(
      * segment importer). `InvalidRequest` for a line indexing would drop.
      */
     suspend fun check(viewer: Did, input: CheckSegment.Input): CheckSegment.Output {
-        val line = runCatching { validLine(input.sport, input.line) }.getOrElse { invalidRequest(it.message ?: "Invalid line") }
+        // An athlete's check is always for a run, so a motor segment, which must be a track, is refused (segments/lap-tracks).
+        val line =
+            runCatching {
+                    validKind(input.sport, SegmentKind.RUN, fromImporter = false)
+                    validLine(input.sport, input.line)
+                }
+                .getOrElse { invalidRequest(it.message ?: "Invalid line") }
         val now = clock.now().toEpochMilliseconds()
         return db.tx {
             // An athlete's check is always for a run: lifts come only from the importer (segments/segment-lifts).
@@ -1070,7 +1131,15 @@ class SegmentViews(
             visibleEfforts()
                 .select(
                     SegmentEfforts.columns +
-                        listOf(Segments.uri, Segments.currentName, Segments.sport, Segments.kind, Segments.distanceM, Segments.status),
+                        listOf(
+                            Segments.uri,
+                            Segments.currentName,
+                            Segments.sport,
+                            Segments.kind,
+                            Segments.trackType,
+                            Segments.distanceM,
+                            Segments.status,
+                        ),
                 )
                 .where { where and SegmentPlace.usesVisibleTo(viewer) }
                 .apply { order.forEach { (expression, direction) -> orderBy(expression, direction) } }
@@ -1082,28 +1151,38 @@ class SegmentViews(
             if (rows.isEmpty()) emptyMap()
             else
                 visibleEfforts()
-                    .select(SegmentEfforts.authorDid, SegmentEfforts.segmentUri, BEST)
+                    .select(SegmentEfforts.authorDid, SegmentEfforts.segmentUri, BEST, BEST_LAP)
                     .where {
                         (SegmentEfforts.authorDid inList rows.map { it[SegmentEfforts.authorDid] }.distinct()) and
                             (SegmentEfforts.segmentUri inList rows.map { it[SegmentEfforts.segmentUri] }.distinct()) and
                             SegmentPlace.usesVisibleTo(viewer)
                     }
                     .groupBy(SegmentEfforts.authorDid, SegmentEfforts.segmentUri)
-                    .associate { (it[SegmentEfforts.authorDid] to it[SegmentEfforts.segmentUri]) to it[BEST] }
+                    .associate { (it[SegmentEfforts.authorDid] to it[SegmentEfforts.segmentUri]) to (it[BEST] to it[BEST_LAP]) }
         return rows.map {
             val elapsed = it[SegmentEfforts.elapsedS]
+            val segment = it.segmentViewBasic()
+            val track = segment.track
+            val best = bests[it[SegmentEfforts.authorDid] to it[SegmentEfforts.segmentUri]]
+            val bestLap = it[SegmentEfforts.bestLapMs]
             EffortView(
-                segment = it.segmentViewBasic(),
+                segment = segment,
                 activity = AtUri(it[SegmentEfforts.activityUri]),
                 startOffset = it[SegmentEfforts.startOffsetS],
                 elapsed = elapsed,
                 startedOn = it[SegmentEfforts.startedOn],
                 eBike = it[SegmentEfforts.eBike].takeIf { e -> e },
-                // A lift or snowmobile ride is never anyone's fastest (segments/segment-lifts, segments/segment-leaderboards).
+                // A lift, snowmobile ride or unranked track is never anyone's fastest (segments/segment-lifts,
+                // segments/segment-leaderboards, segments/lap-tracks); a ranked track's fastest is by best lap.
                 best =
-                    (SegmentSportGroup.isRanked(it[Segments.sport], it[Segments.kind]) &&
-                            bests[it[SegmentEfforts.authorDid] to it[SegmentEfforts.segmentUri]] == elapsed)
-                        .takeIf { b -> b },
+                    when {
+                        !SegmentSportGroup.isRanked(it[Segments.sport], it[Segments.kind], track) -> false
+                        track != null -> bestLap != null && best?.second == bestLap
+                        else -> best?.first == elapsed
+                    }.takeIf { b -> b },
+                lapCount = it[SegmentEfforts.lapCount].takeIf { track != null },
+                // A short track's GPS lap never leaves the AppView, to anyone (segments/lap-tracks).
+                bestLapMs = bestLap?.toInt()?.takeIf { track != null && SegmentTracks.showsBestLap(track.type, track.ranked) },
             )
         }
     }
@@ -1127,8 +1206,7 @@ class SegmentViews(
      */
     private fun rankable(): Op<Boolean> =
         (Segments.status eq SegmentStatus.ACTIVE) and
-            (Segments.kind inList SegmentKind.ranked) and
-            (Segments.sport notInList SegmentSportGroup.unranked)
+            (((Segments.kind inList SegmentKind.ranked) and (Segments.sport notInList SegmentSportGroup.unranked)) or Tracks.rankedSql())
 
     /**
      * The efforts on [segment]'s [board] (a [SegmentBoard] type) that [viewer] may see and that are [rankable], from [since] and before
@@ -1249,7 +1327,7 @@ class SegmentViews(
                 .select(
                     SegmentBoardEfforts.id,
                     SegmentBoardEfforts.authorDid,
-                    SegmentBoardEfforts.elapsedS,
+                    SegmentBoardEfforts.rankMs,
                     SegmentBoardEfforts.startedOn,
                 )
                 .where { board and (SegmentBoardEfforts.authorDid inList places.map { it.athlete }) }
@@ -1286,10 +1364,15 @@ class SegmentViews(
         return listed
             .mapNotNull { effort ->
                 val (best, place) = places[boardKeyOf(effort, sport)] ?: return@mapNotNull null
-                (effortId(effort) to place.toInt()).takeIf { best == effort.elapsed && place <= TOP_RANKS }
+                (effortId(effort) to place.toInt()).takeIf { best == rankMsOf(effort) && place <= TOP_RANKS }
             }
             .toMap()
     }
+
+    /** What [effort]'s board row ranks by: a ranked track's best lap down to the tenth, else its elapsed seconds in milliseconds. */
+    private fun rankMsOf(effort: EffortView): Long =
+        effort.bestLapMs?.takeIf { effort.segment.track != null }?.let { it.toLong() / MS_PER_TENTH * MS_PER_TENTH }
+            ?: (effort.elapsed * MS_PER_SECOND)
 
     /**
      * [author]'s best and `RANK()` on the board of each of [efforts] (of an activity of [sport]) over the [visible] efforts, by board: one
@@ -1428,6 +1511,7 @@ class SegmentViews(
                 creator = creators[author] ?: unknownProfile(author),
                 record = record,
                 distanceMeters = it[Segments.distanceM],
+                track = trackViewOf(it[Segments.kind], it[Segments.trackType], it[Segments.distanceM]),
                 status = it[Segments.status],
                 duplicateOf = it[Segments.duplicateOf]?.let(::AtUri),
                 group = AtUri(it[Segments.groupUri] ?: it[Segments.uri]),
@@ -1477,11 +1561,17 @@ class SegmentViews(
         /** The ranks an activity's efforts show (segments/segment-efforts). */
         private const val TOP_RANKS = 10
 
+        private const val MS_PER_TENTH = 100L
+        private const val MS_PER_SECOND = 1000L
+
         /** An athlete's best time on a board. */
         private val BEST = SegmentEfforts.elapsedS.min()
 
+        /** An athlete's best lap on a track (segments/lap-tracks). */
+        private val BEST_LAP = SegmentEfforts.bestLapMs.min()
+
         /** An athlete's best time on a board, over its board efforts. */
-        private val BOARD_BEST = SegmentBoardEfforts.elapsedS.min()
+        private val BOARD_BEST = SegmentBoardEfforts.rankMs.min()
 
         /** [BOARD_BEST], named so a query over a board's bests can read it. */
         private val BEST_TIME = BOARD_BEST.alias("best")
@@ -1700,7 +1790,10 @@ private fun JdbcTransaction.hasEffortSince(segment: String, viewer: Did, since: 
         .limit(1)
         .any()
 
-/** The brief view of a [Segments] row: its current name, and its kind only when it isn't a run. */
+/**
+ * The brief view of a [Segments] row: its current name, its kind only when it isn't a run, and a track's view when the row holds its type
+ * (segments/lap-tracks).
+ */
 internal fun ResultRow.segmentViewBasic(): SegmentViewBasic =
     SegmentViewBasic(
         AtUri(this[Segments.uri]),
@@ -1709,7 +1802,12 @@ internal fun ResultRow.segmentViewBasic(): SegmentViewBasic =
         distanceMeters = this[Segments.distanceM],
         status = this[Segments.status],
         kind = this[Segments.kind].takeIf { it != SegmentKind.RUN },
+        track = trackViewOf(this[Segments.kind], getOrNull(Segments.trackType), this[Segments.distanceM]),
     )
+
+/** A segment's track view: its type and whether it's ranked now ([Tracks]), on a track of a known type only. */
+internal fun trackViewOf(kind: String, type: String?, distanceM: Long): TrackView? =
+    type?.takeIf { kind == SegmentKind.TRACK }?.let { TrackView(type = it, ranked = Tracks.isRanked(it, distanceM)) }
 
 /** Whether a steward or land manager says anything on a trail now: a status, a notice or tags (segments/trail-updates). */
 private fun saysSomething(said: TrailStewardship?): Boolean =
