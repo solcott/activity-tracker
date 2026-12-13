@@ -32,10 +32,10 @@ Place pages built on generic sites (archived) and the importer.
 | B2 | `cave-dive-sites` | B1 | Small refinement of the dive site page. Its safety notice matters for a sport the app already tracks. Planned in full. Start it once `noaa-wrecks` lands: both edit the importer's dive-site extraction. |
 | B3 | `climbing-crags` | B1 | A new site kind with its own sign, following B1's rules. |
 | B4 | `climbing-route-ticks` | B3 | Builds on the crag page. |
-| B5 | `water-spots` | B1 | A new site kind with a Conditions strip. |
+| B5 | `water-spots` | B3 | Two new site kinds (surf and swim) with a Conditions strip. Planned in full. It reuses B3's dwell visit rule, site reports, shared Conditions card and site closures, and edits the same files, so it starts once `climbing-crags` is archived. |
 | B6 | `indoor-venues` | B1 | A new site kind without GPS tracks. |
 
-B2 to B6 all edit `SiteUi.kt` and iOS `SitePage`, so run them one at a time, even though only B4 strictly needs another.
+B2 to B6 all edit `SiteUi.kt` and iOS `SitePage`, so run them one at a time; B4 and B5 also build on B3.
 
 ## Track C: trails and segments
 
