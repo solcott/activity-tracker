@@ -46,7 +46,7 @@ Segment and trail importer changes, apart from the site pages.
 | C1 | `winter-trails` | none | Small: new segment sport groups and a map browse filter. |
 | C2 | `nearby-amenities` | none (after B1 is easier) | Adds amenities to the trail, segment and site pages. It touches `SiteUi.kt` too, so don't run it beside a B change. |
 | C3 | `whitewater-sections` | C2 (optional) | Uses C2's put-ins, take-outs and slipways. |
-| C4 | `lap-tracks` | none | Changes segment efforts and the boards. The largest of the track, so it goes last. |
+| C4 | `lap-tracks` | none | Planned in full. Changes segment efforts and the boards' ranking key, adds the `track` kind, the `motor` group and two activity types (Karting, Car track day). The largest of the track, so it goes last. It adds track looks to the place sign (`PlaceSignView`, Compose and iOS) and edits `feed/defs.json`, as B3 and B5 do, so don't run it beside them. |
 
 ## Track D: clubs and organizations
 

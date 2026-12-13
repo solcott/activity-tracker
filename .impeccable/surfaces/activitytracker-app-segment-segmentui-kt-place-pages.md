@@ -25,3 +25,20 @@ Decisions taken while building:
 - The Middle detent stays at half the height, not the sign plus the first card: a measured first card made the sheet jump as content loaded.
 - A dive site's Conditions card says "From N dives" without "latest": the lexicon holds no latest dive date.
 - A trail's climb moved from the dropped summary line to under the profile's heading.
+
+## Lap round (lap-tracks, 2026-12-12)
+
+Mode: Operate, inside the locked Trailhead Board. The round adds lap tracks (segments of kind `track`: running tracks, velodromes, pump and BMX tracks, race circuits) to the segment page, its leaderboard and the activity page; the direction contract above stands. Related targets added: `feature/segment/ui/.../SegmentLeaderboardUi.kt`, `feature/detail/ui/.../ActivitySegmentsUi.kt`, `iosApp/iosApp/Screens/SegmentLeaderboardView.swift`, the iOS activity page's segments section.
+
+Picks from `.impeccable/mocks/decision/lap-tracks-details.html` (the recommended A options, chosen 2026-12-12):
+1. **A · Track surfaces.** Three track signs beside the place signs: a running track's terracotta tartan (`#9C3B26`, ink `#FFF4EE`) with white lane lines in the row the paved sign gives its centre line; a paved velodrome or circuit on the asphalt board with a red-and-white kerb band in that row; a dirt pump or BMX track on the trail's park brown. The tile is a lap oval over the lap length ("400 m"). The kicker is the track's kind then its sport group ("Running track · Run", "Velodrome · Ride", "Pump track · Ride", "Circuit · Motor"). Tartan and kerb red stay on the sign, apart from the error red and the rating colours.
+2. **A · A short track has no boards row.** Its efforts part is headed "Your sessions" and ends with the muted line "Laps on tracks under 800 m aren't ranked: GPS can't time them fairly.", standing alone when there are none (the snowmobile precedent). The sign shows the lap alone.
+3. **A · Best laps to tenths.** Lap times are kept in milliseconds and shown and ranked to tenths ("52.8", "1:52.4"); each row has a muted "of 18 laps" under its time; the board is titled "Best laps". Chips, ties, the pinned place and its gap ("+3.4 behind first") are the existing board's.
+4. **A · A Tracks card after Segments**, like Lifts: each track once, the sign's 20px swatch holding the lap oval, the name, the kind and the lap count ("Circuit · 15 laps · 14:31 on track"); a ranked track trails its best lap with PR and its top-10 rank, any other trails its time on track. A row opens the track's page.
+5. **A · A short track never shows a lap time**, to anyone: its sessions show laps and time on track only.
+
+Product picks in the same round (not in the sketch):
+- Circuits (`motor`) are recognised, never ranked, whatever their length: no board, Mayor, PR or rank, because they're mostly private, paid venues. GPS times their long laps well, so their sessions show the best lap, with the muted line "Circuit laps aren't ranked." in place of the short-track line.
+- The `motor` group is matched by Motorcycle and two new Motorsports types, Karting and Car track day.
+- Pump and BMX tracks record time on the track only: no laps, no lap time, never ranked.
+- Short tracks are never ranked from recorded laps in this change.
