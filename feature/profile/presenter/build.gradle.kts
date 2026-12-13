@@ -10,6 +10,8 @@ kotlin {
             implementation(projects.featureRecordApi)
             implementation(projects.featureSegmentApi)
             implementation(projects.featureSettingsApi)
+            // The pyramid's routes open their route pages (climbing/route-ticks).
+            implementation(projects.featureSiteApi)
         }
     }
 }
