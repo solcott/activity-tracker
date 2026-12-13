@@ -3,7 +3,9 @@ package io.github.solcott.activitytracker.app.detail
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.segment.CragTexts
+import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.segment.SignElevation
+import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.SpotTexts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -13,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
+import io.github.solcott.activitytracker.lexicon.app.TickView
 import io.github.solcott.activitytracker.lexicon.app.isWater
 
 /**
@@ -55,6 +58,18 @@ object SitesReachedTexts {
             ?.let {
                 SiteReachedRow(it.uri, AppText.written(it.name), CragTexts.rowLine(it.climbing), CragTexts.value(it.climbing), pass = false)
             }
+
+    /** The Routes card's title (climbing/route-ticks). */
+    val routesTitle: AppText = AppText.named("activity_routes_card")
+
+    /**
+     * The ticks [activity]'s Routes card lists (climbing/route-ticks), hardest first ([RouteTexts.cardOrder]); empty when it has none or
+     * the viewer isn't admitted to its Ticks tier, which the AppView decides by serving them or not.
+     */
+    fun routes(activity: ActivityView): List<TickView> = RouteTexts.cardOrder(activity.ticks.orEmpty())
+
+    /** The Routes card's Stat Blocks: Routes, Hardest send (with a send) and New (above zero). */
+    fun routeFigures(activity: ActivityView): List<SignFigure> = RouteTexts.cardFigures(activity.ticks.orEmpty())
 
     /** Whether the Crag card's row is a boulder field's. */
     fun isBoulderField(activity: ActivityView): Boolean = CragTexts.isBoulderField(activity.site?.climbing)

@@ -32,6 +32,8 @@ import io.github.solcott.activitytracker.app.ui.string
 internal fun LazyListScope.sitesReached(state: ActivityDetailPage) {
     // The crag climbed at, above Summits and passes (sites/crags).
     if (SitesReachedTexts.crag(state.activity) != null) item(key = CRAG_KEY) { CragCard(state) }
+    // The routes ticked on it, under the crag, or alone when the viewer may see the ticks but not the map (climbing/route-ticks).
+    if (!state.activity.ticks.isNullOrEmpty()) item(key = ROUTES_KEY) { RoutesCard(state) }
     // The surf or swim spot a session visited, in the same place (sites/water-spots).
     if (SitesReachedTexts.spot(state.activity) != null) item(key = SPOT_KEY) { SpotCard(state) }
     // Its owner's spotless session or swim asks for one instead.
