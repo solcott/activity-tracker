@@ -233,6 +233,17 @@ class CragsTest : SiteTestBase() {
     }
 
     @Test
+    fun aPickWithNoTrackCountsOnTheCragsFiguresAndRegulars() = testApplication {
+        application { appView(config, db, verifier) }
+        gorge()
+        climb("3c1", extra = pick(leftFlank))
+        match()
+        val site = client.xrpcOk(GetSite.method, mapOf("uri" to leftFlank), bob).site
+        assertEquals(1, site.visitCounts?.visits)
+        assertEquals(1, site.visitCounts?.athletes)
+    }
+
+    @Test
     fun climbingIsDroppedFromOtherKinds() = testApplication {
         application { appView(config, db, verifier) }
         val json =

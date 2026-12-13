@@ -9,8 +9,9 @@ import io.github.solcott.activitytracker.appview.db.ActivityTierRow
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.Sites
+import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
+import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.inWindow
-import io.github.solcott.activitytracker.appview.db.onBoardsByConsent
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
 import io.github.solcott.activitytracker.appview.index.SiteKinds
@@ -88,10 +89,12 @@ import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -481,17 +484,21 @@ class SiteViews(
         return boardWindow(chosen, clock.todayUtc())
     }
 
-    /** The visits a Regulars board counts. */
+    /**
+     * The visits a Regulars board counts: those of athletes who don't hide from boards, off excluded tracks. A crag picked on a climb with
+     * no track (sites/crags) has no track to exclude it, so it counts.
+     */
     private fun regularVisits(viewer: Did?, site: String, since: String?, until: String?, following: Boolean): Op<Boolean> {
         return (SiteVisits.siteUri eq site) and
             visitsVisibleTo(viewer) and
-            onBoardsByConsent(SiteVisits.authorDid) and
+            not(hidesFromLeaderboards(SiteVisits.authorDid)) and
+            (SegmentTracks.uri.isNull() or not(excludedFromLeaderboards())) and
             inWindow(SiteVisits.startedOn, since, until) and
             followedOrOwn(SiteVisits.authorDid, viewer, following)
     }
 
-    /** The rows a Regulars board counts over: visits with their activity and segment track. */
-    private fun regularsRows() = visitsWithActivities().join(SegmentTracks, JoinType.INNER, SiteVisits.trackUri, SegmentTracks.uri)
+    /** The rows a Regulars board counts over: visits with their activity and segment track, when it has one (a picked crag may not). */
+    private fun regularsRows() = visitsWithActivities().join(SegmentTracks, JoinType.LEFT, SiteVisits.trackUri, SegmentTracks.uri)
 
     /** The Regulars board: each athlete's [VISITS] on a segment track, reached on their [REACHED] date. */
     private val regularsBoard =
