@@ -57,7 +57,7 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 | D1 | `club-goals` | in progress | |
 | D2 | `add-outside-verifications-and-reserved-names` | none | Reserves names before more organization kinds arrive, and honours Bluesky's verifications. |
 | D3 | `add-delegated-verifiers` | D2 | Governing bodies vouch for their teams, on D2's trusted-verifier table. |
-| D4 | `add-brand-accounts` | D2 | Brands are the most impersonated accounts, so name reservations come first. |
+| D4 | `add-brand-accounts` | D2 | Brands are the most impersonated accounts, so name reservations come first: approving a brand reserves its name. Planned in full: a reviewed organization kind with a posts-only page; gear models left to a later change. It touches the organization header and Organization settings like D3, so run it before or after D3, not beside it. |
 | D5 | `add-race-organizers` | D1, D3 | Races are club events, and D1 is editing club pages now. Its open policy question depends on D3. |
 
 ## Suggested next starts
