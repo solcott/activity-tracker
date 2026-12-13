@@ -103,12 +103,10 @@ object RouteTexts {
     fun isSend(result: String): Boolean = TickResult.isSend(result)
 
     /** The tick sheet's first choices: Onsight, Flash and Redpoint for a route; Flash, Send, Repeat and Attempt for a boulder problem. */
-    fun firstChoices(boulder: Boolean): List<ResultChoice> =
-        (if (boulder) BOULDER_RESULTS else FIRST_RESULTS).map { ResultChoice(it, result(it, boulder), meaning(it, boulder)!!) }
+    fun firstChoices(boulder: Boolean): List<ResultChoice> = (if (boulder) BOULDER_RESULTS else FIRST_RESULTS).map { choice(it, boulder) }
 
     /** The route results More… opens: Pinkpoint, Repeat, Attempt, Top-rope and Follow; none for a boulder problem. */
-    fun moreChoices(boulder: Boolean): List<ResultChoice> =
-        if (boulder) emptyList() else MORE_RESULTS.map { ResultChoice(it, result(it), meaning(it)!!) }
+    fun moreChoices(boulder: Boolean): List<ResultChoice> = if (boulder) emptyList() else MORE_RESULTS.map { choice(it, boulder = false) }
 
     /** More…'s choice, which opens [moreChoices]. */
     val more: ResultChoice
@@ -369,6 +367,10 @@ object RouteTexts {
     /** The Climbing card's line: "47 sends in 12 months". */
     fun climbingSends(pyramids: List<Pyramid>): AppText = AppText.count("profile_climbing_sends", pyramids.sumOf { it.sends })
 
+    /** A known result's choice; every result the sheet offers is in [TickResult.all], so it has a meaning. */
+    private fun choice(value: String, boulder: Boolean): ResultChoice =
+        ResultChoice(value, result(value, boulder), meaning(value, boulder) ?: AppText.written(""))
+
     private fun feltOrNull(route: RouteViewBasic, tick: Tick): String? {
         val felt = tick.feltGrade?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val same =
@@ -377,7 +379,8 @@ object RouteTexts {
         return felt.takeUnless { same }
     }
 
-    private val FIRST_RESULTS = listOf(TickResult.ONSIGHT, TickResult.FLASH, TickResult.REDPOINT)
-    private val MORE_RESULTS = listOf(TickResult.PINKPOINT, TickResult.REPEAT, TickResult.ATTEMPT, TickResult.TOP_ROPE, TickResult.FOLLOW)
-    private val BOULDER_RESULTS = listOf(TickResult.FLASH, TickResult.REDPOINT, TickResult.REPEAT, TickResult.ATTEMPT)
+    private val FIRST_RESULTS = persistentListOf(TickResult.ONSIGHT, TickResult.FLASH, TickResult.REDPOINT)
+    private val MORE_RESULTS =
+        persistentListOf(TickResult.PINKPOINT, TickResult.REPEAT, TickResult.ATTEMPT, TickResult.TOP_ROPE, TickResult.FOLLOW)
+    private val BOULDER_RESULTS = persistentListOf(TickResult.FLASH, TickResult.REDPOINT, TickResult.REPEAT, TickResult.ATTEMPT)
 }
