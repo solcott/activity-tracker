@@ -73,6 +73,11 @@ internal fun DesktopTopBar(
     page.back = back
     page.actions = actions
     RegisterShellPage(chrome, page)
+    // Over a split the toolbar holds the title from the start, rather than a large title over both panes (ui/settings-layout).
+    if (!LocalShowLargeTitle.current) {
+        page.headlineGone = true
+        return
+    }
     val shownTitle = title.takeUnless { ownHeadline }
     if (shownTitle == null && subtitle == null) return
     ScrollAwayHeading(scrollBehavior?.state, modifier) {

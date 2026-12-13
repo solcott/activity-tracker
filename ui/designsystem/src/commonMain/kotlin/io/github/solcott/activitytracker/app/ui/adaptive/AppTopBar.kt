@@ -82,6 +82,9 @@ fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior =
  *
  * In desktop's shell ([LocalDesktopChrome]) the bar is only the page's large title inline ([DesktopTopBar]); the shell's toolbar holds its
  * back, its actions and, once the title has scrolled away (or the page's own headline has gone), its title.
+ *
+ * In a pane beside another under one heading (Settings on a wide window, [LocalPaneHeader]) the page pane's bar is a small header of its
+ * own ([PaneHeader.Compact]) and the list pane's draws nothing, handing its title and back to the heading ([PaneHeader.Hidden]).
  */
 @Composable
 fun AppTopBar(
@@ -97,6 +100,32 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
+    when (LocalPaneHeader.current) {
+        PaneHeader.None -> ScreenTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, skyWeek, actions, modifier)
+        // The heading over the split names the list and runs its back (ui/settings-layout).
+        PaneHeader.Hidden ->
+            LocalSplitHeading.current?.let {
+                it.title = title
+                it.back = back
+            }
+        PaneHeader.Compact -> PaneTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, actions, modifier)
+    }
+}
+
+/** A screen's own bar, on each shell's terms: the web's sky, desktop's large title, Material's top app bar. */
+@Composable
+private fun ScreenTopBar(
+    title: String,
+    back: (() -> Unit)?,
+    subtitle: String?,
+    scrollBehavior: TopAppBarScrollBehavior?,
+    titleMenu: ImmutableList<AppMenuItem>?,
+    titleShown: Boolean,
+    titleIcon: (@Composable () -> Unit)?,
+    skyWeek: SkyWeek?,
+    actions: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val chrome = LocalWebChrome.current
     if (chrome != null) {
         SkyTopBar(chrome, title, back, subtitle, scrollBehavior?.state, titleMenu, titleIcon, actions, modifier, titleShown, skyWeek)

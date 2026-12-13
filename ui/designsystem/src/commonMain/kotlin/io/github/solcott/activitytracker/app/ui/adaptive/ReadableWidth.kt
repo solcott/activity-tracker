@@ -44,6 +44,7 @@ fun ReadableList(
     minSidePadding: Dp = 16.dp,
     content: @Composable (contentPadding: PaddingValues) -> Unit,
 ) {
+    ReportPaneScroll(state)
     BoxWithConstraints(modifier) {
         content(contentPadding + PaddingValues(horizontal = maxOf(minSidePadding, (maxWidth - ReadableMaxWidth) / 2)))
         AppVerticalScrollbar(state, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
@@ -61,6 +62,7 @@ fun ScrollbarBox(
     contentPadding: PaddingValues = PaddingValues(),
     content: @Composable () -> Unit,
 ) {
+    ReportPaneScroll(state)
     Box(modifier) {
         content()
         AppVerticalScrollbar(state, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())

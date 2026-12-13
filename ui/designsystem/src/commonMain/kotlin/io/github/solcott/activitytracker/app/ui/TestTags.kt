@@ -8,6 +8,9 @@ object TestTags {
     /** The web shell's site footer ([io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter]): its band across the window. */
     const val WEB_FOOTER = "web-footer"
 
+    /** The page pane's small header beside Settings' list ([io.github.solcott.activitytracker.app.ui.adaptive.PaneHeader.Compact]). */
+    const val PANE_HEADER = "pane-header"
+
     /** A page's views as `AppViewRow` lays them out on a compact width: the pills' scrolling row. */
     const val VIEW_ROW = "viewRow"
 

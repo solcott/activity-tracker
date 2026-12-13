@@ -1,8 +1,19 @@
 package io.github.solcott.activitytracker.app.nav
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
@@ -18,7 +29,13 @@ import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.foundation.Circuit
 import com.slack.circuit.foundation.CircuitCompositionLocals
@@ -40,10 +57,28 @@ import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
 import io.github.solcott.activitytracker.app.settings.SettingsPage
 import io.github.solcott.activitytracker.app.settings.SettingsPane
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalIsPaneRoot
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalPaneEdge
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalPaneHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalShowLargeTitle
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalSplitHeading
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.PaneEdge
+import io.github.solcott.activitytracker.app.ui.adaptive.PaneHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.SplitHeading
+import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.settings_title
+import kotlin.math.roundToInt
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.stringResource
 
 /** The signed-in app's decoration: [SettingsListDetailDecoration] around the gesture navigation one (Android's predictive back). */
 @OptIn(ExperimentalCircuitApi::class)
@@ -128,8 +163,12 @@ private class SettingsLayout<T : NavArgument>(val settings: T, val pages: List<T
     }
 }
 
-/** The list beside the detail, both live; the list marks [pane]'s page, and [detail]'s bar drops its back button if [detailIsPaneRoot]. */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+/**
+ * The list beside the detail, both live, under one heading (ui/settings-layout): the list's bar, which draws nothing in its pane
+ * ([PaneHeader.Hidden]), hands its title and back to an [AppTopBar] over both, which each shell treats as any page's heading: the sky on
+ * the web, one top bar on Android, the toolbar's title on desktop. The page heads its own pane with a small header ([PaneHeader.Compact]),
+ * which drops its back button if [detailIsPaneRoot]. The list marks [pane]'s page.
+ */
 @Composable
 private fun ListAndDetail(
     pane: SettingsPane,
@@ -137,14 +176,104 @@ private fun ListAndDetail(
     list: @Composable () -> Unit,
     detail: @Composable () -> Unit,
 ) {
+    val heading = remember { SplitHeading() }
+    val edges = remember { persistentListOf(PaneEdge(), PaneEdge()) }
+    val behavior = rememberAppTopBarScrollBehavior()
+    val bar: @Composable () -> Unit = {
+        // On desktop the toolbar holds the title from the start: no large title over both panes.
+        CompositionLocalProvider(LocalShowLargeTitle provides false) {
+            AppTopBar(title = heading.title ?: stringResource(Res.string.settings_title), onBack = heading.back, scrollBehavior = behavior)
+        }
+    }
+    val panes: @Composable (Modifier) -> Unit = { modifier ->
+        CompositionLocalProvider(LocalSplitHeading provides heading) {
+            Panes(pane, detailIsPaneRoot, edges, list, detail, modifier)
+        }
+    }
+    if (LocalWebChrome.current != null) {
+        SkyOverPanes(remember(behavior.state, edges) { SplitScroll(behavior.state, edges) }, bar, panes)
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            bar()
+            // The heading above has the window's top inset, so the panes' headers don't pad for it again.
+            panes(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)))
+        }
+    }
+}
+
+/**
+ * The web's split (ui/web-shell): the heading in the sky, the panes in the window's height under it, inside the header's width, then the
+ * site footer across the window, scrolled by [split]. The panes grow as the sky scrolls away, so their content is never under the window's
+ * foot. Nothing here scrolls to bring a focused field into view: that's its pane's own scroll.
+ */
+@Composable
+private fun SkyOverPanes(split: SplitScroll, bar: @Composable () -> Unit, panes: @Composable (Modifier) -> Unit) {
+    Layout(
+        contents =
+            listOf(
+                { Box(Modifier.scrollable(split.scrollable, Orientation.Vertical)) { bar() } },
+                {
+                    // A pane that can't scroll the way it's asked leaves the wheel or drag to its parent, so the panes' area scrolls the
+                    // sky and the footer itself, after the connection, which only hears what the panes scroll.
+                    BoxWithConstraints(
+                        Modifier.scrollable(split.scrollable, Orientation.Vertical).nestedScroll(split.connection),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        val compact = maxWidth < WindowWidth.MEDIUM_MIN
+                        // Less the panes' own 16dp content margin, so the cards sit on the wordmark's edge as on every web page.
+                        val side = (webChromeMargin(compact) - PANE_CONTENT_MARGIN).coerceAtLeast(0.dp)
+                        panes(Modifier.widthIn(max = WebChromeMaxWidth).fillMaxSize().padding(horizontal = side))
+                    }
+                },
+                {
+                    Box(
+                        Modifier.scrollable(split.scrollable, Orientation.Vertical).onSizeChanged {
+                            split.footerHeight = it.height.toFloat()
+                        },
+                    ) {
+                        WebChromeFooter()
+                    }
+                },
+            ),
+        modifier = Modifier.fillMaxSize().clipToBounds(),
+    ) { (sky, panesArea, footer), constraints ->
+        val width = constraints.maxWidth
+        val window = constraints.maxHeight
+        val loose = Constraints(minWidth = width, maxWidth = width)
+        val skyPlaced = sky.single().measure(loose)
+        val footerPlaced = footer.single().measure(loose)
+        val panesPlaced = panesArea.single().measure(Constraints.fixed(width, (window - skyPlaced.height).coerceAtLeast(0)))
+        val offset = split.offset.roundToInt()
+        layout(width, window) {
+            skyPlaced.place(0, -offset)
+            panesPlaced.place(0, skyPlaced.height - offset)
+            footerPlaced.place(0, window - offset)
+        }
+    }
+}
+
+/** The list and the page side by side, each reporting its scroll ends through its [PaneEdge] in [edges]. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun Panes(
+    pane: SettingsPane,
+    detailIsPaneRoot: Boolean,
+    edges: ImmutableList<PaneEdge>,
+    list: @Composable () -> Unit,
+    detail: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     ListDetailPaneScaffold(
         directive = TwoPanes,
         value = BothPanes,
+        modifier = modifier,
         listPane = {
-            AnimatedPane(Modifier.preferredWidth(LIST_PANE_WIDTH)) {
+            AnimatedPane(Modifier.preferredWidth(LIST_PANE_WIDTH).nestedScroll(edges[0].connection)) {
                 OnScreen {
                     CompositionLocalProvider(
                         LocalSettingsPane provides pane,
+                        LocalPaneHeader provides PaneHeader.Hidden,
+                        LocalPaneEdge provides edges[0],
                         LocalWebChrome provides null,
                         LocalDesktopChrome provides null,
                         content = list,
@@ -153,11 +282,13 @@ private fun ListAndDetail(
             }
         },
         detailPane = {
-            AnimatedPane {
+            AnimatedPane(Modifier.nestedScroll(edges[1].connection)) {
                 OnScreen {
-                    // Beside the list, plain bars in both panes: a sky over half the window would read as the whole page's (ui/web-shell).
+                    // Under the heading over both panes, the page heads only its own pane (ui/web-shell, ui/settings-layout).
                     CompositionLocalProvider(
                         LocalIsPaneRoot provides detailIsPaneRoot,
+                        LocalPaneHeader provides PaneHeader.Compact,
+                        LocalPaneEdge provides edges[1],
                         LocalWebChrome provides null,
                         LocalDesktopChrome provides null,
                         content = detail,
@@ -204,6 +335,9 @@ private val BothPanes =
     )
 
 private val LIST_PANE_WIDTH = 360.dp
+
+/** The side margin a pane's scrolling column or list keeps inside its pane (`ReadableList`, `ReadableScrollColumn`). */
+private val PANE_CONTENT_MARGIN = 16.dp
 
 /**
  * Settings laid out by [SettingsListDetailDecoration] as on a wide window, for previews and screenshots: [list] beside [page]. With

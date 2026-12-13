@@ -35,6 +35,8 @@ The decoration draws `AppTopBar(title = "Settings", onBack = …)` above the pan
 - on desktop it hands "Settings" to the toolbar.
 
 On desktop, the inline large title isn't drawn over a split: the decoration provides `LocalShowLargeTitle = false`, so the toolbar holds the title from the start. The panes keep `LocalWebChrome`/`LocalDesktopChrome` cleared, as today.
+
+As built, the heading's title and back come from the list itself: the list's `AppTopBar` in `PaneHeader.Hidden` hands them to a `SplitHeading` the decoration provides (`LocalSplitHeading`), so the heading's back is Settings' own (`SettingsEvent.Back`) and drops at a tab's root as the list's would; "Settings" from the strings stands in for the frame before the list has composed.
 - *Alternative considered:* a sky the decoration draws by hand. Rejected, because it would duplicate the heading, its title hand-off and its colours.
 
 ### Page pane header: a `PaneHeader` mode of `AppTopBar`
@@ -56,14 +58,20 @@ How the panes' nested scroll drives the outer one:
 - **Leftover down:** the outer scroll takes it only when both panes are at their end. A small `PaneEnds` tracker wraps each pane in a `NestedScrollConnection`. A pane counts as at its end once a downward scroll left leftover, and stops counting the moment it consumes an upward scroll. A pane that has never scrolled is measured: its content fits if its first downward gesture is wholly left over. This gives "the footer only once both panes end".
 - **Up:** the outer scroll (footer, then sky) gives way first, then the panes scroll. The sky returns only while both panes report being at their top, using the same tracker's top flags.
 
+As built (`SplitScroll`, `PaneEdge`):
+- A pane's ends come first from its scroll container: `ReadableList` and `ScrollbarBox` report their state to the pane's `PaneEdge` (`LocalPaneEdge`, `ReportPaneScroll`), so a list that fits counts as at its end before it's ever scrolled ("Short list, long page"). A pane with no report falls back on the inferred flags above.
+- A fling's leftover reaches the footer only if every pane was at its end when the fling began (`onPreFling`).
+- The panes' area is the window's height less the sky's current height, so it grows as the sky scrolls away and no pane's content sits under the window's foot. The page is a custom layout offset by the footer's scroll, not a `verticalScroll`, so nothing outside the panes answers bring-into-view.
+- The sky and the footer scroll themselves (a wheel or drag over them) through the same rules (`SplitScroll.scrollable`), and so does the panes' area: a pane that can't scroll the way it's asked (it fits, or is at that end) leaves a wheel to its parent, so without this, once the sky was gone and both panes fit, nothing brought the sky or the footer back.
+
 On Android and desktop there is no footer or sky, so the heading is a plain fixed bar over the panes.
 - *Alternatives considered:* a footer in each pane (picks 3A and 3B, rejected in the round), and the outer scroll as the only scroll with panes at their natural heights. Rejected, because the settings pages are lazy lists that can't sit unbounded inside another scroll.
 
 ### Width on the web
-The panes' `Box` takes `widthIn(max = WebChromeMaxWidth)` with `webChromeMargin` sides, centred, so the list's left edge lines up with the header's wordmark.
+The panes' `Box` takes `widthIn(max = WebChromeMaxWidth)` with `webChromeMargin` sides, centred, so the list's left edge lines up with the header's wordmark. As built, the sides are `webChromeMargin` less the panes' own 16dp content margin, so the list's cards (not the pane) line up with the wordmark and the page's cards end on the 1040dp content's edge, as on every web page.
 
 ### Keyboard and focus
-Unchanged. The outer scroll only moves through nested scroll, never by focus, so a focused field in a pane scrolls only its pane. That's checked in the UI test.
+Unchanged. The outer scroll only moves through nested scroll, never by focus, so a focused field in a pane scrolls only its pane. That's checked in the UI test. Compose's bring-into-view does dispatch nested scroll, so a focused field may lift the sky as any page's would; the other pane and the footer stay put.
 
 ## Risks / Trade-offs
 
