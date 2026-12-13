@@ -22,7 +22,7 @@ class SharedPageTest {
                         sample.path.matches(Regex("/profile/[^/]+/post/.*")) -> SharedPage.Post
                         sample.path.matches(Regex("/profile/[^/]+(/(followers|following|goals))?")) -> SharedPage.Profile
                         sample.path.startsWith("/club/") -> SharedPage.Club
-                        listOf("/segment/", "/trail/", "/site/", "/dive-site/").any(sample.path::startsWith) -> SharedPage.Place
+                        listOf("/segment/", "/trail/", "/site/", "/dive-site/", "/route/").any(sample.path::startsWith) -> SharedPage.Place
                         else -> SharedPage.Page
                     }
             }

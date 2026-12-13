@@ -81,7 +81,10 @@ import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
 import io.github.solcott.activitytracker.app.settings.ZonesScreen
+import io.github.solcott.activitytracker.app.site.CragRoutesScreen
+import io.github.solcott.activitytracker.app.site.CreateRouteScreen
 import io.github.solcott.activitytracker.app.site.CreateSiteScreen
+import io.github.solcott.activitytracker.app.site.RouteScreen
 import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
 import io.github.solcott.activitytracker.app.site.SiteRegularsScreen
 import io.github.solcott.activitytracker.app.site.SiteScreen
@@ -109,6 +112,7 @@ object AppLinkRoutes {
             TRAIL,
             SITE,
             DIVE_SITE,
+            ROUTE,
             SEARCH,
             CLUBS,
             CLUB,
@@ -142,6 +146,8 @@ object AppLinkRoutes {
             TrimScreen::class,
             // An organiser's form, opened from the Events tab or the event's menu (clubs/club-events).
             ClubEventEditScreen::class,
+            // The Add route form, opened from Edit activity's tick editor, which takes its route back (climbing/route-records).
+            CreateRouteScreen::class,
         )
 
     /**
@@ -164,6 +170,8 @@ object AppLinkRoutes {
             SITE -> place(rest, Nsid.FEED_SITE, resolve) { uri, tail -> site(uri, tail) }
             // The old dive site path names a feed.diveSite, which the AppView follows to the site it moved to (sites/site-moves).
             DIVE_SITE -> place(rest, Nsid.FEED_DIVE_SITE, resolve) { uri, tail -> site(uri, tail) }
+            // A climbing route (climbing/route-records); its crag isn't in its link, so it opens alone.
+            ROUTE -> place(rest, Nsid.FEED_ROUTE, resolve) { uri, tail -> listOf(RouteScreen(uri)).takeIf { tail.isEmpty() } }
             STARRED_SEGMENTS -> you(StarredSegmentsScreen).takeIf { rest.isEmpty() }
             // The Inbox's own path, and the old Follow requests one, which it replaced (graph/people-inbox).
             YOU ->
@@ -225,7 +233,8 @@ object AppLinkRoutes {
             SEGMENT,
             TRAIL,
             SITE,
-            DIVE_SITE -> SharedPage.Place
+            DIVE_SITE,
+            ROUTE -> SharedPage.Place
             else -> SharedPage.Page
         }
     }
@@ -346,6 +355,7 @@ object AppLinkRoutes {
                 else activity(screen.subject, COMMENTS)
             is GearScreen -> owned(screen.uri, Nsid.GEAR_ITEM, GEAR)
             is GoalsScreen -> AppLink.of(PROFILE, screen.actor, GOALS)
+            is ClimbingPyramidScreen -> AppLink.of(PROFILE, screen.actor, CLIMBING)
             is GoalDetailScreen -> owned(screen.uri, Nsid.GOAL_GOAL, GOAL)
             // The kind it opened at is how it was reached; the link opens the form at its first kind.
             is NewGoalScreen ->
@@ -355,7 +365,6 @@ object AppLinkRoutes {
             is ImportBatchScreen -> AppLink.of(PROFILE, screen.actor, BATCH, screen.batch)
             is SegmentScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, query = mapOf(BOARD to screen.board))
             is SegmentMapScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, MAP)
-            is ClimbingPyramidScreen -> AppLink.of(PROFILE, screen.actor, CLIMBING)
             is SegmentLeaderboardScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, LEADERBOARD, query = mapOf(BOARD to screen.board))
             is SegmentMayorsScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, MAYORS, query = mapOf(BOARD to screen.board))
             is PathScreen -> placed(screen.uri, Nsid.FEED_PATH, TRAIL, query = mapOf(SPORT to screen.sport))
@@ -363,6 +372,8 @@ object AppLinkRoutes {
             is TrailPhotosScreen -> trailPhotosLink(screen)
             is SiteScreen -> sitePlaced(screen.uri)
             is SiteRegularsScreen -> sitePlaced(screen.uri, REGULARS)
+            is RouteScreen -> placed(screen.uri, Nsid.FEED_ROUTE, ROUTE)
+            is CragRoutesScreen -> sitePlaced(screen.crag, ROUTES)
             StarredSegmentsScreen -> AppLink.of(STARRED_SEGMENTS)
             InboxScreen -> AppLink.of(YOU, INBOX)
             is AcceptInviteScreen -> placed(screen.invite, Nsid.FEED_ACTIVITY_INVITE, INVITES)
@@ -435,6 +446,14 @@ object AppLinkRoutes {
         return chain?.let { LinkPlan(LinkTab.Current, it) }
     }
 
+    /** A page of [actor]'s own over their profile: their goals, climbing pyramid or a follow list. */
+    private fun athletePage(actor: String, tail: List<String>): Screen? =
+        when (tail) {
+            listOf(GOALS) -> GoalsScreen(actor)
+            listOf(CLIMBING) -> ClimbingPyramidScreen(actor)
+            else -> FollowListKind.entries.firstOrNull { tail == listOf(it.segment) }?.let { FollowListScreen(actor, it) }
+        }
+
     /** A goal's page over its athlete's Goals page, and its form for its owner (anyone else's link to the form opens the goal). */
     private fun goalChain(did: String, uri: String, tail: List<String>, own: Boolean): List<Screen>? {
         val base = listOf(GoalsScreen(did), GoalDetailScreen(uri))
@@ -446,14 +465,6 @@ object AppLinkRoutes {
     }
 
     private fun activityChain(uri: String, tail: List<String>, own: Boolean): List<Screen>? {
-    /** A page of [actor]'s own over their profile: their goals, climbing pyramid or a follow list. */
-    private fun athletePage(actor: String, tail: List<String>): Screen? =
-        when (tail) {
-            listOf(GOALS) -> GoalsScreen(actor)
-            listOf(CLIMBING) -> ClimbingPyramidScreen(actor)
-            else -> FollowListKind.entries.firstOrNull { tail == listOf(it.segment) }?.let { FollowListScreen(actor, it) }
-        }
-
         val activity = ActivityDetailScreen(uri)
         val page: Screen? =
             when (tail) {
@@ -549,6 +560,7 @@ object AppLinkRoutes {
         when (tail) {
             emptyList<String>() -> listOf(SiteScreen(uri))
             listOf(REGULARS) -> listOf(SiteScreen(uri), SiteRegularsScreen(uri))
+            listOf(ROUTES) -> listOf(SiteScreen(uri), CragRoutesScreen(uri))
             else -> null
         }
 
@@ -673,6 +685,8 @@ object AppLinkRoutes {
     private const val TRAIL = "trail"
     private const val SITE = "site"
     private const val DIVE_SITE = "dive-site"
+    private const val ROUTE = "route"
+    private const val ROUTES = "routes"
     private const val SEARCH = "search"
     private const val CLUBS = "clubs"
     private const val SENSORS = "sensors"
@@ -707,6 +721,7 @@ object AppLinkRoutes {
     private const val GEAR = "gear"
     private const val GOAL = "goal"
     private const val GOALS = "goals"
+    private const val CLIMBING = "climbing"
     private const val PAUSE = "pause"
     private const val BATCH = "batch"
     private const val MAP = "map"
@@ -721,7 +736,6 @@ object AppLinkRoutes {
     private const val QUOTES = "quotes"
     private const val COMMENTS = "comments"
     private const val LEADERBOARD = "leaderboard"
-    private const val CLIMBING = "climbing"
     private const val MAYORS = "mayors"
     private const val REPORTS = "reports"
     private const val PHOTOS = "photos"

@@ -72,7 +72,9 @@ import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
 import io.github.solcott.activitytracker.app.settings.ZonesScreen
+import io.github.solcott.activitytracker.app.site.CragRoutesScreen
 import io.github.solcott.activitytracker.app.site.CreateSiteScreen
+import io.github.solcott.activitytracker.app.site.RouteScreen
 import io.github.solcott.activitytracker.app.site.SiteRegularsScreen
 import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
@@ -141,9 +143,9 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(CommentsScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/comments"),
             LinkSample(GearScreen("at://$BOB/${Nsid.GEAR_ITEM}/3kgear"), "/profile/$BOB/gear/3kgear"),
             LinkSample(GoalsScreen(BOB), "/profile/$BOB/goals"),
+            LinkSample(ClimbingPyramidScreen(BOB), "/profile/$BOB/climbing"),
             LinkSample(GoalDetailScreen("at://$BOB/${Nsid.GOAL_GOAL}/3kgoal"), "/profile/$BOB/goal/3kgoal"),
             LinkSample(NewGoalScreen(), "/you/goals/new"),
-            LinkSample(ClimbingPyramidScreen(BOB), "/profile/$BOB/climbing"),
             LinkSample(
                 NewGoalScreen(segment = "at://did:plc:carol/app.activitytracker.feed.segment/3kr"),
                 "/you/goals/new?segment=at%3A%2F%2Fdid%3Aplc%3Acarol%2Fapp.activitytracker.feed.segment%2F3kr",
@@ -170,6 +172,12 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(SiteRegularsScreen(SITE, "Blue Hole"), "/site/did:plc:carol/3ksite/regulars", SiteRegularsScreen(SITE)),
             LinkSample(SiteScreen(DIVE_SITE), "/dive-site/did:plc:carol/3kold"),
             LinkSample(SiteRegularsScreen(DIVE_SITE), "/dive-site/did:plc:carol/3kold/regulars"),
+            LinkSample(CragRoutesScreen(SITE, "Left Flank"), "/site/did:plc:carol/3ksite/routes", CragRoutesScreen(SITE)),
+            LinkSample(
+                RouteScreen("at://did:plc:imp/${Nsid.FEED_ROUTE}/osm-node-1", "Left Flank"),
+                "/route/did:plc:imp/osm-node-1",
+                RouteScreen("at://did:plc:imp/${Nsid.FEED_ROUTE}/osm-node-1"),
+            ),
             LinkSample(StarredSegmentsScreen, "/starred-segments"),
             LinkSample(InboxScreen, "/you/inbox"),
             LinkSample(AcceptInviteScreen("at://$BOB/${Nsid.FEED_ACTIVITY_INVITE}/3kinv"), "/invites/$BOB/3kinv"),
