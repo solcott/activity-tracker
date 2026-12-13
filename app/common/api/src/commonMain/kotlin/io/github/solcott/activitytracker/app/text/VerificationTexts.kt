@@ -1,8 +1,12 @@
 package io.github.solcott.activitytracker.app.text
 
 import io.github.solcott.activitytracker.app.identity.NameReservedKind
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
 import io.github.solcott.activitytracker.lexicon.app.PausedVerification
+import io.github.solcott.activitytracker.lexicon.app.VerificationSource
+import io.github.solcott.activitytracker.lexicon.app.VouchRelation
+import io.github.solcott.activitytracker.lexicon.app.VouchVia
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -12,9 +16,16 @@ import kotlinx.datetime.toLocalDateTime
  * resolve: the "Verified by Bluesky" chip and its sheet, the paused chip and its sheet, the Name reserved chip and its sheet, the field's
  * warning and the settings notice. None names a reservation's owners.
  */
+@Suppress("TooManyFunctions") // One per line of the chips and their sheets, which both UIs ask by name.
 object VerificationTexts {
-    /** "Verified by Bluesky": the chip, naming the first counted verifier, after a check icon. */
-    fun chip(verification: OutsideVerification): AppText = AppText.named("verification_chip", AppText.written(verification.name))
+    /**
+     * "Verified by Bluesky": the chip, naming the first counted verifier, after a check icon; "Verified by Utah League · NICA" for a vouch
+     * a delegate wrote, naming the delegate and then its root (clubs/delegated-verification).
+     */
+    fun chip(verification: OutsideVerification): AppText =
+        verification.via?.let { via ->
+            AppText.named("verification_chip_via", AppText.written(nameOf(via)), AppText.written(verification.name))
+        } ?: AppText.named("verification_chip", AppText.written(verification.name))
 
     /** "Verified": the chip's sheet's title. */
     val sheetTitle: AppText = AppText.named("verification_sheet_title")
@@ -23,28 +34,57 @@ object VerificationTexts {
      * "Bluesky verified Maya Lindqvist on Apr 21, 2026": a row of the sheet, [name] the name the header shows, dated by the day it was
      * verified in [zone], the viewer's.
      */
-    fun row(verification: OutsideVerification, name: String, zone: TimeZone): AppText =
-        AppText.named(
-            "verification_row",
-            AppText.written(verification.name),
-            AppText.written(name),
-            DateText.of(verification.createdAt.toLocalDateTime(zone).date),
-        )
+    fun row(verification: OutsideVerification, name: String, zone: TimeZone): AppText {
+        val date = DateText.of(verification.createdAt.toLocalDateTime(zone).date)
+        return if (isVouch(verification)) {
+            AppText.named("vouch_row", relation(verification.relation), AppText.written(writerName(verification)), date)
+        } else {
+            AppText.named("verification_row", AppText.written(verification.name), AppText.written(name), date)
+        }
+    }
+
+    /** Whether [verification] is a vouch (clubs/delegated-verification) rather than an outside verification. */
+    fun isVouch(verification: OutsideVerification): Boolean = verification.source == VerificationSource.VOUCH
+
+    /** "NICA verifies Utah League": under a delegated vouch's row, who vouches for the delegate; null for any other. */
+    fun rootLine(verification: OutsideVerification): AppText? =
+        verification.via?.let { AppText.named("vouch_root_line", AppText.written(verification.name), AppText.written(nameOf(it))) }
+
+    /** "Open Utah League": a vouch's action, opening the organization that wrote it; null for an outside verification. */
+    fun openWriter(verification: OutsideVerification): AppText? =
+        if (isVouch(verification)) AppText.named("vouch_open", AppText.written(writerName(verification))) else null
+
+    /** The organization that wrote a vouch: its delegate when one did, else the verifier itself. */
+    fun writerOf(verification: OutsideVerification): Did = verification.via?.did ?: verification.verifier
+
+    /** Whether [writerOf] is a club, so Open shows a club's page rather than an account's. */
+    fun writerIsClub(verification: OutsideVerification): Boolean = verification.writerIsClub == true
+
+    /** "Team", "Chapter", "District" or "Member": how a vouch says its subject belongs; an unknown or absent one reads as Member. */
+    fun relation(relation: String?): AppText =
+        AppText.named("vouch_relation_${relation?.takeIf { it in VouchRelation.all } ?: VouchRelation.MEMBER}")
+
+    private fun writerName(verification: OutsideVerification): String = verification.via?.let(::nameOf) ?: verification.name
+
+    private fun nameOf(via: VouchVia): String = via.displayName ?: via.handle.value
 
     /** Under the sheet's rows: what a verification is and when it shows. */
     val sheetNote: AppText = AppText.named("verification_sheet_note")
 
     /** "Bluesky's verification paused": the subject's own chip in the verified chip's place. */
-    fun pausedChip(paused: PausedVerification): AppText = AppText.named("verification_paused_chip", AppText.written(paused.name))
+    fun pausedChip(paused: PausedVerification): AppText = AppText.named("verification_paused_chip", AppText.written(pausedName(paused)))
 
     /** "Bluesky verified you as "Maya Lindqvist" (@maya.bsky.social). It shows again when…": the paused chip's sheet. */
     fun pausedBody(paused: PausedVerification): AppText =
         AppText.named(
             "verification_paused_body",
-            AppText.written(paused.name),
+            AppText.written(pausedName(paused)),
             AppText.written(paused.verifiedName),
             AppText.written(paused.verifiedHandle.value),
         )
+
+    /** Who wrote a paused verification: a vouch's delegate when one did, else the verifier. */
+    private fun pausedName(paused: PausedVerification): String = paused.via?.let(::nameOf) ?: paused.name
 
     /** "Name reserved": the chip on a page whose name is withheld or whose handle is marked. */
     val nameReservedChip: AppText = AppText.named("name_reserved_chip")
@@ -77,6 +117,4 @@ object VerificationTexts {
 
     /** "Edit profile": the notice's action. */
     val editProfile: AppText = AppText.named("profile_edit")
-
-    /** The date a verifier verified, by its record: the UTC calendar date, since a verification names a moment and no zone. */
 }

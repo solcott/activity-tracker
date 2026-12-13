@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubStats
 import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
+import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
@@ -88,6 +89,7 @@ fun ClubPresenter(
     trailsRepo: ClubTrailRepository,
     clubGoals: ClubGoalRepository,
     goalsRepo: GoalRepository,
+    vouches: VouchRepository,
 ): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -144,6 +146,12 @@ fun ClubPresenter(
     val page =
         rememberRetainedPaging(screen, reload.key, idOf = ActivityView::uri, enabled = feedFor != null) { cursor ->
             flow { feedFor?.let { emit(feed.clubFeedPage(it, cursor)) } }
+        }
+    // A club organization's vouches load only while its members tab is shown (clubs/delegated-verification).
+    val organizationsOf = club?.basic?.did?.takeIf { shell.tab == ClubTab.Members }
+    val organizations =
+        rememberRetainedPaging(screen, reload.key, idOf = { it.organization.did }, enabled = organizationsOf != null) { cursor ->
+            flow { organizationsOf?.let { emit(vouches.vouchedPage(it, cursor)) } }
         }
     // Stats and the board load only while Stats is shown; a new choice keeps the old ones on screen until the new ones arrive.
     val statsFor = club?.basic?.did?.takeIf { shell.tab == ClubTab.Stats }
@@ -278,6 +286,7 @@ fun ClubPresenter(
         club = screen.club,
         content = content,
         members = members.toImmutableList(),
+        organizations = organizations.state,
         requested = requested,
         invite = invite,
         joined = joined,
@@ -375,6 +384,9 @@ fun ClubPresenter(
                 club?.takeUnless { clubs.needsSignIn }?.let { navigator.goTo(ClubInvitePeopleScreen(it.basic.did.value)) }
             ClubEvent.Manage -> club?.let { navigator.goTo(ClubSettingsScreen(it.basic.did.value)) }
             is ClubEvent.OpenMember -> navigator.goTo(ProfileScreen(event.did))
+            is ClubEvent.OpenOrganization -> navigator.goTo(if (event.isClub) ClubScreen(event.did) else ProfileScreen(event.did))
+            ClubEvent.LoadMoreOrganizations -> organizations.loadMore()
+            ClubEvent.RetryOrganizations -> organizations.retry()
             ClubEvent.DismissError -> error = null
             ClubEvent.ShowAllMembers -> allMembersShown = true
             ClubEvent.SignInAgain -> flights.launch(ClubEvent.SignInAgain) { auth.signInAgain() }

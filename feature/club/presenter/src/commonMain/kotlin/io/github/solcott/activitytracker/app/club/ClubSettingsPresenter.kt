@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberOptimisticSetting
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
@@ -28,16 +29,19 @@ import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRuleWrite
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
+import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.VouchScope
 import io.github.solcott.activitytracker.lexicon.app.actsForOrganization
 import io.github.solcott.activitytracker.lexicon.app.viewerOwnsOrAdmins
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
@@ -65,6 +69,7 @@ fun ClubSettingsPresenter(
     discussions: ClubDiscussionRepository,
     moderation: ClubModerationRepository,
     signIn: ClubSignIn,
+    vouches: VouchRepository,
 ): ClubSettingsState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -84,6 +89,7 @@ fun ClubSettingsPresenter(
     var discussionsOn by rememberRetained { mutableStateOf<Boolean?>(null) }
     var choosingHandOver by rememberRetained { mutableStateOf(false) }
     var errorArea by rememberRetained { mutableStateOf<ClubSettingsArea?>(null) }
+    var vouchScope by rememberRetained { mutableStateOf<VouchScope?>(null) }
     var requests by rememberRetained { mutableStateOf(emptyList<ClubJoinRequest>()) }
     var reportsWaiting by rememberRetained { mutableIntStateOf(0) }
     var banned by rememberRetained { mutableStateOf(emptySet<String>()) }
@@ -124,6 +130,8 @@ fun ClubSettingsPresenter(
         canAct = clubs.canActAs(did)
         invites = runSuspendCatching { clubs.sentInvites(did) }.getOrDefault(invites)
         runSuspendCatching { clubs.members(did, MEMBERS_LISTED) }.onSuccess { members = it }
+        // A club of an organization kind may vouch (clubs/delegated-verification); the AppView answers only its owners and admins.
+        if (loaded.basic.kind != ClubKind.CLUB) runSuspendCatching { vouches.own(did).scope }.onSuccess { vouchScope = it }
         if (canAct) {
             runSuspendCatching { clubs.joinRequestViews(did) }
                 .onSuccess { requests = it }
@@ -289,6 +297,7 @@ fun ClubSettingsPresenter(
 
     return ClubSettingsState(
         content = content,
+        vouchScope = vouchScope,
         part = part,
         joinPolicy = shownPolicy,
         visibility = shownVisibility,
@@ -339,6 +348,7 @@ fun ClubSettingsPresenter(
                 if (stewardship?.canApply == true) navigator.goTo(StewardshipApplicationScreen(club.basic.did.value))
             ClubSettingsEvent.Back -> navigator.pop()
             ClubSettingsEvent.Review -> navigator.goTo(ClubReviewScreen(screen.club))
+            ClubSettingsEvent.OpenVerifiedOrganizations -> club?.basic?.did?.let { navigator.goTo(VerifiedOrganizationsScreen(it.value)) }
             ClubSettingsEvent.Retry -> reload.retry()
             is ClubSettingsEvent.ViewChosen -> part = event.part
             is ClubSettingsEvent.JoinPolicyChanged ->

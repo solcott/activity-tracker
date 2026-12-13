@@ -76,6 +76,7 @@ import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.settings.SportZonesScreen
 import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
 import io.github.solcott.activitytracker.app.settings.ZonesScreen
 import io.github.solcott.activitytracker.app.site.CreateSiteScreen
 import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
@@ -267,6 +268,7 @@ object AppLinkRoutes {
             listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
             listOf(CLUB_SETTINGS, CLUB_PROFILE) -> listOf(ClubScreen(club), ClubSettingsScreen(club), EditClubProfileScreen(club))
             listOf(CLUB_SETTINGS, CLUB_REVIEW) -> listOf(ClubScreen(club), ClubSettingsScreen(club), ClubReviewScreen(club))
+            listOf(CLUB_SETTINGS, VERIFIED) -> listOf(ClubScreen(club), ClubSettingsScreen(club), VerifiedOrganizationsScreen(club))
             listOf(CLUB_SETTINGS, CLUB_STEWARDSHIP) ->
                 listOf(ClubScreen(club), ClubSettingsScreen(club), StewardshipApplicationScreen(club))
             else -> null
@@ -365,6 +367,8 @@ object AppLinkRoutes {
             SegmentsAndGroupsScreen -> AppLink.of(SETTINGS, SEGMENTS_AND_GROUPS)
             ClubsSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_CLUBS)
             OrganizationSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_ORGANIZATION)
+            is VerifiedOrganizationsScreen ->
+                screen.club?.let { AppLink.of(CLUB, it, CLUB_SETTINGS, VERIFIED) } ?: AppLink.of(SETTINGS, SETTINGS_ORGANIZATION, VERIFIED)
             SensorsScreen -> AppLink.of(SETTINGS, SENSORS)
             ModerationScreen -> AppLink.of(SETTINGS, MODERATION)
             is BlockListScreen -> AppLink.of(SETTINGS, screen.kind.segment)
@@ -548,7 +552,12 @@ object AppLinkRoutes {
                 PRIVACY_ZONES -> listOf(PrivacyZonesScreen)
                 SEGMENTS_AND_GROUPS -> listOf(SegmentsAndGroupsScreen)
                 SETTINGS_CLUBS -> listOf(ClubsSettingsScreen)
-                SETTINGS_ORGANIZATION -> listOf(OrganizationSettingsScreen)
+                SETTINGS_ORGANIZATION ->
+                    return when (rest.drop(1)) {
+                        emptyList<String>() -> listOf(SettingsScreen, OrganizationSettingsScreen)
+                        listOf(VERIFIED) -> listOf(SettingsScreen, OrganizationSettingsScreen, VerifiedOrganizationsScreen())
+                        else -> null
+                    }
                 SENSORS -> listOf(SensorsScreen)
                 MODERATION -> listOf(ModerationScreen)
                 BLOCKED,
@@ -696,6 +705,9 @@ object AppLinkRoutes {
     private const val SEGMENTS_AND_GROUPS = "segments-and-groups"
     private const val SETTINGS_CLUBS = "clubs"
     private const val SETTINGS_ORGANIZATION = "organization"
+
+    /** Verified organizations, under Organization settings or Manage club (clubs/delegated-verification). */
+    private const val VERIFIED = "verified"
     private const val MODERATION = "moderation"
     private const val BLOCKED = "blocked"
     private const val MUTED = "muted"

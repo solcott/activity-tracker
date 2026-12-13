@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
@@ -85,6 +86,8 @@ data class ProfileState(
     val tab: ProfileTab = ProfileTab.Activities,
     /** The athlete's posts the viewer may see, newest first, loaded once Posts is chosen (ui/content-loading). */
     val posts: PagedState<PostView, Unit> = pagedStateOf(),
+    /** The organizations an organization vouches for, by relation, loaded once its members tab is chosen (clubs/delegated-verification). */
+    val members: PagedState<VouchedOrganization, Unit> = pagedStateOf(),
     /**
      * An organization's latest trail updates, from the club it posts through (clubs/organization-accounts), newest first; empty for an
      * athlete, an organization with no linked club, and until they load.
@@ -237,7 +240,7 @@ data class ProfileState(
 
     /** The tabs below the header, as the account's kind picks them ([ProfileTexts.tabs]). */
     val tabs: ImmutableList<ProfileTabOption>
-        get() = ProfileTexts.tabs(profile?.organization?.kind)
+        get() = ProfileTexts.tabs(profile?.organization?.kind, profile?.organization?.vouched)
 
     /** The tab showing: the chosen one when the page offers it, else the page's first (an organization opens on Updates). */
     val shownTab: ProfileTab
@@ -330,6 +333,9 @@ enum class ProfileTab {
 
     /** An organization's trail updates (clubs/organization-accounts). */
     Updates,
+
+    /** The organizations an organization vouches for, named by their relation (clubs/delegated-verification). */
+    Members,
 }
 
 /** One of a page's tabs, with what it says; a class so Swift can read a list of them (dev/ios-swift-interop). */
@@ -353,6 +359,16 @@ sealed interface ProfileEvent {
 
     /** Opens the trail or segment of one of an organization's latest updates. */
     data class OpenTrail(val row: ClubTrailRow) : ProfileEvent
+
+    /**
+     * Opens the organization [did], a club's page when [isClub]: a member on the members tab, or whoever wrote a vouch, from the Verified
+     * by sheet's "Open Utah League" (clubs/delegated-verification).
+     */
+    data class OpenOrganization(val did: String, val isClub: Boolean) : ProfileEvent
+
+    data object LoadMoreMembers : ProfileEvent
+
+    data object RetryMembers : ProfileEvent
 
     /** Opens the batch import of every shared workout from other apps not in the app yet (Bring in all; feed/formy-adoption). */
     data object BringInAll : ProfileEvent

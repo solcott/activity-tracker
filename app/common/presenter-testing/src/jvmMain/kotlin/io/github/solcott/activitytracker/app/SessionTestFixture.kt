@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.GroupSessionStore
+import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.clubs.testClubConfig
 import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.testClubGoalRepository
@@ -35,6 +36,7 @@ import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSignIns
+import io.github.solcott.activitytracker.data.clubs.testVouchRepository
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.DataExporter
@@ -96,10 +98,17 @@ import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
+import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
+import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.InviteeView
+import io.github.solcott.activitytracker.lexicon.app.OwnVouch
+import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.VouchScope
+import io.github.solcott.activitytracker.lexicon.app.Vouchable
+import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.ktor.client.HttpClient
@@ -157,6 +166,27 @@ class SessionTestFixture {
      * under it as written.
      */
     val reservedNames = mutableListOf<String>()
+
+    /** The scope `actor.getOwnVouches` answers with (clubs/delegated-verification); null for an account no trust lets vouch. */
+    var vouchScope: VouchScope? = null
+
+    /** The vouches `actor.getOwnVouches` lists. */
+    val servedOwnVouches = mutableListOf<OwnVouch>()
+
+    /** What `actor.searchVouchable` finds, whatever was typed. */
+    val servedVouchable = mutableListOf<Vouchable>()
+
+    /** Each `actor.searchVouchable` query, in order. */
+    val vouchSearches = java.util.concurrent.CopyOnWriteArrayList<String>()
+
+    /** Each repo `deleteRecord`, as its collection and rkey, in order. */
+    val repoDeletes = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String>>()
+
+    /** Fail `actor.searchVouchable`, while set. */
+    var failVouchSearch = false
+
+    /** The organizations `actor.getVouched` lists, by the actor asked for. */
+    val servedVouched = mutableMapOf<String, List<VouchedOrganization>>()
 
     /** Each `actor.checkName` asked, as its `name` and `subject` (empty for none), in order. */
     val nameChecks = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String>>()
@@ -476,6 +506,31 @@ class SessionTestFixture {
                         )
                     }
 
+                    "/xrpc/${GetOwnVouches.NSID}" ->
+                        respond(
+                            AtJson.encodeToString(
+                                GetOwnVouches.Output.serializer(),
+                                GetOwnVouches.Output(servedOwnVouches.toList(), scope = vouchScope),
+                            ),
+                            headers = json,
+                        )
+                    "/xrpc/${SearchVouchable.NSID}" -> {
+                        vouchSearches += request.url.parameters["q"].orEmpty()
+                        if (failVouchSearch)
+                            return@MockEngine respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                        respond(
+                            AtJson.encodeToString(SearchVouchable.Output.serializer(), SearchVouchable.Output(servedVouchable.toList())),
+                            headers = json,
+                        )
+                    }
+                    "/xrpc/${GetVouched.NSID}" ->
+                        respond(
+                            AtJson.encodeToString(
+                                GetVouched.Output.serializer(),
+                                GetVouched.Output(servedVouched[request.url.parameters["actor"]].orEmpty()),
+                            ),
+                            headers = json,
+                        )
                     "/xrpc/${CheckName.NSID}" -> {
                         val name = request.url.parameters["name"].orEmpty()
                         nameChecks += name to request.url.parameters["subject"].orEmpty()
@@ -916,6 +971,7 @@ class SessionTestFixture {
 
                     "/xrpc/com.atproto.repo.deleteRecord" -> {
                         val input = AtJson.parseToJsonElement(body(request)).jsonObject
+                        repoDeletes += input.getValue("collection").jsonPrimitive.content to input.getValue("rkey").jsonPrimitive.content
                         if (input.getValue("collection").jsonPrimitive.content == Nsid.GEAR_ITEM) {
                             gear["repo"]?.remove(input.getValue("rkey").jsonPrimitive.content)
                         }
@@ -1029,6 +1085,8 @@ class SessionTestFixture {
         val organizations: OrganizationRepository,
         /** Signing in as a club at `host.test`, kept in [clubSessions]; the browser it opens records each URL in [clubSignInsOpened]. */
         val clubSignIn: ClubSignIn,
+        /** Alice's and her clubs' vouches (clubs/delegated-verification), over [vouchScope], [servedOwnVouches] and [servedVouchable]. */
+        val vouches: VouchRepository,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1167,6 +1225,7 @@ class SessionTestFixture {
                 testClubSignIns(db, http, testClubConfig(), clubSessions),
                 AuthBrowser { clubSignInsOpened += it },
             ),
+            testVouchRepository(session, http, zones.writer, zones.outbox, sessions = clubSessions),
         )
     }
 

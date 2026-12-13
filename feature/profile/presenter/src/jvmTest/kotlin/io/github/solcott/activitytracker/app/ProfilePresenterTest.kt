@@ -21,12 +21,15 @@ import io.github.solcott.activitytracker.app.profile.ProfileEvent
 import io.github.solcott.activitytracker.app.profile.ProfilePresenter
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.ProfileState
+import io.github.solcott.activitytracker.app.profile.ProfileTab
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.report.ReportOuterEvent
 import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
+import io.github.solcott.activitytracker.app.text.VerificationTexts
+import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.week.SkyWeekTexts
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
@@ -41,6 +44,7 @@ import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubTrailRepository
+import io.github.solcott.activitytracker.data.clubs.testVouchRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
@@ -66,12 +70,15 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.QuotedPost
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.VouchRelation
+import io.github.solcott.activitytracker.lexicon.app.VouchedCount
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.errorOrNull
@@ -161,6 +168,15 @@ class ProfilePresenterTest {
                         } else {
                             respond(bob, headers = json)
                         }
+                    }
+
+                    "/xrpc/${GetVouched.NSID}" -> {
+                        vouchedAsked += request.url.parameters["actor"].orEmpty()
+                        respond(
+                            """{"organizations":[{"organization":{"did":"did:plc:pcc","handle":"pcmtb.org","kind":"team",""" +
+                                """"displayName":"Park City Composite"},"relation":"team","isClub":true}]}""",
+                            headers = json,
+                        )
                     }
 
                     "/xrpc/${Nsid.GRAPH_GET_FOLLOW_REQUESTS}" -> {
@@ -316,6 +332,7 @@ class ProfilePresenterTest {
         val clubs = testClubRepository(session, http, sessions = clubSessions)
         val clubModeration = testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs)
         val trails = testClubTrailRepository(session, http, sessions = clubSessions)
+        val vouches = testVouchRepository(session, http, zones.writer, zones.outbox, sessions = clubSessions)
         if (moderatesAClub) clubSessions.save(alice, lonePeak, clubSession())
         val ownViews =
             object : ActivityViews by feed {
@@ -340,6 +357,7 @@ class ProfilePresenterTest {
                 goals = GoalRepository(clients, Clock.System, zones.goalSaves),
                 unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
                 clubTrails = trails,
+                vouches = vouches,
                 clock = Clock.System,
                 athleteWeek = athleteWeek,
             )
@@ -571,6 +589,43 @@ class ProfilePresenterTest {
         presenterTestOf(presenter()) {
             awaitUntil { it.profile != null && !it.isSelf }.eventSink(ProfileEvent.OpenStarredSegments)
             navigator.expectNoGoToEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Each `actor.getVouched` asked, by its actor (clubs/delegated-verification). */
+    private val vouchedAsked = java.util.concurrent.CopyOnWriteArrayList<String>()
+
+    @Test
+    fun aLeagueOffersItsTeamsTabWhichLoadsOnlyOnceChosenAndOpensATeam() = runTest {
+        bob =
+            """{"did":"did:plc:bob","handle":"utahmtb.org","displayName":"Utah League","organization":{"kind":"league",""" +
+                """"vouched":{"count":48,"relation":"team"}},"verifiedBy":[{"verifier":"did:plc:nica","name":"NICA",""" +
+                """"createdAt":"2026-12-01T10:00:00Z","source":"vouch","relation":"member","writerIsClub":false}]}"""
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.profile != null }
+            assertEquals(listOf(ProfileTab.Updates, ProfileTab.Members, ProfileTab.Posts), loaded.tabs.map { it.tab })
+            assertEquals(VouchTexts.tab(VouchedCount(count = 48, relation = VouchRelation.TEAM)), loaded.tabs[1].label)
+            assertTrue(vouchedAsked.isEmpty(), "nothing loads until the tab is chosen")
+            loaded.eventSink(ProfileEvent.SelectTab(ProfileTab.Members))
+            val members = awaitUntil { it.members.items.isNotEmpty() }
+            assertEquals(listOf("did:plc:bob"), vouchedAsked.distinct())
+            val team = members.members.items.single()
+            members.eventSink(ProfileEvent.OpenOrganization(team.organization.did.value, team.isClub))
+            assertEquals(ClubScreen("did:plc:pcc"), navigator.awaitNextScreen())
+            val vouch = members.identityMarks.verifier!!
+            members.eventSink(ProfileEvent.OpenOrganization(VerificationTexts.writerOf(vouch).value, VerificationTexts.writerIsClub(vouch)))
+            assertEquals(ProfileScreen("did:plc:nica"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anOrganizationVouchingForNoneHasNoMembersTab() = runTest {
+        bob = """{"did":"did:plc:bob","handle":"utahmtb.org","organization":{"kind":"league"}}"""
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.profile != null }
+            assertEquals(listOf(ProfileTab.Updates, ProfileTab.Posts), loaded.tabs.map { it.tab })
             cancelAndIgnoreRemainingEvents()
         }
     }
