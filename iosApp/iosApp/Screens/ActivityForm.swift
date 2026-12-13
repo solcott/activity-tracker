@@ -345,3 +345,202 @@ struct ActivityFormDiveSiteStrip: View {
         .disabled(!enabled)
     }
 }
+
+/// An outdoor climb's ticks as a strip of the form, under Crag (climbing/route-ticks; the shared `ActivityFormTicksStrip`): the count and
+/// hardest send on its line ("3 routes · hardest 5.11c"), opening to a row per tick (the grade chip, the route, its result and felt
+/// grade), each opening the tick sheet, then Add route (`TickAddRows`: the crag's routes by grade under a search over every crag's, and
+/// Add a missing route). The tick sheet (`TickSheetView`) shows while the field holds one. What each says is Kotlin's (`TicksTexts`,
+/// `TickRow`, `RouteTexts`).
+struct ActivityFormTicksStrip: View {
+    let field: TicksField
+    @Binding var isOpen: Bool
+    var enabled = true
+
+    var body: some View {
+        let ticks = field.ticks.elements(as: TickRow.self)
+        DisclosureGroup(isExpanded: $isOpen) {
+            ForEach(Array(ticks.enumerated()), id: \.offset) { index, row in
+                RouteRow(
+                    route: row.route, name: Text(row.name), line: row.line,
+                    opens: enabled ? { send(TicksEvent.OpenTick(index: Int32(index))) } : nil
+                ) { EmptyView() }
+            }
+            if let add = field.add {
+                TickAddRows(add: add, enabled: enabled, send: send)
+            } else if field.canAdd {
+                Button {
+                    send(TicksEvent.OpenAdd.shared)
+                } label: {
+                    Label { Text(TicksTexts.shared.add) } icon: { Image(.add) }
+                }
+                .disabled(!enabled)
+            }
+        } label: {
+            StripLabel(Text(TicksTexts.shared.title), summary: Text(TicksTexts.shared.summary(field: field)))
+        }
+        .sheet(isPresented: .shown(field.sheet != nil) { send(TicksEvent.Cancel.shared) }) {
+            if let sheet = field.sheet {
+                TickSheetView(sheet: sheet, send: send)
+            }
+        }
+    }
+
+    private func send(_ event: any TicksEvent) {
+        field.eventSink(event)
+    }
+}
+
+/// Add route in the open Routes strip (climbing/route-ticks): its heading with Cancel, the search over every crag's routes, then the
+/// search's answers or, with none typed, the activity's crag's routes easiest first under their grade bands, each opening the tick
+/// sheet; and Add a missing route at its foot when the field offers it.
+struct TickAddRows: View {
+    let add: AddRouteList
+    let enabled: Bool
+    let send: (any TicksEvent) -> Void
+    @State private var query: TextFieldModel
+
+    init(add: AddRouteList, enabled: Bool, send: @escaping (any TicksEvent) -> Void) {
+        self.add = add
+        self.enabled = enabled
+        self.send = send
+        _query = State(initialValue: TextFieldModel(add.query))
+    }
+
+    var body: some View {
+        let texts = TicksTexts.shared
+        HStack {
+            Text(texts.addTitle).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            Spacer()
+            AppTextButton(.actionCancel) { send(TicksEvent.CloseAdd.shared) }
+        }
+        AppTextField(label: texts.search, model: query, state: add.query, layout: .row, hint: Text(texts.searchHint))
+            .disabled(!enabled)
+        let searching = !query.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if searching && add.noResults {
+            Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
+        } else if searching {
+            routes(add.results.elements(as: RouteViewBasic.self))
+        } else if add.loading {
+            AppProgress(small: true).frame(maxWidth: .infinity)
+        } else {
+            if let title = add.cragTitle {
+                Text(title).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            }
+            ForEach(Array(add.bands.enumerated()), id: \.offset) { _, band in
+                Text(band.heading).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                routes(band.routes.elements(as: RouteViewBasic.self))
+            }
+        }
+        if add.offersMissing {
+            AppTextButton(texts.missing) { send(TicksEvent.AddMissing.shared) }
+                .disabled(!enabled)
+        }
+    }
+
+    private func routes(_ routes: [RouteViewBasic]) -> some View {
+        ForEach(routes, id: \.uri.value) { route in
+            RouteRow(route: route, opens: enabled ? { send(TicksEvent.PickRoute(uri: route.uri.value)) } : nil)
+        }
+    }
+}
+
+/// The tick sheet over one route (climbing/route-ticks; the shared `TickSheetContent`), committing from its bar: Cancel, the route's name,
+/// Add or Done (`TickSheet.confirmLabel`, while `canConfirm`). Under the title the route's grade, style, length and crag; Result as an inline
+/// picker (Onsight, Flash, Redpoint, then More… opening the rarer route results; a boulder problem's four); Felt like as a stepper of one
+/// grade in the route's system a step, "Given 5.11c" under it, only for a route graded in a known system; the optional note with its count;
+/// and Remove for a tick already in the strip.
+struct TickSheetView: View {
+    let sheet: TickSheet
+    let send: (any TicksEvent) -> Void
+    @State private var note: TextFieldModel
+
+    /// The picker's selection while no result is chosen: no choice's key, so none is checked (More…'s is empty).
+    private static let none = "none:"
+
+    init(sheet: TickSheet, send: @escaping (any TicksEvent) -> Void) {
+        self.sheet = sheet
+        self.send = send
+        _note = State(initialValue: TextFieldModel(sheet.note))
+    }
+
+    var body: some View {
+        let texts = TicksTexts.shared
+        NavigationStack {
+            Form {
+                if let line = sheet.line {
+                    Section {
+                        Text(line).foregroundStyle(.secondary)
+                    }
+                }
+                Section {
+                    ChoiceList(Text(texts.result), options: options, selected: sheet.result ?? Self.none) {
+                        send(TicksEvent.ChooseResult(result: $0))
+                    }
+                } header: {
+                    SectionHeader(Text(texts.result))
+                }
+                if sheet.offersFelt {
+                    Section {
+                        felt
+                    } footer: {
+                        if let given = sheet.feltGiven { Text(given) }
+                    }
+                }
+                Section {
+                    AppTextField(
+                        label: texts.note, model: note, state: sheet.note, layout: .multiline,
+                        supportingText: AppStrings.string(texts.noteCount(note: note.text)), isError: !texts.noteFits(note: note.text))
+                }
+                if sheet.existing {
+                    Section {
+                        Button(role: .destructive) {
+                            send(TicksEvent.Remove.shared)
+                        } label: {
+                            Text(texts.remove)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(Text(sheet.title))
+            .navigationBarTitleDisplayMode(.inline)
+            .appToolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(.actionCancel) { send(TicksEvent.Cancel.shared) }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        send(TicksEvent.Confirm.shared)
+                    } label: {
+                        Text(sheet.confirmLabel)
+                    }
+                    .disabled(!sheet.canConfirm)
+                }
+            }
+        }
+    }
+
+    /// Result's choices as Kotlin lists them, each with what it means.
+    private var options: [ChoiceOption] {
+        sheet.choices.map { choice in
+            let meaning = AppStrings.string(choice.meaning)
+            return ChoiceOption(
+                key: choice.result, title: choice.label, line: meaning.isEmpty ? nil : choice.meaning, unavailable: nil)
+        }
+    }
+
+    /// Felt like: the grade, one grade of the route's system a step, neither past the scale's ends.
+    private var felt: some View {
+        let texts = TicksTexts.shared
+        // A side past the scale's end is nil, which the stepper shows as unavailable.
+        let harder: (() -> Void)? = sheet.canFeltHarder ? { send(TicksEvent.StepFelt(delta: 1)) } : nil
+        let easier: (() -> Void)? = sheet.canFeltEasier ? { send(TicksEvent.StepFelt(delta: -1)) } : nil
+        return Stepper(onIncrement: harder, onDecrement: easier) {
+            HStack {
+                Text(texts.felt)
+                Spacer()
+                Text(verbatim: sheet.felt ?? "").font(.body.weight(.semibold)).monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}

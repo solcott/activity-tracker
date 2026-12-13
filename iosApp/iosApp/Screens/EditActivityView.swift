@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Editing the athlete's activity (DESIGN.md "Edit activity"; feed/activity-visibility), a grouped form over the states
-/// `EditActivityPresenter` publishes, in three headed sections by what each changes: About it (the sport, title and description, photos,
-/// gear and a dive's site, each a strip folded to one line), Who sees it (the activity's audience, then each detail category with its
+/// `EditActivityPresenter` publishes, in three headed sections by what each changes: About it (the sport, title and description, a
+/// climb's crag and its ticks (the Routes strip and its tick sheet), photos, gear and a dive's site, each a strip folded to one line), Who sees it (the activity's audience, then each detail category with its
 /// mark, each opening to its choices) and The recording (Trim, Combine and People, unavailable under "Save your changes first" while
 /// anything is unsaved, and Leave out of leaderboards). Save sits in `SaveBar`, naming what changed: at the bottom, or once a side pane fits
 /// (`SidePane`) at the top of a 400-point pane beside the form, over the activity as its audience will see it. Cancel leads the bar,
@@ -10,7 +10,7 @@ import SwiftUI
 /// narrow a Public activity or widen its core charts, as the shared form does. What follows a rule is Kotlin's (`EditActivityTexts`).
 struct EditActivityView: View {
     let state: EditActivityState
-    /// The strip open when the form first shows ("crag" for the Crag strip), for previews and snapshots; nil, as the app opens it.
+    /// The strip open when the form first shows ("crag" for the Crag strip, "routes" for Routes), for previews and snapshots; nil, as the app opens it.
     var openStrip: String?
 
     var body: some View {
@@ -75,6 +75,7 @@ private struct EditActivityForm: View {
     private static let photosStrip = "photos"
     private static let diveSiteStrip = "diveSite"
     private static let cragStrip = "crag"
+    private static let routesStrip = "routes"
     private static let activityStrip = "activity"
 
     var body: some View {
@@ -96,6 +97,10 @@ private struct EditActivityForm: View {
                 // A climb's crag, after its title (sites/crags).
                 if let crag = state.crag {
                     ActivityFormCragStrip(field: crag, isOpen: .strip(Self.cragStrip, of: $open), enabled: enabled)
+                }
+                // An outdoor climb's ticks, under Crag (climbing/route-ticks).
+                if let ticks = state.ticks {
+                    ActivityFormTicksStrip(field: ticks, isOpen: .strip(Self.routesStrip, of: $open), enabled: enabled)
                 }
                 ActivityFormPhotosStrip(fields: details, isOpen: .strip(Self.photosStrip, of: $open), enabled: enabled)
                 if let gear = state.gear {

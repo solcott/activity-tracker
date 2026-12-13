@@ -535,3 +535,43 @@ enum CardChartsCache {
         return value
     }
 }
+
+/// A climb's Routes card (climbing/route-ticks), after its Crag card, as the shared `RoutesCard`: Routes, Hardest send and New as Stat
+/// Blocks, the owner's Ticks mark when Ticks is narrower than the activity, then a row per tick, hardest first (`SitesReachedTexts.routes`):
+/// the grade chip, the route, its felt grade and note, and its result chip trailing; a row opens its route. Nothing when the viewer is
+/// served no ticks.
+struct ActivityRoutesSection: View {
+    let page: ActivityDetailPage
+
+    var body: some View {
+        let texts = SitesReachedTexts.shared
+        let ticks = texts.routes(activity: page.activity)
+        if !ticks.isEmpty {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    FigureRow(texts.routeFigures(activity: page.activity), spacing: 0, font: .headline).padding(.vertical, 4)
+                    if let lock = ActivityPageTexts.shared.ticksLock(page: page) {
+                        HStack(spacing: 4) {
+                            Image(.lock)
+                            Text(lock.text)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(lock.spoken))
+                    }
+                }
+                ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
+                    RouteRow(
+                        route: tick.route, line: RouteTexts.shared.cardLine(tick: tick),
+                        opens: { page.eventSink(ActivityDetailEvent.OpenRoute(uri: tick.route.uri)) }
+                    ) {
+                        ResultChip(result: tick.tick.result, boulder: RouteTexts.shared.isBoulder(route: tick.route))
+                    }
+                }
+            } header: {
+                SectionHeader(Text(texts.routesTitle))
+            }
+        }
+    }
+}
