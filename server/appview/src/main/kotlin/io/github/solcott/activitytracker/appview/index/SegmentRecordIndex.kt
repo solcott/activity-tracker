@@ -179,16 +179,16 @@ internal fun JdbcTransaction.upsertSegment(
 /** A segment's status as indexing leaves it, and the segment it duplicates when that's `duplicate`. */
 private data class StatusPlacement(val status: String, val duplicateOf: String?)
 
+/** Whether this stored segment is matched as one of [sport], [kind] and [trackType] would be: a change to any matches it afresh. */
+private fun ResultRow.sameMatching(sport: String, kind: String, trackType: String?): Boolean =
+    this[Segments.sport] == sport && this[Segments.kind] == kind && this[Segments.trackType] == trackType
+
 /**
  * The status of [author]'s new or changed segment [uri] of [sport] and [kind] along [line]: `duplicate` of the earliest live segment it
  * duplicates before [order], else [liveStatus]; unless an operator's status pin applies, which wins, keeping what was derived as where
  * unpinning starts (segments/segment-pins).
  */
 @Suppress("LongParameterList") // The segment as indexed, and the importer whose segments start active.
-/** Whether this stored segment is matched as one of [sport], [kind] and [trackType] would be: a change to any matches it afresh. */
-private fun ResultRow.sameMatching(sport: String, kind: String, trackType: String?): Boolean =
-    this[Segments.sport] == sport && this[Segments.kind] == kind && this[Segments.trackType] == trackType
-
 private fun JdbcTransaction.placeChanged(
     uri: String,
     author: String,
