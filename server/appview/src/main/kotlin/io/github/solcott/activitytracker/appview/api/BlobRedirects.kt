@@ -212,16 +212,23 @@ private fun Route.blobRedirect(
  */
 private fun JdbcTransaction.isCurrentAvatar(did: String, cid: String): Boolean =
     !Actors.select(Actors.did).where { (Actors.did eq did) and (Actors.avatarCid eq cid) }.empty() &&
-        isAccountServed(did, viewer = null) &&
+        isAccountServedToAll(did) &&
         !isProfileTakenDown(did)
 
 /**
  * Whether [cid] is a photo on one of [did]'s public, served activities, or of one of their public, served gear items, which anyone may
- * fetch from the PDS.
+ * fetch from the PDS. Served whoever asks ([servedToAll]): signed-in clients load these with no viewer too, so an athlete's choice not to
+ * be shown signed out (profile/signed-out-visibility), which keeps their pages from such viewers, doesn't apply to the photos themselves.
  */
 private fun JdbcTransaction.isPublicActivityMedia(did: String, cid: String): Boolean =
-    !mediaRows(did, cid) { visibleTo(null) }.empty() ||
-        !gearPhotoRows(did, cid) { gearVisibleTo(null) }.empty() ||
+    !mediaRows(did, cid) {
+            (Activities.visibility eq Visibility.PUBLIC) and servedToAll(Activities.authorDid, Activities.uri, Activities.cid)
+        }
+        .empty() ||
+        !gearPhotoRows(did, cid) {
+                (GearItems.visibility eq Visibility.PUBLIC) and servedToAll(GearItems.authorDid, GearItems.uri, GearItems.cid)
+            }
+            .empty() ||
         isServedTrailReportPhoto(did, cid) ||
         isServedSiteReportPhoto(did, cid) ||
         isServedPathPhoto(did, cid)

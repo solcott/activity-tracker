@@ -29129,6 +29129,72 @@
         }
       }
     },
+    "login_heading_comment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to comment"
+          }
+        }
+      }
+    },
+    "login_heading_like_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to like this activity"
+          }
+        }
+      }
+    },
+    "login_heading_like_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to like this post"
+          }
+        }
+      }
+    },
+    "login_heading_more_from" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see more from %1$@"
+          }
+        }
+      }
+    },
+    "login_heading_open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see more"
+          }
+        }
+      }
+    },
+    "login_heading_repost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to repost"
+          }
+        }
+      }
+    },
     "login_heading_shared_activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29312,6 +29378,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It opens once you've signed in. What you can see depends on who it's shared with."
+          }
+        }
+      }
+    },
+    "login_notice_shared_back_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back takes you to the activity, and it opens again once you've signed in."
+          }
+        }
+      }
+    },
+    "login_notice_shared_back_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back takes you to the post, and it opens again once you've signed in."
           }
         }
       }
@@ -39029,6 +39117,17 @@
         }
       }
     },
+    "settings_search_signed_out_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "signed out, logged out, public, link, share, visitors, anonymous, account"
+          }
+        }
+      }
+    },
     "settings_search_training_keywords" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39337,6 +39436,50 @@
         }
       }
     },
+    "settings_signed_out" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show to people who aren't signed in"
+          }
+        }
+      }
+    },
+    "settings_signed_out_bsky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Bluesky settings also hide you from people who aren't signed in."
+          }
+        }
+      }
+    },
+    "settings_signed_out_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Public activities and posts open from a link without an account. Off asks them to sign in first."
+          }
+        }
+      }
+    },
+    "settings_signed_out_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public records in your account can still be read by other apps."
+          }
+        }
+      }
+    },
     "settings_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39575,6 +39718,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Time in each rear gear, largest cog first"
+          }
+        }
+      }
+    },
+    "signed_out_card_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to like, comment, and follow. Activity Tracker keeps your training in your own ATProto account."
+          }
+        }
+      }
+    },
+    "signed_out_card_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See more from %1$@"
           }
         }
       }

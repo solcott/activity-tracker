@@ -239,6 +239,9 @@ class SessionTestFixture {
     /** Alice's profile record as JSON, both in her repo and as the AppView indexed it; null for none. */
     var profileRecord: String? = null
 
+    /** Whether the AppView says Alice's Bluesky profile hides her from people who aren't signed in (profile/signed-out-visibility). */
+    var signedOutLabel = false
+
     /** How many times Alice's profile record has been read from her repo. */
     var profileReads = 0
         private set
@@ -801,6 +804,7 @@ class SessionTestFixture {
                                 """"handle":"alice.test"""",
                                 view["displayName"]?.let { """"displayName":$it""" },
                                 view["description"]?.let { """"description":$it""" },
+                                """"signedOutLabel":true""".takeIf { signedOutLabel },
                             )
                         respond(fields.joinToString(",", "{", "}"), headers = json)
                     }

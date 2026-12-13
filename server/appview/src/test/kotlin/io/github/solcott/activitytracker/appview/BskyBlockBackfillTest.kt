@@ -15,9 +15,12 @@ import io.github.solcott.activitytracker.appview.sync.NotIndexedException
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -63,6 +66,7 @@ class BskyBlockBackfillTest {
     private val http =
         HttpClient(
             MockEngine { request ->
+                if (request.url.encodedPath.endsWith(GetRecord.method.nsid)) return@MockEngine bskyProfile(request.url.parameters["repo"])
                 requests += request.url.toString()
                 if (!pdsUp) return@MockEngine respond("down", HttpStatusCode.BadGateway)
                 assertEquals(Nsid.BSKY_GRAPH_BLOCK, request.url.parameters["collection"])
@@ -75,6 +79,35 @@ class BskyBlockBackfillTest {
                 respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
             },
         )
+    /** Alice's `app.bsky.actor.profile`, its self-labels as given: none when null; read through [profileRequests]. */
+    private var bskyProfile: String? = null
+    private var profileUp = true
+    private val profileRequests = mutableListOf<String>()
+
+    private fun MockRequestHandleScope.bskyProfile(repo: String?): HttpResponseData {
+        profileRequests += repo.orEmpty()
+        val profile = bskyProfile
+        return when {
+            !profileUp -> respond("down", HttpStatusCode.BadGateway)
+            profile == null -> respond("""{"error":"RecordNotFound","message":"Could not locate record"}""", HttpStatusCode.BadRequest)
+            else ->
+                respond(
+                    """{"uri":"at://$alice/${Nsid.BSKY_ACTOR_PROFILE}/self","cid":"bafyprofile","value":$profile}""",
+                    HttpStatusCode.OK,
+                    headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+        }
+    }
+
+    private fun labelled(): Pair<Boolean, Long?> = runBlocking {
+        db.tx {
+            Actors.selectAll()
+                .where { Actors.did eq alice }
+                .single()
+                .let { it[Actors.bskyNoUnauthenticated] to it[Actors.bskyProfileSyncedAt] }
+        }
+    }
+
     private val backfill = BskyBlockBackfill(db, indexer, http, PdsLookup { "https://pds.test" }, clock)
 
     private fun page(records: List<Pair<String, String>>, cursor: String?): String {
@@ -291,6 +324,51 @@ class BskyBlockBackfillTest {
         assertEquals(loopNext, nextAttempt(), "the same pause as a scheduled failure")
         assertFailsWith<IllegalStateException> { backfill.backfillNow(Did(alice)) }
         assertEquals(2, failure()?.first)
+    }
+
+    @Test
+    fun theBlueskyProfilesLabelIsReadOnce(): Unit = runBlocking {
+        bskyProfile =
+            """{"${'$'}type":"${Nsid.BSKY_ACTOR_PROFILE}","labels":""" +
+                """{"${'$'}type":"com.atproto.label.defs#selfLabels","values":[{"val":"!no-unauthenticated"}]}}"""
+        joins()
+        assertEquals(false to null, labelled())
+        backfill.runDue()
+        assertEquals(true, labelled().first)
+        assertNotNull(labelled().second)
+        assertEquals(listOf(alice), profileRequests)
+        backfill.runDue()
+        assertEquals(listOf(alice), profileRequests, "once read, it comes through Jetstream")
+    }
+
+    @Test
+    fun noBlueskyProfileMeansNoLabel(): Unit = runBlocking {
+        joins()
+        backfill.runDue()
+        assertEquals(false, labelled().first)
+        assertNotNull(labelled().second, "read, and found absent")
+    }
+
+    @Test
+    fun aFailingProfileFetchBacksOffAndIsReadLater(): Unit = runBlocking {
+        bskyProfile = """{"labels":{"values":[{"val":"!no-unauthenticated"}]}}"""
+        profileUp = false
+        joins()
+        backfill.runDue()
+        assertEquals(false to null, labelled())
+        assertEquals("IllegalStateException: getRecord answered 502 Bad Gateway", failure()?.second)
+        assertNotNull(syncedAt(), "the blocks it read are kept")
+
+        profileUp = true
+        now += 5.minutes
+        backfill.runDue()
+        assertEquals(1, profileRequests.size, "backing off")
+        requests.clear()
+        now += 10.minutes
+        backfill.runDue()
+        assertEquals(true, labelled().first)
+        assertEquals(emptyList(), requests, "blocks aren't listed again")
+        assertNull(failure())
     }
 
     @Test

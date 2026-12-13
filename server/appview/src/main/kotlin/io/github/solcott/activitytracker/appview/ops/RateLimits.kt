@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.appview.ops
 
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace
 import io.github.solcott.activitytracker.lexicon.atproto.Space
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
@@ -18,37 +20,72 @@ import kotlin.time.Duration.Companion.minutes
  * address the outermost of them saw, counted from the right of `X-Forwarded-For`, which each proxy appends to. Entries left of that came
  * from the client and could say anything, so they're never read. Only the limiter reads the header; the request's origin is left alone.
  */
-data class RateLimits(val perMinute: Int = 0, val forwardedHops: Int = 0) {
+data class RateLimits(val perMinute: Int = 0, val forwardedHops: Int = 0, val anonymousPerMinute: Int = 0) {
     companion object {
-        /** `RATE_LIMIT_PER_MINUTE` (0 turns limiting off; default [DEFAULT_PER_MINUTE]) and `RATE_LIMIT_FORWARDED_HOPS` (default 0). */
+        /**
+         * `RATE_LIMIT_PER_MINUTE` (0 turns limiting off; default [DEFAULT_PER_MINUTE]), `RATE_LIMIT_ANONYMOUS_PER_MINUTE` (queries without
+         * a viewer, 0 leaving them under the general limit; default [DEFAULT_ANONYMOUS_PER_MINUTE]) and `RATE_LIMIT_FORWARDED_HOPS`
+         * (default 0).
+         */
         fun fromEnv(env: Map<String, String>): RateLimits =
             RateLimits(
-                perMinute = env["RATE_LIMIT_PER_MINUTE"]?.trim()?.toIntOrNull()?.takeIf { it >= 0 } ?: DEFAULT_PER_MINUTE,
-                forwardedHops = env["RATE_LIMIT_FORWARDED_HOPS"]?.trim()?.toIntOrNull()?.takeIf { it >= 0 } ?: 0,
+                perMinute = env.count("RATE_LIMIT_PER_MINUTE") ?: DEFAULT_PER_MINUTE,
+                forwardedHops = env.count("RATE_LIMIT_FORWARDED_HOPS") ?: 0,
+                anonymousPerMinute = env.count("RATE_LIMIT_ANONYMOUS_PER_MINUTE") ?: DEFAULT_ANONYMOUS_PER_MINUTE,
             )
+
+        private fun Map<String, String>.count(name: String): Int? = this[name]?.trim()?.toIntOrNull()?.takeIf { it >= 0 }
 
         /** Twenty a second, sustained: far above what one person's app sends, so only a flood or a scraper meets it. */
         const val DEFAULT_PER_MINUTE = 1200
+
+        /**
+         * Two a second for queries without a viewer (feed/signed-out-pages): a visitor reading a shared page sends a handful, so only bulk
+         * reading of Public data meets it.
+         */
+        const val DEFAULT_ANONYMOUS_PER_MINUTE = 120
     }
 }
 
 /**
  * Limits every route by client address under [limits] (dev/rate-limits), except calls that come from services rather than people and would
  * otherwise be limited together: an athlete's PDS asking `checkAccess` for every one of its users, and the space host's
- * `confirmRegistration` and `notifySpaceUpdate`. The probes and the admin site (signed in, a few people) aren't limited either. A limited
- * request is answered `429 RateLimitExceeded` with `Retry-After` (the XRPC error body comes from the status page in `appView`).
+ * `confirmRegistration` and `notifySpaceUpdate`. The probes and the admin site (signed in, a few people) aren't limited either. Queries
+ * without a viewer (`GET /xrpc/…` with no `Authorization`) count apart, against [RateLimits.anonymousPerMinute], whatever their `Origin`,
+ * the web app's included; with that 0 they count with the rest. A limited request is answered `429 RateLimitExceeded` with `Retry-After`
+ * (the XRPC error body comes from the status page in `appView`).
  */
 fun Application.installRateLimits(limits: RateLimits) {
-    if (limits.perMinute <= 0) return
+    if (limits.perMinute <= 0 && limits.anonymousPerMinute <= 0) return
     install(RateLimit) {
         global {
-            requestKey { call -> if (exempt(call.request.local.uri)) Exempt else clientAddress(call, limits.forwardedHops) }
+            requestKey { call ->
+                when {
+                    exempt(call.request.local.uri) -> Exempt
+                    limits.anonymousPerMinute > 0 && anonymousQuery(call) -> Anonymous(clientAddress(call, limits.forwardedHops))
+                    limits.perMinute > 0 -> clientAddress(call, limits.forwardedHops)
+                    else -> Exempt
+                }
+            }
             rateLimiter { _, key ->
-                if (key == Exempt) RateLimiter.Unlimited else RateLimiter.default(limit = limits.perMinute, refillPeriod = 1.minutes)
+                when (key) {
+                    Exempt -> RateLimiter.Unlimited
+                    is Anonymous -> RateLimiter.default(limit = limits.anonymousPerMinute, refillPeriod = 1.minutes)
+                    else -> RateLimiter.default(limit = limits.perMinute, refillPeriod = 1.minutes)
+                }
             }
         }
     }
 }
+
+/** A client address's queries without a viewer, counted apart from its other requests. */
+private data class Anonymous(val address: String)
+
+/** A query (`GET /xrpc/…`) carrying no service auth: from a visitor who isn't signed in, or anything reading as one. */
+internal fun anonymousQuery(call: ApplicationCall): Boolean =
+    call.request.local.method == HttpMethod.Get &&
+        call.request.local.uri.startsWith("/xrpc/") &&
+        call.request.headers[HttpHeaders.Authorization] == null
 
 /** The key every exempt call shares, given no limit. */
 private object Exempt

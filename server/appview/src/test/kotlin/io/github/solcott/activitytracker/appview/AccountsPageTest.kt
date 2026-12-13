@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.atproto.space.SpaceMember
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -51,10 +52,16 @@ class AccountsPageTest : AdminTestBase() {
     private val handles = mutableMapOf(carol to "carol.test")
     private val indexer = Indexer(db, { did -> handles[did.value] ?: "handle.invalid" }, clock).checkingNewHandles()
 
-    /** Carol's PDS holds one Bluesky block. */
+    /** Carol's PDS holds one Bluesky block and no Bluesky profile. */
     private val pdsHttp =
         HttpClient(
-            MockEngine {
+            MockEngine { request ->
+                if (request.url.encodedPath.endsWith(GetRecord.method.nsid)) {
+                    return@MockEngine respond(
+                        """{"error":"RecordNotFound","message":"Could not locate record"}""",
+                        HttpStatusCode.BadRequest,
+                    )
+                }
                 val body =
                     """{"records":[{"uri":"at://$carol/${Nsid.BSKY_GRAPH_BLOCK}/3kb1","cid":"bafyb1","value":""" +
                         """{"${'$'}type":"${Nsid.BSKY_GRAPH_BLOCK}","subject":"did:plc:dave","createdAt":"2025-01-01T00:00:00Z"}}]}"""

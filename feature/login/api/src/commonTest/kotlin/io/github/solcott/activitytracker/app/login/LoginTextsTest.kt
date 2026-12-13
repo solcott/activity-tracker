@@ -50,4 +50,26 @@ class LoginTextsTest {
         assertEquals(LoginTexts.headline, LoginTexts.heading(state))
         assertEquals(AppText.named("login_lede"), LoginTexts.lede(state))
     }
+
+    @Test
+    fun aSharedPagesReasonHeadsTheFrontPageAndBackReturnsToIt() {
+        fun heading(page: SharedPage, reason: SignInReason) =
+            LoginTexts.heading(LoginState(textFieldStateOf(), AuthStatus.Idle, shared = page, reason = reason, eventSink = {}))
+        assertEquals(AppText.named("login_heading_like_activity"), heading(SharedPage.Activity, SignInReason.Like))
+        assertEquals(AppText.named("login_heading_like_post"), heading(SharedPage.Post, SignInReason.Like))
+        assertEquals(AppText.named("login_heading_comment"), heading(SharedPage.Activity, SignInReason.Comment))
+        assertEquals(AppText.named("login_heading_repost"), heading(SharedPage.Post, SignInReason.Repost))
+        assertEquals(
+            AppText.named("login_heading_more_from", AppText.written("Alice Reyes")),
+            heading(SharedPage.Activity, SignInReason.MoreFrom("Alice Reyes")),
+        )
+        // Opening anything else on the page (a photo, the map, a commenter) asks to see more, not to see the page it came from.
+        assertEquals(AppText.named("login_heading_open"), heading(SharedPage.Activity, SignInReason.Open))
+        assertEquals(
+            AppText.named("login_notice_shared_back_post"),
+            LoginTexts.noticeLine(LoginNotice.Shared(SharedPage.Post, SignInReason.Comment)),
+        )
+        // A link waiting with no shared page behind it says it opens once signed in.
+        assertEquals(AppText.named("login_notice_shared"), LoginTexts.noticeLine(LoginNotice.Shared(SharedPage.Post)))
+    }
 }

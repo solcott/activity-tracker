@@ -34,6 +34,12 @@ object Actors : Table("actors") {
     val indexedAt = long("indexed_at")
     /** When the athlete's `app.bsky.graph.block` records were last backfilled from their repo; null until then. */
     val bskyBlocksSyncedAt = long("bsky_blocks_synced_at").nullable()
+    /** The profile record's `hideWhenSignedOut` (profile/signed-out-visibility): hidden from every query without a viewer. */
+    val signedOutHidden = bool("signed_out_hidden").default(false)
+    /** Whether their `app.bsky.actor.profile` carries the `!no-unauthenticated` self-label: hidden signed out as [signedOutHidden] is. */
+    val bskyNoUnauthenticated = bool("bsky_no_unauthenticated").default(false)
+    /** When their `app.bsky.actor.profile` was last read from their repo for its self-labels; null until then. */
+    val bskyProfileSyncedAt = long("bsky_profile_synced_at").nullable()
     /** The `#account` status while the account isn't active (`takendown`, `suspended`, `deactivated`); null while it is. */
     val status = varchar("status", 32).nullable()
     /** When [handle] is next checked both ways (identity/handle-verification), in epoch ms; null means due now. */

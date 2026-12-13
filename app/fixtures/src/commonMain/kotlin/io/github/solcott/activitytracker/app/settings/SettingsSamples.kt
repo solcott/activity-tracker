@@ -52,6 +52,7 @@ object SettingsSamples {
                 hidesRouteEnds = true,
                 segmentMatching = true,
                 clubsShownByDefault = true,
+                signedOutShown = true,
                 displayName = "Alice Rivera",
                 eventSink = {},
             )

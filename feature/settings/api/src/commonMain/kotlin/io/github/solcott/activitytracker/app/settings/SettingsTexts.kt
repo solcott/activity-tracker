@@ -122,6 +122,23 @@ object SettingsTexts {
         get() = AppText.named("settings_follow_deletes")
 
     /** What following other apps' deletes does (feed/formy-adoption), as one line and the rest under More. */
+    /** The signed-out switch's title (profile/signed-out-visibility). */
+    val signedOut: AppText
+        get() = AppText.named("settings_signed_out")
+
+    val signedOutExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_signed_out_line"), AppText.named("settings_signed_out_more"))
+
+    /** What stands in for the signed-out switch's line: that it is saving, or that Bluesky's own setting hides the athlete anyway. */
+    fun signedOutStatus(state: SettingsState): AppText? = signedOutStatus(state.savingSignedOut, state.bskyHidesSignedOut)
+
+    fun signedOutStatus(saving: Boolean, bskyHides: Boolean): AppText? =
+        when {
+            saving -> AppText.named("settings_saving")
+            bskyHides -> AppText.named("settings_signed_out_bsky")
+            else -> null
+        }
+
     val followDeletesExplanation: ExplanationText
         get() = ExplanationText(AppText.named("settings_follow_deletes_line"), AppText.named("settings_follow_deletes_more"))
 

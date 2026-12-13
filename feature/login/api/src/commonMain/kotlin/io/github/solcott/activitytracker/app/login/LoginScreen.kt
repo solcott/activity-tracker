@@ -26,6 +26,8 @@ data class LoginState(
     val createAccount: CreateAccountState? = null,
     /** The kind of page a shared link waiting for sign-in opens, or null (auth/oauth-session). */
     val shared: SharedPage? = null,
+    /** What the viewer tried on the shared page under this one, when they came from it (feed/signed-out-pages). */
+    val reason: SignInReason? = null,
     val eventSink: (LoginEvent) -> Unit,
 ) : CircuitUiState {
     val busy: Boolean
@@ -62,8 +64,8 @@ sealed interface LoginNotice {
 
     data class Expired(val recording: Boolean) : LoginNotice
 
-    /** Someone shared a [page] whose link waits for sign-in. */
-    data class Shared(val page: SharedPage) : LoginNotice
+    /** Someone shared a [page] whose link waits for sign-in; [reason] is what they tried on it signed out, when they did. */
+    data class Shared(val page: SharedPage, val reason: SignInReason? = null) : LoginNotice
 
     companion object {
         fun of(state: LoginState): LoginNotice? =
@@ -71,7 +73,7 @@ sealed interface LoginNotice {
                 state.leftHandle != null -> Left(state.leftHandle)
                 state.signingInAgain -> SignInAgain
                 state.expired != null -> Expired(state.expired.recording)
-                state.shared != null -> Shared(state.shared)
+                state.shared != null -> Shared(state.shared, state.reason)
                 else -> null
             }
     }

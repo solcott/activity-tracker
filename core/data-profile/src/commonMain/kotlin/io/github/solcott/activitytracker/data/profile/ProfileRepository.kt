@@ -253,6 +253,16 @@ class ProfileRepository(
     }
 
     /**
+     * Queues showing ([shown]) or hiding the athlete's Public activities and posts from people who aren't signed in
+     * (profile/signed-out-visibility): the record's `hideWhenSignedOut`, removed when shown, leaving every other field as the PDS holds it
+     * when it's sent.
+     */
+    suspend fun saveSignedOutShown(shown: Boolean) {
+        val hide = JsonPrimitive(true).takeUnless { shown }
+        saves.queue(ProfileSavePayload(changes = listOf(FieldChange(listOf("hideWhenSignedOut"), hide))))
+    }
+
+    /**
      * Queues saving [edit] (profile/private-details, data/outbox) and returns once it's queued: the athlete's own profile shows it at once,
      * marked as waiting to upload, and the outbox sends it ([ProfileSaves]). Only the fields [edit] changes from [ProfileEdit.base] (every
      * field it sets, without one) are saved, onto the record as it is when sent. Each detail goes in exactly one place by its visibility:

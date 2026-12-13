@@ -17,6 +17,7 @@ enum class SettingsSearchPage(val title: AppText) {
     GENERAL(AppText.named("settings_section_general")),
     ACTIVITY_DEFAULTS(AppText.named("settings_activity_defaults")),
     PRIVACY_ZONES(AppText.named("settings_privacy_zones")),
+    PRIVACY(AppText.named("settings_section_privacy")),
     SEGMENTS_AND_GROUPS(AppText.named("settings_segments_and_groups")),
     CLUBS(AppText.named("settings_clubs")),
     TRAINING_ZONES(AppText.named("settings_zones")),
@@ -75,6 +76,7 @@ object SettingsIndex {
         const val PRIVACY_ZONES = "privacyZones"
         const val ZONE_RADIUS = "privacyZones.zone.*"
         const val HIDE_ENDS = "privacyZones.hideEnds"
+        const val SIGNED_OUT = "privacy.signedOut"
         const val SEGMENTS = "segments"
         const val MATCHING = "segments.matching"
         const val LEADERBOARDS = "segments.leaderboards"
@@ -125,6 +127,7 @@ object SettingsIndex {
         add(Keys.PRIVACY_ZONES, zones, SettingKind.PAGE, "settings_privacy_zones", "settings_search_privacy_zones_keywords")
         add(Keys.ZONE_RADIUS, zones, SettingKind.CHOICE, "privacy_zones_radius", "settings_search_zone_keywords")
         add(Keys.HIDE_ENDS, zones, SettingKind.CHOICE, "privacy_zones_hide_ends", "privacy_zones_hide_ends_help")
+        add(Keys.SIGNED_OUT, SettingsSearchPage.PRIVACY, SettingKind.TOGGLE, "settings_signed_out", "settings_search_signed_out_keywords")
         val segments = SettingsSearchPage.SEGMENTS_AND_GROUPS
         add(Keys.SEGMENTS, segments, SettingKind.PAGE, "settings_segments_and_groups", "settings_search_segments_keywords")
         add(Keys.MATCHING, segments, SettingKind.TOGGLE, "settings_segments_matching", "settings_segments_matching_line")

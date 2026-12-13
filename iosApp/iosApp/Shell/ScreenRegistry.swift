@@ -111,6 +111,8 @@ extension ScreenRegistry {
 
         // Posts (ios-native-post-card): a post's page and its quotes, drawn with the native post card; Report waits.
         registry.register(PostPageScreen.self, PostPageState.self) { state in PostPage(state: state) }
+        // The web's signed-out view of a shared post (feed/signed-out-pages); the iOS app never opens it, but it draws as the post's page.
+        registry.register(SharedPostScreen.self, PostPageState.self) { state in PostPage(state: state) }
         registry.register(CommentsScreen.self, CommentsScreenState.self) { state in CommentsView(state: state) }
         registry.register(PostQuotesScreen.self, PostQuotesState.self) { state in PostQuotesView(state: state) }
 
@@ -145,6 +147,8 @@ extension ScreenRegistry {
 
         // The activity page (ios-native-activity-page), with the native map, charts, comments and menus.
         registry.register(ActivityDetailScreen.self, ActivityDetailState.self) { state in ActivityPage(state: state) }
+        // The web's signed-out view of a shared activity (feed/signed-out-pages); the iOS app never opens it, but it draws as the activity's.
+        registry.register(SharedActivityScreen.self, ActivityDetailState.self) { state in ActivityPage(state: state) }
         // All data (feed/activity-page-layout): every figure, the avg/max table, the full tables and the sources, pushed over the page.
         registry.register(ActivityDataScreen.self, ActivityDataState.self) { state in ActivityDataView(state: state) }
 

@@ -198,7 +198,7 @@ class ClubGoalViews(
             .where {
                 (Goals.clubGoalUri eq uri) and
                     confirmedMemberOf(stringParam(club), Goals.authorDid) and
-                    served(null as Did?, Goals.authorDid, Goals.uri, Goals.cid)
+                    servedToAll(Goals.authorDid, Goals.uri, Goals.cid)
             }
             .single()[authors]
             .toInt()

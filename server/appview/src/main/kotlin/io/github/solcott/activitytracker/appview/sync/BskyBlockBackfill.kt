@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.api.PdsLookup
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.BskyProfileIndex
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
@@ -12,6 +13,7 @@ import io.github.solcott.activitytracker.appview.ops.everyRound
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -39,9 +41,10 @@ import org.slf4j.LoggerFactory
 /**
  * Indexes the `app.bsky.graph.block` records athletes already had before the AppView knew them, which Jetstream will never resend: each
  * actor whose `bsky_blocks_synced_at` is null (new ones, and everyone indexed before blocks existed) has their repo's blocks listed from
- * their PDS and indexed like Jetstream's, then is stamped. Later blocks arrive through Jetstream. A failing actor is retried after a pause
- * doubling from [RETRY_AFTER] to [MAX_RETRY_AFTER] with each failure, kept with its last error in `bsky_block_backfill_failures`, so a
- * restart keeps it (graph/blocks), without holding up the others or indexing.
+ * their PDS and indexed like Jetstream's, then is stamped. Later blocks arrive through Jetstream. Likewise their `app.bsky.actor.profile`'s
+ * self-labels (profile/signed-out-visibility), read once while `bsky_profile_synced_at` is null, which [BskyProfileIndex] stamps. A failing
+ * actor is retried after a pause doubling from [RETRY_AFTER] to [MAX_RETRY_AFTER] with each failure, kept with its last error in
+ * `bsky_block_backfill_failures`, so a restart keeps it (graph/blocks), without holding up the others or indexing.
  */
 class BskyBlockBackfill(
     private val db: Database,
@@ -65,7 +68,7 @@ class BskyBlockBackfill(
             Actors.join(BskyBlockBackfillFailures, JoinType.LEFT, Actors.did, BskyBlockBackfillFailures.did)
                 .select(Actors.did, BskyBlockBackfillFailures.failures)
                 .where {
-                    Actors.bskyBlocksSyncedAt.isNull() and
+                    (Actors.bskyBlocksSyncedAt.isNull() or Actors.bskyProfileSyncedAt.isNull()) and
                         (BskyBlockBackfillFailures.nextAttemptAt.isNull() or (BskyBlockBackfillFailures.nextAttemptAt lessEq now))
                 }
                 .limit(BATCH)
@@ -97,20 +100,17 @@ class BskyBlockBackfill(
                         .singleOrNull()
                         ?.get(BskyBlockBackfillFailures.failures) ?: 0
             } ?: throw NotIndexedException(did)
-        return backfillOne(did, failures)
+        return backfillOne(did, failures, everything = true)
     }
 
     /**
-     * One actor's backfill: on success stamps it and clears its failure row; on failure records [failures] + 1 with the doubled pause, then
-     * rethrows. Returns the blocks put.
+     * One actor's backfill: on success clears its failure row (each part stamps itself once read); on failure records [failures] + 1 with
+     * the doubled pause, then rethrows. Returns the blocks put.
      */
-    private suspend fun backfillOne(did: Did, failures: Int): Int =
+    private suspend fun backfillOne(did: Did, failures: Int, everything: Boolean = false): Int =
         try {
-            val put = backfill(did)
-            db.tx {
-                Actors.update({ Actors.did eq did.value }) { it[bskyBlocksSyncedAt] = clock.now().toEpochMilliseconds() }
-                BskyBlockBackfillFailures.deleteWhere { BskyBlockBackfillFailures.did eq did.value }
-            }
+            val put = backfill(did, everything)
+            db.tx { BskyBlockBackfillFailures.deleteWhere { BskyBlockBackfillFailures.did eq did.value } }
             put
         } catch (e: CancellationException) {
             throw e
@@ -128,10 +128,45 @@ class BskyBlockBackfill(
             throw e
         }
 
-    /** Lists [did]'s Bluesky blocks from their PDS and indexes each; returns how many were put. */
-    private suspend fun backfill(did: Did): Int {
-        var put = 0
+    /**
+     * Reads [did]'s Bluesky profile's self-labels from their PDS ([BskyProfileIndex]), when not read yet, and lists their Bluesky blocks
+     * and indexes each, when not listed yet, or both again with [everything]; returns how many blocks were put.
+     */
+    private suspend fun backfill(did: Did, everything: Boolean): Int {
+        val (blocksSynced, profileSynced) =
+            db.tx {
+                Actors.select(Actors.bskyBlocksSyncedAt, Actors.bskyProfileSyncedAt)
+                    .where { Actors.did eq did.value }
+                    .singleOrNull()
+                    ?.let { (it[Actors.bskyBlocksSyncedAt] != null) to (it[Actors.bskyProfileSyncedAt] != null) } ?: (false to false)
+            }
         val host = pds.pdsFor(did) ?: error("no PDS for $did")
+        val put = if (blocksSynced && !everything) 0 else backfillBlocks(host, did)
+        if (everything || !profileSynced) backfillProfile(host, did)
+        return put
+    }
+
+    /** Reads [did]'s `app.bsky.actor.profile/self` from [host]: its label is set or cleared, and none clears it. */
+    private suspend fun backfillProfile(host: String, did: Did) {
+        val response =
+            http.get("$host/xrpc/${GetRecord.method.nsid}") {
+                parameter("repo", did.value)
+                parameter("collection", Nsid.BSKY_ACTOR_PROFILE)
+                parameter("rkey", BskyProfileIndex.RKEY)
+            }
+        val body = response.bodyAsText()
+        when {
+            response.status == HttpStatusCode.OK ->
+                indexer.bskyProfiles.put(did, AtJson.decodeFromString(GetRecord.Output.serializer(), body).value)
+            // An account with no Bluesky profile has no label.
+            response.status == HttpStatusCode.BadRequest && "RecordNotFound" in body -> indexer.bskyProfiles.clear(did)
+            else -> error("getRecord answered ${response.status}")
+        }
+    }
+
+    /** Lists [did]'s Bluesky blocks from [host] and indexes each; returns how many were put. */
+    private suspend fun backfillBlocks(host: String, did: Did): Int {
+        var put = 0
         var cursor: String? = null
         do {
             val response =
@@ -146,6 +181,8 @@ class BskyBlockBackfill(
             page.records.forEach { record -> record.uri.rkey?.let { if (indexer.bskyBlocks.put(did, it, record.value)) put++ } }
             cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
         } while (cursor != null)
+        // Stamped as soon as the blocks are read, so a profile read failing after them doesn't list them again.
+        db.tx { Actors.update({ Actors.did eq did.value }) { it[bskyBlocksSyncedAt] = clock.now().toEpochMilliseconds() } }
         return put
     }
 

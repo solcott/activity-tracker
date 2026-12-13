@@ -66,7 +66,9 @@ fun SettingsPresenter(
     val search = rememberTextFieldState()
     var words by remember { mutableStateOf<List<String>>(emptyList()) }
     val query = search.text.toString()
-    val holders = if (query.isBlank()) null else rememberSearchHolders(sources, flights) { error = it }
+    // The signed-out switch on the list itself, which search's result shares (profile/signed-out-visibility).
+    val signedOut = rememberSignedOutSetting(profiles, flights) { error = it }
+    val holders = if (query.isBlank()) null else rememberSearchHolders(sources, flights, signedOut) { error = it }
 
     val state =
         SettingsState(
@@ -83,6 +85,9 @@ fun SettingsPresenter(
             organization = profile?.let { OrganizationSettingsTexts.summary(it.organization?.kind, known = true) },
             sensors = if (sensorHub.isSupported) SensorsTexts.summary(paired) else null,
             canModerate = canModerate,
+            signedOutShown = signedOut.shown,
+            bskyHidesSignedOut = profile?.signedOutLabel == true,
+            savingSignedOut = signedOut.saving,
             displayName = profile?.displayName,
             avatar = profile?.avatar,
             search = search,
@@ -100,6 +105,8 @@ fun SettingsPresenter(
             is SettingsEvent.Open -> navigator.openFromSettings(event.page)
 
             SettingsEvent.OpenModeration -> if (canModerate) navigator.openFromSettings(ModerationScreen)
+
+            is SettingsEvent.SignedOutShownChanged -> signedOut.set(event.shown)
 
             is SettingsEvent.SearchWords -> words = event.words
 

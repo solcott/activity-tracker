@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.login.LoginEvent
 import io.github.solcott.activitytracker.app.login.LoginPresenter
 import io.github.solcott.activitytracker.app.login.LoginScreen
 import io.github.solcott.activitytracker.app.login.LoginState
+import io.github.solcott.activitytracker.app.login.SnapshotSignInAsks
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
@@ -93,6 +94,7 @@ class LoginThroughHostTest {
             recorder,
             SignUpHostChecker(http, OAuthClient(http, IdentityResolver(http, config), config.oauth)),
             LinkRequests(AppLinks(null)),
+            SnapshotSignInAsks(),
         )
 
     /** As the app graph's generated factory answers: the sign-in presenter for the sign-in screen, nothing for any other. */

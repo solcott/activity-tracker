@@ -33,6 +33,10 @@
             "maxLength": 16,
             "items": { "type": "string", "maxLength": 64 }
           },
+          "hideWhenSignedOut": {
+            "type": "boolean",
+            "description": "True when the athlete asks apps not to show their Public activities and posts to people who aren't signed in. Absent or false means shown. Says nothing private: whether an athlete is shown signed out is itself public."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

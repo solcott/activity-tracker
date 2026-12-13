@@ -11,6 +11,9 @@ import io.github.solcott.activitytracker.app.login.LoginEvent
 import io.github.solcott.activitytracker.app.login.LoginNotice
 import io.github.solcott.activitytracker.app.login.LoginPresenter
 import io.github.solcott.activitytracker.app.login.SharedPage
+import io.github.solcott.activitytracker.app.login.SignInAsk
+import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.login.SnapshotSignInAsks
 import io.github.solcott.activitytracker.app.login.WaitingLinks
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
@@ -97,6 +100,9 @@ class LoginPresenterTest {
             override var shared: SharedPage? by mutableStateOf(null)
         }
 
+    /** What the shared page under the front page asked for: snapshot state the test sets. */
+    private val asks = SnapshotSignInAsks()
+
     private fun presenter(): LoginPresenter {
         val config =
             AtprotoConfig(
@@ -123,6 +129,7 @@ class LoginPresenterTest {
             recorder,
             SignUpHostChecker(http, oauth),
             waiting,
+            asks,
         )
     }
 
@@ -195,6 +202,31 @@ class LoginPresenterTest {
         waiting.shared = SharedPage.Activity
         presenter.test {
             assertEquals(LoginNotice.Shared(SharedPage.Activity), awaitItem().notice)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun whatTheSharedPageAskedForHeadsTheNoticeAndTheLinkStillWaits() = runTest {
+        val presenter = presenter()
+        waiting.shared = SharedPage.Activity
+        asks.ask = SignInAsk(SignInReason.Like)
+        presenter.test {
+            val state = awaitItem()
+            assertEquals(LoginNotice.Shared(SharedPage.Activity, SignInReason.Like), state.notice)
+            assertNull(state.createAccount)
+            assertEquals(SharedPage.Activity, waiting.shared)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun createAnAccountFromTheSharedPageOpensSignInsOwn() = runTest {
+        val presenter = presenter()
+        waiting.shared = SharedPage.Post
+        asks.ask = SignInAsk(SignInReason.MoreFrom("Alice"), createAccount = true)
+        presenter.test {
+            awaitUntil { it.createAccount != null }
             cancelAndIgnoreRemainingEvents()
         }
     }

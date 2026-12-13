@@ -24,6 +24,8 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.DataKind
 import io.github.solcott.activitytracker.data.activity.ExportFormat
@@ -184,7 +186,25 @@ object ActivityDetailSamples {
         get() = sharedPage.copy(viewerDid = sharedPage.activity.author.did, isOwn = true)
 
     val all: Map<String, ActivityDetailState>
-        get() = contentSamples<ActivityDetailPage?, ActivityDetailState>(null, page) { ActivityDetailState(it, eventSink = {}) }
+        get() =
+            contentSamples<ActivityDetailPage?, ActivityDetailState>(null, page) { ActivityDetailState(it, eventSink = {}) } +
+                ("signedOut" to ActivityDetailState(ContentStates.loaded(signedOutPage), eventSink = {}))
+
+    /**
+     * The page shared with someone who isn't signed in (feed/signed-out-pages): the ride, its counts and its comment, with nothing of a
+     * session (no segments, Together with or reporting) and the card asking them to sign in.
+     */
+    val signedOutPage: ActivityDetailPage
+        get() =
+            page.copy(
+                viewerDid = SignedOutViewer.NO_ONE,
+                comments = page.comments.copy(eventSink = {}),
+                segments = persistentListOf(),
+                partners = persistentListOf(),
+                // Its loads have ended with no charts or segments, so a wide window centres the one column.
+                cardsSettled = true,
+                signedOut = SignedOutViewer(activity.author.shownName),
+            )
 
     /** Seconds the sample ride's streams run for. */
     private const val RIDE_SECONDS = 3_600

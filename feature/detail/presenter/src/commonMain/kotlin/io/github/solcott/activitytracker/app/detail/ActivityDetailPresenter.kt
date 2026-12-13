@@ -135,7 +135,7 @@ fun ActivityDetailPresenter(
     val rewrite by remember(screen.uri) { feed.rewrites.observe(uri) }.collectAsState(null)
 
     val unitSystem by units.units.collectAsState()
-    val charts = rememberCharts(uri, extrasKey, unitSystem, feed)
+    val charts = rememberCharts(uri, extrasKey, unitSystem, feed::streams)
     val segments = rememberSegments(uri, extrasKey, segmentEfforts)
     // Said on this page until the athlete leaves it.
     val segmentsCreated by segmentEfforts.createdFrom.collectAsState()
@@ -203,6 +203,9 @@ fun ActivityDetailPresenter(
             ActivityDetailEvent.Back -> {
                 navigator.pop()
             }
+
+            // Only a signed-out page asks (SharedActivityPresenter).
+            is ActivityDetailEvent.AskSignIn -> Unit
 
             is ActivityDetailEvent.ToggleCard,
             is ActivityDetailEvent.OpenAllData,
@@ -468,10 +471,16 @@ internal class Charts(
 
 /**
  * [activity]'s charts, reloaded with [loadKey] and retained with the page, from its streams merged from every tier the viewer is admitted
- * to. They're extra: without streams the activity shows without them, and a failure keeps whatever was shown, quietly.
+ * to, as [streams] reads them (the session's feed, or the anonymous read signed out). They're extra: without streams the activity shows
+ * without them, and a failure keeps whatever was shown, quietly.
  */
 @Composable
-internal fun rememberCharts(activity: AtUri, loadKey: Int, units: UnitSystem, feed: FeedRepository): Charts {
+internal fun rememberCharts(
+    activity: AtUri,
+    loadKey: Int,
+    units: UnitSystem,
+    streams: suspend (AtUri) -> GetActivityStreams.Output?,
+): Charts {
     val latestUnits by rememberUpdatedState(units)
     // The lap table is in the viewer's units, so a change of units rebuilds it.
     val loaded = remember {
@@ -479,8 +488,8 @@ internal fun rememberCharts(activity: AtUri, loadKey: Int, units: UnitSystem, fe
     }
         .produceRetainedContentState<UnitSystem, Charts>(Charts(null, null), loadKey) { shownIn ->
             outcomeFlow {
-                feed.streams(activity).let { streams ->
-                    Charts(streams?.let { ChartsBuilder.buildOffMain(it, shownIn) }, streams, answered = true)
+                streams(activity).let { served ->
+                    Charts(served?.let { ChartsBuilder.buildOffMain(it, shownIn) }, served, answered = true)
                 }
             }
         }

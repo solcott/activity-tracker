@@ -48,6 +48,14 @@ data class SettingsState(
     val sensors: AppText? = null,
     /** The athlete is a moderator or admin on the app's labeler team: desktop and web offer Moderation. */
     val canModerate: Boolean = false,
+    /**
+     * Whether the athlete's Public activities and posts open for people who aren't signed in (profile/signed-out-visibility); null while
+     * unknown, when the switch isn't shown.
+     */
+    val signedOutShown: Boolean? = null,
+    /** Whether their Bluesky profile's `!no-unauthenticated` self-label hides them signed out whatever the switch says. */
+    val bskyHidesSignedOut: Boolean = false,
+    val savingSignedOut: Boolean = false,
     /** The athlete's display name, the account card's title; null until read, or without one (the card shows the handle). */
     val displayName: String? = null,
     /** The athlete's avatar, on the account card. */
@@ -75,6 +83,9 @@ sealed interface SettingsEvent {
     data class Open(val page: SettingsPage) : SettingsEvent
 
     data object OpenModeration : SettingsEvent
+
+    /** The "Show to people who aren't signed in" switch, flipped. */
+    data class SignedOutShownChanged(val shown: Boolean) : SettingsEvent
 
     /**
      * The shown words of [SettingsIndex.searchTexts], resolved by the UI in order, which typed words are matched against; sent again when

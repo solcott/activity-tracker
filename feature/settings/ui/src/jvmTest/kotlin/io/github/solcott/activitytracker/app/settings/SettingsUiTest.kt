@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -13,6 +16,7 @@ import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Settings' grouped list (ui/settings-layout). */
 @OptIn(ExperimentalTestApi::class)
@@ -38,6 +42,24 @@ class SettingsUiTest {
         onNodeWithText("@alice.test", substring = true).assertExists()
         onNodeWithText("Alice Rivera").performClick()
         assertEquals(SettingsEvent.Open(AccountScreen), events.last())
+    }
+
+    @Test
+    fun theSignedOutSwitchFollowsPrivacyZonesAndSaysWhenBlueskyHidesToo() = runComposeUiTest {
+        val events = mutableListOf<SettingsEvent>()
+        var state by mutableStateOf(SettingsSamples.default.copy(eventSink = { events += it }))
+        setContent { AppPreview(platform = UiPlatform.Desktop) { SettingsUi(state) } }
+        val zones = onNodeWithText("Privacy zones").fetchSemanticsNode().positionInRoot.y
+        val switch = onNodeWithText("Show to people who aren't signed in")
+        assertTrue(switch.fetchSemanticsNode().positionInRoot.y > zones)
+        onNodeWithText("Off asks them to sign in first", substring = true).assertExists()
+        switch.performScrollTo().performClick()
+        assertEquals(SettingsEvent.SignedOutShownChanged(false), events.last())
+        state = state.copy(bskyHidesSignedOut = true)
+        onNodeWithText("Your Bluesky settings also hide you", substring = true).assertExists()
+        // Unread, no switch.
+        state = state.copy(signedOutShown = null)
+        onNodeWithText("Show to people who aren't signed in").assertDoesNotExist()
     }
 
     @Test

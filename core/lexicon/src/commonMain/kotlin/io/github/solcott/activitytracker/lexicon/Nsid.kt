@@ -463,6 +463,12 @@ object Nsid {
     const val BSKY_GRAPH_BLOCK = "app.bsky.graph.block"
 
     /**
+     * Bluesky's public profile record. The AppView reads only its self-labels, and only for athletes, to honour `!no-unauthenticated`
+     * (profile/signed-out-visibility); clients never write `app.bsky.*` records.
+     */
+    const val BSKY_ACTOR_PROFILE = "app.bsky.actor.profile"
+
+    /**
      * Bluesky's public verification record, in the verifier's repo. The AppView indexes it only from operator-trusted outside verifiers
      * (identity/outside-verifications) and never writes one.
      */
@@ -686,6 +692,7 @@ object Nsid {
             GRAPH_FOLLOW_APPROVAL,
             BSKY_GRAPH_BLOCK,
             BSKY_GRAPH_VERIFICATION,
+            BSKY_ACTOR_PROFILE,
             ATGRP_DECLARATION,
             FORMY_ACTIVITY,
         )

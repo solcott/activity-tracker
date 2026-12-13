@@ -103,6 +103,8 @@ fun PostPagePresenter(
     val sink: (PostPageEvent) -> Unit = { event ->
         when (event) {
             PostPageEvent.Back -> navigator.pop()
+            // Only a signed-out page asks (SharedPostPresenter).
+            is PostPageEvent.AskSignIn -> Unit
             PostPageEvent.Retry -> reload.retry()
             // Already here.
             is PostPageEvent.Post -> if (event.event !is PostEvent.OpenPost) postEvents(event.event)

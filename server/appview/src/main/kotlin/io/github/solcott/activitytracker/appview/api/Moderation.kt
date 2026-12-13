@@ -96,14 +96,26 @@ internal fun accountInactive(author: Expression<String>): Op<Boolean> =
     exists(Actors.select(Actors.did).where { (Actors.did eq author) and Actors.status.isNotNull() })
 
 /**
+ * Whether the athlete [author] keeps themselves from viewers who aren't signed in (profile/signed-out-visibility): their profile's
+ * `hideWhenSignedOut`, or Bluesky's `!no-unauthenticated` self-label on their Bluesky profile. Correlated to the outer query's author
+ * column; an author with no `actors` row has nothing indexed to hide.
+ */
+internal fun signedOutHidden(author: Expression<String>): Op<Boolean> =
+    exists(
+        Actors.select(Actors.did).where {
+            (Actors.did eq author) and ((Actors.signedOutHidden eq true) or (Actors.bskyNoUnauthenticated eq true))
+        },
+    )
+
+/**
  * Rows by [author] (and, when given, the record [record] at [cid]) that may be served to [viewer]: their author always sees their own;
- * anyone else, signed out included, only while the account is served ([accountServed]) and the record carries no `!takedown`. Sits in both
- * branches of [visibleTo], so every lookup, list and count follows it.
+ * anyone else only while the account is served ([accountServed]) and the record carries no `!takedown`, and a viewer who isn't signed in
+ * (null) only while the athlete hasn't opted out of that ([signedOutHidden]). Sits in every branch of [visibleTo], so every lookup, list
+ * and count follows it.
  */
 internal fun served(viewer: Expression<String>?, author: Column<String>, record: Column<String>?, cid: Column<String>?): Op<Boolean> {
-    val recordServed = record?.let { not(labelled(it, LabelValues.TAKEDOWN, cid)) } ?: Op.TRUE
-    val served = accountServed(author) and recordServed
-    return if (viewer == null) served else (author eq viewer) or served
+    val served = servedToAll(author, record, cid)
+    return if (viewer == null) served and not(signedOutHidden(author)) else (author eq viewer) or served
 }
 
 /**
@@ -121,9 +133,14 @@ internal fun takenDownByLabel(author: Column<String>, record: Column<String>, ci
 internal fun labelledOnRecordOrAuthor(value: String, record: Column<String>, author: Column<String>, cid: Column<String>?): Op<Boolean> =
     labelled(record, value, cid) or labelled(author, value)
 
-/** [served] to everyone, signed out included: the account is served and the record isn't taken down, with no author's exemption. */
-internal fun servedToAll(author: Column<String>, record: Column<String>? = null, cid: Column<String>? = null): Op<Boolean> =
-    served(null as Expression<String>?, author, record, cid)
+/**
+ * Served whoever asks: the account is served and the record isn't taken down, with no author's exemption. Not a viewer's rule: a query
+ * without a viewer goes through [served] with none, which also leaves out athletes who opted out of being shown signed out.
+ */
+internal fun servedToAll(author: Column<String>, record: Column<String>? = null, cid: Column<String>? = null): Op<Boolean> {
+    val recordServed = record?.let { not(labelled(it, LabelValues.TAKEDOWN, cid)) } ?: Op.TRUE
+    return accountServed(author) and recordServed
+}
 
 /** [served] for a known [viewer]. */
 internal fun served(viewer: Did?, author: Column<String>, record: Column<String>? = null, cid: Column<String>? = null): Op<Boolean> =
@@ -145,11 +162,23 @@ internal fun unhiddenTo(viewer: Expression<String>?, author: Column<String>, rec
 /** An account a list may show [viewer]: [served] and [unhidden], for lists of accounts (likers, followers, search). */
 internal fun listed(viewer: Did?, account: Column<String>): Op<Boolean> = served(viewer, account) and unhidden(viewer, account)
 
-/** Whether [did]'s account is served to [viewer]: [accountServed], or the viewer is the account. */
-internal fun JdbcTransaction.isAccountServed(did: String, viewer: Did?): Boolean =
-    viewer?.value == did ||
-        (Actors.select(Actors.status).where { Actors.did eq did }.firstOrNull()?.get(Actors.status) == null &&
-            !labelledOnly(did, LabelValues.TAKEDOWN))
+/**
+ * Whether [did]'s account is served to [viewer]: [accountServed] (and not [signedOutHidden] when signed out), or the viewer is the account.
+ */
+/**
+ * Whether [did]'s account is served whoever asks, for a route that carries no viewer but serves signed-in clients too (avatars, the
+ * managing-app callout): [accountServed], with no signed-out opt-out.
+ */
+internal fun JdbcTransaction.isAccountServedToAll(did: String): Boolean =
+    Actors.select(Actors.status).where { Actors.did eq did }.firstOrNull()?.get(Actors.status) == null &&
+        !labelledOnly(did, LabelValues.TAKEDOWN)
+
+internal fun JdbcTransaction.isAccountServed(did: String, viewer: Did?): Boolean {
+    if (viewer?.value == did) return true
+    val actor = Actors.select(Actors.status, Actors.signedOutHidden, Actors.bskyNoUnauthenticated).where { Actors.did eq did }.firstOrNull()
+    val hiddenSignedOut = viewer == null && actor != null && (actor[Actors.signedOutHidden] || actor[Actors.bskyNoUnauthenticated])
+    return actor?.get(Actors.status) == null && !hiddenSignedOut && !labelledOnly(did, LabelValues.TAKEDOWN)
+}
 
 /** Whether [subject] carries a trusted, unexpired [value], outside a query. */
 internal fun JdbcTransaction.labelledOnly(subject: String, value: String): Boolean =

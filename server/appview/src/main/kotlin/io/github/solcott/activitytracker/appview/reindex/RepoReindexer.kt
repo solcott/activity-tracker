@@ -339,6 +339,10 @@ class RepoReindexer(
             if (covers(collections, Nsid.BSKY_GRAPH_BLOCK)) {
                 db.tx { Actors.update({ Actors.did eq did.value }) { it[bskyBlocksSyncedAt] = clock.now().toEpochMilliseconds() } }
             }
+            // Likewise the Bluesky profile's label (profile/signed-out-visibility): a repo without the profile cleared it above.
+            if (covers(collections, Nsid.BSKY_ACTOR_PROFILE)) {
+                db.tx { Actors.update({ Actors.did eq did.value }) { it[bskyProfileSyncedAt] = clock.now().toEpochMilliseconds() } }
+            }
             // A run that read the shared activities and the profile settles them (feed/formy-activities): a profile the repo lacks was
             // deleted above, under the watch's ordering, dropping the shared activities V104 had kept for it; one it holds is backfilled.
             if (covers(collections, Nsid.FORMY_ACTIVITY, Nsid.ACTOR_PROFILE)) {

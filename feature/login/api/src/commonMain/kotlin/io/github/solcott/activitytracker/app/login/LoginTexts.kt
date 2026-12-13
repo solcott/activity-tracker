@@ -68,7 +68,13 @@ object LoginTexts {
             is LoginNotice.Left -> AppText.named("login_notice_left", AppText.written(notice.handle))
             LoginNotice.SignInAgain -> AppText.named("login_sign_in_again")
             is LoginNotice.Expired -> AppText.named(if (notice.recording) "login_notice_expired_recording" else "login_notice_expired")
-            is LoginNotice.Shared -> AppText.named("login_notice_shared")
+            is LoginNotice.Shared ->
+                // Come from the shared page itself (feed/signed-out-pages): Back returns to it.
+                if (notice.reason != null && notice.page in PAGES_SHOWN_SIGNED_OUT) {
+                    AppText.named("login_notice_shared_back_${notice.page.token}")
+                } else {
+                    AppText.named("login_notice_shared")
+                }
         }
 
     /**
@@ -77,8 +83,23 @@ object LoginTexts {
      */
     fun heading(state: LoginState): AppText =
         when (val notice = state.notice) {
-            is LoginNotice.Shared -> AppText.named("login_heading_shared_${notice.page.token}")
+            is LoginNotice.Shared -> reasonHeading(notice) ?: AppText.named("login_heading_shared_${notice.page.token}")
             else -> headline
+        }
+
+    /**
+     * What the viewer tried on the shared page, as the heading says it ("Sign in to like this activity"); opening anything else on it (a
+     * photo, the map, a commenter) is "Sign in to see more". Null when no shared page asked, so the heading names the shared page.
+     */
+    private fun reasonHeading(notice: LoginNotice.Shared): AppText? =
+        when (val reason = notice.reason) {
+            SignInReason.Like ->
+                AppText.named(if (notice.page == SharedPage.Post) "login_heading_like_post" else "login_heading_like_activity")
+            SignInReason.Comment -> AppText.named("login_heading_comment")
+            SignInReason.Repost -> AppText.named("login_heading_repost")
+            is SignInReason.MoreFrom -> AppText.named("login_heading_more_from", AppText.written(reason.author))
+            SignInReason.Open -> AppText.named("login_heading_open")
+            null -> null
         }
 
     /** The line under the web's heading, saying what the app is; none while the heading names a shared page. */
@@ -101,9 +122,27 @@ object LoginTexts {
         get() = AppText.named("login_create_account")
 }
 
+/** The pages a link shows signed out (feed/signed-out-pages), whose notice says Back returns to them. */
+private val PAGES_SHOWN_SIGNED_OUT = setOf(SharedPage.Activity, SharedPage.Post)
+
 /** The kind's part of a string's name: `login_notice_shared_title_activity`. */
 private val SharedPage.token: String
     get() = name.lowercase()
 
 /** One numbered promise on the login screen: its [title], its [line], and [more] behind More where one line can't say it all. */
 @Immutable data class LoginPromise(val title: AppText, val line: AppText, val more: AppText? = null)
+
+/** The card a shared page shows someone who isn't signed in (feed/signed-out-pages), and the line under its title. */
+object SignedOutTexts {
+    /** "See more from alice". */
+    fun title(viewer: SignedOutViewer): AppText = AppText.named("signed_out_card_title", AppText.written(viewer.authorName))
+
+    val line: AppText
+        get() = AppText.named("signed_out_card_line")
+
+    val signIn: AppText
+        get() = AppText.named("login_sign_in")
+
+    val createAccount: AppText
+        get() = AppText.named("login_create_account")
+}

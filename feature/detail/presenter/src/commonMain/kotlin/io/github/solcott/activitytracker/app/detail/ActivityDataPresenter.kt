@@ -38,7 +38,7 @@ fun ActivityDataPresenter(
     val content = produceRetainedContentState<ActivityView?>(null, reload.key) { feed.activityOutcome(uri) }
     val rewrite by remember(screen.uri) { feed.rewrites.observe(uri) }.collectAsState(null)
     val unitSystem by units.units.collectAsState()
-    val charts = rememberCharts(uri, reload.key, unitSystem, feed)
+    val charts = rememberCharts(uri, reload.key, unitSystem, feed::streams)
     val segments = rememberSegments(uri, reload.key, segmentEfforts)
 
     val served = content.data?.let { view -> rewrite?.let { feed.rewrites.rewritten(view, it) } ?: view }
