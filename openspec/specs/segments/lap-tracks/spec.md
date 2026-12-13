@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change lap-tracks. Update Purpose after archive.
+Closed laps (running tracks, velodromes and cycle circuits, pump and BMX tracks, and motor circuits) are segments of kind `track`, imported from OpenStreetMap and published only by the segment importer. An activity gets one effort per track: its laps, its best lap and its time on the track. Long running and cycling tracks rank best laps; short tracks only count laps and time, and circuits show a best lap but are never ranked.
 
 ## Requirements
 
