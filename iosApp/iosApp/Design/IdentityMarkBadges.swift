@@ -4,16 +4,19 @@ import SwiftUI
 /// "✓ Verified by Bluesky", or, on the subject's own page while nothing counts, "Bluesky's verification paused", then "Name reserved".
 /// Each is a neutral `MarkBadge` that opens a short sheet: the verifiers with their dates, the pause and how it ends, or why the page
 /// shows its handle. `name` is the name the header shows, which the verified sheet's rows name; `club` picks the club's wording of the
-/// reserved sheet. Draws nothing when `marks` has no chip, as the shared `IdentityMarkBadges` does.
+/// reserved sheet. A vouch's row (clubs/delegated-verification) says how the page belongs and who verifies its verifier, and offers
+/// `onOpen` on whoever wrote it: its DID, and whether it is a club. Draws nothing when `marks` has no chip, as the shared
+/// `IdentityMarkBadges` does.
 struct IdentityMarkBadges: View {
     let marks: IdentityMarks
     let name: String
     var club = false
+    var onOpen: ((String, Bool) -> Void)?
 
     var body: some View {
         if let verifier = marks.verifier {
             IdentityChip(text: VerificationTexts.shared.chip(verification: verifier), icon: .check) {
-                IdentityMarkSheet(sheet: .verified, marks: marks, name: name, club: club)
+                IdentityMarkSheet(sheet: .verified, marks: marks, name: name, club: club, onOpen: onOpen)
             }
         }
         if let paused = marks.pausedVerification {
@@ -64,7 +67,9 @@ struct IdentityMarkSheet: View {
     let marks: IdentityMarks
     let name: String
     var club = false
+    var onOpen: ((String, Bool) -> Void)?
     @Environment(\.clock) private var clock
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
@@ -73,7 +78,7 @@ struct IdentityMarkSheet: View {
                 case .verified:
                     title(VerificationTexts.shared.sheetTitle)
                     ForEach(Array(marks.verifiedBy.elements(as: OutsideVerification.self).enumerated()), id: \.offset) { _, verification in
-                        Text(VerificationTexts.shared.row(verification: verification, name: name, zone: clock.kotlinZone))
+                        row(verification)
                     }
                     Text(VerificationTexts.shared.sheetNote).font(.subheadline).foregroundStyle(.secondary)
                 case .paused:
@@ -88,6 +93,23 @@ struct IdentityMarkSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
+        }
+    }
+
+    /// One source: its line, then for a vouch who verifies its verifier and Open on whoever wrote it.
+    private func row(_ verification: OutsideVerification) -> some View {
+        let texts = VerificationTexts.shared
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(texts.row(verification: verification, name: name, zone: clock.kotlinZone))
+            if let root = texts.rootLine(verification: verification) {
+                Text(root).font(.subheadline).foregroundStyle(.secondary)
+            }
+            if let open = texts.openWriter(verification: verification), let onOpen {
+                AppTextButton(open) {
+                    dismiss()
+                    onOpen(texts.writerOf(verification: verification).value, texts.writerIsClub(verification: verification))
+                }
+            }
         }
     }
 

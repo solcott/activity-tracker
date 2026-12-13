@@ -1106,3 +1106,15 @@ typealias NameReservedKind = IdentityPackage.NameReservedKind
 typealias VerificationTexts = TextPackage.VerificationTexts
 typealias OutsideVerification = LexiconAppPackage.OutsideVerification
 typealias PausedVerification = LexiconAppPackage.PausedVerification
+
+// Delegated verification (clubs/delegated-verification): an organization's members tab and Verified organizations.
+typealias VouchTexts = TextPackage.VouchTexts
+typealias VouchedOrganization = LexiconAppPackage.VouchedOrganization
+typealias OrganizationView = LexiconAppPackage.OrganizationView
+typealias OwnVouch = LexiconAppPackage.OwnVouch
+typealias Vouchable = LexiconAppPackage.Vouchable
+typealias VouchScope = LexiconAppPackage.VouchScope
+typealias VerifiedOrganizationsScreen = SettingsPackage.VerifiedOrganizationsScreen
+typealias VerifiedOrganizationsState = SettingsPackage.VerifiedOrganizationsState
+typealias VerifiedOrganizationsEvent = SettingsPackage.VerifiedOrganizationsEvent
+typealias VouchDraft = SettingsPackage.VouchDraft

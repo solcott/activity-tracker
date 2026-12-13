@@ -138,6 +138,7 @@ struct ClubSettingsView: View {
             switch state.shownPart {
             case .Club:
                 if state.canEditClub { profile }
+                if state.offersVerifiedOrganizations { verifiedOrganizations }
                 if state.canEditAccess { access }
                 if state.canEditClub {
                     rules
@@ -291,6 +292,18 @@ struct ClubSettingsView: View {
             } header: {
                 SectionHeader(.clubSettingsProfile)
             }
+        }
+    }
+
+    /// The organizations the club verifies (clubs/delegated-verification): one row saying what its scope covers.
+    private var verifiedOrganizations: some View {
+        Section {
+            // The heading names the page, so the row says what the club verifies rather than repeating it.
+            AppListRow(Text(state.verifiedOrganizationsLine ?? VouchTexts.shared.title), summary: nil) {
+                send(ClubSettingsEvent.OpenVerifiedOrganizations.shared)
+            }
+        } header: {
+            SectionHeader(VouchTexts.shared.title)
         }
     }
 

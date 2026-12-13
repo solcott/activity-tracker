@@ -186,6 +186,8 @@ struct ClubBadges: View {
     /// verified sheet names `name`.
     var marks: IdentityMarks?
     var name = ""
+    /// Opens whoever wrote a vouch, from the verified sheet (clubs/delegated-verification).
+    var onOpen: ((String, Bool) -> Void)?
 
     var body: some View {
         if visibility != nil || steward != nil || domain != nil || marks?.showsAny == true {
@@ -193,7 +195,7 @@ struct ClubBadges: View {
                 if let visibility { MarkBadge(text: visibility) }
                 if let steward { MarkBadge(text: steward) }
                 if let domain { DomainBadge(domain: domain, organizationClass: organizationClass) }
-                if let marks { IdentityMarkBadges(marks: marks, name: name, club: true) }
+                if let marks { IdentityMarkBadges(marks: marks, name: name, club: true, onOpen: onOpen) }
             }
         }
     }

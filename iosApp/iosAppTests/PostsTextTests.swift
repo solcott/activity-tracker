@@ -110,7 +110,7 @@ struct PostsTextTests {
     @Test func thePostPageAndTheProfilesTabs() {
         #expect(read(PostPageTexts.shared.likesToggle(shown: false)) == "Show likes")
         #expect(read(PostPageTexts.shared.repostsToggle(shown: true)) == "Hide reposts")
-        #expect(read(ProfileTexts.shared.tab(tab: .Posts)) == "Posts")
+        #expect(read(ProfileTexts.shared.tab(tab: .Posts, vouched: nil)) == "Posts")
         #expect(read(ProfileTexts.shared.postsEmpty) == "No posts yet")
     }
 }

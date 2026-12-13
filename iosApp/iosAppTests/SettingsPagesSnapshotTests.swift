@@ -48,7 +48,7 @@ struct SettingsPagesSnapshotTests {
 
     @Test(arguments: [
         "notDeclared", "edited", "confirmingDiscard", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare", "clubOwed",
-        "reservedName",
+        "reservedName", "verifies",
     ])
     func organizationSettingsVariants(sample: String) throws {
         let state = try #require(Samples.organizationSettingsVariants[sample])
@@ -71,8 +71,27 @@ struct SettingsPagesSnapshotTests {
         #expect(
             Set(Samples.organizationSettingsVariants.keys) == [
                 "notDeclared", "edited", "confirmingDiscard", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare",
-                "clubOwed", "reservedName",
+                "clubOwed", "reservedName", "verifies",
             ])
+        #expect(
+            Set(Samples.verifiedOrganizations.keys) == [
+                "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
+            ])
+        #expect(Set(Samples.verifiedOrganizationsVariants.keys) == ["searching", "searchFailed", "confirming", "revoking"])
+    }
+
+    @Test(arguments: [
+        "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
+    ])
+    func verifiedOrganizations(sample: String) throws {
+        let state = try #require(Samples.verifiedOrganizations[sample])
+        assertAppSnapshot(of: NavigationStack { VerifiedOrganizationsView(state: state) }, named: sample)
+    }
+
+    @Test(arguments: ["searching", "searchFailed", "confirming", "revoking"])
+    func verifiedOrganizationsVariants(sample: String) throws {
+        let state = try #require(Samples.verifiedOrganizationsVariants[sample])
+        assertAppSnapshot(of: NavigationStack { VerifiedOrganizationsView(state: state) }, named: sample)
     }
 
     @Test func activityDefaultsBesideTheList() throws {

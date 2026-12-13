@@ -116,6 +116,15 @@ struct ClubPage: View {
                 eventsList(compact: compact)
             } else if state.tab == .Trails {
                 trailsList(compact: compact)
+            } else if state.tab == .Members {
+                List {
+                    topRows(compact: compact)
+                    VouchedOrganizationRows(
+                        members: state.organizations, retry: { send(ClubEvent.RetryOrganizations.shared) },
+                        loadMore: { send(ClubEvent.LoadMoreOrganizations.shared) },
+                        open: { send(ClubEvent.OpenOrganization(did: $0, isClub: $1)) })
+                }
+                .listStyle(.insetGrouped)
             } else {
                 feedList(compact: compact)
             }
@@ -550,7 +559,8 @@ struct ClubPage: View {
                     domain: state.domain,
                     organizationClass: state.organizationClass,
                     marks: state.identityMarks,
-                    name: club.displayName
+                    name: club.displayName,
+                    onOpen: { did, isClub in state.eventSink(ClubEvent.OpenOrganization(did: did, isClub: isClub)) }
                 )
                 // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account (clubs/organization-accounts).
                 if let staff = state.staffOf {

@@ -20,7 +20,11 @@ struct OrganizationHeader: View {
                     if let domain = organization.domain {
                         DomainBadge(domain: domain, organizationClass: organization.organizationClass)
                     }
-                    IdentityMarkBadges(marks: state.identityMarks, name: state.identityName)
+                    IdentityMarkBadges(
+                        marks: state.identityMarks,
+                        name: state.identityName,
+                        onOpen: { did, isClub in state.eventSink(ProfileEvent.OpenOrganization(did: did, isClub: isClub)) }
+                    )
                     if state.followsYou {
                         MarkBadge(text: ProfileTexts.shared.followsYou)
                     }

@@ -7822,6 +7822,17 @@
         }
       }
     },
+    "club_tab_members" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members"
+          }
+        }
+      }
+    },
     "club_tab_stats" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9923,6 +9934,28 @@
         }
       }
     },
+    "create_club_kind_league" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "League"
+          }
+        }
+      }
+    },
+    "create_club_kind_league_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A league or governing body that teams or chapters belong to. It can verify the organizations under it."
+          }
+        }
+      }
+    },
     "create_club_kind_organization" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9941,6 +9974,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Looks after trails. Once approved as a steward, it posts their status and work days."
+          }
+        }
+      }
+    },
+    "create_club_kind_team" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team"
+          }
+        }
+      }
+    },
+    "create_club_kind_team_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A team that races or rides in a league, such as a high school mountain bike team."
           }
         }
       }
@@ -16006,6 +16061,28 @@
         }
       }
     },
+    "error_load_vouched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load its organizations"
+          }
+        }
+      }
+    },
+    "error_load_vouches" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the organizations you verify"
+          }
+        }
+      }
+    },
     "error_mount_ends_before_start" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16303,6 +16380,17 @@
         }
       }
     },
+    "error_revoke_vouch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't revoke your verification"
+          }
+        }
+      }
+    },
     "error_save_activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16512,6 +16600,17 @@
         }
       }
     },
+    "error_save_vouch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save your verification"
+          }
+        }
+      }
+    },
     "error_save_zones" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16574,6 +16673,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't search segments"
+          }
+        }
+      }
+    },
+    "error_search_vouchable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't search organizations"
           }
         }
       }
@@ -30449,6 +30559,28 @@
         }
       }
     },
+    "org_kind_league" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "League"
+          }
+        }
+      }
+    },
+    "org_kind_team" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team"
+          }
+        }
+      }
+    },
     "org_kind_trail_organization" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30665,6 +30797,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A city, county, state or federal agency that manages land, such as a parks department."
+          }
+        }
+      }
+    },
+    "org_settings_kind_league_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A league or governing body that teams or chapters belong to, such as a state cycling league."
+          }
+        }
+      }
+    },
+    "org_settings_kind_team_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A team that races or rides in a league, such as a high school mountain bike team."
           }
         }
       }
@@ -49237,6 +49391,17 @@
         }
       }
     },
+    "verification_chip_via" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified by %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "verification_paused_body" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -49552,6 +49717,644 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No one else"
+          }
+        }
+      }
+    },
+    "vouch_cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "vouch_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify"
+          }
+        }
+      }
+    },
+    "vouch_confirm_handle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handle"
+          }
+        }
+      }
+    },
+    "vouch_confirm_kind" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kind"
+          }
+        }
+      }
+    },
+    "vouch_confirm_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "vouch_confirm_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded as it is now. If its name, handle or kind changes, your verification stops showing until you verify it again."
+          }
+        }
+      }
+    },
+    "vouch_confirm_relation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belongs to you as"
+          }
+        }
+      }
+    },
+    "vouch_confirm_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify %1$@"
+          }
+        }
+      }
+    },
+    "vouch_group_chapter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapters"
+          }
+        }
+      }
+    },
+    "vouch_group_district" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Districts"
+          }
+        }
+      }
+    },
+    "vouch_group_member" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members"
+          }
+        }
+      }
+    },
+    "vouch_group_team" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teams"
+          }
+        }
+      }
+    },
+    "vouch_kinds_landManager" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "land managers"
+          }
+        }
+      }
+    },
+    "vouch_kinds_league" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "leagues"
+          }
+        }
+      }
+    },
+    "vouch_kinds_team" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "teams"
+          }
+        }
+      }
+    },
+    "vouch_kinds_trailOrganization" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trail organizations"
+          }
+        }
+      }
+    },
+    "vouch_list_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven’t verified any organizations yet. Search for one above."
+          }
+        }
+      }
+    },
+    "vouch_list_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You verify"
+          }
+        }
+      }
+    },
+    "vouch_may_verify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May verify its own %1$@"
+          }
+        }
+      }
+    },
+    "vouch_members_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No organizations verified yet"
+          }
+        }
+      }
+    },
+    "vouch_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More for %1$@"
+          }
+        }
+      }
+    },
+    "vouch_not_shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not shown"
+          }
+        }
+      }
+    },
+    "vouch_open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %1$@"
+          }
+        }
+      }
+    },
+    "vouch_reason_kind" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a kind you verify"
+          }
+        }
+      }
+    },
+    "vouch_reason_nameReserved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its name is reserved"
+          }
+        }
+      }
+    },
+    "vouch_reason_noName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has no name to verify"
+          }
+        }
+      }
+    },
+    "vouch_reason_other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t verify"
+          }
+        }
+      }
+    },
+    "vouch_reason_outsideRegion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outside your region"
+          }
+        }
+      }
+    },
+    "vouch_reason_self" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is you"
+          }
+        }
+      }
+    },
+    "vouch_relation_chapter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapter"
+          }
+        }
+      }
+    },
+    "vouch_relation_district" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "District"
+          }
+        }
+      }
+    },
+    "vouch_relation_member" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Member"
+          }
+        }
+      }
+    },
+    "vouch_relation_team" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team"
+          }
+        }
+      }
+    },
+    "vouch_revoke" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke"
+          }
+        }
+      }
+    },
+    "vouch_revoke_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ stops showing that you verify it."
+          }
+        }
+      }
+    },
+    "vouch_revoke_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke your verification?"
+          }
+        }
+      }
+    },
+    "vouch_root_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ verifies %2$@"
+          }
+        }
+      }
+    },
+    "vouch_row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@, verified %3$@"
+          }
+        }
+      }
+    },
+    "vouch_scope" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ lets you verify %2$@."
+          }
+        }
+      }
+    },
+    "vouch_scope_own" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You verify %1$@."
+          }
+        }
+      }
+    },
+    "vouch_scope_own_region" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You verify %1$@ in %2$@."
+          }
+        }
+      }
+    },
+    "vouch_scope_region" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ lets you verify %2$@ in %3$@."
+          }
+        }
+      }
+    },
+    "vouch_search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search organizations"
+          }
+        }
+      }
+    },
+    "vouch_search_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No organizations match"
+          }
+        }
+      }
+    },
+    "vouch_settings_row_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teams, chapters and districts you verify"
+          }
+        }
+      }
+    },
+    "vouch_status_handleChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handle changed from @%1$@"
+          }
+        }
+      }
+    },
+    "vouch_status_kindChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kind changed from %1$@"
+          }
+        }
+      }
+    },
+    "vouch_status_notOrganization" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer an organization"
+          }
+        }
+      }
+    },
+    "vouch_status_outOfScope" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outside what you may verify"
+          }
+        }
+      }
+    },
+    "vouch_status_outsideRegion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outside your region"
+          }
+        }
+      }
+    },
+    "vouch_status_renamed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renamed from %1$@"
+          }
+        }
+      }
+    },
+    "vouch_status_verifierNotTrusted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted"
+          }
+        }
+      }
+    },
+    "vouch_tab_chapter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapters · %1$@"
+          }
+        }
+      }
+    },
+    "vouch_tab_district" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Districts · %1$@"
+          }
+        }
+      }
+    },
+    "vouch_tab_member" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members · %1$@"
+          }
+        }
+      }
+    },
+    "vouch_tab_team" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teams · %1$@"
+          }
+        }
+      }
+    },
+    "vouch_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified organizations"
+          }
+        }
+      }
+    },
+    "vouch_verify_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify again"
           }
         }
       }

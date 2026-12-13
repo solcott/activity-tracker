@@ -40,7 +40,7 @@ struct ClubSnapshotTests {
         "club", "adminClub", "admin", "moderator", "noRequests", "revoking", "manyMembers", "filtered", "saveFailed", "noSession",
         "ruleSheet", "choosingHandOver", "handOver", "discussionsOn", "membersShown", "private", "reportsWaiting", "bannedRequest",
         "stewardship-noDomain", "stewardship-verified", "stewardship-waiting", "stewardship-approved", "stewardship-lapsing",
-        "stewardship-lapsed", "stewardship-rejected", "domainTyped", "domainNotReady", "domainReady", "domainFailed",
+        "stewardship-lapsed", "stewardship-rejected", "domainTyped", "domainNotReady", "domainReady", "domainFailed", "tall-verifies",
     ]
     /// Manage club's Stewardship section in each state (clubs/trail-stewards), drawn on its own, since it sits below a phone's first screen.
     nonisolated private static let stewardships = settingsVariants.filter { $0.hasPrefix("stewardship-") }
