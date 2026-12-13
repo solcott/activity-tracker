@@ -26,11 +26,11 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
-import org.jetbrains.exposed.v1.core.isNotNull
-import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -117,8 +117,7 @@ internal fun plausibleEffort(): Op<Boolean> =
         .map { group ->
             val cap = SegmentSportGroup.maxSpeedMmPerS(group).toLong()
             val run =
-                (Segments.kind neq SegmentKind.TRACK) and
-                    (SegmentEfforts.elapsedS.times(cap) greaterEq Segments.distanceM.times(MM_PER_M))
+                (Segments.kind neq SegmentKind.TRACK) and (SegmentEfforts.elapsedS.times(cap) greaterEq Segments.distanceM.times(MM_PER_M))
             val track =
                 (Segments.kind eq SegmentKind.TRACK) and
                     SegmentEfforts.bestLapMs.isNotNull() and

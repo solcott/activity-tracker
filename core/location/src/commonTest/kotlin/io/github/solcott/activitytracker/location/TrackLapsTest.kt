@@ -105,9 +105,10 @@ class TrackLapsTest {
     @Test
     fun aLapCutAcrossTheInfieldIsNoLapAndItsNeighboursAre() {
         // Into the infield by 45 m halfway down the back straight of the second lap.
-        val piece = lapsOf(running, from = -20.0, to = 3 * 400.0 + 20.0, speed = 5.0) { s ->
-            if (s in 580.0..620.0) -45.0 else 0.0
-        }
+        val piece =
+            lapsOf(running, from = -20.0, to = 3 * 400.0 + 20.0, speed = 5.0) { s ->
+                if (s in 580.0..620.0) -45.0 else 0.0
+            }
         val laps = laps(running, piece)
         assertEquals(2, laps.size)
         assertTrue(laps[0].end < 100.0, "first lap ends ${laps[0].end}")
@@ -149,10 +150,11 @@ class TrackLapsTest {
         val pump = Oval(length = 140.0, straight = 30.0)
         val line = lineOf(pump)
         // Along the south edge, 20 m outside the line, for 20 s, then away.
-        val past = (0..40).map { i ->
-            val p = at(-60.0 + i * 3.0, -pump.radius - (if (i in 10..30) 20.0 else 80.0))
-            TimedPoint(p.lat, p.lng, i.toDouble())
-        }
+        val past =
+            (0..40).map { i ->
+                val p = at(-60.0 + i * 3.0, -pump.radius - (if (i in 10..30) 20.0 else 80.0))
+                TimedPoint(p.lat, p.lng, i.toDouble())
+            }
         val within = assertNotNull(SegmentGeometry.timeWithin(past, line))
         assertEquals(20.0, within.seconds)
         assertNull(SegmentGeometry.timeWithin(past.filterIndexed { i, _ -> i !in 10..30 }, line))

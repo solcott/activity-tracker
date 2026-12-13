@@ -152,8 +152,8 @@ object SegmentGeometry {
      * Each lap of [piece], one unbroken stretch of a track in time order, round the closed loop whose reference points ([resample]) are
      * [ref] (segments/lap-tracks): from one forward crossing of its start line (through its start, square to its first stretch) to the
      * next, while the track follows the loop in order within [corridor] all the way round, as a pass ([passes]) follows a line. Each
-     * crossing is interpolated as a pass's start is. A lap that cuts across or goes the wrong way isn't one, and the laps either side of
-     * it still count.
+     * crossing is interpolated as a pass's start is. A lap that cuts across or goes the wrong way isn't one, and the laps either side of it
+     * still count.
      */
     fun laps(
         piece: List<TimedPoint>,

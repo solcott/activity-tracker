@@ -121,8 +121,7 @@ internal fun JdbcTransaction.upsertSegment(
     val relined = old == null || old[Segments.line] != record.line
     // A re-lined segment is matched afresh like a new one, so it counts the same; deleting one frees nothing (SegmentCreations).
     if (relined && !importer.isImporter(author)) countCreation(SegmentPlace, author, uri.value, now)
-    val changed =
-        relined || old[Segments.sport] != record.sport || old[Segments.kind] != kind || old[Segments.trackType] != trackType
+    val changed = relined || old[Segments.sport] != record.sport || old[Segments.kind] != kind || old[Segments.trackType] != trackType
     val firstIndexed = old?.get(Segments.firstIndexedAt) ?: now
     val placed =
         if (changed) placeChanged(uri.value, author.value, record.sport, kind, line, IndexOrder(firstIndexed, uri.value), importer)

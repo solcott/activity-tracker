@@ -55,8 +55,8 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
- * Lap tracks (segments/lap-tracks): who may publish a track and of what type, an activity's one effort per track, boards ranked by the
- * best lap on ranked tracks alone, and what the views serve of laps.
+ * Lap tracks (segments/lap-tracks): who may publish a track and of what type, an activity's one effort per track, boards ranked by the best
+ * lap on ranked tracks alone, and what the views serve of laps.
  */
 class LapTracksTest : SegmentTestBase() {
     private fun ApplicationTestBuilder.start() = application { appView(config, db, verifier) }
@@ -142,24 +142,23 @@ class LapTracksTest : SegmentTestBase() {
         matching(true, did)
         activity(rkey, tier = tier, sport = sport, did = did, startedAt = startedAt)
         var clock = 0L
-        val pieces =
-            stints.map { stint ->
-                val lat = mutableListOf<Int>()
-                val lng = mutableListOf<Int>()
-                val t = mutableListOf<Long>()
-                var s = -30.0
-                while (s <= stint.end) {
-                    val p = stint.oval.at(s).let { (e, n) -> at(e, n) }
-                    lat += (p.lat * 1e7).roundToInt()
-                    lng += (p.lng * 1e7).roundToInt()
-                    t += clock
-                    val lap = (s / stint.oval.length).toInt().coerceIn(0, stint.speeds.lastIndex)
-                    s += stint.speeds[lap]
-                    clock += 1
-                }
-                clock += 60
-                SegmentTrackPiece(lat, lng = lng, t = t)
+        val pieces = stints.map { stint ->
+            val lat = mutableListOf<Int>()
+            val lng = mutableListOf<Int>()
+            val t = mutableListOf<Long>()
+            var s = -30.0
+            while (s <= stint.end) {
+                val p = stint.oval.at(s).let { (e, n) -> at(e, n) }
+                lat += (p.lat * 1e7).roundToInt()
+                lng += (p.lng * 1e7).roundToInt()
+                t += clock
+                val lap = (s / stint.oval.length).toInt().coerceIn(0, stint.speeds.lastIndex)
+                s += stint.speeds[lap]
+                clock += 1
             }
+            clock += 60
+            SegmentTrackPiece(lat, lng = lng, t = t)
+        }
         putTrack(rkey, AtJson.encodeToString(SegmentTrackData.serializer(), SegmentTrackData(pieces)).encodeToByteArray(), did)
     }
 
@@ -470,8 +469,7 @@ class LapTracksTest : SegmentTestBase() {
         assertNotEquals(emptyList(), lapEfforts(segmentUri("velodrome", importer)))
 
         assertEquals("NotFound", client.xrpcError(GetActivitySegments.method, mapOf("activity" to activityUri("3ka")), carol))
-        val listed =
-            client.xrpcOk(GetSegmentEfforts.method, mapOf("segment" to segmentUri("velodrome", importer), "actor" to alice), carol)
+        val listed = client.xrpcOk(GetSegmentEfforts.method, mapOf("segment" to segmentUri("velodrome", importer), "actor" to alice), carol)
         assertTrue(listed.efforts.isEmpty())
     }
 }

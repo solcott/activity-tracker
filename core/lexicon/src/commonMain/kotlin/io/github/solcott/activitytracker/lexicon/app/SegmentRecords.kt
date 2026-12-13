@@ -28,8 +28,8 @@ fun SegmentSportGroup.minMeters(group: String, kind: String?): Int =
 /**
  * The fastest average speed over a segment of [group] that leaderboards rank, in mm/s (segments/segment-leaderboards): 100 km/h for rides,
  * 40 for runs, 30 for hikes, 120 for skiing, alpine and sledding included, 150 for snowmobiling, 300 for motorsports and 25 for paddling. A
- * faster effort stays on its activity but off every board; snowmobile and motor efforts are never ranked, so their caps only drop GPS spikes
- * from the listed efforts and best laps.
+ * faster effort stays on its activity but off every board; snowmobile and motor efforts are never ranked, so their caps only drop GPS
+ * spikes from the listed efforts and best laps.
  */
 fun SegmentSportGroup.maxSpeedMmPerS(group: String): Int =
     when (group) {

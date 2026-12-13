@@ -52,7 +52,9 @@ class SegmentTracksTest {
         val ranked = TrackView(type = TrackType.CYCLING, ranked = true)
         assertTrue(SegmentSportGroup.isRanked(SegmentSportGroup.RIDE, SegmentKind.TRACK, ranked))
         assertFalse(SegmentSportGroup.isRanked(SegmentSportGroup.RIDE, SegmentKind.TRACK, null))
-        assertFalse(SegmentSportGroup.isRanked(SegmentSportGroup.MOTOR, SegmentKind.TRACK, TrackView(type = TrackType.CIRCUIT, ranked = true)))
+        assertFalse(
+            SegmentSportGroup.isRanked(SegmentSportGroup.MOTOR, SegmentKind.TRACK, TrackView(type = TrackType.CIRCUIT, ranked = true)),
+        )
         assertFalse(SegmentKind.isRanked(SegmentKind.TRACK))
         assertTrue(SegmentSportGroup.isRanked(SegmentSportGroup.RUN, null, null))
     }

@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -49,7 +50,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentTrackData
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.passTolerance
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.location.GainLoss
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
@@ -584,8 +584,7 @@ class SegmentMatcher(
         pieces: List<List<TimedPoint>>,
         group: String,
     ): Pass? {
-        val effort =
-            trackEffortOf(pieces, decoded, ref, segment.trackType, group, SegmentGeometry.lengthMeters(decoded)) ?: return null
+        val effort = trackEffortOf(pieces, decoded, ref, segment.trackType, group, SegmentGeometry.lengthMeters(decoded)) ?: return null
         val elevations = effort.spans.mapNotNull { (piece, span) -> passElevation(piece, span) }
         val elevation = elevations.takeIf { it.isNotEmpty() }?.let { all -> GainLoss(all.sumOf { it.gain }, all.sumOf { it.loss }) }
         val fit =

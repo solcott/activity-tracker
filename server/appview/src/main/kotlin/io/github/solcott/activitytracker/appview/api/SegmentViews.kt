@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.appview.index.validLine
 import io.github.solcott.activitytracker.appview.index.validPositionE7
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
+import io.github.solcott.activitytracker.appview.segments.Tracks
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
 import io.github.solcott.activitytracker.appview.segments.boardRowsVisibleTo
 import io.github.solcott.activitytracker.appview.segments.closedDetailsFor
@@ -94,11 +95,10 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentTracks
-import io.github.solcott.activitytracker.lexicon.app.TrackView
-import io.github.solcott.activitytracker.appview.segments.Tracks
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
+import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
@@ -124,7 +124,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.Coalesce
-import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.Expression
@@ -147,6 +146,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.like
+import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.min
@@ -525,8 +525,7 @@ class SegmentViews(
                 viewer,
                 segments.filter {
                     val track = trackViewOf(it[Segments.kind], it[Segments.trackType], it[Segments.distanceM])
-                    SegmentSportGroup.isRanked(it[Segments.sport], it[Segments.kind], track) &&
-                        it[Segments.status] == SegmentStatus.ACTIVE
+                    SegmentSportGroup.isRanked(it[Segments.sport], it[Segments.kind], track) && it[Segments.status] == SegmentStatus.ACTIVE
                 },
             )
         GetPath.Output(
@@ -960,11 +959,7 @@ class SegmentViews(
             SegmentStatus.of(effort.segment.status) == SegmentStatus.ACTIVE &&
                 SegmentSportGroup.isRanked(effort.segment.sport, effort.segment.kind, effort.segment.track)
         val candidates =
-            efforts
-                .filter(::ranked)
-                .groupBy { it.segment.uri to it.eBike }
-                .values
-                .mapNotNull { onBoard -> onBoard.minByOrNull(::rankMsOf) }
+            efforts.filter(::ranked).groupBy { it.segment.uri to it.eBike }.values.mapNotNull { onBoard -> onBoard.minByOrNull(::rankMsOf) }
         val ranks = topRanks(viewer, params.activity.authority, candidates, sport)
         GetActivitySegments.Output(
             efforts.map { effort ->
@@ -1033,11 +1028,14 @@ class SegmentViews(
                 order = listOf(SegmentEfforts.startedAt to SortOrder.DESC, SegmentEfforts.id to SortOrder.DESC),
                 limit = limit,
             )
-        val next = nextCursor(efforts, limit) { last ->
-            val startedAt =
-                SegmentEfforts.select(SegmentEfforts.startedAt).where { SegmentEfforts.id eq effortId(last) }.first()[SegmentEfforts.startedAt]
-            cursorOf(startedAt, effortId(last))
-        }
+        val next =
+            nextCursor(efforts, limit) { last ->
+                val startedAt =
+                    SegmentEfforts.select(SegmentEfforts.startedAt)
+                        .where { SegmentEfforts.id eq effortId(last) }
+                        .first()[SegmentEfforts.startedAt]
+                cursorOf(startedAt, effortId(last))
+            }
         return GetSegmentEfforts.Output(efforts, cursor = next)
     }
 
@@ -1102,12 +1100,11 @@ class SegmentViews(
      */
     suspend fun check(viewer: Did, input: CheckSegment.Input): CheckSegment.Output {
         // An athlete's check is always for a run, so a motor segment, which must be a track, is refused (segments/lap-tracks).
-        val line =
-            runCatching {
-                    validKind(input.sport, SegmentKind.RUN, fromImporter = false)
-                    validLine(input.sport, input.line)
-                }
-                .getOrElse { invalidRequest(it.message ?: "Invalid line") }
+        val line = runCatching {
+            validKind(input.sport, SegmentKind.RUN, fromImporter = false)
+            validLine(input.sport, input.line)
+        }
+            .getOrElse { invalidRequest(it.message ?: "Invalid line") }
         val now = clock.now().toEpochMilliseconds()
         return db.tx {
             // An athlete's check is always for a run: lifts come only from the importer (segments/segment-lifts).

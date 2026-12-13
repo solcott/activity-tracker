@@ -51,9 +51,9 @@ internal data class TrackEffort(
 )
 
 /**
- * The effort [pieces] give on a track of [type] in [group] whose line is [line] (its reference points [ref], [lengthM] round), or null:
- * its laps ([SegmentGeometry.laps]) summed over the pieces, the best within the group's speed cap; or on a pump or BMX track its time
- * within the line's corridor ([SegmentGeometry.timeWithin]), once one piece spends [SegmentTracks.MIN_TIME_WITHIN_S] there.
+ * The effort [pieces] give on a track of [type] in [group] whose line is [line] (its reference points [ref], [lengthM] round), or null: its
+ * laps ([SegmentGeometry.laps]) summed over the pieces, the best within the group's speed cap; or on a pump or BMX track its time within
+ * the line's corridor ([SegmentGeometry.timeWithin]), once one piece spends [SegmentTracks.MIN_TIME_WITHIN_S] there.
  */
 @Suppress("LongParameterList") // The track's pieces, and the track as matched.
 internal fun trackEffortOf(
