@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -41,7 +40,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -230,7 +228,6 @@ private fun ColumnPage(
         Unit
     }
     val footer = showsWebFooter()
-    val direction = LocalLayoutDirection.current
     Box(Modifier.fillMaxSize()) {
         ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
             LazyColumn(
@@ -271,7 +268,7 @@ private fun ColumnPage(
                 sitesReached(state)
                 lifts(state)
                 if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
-                if (footer) webFooterItem(listState, 0.dp, listPadding.calculateStartPadding(direction))
+                if (footer) webFooterItem(listState, 0.dp, listPadding)
             }
         }
         // A card's section scrolls to its place in the cards' item.

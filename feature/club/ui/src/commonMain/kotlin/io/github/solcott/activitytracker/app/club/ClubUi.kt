@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -228,7 +227,7 @@ private fun NarrowClubPage(
         week(state, wide = false)
         tabs(state)
         tabContent(state, club)
-        if (footer) webFooterItem(list, 16.dp, listPadding.calculateStartPadding(direction))
+        if (footer) webFooterItem(list, 16.dp, listPadding)
     }
 }
 

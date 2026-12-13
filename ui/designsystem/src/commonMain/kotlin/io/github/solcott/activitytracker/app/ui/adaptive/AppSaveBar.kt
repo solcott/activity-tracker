@@ -65,10 +65,12 @@ fun AppSaveBar(
     if (inPane) {
         AppCard(modifier.fillMaxWidth().testTag(AppSaveBarTags.BAR)) { Box(Modifier.padding(16.dp)) { content(Modifier) } }
     } else {
+        // In the web shell the bar's row stands in the page's column, under the heading, as the form over it does (ui/web-shell).
+        val column = if (contentAlignment() is ContentAlignment.Start) Modifier.readableWidth(inset = 16.dp) else Modifier
         Surface(modifier.fillMaxWidth().testTag(AppSaveBarTags.BAR), color = MaterialTheme.colorScheme.surface) {
             Column {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                content(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp))
+                content(Modifier.navigationBarsPadding().then(column).padding(horizontal = 16.dp, vertical = 12.dp))
             }
         }
     }

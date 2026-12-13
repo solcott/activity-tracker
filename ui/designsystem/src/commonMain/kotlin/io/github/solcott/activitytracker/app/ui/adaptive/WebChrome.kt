@@ -66,6 +66,13 @@ class WebChrome(
 ) : ShellPageHolder {
     /** The page whose heading is in the sky now, or null for a page with no [AppTopBar]. */
     override var page: ShellPage? by mutableStateOf(null)
+
+    /**
+     * What the shown page adds after its title in the header once its heading has scrolled away ([WebHeaderExtra]): the feed's filters as
+     * one button (ui/web-shell). Null for none.
+     */
+    var headerExtra: HeaderExtra? by mutableStateOf(null)
+        internal set
 }
 
 /**
@@ -201,28 +208,36 @@ fun WebChromeTitle(chrome: WebChrome, modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.padding(end = 16.dp).width(1.dp).height(24.dp).background(colors.onSky.copy(alpha = 0.28f)))
         CompositionLocalProvider(LocalContentColor provides colors.onSky) {
-            TopBarTitle(page.title, MaterialTheme.typography.titleMedium.copy(color = colors.onSky), page.titleMenu)
+            Box(Modifier.weight(1f, fill = false)) {
+                TopBarTitle(page.title, MaterialTheme.typography.titleMedium.copy(color = colors.onSky), page.titleMenu)
+            }
+            chrome.headerExtra?.let { extra ->
+                Box(Modifier.padding(start = 16.dp)) { extra.content() }
+            }
         }
     }
 }
 
 /**
  * The site's footer, which closes a page's list or column in the web shell: the ranges again, seen from the other side, rising from a dusk
- * band holding [WebChrome.footer]. It spans the window even inside a padded column: [sidePadding] is how far the column is inset on each
- * side. Nothing outside the web shell.
+ * band holding [WebChrome.footer]. It spans the window even inside a padded column: [startPadding] and [endPadding] are how far the column
+ * is inset on each side (apart once the column stands under the heading). Nothing outside the web shell.
  */
 @Composable
-fun WebChromeFooter(modifier: Modifier = Modifier, sidePadding: Dp = 0.dp) {
+fun WebChromeFooter(modifier: Modifier = Modifier, startPadding: Dp = 0.dp, endPadding: Dp = startPadding) {
     val chrome = LocalWebChrome.current ?: return
     if (!LocalShowsFooter.current) return
     val colors = webChromeColors()
     Column(
-        modifier.testTag(TestTags.WEB_FOOTER).layout { measurable, constraints ->
-            val side = sidePadding.roundToPx()
-            val width = constraints.maxWidth + side * 2
-            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-            layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
-        },
+        // The tag inside the widening, so a test reads the band as drawn, across the window.
+        modifier
+            .layout { measurable, constraints ->
+                val start = startPadding.roundToPx()
+                val width = constraints.maxWidth + start + endPadding.roundToPx()
+                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-start, 0) }
+            }
+            .testTag(TestTags.WEB_FOOTER),
     ) {
         RidgeRanges(
             colors,

@@ -69,7 +69,9 @@ import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.ui.YouAvatar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellFabInset
@@ -83,6 +85,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.shellColors
+import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -246,8 +249,13 @@ fun AppShell(
                 Column(Modifier.fillMaxSize()) {
                     // Over the page, so its shadow falls on the content passing under it.
                     WebHeader(current, select, navigator, chrome, shellAdd, compact = compact, Modifier.zIndex(1f))
-                    // The header offers Add, so the pages don't (ui/app-shell).
-                    CompositionLocalProvider(LocalWebChrome provides chrome, LocalShellAdd provides shellAdd) {
+                    // The header offers Add, so the pages don't (ui/app-shell); a wide page's column stands under its heading
+                    // (ui/web-shell).
+                    CompositionLocalProvider(
+                        LocalWebChrome provides chrome,
+                        LocalShellAdd provides shellAdd,
+                        LocalContentAlignment provides ContentAlignment.Start(webChromeMargin(compact = false)),
+                    ) {
                         screens(
                             Modifier.weight(1f)
                                 .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
