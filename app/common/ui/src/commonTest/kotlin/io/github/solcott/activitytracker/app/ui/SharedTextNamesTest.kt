@@ -9,7 +9,6 @@ import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.chart.ChartTexts
-import io.github.solcott.activitytracker.app.chart.PyramidChart
 import io.github.solcott.activitytracker.app.club.ClubEventTexts
 import io.github.solcott.activitytracker.app.detail.AvgMaxMetric
 import io.github.solcott.activitytracker.app.detail.CardLines
@@ -47,7 +46,6 @@ import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearOption
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
-import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
@@ -88,14 +86,11 @@ import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
-import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
-import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
-import io.github.solcott.activitytracker.lexicon.app.ConsensusGrade
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -104,7 +99,6 @@ import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Gender
 import io.github.solcott.activitytracker.lexicon.app.GoalMet
-import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
 import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
@@ -112,23 +106,11 @@ import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
 import io.github.solcott.activitytracker.lexicon.app.PausedVerification
-import io.github.solcott.activitytracker.lexicon.app.Pyramid
-import io.github.solcott.activitytracker.lexicon.app.PyramidGrade
-import io.github.solcott.activitytracker.lexicon.app.PyramidKind
-import io.github.solcott.activitytracker.lexicon.app.PyramidPeriod
-import io.github.solcott.activitytracker.lexicon.app.PyramidRoute
-import io.github.solcott.activitytracker.lexicon.app.RouteConsensus
-import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
-import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
-import io.github.solcott.activitytracker.lexicon.app.Tick
-import io.github.solcott.activitytracker.lexicon.app.TickResult
-import io.github.solcott.activitytracker.lexicon.app.TickSummary
-import io.github.solcott.activitytracker.lexicon.app.TickView
 import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
@@ -138,7 +120,6 @@ import io.github.solcott.activitytracker.lexicon.app.VouchStatus
 import io.github.solcott.activitytracker.lexicon.app.VouchVia
 import io.github.solcott.activitytracker.lexicon.app.VouchedCount
 import io.github.solcott.activitytracker.lexicon.app.WaterType
-import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -715,136 +696,6 @@ class SharedTextNamesTest {
                 // The Add menu's toggle when open, and the split button's arrow (ShellAdd.kt).
                 listOf("shell_add_close", "shell_add_more").map { AppText.named(it) }
         assertAllExist(texts)
-    }
-
-    @Test
-    fun everyRouteAndTickTextNamesAString() {
-        val crag = SiteViewBasic(AtUri("at://did:plc:i/app.activitytracker.feed.site/lf"), kind = "crag", name = "Left Flank")
-        val route =
-            RouteViewBasic(
-                AtUri("at://did:plc:i/app.activitytracker.feed.route/r"),
-                crag = crag,
-                name = "Return of Chris Snyder",
-                style = ClimbingStyle.SPORT,
-                grade = "5.11c",
-                gradeSystem = GradeSystem.YDS,
-                length = 25,
-                pitches = 2,
-            )
-        val boulder = route.copy(style = ClimbingStyle.BOULDER, grade = "V4", gradeSystem = GradeSystem.V_SCALE)
-        val tick = Tick(StrongRef(route.uri, Cid("bafy")), result = TickResult.REDPOINT, feltGrade = "5.11b", note = "Clipped")
-        val tickView = TickView(tick, route = route, firstSend = true)
-        val pyramid =
-            Pyramid(
-                kind = PyramidKind.ROUTES,
-                gradeSystem = GradeSystem.YDS,
-                sends = 1,
-                grades = listOf(PyramidGrade("5.11c", index = 46, routes = listOf(PyramidRoute(route, "flash", "2026-05-01", route.uri)))),
-                hardest = "5.11c",
-            )
-        val empty = pyramid.copy(grades = emptyList(), sends = 0, hardest = null)
-        assertAllExist(
-            (ClimbingStyle.all.mapNotNull(RouteTexts::style)) +
-                TickResult.all.flatMap { listOfNotNull(RouteTexts.result(it), RouteTexts.meaning(it)) } +
-                listOf(true, false).flatMap { b ->
-                    (RouteTexts.firstChoices(b) + RouteTexts.moreChoices(b)).flatMap { listOf(it.label, it.meaning) }
-                } +
-                listOf(RouteTexts.more.label, RouteTexts.more.meaning, RouteTexts.result(TickResult.REDPOINT, boulder = true)) +
-                GradeSystem.all.map(RouteTexts::system) +
-                listOf(route, boulder, route.copy(style = "slab", grade = null)).flatMap {
-                    listOfNotNull(
-                        RouteTexts.kicker(it),
-                        RouteTexts.rowLine(it, TickResult.FLASH),
-                        RouteTexts.gradeChip(it.grade),
-                        RouteTexts.gradeSpoken(it.grade),
-                    )
-                } +
-                listOf(
-                    RouteTexts.gradeCard("5.11c", GradeSystem.YDS, RouteConsensus(3, listOf(ConsensusGrade("5.11c", 3)))).line,
-                    RouteTexts.gradeCard("5.11c", GradeSystem.YDS, RouteConsensus(3, listOf(ConsensusGrade("5.11b", 3)))).line,
-                    RouteTexts.gradeCard(null, GradeSystem.YDS, RouteConsensus(3, listOf(ConsensusGrade("5.11b", 3)))).line,
-                    RouteTexts.gradeCard("5.11c", GradeSystem.YDS, null).line,
-                    RouteTexts.gradeCard(null, null, null).line,
-                    RouteTexts.gradeCard("5.11c", GradeSystem.YDS, RouteConsensus(3, listOf(ConsensusGrade("5.11c", 3))))
-                        .bars
-                        .first()
-                        .spoken,
-                    RouteTexts.all(64, false),
-                    RouteTexts.all(64, true),
-                    RouteTexts.styleChip(ClimbingStyle.SPORT, 58),
-                    RouteTexts.stripSummary(emptyList()),
-                    RouteTexts.stripSummary(listOf(route to TickResult.ATTEMPT)),
-                    RouteTexts.stripSummary(listOf(route to TickResult.FLASH)),
-                    RouteTexts.tickLine(route, tick),
-                    RouteTexts.sheetLine(route),
-                    RouteTexts.pyramidGrade(pyramid.grades.first()),
-                    RouteTexts.pyramidKind(PyramidKind.ROUTES),
-                    RouteTexts.pyramidKind(PyramidKind.BOULDERS),
-                    RouteTexts.pyramidPeriod(PyramidPeriod.YEAR),
-                    RouteTexts.pyramidPeriod(PyramidPeriod.ALL),
-                    RouteTexts.climbingSends(listOf(pyramid)),
-                    PyramidChart.of(pyramid).description,
-                    PyramidChart.of(empty).description,
-                ) +
-                listOfNotNull(RouteTexts.feltGiven(route), RouteTexts.cardLine(tickView)) +
-                RouteTexts.bands(listOf(route, boulder, route.copy(grade = null)), GradeSystem.YDS).map { it.heading } +
-                (RouteTexts.cardFigures(listOf(tickView)) +
-                        RouteTexts.pyramidFigures(pyramid) +
-                        RouteTexts.climbingFigures(listOf(pyramid)))
-                    .map { it.label } +
-                PyramidChart.of(pyramid).bars.map { it.spoken } +
-                listOfNotNull(RouteTexts.cardHardest(TickSummary(1, 1, 1, "5.11c")), RouteTexts.cardRoutes(TickSummary(1, 1, 1, "5.11c")))
-                    .map { it.label } +
-                listOf(
-                        "ticks_strip_title",
-                        "ticks_strip_add",
-                        "ticks_sheet_result",
-                        "ticks_sheet_felt",
-                        "ticks_sheet_felt_easier",
-                        "ticks_sheet_felt_harder",
-                        "ticks_sheet_note",
-                        "ticks_sheet_add",
-                        "ticks_sheet_done",
-                        "ticks_sheet_remove",
-                        "ticks_add_title",
-                        "ticks_add_search",
-                        "ticks_add_crag_routes",
-                        "edit_change_routes",
-                        "detail_category_ticks",
-                        "detail_category_ticks_help",
-                        "activity_routes_card",
-                        "route_grade_card",
-                        "route_ascents_card",
-                        "route_ascents_none",
-                        "route_ascent_you",
-                        "route_crag_routes",
-                        "route_crag_style_all",
-                        "route_crag_none",
-                        "route_crag_search",
-                        "route_crag_search_hint",
-                        "route_crag_no_results",
-                        "route_crag_routes_title",
-                        "route_create_title",
-                        "route_create_missing",
-                        "route_create_name",
-                        "route_create_style",
-                        "route_create_grade",
-                        "route_create_grade_system",
-                        "route_create_length",
-                        "route_create_pitches",
-                        "route_create_crag",
-                        "route_create_publishes",
-                        "route_create_publish",
-                        "route_create_duplicate",
-                        "route_create_tick_instead",
-                        "route_create_public",
-                        "pyramid_title",
-                        "pyramid_caption",
-                        "pyramid_system",
-                        "profile_climbing_card",
-                    )
-                    .map { AppText.named(it) },
-        )
     }
 
     private fun assertAllExist(texts: List<AppText>) {

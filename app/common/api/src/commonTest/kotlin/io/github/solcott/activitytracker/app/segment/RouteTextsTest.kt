@@ -81,7 +81,16 @@ class RouteTextsTest {
 
     @Test
     fun twelveClimbersMostSayTheGivenGrade() {
-        val consensus = RouteConsensus(12, listOf(ConsensusGrade("5.11d", 2), ConsensusGrade("5.11b", 3), ConsensusGrade("5.11c", 7)))
+        val consensus =
+            RouteConsensus(
+                climbers = 12,
+                grades =
+                    listOf(
+                        ConsensusGrade("5.11d", climbers = 2),
+                        ConsensusGrade("5.11b", climbers = 3),
+                        ConsensusGrade("5.11c", climbers = 7),
+                    ),
+            )
         val card = RouteTexts.gradeCard("5.11c", GradeSystem.YDS, consensus)
         assertEquals(listOf("5.11b", "5.11c", "5.11d"), card.bars.map { it.grade })
         assertEquals(listOf(false, true, false), card.bars.map { it.most })
@@ -91,14 +100,20 @@ class RouteTextsTest {
 
     @Test
     fun mostSayingAnotherGradeNamesBoth() {
-        val consensus = RouteConsensus(4, listOf(ConsensusGrade("5.11b", 3), ConsensusGrade("5.11c", 1)))
+        val consensus =
+            RouteConsensus(climbers = 4, grades = listOf(ConsensusGrade("5.11b", climbers = 3), ConsensusGrade("5.11c", climbers = 1)))
         val card = RouteTexts.gradeCard("5.11c", GradeSystem.YDS, consensus)
         assertEquals(AppText.named("route_grade_most_given", AppText.written("5.11b"), AppText.written("5.11c")), card.line)
     }
 
     @Test
     fun twoClimbersShowOnlyTheGivenGrade() {
-        val card = RouteTexts.gradeCard("5.11c", GradeSystem.YDS, RouteConsensus(2, listOf(ConsensusGrade("5.11c", 2))))
+        val card =
+            RouteTexts.gradeCard(
+                "5.11c",
+                GradeSystem.YDS,
+                RouteConsensus(climbers = 2, grades = listOf(ConsensusGrade("5.11c", climbers = 2))),
+            )
         assertTrue(card.bars.isEmpty())
         assertEquals(AppText.named("route_grade_given", AppText.written("5.11c")), card.line)
     }
@@ -128,7 +143,8 @@ class RouteTextsTest {
 
     @Test
     fun theClosedStripCountsTicksAndNamesTheHardestSend() {
-        val ticks = listOf(mary to TickResult.ONSIGHT, burrito to TickResult.FLASH, snyder to TickResult.REDPOINT)
+        val ticks =
+            listOf(RouteTick(mary, TickResult.ONSIGHT), RouteTick(burrito, TickResult.FLASH), RouteTick(snyder, TickResult.REDPOINT))
         assertEquals(
             AppText.Plural(
                 "ticks_strip_summary",
@@ -138,7 +154,7 @@ class RouteTextsTest {
             RouteTexts.stripSummary(ticks),
         )
         assertEquals(AppText.named("ticks_strip_none"), RouteTexts.stripSummary(emptyList()))
-        assertEquals(AppText.count("ticks_strip_count", 1), RouteTexts.stripSummary(listOf(snyder to TickResult.ATTEMPT)))
+        assertEquals(AppText.count("ticks_strip_count", 1), RouteTexts.stripSummary(listOf(RouteTick(snyder, TickResult.ATTEMPT))))
     }
 
     @Test
@@ -193,7 +209,11 @@ class RouteTextsTest {
     fun aPyramidFoldsTheEasierGradesPastEight() {
         val grades =
             (0 until 11).map { i ->
-                PyramidGrade("g$i", index = i, routes = List(i + 1) { PyramidRoute(mary, "flash", "2026-01-01", mary.uri) })
+                PyramidGrade(
+                    "g$i",
+                    index = i,
+                    routes = List(i + 1) { PyramidRoute(mary, result = "flash", startedOn = "2026-01-01", activity = mary.uri) },
+                )
             }
         val chart =
             PyramidChart.of(Pyramid(PyramidKind.ROUTES, gradeSystem = GradeSystem.YDS, sends = 66, grades = grades, hardest = "g10"))

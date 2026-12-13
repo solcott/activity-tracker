@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.ResultChoice
 import io.github.solcott.activitytracker.app.segment.RouteBand
 import io.github.solcott.activitytracker.app.segment.RouteTexts
+import io.github.solcott.activitytracker.app.segment.RouteTick
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
@@ -211,7 +212,7 @@ object TicksTexts {
     val unlisted: AppText = AppText.named("ticks_route_unlisted")
 
     /** The closed strip's line: "3 routes · hardest 5.11c", "2 routes", or "None". */
-    fun summary(field: TicksField): AppText = RouteTexts.stripSummary(field.ticks.map { it.route to it.tick.result })
+    fun summary(field: TicksField): AppText = RouteTexts.stripSummary(field.ticks.map { RouteTick(it.route, it.tick.result) })
 
     /** "82 / 280" under the note. */
     fun noteCount(note: String): AppText =

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +61,7 @@ fun PyramidBars(
                 if (!compact) {
                     Text(
                         bar.label.string(),
-                        Modifier.width(LABEL),
+                        Modifier.width(LABEL).padding(end = 8.dp),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (bar.grade != null && bar.grade == selected) FontWeight.Bold else FontWeight.Normal,
                         textAlign = TextAlign.End,
@@ -77,7 +78,7 @@ fun PyramidBars(
                 if (!compact) {
                     Text(
                         bar.countText.string(),
-                        Modifier.width(COUNT),
+                        Modifier.width(COUNT).padding(start = 8.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant,
                     )
@@ -87,7 +88,7 @@ fun PyramidBars(
     }
 }
 
-private val LABEL = 56.dp
-private val COUNT = 32.dp
+private val LABEL = 64.dp
+private val COUNT = 40.dp
 private const val MIN_BAR = 0.04f
 private const val DIMMED = 0.45f

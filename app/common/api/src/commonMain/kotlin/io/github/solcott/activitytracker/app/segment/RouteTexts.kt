@@ -51,6 +51,9 @@ data class GradeCard(val bars: ImmutableList<GradeBar>, val line: AppText) {
     fun barAt(index: Int): GradeBar = bars[index]
 }
 
+/** A ticked [route] and its [result], as the Routes strip and Routes card count them. */
+@Immutable data class RouteTick(val route: RouteViewBasic, val result: String)
+
 /** A result a tick sheet offers: its value, its label and what it means ("First go, no beta"). */
 @Immutable data class ResultChoice(val result: String, val label: AppText, val meaning: AppText)
 
@@ -237,23 +240,21 @@ object RouteTexts {
     fun styleChip(style: String, count: Int): AppText =
         AppText.named("route_crag_style_count", style(style) ?: AppText.written(style), AppText.whole(count))
 
-    /**
-     * The hardest send among [ticks], as (grade, system): the system most sends are graded in, its highest index; null with no graded send.
-     */
-    fun hardestSend(ticks: List<Pair<RouteViewBasic, String>>): Pair<String, String?>? {
-        val sends = ticks.filter { (route, result) -> TickResult.isSend(result) && route.grade != null }
-        if (sends.isEmpty()) return null
-        val system = sends.groupingBy { it.first.gradeSystem }.eachCount().maxByOrNull { it.value }?.key
-        val inSystem = sends.filter { it.first.gradeSystem == system }
-        val hardest = inSystem.maxByOrNull { GradeScale.index(system, it.first.grade) ?: -1 } ?: return null
-        return hardest.first.grade!! to system
+    /** The grade of the hardest send among [ticks]: in the system most sends are graded in, its highest index; null with no graded send. */
+    fun hardestSend(ticks: List<RouteTick>): String? {
+        val sends = ticks.filter { TickResult.isSend(it.result) && it.route.grade != null }
+        val system = sends.groupingBy { it.route.gradeSystem }.eachCount().maxByOrNull { it.value }?.key
+        return sends.filter { it.route.gradeSystem == system }.maxByOrNull { GradeScale.index(system, it.route.grade) ?: -1 }?.route?.grade
     }
 
     /** The closed Routes strip: "3 routes · hardest 5.11c", "2 routes" with no graded send, or "None". */
-    fun stripSummary(ticks: List<Pair<RouteViewBasic, String>>): AppText {
-        if (ticks.isEmpty()) return AppText.named("ticks_strip_none")
-        val hardest = hardestSend(ticks)?.first ?: return AppText.count("ticks_strip_count", ticks.size)
-        return AppText.Plural("ticks_strip_summary", ticks.size, persistentListOf(AppText.whole(ticks.size), AppText.written(hardest)))
+    fun stripSummary(ticks: List<RouteTick>): AppText {
+        val hardest = hardestSend(ticks)
+        return when {
+            ticks.isEmpty() -> AppText.named("ticks_strip_none")
+            hardest == null -> AppText.count("ticks_strip_count", ticks.size)
+            else -> AppText.Plural("ticks_strip_summary", ticks.size, persistentListOf(AppText.whole(ticks.size), AppText.written(hardest)))
+        }
     }
 
     /** A tick's line in the open strip: its result, and the felt grade when it differs from the route's ("Redpoint · felt 5.11b"). */
@@ -295,7 +296,7 @@ object RouteTexts {
 
     /** The Routes card's figures: Routes, Hardest send (with a send) and New (above zero). */
     fun cardFigures(ticks: List<TickView>): List<SignFigure> {
-        val hardest = hardestSend(ticks.map { it.route to it.tick.result })?.first
+        val hardest = hardestSend(ticks.map { RouteTick(it.route, it.tick.result) })
         val new = ticks.count { it.firstSend }
         return listOfNotNull(
             SignFigure(AppText.whole(ticks.size), AppText.named("activity_routes_figure_routes")),

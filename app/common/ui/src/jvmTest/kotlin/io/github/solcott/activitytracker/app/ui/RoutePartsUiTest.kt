@@ -81,7 +81,16 @@ class RoutePartsUiTest {
 
     @Test
     fun theGradeCardDrawsABarPerGradeAndItsLine() = runComposeUiTest {
-        val consensus = RouteConsensus(12, listOf(ConsensusGrade("5.11b", 3), ConsensusGrade("5.11c", 7), ConsensusGrade("5.11d", 2)))
+        val consensus =
+            RouteConsensus(
+                climbers = 12,
+                grades =
+                    listOf(
+                        ConsensusGrade("5.11b", climbers = 3),
+                        ConsensusGrade("5.11c", climbers = 7),
+                        ConsensusGrade("5.11d", climbers = 2),
+                    ),
+            )
         setContent { AppPreview(width = null) { GradeBars(RouteTexts.gradeCard("5.11c", GradeSystem.YDS, consensus)) } }
         onAllNodesWithTag(TestTags.GRADE_BAR).assertCountEquals(3)
         onNodeWithContentDescription("5.11c: 7 say").assertIsDisplayed()
@@ -92,7 +101,11 @@ class RoutePartsUiTest {
     fun aPyramidFoldsPastEightGradesAndReadsAsOneSentence() = runComposeUiTest {
         val grades =
             (0 until 11).map { i ->
-                PyramidGrade("5.${i}", index = i, routes = List(i + 1) { PyramidRoute(burrito, "flash", "2026-01-01", burrito.uri) })
+                PyramidGrade(
+                    "5.${i}",
+                    index = i,
+                    routes = List(i + 1) { PyramidRoute(burrito, result = "flash", startedOn = "2026-01-01", activity = burrito.uri) },
+                )
             }
         val chart =
             PyramidChart.of(Pyramid(PyramidKind.ROUTES, gradeSystem = GradeSystem.YDS, sends = 66, grades = grades, hardest = "5.10"))
@@ -103,7 +116,14 @@ class RoutePartsUiTest {
 
     @Test
     fun tappingAPyramidGradeOpensIt() = runComposeUiTest {
-        val grades = listOf(PyramidGrade("5.11c", index = 46, routes = listOf(PyramidRoute(burrito, "flash", "2026-01-01", burrito.uri))))
+        val grades =
+            listOf(
+                PyramidGrade(
+                    "5.11c",
+                    index = 46,
+                    routes = listOf(PyramidRoute(burrito, result = "flash", startedOn = "2026-01-01", activity = burrito.uri)),
+                ),
+            )
         val chart =
             PyramidChart.of(Pyramid(PyramidKind.ROUTES, gradeSystem = GradeSystem.YDS, sends = 1, grades = grades, hardest = "5.11c"))
         var tapped: String? = null
