@@ -33,6 +33,7 @@ internal constructor(
     private val canChoose: Boolean,
     private val approvesFollowers: () -> Boolean,
     private val listsGear: () -> Boolean = { false },
+    private val listsTicks: () -> Boolean = { false },
     private val spacesUnsupported: Boolean = false,
 ) {
     private var saved by mutableStateOf<VisibilityChoice?>(null)
@@ -71,9 +72,15 @@ internal constructor(
         keptPublicBy = view.viewer?.sharedCore?.takeIf { it.public }?.let { it.name.orEmpty() }
     }
 
-    // Gear picked on the form is data too: its category is offered from the first pick.
+    // Gear picked and ticks added on the form are data too: their categories are offered from the first one.
     private val offeredNow: List<String>
-        get() = if (listsGear()) DetailCategory.all.filter { it in offered || it == DetailCategory.GEAR } else offered
+        get() {
+            val gear = listsGear()
+            val ticks = listsTicks()
+            return DetailCategory.all.filter {
+                it in offered || (gear && it == DetailCategory.GEAR) || (ticks && it == DetailCategory.TICKS)
+            }
+        }
 
     /** What the form shows; null until loaded. */
     val fields: VisibilityFields?
@@ -166,8 +173,9 @@ internal fun rememberEditVisibility(
     defaults: ActivityDefaults,
     approvesFollowers: () -> Boolean,
     listsGear: () -> Boolean = { false },
+    listsTicks: () -> Boolean = { false },
 ): EditVisibility {
-    val state = remember { EditVisibility(defaults.canChoose, approvesFollowers, listsGear, defaults.spacesUnsupported) }
+    val state = remember { EditVisibility(defaults.canChoose, approvesFollowers, listsGear, listsTicks, defaults.spacesUnsupported) }
     LaunchedEffect(state) {
         state.defaults = runSuspendCatching { defaults.load() }.getOrNull()
         state.clubsOffered = defaults.clubFeed().offered
