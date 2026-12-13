@@ -11,12 +11,14 @@ import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
+import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.known
@@ -43,10 +45,36 @@ internal data class MovePayload(
     val widenCoreCharts: Boolean = true,
     /** The crag pick the edit chose (sites/crags), a Map category field; null when it didn't change it. */
     val crag: CragChange? = null,
+    /** The ticks the edit chose (climbing/route-ticks), a Ticks category field; null when it didn't change them. */
+    val ticks: TicksChange? = null,
 )
 
 /** A crag pick as a move carries it: the crag's [site] URI, or null for None. */
 @Serializable data class CragChange(val site: String?)
+
+/**
+ * An activity's ticks as a move carries them, in the order climbed (climbing/route-ticks); empty for none. A tick of a route the athlete
+ * added in the same edit names it with a blank CID ([PENDING_ROUTE_CID]), filled in from their repo when the move is sent, after the
+ * route's own write.
+ */
+@Serializable
+data class TicksChange(val ticks: List<Tick>) {
+    companion object {
+        /** The CID a tick names its route by until the route's own write is sent. */
+        val PENDING_ROUTE_CID = Cid("")
+    }
+}
+
+/**
+ * [ticks] with each blank route CID read from the athlete's repo, where the route the tick names was written first. Throws when one is
+ * still missing there, so the move is refused rather than written with a tick no one can resolve.
+ */
+internal suspend fun SessionClients.withRouteCids(ticks: List<Tick>): List<Tick> = ticks.map { tick ->
+    if (tick.route.cid != TicksChange.PENDING_ROUTE_CID) return@map tick
+    val rkey = requireNotNull(tick.route.uri.rkey)
+    val cid = checkNotNull(readOwnRepoRecord(Nsid.FEED_ROUTE, rkey)?.cid) { "The route ${tick.route.uri} isn't in the repo" }
+    tick.copy(route = tick.route.copy(cid = cid))
+}
 
 /** A visibility change still queued: the activity is shown at [to], each category at [tiers] (null for one that moves with another). */
 data class PendingMove(val to: String, val tiers: Map<String, String>?)
@@ -92,16 +120,17 @@ class ActivityMoves(
         gear: List<AtUri>? = null,
         widenCoreCharts: Boolean = true,
         crag: CragChange? = null,
+        ticks: TicksChange? = null,
     ) {
         val capped = choice.capped()
         val to = Visibility.known(capped.activity)
-        val full = activity.effectiveRecord().withGear(gear).withCrag(crag)
+        val full = activity.effectiveRecord().withGear(gear).withCrag(crag).withTicks(ticks)
         clients.requireSpacesFor(to)
         clients.requireDetailsGrant(full, capped.tiers, to)
         zones.requireCanWrite(zonesTier(capped.tiers))
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(
-            MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag),
+            MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag, ticks),
             label = activity.record.title,
         )
         for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = activity.record.title)
@@ -154,7 +183,8 @@ class ActivityMoves(
         if (Visibility.known(to) != Visibility.PUBLIC && formy.sharing != false) clients.withdrawOurFormy(requireNotNull(uri.rkey))
         // Zones first: a session that can't move them stops here, before the charts are narrower than their zones.
         if (before != after) zones.move(uri, after)
-        places.save(stored, desired, stored.full?.withGear(payload.gear?.map(::AtUri))?.withCrag(payload.crag))
+        val ticks = payload.ticks?.let { TicksChange(clients.withRouteCids(it.ticks)) }
+        places.save(stored, desired, stored.full?.withGear(payload.gear?.map(::AtUri))?.withCrag(payload.crag)?.withTicks(ticks))
     }
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */
@@ -202,6 +232,10 @@ internal suspend fun AppDatabase.queueRepair(did: String, stored: StoredActivity
 /** This record with [crag]'s pick in place of its own (sites/crags), or as it is when [crag] is null. */
 internal fun ActivityRecord.withCrag(crag: CragChange?): ActivityRecord =
     if (crag == null) this else copy(crag = CragPick(site = crag.site?.let(::AtUri)))
+
+/** This record with [ticks] in place of its own (climbing/route-ticks), or as it is when [ticks] is null. */
+internal fun ActivityRecord.withTicks(ticks: TicksChange?): ActivityRecord =
+    if (ticks == null) this else copy(ticks = ticks.ticks.take(ActivityRecord.MAX_TICKS).ifEmpty { null })
 
 /** This record with [gear] in place of its own, or as it is when [gear] is null. */
 internal fun ActivityRecord.withGear(gear: List<AtUri>?): ActivityRecord =
