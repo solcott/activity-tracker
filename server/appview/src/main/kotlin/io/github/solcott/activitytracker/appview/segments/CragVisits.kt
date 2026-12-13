@@ -63,17 +63,15 @@ internal fun JdbcTransaction.placeCrag(
  * The surf spot a board session's track visits by dwell (sites/water-spots): the live site of [kinds] whose radius held most of its time,
  * as for a crag but with no pick and no list of the spots near it, with the whole seconds the track spent inside it.
  */
-internal fun spotDwellVisit(kinds: List<String>, pieces: List<List<TimedPoint>>, reach: Double): Pair<ResultRow, Long?>? {
-    val box = CragDwell.searchBox(pieces, maxOf(reach, CragDwell.NEAR_M))
-    if (kinds.isEmpty() || box == null) return null
+internal fun spotDwellVisit(kinds: List<String>, pieces: List<List<TimedPoint>>, reach: Double): SiteReach? {
+    val box = CragDwell.searchBox(pieces, maxOf(reach, CragDwell.NEAR_M)).takeIf { kinds.isNotEmpty() } ?: return null
     val rows = liveSitesInBox(box, kinds).associateBy { it[Sites.uri] }
     val placement =
         CragDwell.place(
             pieces,
             rows.values.map { CragDwell.Crag(it[Sites.uri], it.siteCentre(), it[Sites.radiusM].toDouble(), it[Sites.firstIndexedAt]) },
         )
-    val chosen = placement.chosen ?: return null
-    return rows.getValue(chosen.uri) to placement.inside
+    return placement.chosen?.let { SiteReach(rows.getValue(it.uri), null, placement.inside) }
 }
 
 /** The live sites of [kinds] whose centre lies in [box] (south, west, north and east, in degrees). */

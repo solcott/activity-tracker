@@ -18,6 +18,9 @@ internal data class SpotReportFacts(
 /** A group's lead tag, and how many reporters name it. */
 internal data class SpotLead(val group: SiteConditionGroup, val value: String, val reporters: Int)
 
+/** A hazard a spot's recent reports name, with how many reporters name it. */
+internal data class SpotHazard(val tag: String, val reporters: Int)
+
 /**
  * A spot's conditions from its [SpotReportFacts], before hydration: the lead of each of size, surface and wind, the median water
  * temperature and how many it's from, each hazard with its reporters, how many reporters count, the newest counted report and the newest
@@ -27,7 +30,7 @@ internal data class SpotSummary(
     val leads: List<SpotLead>,
     val waterTemp: Int?,
     val waterTempCount: Int,
-    val hazards: List<Pair<String, Int>>,
+    val hazards: List<SpotHazard>,
     val reporters: Int,
     val latestAt: Long?,
     val latestNote: String?,
@@ -60,9 +63,9 @@ internal fun summarizeSpot(reports: List<SpotReportFacts>, now: Long): SpotSumma
     val temps = days.filter { it.waterTemp != null }.distinctBy { it.author }.mapNotNull { it.waterTemp }
     val hazards =
         SiteConditionGroup.HAZARDS.tags
-            .map { tag -> tag to latestInDays.count { tag in it.tags } }
-            .filter { it.second > 0 }
-            .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { SiteCondition.all.indexOf(it.first) })
+            .map { tag -> SpotHazard(tag, latestInDays.count { tag in it.tags }) }
+            .filter { it.reporters > 0 }
+            .sortedWith(compareByDescending<SpotHazard> { it.reporters }.thenBy { SiteCondition.all.indexOf(it.tag) })
     val last = if (days.isEmpty()) newestFirst.firstOrNull { it.tags.isNotEmpty() || it.waterTemp != null } else null
     return SpotSummary(
         leads = leads,

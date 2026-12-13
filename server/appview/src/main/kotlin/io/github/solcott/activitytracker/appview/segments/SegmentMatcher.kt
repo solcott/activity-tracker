@@ -669,9 +669,7 @@ class SegmentMatcher(
                 approachVisits(track.siteKinds.filter { it in APPROACH_KINDS }, pieces, cells) +
                 listOfNotNull(cragVisit(trackUri, track, pieces, tiers)?.let { SiteReach(it, null) }) +
                 listOfNotNull(
-                    spotDwellVisit(track.siteKinds.filter { it in SPOT_DWELL_KINDS }, pieces, SPOT_REACH)?.let { (site, inside) ->
-                        SiteReach(site, null, inside)
-                    },
+                    spotDwellVisit(track.siteKinds.filter { it in SPOT_DWELL_KINDS }, pieces, SPOT_REACH),
                 )
         if (visited.isEmpty()) return
         insertVisits(track.activity, trackUri, track.author, startedOn(activity), tiers, visited)

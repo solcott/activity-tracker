@@ -139,7 +139,7 @@ internal fun JdbcTransaction.spotConditionsOf(
         )
     return SpotConditions(
         groups = summary.leads.map { SpotConditionLead(group = it.group.token, value = it.value, reporters = it.reporters) },
-        hazards = summary.hazards.map { (tag, reporters) -> SpotConditionTag(tag, reporters = reporters) },
+        hazards = summary.hazards.map { SpotConditionTag(it.tag, reporters = it.reporters) },
         reporters = summary.reporters,
         photoCount = photos.count().toInt(),
         waterTemp = summary.waterTemp,

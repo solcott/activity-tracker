@@ -134,14 +134,7 @@ class SiteViews(
         // Water spots keep the same log, counts and reports (sites/water-spots).
         val spot = SiteKind.isWater(row[Sites.kind])
         val logged = SiteKind.showsElevation(row[Sites.kind]) || crag || spot
-        val state = viewer?.let {
-            SiteViewerState(
-                canProposeName = mayPropose(uri, it.value, clock.now().toEpochMilliseconds(), names),
-                canVoteOnNames = ridersAmong(uri, listOf(it.value)).isNotEmpty(),
-                visits = if (logged) viewerVisits(uri, it) else null,
-                canReport = if (crag || spot) mayReportSite(uri, it.value, clock.now().toEpochMilliseconds()) else null,
-            )
-        }
+        val state = viewer?.let { viewerState(uri, it, logged = logged, reported = crag || spot) }
         GetSite.Output(
             siteViews(listOf(row), avatars)
                 .single()
@@ -153,6 +146,17 @@ class SiteViews(
                 )
                 .let { if (crag) withCrag(it, row, viewer) else it }
                 .let { if (spot) withSpot(it, row, viewer) else it },
+        )
+    }
+
+    /** What [viewer] may do at the site [uri], and their visits when the site keeps a visit log ([logged]). */
+    private fun JdbcTransaction.viewerState(uri: String, viewer: Did, logged: Boolean, reported: Boolean): SiteViewerState {
+        val now = clock.now().toEpochMilliseconds()
+        return SiteViewerState(
+            canProposeName = mayPropose(uri, viewer.value, now, names),
+            canVoteOnNames = ridersAmong(uri, listOf(viewer.value)).isNotEmpty(),
+            visits = if (logged) viewerVisits(uri, viewer) else null,
+            canReport = if (reported) mayReportSite(uri, viewer.value, now) else null,
         )
     }
 

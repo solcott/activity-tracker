@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.utcDate
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
@@ -23,6 +24,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
@@ -74,24 +76,41 @@ internal fun JdbcTransaction.upsertSiteReport(json: JsonObject, author: Did, uri
         return
     }
     if (stored == null && !mayReportSite(site, author.value, now)) return
+    val note = record.note?.trim()?.let { ActivityRecord.clampText(it, SiteReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
+    writeSiteReport(KeptSiteReport(uri.value, cid, author.value, site, note, tags, waterTemp, photos), stored, now)
+}
+
+/** What the indexer keeps of an accepted site report. */
+private class KeptSiteReport(
+    val uri: String,
+    val cid: String,
+    val author: String,
+    val site: String,
+    val note: String?,
+    val tags: List<String>,
+    val waterTemp: Int?,
+    val photos: List<ActivityMedia.Image>,
+)
+
+/** Writes [report] with its tags and photos, keeping a rewrite's first indexing time and day from [stored]. */
+private fun JdbcTransaction.writeSiteReport(report: KeptSiteReport, stored: ResultRow?, now: Long) {
     SiteReports.upsert {
-        it[SiteReports.uri] = uri.value
-        it[SiteReports.cid] = cid
-        it[authorDid] = author.value
-        it[siteUri] = site
-        it[note] =
-            record.note?.trim()?.let { note -> ActivityRecord.clampText(note, SiteReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
-        it[hasConditions] = tags.isNotEmpty() || waterTemp != null
-        it[SiteReports.waterTemp] = waterTemp
+        it[SiteReports.uri] = report.uri
+        it[SiteReports.cid] = report.cid
+        it[authorDid] = report.author
+        it[siteUri] = report.site
+        it[note] = report.note
+        it[hasConditions] = report.tags.isNotEmpty() || report.waterTemp != null
+        it[SiteReports.waterTemp] = report.waterTemp
         it[indexedAt] = stored?.get(SiteReports.indexedAt) ?: now
         it[dayUtc] = stored?.get(SiteReports.dayUtc) ?: utcDate(now).toString()
     }
-    SiteReportTags.deleteWhere { reportUri eq uri.value }
-    SiteReportTags.batchInsert(tags) { tag ->
-        this[SiteReportTags.reportUri] = uri.value
+    SiteReportTags.deleteWhere { reportUri eq report.uri }
+    SiteReportTags.batchInsert(report.tags) { tag ->
+        this[SiteReportTags.reportUri] = report.uri
         this[SiteReportTags.tag] = tag
     }
-    replacePhotos(SiteReportBlobs, uri.value, author.value, photos)
+    replacePhotos(SiteReportBlobs, report.uri, report.author, report.photos)
 }
 
 /** Deleted site reports, with their tags and photos. */

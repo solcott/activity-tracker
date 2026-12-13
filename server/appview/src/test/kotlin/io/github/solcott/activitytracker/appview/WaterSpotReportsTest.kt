@@ -179,7 +179,10 @@ class WaterSpotReportsTest : TrailReportTestBase() {
         spotReport("3r4", did = dave, tags = listOf("waistChest", "clean"))
         val conditions = assertNotNull(spot().spotConditions)
         assertEquals(
-            listOf(SpotConditionLead("size", "waistChest", reporters = 3), SpotConditionLead("surface", "clean", reporters = 4)),
+            listOf(
+                SpotConditionLead("size", value = "waistChest", reporters = 3),
+                SpotConditionLead("surface", value = "clean", reporters = 4),
+            ),
             conditions.groups,
         )
         assertEquals(165, conditions.waterTemp)
@@ -214,7 +217,7 @@ class WaterSpotReportsTest : TrailReportTestBase() {
                 AtJson.parseToJsonElement("""{"subject":"$bob","createdAt":"2026-11-20T00:00:00Z"}""").jsonObject,
             )
         }
-        assertEquals(listOf(SpotConditionLead("size", "waistChest", reporters = 1)), spot(viewer = carol).spotConditions?.groups)
+        assertEquals(listOf(SpotConditionLead("size", value = "waistChest", reporters = 1)), spot(viewer = carol).spotConditions?.groups)
         assertTrue(reports(viewer = carol).none { it.author.did.value == bob })
         assertEquals(2, spot().spotConditions?.reporters)
     }
