@@ -15,7 +15,7 @@
             "minLength": 1,
             "maxLength": 100,
             "items": { "type": "string", "format": "at-uri" },
-            "description": "The app.activitytracker.feed.path and app.activitytracker.feed.segment records it is about."
+            "description": "The app.activitytracker.feed.path and app.activitytracker.feed.segment records it is about, and app.activitytracker.feed.site records of kind crag (sites/crags)."
           },
           "status": {
             "type": "ref",
@@ -37,7 +37,7 @@
               "type": "ref",
               "ref": "app.activitytracker.feed.defs#trailCondition"
             },
-            "description": "Condition tags, as feed.trailReport#conditions. They lead the subjects' conditions for 14 days from when the AppView indexed the update. Unknown values are ignored."
+            "description": "Condition tags, as feed.trailReport#conditions, or for a crag as feed.siteReport#conditions (app.activitytracker.feed.defs#siteCondition). They lead the subjects' conditions for 14 days from when the AppView indexed the update. Unknown values are ignored."
           },
           "expiresAt": { "type": "string", "format": "datetime", "description": "When it stops applying: at most 90 days after createdAt, else read as 90 days after it." },
           "createdAt": { "type": "string", "format": "datetime" }

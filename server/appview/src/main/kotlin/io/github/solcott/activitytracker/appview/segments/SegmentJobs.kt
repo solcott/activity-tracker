@@ -204,6 +204,12 @@ class SegmentJobs(
     fun enqueueSite(siteUri: String, now: Long) = enqueue(SITE, siteUri, now)
 
     /**
+     * Place an activity at a crag again after its crag pick changed (sites/crags): its held track is matched again, or, with none, the pick
+     * alone gives its visit.
+     */
+    fun enqueueCrag(activityUri: String, now: Long) = enqueue(CRAG, activityUri, now)
+
+    /**
      * Recompute every imported line's fit and each dataset's quality (segments/trail-data-quality): one job however often it's queued, due
      * [now] or at once if it's already waiting.
      */
@@ -241,12 +247,13 @@ class SegmentJobs(
         const val PATH_ELEVATION = "path-elevation"
         const val QUALITY = "quality"
         const val EVENT = "event"
+        const val CRAG = "crag"
 
         /** The `quality` job's one subject: it covers every dataset. */
         const val QUALITY_SUBJECT = "datasets"
 
         /** Every kind, for the metrics' per-kind gauges. */
-        val KINDS = listOf(TRACK, SEGMENT, CANDIDATE, TIERS, GROUP, EVENT, SITE, ELEVATION, PATH_ELEVATION, QUALITY)
+        val KINDS = listOf(TRACK, SEGMENT, CANDIDATE, TIERS, GROUP, EVENT, SITE, CRAG, ELEVATION, PATH_ELEVATION, QUALITY)
 
         /** The kinds that sample terrain, which run only with terrain tiles. */
         val TERRAIN_KINDS = setOf(ELEVATION, PATH_ELEVATION)

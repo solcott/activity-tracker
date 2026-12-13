@@ -55,6 +55,19 @@ class PlaceSignColors private constructor(val panel: Color, val ink: Color, val 
                 edge = Color(0x33FFFFFF),
             )
 
+        /**
+         * Rust sandstone with cream lettering and faint cross-bedding lines: a crag or boulder field (sites/crags). Its tile is [ink]
+         * holding the carabiner or boulder and the grades in [panel].
+         */
+        val Crag: PlaceSignColors =
+            PlaceSignColors(
+                panel = Color(0xFF7A3B1E),
+                ink = Color(0xFFF7EADB),
+                muted = Color(0xFFE2C6AA),
+                detail = Color(0x0EFFFFFF),
+                edge = Color(0x33FFFFFF),
+            )
+
         /** The paved sign's centre line. */
         val CentreLine: Color = Color(0xFFF2C200)
 

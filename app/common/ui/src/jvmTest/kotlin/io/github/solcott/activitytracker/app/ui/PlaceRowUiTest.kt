@@ -59,6 +59,26 @@ class PlaceRowUiTest {
         onNodeWithText("Cave · Dive site").assertIsDisplayed()
     }
 
+    /** sites/crags: a crag's row takes the sandstone swatch, a boulder field's too, its line the kicker and area. */
+    @Test
+    fun aCragsRowTakesTheCragSwatch() = runComposeUiTest {
+        setContent {
+            AppPreview(width = null) {
+                Column {
+                    PlaceRow(
+                        AppText.written("Left Flank"),
+                        AppText.written("Sport · Trad · Crag · Red River Gorge"),
+                        mark = BrowseMark.Crag(boulder = false),
+                    )
+                    PlaceRow(AppText.written("Horse Pens 40"), AppText.written("Bouldering"), mark = BrowseMark.Crag(boulder = true))
+                }
+            }
+        }
+        onAllNodesWithTag(TestTags.PLACE_MARK_CRAG, useUnmergedTree = true).assertCountEquals(2)
+        onAllNodesWithTag(TestTags.PLACE_MARK_SITE, useUnmergedTree = true).assertCountEquals(0)
+        onNodeWithText("Sport · Trad · Crag · Red River Gorge").assertIsDisplayed()
+    }
+
     @Test
     fun theCardsOpenAndClearCallBack() = runComposeUiTest {
         val calls = mutableListOf<String>()

@@ -23,6 +23,7 @@
             "items": { "type": "integer", "minimum": 0 },
             "description": "The polyline's breaks, as on app.activitytracker.feed.activity, with it."
           },
+          "crag": { "type": "ref", "ref": "app.activitytracker.feed.activity#cragPick", "description": "The athlete's crag pick, as on app.activitytracker.feed.activity, when the map is narrower than the activity." },
           "avgSpeed": { "type": "integer", "minimum": 0, "description": "Millimeters per second." },
           "maxSpeed": { "type": "integer", "minimum": 0, "description": "Millimeters per second." },
           "avgHeartRate": { "type": "integer", "minimum": 0, "maximum": 300 },

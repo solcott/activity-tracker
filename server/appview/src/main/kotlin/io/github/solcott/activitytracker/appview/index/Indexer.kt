@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.ProfileDetailRules
 import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityBestEfforts
+import io.github.solcott.activitytracker.appview.db.ActivityCrags
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
@@ -73,6 +74,8 @@ import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SiteCreations
 import io.github.solcott.activitytracker.appview.db.SiteMoves
+import io.github.solcott.activitytracker.appview.db.SiteReportBlobs
+import io.github.solcott.activitytracker.appview.db.SiteReports
 import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.SpaceSync
@@ -647,6 +650,9 @@ class Indexer(
             Nsid.FEED_TRAIL_REPORT -> {
                 if (placement.origin == Origins.REPO) upsertTrailReport(json, author, uri, cid, now)
             }
+            Nsid.FEED_SITE_REPORT -> {
+                if (placement.origin == Origins.REPO) upsertSiteReport(json, author, uri, cid, now)
+            }
 
             // Private, so from the self space only (spaceCollections); the firehose never delivers it (indexedCollections).
             // From self only (spaceCollections).
@@ -794,6 +800,9 @@ class Indexer(
             Nsid.FEED_TRAIL_REPORT -> {
                 if (placement.origin == Origins.REPO) deleteTrailReports(listOf(uri.value))
             }
+            Nsid.FEED_SITE_REPORT -> {
+                if (placement.origin == Origins.REPO) deleteSiteReports(listOf(uri.value))
+            }
 
             Nsid.FORMY_ACTIVITY -> {
                 if (placement.origin == Origins.REPO) {
@@ -918,6 +927,7 @@ class Indexer(
         deleteSegmentNamesBy(did)
         deleteTrailDetailsBy(did)
         deleteTrailReportsBy(did)
+        deleteSiteReportsBy(did)
         deleteSegmentsBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deleteSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deletePathsBy(did)
@@ -1040,6 +1050,7 @@ class Indexer(
                 SegmentTracks to "dropSegmentTracks",
                 SegmentEfforts to "dropSegmentTracks (dropSegmentUseOf)",
                 SiteVisits to "dropSegmentTracks (dropSegmentUseOf)",
+                ActivityCrags to "dropSegmentTracks (dropSegmentUseOf)",
                 SegmentCandidateRiders to "dropSegmentTracks (dropSegmentUseOf)",
                 ActivityGroupPairs to "dropSegmentTracks (dropPairsOf)",
                 ActivityInvites to "dropInvitesOfAccount",
@@ -1050,6 +1061,8 @@ class Indexer(
                 TrailDetailVotes to "deleteTrailDetailsBy",
                 TrailReports to "deleteTrailReportsBy",
                 TrailReportBlobs to "deleteTrailReportsBy",
+                SiteReports to "deleteSiteReportsBy",
+                SiteReportBlobs to "deleteSiteReportsBy",
                 Segments to "deleteSegmentsBy",
                 Sites to "deleteSitesBy",
                 SiteMoves to "deleteSitesBy",

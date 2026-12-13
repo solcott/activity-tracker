@@ -55,7 +55,10 @@ internal val SELF_PREFS: List<SelfPref> =
                 val record = AtJson.decodeFromJsonElement(SegmentPrefsRecord.serializer(), json)
                 upsertSegmentPrefs(record, author, uri)
                 // Tracks stored while matching was off are matched once it's on.
-                if (record.matching) trackUrisOf(author).forEach { jobs.enqueueTrack(it, now) }
+                if (record.matching) {
+                    trackUrisOf(author).forEach { jobs.enqueueTrack(it, now) }
+                    enqueueCragPicksOf(author, jobs, now)
+                }
             },
             delete = { deleteSegmentPrefs(it) },
         ),

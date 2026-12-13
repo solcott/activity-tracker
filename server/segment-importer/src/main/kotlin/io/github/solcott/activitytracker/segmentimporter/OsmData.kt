@@ -27,7 +27,10 @@ internal class OsmData(
     val timestamp: Instant? = null,
     /** The agency lines whose closures leave out OSM candidates along them. */
     val agencyLines: List<AgencyLine> = emptyList(),
-    /** Tagged nodes with their positions; only a site read keeps any: dive sites, and peaks and passes ([PeakTags.mayBePeak]). */
+    /**
+     * Tagged nodes with their positions; only a site read keeps any: dive sites, peaks and passes ([PeakTags.mayBePeak]), and climbing
+     * ([ClimbingTags.mayBeClimbing]).
+     */
     val nodes: List<OsmNode> = emptyList(),
     /** The kept saddle nodes that lie on a `highway` way, as the site read finds them; [peaks] also looks through [ways]. */
     val onHighway: Set<Long> = emptySet(),
@@ -128,7 +131,7 @@ internal fun OsmData.diveSites(): List<OsmDiveSite> {
 private inline fun siteOf(type: OsmMember.Type, id: Long, tags: Map<String, String>, points: () -> List<GeoPoint>): OsmDiveSite? {
     val name = DiveSiteTags.nameOf(tags)?.takeIf { DiveSiteTags.isDiveSite(tags) } ?: return null
     val known = points()
-    return centroid(known)?.let { at ->
+    return siteCentroid(known)?.let { at ->
         OsmDiveSite(type, id, name, at, DiveSiteRadius.of(tags, at, known), DiveSiteTags.typeOf(tags), SiteAccessTags.of(tags))
     }
 }
@@ -245,8 +248,8 @@ internal fun OsmData.peaks(): List<OsmPeak> {
         .sortedBy { it.id }
 }
 
-/** The mean of [points], or null when there are none. Dive-site features are small, so plain degrees average well. */
-private fun centroid(points: List<GeoPoint>): GeoPoint? =
+/** The mean of [points], or null when there are none. Dive sites and crags are small, so plain degrees average well. */
+internal fun siteCentroid(points: List<GeoPoint>): GeoPoint? =
     if (points.isEmpty()) null else GeoPoint(points.sumOf { it.lat } / points.size, points.sumOf { it.lng } / points.size)
 
 /** A way of the trail network: an OSM way, or an agency line made into one, whose [tags] its source's [rules] read. */

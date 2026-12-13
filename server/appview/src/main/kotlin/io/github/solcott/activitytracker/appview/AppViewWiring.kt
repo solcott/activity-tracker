@@ -1,0 +1,44 @@
+package io.github.solcott.activitytracker.appview
+
+import io.github.solcott.activitytracker.appview.api.AvatarUrls
+import io.github.solcott.activitytracker.appview.api.MediaUrls
+import io.github.solcott.activitytracker.appview.api.SiteViews
+import io.github.solcott.activitytracker.appview.api.TrailStewardViews
+import io.github.solcott.activitytracker.appview.ops.WorkerKind
+import io.github.solcott.activitytracker.appview.ops.WorkerNames
+import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
+import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
+import io.github.solcott.activitytracker.appview.segments.SiteClosurePoller
+import io.github.solcott.activitytracker.traildatasets.StatusDatasets
+import io.ktor.client.HttpClient
+import java.io.File
+import org.jetbrains.exposed.v1.jdbc.Database
+
+/**
+ * Land managers' live trail status (segments/official-trail-status) and agencies' site closures (sites/crags), both from the mapping files
+ * the operator configured; disabled without them.
+ */
+internal fun startStatusPollers(supervisor: WorkerSupervisor, trailDatasetsDir: String?, db: Database, http: HttpClient) {
+    val registry = supervisor.registry
+    val mappings = trailDatasetsDir?.let { StatusDatasets.read(File(it)) }
+    if (mappings == null) {
+        registry.disabled(WorkerNames.OFFICIAL_STATUS, WorkerKind.LOOP, "TRAIL_DATASETS_DIR is not set")
+        registry.disabled(WorkerNames.SITE_CLOSURES, WorkerKind.LOOP, "TRAIL_DATASETS_DIR is not set")
+        return
+    }
+    val officialStatus = OfficialStatusPoller(db, http, mappings)
+    supervisor.loop(WorkerNames.OFFICIAL_STATUS) { officialStatus.run(it) }
+    val siteClosures = SiteClosurePoller(db, http, mappings)
+    supervisor.loop(WorkerNames.SITE_CLOSURES) { siteClosures.run(it) }
+}
+
+/** The site routes' views, with crag report photos linked through the media redirect and crags' stewards (sites/crags). */
+internal fun siteViewsOf(db: Database, avatars: AvatarUrls, config: AppViewConfig, stewards: TrailStewardViews) =
+    SiteViews(
+        db,
+        avatars,
+        segmentImporter = config.segmentImporter,
+        names = config.segmentNames,
+        media = MediaUrls(config.publicUrl),
+        stewards = stewards,
+    )

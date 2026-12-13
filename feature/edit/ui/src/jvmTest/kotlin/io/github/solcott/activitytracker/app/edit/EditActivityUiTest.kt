@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.ui.ActivityFormTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
@@ -39,6 +40,28 @@ class EditActivityUiTest {
         onNodeWithText("Title, Who sees it").assertExists()
         onNodeWithTag(AppSaveBarTags.SAVE).assertIsEnabled().performClick()
         assertEquals(listOf<EditActivityEvent>(EditActivityEvent.Save), events)
+    }
+
+    /** sites/crags: a climb's Crag strip reads its pick, and opened lists the track's crags, then None, then the search. */
+    @Test
+    fun aClimbsCragStripListsItsCragsAndPicks() = runComposeUiTest {
+        val picks = mutableListOf<CragEvent>()
+        val state = EditActivitySamples.variants.getValue("cragPicker")
+        setContent { AppPreview { EditActivityUi(state.copy(crag = state.crag?.copy(eventSink = { picks += it }))) } }
+        onNodeWithText("Drive-By Crag · chosen").assertExists()
+        onNodeWithTag(ActivityFormTags.CRAG).performClick()
+        waitForIdle()
+        onNodeWithText("Left Flank").assertExists()
+        onNodeWithText("None").performClick()
+        onNodeWithText("Search crags").assertExists()
+        assertEquals(listOf<CragEvent>(CragEvent.Pick(null)), picks)
+    }
+
+    /** A run visits no crag: no strip. */
+    @Test
+    fun aRunHasNoCragStrip() = runComposeUiTest {
+        setContent { AppPreview { EditActivityUi(EditActivitySamples.variants.getValue("full")) } }
+        onNodeWithTag(ActivityFormTags.CRAG).assertDoesNotExist()
     }
 
     @Test

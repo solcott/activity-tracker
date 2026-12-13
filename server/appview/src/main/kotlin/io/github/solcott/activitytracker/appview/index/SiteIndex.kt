@@ -142,6 +142,8 @@ internal fun JdbcTransaction.upsertSite(
             old = Sites.selectAll().where { Sites.uri eq uri.value }.firstOrNull()
         }
     }
+    // Crags come from the importer alone: an athlete's isn't indexed (sites/crags).
+    require(record.kind != SiteKind.CRAG || importer.isImporter(author)) { "only the importer publishes crags" }
     if (old == null && !importer.isImporter(author)) countCreation(SitePlace, author, uri.value, now)
     val centre = pointE7(record.lat, record.lng)
     val moved = old == null || old[Sites.latE7] != record.lat || old[Sites.lngE7] != record.lng || old[Sites.kind] != record.kind
@@ -165,7 +167,13 @@ internal fun JdbcTransaction.upsertSite(
         it[Sites.record] =
             AtJson.encodeToString(
                 SiteRecord.serializer(),
-                record.copy(name = name, attribution = attribution, access = validAccess(record.access)),
+                record.copy(
+                    name = name,
+                    attribution = attribution,
+                    access = validAccess(record.access),
+                    // Climbing is read only on crags (sites/crags).
+                    climbing = record.climbing.takeIf { record.kind == SiteKind.CRAG },
+                ),
             )
         it[latE7] = record.lat
         it[lngE7] = record.lng

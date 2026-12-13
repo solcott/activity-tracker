@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.app.edit.EditPart
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
+import io.github.solcott.activitytracker.app.record.CragEvent
+import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
@@ -43,6 +45,7 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
+import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -159,6 +162,22 @@ class EditActivityPresenterTest {
     private val putRecords = mutableListOf<ActivityRecord>()
     private var failUpload = false
 
+    /** The crags `getActivityCrags` serves near the track, as JSON array items (sites/crags). */
+    private var activityCrags = emptyList<String>()
+
+    /** The crags `searchSiteNames` finds. */
+    private var foundCrags = emptyList<String>()
+
+    private fun cragView(rkey: String, name: String, distance: Int? = null, chosen: Boolean = false): String {
+        val site =
+            """{"uri":"at://did:plc:importer/${Nsid.FEED_SITE}/$rkey","cid":"bafycrag","kind":"crag",""" +
+                """"creator":{"did":"did:plc:importer","handle":"importer.test"},""" +
+                """"record":{"${'$'}type":"${Nsid.FEED_SITE}","kind":"crag","name":"$name",""" +
+                """"lat":377800000,"lng":-836800000,"radius":75,"source":"osm","license":"ODbL-1.0",""" +
+                """"createdAt":"2026-01-01T00:00:00Z"},"status":"active","indexedAt":"2026-01-01T00:00:00Z"}"""
+        return if (distance == null) site else """{"site":$site,"distance":$distance${if (chosen) ""","chosen":true""" else ""}}"""
+    }
+
     /** `getActivity` fails as a dropped connection would, while set. */
     private var activityOffline = false
 
@@ -186,6 +205,10 @@ class EditActivityPresenterTest {
                     }
 
                     "/xrpc/com.atproto.repo.getRecord" -> activityAt("repo", request.url.parameters["collection"])
+
+                    "/xrpc/${Nsid.FEED_GET_ACTIVITY_CRAGS}" -> respond("""{"crags":$activityCrags}""", headers = json)
+
+                    "/xrpc/${Nsid.FEED_SEARCH_SITE_NAMES}" -> respond("""{"sites":$foundCrags}""", headers = json)
 
                     "/xrpc/com.atproto.repo.uploadBlob" ->
                         if (failUpload) {
@@ -378,6 +401,7 @@ class EditActivityPresenterTest {
                 gearChoices,
                 ActivityTypeChoices(RecentActivityTypes(db, clients, feed)),
                 ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger),
+                SiteRepository(clients),
             )
         }
     }
@@ -789,6 +813,90 @@ class EditActivityPresenterTest {
         }
         assertEquals(0, outbox.drain())
         assertNull(putRecords.last().gear)
+    }
+
+    private val climb =
+        """{"sport":"climb","startedAt":"2026-09-30T10:00:00Z","elapsedTime":10800,"createdAt":"2026-09-30T13:31:00Z",""" +
+            """"title":"Red River weekend"}"""
+    private val leftFlank = "at://did:plc:importer/${Nsid.FEED_SITE}/leftflank"
+    private val driveBy = "at://did:plc:importer/${Nsid.FEED_SITE}/driveby"
+
+    /** sites/crags: the strip lists the track's crags, its time's choice marked, and saving a pick writes it under Map, once. */
+    @Test
+    fun aClimbsCragStripListsTheTracksCragsAndSavesAPickOnce() = runTest {
+        record = climb
+        activityCrags = listOf(cragView("leftflank", "Left Flank", 40, chosen = true), cragView("driveby", "Drive-By Crag", 310))
+        gate = CompletableDeferred()
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.crag?.nearby?.size == 2 }
+            val crag = assertNotNull(loaded.crag)
+            assertEquals(listOf("Left Flank", "Drive-By Crag"), crag.nearby.map { it.name })
+            assertEquals(leftFlank, crag.chosen?.uri)
+            assertEquals(CragSource.Track, crag.source)
+            assertTrue(loaded.changes.isEmpty())
+
+            crag.eventSink(CragEvent.Pick(driveBy))
+            val picked = awaitUntil { it.crag?.chosen?.uri == driveBy }
+            assertEquals(CragSource.Pick, picked.crag?.source)
+            assertEquals(listOf(EditPart.Crag), picked.changes.map { it.part })
+            picked.eventSink(EditActivityEvent.Save)
+            awaitUntil { it.saving }
+            picked.eventSink(EditActivityEvent.Save)
+            gate.complete(Unit)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        assertEquals(driveBy, putRecords.single().crag?.site?.value, "the pick in the public record, written once")
+    }
+
+    /** None is a pick too: it stands over the track's choice. */
+    @Test
+    fun choosingNoneSavesAnEmptyPick() = runTest {
+        record = climb
+        activityCrags = listOf(cragView("leftflank", "Left Flank", 40, chosen = true))
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            awaitUntil { it.crag?.nearby?.isNotEmpty() == true }.crag?.eventSink?.invoke(CragEvent.Pick(null))
+            val none = awaitUntil { it.crag?.noneChosen == true }
+            assertEquals(CragSource.None, none.crag?.source)
+            none.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        val pick = assertNotNull(putRecords.single().crag)
+        assertNull(pick.site)
+    }
+
+    /** No track: no crags near it, so the strip offers None and the search, which finds a crag by name. */
+    @Test
+    fun aClimbWithNoTrackSearchesForItsCrag() = runTest {
+        record = climb
+        foundCrags = listOf(cragView("leftflank", "Left Flank"))
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.crag?.loading == false }
+            val crag = assertNotNull(loaded.crag)
+            assertTrue(crag.nearby.isEmpty())
+            assertFalse(crag.hasTrack)
+            assertTrue(crag.noneChosen)
+            crag.query.setTextAndPlaceCursorAtEnd("left")
+            val found = awaitUntil { it.crag?.results?.isNotEmpty() == true }
+            assertEquals(listOf("Left Flank"), found.crag?.results?.map { it.name })
+            found.crag?.eventSink?.invoke(CragEvent.Pick(leftFlank))
+            assertEquals("Left Flank", awaitUntil { it.crag?.chosen != null }.crag?.chosen?.name)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Only a climb visits a crag: a dive has no strip. */
+    @Test
+    fun aDiveHasNoCragStrip() = runTest {
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().crag)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

@@ -13,7 +13,8 @@ struct SiteSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "refreshing", "refreshFailed", "proposed"]
     nonisolated private static let variants = [
         "renamed", "votingUnavailable", "duplicate", "namesOpen", "aboutOpen", "noViewerDives", "noConditions", "noPhotos",
-        "proposedAbout", "duplicateAbout", "summit", "pass", "passCrossed", "cave", "cavern",
+        "proposedAbout", "duplicateAbout", "summit", "pass", "passCrossed", "cave", "cavern", "crag",
+        "cragClosed", "boulderField", "cragNoConditions",
     ]
     /// A phone's screen: the map filling it under the sheet headed by the sign, open halfway (ui/card-pages).
     private static let tall = CGSize(width: 393, height: 852)

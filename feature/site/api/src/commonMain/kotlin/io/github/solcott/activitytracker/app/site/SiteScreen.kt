@@ -6,12 +6,15 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.club.TrailStatusSheet
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.PlaceSign
+import io.github.solcott.activitytracker.app.segment.ReportFields
 import io.github.solcott.activitytracker.app.segment.SignElevation
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.SiteKindTexts
@@ -68,6 +71,12 @@ data class SiteState(
     val revealed: Revealed = Revealed(),
     /** The one strip open under the leader cards (Conditions, Names or About); null with all closed, as on arrival. */
     val openStrip: SiteStrip? = null,
+    /** A crag's Conditions card, report sheet and their events (sites/crags); empty for any other kind of site. */
+    val reports: ReportFields = ReportFields(),
+    /** The steward's status sheet on a crag, while a viewer who may post for its steward has it open (sites/crags). */
+    val status: TrailStatusSheet? = null,
+    /** Whether an official or steward closure applies to the crag now ([CragPageTexts.closed]), read by the presenter. */
+    val closed: Boolean = false,
     val eventSink: (SiteEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s site: the last loaded, or null before the first. */
@@ -81,6 +90,10 @@ data class SiteState(
     /** The site's kind (sites/site-kinds); a dive site's before it loads. */
     val kind: String
         get() = site?.kind ?: SiteKind.DIVE
+
+    /** Whether the site is a crag (sites/crags): its sign carries the grade tile and its page climbers' conditions. */
+    val isCrag: Boolean
+        get() = site?.kind == SiteKind.CRAG
 
     /** Whether the site is a summit or pass (sites/summits): its sign carries the elevation tile and its page the viewer's log. */
     val isSummitOrPass: Boolean
@@ -116,6 +129,7 @@ data class SiteState(
      * Visits, This year and Athletes (sites/summits); null before it loads.
      */
     fun sign(units: UnitSystem): PlaceSign? = site?.let {
+        if (isCrag) return@let cragSign(it)
         val summit = isSummitOrPass
         PlaceSign(
             look = SiteKindTexts.look(it.kind),
@@ -128,6 +142,24 @@ data class SiteState(
             original = originalName?.let(PlaceNameTexts::originally),
             elevation = it.record.elevation?.takeIf { m -> summit && m in SiteRecord.ELEVATIONS }?.let { m -> SignElevation.of(m, units) },
             warning = SiteTexts.warning(it),
+        )
+    }
+
+    /**
+     * A crag's sandstone sign (sites/crags): the kicker ("Sport · Trad · Crag", "Boulder field"), its name with the area under it, the
+     * grade tile, Routes or Problems, Visits and Climbers, and Closed in the status slot under an official or steward closure.
+     */
+    private fun cragSign(site: SiteView): PlaceSign {
+        val climbing = site.record.climbing
+        return PlaceSign(
+            look = SiteKindTexts.look(site.kind),
+            kicker = CragTexts.kicker(climbing),
+            name = site.currentName,
+            status = if (closed) PlaceSign.closedMark else PlaceSign.statusMark(site.status),
+            figures = CragPageTexts.figures(site, site.visitCounts).toImmutableList(),
+            original = originalName?.let(PlaceNameTexts::originally),
+            grades = CragTexts.grades(climbing),
+            subtitle = CragTexts.area(climbing),
         )
     }
 

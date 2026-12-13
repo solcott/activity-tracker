@@ -170,10 +170,20 @@ object SiteTexts {
     val noDives: AppText = AppText.named("dive_site_no_dives")
 
     /** The visits' heading at a site of [kind]: Dives here at a dive site, Visits here at a summit or pass. */
-    fun visitsHeading(kind: String): AppText = if (kind == SiteKind.DIVE) dives else AppText.named("summit_visits_heading")
+    fun visitsHeading(kind: String): AppText =
+        when (kind) {
+            SiteKind.DIVE -> dives
+            SiteKind.CRAG -> AppText.named("crag_visits_heading")
+            else -> AppText.named("summit_visits_heading")
+        }
 
     /** No visits the viewer may see at a site of [kind]. */
-    fun noVisits(kind: String): AppText = if (kind == SiteKind.DIVE) noDives else AppText.named("summit_no_visits")
+    fun noVisits(kind: String): AppText =
+        when (kind) {
+            SiteKind.DIVE -> noDives
+            SiteKind.CRAG -> AppText.named("crag_no_visits")
+            else -> AppText.named("summit_no_visits")
+        }
 
     /** The Regulars card with no regulars yet at a site of [kind]. */
     fun regularsNone(kind: String): AppText = if (kind == SiteKind.DIVE) regularsNone else AppText.named("summit_regulars_none")

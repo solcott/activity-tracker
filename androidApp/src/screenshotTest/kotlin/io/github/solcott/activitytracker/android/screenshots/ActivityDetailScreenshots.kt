@@ -81,3 +81,19 @@ private fun ActivityDetailMetGoal() {
 private fun ActivityDetailSummits() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("summits")) }
 }
+
+/** A climb at its crag: the Crag card's row above Summits and passes (sites/crags). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailCrag() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("crag")) }
+}
+
+/** A climb whose crag the viewer may not see (Map hidden): no Crag card (sites/crags). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailCragHidden() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("cragHidden")) }
+}

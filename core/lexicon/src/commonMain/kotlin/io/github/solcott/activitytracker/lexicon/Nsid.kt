@@ -43,6 +43,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
+import io.github.solcott.activitytracker.lexicon.app.GetActivityCrags
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
@@ -103,6 +104,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
 import io.github.solcott.activitytracker.lexicon.app.GetSite
 import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.GetSiteReports
 import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
@@ -148,6 +150,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
 import io.github.solcott.activitytracker.lexicon.app.SharePrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
@@ -335,6 +338,13 @@ object Nsid {
     const val FEED_GET_SITE_VISITS = GetSiteVisits.NSID
     const val FEED_GET_SITE_CONDITIONS = GetSiteConditions.NSID
     const val FEED_GET_SITE_REGULARS = GetSiteRegulars.NSID
+    /**
+     * A climber's report of a crag's conditions, with photos (sites/crags), kept only in the author's repo and indexed from the firehose; a
+     * copy in a space is ignored.
+     */
+    const val FEED_SITE_REPORT = SiteReportRecord.TYPE
+    const val FEED_GET_SITE_REPORTS = GetSiteReports.NSID
+    const val FEED_GET_ACTIVITY_CRAGS = GetActivityCrags.NSID
     /**
      * A dive site written before sites had kinds: still indexed as a [FEED_SITE] of kind dive until its creator moves it to one under the
      * same rkey (sites/site-moves). The dive-named queries below answer for kind dive only, kept for released apps.
@@ -653,6 +663,7 @@ object Nsid {
             FEED_SEGMENT_NAME_PROPOSAL,
             FEED_TRAIL_DETAIL_SUGGESTION,
             FEED_TRAIL_REPORT,
+            FEED_SITE_REPORT,
             FEED_SITE,
             FEED_DIVE_SITE,
             FEED_PATH,

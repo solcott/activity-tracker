@@ -24,6 +24,11 @@ internal class OsmBuilder {
         relations += OsmRelation(id, tags, ways.map { OsmMember(OsmMember.Type.WAY, it, "") })
     }
 
+    /** A relation with members of any type, such as a climbing area holding crag nodes and relations. */
+    fun relationOf(id: Long, members: List<OsmMember>, tags: Map<String, String>) {
+        relations += OsmRelation(id, tags, members)
+    }
+
     fun build(): OsmData {
         val coords = NodeCoords(nodes.keys.sorted().toLongArray())
         nodes.forEach { (id, at) -> coords.set(id, at.first, at.second) }

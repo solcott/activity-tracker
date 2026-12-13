@@ -70,6 +70,7 @@
             "description": "Sensors paired with the recording device. Make and model only: never serial numbers or battery state."
           },
           "dive": { "type": "ref", "ref": "#dive", "description": "The dive computer's summary, for a dive." },
+          "crag": { "type": "ref", "ref": "#cragPick", "description": "The athlete's crag pick, for a climbing activity (sites/crags): in the Map detail category, so here only when Map is at the activity's tier, else on the Map tier's feed.activityDetails." },
           "gear": {
             "type": "array",
             "maxLength": 16,
@@ -176,6 +177,13 @@
           "items": { "type": "string", "format": "at-uri" },
           "description": "Members of the combined activity, best first. Empty when the athlete left the channel out of the combined activity."
         }
+      }
+    },
+    "cragPick": {
+      "type": "object",
+      "description": "Which crag the athlete says a climbing activity was at (sites/crags). A pick naming a live crag within 2 km of the activity's usable track (or with no track) gives its crag visit in place of the track's; a pick with no site says it was at no crag, which gives none.",
+      "properties": {
+        "site": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.feed.site of kind crag picked. Absent means not at a crag." }
       }
     },
     "dive": {

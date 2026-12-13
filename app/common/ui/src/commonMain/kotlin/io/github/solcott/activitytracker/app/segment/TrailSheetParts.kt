@@ -30,9 +30,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /** One group of condition tags under its [title], as chips that wrap; Closed in the error colour behind its symbol. */
 @Composable
-fun TagToggleGroup(title: String, tags: ImmutableList<TagToggle>, onToggle: (String) -> Unit, modifier: Modifier = Modifier) {
+fun TagToggleGroup(title: String?, tags: ImmutableList<TagToggle>, onToggle: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
-        AppSectionHeader(title, inset = 0.dp)
+        title?.let { AppSectionHeader(it, inset = 0.dp) }
         FlexBox(
             config = {
                 wrap(FlexWrap.Wrap)

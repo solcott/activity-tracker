@@ -810,6 +810,10 @@ typealias PlaceSign = SegmentPackage.PlaceSign
 typealias PlaceSignWarning = SegmentPackage.PlaceSignWarning
 typealias SignElevation = SegmentPackage.SignElevation
 typealias PlaceSignLook = SegmentPackage.PlaceSignLook
+// Crags (sites/crags): the sign's grade tile and the shared climbing texts.
+typealias SignGrades = SegmentPackage.SignGrades
+typealias CragTexts = SegmentPackage.CragTexts
+typealias CragPageTexts = SitePackage.CragPageTexts
 typealias SignFigure = SegmentPackage.SignFigure
 typealias SignRating = SegmentPackage.SignRating
 typealias MapViewport = AppPackage.MapViewport
@@ -982,6 +986,12 @@ typealias ManualActivityTexts = RecordPackage.ManualActivityTexts
 typealias ActivityTypeField = RecordPackage.ActivityTypeField
 typealias ActivityTypeEvent = RecordPackage.ActivityTypeEvent
 typealias GearField = RecordPackage.GearField
+// Edit activity's Crag strip (sites/crags).
+typealias CragField = RecordPackage.CragField
+typealias CragOption = RecordPackage.CragOption
+typealias CragSource = RecordPackage.CragSource
+typealias CragEvent = RecordPackage.CragEvent
+typealias CragStripTexts = RecordPackage.CragStripTexts
 typealias GearOption = RecordPackage.GearOption
 typealias GearCollectionOption = RecordPackage.GearCollectionOption
 typealias GearFieldEvent = RecordPackage.GearEvent

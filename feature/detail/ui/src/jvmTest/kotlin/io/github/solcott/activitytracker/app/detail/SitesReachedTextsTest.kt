@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatWhole
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
@@ -70,6 +71,23 @@ class SitesReachedTextsTest {
         onNodeWithText("Pass · 1 h 25 min in").assertExists()
         onNodeWithText("Anderson Pass").performClick()
         assertEquals(listOf<ActivityDetailEvent>(ActivityDetailEvent.OpenSite(ActivityDetailSamples.summitsReached[1].site.uri)), events)
+    }
+
+    /** sites/crags: a climb at Left Flank shows the Crag card, whose row opens the crag; with its Map hidden there's no visit, no card. */
+    @Test
+    fun aClimbsCragCardShowsItsCragAndOpensIt() = runComposeUiTest {
+        val events = mutableListOf<ActivityDetailEvent>()
+        val climb = ActivityDetailSamples.climb.copy(site = ActivityDetailSamples.cragVisited)
+        val row = assertNotNull(SitesReachedTexts.crag(climb))
+        assertNull(SitesReachedTexts.crag(ActivityDetailSamples.climb), "Map hidden: no visit served")
+        assertNull(ActivityPageTexts.diveSite(climb), "the crag isn't a dive's site line")
+        val texts = listOf(SitesReachedTexts.cragTitle, row.line)
+        assertTrue(texts.flatMap(::names).all { it in Res.allStringResources || it in Res.allPluralStringResources })
+        val page = ActivityDetailSamples.page.copy(activity = climb, segments = persistentListOf(), eventSink = { events += it })
+        setContent { AppPreview { CragCard(page) } }
+        onNodeWithText("Crag").assertExists()
+        onNodeWithText("Left Flank").performClick()
+        assertEquals(listOf<ActivityDetailEvent>(ActivityDetailEvent.OpenSite(ActivityDetailSamples.cragVisited.uri)), events)
     }
 
     private fun names(text: AppText): List<String> =

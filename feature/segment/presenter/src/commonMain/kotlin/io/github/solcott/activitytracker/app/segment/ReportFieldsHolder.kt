@@ -202,6 +202,7 @@ fun rememberReportFields(
             ReportEvent.OpenReports -> goTo(TrailReportsScreen(view.uri.value, view.currentName))
             is ReportEvent.OpenPhoto -> goTo(TrailPhotosScreen(segment = view.uri.value, start = event.index))
             ReportEvent.DismissError -> error = null
+            ReportEvent.OpenStatus -> Unit
             is ReportEvent.PostAs -> asClub = event.did
         }
     }

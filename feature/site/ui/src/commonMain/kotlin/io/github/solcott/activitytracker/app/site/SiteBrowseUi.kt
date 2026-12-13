@@ -105,6 +105,6 @@ private fun SiteRow(state: SiteBrowseState, hover: MapBrowseHover, site: SiteVie
             onOpen = { state.eventSink(state.openEvent(site)) },
         ),
         mark = SiteBrowseTexts.mark(site),
-        value = away,
+        value = away ?: SiteBrowseTexts.cragValue(site),
     )
 }

@@ -1,0 +1,31 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getSiteReports",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A crag's reports the viewer may see (sites/crags), newest first by when the AppView first indexed them. Leaves out reports in a block with the viewer either way, by an author the viewer mutes, and those labelled !hide or !takedown (on the record or its author) unless the viewer wrote them.",
+      "parameters": {
+        "type": "params",
+        "required": ["site"],
+        "properties": {
+          "site": { "type": "string", "format": "at-uri" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["reports"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "reports": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#siteReportView" } }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The site isn't indexed, isn't served (as for getSite), or isn't a crag." }]
+    }
+  }
+}

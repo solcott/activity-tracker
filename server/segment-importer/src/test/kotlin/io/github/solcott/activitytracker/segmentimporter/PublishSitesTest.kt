@@ -5,9 +5,12 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckSites
+import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.DiveType
+import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SiteAccess
+import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.ktor.http.HttpStatusCode
@@ -94,6 +97,26 @@ class PublishSitesTest {
         val record = AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-7")))
         assertEquals(DiveType.CAVE, record.diveType)
         assertEquals(SiteAccess(fee = true, operator = "Ginnie Springs Outdoors"), record.access)
+    }
+
+    @Test
+    fun aCragIsPublishedWithItsClimbing() = runTest {
+        appView()
+        val climbing =
+            SiteClimbing(
+                styles = listOf(ClimbingStyle.SPORT),
+                routes = 64,
+                gradeSystem = GradeSystem.YDS,
+                gradeMin = "5.10a",
+                gradeMax = "5.13d",
+                rock = "sandstone",
+                area = "Red River Gorge",
+            )
+        val crag = site("osm-way-8", "Left Flank").copy(kind = SiteKind.CRAG, radius = 120, climbing = climbing)
+        assertEquals(listOf("osm-way-8"), publishSites(clients, listOf(crag), clock).published)
+        val record = AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-way-8")))
+        assertEquals(SiteKind.CRAG, record.kind)
+        assertEquals(climbing, record.climbing)
     }
 
     @Test

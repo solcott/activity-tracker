@@ -7,6 +7,9 @@ import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
+import io.github.solcott.activitytracker.app.record.CragField
+import io.github.solcott.activitytracker.app.record.CragOption
+import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.record.FormSamples
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
@@ -129,6 +132,34 @@ object EditActivitySamples {
                     recording = recording().copy(offersTrim = false, offersCombine = false, invitees = persistentListOf()),
                 )
 
+    /**
+     * A day at the Red: Crag offers the crags near the track, Left Flank picked by its time, Drive-By Crag next, and the athlete picked
+     * Drive-By Crag (sites/crags).
+     */
+    private val cragPicker: EditActivityState
+        get() =
+            full.copy(
+                sport = sport(ActivityType(Sport.CLIMB), DiveTypes.None),
+                title = textFieldStateOf("Red River weekend"),
+                crag = cragField,
+                changes = EditChange.of(setOf(EditPart.Crag)),
+                recording = recording(locked = true),
+            )
+
+    /** The crags near a climb's track, the athlete's pick of the second. */
+    val cragField: CragField
+        get() {
+            val leftFlank =
+                CragOption("at://did:plc:importer/app.activitytracker.feed.site/leftflank", "Left Flank", distance = 40, fromTrack = true)
+            val driveBy = CragOption("at://did:plc:importer/app.activitytracker.feed.site/driveby", "Drive-By Crag", distance = 310)
+            return CragField(
+                nearby = persistentListOf(leftFlank, driveBy),
+                chosen = driveBy,
+                source = CragSource.Pick,
+                hasTrack = true,
+            )
+        }
+
     /** A manual entry with nothing to trim, combine, add people to or rank: no The recording card. */
     private val noRecording: EditActivityState
         get() = full.copy(recording = null, leaderboardExclusion = null, preview = null)
@@ -152,6 +183,7 @@ object EditActivitySamples {
                 "dive" to dive,
                 "noRecording" to noRecording,
                 "pastLimit" to pastLimit,
+                "cragPicker" to cragPicker,
                 "saving" to twoChanges.copy(saving = true),
                 "saveFailed" to twoChanges.copy(error = UiError(UiError.Kind.SaveActivity)),
                 "confirmDiscard" to twoChanges.copy(confirmDiscard = true),

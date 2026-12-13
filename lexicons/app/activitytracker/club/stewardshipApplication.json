@@ -10,12 +10,12 @@
         "type": "object",
         "required": ["about", "relationship", "contact", "createdAt"],
         "properties": {
-          "area": { "type": "ref", "ref": "app.activitytracker.club.defs#area", "description": "The box whose trails it asks to look after. Absent when it names trails instead." },
+          "area": { "type": "ref", "ref": "app.activitytracker.club.defs#area", "description": "The box whose trails and crags it asks to look after. Absent when it names trails instead." },
           "subjects": {
             "type": "array",
             "maxLength": 500,
             "items": { "type": "string", "format": "at-uri" },
-            "description": "The app.activitytracker.feed.path and app.activitytracker.feed.segment records it asks to look after, with or instead of area."
+            "description": "The app.activitytracker.feed.path and app.activitytracker.feed.segment records it asks to look after, and app.activitytracker.feed.site records of kind crag (sites/crags), with or instead of area."
           },
           "about": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "Who the organization is." },
           "relationship": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "Its relationship to the trails' land manager, such as an agreement with Draper City." },

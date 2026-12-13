@@ -3,12 +3,14 @@ package io.github.solcott.activitytracker.appview.segments
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.combinedIntoOf
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityCrags
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateCells
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
 import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
+import io.github.solcott.activitytracker.appview.db.SegmentPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTrackCells
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
@@ -18,6 +20,7 @@ import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.activityOfTrack
 import io.github.solcott.activitytracker.appview.db.groupableTracks
 import io.github.solcott.activitytracker.appview.db.heldSegmentTracks
+import io.github.solcott.activitytracker.appview.db.matchingOn
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.db.usableSegmentTracks
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
@@ -29,13 +32,13 @@ import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfTracks
 import io.github.solcott.activitytracker.appview.index.recheckSiteDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.rederiveGoalMarks
 import io.github.solcott.activitytracker.appview.index.replaceCells
-import io.github.solcott.activitytracker.appview.index.siteCentre
+import io.github.solcott.activitytracker.appview.index.trackOf
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -43,7 +46,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackData
-import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.passTolerance
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.location.GainLoss
@@ -85,7 +87,7 @@ import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -380,6 +382,7 @@ class SegmentMatcher(
             SegmentJobs.GROUP -> pairing.match(job.subject)
             SegmentJobs.EVENT -> events.link(job.subject)
             SegmentJobs.SITE -> matchSite(job.subject)
+            SegmentJobs.CRAG -> matchCragPick(job.subject)
             SegmentJobs.ELEVATION -> sampleTerrain(job.subject)
             SegmentJobs.PATH_ELEVATION -> pathTerrain?.sample(job.subject)
             SegmentJobs.QUALITY -> quality.computeQuality()
@@ -467,6 +470,8 @@ class SegmentMatcher(
             dropSegmentUseOfTracks(listOf(trackUri))
             val pairsOf = activity ?: activityOfTrack(trackUri)
             if (pairsOf != null) dropPairsOfActivities(listOf(pairsOf))
+            // With no track held, a crag pick alone may still place the activity (sites/crags).
+            if (heldSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.empty()) enqueueCragPickOf(activityOfTrackUri(trackUri))
             return null
         }
         val track = heldSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.firstOrNull() ?: return none()
@@ -647,90 +652,93 @@ class SegmentMatcher(
      * Replaces [track]'s activity's visits (sites/site-visits) with those its sites' kinds' visit rules give, and promotes the sites it now
      * visits: by [VisitRule.ENTRY], one to the live site whose centre is nearest its entry (the first position of its first piece) among
      * those whose radius contains it; by [VisitRule.APPROACH] (sites/summits), one to each live site in [cells] whose centre the track
-     * comes within its radius of, at the first time it did, kept in whole seconds from the track's start. None when its activity may visit
-     * no kind. Each visit keeps the activity's local date and its tiers ([visitTiers]).
+     * comes within its radius of, at the first time it did, kept in whole seconds from the track's start; by [VisitRule.DWELL]
+     * (sites/crags), one to the crag [cragVisit] gives. None when its activity may visit no kind. Each visit keeps the activity's local
+     * date and its tiers ([visitTiers]).
      */
     private fun JdbcTransaction.replaceVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>) {
         SiteVisits.deleteWhere { activityUri eq track.activity }
+        ActivityCrags.deleteWhere { activityUri eq track.activity }
         if (track.siteKinds.isEmpty()) return
-        val visited = listOfNotNull(entryVisit(track, pieces)?.let { it to null }) + approachVisits(track, pieces, cells)
-        if (visited.isEmpty()) return
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
         val tiers = activityTiers(activity)
-        val day = startedOn(activity)
+        val visited =
+            listOfNotNull(entryVisit(track.siteKinds.filter { it in ENTRY_KINDS }, pieces)?.let { SiteReach(it, null) }) +
+                approachVisits(track.siteKinds.filter { it in APPROACH_KINDS }, pieces, cells) +
+                listOfNotNull(cragVisit(trackUri, track, pieces, tiers)?.let { SiteReach(it, null) })
+        if (visited.isEmpty()) return
+        insertVisits(track.activity, trackUri, track.author, startedOn(activity), tiers, visited)
+    }
+
+    /** Inserts [activity]'s [visited] sites, each with when it was reached, and promotes them. */
+    private fun JdbcTransaction.insertVisits(
+        activity: String,
+        trackUri: String,
+        author: Did,
+        day: String,
+        tiers: ActivityTiers,
+        visited: List<SiteReach>,
+    ) {
         SiteVisits.batchInsert(visited, shouldReturnGeneratedValues = false) { (site, reached) ->
-            this[SiteVisits.activityUri] = track.activity
+            this[SiteVisits.activityUri] = activity
             this[SiteVisits.siteUri] = site[Sites.uri]
             this[SiteVisits.trackUri] = trackUri
-            this[SiteVisits.authorDid] = track.author.value
+            this[SiteVisits.authorDid] = author.value
             this[SiteVisits.startedOn] = day
             this[SiteVisits.reachedS] = reached
             visitTiers(tiers, site[Sites.kind])(this)
         }
-        promoteSites(visited.map { it.first[Sites.uri] })
+        promoteSites(visited.map { it.site[Sites.uri] })
     }
 
-    /** The live site of an entry-rule kind [track] may visit whose centre is nearest its entry, among those whose radius holds it. */
-    private fun entryVisit(track: TrackToMatch, pieces: List<List<TimedPoint>>): ResultRow? {
-        val kinds = track.siteKinds.filter { it in ENTRY_KINDS }
-        val entry = pieces.firstOrNull { it.isNotEmpty() }?.first()?.point
-        if (kinds.isEmpty() || entry == null) return null
-        return liveSitesIn(listOf(SegmentCells.cellOf(entry.lat, entry.lng)), kinds)
-            .map { it to SegmentGeometry.distanceMeters(it.siteCentre(), entry) }
-            .filter { (row, distance) -> distance <= row[Sites.radiusM] }
-            .minWithOrNull(compareBy({ it.second }, { it.first[Sites.firstIndexedAt] }, { it.first[Sites.uri] }))
-            ?.first
-    }
+    /** The crag [track] visits (sites/crags), listing the crags near it; see [placeCrag]. */
+    private fun JdbcTransaction.cragVisit(
+        trackUri: String,
+        track: TrackToMatch,
+        pieces: List<List<TimedPoint>>,
+        tiers: ActivityTiers,
+    ): ResultRow? =
+        placeCrag(track.activity, trackUri, track.author, track.siteKinds.filter { it in DWELL_KINDS }, pieces, tiers.exactRecord.crag)
 
     /**
-     * Each live site of an approach-rule kind [track] may visit, in [cells], that its [pieces] come within the site's radius of, with the
-     * whole seconds from the track's start to the first time they did, in the order reached.
+     * Places [activity] at the crag it picked when it has no usable track (sites/crags), or queues its held track instead, which places it
+     * with the pick. A pick alone gives a visit only while the athlete's segment matching is on, to a live crag of a kind the activity may
+     * visit, for an activity that isn't a valid member of a combined one; it's kept under the track's URI the activity would have, so the
+     * track's own matching later replaces it.
      */
-    private fun approachVisits(track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>): List<Pair<ResultRow, Long>> {
-        val kinds = track.siteKinds.filter { it in APPROACH_KINDS }
-        val start = pieces.firstOrNull { it.isNotEmpty() }?.first()?.t
-        if (kinds.isEmpty() || cells.isEmpty() || start == null) return emptyList()
-        return liveSitesIn(cells, kinds)
-            .mapNotNull { row ->
-                SegmentGeometry.firstApproach(pieces, row.siteCentre(), row[Sites.radiusM].toDouble())?.let { t ->
-                    row to (t - start).roundToLong().coerceAtLeast(0)
-                }
+    private suspend fun matchCragPick(activity: String) {
+        val now = clock.now().toEpochMilliseconds()
+        db.tx {
+            val trackUri = trackOf(activity)
+            if (usableSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.any()) {
+                jobs.enqueueTrack(trackUri, now)
+                return@tx
             }
-            .sortedWith(compareBy({ it.second }, { it.first[Sites.uri] }))
-    }
-
-    /** The live sites of [kinds] with a cell among [cells], each once: their URI, kind, centre, radius and when first indexed. */
-    private fun liveSitesIn(cells: Collection<Long>, kinds: List<String>): List<ResultRow> =
-        Sites.join(SiteCells, JoinType.INNER, Sites.uri, SiteCells.siteUri)
-            .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
-            .where { (SiteCells.cell inList cells) and (Sites.status inList LIVE_STATUSES) and (Sites.kind inList kinds) }
-            .withDistinct()
-            .toList()
-
-    /**
-     * Sets a site visit's tiered columns from [activity], as written and as re-tiered: its tier (the narrowest of the activity's and its
-     * Map category's), and, for a visit to a site of [kind] dive, the dive's conditions from every held tier with its Dive category's tier,
-     * the only tier they're served at. A visit to a site of any other kind has no conditions, and its own tier stands for theirs.
-     */
-    private fun visitTiers(activity: ActivityTiers, kind: String): (UpdateBuilder<*>) -> Unit {
-        val visitTier = activity.narrowestOf(DetailCategory.MAP)
-        if (kind != SiteKind.DIVE) {
-            return {
-                it[SiteVisits.visibility] = visitTier
-                it[SiteVisits.minTemperature] = null
-                it[SiteVisits.visibilityCm] = null
-                it[SiteVisits.maxDepthCm] = null
-                it[SiteVisits.diveTier] = visitTier
-            }
+            SiteVisits.deleteWhere { activityUri eq activity }
+            ActivityCrags.deleteWhere { activityUri eq activity }
+            // A track held for grouping alone means matching is off: no visit.
+            if (heldSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.any()) return@tx
+            val row = unclaimedActivityRow(activity) ?: return@tx
+            val author = Did(AtUri(activity).authority)
+            if (SegmentPrefs.select(SegmentPrefs.did).where { matchingOn(stringLiteral(author.value)) }.empty()) return@tx
+            val kinds = SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).filter { it in DWELL_KINDS }
+            if (kinds.isEmpty()) return@tx
+            val tiers = activityTiers(row)
+            val pick = tiers.exactRecord.crag?.site?.value ?: return@tx
+            val site =
+                Sites.select(Sites.uri, Sites.kind)
+                    .where { (Sites.uri eq pick) and (Sites.status inList LIVE_STATUSES) and (Sites.kind inList kinds) }
+                    .firstOrNull() ?: return@tx
+            insertVisits(activity, trackUri, author, startedOn(row), tiers, listOf(SiteReach(site, null)))
         }
-        val conditions = activity.exactRecord.dive ?: ActivityDive()
-        val diveTier = activity.narrowestOf(DetailCategory.DIVE)
-        return {
-            it[SiteVisits.visibility] = visitTier
-            it[SiteVisits.minTemperature] = conditions.minTemperature
-            it[SiteVisits.visibilityCm] = conditions.visibility
-            it[SiteVisits.maxDepthCm] = conditions.maxDepth
-            it[SiteVisits.diveTier] = diveTier
+    }
+
+    /** Queues a `crag` job for the activity at [activity], when it's indexed and its sport may visit a crag. */
+    private fun JdbcTransaction.enqueueCragPickOf(activity: String?) {
+        if (activity == null) return
+        val row = Activities.select(Activities.sport, Activities.subSport).where { Activities.uri eq activity }.firstOrNull() ?: return
+        if (SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).any { it in DWELL_KINDS }) {
+            jobs.enqueueCrag(activity, clock.now().toEpochMilliseconds())
         }
     }
 
@@ -851,9 +859,6 @@ class SegmentMatcher(
         return java.time.Instant.ofEpochMilli(record.startedAt.toEpochMilliseconds()).atOffset(offset).toLocalDate().toString()
     }
 
-    private val TimedPoint.point
-        get() = GeoPoint(lat, lng)
-
     companion object {
         /** How many distinct athletes' efforts make a proposed segment active, unless configured otherwise. */
         const val DEFAULT_ACTIVE_ATHLETES = 3
@@ -869,6 +874,9 @@ class SegmentMatcher(
         /** The site kinds visited by entry position, and by closest approach (sites/summits). */
         private val ENTRY_KINDS = SiteKinds.ruledBy(VisitRule.ENTRY).toSet()
         private val APPROACH_KINDS = SiteKinds.ruledBy(VisitRule.APPROACH).toSet()
+
+        /** The site kinds visited by dwell time, crags (sites/crags). */
+        private val DWELL_KINDS = SiteKinds.ruledBy(VisitRule.DWELL).toSet()
     }
 }
 

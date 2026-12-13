@@ -58,10 +58,10 @@ struct SiteBrowseView: View {
     private func row(_ site: SiteView, away: ValueParts?) -> some View {
         let selected = state.isSelected(site: site)
         return PlaceRow(
-            mark: .site(overhead: SiteTexts.shared.isOverhead(site: site)),
+            mark: PlaceMark(site: SiteBrowseTexts.shared.mark(site: site)),
             name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
             line: Text(SiteBrowseTexts.shared.line(site: site, units: stats.units)),
-            value: away, opens: { send(state.tapRowEvent(site: site)) }
+            value: away ?? SiteBrowseTexts.shared.cragValue(site: site), opens: { send(state.tapRowEvent(site: site)) }
         )
         .mapBrowseRow(selected: selected)
     }

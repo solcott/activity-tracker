@@ -1,0 +1,95 @@
+package io.github.solcott.activitytracker.app.ui
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.segment.PlaceSignLook
+
+/** What each place sign has engraved or painted on its board behind its lines, in [color] (DESIGN.md "Place sign"). */
+internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color) {
+    when (look) {
+        PlaceSignLook.Trail -> routedGroove(color)
+        PlaceSignLook.Paved -> edgeLines(color)
+        PlaceSignLook.Dive -> Unit
+        PlaceSignLook.Summit,
+        PlaceSignLook.Pass -> contourRings(color)
+        PlaceSignLook.Crag -> crossBedding(color)
+    }
+}
+
+/** The trail sign's routed groove, inset from its edges as a carved sign's border is. */
+private fun DrawScope.routedGroove(color: Color) {
+    val inset = GROOVE_INSET.toPx()
+    drawRoundRect(
+        color,
+        Offset(inset, inset),
+        Size(size.width - inset * 2, size.height - inset * 2),
+        CornerRadius(GROOVE_CORNER.toPx()),
+        style = Stroke(GROOVE.toPx()),
+    )
+}
+
+/**
+ * The summit sign's engraved contour rings: concentric ellipses around a point beyond its bottom right corner, as a topographic map's
+ * contours ring a summit, faint enough to read as texture in the granite.
+ */
+private fun DrawScope.contourRings(color: Color) {
+    val centre = Offset(size.width * RINGS_CENTRE_X, size.height * RINGS_CENTRE_Y)
+    val step = RING_STEP.toPx()
+    val stroke = Stroke(TEXTURE_LINE.toPx())
+    val farthest = maxOf(centre.x, size.width - centre.x) + size.height * RINGS_CENTRE_Y
+    clipRect {
+        var radius = step
+        while (radius < farthest * RINGS_REACH) {
+            val ry = radius * RING_FLATTEN
+            drawOval(color, Offset(centre.x - radius, centre.y - ry), Size(radius * 2, ry * 2), style = stroke)
+            radius += step
+        }
+    }
+}
+
+/** The crag sign's cross-bedding: faint lines sloping gently across the sandstone in sets, as a sandstone face's beds run. */
+private fun DrawScope.crossBedding(color: Color) {
+    val stroke = TEXTURE_LINE.toPx()
+    val step = BED_STEP.toPx()
+    clipRect {
+        var y = -size.width * BED_SLOPE
+        var set = 0
+        while (y < size.height + size.width * BED_SLOPE) {
+            // Alternate sets lean the other way, as cross-beds do.
+            val slope = if (set % 2 == 0) BED_SLOPE else -BED_SLOPE / 2
+            drawLine(color, Offset(0f, y), Offset(size.width, y + size.width * slope), stroke)
+            y += step
+            if ((y / step).toInt() % BED_SET == 0) set++
+        }
+    }
+}
+
+/** The paved sign's white edge lines along its top and bottom, as a road's fog lines run. */
+private fun DrawScope.edgeLines(color: Color) {
+    val inset = EDGE_LINE_INSET.toPx()
+    val width = EDGE_LINE.toPx()
+    drawLine(color, Offset(0f, inset), Offset(size.width, inset), width)
+    drawLine(color, Offset(0f, size.height - inset), Offset(size.width, size.height - inset), width)
+}
+
+private val TEXTURE_LINE: Dp = 1.dp
+private val GROOVE: Dp = 2.dp
+private val GROOVE_INSET: Dp = 6.dp
+private val GROOVE_CORNER: Dp = 16.dp
+private val EDGE_LINE: Dp = 2.dp
+private val EDGE_LINE_INSET: Dp = 5.dp
+private val RING_STEP: Dp = 15.dp
+private val BED_STEP: Dp = 9.dp
+private const val RINGS_CENTRE_X = 0.85f
+private const val RINGS_CENTRE_Y = 1.2f
+private const val RINGS_REACH = 1.5f
+private const val RING_FLATTEN = 0.7f
+private const val BED_SLOPE = 0.12f
+private const val BED_SET = 4

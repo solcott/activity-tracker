@@ -45,12 +45,16 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.TrailStatusSheetUi
 import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.names.PlaceNames
+import io.github.solcott.activitytracker.app.segment.ConditionsCard
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.CreatedBy
 import io.github.solcott.activitytracker.app.segment.CreditLines
 import io.github.solcott.activitytracker.app.segment.PlaceStatus
+import io.github.solcott.activitytracker.app.segment.TrailReportSheets
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityMap
@@ -118,6 +122,11 @@ fun SiteLayout(state: SiteState, modifier: Modifier = Modifier, sheet: MapSheetD
         }
     }
     PlaceNameDialogs(state.names)
+    // A crag's report sheet and its steward's status sheet (sites/crags).
+    if (state.isCrag) {
+        TrailReportSheets(state.reports, state.site?.currentName.orEmpty())
+        state.status?.let { TrailStatusSheetUi(it) }
+    }
 }
 
 @Composable
@@ -168,7 +177,12 @@ private fun SheetList(
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadDiveSite, onRetry) }
         // The middle sheet shows the sign and this card (ui/card-pages).
-        if (state.isSummitOrPass) {
+        if (state.isCrag) {
+            // Its official or steward band first, then climbers' word (sites/crags).
+            state.reports.card?.let { card ->
+                item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = {}, modifier = Modifier.mapSheetLead()) }
+            }
+        } else if (state.isSummitOrPass) {
             state.yourVisits?.let { visits -> item { YourVisitsCard(state, visits, Modifier.mapSheetLead()) } }
         } else {
             item { ConditionsCard(state, Modifier.mapSheetLead()) }
@@ -371,6 +385,9 @@ private fun MonthRow(row: DiveSiteMonthRow, header: Boolean) {
 private fun About(state: SiteState, site: SiteView) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(SiteTexts.radius(site, LocalUnitSystem.current).string(), style = MaterialTheme.typography.bodyMedium)
+        // A crag's rock and styles (sites/crags).
+        CragTexts.rock(site.record.climbing)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+        CragTexts.styles(site.record.climbing)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
         CreatedBy(site.creator.handle.value)
         SiteTexts.access(site)?.let { Text(it.string(), Modifier.testTag(SiteTags.ACCESS), style = MaterialTheme.typography.bodyMedium) }
         CreditLines(SiteTexts.credit(site).toImmutableList())

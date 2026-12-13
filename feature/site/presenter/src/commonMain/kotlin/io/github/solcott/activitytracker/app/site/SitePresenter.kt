@@ -17,14 +17,20 @@ import io.github.solcott.activitytracker.app.names.sharedPlaceOf
 import io.github.solcott.activitytracker.app.rememberBoardSummary
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
+import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
+import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.SegmentNames
+import io.github.solcott.activitytracker.data.segments.SiteReports
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.of
@@ -33,21 +39,34 @@ import io.github.solcott.dataresult.dataOrNull
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import kotlin.time.Clock
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 
 @CircuitInject(SiteScreen::class, SessionScope::class)
 @Composable
-@Suppress("LongMethod") // An event per action on the site and its dives.
-fun SitePresenter(screen: SiteScreen, navigator: Navigator, sites: SiteRepository, names: SegmentNames): SiteState {
+@Suppress("LongMethod", "LongParameterList") // An event per action on the site and its dives; a crag's reports and steward status.
+fun SitePresenter(
+    screen: SiteScreen,
+    navigator: Navigator,
+    sites: SiteRepository,
+    names: SegmentNames,
+    reports: SiteReports,
+    clubs: ClubRepository,
+    clubTrails: ClubTrailRepository,
+    clubSignIn: ClubSignIn,
+    clock: Clock,
+): SiteState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
 
     // Retained, so coming back from a dive shows the site at once; the viewer's own name changes show over each read.
     val content =
         produceRetainedContentState<SiteView?>(null, reload.key) {
-            combine(sites.siteOutcome(uri), names.changes) { outcome, _ -> outcome.mapData(names::applyTo) }
+            combine(sites.siteOutcome(uri), names.changes, reports.changes) { outcome, _, _ ->
+                outcome.mapData { site -> reports.applyTo(names.applyTo(site)) }
+            }
         }
     val site = content.data
     val outline = remember(site?.record) { site?.record?.let { siteOutline(it.lat, it.lng, it.radius) } }
@@ -75,6 +94,11 @@ fun SitePresenter(screen: SiteScreen, navigator: Navigator, sites: SiteRepositor
             names = names,
         )
 
+    // A crag's reports and its steward's status (sites/crags); nothing for any other kind of site.
+    val flights = rememberSingleFlight()
+    val cragStatus = rememberCragStatus(site, clubs, clubTrails, clubSignIn, flights, clock)
+    val cragReports = rememberCragReportFields(site, reports, clock, offersStatus = cragStatus.club != null, openStatus = cragStatus.open)
+
     // Retained but not saved: a return from a dive keeps what was open, and a new visit starts with every strip closed.
     var openStrip by rememberRetained { mutableStateOf<SiteStrip?>(null) }
     // A failed vote or proposal opens Names, where the failure shows.
@@ -91,6 +115,9 @@ fun SitePresenter(screen: SiteScreen, navigator: Navigator, sites: SiteRepositor
         viewerDid = names.self.value,
         revealed = rememberRevealed(),
         openStrip = openStrip,
+        reports = cragReports,
+        status = cragStatus.sheet,
+        closed = remember(site) { site?.let { it.kind == SiteKind.CRAG && CragPageTexts.closed(it, clock.now()) } == true },
     ) { event ->
         when (event) {
             SiteEvent.Back -> navigator.pop()

@@ -10,9 +10,11 @@ import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.readArea
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityCragView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
+import io.github.solcott.activitytracker.lexicon.app.GetActivityCrags
 import io.github.solcott.activitytracker.lexicon.app.GetSite
 import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
@@ -33,10 +35,12 @@ import kotlinx.coroutines.flow.update
 
 /**
  * The AppView's site queries (sites): a site of any kind, its visits, a dive site's conditions, its Regulars, and the check before one is
- * published. Browse and search ask for the kinds the apps show, now dive only (sites/site-kinds).
+ * published. Browse and search ask for the kinds the apps show, dive by default (sites/site-kinds); Edit activity's Crag strip asks for
+ * crags by name explicitly ([searchCrags], sites/crags).
  */
 @SingleIn(SessionScope::class)
 @Inject
+@Suppress("TooManyFunctions") // One read per thing a site page, browse, search or a form asks of the AppView.
 class SiteRepository(private val clients: SessionClients) {
     /** The dives the signed-in athlete published a site from this session ([SitePublisher]), so their pages can say so. */
     val createdFrom: StateFlow<Set<AtUri>>
@@ -105,6 +109,14 @@ class SiteRepository(private val clients: SessionClients) {
         Page(output.sites, Unit, output.cursor)
     }
 
+    /** The crags near [activity]'s track, nearest first, with the one its time picks (sites/crags); its athlete's alone. */
+    suspend fun activityCrags(activity: AtUri): List<ActivityCragView> =
+        clients.appView.query(GetActivityCrags.method, GetActivityCrags.Params(activity)).crags
+
+    /** Up to [limit] crags whose name contains [query], best match first (sites/crags). */
+    suspend fun searchCrags(query: String, limit: Int = CRAG_SEARCH_LIMIT): List<SiteView> =
+        clients.appView.query(SearchSiteNames.method, SearchSiteNames.Params(query, kinds = listOf(SiteKind.CRAG), limit = limit)).sites
+
     /**
      * The live sites of [kind] near enough to ([lat], [lng]), in 1e-7 degrees, to duplicate it, and how many more sites the athlete may
      * create today.
@@ -113,10 +125,12 @@ class SiteRepository(private val clients: SessionClients) {
         clients.appView.procedure(CheckSite.method, CheckSite.Input(kind, lat = lat, lng = lng))
 
     companion object {
-        /** The kinds browse and name search show until a screen offers another (sites/site-kinds). */
+        /** The kinds browse and name search show by default; a screen that offers another kind asks for it (sites/site-kinds). */
         val SHOWN_KINDS: List<String> = listOf(SiteKind.DIVE)
     }
 }
 
 /** The sites in an area, and whether there were more than [SiteRepository.areaSites] read. */
 data class AreaSites(val sites: List<SiteView>, val capped: Boolean)
+
+private const val CRAG_SEARCH_LIMIT = 10

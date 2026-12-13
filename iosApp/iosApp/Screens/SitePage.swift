@@ -31,6 +31,9 @@ struct SitePage: View {
             Text(verbatim: state.site.map { PlaceNameTexts.shared.currentName(site: $0) } ?? ""), titleShown: state.site == nil
         )
         .placeNames(state.names)
+        // A crag's report sheet and its steward's status sheet (sites/crags).
+        .trailReportSheet(state.reports)
+        .trailStatusSheet(state.status)
     }
 
     private func list(_ site: SiteView) -> some View {
@@ -41,7 +44,12 @@ struct SitePage: View {
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadDiveSite, retry: retry).listStatusRow()
             // The middle detent shows the sign and this card (ui/card-pages); each card marks its own row as the lead.
-            if state.isSummitOrPass {
+            if state.isCrag {
+                // Its official or steward band first, then climbers' word (sites/crags).
+                if let card = state.reports.card {
+                    TrailConditionsSection(fields: state.reports, card: card, lead: true)
+                }
+            } else if state.isSummitOrPass {
                 if let visits = state.yourVisits { SiteYourVisitsSection(state: state, visits: visits) }
             } else {
                 SiteConditionsSection(state: state)
@@ -309,6 +317,9 @@ private struct SiteAbout: View {
         let texts = SiteTexts.shared
         VStack(alignment: .leading, spacing: 4) {
             Text(texts.radius(site: site, units: stats.units))
+            // A crag's rock and styles (sites/crags).
+            if let rock = CragTexts.shared.rock(climbing: site.record.climbing) { Text(rock) }
+            if let styles = CragTexts.shared.styles(climbing: site.record.climbing) { Text(styles) }
             Text(texts.createdBy(site: site)).font(.subheadline).foregroundStyle(.secondary)
             if let access = texts.access(site: site) { Text(access) }
         }

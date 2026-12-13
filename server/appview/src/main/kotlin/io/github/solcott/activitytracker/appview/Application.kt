@@ -32,7 +32,6 @@ import io.github.solcott.activitytracker.appview.api.PrivateMediaTokens
 import io.github.solcott.activitytracker.appview.api.ResolvingPdsLookup
 import io.github.solcott.activitytracker.appview.api.SegmentCandidateViews
 import io.github.solcott.activitytracker.appview.api.SegmentViews
-import io.github.solcott.activitytracker.appview.api.SiteViews
 import io.github.solcott.activitytracker.appview.api.SpaceAccess
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.StreamSource
@@ -88,7 +87,6 @@ import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
-import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SegmentClaims
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
@@ -109,7 +107,6 @@ import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.terrain.TerrainTiles
-import io.github.solcott.activitytracker.traildatasets.StatusDatasets
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -404,10 +401,7 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
         }
         // Operators' reindexes (admin/repo-reindex); each run is launched in the supervisor's scope and outlives the round that started it.
         supervisor.loop(WorkerNames.REPO_REINDEXER) { reindexer.run(supervisor.scope, it) }
-        // Land managers' live trail status (segments/official-trail-status), from the mapping files the operator configured.
-        val officialStatus = config.trailDatasetsDir?.let { OfficialStatusPoller(db, outbound.http, StatusDatasets.read(File(it))) }
-        if (officialStatus != null) supervisor.loop(WorkerNames.OFFICIAL_STATUS) { officialStatus.run(it) }
-        else registry.disabled(WorkerNames.OFFICIAL_STATUS, WorkerKind.LOOP, "TRAIL_DATASETS_DIR is not set")
+        startStatusPollers(supervisor, config.trailDatasetsDir, db, outbound.http)
         StartedWorkers(jetstream, labels)
     }
 
@@ -598,7 +592,7 @@ private fun Route.publicRoutes(
     )
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
-    siteRoutes(SiteViews(db, avatars, segmentImporter = config.segmentImporter, names = config.segmentNames), verifier)
+    siteRoutes(siteViewsOf(db, avatars, config, stewards), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)

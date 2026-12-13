@@ -81,6 +81,15 @@ object DetailCategory {
                 { it.polylineGaps != null },
             ),
             SummaryField(
+                "crag",
+                MAP,
+                { it.crag != null },
+                { it.copy(crag = null) },
+                { d, r -> d.copy(crag = r.crag) },
+                { r, d -> d.crag?.let { r.copy(crag = it) } ?: r },
+                { it.crag != null },
+            ),
+            SummaryField(
                 "avgSpeed",
                 SPEED,
                 { it.avgSpeed != null },

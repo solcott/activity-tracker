@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -40,7 +41,12 @@ internal data class MovePayload(
     val tiers: Map<String, String>? = null,
     val gear: List<String>? = null,
     val widenCoreCharts: Boolean = true,
+    /** The crag pick the edit chose (sites/crags), a Map category field; null when it didn't change it. */
+    val crag: CragChange? = null,
 )
+
+/** A crag pick as a move carries it: the crag's [site] URI, or null for None. */
+@Serializable data class CragChange(val site: String?)
 
 /** A visibility change still queued: the activity is shown at [to], each category at [tiers] (null for one that moves with another). */
 data class PendingMove(val to: String, val tiers: Map<String, String>?)
@@ -80,15 +86,24 @@ class ActivityMoves(
      * keeping their categories. Refuses, queueing nothing, what the session can't write: a non-public visibility without spaces, a narrower
      * category without details, zones it would have to hide without the grant. The athlete's views show the change at once.
      */
-    suspend fun queue(activity: ActivityView, choice: VisibilityChoice, gear: List<AtUri>? = null, widenCoreCharts: Boolean = true) {
+    suspend fun queue(
+        activity: ActivityView,
+        choice: VisibilityChoice,
+        gear: List<AtUri>? = null,
+        widenCoreCharts: Boolean = true,
+        crag: CragChange? = null,
+    ) {
         val capped = choice.capped()
         val to = Visibility.known(capped.activity)
-        val full = activity.effectiveRecord().withGear(gear)
+        val full = activity.effectiveRecord().withGear(gear).withCrag(crag)
         clients.requireSpacesFor(to)
         clients.requireDetailsGrant(full, capped.tiers, to)
         zones.requireCanWrite(zonesTier(capped.tiers))
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
-        enqueue(MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts), label = activity.record.title)
+        enqueue(
+            MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag),
+            label = activity.record.title,
+        )
         for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = activity.record.title)
         // After each move, its for-my record follows (feed/formy-mirror): written once Public, never left once narrower.
         formy.queueSync(activity.uri, activity.record.title, combined = activity.combinedInto)
@@ -139,7 +154,7 @@ class ActivityMoves(
         if (Visibility.known(to) != Visibility.PUBLIC && formy.sharing != false) clients.withdrawOurFormy(requireNotNull(uri.rkey))
         // Zones first: a session that can't move them stops here, before the charts are narrower than their zones.
         if (before != after) zones.move(uri, after)
-        places.save(stored, desired, stored.full?.withGear(payload.gear?.map(::AtUri)))
+        places.save(stored, desired, stored.full?.withGear(payload.gear?.map(::AtUri))?.withCrag(payload.crag))
     }
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */
@@ -183,6 +198,10 @@ internal suspend fun AppDatabase.queueRepair(did: String, stored: StoredActivity
     val to = stored.recordTiers.lastOrNull() ?: return
     movePayloads(did, clock).queueMove(MovePayload(stored.uri.value, to), stored.full?.title)
 }
+
+/** This record with [crag]'s pick in place of its own (sites/crags), or as it is when [crag] is null. */
+internal fun ActivityRecord.withCrag(crag: CragChange?): ActivityRecord =
+    if (crag == null) this else copy(crag = CragPick(site = crag.site?.let(::AtUri)))
 
 /** This record with [gear] in place of its own, or as it is when [gear] is null. */
 internal fun ActivityRecord.withGear(gear: List<AtUri>?): ActivityRecord =

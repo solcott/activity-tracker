@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.CombineRules
+import io.github.solcott.activitytracker.data.activity.CragChange
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
@@ -41,6 +42,7 @@ import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentTrackStore
+import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -70,6 +72,7 @@ fun EditActivityPresenter(
     gearChoices: GearChoices,
     typeChoices: ActivityTypeChoices,
     invites: ActivityInvitesRepository,
+    sites: SiteRepository,
 ): EditActivityState {
     val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
@@ -118,6 +121,8 @@ fun EditActivityPresenter(
     val seededTitle = shown?.record?.title.orEmpty()
     // The gear to save, when the athlete changed it.
     val gearEdit = shown?.let { gear.changedFrom(it.effectiveRecord().gear.orEmpty()) }
+    // A climb's crag (sites/crags): a Map category field, saved with the visibility move like gear.
+    val crag = rememberEditCrag(shown, type.selected, sites)
     val changes =
         EditChange.of(
             if (shown == null) {
@@ -126,6 +131,7 @@ fun EditActivityPresenter(
                 buildSet {
                     if (type.selected != shown.record.activityType) add(EditPart.Sport)
                     if (title.text.toString() != seededTitle || form.descriptionChanged) add(EditPart.Title)
+                    if (crag.change != null) add(EditPart.Crag)
                     if (form.photosChanged) add(EditPart.Photos)
                     if (gearEdit != null) add(EditPart.Gear)
                     if (shown.record.sport == Sport.DIVE && form.diveSiteChanged) add(EditPart.DiveSite)
@@ -155,7 +161,7 @@ fun EditActivityPresenter(
             // Rewriting the record reads it from the PDS first, so a save that leaves it as it is (only who sees it, gear or
             // leaderboards changed) doesn't, and saves offline.
             if (changes.any { it.part in RECORD_PARTS } || edit.clubsHidden != null) manager.edit(current, edit)
-            saveVisibility(manager, current, visibility, gearEdit)
+            saveVisibility(manager, current, visibility, gearEdit, crag.change)
             exclusion.save()
             navigator.pop()
         }
@@ -183,6 +189,7 @@ fun EditActivityPresenter(
         confirmCoreCharts = visibility.confirmingCoreCharts,
         leaderboardExclusion = exclusion.excluded.takeIf { shown != null },
         gear = gear.field.takeIf { shown != null },
+        crag = crag.field,
         textsFit = textsFit,
         changes = changes,
         recording =
@@ -243,12 +250,18 @@ fun EditActivityPresenter(
 private val RECORD_PARTS = setOf(EditPart.Sport, EditPart.Title, EditPart.Photos, EditPart.DiveSite)
 
 /**
- * Saves who sees [activity] when the athlete changed it, or its gear ([gearEdit]) changed: gear moves with its category, so a change to
- * either rewrites every place the activity is stored.
+ * Saves who sees [activity] when the athlete changed it, or its gear ([gearEdit]) or crag pick ([cragEdit]) changed: each moves with its
+ * category, so a change to any rewrites every place the activity is stored.
  */
-private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityView, visibility: EditVisibility, gearEdit: List<AtUri>?) {
-    val choice = visibility.changed ?: visibility.current?.takeIf { gearEdit != null } ?: return
-    manager.setVisibility(activity, choice, gear = gearEdit, widenCoreCharts = visibility.mayWidenCoreCharts)
+private suspend fun saveVisibility(
+    manager: ActivityManager,
+    activity: ActivityView,
+    visibility: EditVisibility,
+    gearEdit: List<AtUri>?,
+    cragEdit: CragChange?,
+) {
+    val choice = visibility.changed ?: visibility.current?.takeIf { gearEdit != null || cragEdit != null } ?: return
+    manager.setVisibility(activity, choice, gear = gearEdit, widenCoreCharts = visibility.mayWidenCoreCharts, crag = cragEdit)
 }
 
 /** What Edit fills from the activity it shows. */

@@ -97,6 +97,17 @@ Decisions taken while recording (not in the sketch):
 - The pick follows the Map category: shown only to those who may see the activity's map.
 - A climbing activity with a crag visit the viewer may see shows a Crag card holding its place row, above Summits and passes, as the summit card does.
 
+### Finish review (Dec 12, 2026)
+
+Verdict: fix. The sandstone board with its cross-bedding and the cream carabiner-over-grades tile match the comp on both platforms in both themes; so do the boulder field's tile, the kicker, the figures, the Conditions card, the official band, the place rows and the closed strip. Fixed:
+1. Under a closed official band the climbers' lead steps down to a title, as under a steward's word, so the band stays the Conditions card's headline (`ConditionsCard.quietLead`, the crag's card setting `bandLeads`); the trail page is unchanged.
+2. iOS's Closed badge on a sign is the sign's ink over its faint fill, as Compose draws it; the closure's red stays in the band.
+3. The open Crag strip has captures: in the About card's strip card in Compose (`ActivityFormCragStripOpen`) and inside Edit activity on iOS (`cragStripOpen`).
+4. The activity page's Crag row trails the grade range over the routes ("5.10a–5.13d" over "142 routes"), as the summit rows trail their elevation (`CragTexts.value`).
+5. The area line sits in the name's column under the name, not under the tile.
+
+Kept as adaptations: Report as the shipped card's button at its foot; the strip's lines in the app's distance units ("Your track · 0.04 km"); "Left Flank · chosen" for a pick. The kicker above the name is the place sign's since its first round; removing kickers is a system-wide call, not this round's.
+
 ## Water round (water-spots, 2026-12-12)
 
 Mode: Operate. Audience: a surfer, kiter, windsurfer, SUP paddler or open-water swimmer, on a phone on the beach or the evening before: what's it like now (size, surface, wind, water temperature), is anything wrong (current, algae, an official advisory), who goes there. Constraints as above, plus Create site (`CreateSiteUi.kt`, iOS `CreateSiteView`) for adding a spot; OpenSpec change `water-spots`. It builds on the Crag round's shared Conditions card, report sheet and closure band.

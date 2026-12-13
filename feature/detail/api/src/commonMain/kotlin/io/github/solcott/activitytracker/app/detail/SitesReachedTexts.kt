@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.browse.ValueParts
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.SignElevation
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DurationText
@@ -36,6 +37,24 @@ object SitesReachedTexts {
         val elevation = reach.elevation?.let { SignElevation.of(it, units) }?.let { ValueParts(it.value, it.unit) }
         return SiteReachedRow(reach.site.uri, AppText.written(reach.site.name), line, elevation, pass)
     }
+
+    /** The Crag card's title (sites/crags). */
+    val cragTitle: AppText = AppText.named("activity_crag")
+
+    /**
+     * The crag [activity] was climbed at, as the Crag card's row (sites/crags): its name, its kicker and area ("Sport · Trad · Crag · Red
+     * River Gorge"), its grade range over its routes trailing, and whether its mark is a boulder field's; null when the viewer may not see
+     * a crag visit.
+     */
+    fun crag(activity: ActivityView): SiteReachedRow? =
+        activity.site
+            ?.takeIf { it.kind == SiteKind.CRAG }
+            ?.let {
+                SiteReachedRow(it.uri, AppText.written(it.name), CragTexts.rowLine(it.climbing), CragTexts.value(it.climbing), pass = false)
+            }
+
+    /** Whether the Crag card's row is a boulder field's. */
+    fun isBoulderField(activity: ActivityView): Boolean = CragTexts.isBoulderField(activity.site?.climbing)
 
     /** How far into the activity: "52 min" within the first hour, "1 h 52 min" after it. */
     fun reachedAfter(seconds: Long): AppText {

@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
@@ -133,13 +134,14 @@ object ActivityPageTexts {
      * ([opensDiveSite]); or the logbook's own site text when it visits none the viewer may see; null for neither.
      */
     fun diveSite(activity: ActivityView): AppText? {
-        val visited = activity.site
+        // A climb's crag has its own card (sites/crags).
+        val visited = activity.site?.takeIf { it.kind != SiteKind.CRAG }
         if (visited != null) return PlaceTexts.withStatus(AppText.written(visited.name), visited.status)
         return activity.record.dive?.site?.let(AppText::written)
     }
 
     /** The dive site line opens the site's page: the dive visits one the viewer may see. */
-    fun opensDiveSite(activity: ActivityView): Boolean = activity.site != null
+    fun opensDiveSite(activity: ActivityView): Boolean = activity.site?.let { it.kind != SiteKind.CRAG } == true
 
     /** The page's title line: the activity's title, or its type when untitled. */
     fun heading(activity: ActivityView): AppText =

@@ -23,6 +23,8 @@ import io.github.solcott.activitytracker.app.ui.string
 
 /** The summits and passes the activity reached in a card after its segments (sites/summits); nothing when it reached none. */
 internal fun LazyListScope.sitesReached(state: ActivityDetailPage) {
+    // The crag climbed at, above Summits and passes (sites/crags).
+    if (SitesReachedTexts.crag(state.activity) != null) item(key = CRAG_KEY) { CragCard(state) }
     if (state.activity.sitesReached.isNullOrEmpty()) return
     item(key = SITES_REACHED_KEY) { SitesReachedCard(state) }
 }
@@ -56,6 +58,31 @@ internal fun SitesReachedCard(state: ActivityDetailPage, modifier: Modifier = Mo
         }
     }
 }
+
+/** The Crag card (sites/crags): the crag's place row with its sandstone mark, its name and its kicker and area; it opens the crag. */
+@Composable
+internal fun CragCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
+    val row = remember(state.activity.site) { SitesReachedTexts.crag(state.activity) } ?: return
+    Column(modifier.fillMaxWidth().testTag(CRAG_KEY)) {
+        AppSectionHeader(SitesReachedTexts.cragTitle.string())
+        AppCard {
+            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
+                PlaceRow(
+                    row.name,
+                    row.line,
+                    Modifier.highlight(placement = HighlightPlacement.Fill)
+                        .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = BrowseMark.Crag(boulder = SitesReachedTexts.isBoulderField(state.activity)),
+                    value = row.elevation,
+                )
+            }
+        }
+    }
+}
+
+/** Where the Crag card sits in the page's list, and where tests find it. */
+internal const val CRAG_KEY = "crag"
 
 /** Where the card sits in the page's list, and where tests find it. */
 internal const val SITES_REACHED_KEY = "sites-reached"

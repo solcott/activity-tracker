@@ -22,10 +22,21 @@ class SiteKindTextsTest {
     }
 
     @Test
+    fun aCragShowsAsACrag() {
+        assertEquals(AppText.named("crag_site_kind"), SiteKindTexts.kind(SiteKind.CRAG))
+        assertEquals(
+            AppText.named("post_card_crag", AppText.written("Left Flank")),
+            SiteKindTexts.proposalPlace(SiteKind.CRAG, "Left Flank"),
+        )
+        assertEquals(ActivityType(Sport.CLIMB), SiteKindTexts.icon(SiteKind.CRAG))
+        assertEquals(PlaceSignLook.Crag, SiteKindTexts.look(SiteKind.CRAG))
+    }
+
+    @Test
     fun anUnknownKindShowsAsAPlainPlace() {
-        assertEquals(AppText.named("site_kind_place"), SiteKindTexts.kind("crag"))
-        assertEquals(AppText.named("post_card_site", AppText.written("Crag")), SiteKindTexts.proposalPlace("crag", "Crag"))
-        assertNull(SiteKindTexts.icon("crag"), "no icon rather than a diver's")
-        assertEquals(PlaceSignLook.Dive, SiteKindTexts.look("crag"), "the sign has no plain look yet")
+        assertEquals(AppText.named("site_kind_place"), SiteKindTexts.kind("hutRoof"))
+        assertEquals(AppText.named("post_card_site", AppText.written("Hut")), SiteKindTexts.proposalPlace("hutRoof", "Hut"))
+        assertNull(SiteKindTexts.icon("hutRoof"), "no icon rather than a diver's")
+        assertEquals(PlaceSignLook.Dive, SiteKindTexts.look("hutRoof"), "the sign has no plain look yet")
     }
 }

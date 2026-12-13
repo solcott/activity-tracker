@@ -18,6 +18,7 @@ object SiteKindTexts {
         when (kind) {
             SiteKind.SUMMIT -> PlaceSignLook.Summit
             SiteKind.PASS -> PlaceSignLook.Pass
+            SiteKind.CRAG -> PlaceSignLook.Crag
             else -> PlaceSignLook.Dive
         }
 
@@ -27,6 +28,7 @@ object SiteKindTexts {
             SiteKind.DIVE -> AppText.named("dive_site_kind")
             SiteKind.SUMMIT -> AppText.named("summit_site_kind")
             SiteKind.PASS -> AppText.named("pass_site_kind")
+            SiteKind.CRAG -> AppText.named("crag_site_kind")
             else -> AppText.named("site_kind_place")
         }
 
@@ -36,6 +38,7 @@ object SiteKindTexts {
             SiteKind.DIVE -> AppText.named("post_card_dive_site", AppText.written(name))
             SiteKind.SUMMIT -> AppText.named("post_card_summit", AppText.written(name))
             SiteKind.PASS -> AppText.named("post_card_pass", AppText.written(name))
+            SiteKind.CRAG -> AppText.named("post_card_crag", AppText.written(name))
             else -> AppText.named("post_card_site", AppText.written(name))
         }
 

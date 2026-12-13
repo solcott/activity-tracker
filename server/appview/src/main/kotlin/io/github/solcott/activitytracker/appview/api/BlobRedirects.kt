@@ -223,6 +223,7 @@ private fun JdbcTransaction.isPublicActivityMedia(did: String, cid: String): Boo
     !mediaRows(did, cid) { visibleTo(null) }.empty() ||
         !gearPhotoRows(did, cid) { gearVisibleTo(null) }.empty() ||
         isServedTrailReportPhoto(did, cid) ||
+        isServedSiteReportPhoto(did, cid) ||
         isServedPathPhoto(did, cid)
 
 /**

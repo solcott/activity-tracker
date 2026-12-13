@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.SiteReports
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.db.TrailReports
@@ -131,6 +132,7 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.FEED_SEGMENT_NAME_PROPOSAL to byUri(SegmentNameProposals.uri, SegmentNameProposals.cid),
         Nsid.FEED_TRAIL_DETAIL_SUGGESTION to byUri(TrailDetailSuggestions.uri, TrailDetailSuggestions.cid),
         Nsid.FEED_TRAIL_REPORT to byUri(TrailReports.uri, TrailReports.cid),
+        Nsid.FEED_SITE_REPORT to byUri(SiteReports.uri, SiteReports.cid),
         // A site row's URI names its collection: a feed.site, or a feed.diveSite not yet moved (sites/site-moves).
         Nsid.FEED_SITE to byUri(Sites.uri, Sites.cid),
         Nsid.FEED_DIVE_SITE to byUri(Sites.uri, Sites.cid),
