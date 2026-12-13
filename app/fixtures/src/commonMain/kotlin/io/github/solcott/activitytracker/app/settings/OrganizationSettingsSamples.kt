@@ -82,9 +82,14 @@ object OrganizationSettingsSamples {
                 "brandWaitingForReview" to brand(BrandReview.WAITING_FOR_REVIEW),
                 "brandDeclined" to brand(BrandReview.DECLINED),
                 "brandApproved" to brand(BrandReview.APPROVED),
-                // A land manager switching to Brand before saving: the club strip goes and the save bar names the kind and the club it drops.
+                // A land manager switching to Brand before saving: the club strip goes, and the save bar names the kind
+                // and the club it drops.
                 "switchingToBrand" to
-                    declared().copy(kind = OrganizationKind.BRAND, changes = persistentListOf(OrganizationSettingsTexts.kindLabel, OrganizationSettingsTexts.clubLabel)),
+                    declared()
+                        .copy(
+                            kind = OrganizationKind.BRAND,
+                            changes = persistentListOf(OrganizationSettingsTexts.kindLabel, OrganizationSettingsTexts.clubLabel),
+                        ),
                 "verifies" to declared().copy(vouchScope = VerifiedOrganizationsSamples.scope),
                 "clubOwed" to
                     declared()
