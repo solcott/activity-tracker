@@ -45,7 +45,8 @@ struct RoutePage: View {
                 rank: AppText.Companion.shared.written(text: ""), accented: false, athlete: ascent.athlete,
                 detail: state.ascentDetail(ascent: ascent),
                 value: AppStrings.string(state.ascentResult(ascent: ascent)), own: state.isOwn(ascent: ascent),
-                note: state.ascentNote(ascent: ascent), showsRank: false
+                note: state.ascentNote(ascent: ascent), showsRank: false,
+                trailing: AnyView(ResultChip(result: ascent.tick.result, boulder: state.boulder))
             ) {
                 send(RouteEvent.OpenAscent(ascent: ascent))
             }
