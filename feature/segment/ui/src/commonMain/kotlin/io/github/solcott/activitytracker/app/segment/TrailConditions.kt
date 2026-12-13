@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.BlurCover
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppButtonRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -140,12 +141,13 @@ internal fun ConditionsCard(
                 }
                 card.ask?.let { Text(it.string(), style = MaterialTheme.typography.bodyLarge) }
                 if (card.offersReport) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppButton(onClick = { send(ReportEvent.Open) }, Modifier.weight(1f)) {
-                            Text(stringResource(Res.string.trail_report_conditions))
+                    // Side by side while both labels fit their halves, else stacked: a label never wraps.
+                    AppButtonRow {
+                        AppButton(onClick = { send(ReportEvent.Open) }) {
+                            Text(stringResource(Res.string.trail_report_conditions), maxLines = 1)
                         }
-                        AppSecondaryButton(onClick = { send(ReportEvent.OpenAddPhotos) }, Modifier.weight(1f)) {
-                            Text(stringResource(Res.string.trail_add_photos))
+                        AppSecondaryButton(onClick = { send(ReportEvent.OpenAddPhotos) }) {
+                            Text(stringResource(Res.string.trail_add_photos), maxLines = 1)
                         }
                     }
                 }
