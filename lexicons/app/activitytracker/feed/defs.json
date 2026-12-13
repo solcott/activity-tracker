@@ -1087,7 +1087,7 @@
       "required": ["tick", "route", "firstSend"],
       "properties": {
         "tick": { "type": "ref", "ref": "app.activitytracker.feed.activity#tick" },
-        "route": { "type": "ref", "ref": "#routeViewBasic", "description": "The route, resolved to the route it duplicates. Absent while the route isn't indexed or served." },
+        "route": { "type": "ref", "ref": "#routeViewBasic", "description": "The route, resolved to the route it duplicates. A tick whose route isn't indexed or served is left out of the activity's ticks (and still counted in its tickSummary)." },
         "firstSend": { "type": "boolean", "description": "A send with no earlier send of the route among the athlete's ticks the viewer may see." }
       }
     },
