@@ -23,7 +23,7 @@ internal const val ORGANIZATION_RKEY = "self"
 
 /**
  * [author]'s organization record: an unknown kind reads as a trail organization, free text is held to the lexicon's limits, and a club
- * naming the account itself is dropped. A rewrite keeps its first indexing time.
+ * naming the account itself, or named by a brand, which never links one, is dropped. A rewrite keeps its first indexing time.
  */
 internal fun JdbcTransaction.upsertOrganization(author: Did, json: JsonObject, now: Long) {
     val record = AtJson.decodeFromJsonElement(OrganizationRecord.serializer(), json)
@@ -40,7 +40,10 @@ internal fun JdbcTransaction.upsertOrganization(author: Did, json: JsonObject, n
                 ?.let { text -> ActivityRecord.clampText(text, OrganizationRecord.MAX_CONTACT_GRAPHEMES) }
                 ?.take(contact.width)
                 ?.ifEmpty { null }
-        it[clubDid] = record.club?.value?.takeIf { club -> club.length <= clubDid.width && club != author.value }
+        it[clubDid] =
+            record.club?.value?.takeIf { club ->
+                club.length <= clubDid.width && club != author.value && kind != OrganizationKind.BRAND
+            }
         it[createdAt] = record.createdAt.toEpochMilliseconds()
         it[indexedAt] = stored?.get(Organizations.indexedAt) ?: now
     }

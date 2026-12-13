@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.VouchMayVouch
 import io.github.solcott.activitytracker.appview.db.Vouches
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.reindex.queueReindex
+import io.github.solcott.activitytracker.appview.segments.countedBrands
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -21,6 +22,7 @@ import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
@@ -92,9 +94,15 @@ internal fun JdbcTransaction.deleteVouch(uri: AtUri) {
 internal fun JdbcTransaction.vouchHoldings(author: Did): Map<String, String?> =
     Vouches.select(Vouches.subjectDid).where { Vouches.authorDid eq author.value }.associate { it[Vouches.subjectDid] to null }
 
-/** Whether [did] is an organization now: an account with an `actor.organization`, or a club whose profile's kind is an organization's. */
+/**
+ * Whether [did] is an organization now: an account with an `actor.organization` (a brand only while it counts,
+ * clubs/organization-accounts), or a club whose profile's kind is an organization's.
+ */
 internal fun JdbcTransaction.isOrganization(did: String): Boolean =
-    !Organizations.select(Organizations.did).where { Organizations.did eq did }.empty() ||
+    !Organizations.select(Organizations.did)
+        .where { (Organizations.did eq did) and (Organizations.kind neq OrganizationKind.BRAND) }
+        .empty() ||
+        did in countedBrands(listOf(did)) ||
         !Clubs.select(Clubs.did).where { (Clubs.did eq did) and (Clubs.kind inList ClubKind.organizationKinds) }.empty()
 
 /**

@@ -376,4 +376,25 @@ class OrganizationAccountsTest : StewardTestBase() {
         }
         assertEquals(staff, own?.clubClaimed?.value)
     }
+
+    @Test
+    fun aLandManagerThatBecomesABrandLosesItsGrantAtOnce() {
+        linkedLandManager(subjects = listOf(seg))
+        approveLandManager(boundary = null)
+        update("3ku1", status = OfficialTrailState.CLOSED, club = staff)
+        assertNotNull(segmentView().landManager)
+        declare(kind = OrganizationKind.BRAND)
+        assertNull(acting(), "a brand is never linked")
+        assertEquals(ClubStewardshipState.UNLINKED, standing()?.state, "operators still see the grant, and may suspend it")
+        assertNull(segmentView().landManager, "its trail updates no longer apply")
+    }
+
+    @Test
+    fun aClubNamingABrandCountsNoLink() {
+        account(county, "specialized.com")
+        declare(kind = OrganizationKind.BRAND)
+        staffClub()
+        assertNull(acting())
+        assertNull(runBlocking { db.tx { Organizations.selectAll().single()[Organizations.clubDid] } }, "its record's club is dropped")
+    }
 }

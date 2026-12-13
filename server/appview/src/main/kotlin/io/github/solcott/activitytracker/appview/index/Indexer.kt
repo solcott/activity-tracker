@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.appview.db.AthleteFtp
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.Blocks
+import io.github.solcott.activitytracker.appview.db.BrandReviews
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
 import io.github.solcott.activitytracker.appview.db.ClubCalendarTokens
 import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
@@ -1074,6 +1075,8 @@ class Indexer(
                     // Organization accounts (clubs/organization-accounts): the declaration and an operator's class on it.
                     AccountRows(Organizations, Organizations.did),
                     AccountRows(OrgClasses, OrgClasses.did),
+                    // An operator's review of it as a brand.
+                    AccountRows(BrandReviews, BrandReviews.did),
                 )
 
         /**
