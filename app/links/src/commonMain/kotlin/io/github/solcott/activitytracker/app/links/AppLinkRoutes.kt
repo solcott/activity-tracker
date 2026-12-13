@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.detail.DataSection
+import io.github.solcott.activitytracker.app.detail.SharedActivityScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.feed.ImportBatchScreen
@@ -43,6 +44,7 @@ import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.moderation.ModerationScreen
 import io.github.solcott.activitytracker.app.post.PostPageScreen
 import io.github.solcott.activitytracker.app.post.PostQuotesScreen
+import io.github.solcott.activitytracker.app.post.SharedPostScreen
 import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
@@ -126,6 +128,10 @@ object AppLinkRoutes {
     val excluded: Set<KClass<out Screen>> =
         setOf(
             LoginScreen::class,
+            // A signed-out view of an activity's or post's own link (feed/signed-out-pages), opened only from that link before sign-in:
+            // the link itself names the signed-in page.
+            SharedActivityScreen::class,
+            SharedPostScreen::class,
             LeaveScreen::class,
             LeftElsewhereScreen::class,
             SegmentBrowseScreen::class,
@@ -179,6 +185,19 @@ object AppLinkRoutes {
                 }
             IMPORT -> here(ImportActivityScreen(query[COMBINE_INTO], query[SHARED], query[BRING_IN] == ALL)).takeIf { rest.isEmpty() }
             SETTINGS -> settings(rest, query)?.let { LinkPlan(LinkTab.You, it) }
+            else -> null
+        }
+    }
+
+    /**
+     * The page [link] shows someone who isn't signed in on the web (feed/signed-out-pages): an activity's or post's own page, as its
+     * signed-out screen, resolving a handle in it with [resolve]; null for any other link, a sub-page included, which waits for sign-in.
+     */
+    suspend fun signedOutPageOf(link: AppLink, resolve: suspend (String) -> String?): Screen? {
+        if (sharedPageOf(link) != SharedPage.Activity && sharedPageOf(link) != SharedPage.Post) return null
+        return when (val page = plan(link, viewer = "", resolve)?.chain?.singleOrNull()) {
+            is ActivityDetailScreen -> SharedActivityScreen(page.uri)
+            is PostPageScreen -> SharedPostScreen(page.uri)
             else -> null
         }
     }

@@ -23,29 +23,41 @@ import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import kotlinx.coroutines.launch
 
-/** Signed out: on the web, sign-in framed as the site's front page ([WebSignedOutShell]); elsewhere, [content] as it is (ui/web-shell). */
+/**
+ * Signed out: on the web, sign-in framed as the site's front page ([WebSignedOutShell]); elsewhere, [content] as it is (ui/web-shell).
+ * [toFront] is set while a shared page shows in place of the front page (feed/signed-out-pages).
+ */
 @Composable
-fun SignedOutFrame(content: @Composable () -> Unit) {
-    if (LocalUiPlatform.current == UiPlatform.Web) WebSignedOutShell(content = content) else content()
+fun SignedOutFrame(toFront: ((createAccount: Boolean) -> Unit)? = null, content: @Composable () -> Unit) {
+    if (LocalUiPlatform.current == UiPlatform.Web) WebSignedOutShell(toFront = toFront, content = content) else content()
 }
 
 /**
  * The web signed out (ui/web-shell): sign-in ([content], the login screen) framed as the site's front page, under the header's signed-out
  * form ([WebHeaderMode.SignedOut]) and ending with the footer's brand and About. The header reaches sign-in through [LoginShellActions]:
- * Sign in focuses the handle field, Create an account opens sign-in's own, and the mark scrolls back to the top.
+ * Sign in focuses the handle field, Create an account opens sign-in's own, and the mark scrolls back to the top. Over a shared page
+ * (feed/signed-out-pages), [content] is that page and [toFront] set: the header's actions open the front page over it instead.
  */
 @Composable
-fun WebSignedOutShell(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun WebSignedOutShell(
+    modifier: Modifier = Modifier,
+    toFront: ((createAccount: Boolean) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     val actions = remember { LoginShellActions() }
     val scope = rememberCoroutineScope()
     val chrome = remember { WebChrome(footer = { WebFooter(links = null, privacyUrl = webPrivacyUrl(), sourceUrl = webSourceUrl()) }) }
     val mode =
-        remember(actions) {
-            WebHeaderMode.SignedOut(
-                home = { scope.launch { actions.toTop() } },
-                signIn = { scope.launch { actions.signIn() } },
-                createAccount = actions::createAccount,
-            )
+        remember(actions, toFront) {
+            if (toFront != null) {
+                WebHeaderMode.SignedOut(home = { toFront(false) }, signIn = { toFront(false) }, createAccount = { toFront(true) })
+            } else {
+                WebHeaderMode.SignedOut(
+                    home = { scope.launch { actions.toTop() } },
+                    signIn = { scope.launch { actions.signIn() } },
+                    createAccount = actions::createAccount,
+                )
+            }
         }
     WithWindowWidth(modifier.fillMaxSize()) { width ->
         Column(Modifier.fillMaxSize()) {

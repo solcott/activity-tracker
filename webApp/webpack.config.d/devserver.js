@@ -16,5 +16,7 @@
   config.devServer.headers = [
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
     { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+    // Nothing here is for search engines (feed/signed-out-pages), as the AppView says too.
+    { key: 'X-Robots-Tag', value: 'noindex' },
   ]
 })(config)

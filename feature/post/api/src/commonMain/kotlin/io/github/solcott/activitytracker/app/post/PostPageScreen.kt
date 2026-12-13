@@ -4,9 +4,12 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
+import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteFields
 import io.github.solcott.activitytracker.app.report.Reporting
@@ -17,6 +20,12 @@ import io.github.solcott.uistate.ContentState
 
 /** A post's page (feed/post-page): its card, who liked and reposted it, and its comments block. [uri] is the `feed.post`'s AT-URI. */
 @CircuitSerializable(SessionScope::class) data class PostPageScreen(val uri: String) : Screen
+
+/**
+ * A post's page shared with someone who isn't signed in (feed/signed-out-pages): the same [PostPageState] as [PostPageScreen], read without
+ * an account, with [PostPage.signedOut] set. Only the web's signed-out shell opens it.
+ */
+@CircuitSerializable(AppScope::class) data class SharedPostScreen(val uri: String) : Screen
 
 /**
  * The post page (ui/content-loading): [content]'s status and origin are the post's load, its data the page, null until the post first
@@ -55,6 +64,8 @@ data class PostPage(
     val reporting: Reporting = Reporting(),
     /** The quote sheet and the delete confirmation (feed/quote-posts). */
     val quote: QuoteFields = QuoteFields(),
+    /** Set when no one is signed in (feed/signed-out-pages): every act asks them to sign in, and the page shows a card that does. */
+    val signedOut: SignedOutViewer? = null,
 ) {
     /** Show likes is offered: someone liked it, or the list is shown. */
     val showsLikesToggle: Boolean
@@ -71,6 +82,9 @@ data class PostPage(
 
 sealed interface PostPageEvent {
     data object Back : PostPageEvent
+
+    /** Signed out (feed/signed-out-pages): the viewer chose an act, or the card's Sign in or Create an account ([createAccount]). */
+    data class AskSignIn(val reason: SignInReason, val createAccount: Boolean = false) : PostPageEvent
 
     data object Retry : PostPageEvent
 

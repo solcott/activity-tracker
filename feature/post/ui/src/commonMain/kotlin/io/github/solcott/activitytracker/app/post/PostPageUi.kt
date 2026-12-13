@@ -15,6 +15,9 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.interactions.CommentsPreviewBlock
 import io.github.solcott.activitytracker.app.interactions.CommentsPreviewEvent
 import io.github.solcott.activitytracker.app.interactions.LikersList
+import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.login.SignedOutTexts
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.posts.PostActionRow
 import io.github.solcott.activitytracker.app.posts.PostCard
 import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
@@ -22,7 +25,10 @@ import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.CountTap
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.SignInCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -43,8 +49,10 @@ fun PostPageUi(state: PostPageState, modifier: Modifier = Modifier) {
     // The page once it has loaded and while it's there: the placeholder before the first load is null.
     val page = state.content.data.takeIf { state.content.hasLoaded && !state.notFound }
     val retry = { state.eventSink(PostPageEvent.Retry) }
+    // Signed out, the page is titled by whose post it is (feed/signed-out-pages).
+    val signedOut = state.content.data?.signedOut
     ListScreen(
-        title = stringResource(Res.string.post_page_title),
+        title = signedOut?.authorName ?: stringResource(Res.string.post_page_title),
         onBack = { state.eventSink(PostPageEvent.Back) },
         content = state.content,
         errorKind = UiError.Kind.LoadPost,
@@ -75,6 +83,24 @@ private fun LazyListScope.pageItems(state: PostPageState, page: PostPage, onRetr
     }
     errorItem(page.error)
     item(key = "social") { Social(state, page, Modifier.padding(top = 12.dp)) }
+    page.signedOut?.let { viewer -> item(key = "signIn") { SignedOutCard(state, viewer, Modifier.padding(top = 12.dp)) } }
+}
+
+/** The sign-in card on a post shared with someone who isn't signed in: its Sign in asks for more from the author. */
+@Composable
+private fun SignedOutCard(state: PostPageState, viewer: SignedOutViewer, modifier: Modifier = Modifier) {
+    WithWindowWidth { width ->
+        SignInCard(
+            title = SignedOutTexts.title(viewer).string(),
+            line = SignedOutTexts.line.string(),
+            signIn = SignedOutTexts.signIn.string(),
+            createAccount = SignedOutTexts.createAccount.string(),
+            onSignIn = { state.eventSink(PostPageEvent.AskSignIn(SignInReason.MoreFrom(viewer.authorName))) },
+            onCreateAccount = { state.eventSink(PostPageEvent.AskSignIn(SignInReason.MoreFrom(viewer.authorName), createAccount = true)) },
+            compact = width == WindowWidth.Compact,
+            modifier = modifier,
+        )
+    }
 }
 
 /**

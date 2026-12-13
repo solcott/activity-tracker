@@ -12,9 +12,11 @@ import io.github.solcott.activitytracker.app.fixtures.fakeRepostedPost
 import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.posts.QuoteFields
 import io.github.solcott.activitytracker.app.posts.QuoteSheetSamples
 import io.github.solcott.activitytracker.app.report.Reporting
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.PostViewerState
 import kotlinx.collections.immutable.persistentListOf
@@ -46,7 +48,20 @@ object PostPageSamples {
             contentSamples<PostPage?, PostPageState>(null, page) { PostPageState(it, eventSink = {}) } +
                 ("notFound" to notFound) +
                 ("reposters" to reposters) +
-                ("ownQuote" to ownQuote)
+                ("ownQuote" to ownQuote) +
+                ("signedOut" to signedOut)
+
+    /** The post shared with someone who isn't signed in (feed/signed-out-pages): a Public one, the card asking them to sign in. */
+    val signedOut: PostPageState
+        get() {
+            val public = post.copy(visibility = null)
+            return PostPageState(
+                ContentStates.loaded(
+                    page.copy(post = public, viewerDid = SignedOutViewer.NO_ONE, signedOut = SignedOutViewer(public.author.shownName)),
+                ),
+                eventSink = {},
+            )
+        }
 
     /** The AppView doesn't serve the post to the viewer. */
     val notFound: PostPageState

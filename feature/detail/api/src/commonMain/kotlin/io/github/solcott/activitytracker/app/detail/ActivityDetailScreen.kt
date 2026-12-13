@@ -4,11 +4,14 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.ShownRoute
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
+import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.text.AppText
@@ -34,6 +37,12 @@ import kotlinx.collections.immutable.persistentListOf
  *   ([CombineSuggestionState.asPrompt]) rather than a banner, and the page waits for the AppView to index it.
  */
 @CircuitSerializable(SessionScope::class) data class ActivityDetailScreen(val uri: String, val suggestOnOpen: Boolean = false) : Screen
+
+/**
+ * An activity's page shared with someone who isn't signed in (feed/signed-out-pages): the same [ActivityDetailState] as
+ * [ActivityDetailScreen], read without an account, with [ActivityDetailPage.signedOut] set. Only the web's signed-out shell opens it.
+ */
+@CircuitSerializable(AppScope::class) data class SharedActivityScreen(val uri: String) : Screen
 
 /**
  * The activity page (ui/content-loading): [content]'s status and origin are the activity's load, and its data the page built from it and
@@ -164,6 +173,8 @@ data class ActivityDetailPage(
     val openCards: ImmutableSet<DetailSection>? = null,
     /** On a wide window, the side pane shows All data, from this section, in place of the page's summary; null while it doesn't. */
     val allData: DataSection? = null,
+    /** Set when no one is signed in (feed/signed-out-pages): every act asks them to sign in, and the page shows a card that does. */
+    val signedOut: SignedOutViewer? = null,
 ) {
     /**
      * The app another app's shared activity came from (feed/formy-activities), "From Treeline" or "From another app", shown in place of
@@ -325,6 +336,9 @@ data class ActivityExportState(
 
 sealed interface ActivityDetailEvent {
     data object Back : ActivityDetailEvent
+
+    /** Signed out (feed/signed-out-pages): the viewer chose an act, or the card's Sign in or Create an account ([createAccount]). */
+    data class AskSignIn(val reason: SignInReason, val createAccount: Boolean = false) : ActivityDetailEvent
 
     data object Retry : ActivityDetailEvent
 

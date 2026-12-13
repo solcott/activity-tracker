@@ -118,4 +118,20 @@ class HistoryMirrorTest {
         assertEquals("/profile/did:plc:bob/activity/3kact", HistoryMirror.signedOutPath("/profile/did:plc:bob/activity/3kact"))
         assertEquals("/", HistoryMirror.signedOutPath(null))
     }
+
+    @Test
+    fun signedOutTheFrontPageOverASharedPageIsAnEntryAtItsPathThatBackLeaves() {
+        // feed/signed-out-pages: both entries keep the shared page's path, so a reload keeps the link waiting.
+        val path = "/profile/alice.test/activity/3kride"
+        val shared = HistoryEntry("shared", tab = null, path)
+        val front = HistoryEntry("front", tab = null, path)
+
+        assertEquals(listOf(Replace(4, shared)), mirror.start(listOf(shared), at = 4))
+        assertEquals(listOf(Push(5, front)), mirror.show(listOf(shared, front)))
+        // The browser's Back lands on the shared page's entry, which the stack still holds.
+        assertEquals(shared, mirror.landed(4))
+        assertEquals(emptyList(), mirror.show(listOf(shared)))
+        // Asked again, the front page goes over it once more.
+        assertEquals(listOf(Push(5, front)), mirror.show(listOf(shared, front)))
+    }
 }

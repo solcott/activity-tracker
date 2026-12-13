@@ -626,6 +626,7 @@ typealias CommentsScreenState = CommentsPackage.CommentsScreenState
 typealias CommentsScreenEvent = CommentsPackage.CommentsScreenEvent
 typealias CommentsPage = CommentsPackage.CommentsPage
 typealias PostPageScreen = PostPackage.PostPageScreen
+typealias SharedPostScreen = PostPackage.SharedPostScreen
 typealias PostPageState = PostPackage.PostPageState
 typealias PostPageEvent = PostPackage.PostPageEvent
 typealias LoadedPostPage = PostPackage.PostPage
@@ -877,6 +878,7 @@ typealias MapSegmentLine = AppPackage.MapSegmentLine
 // The activity page (ios-native-activity-page): its contract, what its figures, cards, zones, laps and own lines say, and its menu.
 typealias DetailPackage = AppPackage.detail
 typealias ActivityDetailScreen = DetailPackage.ActivityDetailScreen
+typealias SharedActivityScreen = DetailPackage.SharedActivityScreen
 typealias ActivityDetailState = DetailPackage.ActivityDetailState
 typealias ActivityDetailPage = DetailPackage.ActivityDetailPage
 typealias ActivityDetailEvent = DetailPackage.ActivityDetailEvent

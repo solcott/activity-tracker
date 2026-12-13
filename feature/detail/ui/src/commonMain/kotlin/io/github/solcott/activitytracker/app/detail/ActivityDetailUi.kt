@@ -112,6 +112,8 @@ fun ActivityDetailUi(state: ActivityDetailState, modifier: Modifier = Modifier) 
                 scrollBehavior = scrollBehavior,
                 titleShown = shown == null || headline.gone,
                 titleIcon = shown?.let { activity -> { ActivityTypeIcon(activity.record.activityType, Modifier.size(20.dp)) } },
+                // Signed out, the page says whose it is under its title (feed/signed-out-pages).
+                subtitle = state.content.data?.takeIf { it.signedOut != null }?.let { ActivityPageTexts.byline(it.activity).string() },
                 actions = {
                     val loaded = state.content.data
                     loaded?.let { ManageMenu(it) }
@@ -262,7 +264,7 @@ private fun ColumnPage(
                     }
                     item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
                 }
-                afterPanel(state, editMembers)
+                afterPanel(state, editMembers, compact = width == WindowWidth.Compact)
                 if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, inPane = false, tops) }
                 segments(state)
                 sitesReached(state)

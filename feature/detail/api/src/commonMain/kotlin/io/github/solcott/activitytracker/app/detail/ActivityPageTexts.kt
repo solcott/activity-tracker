@@ -177,6 +177,10 @@ object ActivityPageTexts {
     /** The author, by the name the app shows them. */
     fun author(activity: ActivityView): AppText = AppText.written(activity.author.shownName)
 
+    /** Whose activity it is, for a page shown signed out (feed/signed-out-pages): "Alice Reyes · @alice.test". */
+    fun byline(activity: ActivityView): AppText =
+        FigureTexts.joined(listOf(author(activity), AppText.written("@${activity.author.handle.value}"))) ?: author(activity)
+
     /** Whether the page waits behind the hidden warning: the labels hide it and the viewer hasn't chosen to see it here. */
     fun waitsHidden(page: ActivityDetailPage): Boolean =
         ModerationDecision.of(page.activity.labels, page.activity.author.labels, page.isOwn) == ModerationDecision.Hidden &&

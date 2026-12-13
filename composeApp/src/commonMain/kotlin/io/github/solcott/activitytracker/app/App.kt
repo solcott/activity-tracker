@@ -42,7 +42,7 @@ import io.github.solcott.activitytracker.app.nav.AppShell
 import io.github.solcott.activitytracker.app.nav.BackStackSync
 import io.github.solcott.activitytracker.app.nav.LocalDesktopWindow
 import io.github.solcott.activitytracker.app.nav.MAC_TITLE_BAR_HEIGHT
-import io.github.solcott.activitytracker.app.nav.SignedOutFrame
+import io.github.solcott.activitytracker.app.nav.SignedOutContent
 import io.github.solcott.activitytracker.app.nav.appNavDecoration
 import io.github.solcott.activitytracker.app.nav.openLink
 import io.github.solcott.activitytracker.app.record.RecordScreen
@@ -61,8 +61,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * Root: signed out → [LoginScreen] on the app-scoped Circuit (on the web framed as the site's front page: [SignedOutFrame]); signed in → a
- * fresh `SessionGraph` (keyed by DID) whose Circuit hosts the navigable signed-in screens.
+ * Root: signed out → [LoginScreen] on the app-scoped Circuit (on the web framed as the site's front page, or a shared page first:
+ * [SignedOutContent]); signed in → a fresh `SessionGraph` (keyed by DID) whose Circuit hosts the navigable signed-in screens.
  */
 @Composable
 fun App(
@@ -90,9 +90,7 @@ fun App(
         if (!restored) return@AppTheme
         val current = session
         if (current == null) {
-            CircuitCompositionLocals(graph.circuits.appCircuit.circuit) {
-                SignedOutFrame { UnderTitleBar { CircuitContent(LoginScreen) } }
-            }
+            CircuitCompositionLocals(graph.circuits.appCircuit.circuit) { SignedOutContent(graph, backStackSync, onRootPop) }
         } else {
             key(current.did) {
                 val sessionGraph = remember { graph.createSessionGraph(current) }
@@ -142,7 +140,7 @@ fun App(
  * shell leaves it the traffic lights' row, which drags the window. As it is elsewhere.
  */
 @Composable
-private fun UnderTitleBar(content: @Composable () -> Unit) {
+internal fun UnderTitleBar(content: @Composable () -> Unit) {
     val window = LocalDesktopWindow.current
     val titleBar = window != null && window.fullWindowContent
     Column(Modifier.fillMaxSize()) {

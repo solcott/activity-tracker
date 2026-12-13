@@ -9,6 +9,7 @@ import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.links.AppLinkRoutes
 import io.github.solcott.activitytracker.app.links.LinkRequests
+import io.github.solcott.activitytracker.app.login.LoginScreen
 import io.github.solcott.activitytracker.app.nav.BackStackSync
 import io.github.solcott.activitytracker.app.nav.HistoryEntry
 import io.github.solcott.activitytracker.app.nav.HistoryMirror
@@ -25,8 +26,9 @@ import org.w3c.dom.events.Event
  * [HistoryMirror]'s; this writes them to `window.history` and answers `popstate`. Each entry's state is its place in the history, so the
  * mirror knows where Back or Forward landed, and places go on from one session to the next in the page, so they never repeat. Nothing is
  * written until the link the page was loaded with has opened, so a loaded URL builds its stack first and then gets an entry per screen.
- * Signed out, nothing here runs: the address bar keeps the URL the page was loaded with, a link waiting for sign-in, and the front page
- * shows `/` ([HistoryMirror.signedOutPath]).
+ * Signed out, the address bar keeps the URL the page was loaded with, a link waiting for sign-in, and the front page shows `/`
+ * ([HistoryMirror.signedOutPath]); over a shared page shown signed out, the front page gets an entry of its own at the same path, so Back
+ * returns to the page ([SyncSignedOut]).
  */
 @OptIn(ExperimentalWasmJsInterop::class)
 class BrowserHistorySync(private val links: LinkRequests) : BackStackSync {
@@ -65,6 +67,37 @@ class BrowserHistorySync(private val links: LinkRequests) : BackStackSync {
                 val path = HistoryMirror.signedOutPath(links.pending.value?.link?.path)
                 window.history.replaceState(place.toString().toJsString(), "", path)
                 keepFloor(place)
+            }
+        }
+    }
+
+    @Composable
+    override fun SyncSignedOut(backStack: SaveableBackStack, navigator: Navigator) {
+        // Only a stack that starts on a shared page grows; the front page alone writes nothing.
+        if (backStack.rootRecord?.screen is LoginScreen) return
+        val mirror = remember(backStack) { HistoryMirror() }
+        LaunchedEffect(backStack) {
+            val path = HistoryMirror.signedOutPath(links.pending.value?.link?.path)
+            var started = false
+            snapshotFlow { backStack.toList().asReversed().map { HistoryEntry(it.key, tab = null, path) } }
+                .collect { stack ->
+                    val ops = if (started) mirror.show(stack) else mirror.start(stack, at = currentPlace()).also { started = true }
+                    ops.forEach(::write)
+                }
+        }
+        DisposableEffect(backStack) {
+            val onPopState: (Event) -> Unit = { event ->
+                val place = (event as? PopStateEvent)?.state?.toString()?.toIntOrNull()
+                val entry = place?.let(mirror::landed)
+                if (entry != null && backStack.any { it.key == entry.key }) {
+                    while (backStack.topRecord?.key != entry.key) navigator.pop()
+                }
+            }
+            window.addEventListener("popstate", onPopState)
+            onDispose {
+                window.removeEventListener("popstate", onPopState)
+                // Signed in from the front page: the session's history numbers on from here, and Back never reopens these entries.
+                keepFloor(mirror.index)
             }
         }
     }
