@@ -48,7 +48,8 @@ class RoutePartsUiTest {
         var opened = 0
         setContent { AppPreview(width = null) { RouteRow(burrito, onClick = { opened++ }, best = TickResult.FLASH, ascents = 22) } }
         onNodeWithText("Breakfast Burrito").assertIsDisplayed()
-        onNodeWithText("Sport · 20 m · ✓ Flash").assertIsDisplayed()
+        // The check before the result is an icon, read as its alternate text.
+        onNodeWithText("Sport · 20 m · ✓\u00A0Flash").assertIsDisplayed()
         onNodeWithText("22").assertIsDisplayed()
         onNodeWithContentDescription("Grade 5.10d", useUnmergedTree = true).assertIsDisplayed()
         onNodeWithText("Breakfast Burrito").performClick()
