@@ -1,0 +1,31 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getRouteAscents",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A route's ticks the viewer may see (each at the narrowest of its activity's visibility and its Ticks category's), with those of the routes duplicating it: newest activity day first, sends before other results on a day. Athletes who hide from leaderboards are left out, except the viewer's own ticks, and blocks both ways. Keep paging while there is a cursor.",
+      "parameters": {
+        "type": "params",
+        "required": ["route"],
+        "properties": {
+          "route": { "type": "string", "format": "at-uri" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 30 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["ascents"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "ascents": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#ascentView" } }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The route isn't indexed or isn't served (as for getRoute)." }]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.searchRoutes",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Active routes, and proposed ones the viewer may see, whose names hold the query, ignoring case: those at crag first, then the rest, each by name. Not paged.",
+      "parameters": {
+        "type": "params",
+        "required": ["q"],
+        "properties": {
+          "q": { "type": "string", "minLength": 2, "maxLength": 100 },
+          "crag": { "type": "string", "format": "at-uri", "description": "The crag whose routes come first." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 25, "default": 25 }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["routes"],
+          "properties": {
+            "routes": { "type": "array", "maxLength": 25, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#routeView" } }
+          }
+        }
+      },
+      "errors": [{ "name": "InvalidRequest", "description": "The query is shorter than 2 characters once trimmed." }]
+    }
+  }
+}

@@ -52,6 +52,16 @@
         "candidate": { "type": "ref", "ref": "#candidate", "description": "The candidate as staged, which the importer publishes rather than any copy of its own." }
       }
     },
+    "publishedRoute": {
+      "type": "object",
+      "description": "A route the segment importer already published (app.activitytracker.importer.checkRoutes).",
+      "required": ["id", "cid", "cragCid"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Its rkey." },
+        "cid": { "type": "string", "format": "cid", "description": "The indexed record's CID." },
+        "cragCid": { "type": "string", "format": "cid", "description": "The CID its crag strongRef names." }
+      }
+    },
     "sitePosition": {
       "type": "object",
       "description": "An extracted site's id and centre, checked for duplicates before the importer publishes it.",

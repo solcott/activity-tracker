@@ -24,9 +24,10 @@ object DetailCategory {
     const val CADENCE = "cadence"
     const val DIVE = "dive"
     const val GEAR = "gear"
+    const val TICKS = "ticks"
 
     /** Every known category, in the order pickers list them. */
-    val all = listOf(START_TIME, HEART_RATE, POWER, SPEED, CALORIES, MAP, PHYSIOLOGY, CADENCE, DIVE, GEAR)
+    val all = listOf(START_TIME, HEART_RATE, POWER, SPEED, CALORIES, MAP, PHYSIOLOGY, CADENCE, DIVE, GEAR, TICKS)
 
     /**
      * The tier [category] starts at when nothing sets it, for an activity at [activity]: the activity's, except [GEAR], which starts at
@@ -196,6 +197,15 @@ object DetailCategory {
                 { d, r -> d.copy(gear = r.gear) },
                 { r, d -> d.gear?.let { r.copy(gear = it) } ?: r },
                 { it.gear != null },
+            ),
+            SummaryField(
+                "ticks",
+                TICKS,
+                { it.ticks != null },
+                { it.copy(ticks = null) },
+                { d, r -> d.copy(ticks = r.ticks) },
+                { r, d -> d.ticks?.let { r.copy(ticks = it) } ?: r },
+                { it.ticks != null },
             ),
             SummaryField(
                 "lapSpeeds",

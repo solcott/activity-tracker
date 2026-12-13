@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getRoute",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A route with its crag, the ascents and climbers the viewer may see, its consensus grade (only when at least 3 climbers count) and the viewer's best result (climbing/route-ticks). A proposed route is served only to its creator and its tickers; a duplicate's URI is served as itself, its status naming it a duplicate.",
+      "parameters": {
+        "type": "params",
+        "required": ["uri"],
+        "properties": {
+          "uri": { "type": "string", "format": "at-uri" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["route"],
+          "properties": {
+            "route": { "type": "ref", "ref": "app.activitytracker.feed.defs#routeView" }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The route isn't indexed or isn't served: its crag isn't, its account is suspended or taken down, or it is proposed and the viewer is neither its creator nor a ticker." }]
+    }
+  }
+}

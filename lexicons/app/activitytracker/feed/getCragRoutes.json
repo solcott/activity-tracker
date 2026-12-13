@@ -1,0 +1,34 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getCragRoutes",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A crag's active routes, and proposed ones the viewer may see (climbing/route-records), easiest first by grade within the crag's grade system, then by name, with routes in other systems and ungraded routes after. Each carries its ascents and the viewer's best result; none carries a consensus. Keep paging while there is a cursor.",
+      "parameters": {
+        "type": "params",
+        "required": ["crag"],
+        "properties": {
+          "crag": { "type": "string", "format": "at-uri" },
+          "style": { "type": "string", "maxLength": 32, "description": "Only routes of this style (app.activitytracker.feed.defs#climbingStyle)." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["routes", "styleCounts", "total"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "routes": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#routeView" } },
+            "styleCounts": { "type": "array", "maxLength": 16, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#routeStyleCount" }, "description": "How many of the crag's routes the viewer may see per style, whatever style asks for, most first." },
+            "total": { "type": "integer", "minimum": 0, "description": "How many of the crag's routes the viewer may see, of every style." }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The crag isn't indexed or isn't served." }]
+    }
+  }
+}

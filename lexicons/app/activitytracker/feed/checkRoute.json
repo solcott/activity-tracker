@@ -1,0 +1,33 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.checkRoute",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Checks a name before the caller publishes it as a feed.route at a crag: the proposed or active routes at that crag it would duplicate (the same name ignoring case, spacing and punctuation), by the test the AppView applies when indexing, earliest indexed first, and how many more new routes the caller may create in the current 24 hours. Requires service auth. Writes nothing.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["crag", "name"],
+          "properties": {
+            "crag": { "type": "string", "format": "at-uri" },
+            "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["duplicates", "remaining"],
+          "properties": {
+            "duplicates": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#routeView" } },
+            "remaining": { "type": "integer", "minimum": 0, "description": "How many more new routes the caller may create in the current 24 hours." }
+          }
+        }
+      },
+      "errors": [{ "name": "InvalidRequest", "description": "The crag isn't an indexed crag, or the name is empty once trimmed." }]
+    }
+  }
+}

@@ -71,6 +71,12 @@
           },
           "dive": { "type": "ref", "ref": "#dive", "description": "The dive computer's summary, for a dive." },
           "crag": { "type": "ref", "ref": "#cragPick", "description": "The athlete's crag pick, for a climbing activity (sites/crags): in the Map detail category, so here only when Map is at the activity's tier, else on the Map tier's feed.activityDetails." },
+          "ticks": {
+            "type": "array",
+            "maxLength": 100,
+            "items": { "type": "ref", "ref": "#tick" },
+            "description": "The routes climbed, in the order climbed (climbing/route-ticks), on an outdoor climb: in the Ticks detail category, so here only when Ticks is at the activity's tier, else on the Ticks tier's feed.activityDetails. The AppView ignores ticks on any other activity."
+          },
           "gear": {
             "type": "array",
             "maxLength": 16,
@@ -177,6 +183,17 @@
           "items": { "type": "string", "format": "at-uri" },
           "description": "Members of the combined activity, best first. Empty when the athlete left the channel out of the combined activity."
         }
+      }
+    },
+    "tick": {
+      "type": "object",
+      "description": "A route climbed on an activity, and how (climbing/route-ticks).",
+      "required": ["route", "result"],
+      "properties": {
+        "route": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.route climbed. Kept while the route isn't indexed, and counted once it is." },
+        "result": { "type": "ref", "ref": "app.activitytracker.feed.defs#tickResult" },
+        "feltGrade": { "type": "string", "maxLength": 16, "description": "The grade it felt like, in the route's grade system." },
+        "note": { "type": "string", "maxLength": 2800, "maxGraphemes": 280 }
       }
     },
     "cragPick": {
