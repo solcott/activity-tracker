@@ -110,6 +110,16 @@ object TestTags {
     /** A dive site's ring in a place row or selection card. */
     const val PLACE_MARK_SITE = "placeMarkSite"
     const val PLACE_MARK_CRAG = "placeMarkCrag"
+
+    /**
+     * A route's grade chip, a tick's result chip (a send's dark outline or another's light one), and a pyramid's bars
+     * (climbing/route-ticks).
+     */
+    const val GRADE_CHIP = "gradeChip"
+    const val RESULT_CHIP_SEND = "resultChipSend"
+    const val RESULT_CHIP_OTHER = "resultChipOther"
+    const val PYRAMID_BAR = "pyramidBar"
+    const val GRADE_BAR = "gradeBar"
     const val PLACE_MARK_WATER = "placeMarkWater"
 
     /** The line arrow inside a cave's or cavern's ring. */
