@@ -2,7 +2,7 @@
 version: 1
 slug: "olcott-activitytracker-app-site-siteui-kt-d7aca435"
 primary_target: "feature/site/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/site/SiteUi.kt"
-related_targets: ["iosApp/iosApp/Screens/SitePage.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/PlaceSignView.kt","iosApp/iosApp/Design/PlaceSignView.swift","iosApp/iosApp/Design/PlaceSignStyle.swift","ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/theme/PlaceSignColors.kt","feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/ActivityDetailUi.kt","iosApp/iosApp/Screens/ActivityPage.swift","iosApp/iosApp/Screens/ActivityPageCards.swift","feature/edit/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/edit/EditActivityUi.kt","iosApp/iosApp/Screens/EditActivityView.swift"]
+related_targets: ["iosApp/iosApp/Screens/SitePage.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/PlaceSignView.kt","iosApp/iosApp/Design/PlaceSignView.swift","iosApp/iosApp/Design/PlaceSignStyle.swift","ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/theme/PlaceSignColors.kt","feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/ActivityDetailUi.kt","iosApp/iosApp/Screens/ActivityPage.swift","iosApp/iosApp/Screens/ActivityPageCards.swift","feature/edit/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/edit/EditActivityUi.kt","iosApp/iosApp/Screens/EditActivityView.swift","feature/site/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/site/CreateSiteUi.kt","iosApp/iosApp/Screens/CreateSiteView.swift"]
 ---
 
 # Places: the summit and pass page, and an activity's Summits and passes card
@@ -96,3 +96,26 @@ Decisions taken while recording (not in the sketch):
 - Areas holding crags aren't sites; OpenBeta stays out of this change.
 - The pick follows the Map category: shown only to those who may see the activity's map.
 - A climbing activity with a crag visit the viewer may see shows a Crag card holding its place row, above Summits and passes, as the summit card does.
+
+## Water round (water-spots, 2026-12-12)
+
+Mode: Operate. Audience: a surfer, kiter, windsurfer, SUP paddler or open-water swimmer, on a phone on the beach or the evening before: what's it like now (size, surface, wind, water temperature), is anything wrong (current, algae, an official advisory), who goes there. Constraints as above, plus Create site (`CreateSiteUi.kt`, iOS `CreateSiteView`) for adding a spot; OpenSpec change `water-spots`. It builds on the Crag round's shared Conditions card, report sheet and closure band.
+
+Picks from `.impeccable/mocks/decision/water-spots-details.html` (all A, the recommended options):
+1. **A · Sea-glass board with a glyph tile.** The fifth sign look, `PlaceSignLook.Water`, one board for surf and swim spots:
+   - sea-glass teal `#0B5563`, ink `#EAF6F4` (about 7.6:1), muted `#A9D2CD` (above 4.5:1), with faint swell arcs drawn behind (as granite has contour rings);
+   - the light tile in the mark's slot holds the spot's glyph (a wave for a surf spot, a kite when its sports are only kite and windsurf, a swimmer for a swim spot) over one word of what it is: the break (Reef, Point, Beach, Rivermouth) or the water (Sea, Lake, River); with neither known, the glyph alone;
+   - figures Visits, This year and Surfers (Riders on a kite- or windsurf-only spot, Swimmers on a swim spot), each left out when zero or unknown.
+2. **A · Two kinds, `surf` with a sports list, and `swim`.** The kicker names up to two of the spot's sports, then "Spot" ("Surf · Kite · Spot"), or "Swim spot". A beach that is both a break and a swim area is two sites.
+3. **A · A strip of cells.** The Conditions card (the sheet's lead) opens with one cell per group, each the group's lead answer over how many named it: Size, Surface, Wind and Water on a surf spot; Water, Surface and Hazards on a swim spot. Any hazard anyone named shows as a chip under the cells. A group nobody answered shows a dash. Under them, "From 3 surfers · latest 40 min ago". Size is body-relative (Flat, Ankle–knee, Waist–chest, Head high, Overhead); water is in the viewer's units.
+4. **A · Every group on one sheet.** Report opens the crag's report sheet with a row of single-choice chips per group (Hazards takes several), water as a stepper in the viewer's units, then note and photos; it says the report is public and shows the author was there. Post in the sheet's header.
+5. **A · The advisory band heads Conditions.** An agency's swimming advisory or closure is the crag's status band at the head of the Conditions card, with what, since when and who set it; the sign's status slot reads Advisory or Closed. Swimmers' "Closure posted" stays their word, under it.
+6. **A · The sea-glass swatch in rows, and a Spot card.** Place rows take the 22px sea-glass swatch with the glyph (the summit swatch's rule), the kicker's words and the break or water as the line. A board session or swim with a visible spot visit shows a Spot card of that one row, the time inside trailing ("1h 48m in"; a swim's row trails nothing), above Summits and passes.
+7. **A · Add spot on the activity page.** The owner of a Surf, Kiteboard, Windsurf, SUP or open-water Swim with a track and no spot visit sees the dive page's prompt card, worded for water; it opens Create site with the kind's bounds and the activity's sport prefilled.
+
+Refuses: lifeguard flags on the sign (they claim a patrol we can't know of), a sixth sign colour for swim, live conditions or forecasts on the sign, a sign colour on the advisory, and one lead tag mixing size and wind.
+
+Decisions taken while recording (not in the sketch):
+- A board spot's centre, when created, is the middle of where the track spent its time (the median of its positions' latitudes and longitudes); a swim's is its start. Either stays outside the athlete's privacy zones, as a dive's entry does.
+- Forecasts and buoy or tide data stay out; the strip shows only people's reports and official advisories.
+
