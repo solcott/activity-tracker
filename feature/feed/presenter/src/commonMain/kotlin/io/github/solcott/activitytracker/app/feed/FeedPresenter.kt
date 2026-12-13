@@ -17,6 +17,8 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
 import io.github.solcott.activitytracker.app.goals.GoalGlance
@@ -32,6 +34,8 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
+import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
+import io.github.solcott.activitytracker.app.search.SearchHandoff
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
@@ -40,6 +44,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.UploadSummary
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
@@ -55,6 +61,7 @@ import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.location.LocationTracker
+import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.mapData
@@ -88,6 +95,9 @@ fun FeedPresenter(
     goals: GoalRepository,
     unitsRepository: UnitsRepository,
     athleteWeek: AthleteWeek,
+    clubs: ClubRepository,
+    clubEvents: ClubEventRepository,
+    searchHandoff: SearchHandoff,
 ): FeedState {
     val viewerDid = profiles.did.value
     // Retained, so the scope and filter survive opening an activity and coming back.
@@ -163,6 +173,7 @@ fun FeedPresenter(
     // The feed is only ever the athlete's own (both scopes), so it always carries their week (ui/app-shell).
     val week by athleteWeek.week.collectAsState()
     val revealed = rememberRevealed()
+    val side = rememberFeedSide(clubs, clubEvents)
     return FeedState(
         content,
         error,
@@ -180,6 +191,7 @@ fun FeedPresenter(
         quote = quoting.fields,
         goals = glance,
         week = week,
+        side = side.state,
     ) { event ->
         when (event) {
             FeedEvent.OpenGoals -> navigator.goTo(GoalsScreen(viewerDid))
@@ -188,6 +200,7 @@ fun FeedPresenter(
 
             FeedEvent.Refresh -> {
                 refresh.retry()
+                side.retry()
                 // The athlete's week reads the AppView again too (goals/athlete-week); it keeps the last week if that fails.
                 flights.launch("athleteWeek") { athleteWeek.refresh() }
             }
@@ -254,6 +267,24 @@ fun FeedPresenter(
                     askSegments = false
                 }
             }
+
+            is FeedEvent.SideShown -> side.shown(event.shown)
+
+            FeedEvent.RetrySide -> side.retry()
+
+            FeedEvent.Find -> {
+                val query = side.state.find.text.trim().toString()
+                if (query.isNotEmpty()) {
+                    searchHandoff.handOff(query)
+                    side.state.find.clearText()
+                    // The Search tab, as the shell's tab switch opens it: its stack kept, the feed's saved.
+                    navigator.resetRoot(AthleteSearchScreen, Navigator.StateOptions(save = true, restore = true))
+                }
+            }
+
+            is FeedEvent.OpenEvent -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
+
+            is FeedEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
 
             is FeedEvent.AnswerGroups -> {
                 if (event.choice != GroupChoice.NEVER_ASKED) {

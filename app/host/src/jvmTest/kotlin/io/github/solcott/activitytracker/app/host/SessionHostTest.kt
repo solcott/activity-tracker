@@ -172,6 +172,24 @@ class SessionHostTest {
     }
 
     @Test
+    fun resettingToAnotherTabsRootShowsThatTab() = runTest {
+        start()
+        host.select(TopLevelDestination.Search)
+        runCurrent()
+        search.top.test.eventSink(TestEvent.GoTo(activity))
+        host.select(TopLevelDestination.Feed)
+        runCurrent()
+
+        // The feed's Find athletes (feed/feed-cards): Search shows, with its stack kept, and the feed's stays as it was.
+        feed.top.test.eventSink(TestEvent.ResetRoot(AthleteSearchScreen))
+        runCurrent()
+
+        assertEquals(TopLevelDestination.Search, host.selected.value)
+        assertEquals(listOf(AthleteSearchScreen, activity), search.screens)
+        assertEquals(listOf<Any>(FeedScreen), feed.screens)
+    }
+
+    @Test
     fun onlyTheTopScreenOfTheChosenTabRuns() = runTest {
         start()
         assertEquals(listOf<Any>(FeedScreen), fakes.running)

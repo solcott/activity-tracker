@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.feed
 
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
+import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterSamples
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
@@ -77,6 +78,26 @@ object FeedSamples {
 
     private val items: ImmutableList<TimelineItem> = activities.toImmutableList()
 
+    /** The wide feed's side column as it loads: the next three events across alice's three clubs (feed/feed-cards). */
+    val side: FeedSide
+        get() =
+            FeedSide(
+                upcoming = ContentStates.loaded(ClubsHomeSamples.comingUp),
+                clubs = ContentStates.loaded(ClubsHomeSamples.comingUp.map { it.club }.distinctBy { it.did }.toImmutableList()),
+            )
+
+    /** Her clubs have nothing coming up. */
+    val sideNoEvents: FeedSide
+        get() = side.copy(upcoming = ContentStates.loaded(persistentListOf()))
+
+    /** She belongs to no club: the column holds only Find athletes. */
+    val sideNoClubs: FeedSide
+        get() = FeedSide(upcoming = ContentStates.loaded(persistentListOf()), clubs = ContentStates.loaded(persistentListOf()))
+
+    /** Coming up failed to load. */
+    val sideFailed: FeedSide
+        get() = side.copy(upcoming = ContentStates.failed(persistentListOf()))
+
     private fun state(content: ContentState<ImmutableList<TimelineItem>>) =
         FeedState(
             content = content,
@@ -88,6 +109,7 @@ object FeedSamples {
             filter = FeedFilter.Default,
             filterScreen = FeedFilterScreen(),
             week = YourWeekSamples.full,
+            side = side,
             eventSink = {},
         )
 
@@ -252,6 +274,10 @@ object FeedSamples {
                 "emptyManualOnly" to empty.copy(canRecord = false),
                 "askingSegments" to loaded.copy(askSegments = true),
                 "actionFailed" to loaded.copy(error = UiError(UiError.Kind.SaveSettings, null)),
+                // The wide feed's side column (feed/feed-cards): nothing coming up, no clubs, and Coming up failed.
+                "sideNoEvents" to loaded.copy(side = sideNoEvents),
+                "sideNoClubs" to loaded.copy(side = sideNoClubs),
+                "sideFailed" to loaded.copy(side = sideFailed),
                 "pausedTomorrow" to
                     state(ContentStates.loaded(items))
                         .copy(uploads = UploadSummary(own = 2, importsPaused = true, serverPausedUntil = Fixed.NOW + 20.hours)),

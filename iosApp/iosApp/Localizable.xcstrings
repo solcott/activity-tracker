@@ -15984,6 +15984,17 @@
         }
       }
     },
+    "error_load_upcoming_events" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load upcoming events"
+          }
+        }
+      }
+    },
     "error_load_uploads" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17843,6 +17854,17 @@
         }
       }
     },
+    "feed_filter_more_types" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More types…"
+          }
+        }
+      }
+    },
     "feed_filter_this_year" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18136,6 +18158,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn on"
+          }
+        }
+      }
+    },
+    "feed_side_coming_up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming up"
+          }
+        }
+      }
+    },
+    "feed_side_find_athletes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find athletes"
+          }
+        }
+      }
+    },
+    "feed_side_find_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search by name or handle"
+          }
+        }
+      }
+    },
+    "feed_side_find_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow athletes to see their activities here."
+          }
+        }
+      }
+    },
+    "feed_side_no_events" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No events coming up in your clubs"
+          }
+        }
+      }
+    },
+    "feed_side_your_clubs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your clubs"
           }
         }
       }

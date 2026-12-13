@@ -152,6 +152,7 @@
     <string name="error_pin_club_thread">Couldn't change the thread's pin</string>
     <string name="error_turn_on_discussions">Couldn't turn on discussions</string>
     <string name="error_load_club_events">Couldn't load the club's events</string>
+    <string name="error_load_upcoming_events">Couldn't load upcoming events</string>
     <string name="error_load_club_event">Couldn't load the event</string>
     <string name="error_load_event_activities">Couldn't load who went</string>
     <string name="error_answer_club_event">Couldn't save your answer</string>
@@ -615,6 +616,7 @@
         <item quantity="other">Last %1$d days</item>
     </plurals>
     <string name="feed_filter_this_year">This year</string>
+    <string name="feed_filter_more_types">More types…</string>
     <string name="feed_filter_custom">Custom range…</string>
     <string name="feed_filter_clear">Clear filters</string>
 
@@ -937,6 +939,12 @@
     <string name="settings_segments_and_groups">Segments &amp; groups</string>
     <string name="settings_segments_on">Matching on</string>
     <string name="settings_segments_off">Matching off</string>
+    <string name="feed_side_your_clubs">Your clubs</string>
+    <string name="feed_side_coming_up">Coming up</string>
+    <string name="feed_side_no_events">No events coming up in your clubs</string>
+    <string name="feed_side_find_athletes">Find athletes</string>
+    <string name="feed_side_find_hint">Search by name or handle</string>
+    <string name="feed_side_find_line">Follow athletes to see their activities here.</string>
     <string name="feed_segments_title">Find segments on your activities?</string>
     <string name="feed_segments_body">To find the segments you've done, a copy of your routes, with your privacy zones and hidden starts and ends removed, is shared with the app's server. No one else sees it. Your times can appear on segment leaderboards to people who may see those activities. You can turn either off in Settings.</string>
     <string name="feed_segments_turn_on">Turn on</string>

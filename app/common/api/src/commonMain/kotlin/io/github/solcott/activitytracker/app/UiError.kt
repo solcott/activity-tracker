@@ -164,6 +164,8 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
          * A club's events (clubs/club-events): the list, one event, answering, saving, cancelling, deleting, turning them on, the feed URL.
          */
         LoadClubEvents,
+        /** The next events across all the athlete's clubs (the feed's Coming up, feed/feed-cards). */
+        LoadUpcomingEvents,
         LoadClubEvent,
         LoadEventActivities,
         AnswerClubEvent,

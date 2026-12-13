@@ -112,7 +112,8 @@ internal constructor(
         get() = ShellAccessory
 
     /** One stack per tab, in the tabs' order. */
-    val tabs: List<TabStack> = TopLevelDestination.entries.map { TabStack(it, it.screen(did.value), presenters, keys) }
+    val tabs: List<TabStack> =
+        TopLevelDestination.entries.map { TabStack(it, it.screen(did.value), presenters, keys, switchTab = ::showTabOf) }
 
     /** The tab on screen. */
     val selected: StateFlow<TopLevelDestination>
@@ -128,6 +129,13 @@ internal constructor(
     val leftElsewhere: HostRecord = single(LeftElsewhereScreen)
 
     fun stack(destination: TopLevelDestination): TabStack = tabs[destination.ordinal]
+
+    /** Shows the tab whose first screen is [root], keeping its stack; false for a screen that opens no tab. */
+    private fun showTabOf(root: Screen): Boolean {
+        val destination = TopLevelDestination.of(root, did.value) ?: return false
+        selected.value = destination
+        return true
+    }
 
     /** Chooses a tab. Choosing the one already on screen returns it to its first screen. */
     fun select(destination: TopLevelDestination) {

@@ -15,6 +15,8 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.testFormy
+import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -145,7 +147,8 @@ class SegmentsPromptTest {
 
     @Suppress("LongMethod") // Builds each of the feed presenter's dependencies over one session, in a line each.
     private suspend fun feedTest(scope: String = OAuthClientConfig.DEFAULT_SCOPE, block: suspend ReceiveTurbine<FeedState>.() -> Unit) {
-        val (db, _, clients) = signedInTestSession(http, scope = scope)
+        val session = signedInTestSession(http, scope = scope)
+        val (db, _, clients) = session
         val localLikes = LocalLikes()
         val feed = FeedRepository(db, clients, localLikes, Logger)
         val zones = TestZones(db, clients)
@@ -175,6 +178,8 @@ class SegmentsPromptTest {
             )
         val profiles = zones.profiles()
         sync = { activities.sync() }
+        val clubs = testClubRepository(session, http)
+        val clubEvents = testClubEventRepository(session, http)
         presenterTestOf(
             {
                 FeedPresenter(
@@ -200,6 +205,9 @@ class SegmentsPromptTest {
                     goals = GoalRepository(clients, Clock.System, zones.goalSaves),
                     unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
                     athleteWeek = AthleteWeek(db, clients, feed, Clock.System, Logger),
+                    clubs = clubs,
+                    clubEvents = clubEvents,
+                    searchHandoff = FakeSearchHandoff(),
                 )
             },
             block = block,
