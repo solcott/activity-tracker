@@ -3,7 +3,7 @@
 ## 1. Direction and dependency
 
 - [x] 1.1 Confirm `add-outside-verifications-and-reserved-names` (D2) has merged into this branch's base: `trusted_verifiers`, `verifiedBy` and `verificationPaused`, `VerificationTexts`, the Verified by chip and its sheet, the paused chip, the Trusted verifiers and Reserved names admin pages, and `ReservedNames`. Note D2's Flyway number so this change takes the next free one. Verify: those names resolve in the code, and D2's tasks are all ticked.
-- [ ] 1.2 Re-read the surface brief (`.impeccable/surfaces/acker-app-profile-organizationheaderui-kt-6f2f5ec2.md`) and the sketch (`.impeccable/mocks/decision/add-delegated-verifiers-details.html`) before editing any UI. Verify: the PR description quotes the brief's FORM picks, including 2B.
+- [x] 1.2 Re-read the surface brief (`.impeccable/surfaces/acker-app-profile-organizationheaderui-kt-6f2f5ec2.md`) and the sketch (`.impeccable/mocks/decision/add-delegated-verifiers-details.html`) before editing any UI. Verify: the PR description quotes the brief's FORM picks, including 2B.
 
 ## 2. Lexicons
 
@@ -99,7 +99,7 @@
 
 ## 8. Integration and finish
 
-- [ ] 8.1 End to end on the local stack:
+- [x] 8.1 End to end on the local stack:
   1. An operator trusts a local `nica.test` (a league with a verifying handle) for League and Team with one level.
   2. It vouches for `league.test` with May verify teams.
   3. `league.test` vouches for a team club: the team shows "Verified by League · NICA", and the league shows a Teams tab.

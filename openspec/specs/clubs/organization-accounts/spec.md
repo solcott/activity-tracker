@@ -7,22 +7,30 @@ Lets any account, a club or an athlete's own DID, be an organization: declared p
 ## Requirements
 
 ### Requirement: An account declares itself an organization
-An account SHALL be able to declare itself an organization from its account settings, writing a public `actor.organization` record (key `self`) in its repo with a kind (`trailOrganization` or `landManager`), an about and a contact. Settings SHALL say the record is public and the contact must be the organization's. Deleting the record SHALL end the declaration.
+An account SHALL be able to declare itself an organization from its account settings, writing a public `actor.organization` record (key `self`) in its repo with a kind (`trailOrganization`, `landManager`, `league` or `team`), an about and a contact. Settings SHALL say the record is public and the contact must be the organization's. Deleting the record SHALL end the declaration.
 
 #### Scenario: Declaring
 - **WHEN** the account @slco.gov declares itself a land manager
 - **THEN** an `actor.organization` record with kind `landManager` is written to its repo, and the AppView indexes it
+
+#### Scenario: Declaring a league
+- **WHEN** the account @utahmtb.org declares itself a league
+- **THEN** an `actor.organization` record with kind `league` is written to its repo, and its page reads "League"
 
 #### Scenario: Undeclaring
 - **WHEN** @slco.gov deletes its organization record
 - **THEN** it is shown as an athlete again, and any link and grant it had lapses
 
 ### Requirement: A club is an organization by its kind
-A club SHALL be an organization when its profile's kind is `organization` (a trail organization) or `landManager`. Its organization DID SHALL be its own. An unknown kind SHALL read as `club`.
+A club SHALL be an organization when its profile's kind is `organization` (a trail organization), `landManager`, `league` or `team`. Its organization DID SHALL be its own. An unknown kind SHALL read as `club`.
 
 #### Scenario: Club-only land manager
 - **WHEN** a small town creates a club with kind `landManager`
 - **THEN** the club is an organization whose DID is the club's
+
+#### Scenario: Team club
+- **WHEN** a high school team creates a club with kind `team`
+- **THEN** the club is an organization of kind team, and a league may vouch for it
 
 ### Requirement: An organization links a club both ways
 An organization account SHALL be able to name one club in its record, and that club's owner SHALL be able to name the organization in the club's profile. The link SHALL count only while both name each other. A club and an organization SHALL each have at most one counted link; a later claim SHALL NOT count until the earlier link ends.
@@ -51,11 +59,15 @@ An organization SHALL hold a stewardship or land-manager grant only when it is a
 - **THEN** Apply isn't offered, and "Link a club to post trail updates" is
 
 ### Requirement: Verification by domain
-An organization SHALL be shown as verified only while its handle is a domain that verifies both ways. For a linked club, the organization's domain SHALL be the one shown and checked.
+An organization's domain badge SHALL be shown only while its handle is a domain that verifies both ways. For a linked club, the organization's domain SHALL be the one shown and checked. A counted outside verification or vouch SHALL show as the separate Verified by chip (`identity/outside-verifications`, `clubs/delegated-verification`), with or without a domain.
 
 #### Scenario: Linked club without a domain
 - **WHEN** SLCo Parks Trails has a plain host handle and is linked to @slco.gov, which verifies
 - **THEN** the club's page shows "Staff of Salt Lake County ✓ slco.gov"
+
+#### Scenario: Vouched team without a domain
+- **WHEN** Park City Composite has a plain host handle and a counted vouch from the Utah League through NICA
+- **THEN** it shows no domain badge, and its chip reads "✓ Verified by Utah League · NICA"
 
 ### Requirement: Classes from registry-gated domains
 A verified organization whose domain ends in `.gov` or `.mil` SHALL have the class Government, and one ending in `.edu` the class Education, set automatically. No other suffix SHALL set a class.
