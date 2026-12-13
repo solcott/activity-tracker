@@ -75,17 +75,20 @@ class LapTracksTest : SegmentTestBase() {
         fun at(s: Double): Pair<Double, Double> = round(s).let { (e, n) -> e + east to n }
 
         private fun round(s: Double): Pair<Double, Double> {
-            var d = ((s % length) + length) % length
             val half = straight / 2
-            if (d < half) return d to -radius
-            d -= half
-            if (d < curve) return arc(half, d / radius - PI / 2)
-            d -= curve
-            if (d < straight) return (half - d) to radius
-            d -= straight
-            if (d < curve) return arc(-half, d / radius + PI / 2)
-            d -= curve
-            return (-half + d) to -radius
+            val d = ((s % length) + length) % length
+            // Half the south straight, the east curve, the north straight, the west curve, then the rest of the south straight.
+            val eastCurve = half
+            val north = eastCurve + curve
+            val westCurve = north + straight
+            val south = westCurve + curve
+            return when {
+                d < eastCurve -> d to -radius
+                d < north -> arc(half, (d - eastCurve) / radius - PI / 2)
+                d < westCurve -> (half - (d - north)) to radius
+                d < south -> arc(-half, (d - westCurve) / radius + PI / 2)
+                else -> (-half + (d - south)) to -radius
+            }
         }
 
         private fun arc(centreEast: Double, angle: Double) = (centreEast + radius * cos(angle)) to (radius * sin(angle))

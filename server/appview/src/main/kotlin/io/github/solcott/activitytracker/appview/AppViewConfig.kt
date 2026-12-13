@@ -323,6 +323,10 @@ data class AppViewConfig(
                 }
                 .distinct()
 
+        /** The shortest running or cycling track ranked by best lap (segments/lap-tracks): `LAP_TRACK_RANKED_METERS`, else 800. */
+        private fun lapTrackRankedMeters(env: Map<String, String>): Int =
+            positiveInt(env, "LAP_TRACK_RANKED_METERS") ?: SegmentTracks.DEFAULT_RANKED_METERS
+
         fun fromEnv(env: Map<String, String> = System.getenv()): AppViewConfig {
             val port = env["APPVIEW_PORT"]?.toInt() ?: 8081
             val publicUrl = env["APPVIEW_PUBLIC_URL"] ?: "http://localhost:$port"
@@ -353,7 +357,7 @@ data class AppViewConfig(
                 segmentActiveAthletes = athletes(env, "SEGMENT_ACTIVE_ATHLETES"),
                 segmentImporter = env["SEGMENT_IMPORTER_DID"]?.trim()?.takeIf { it.startsWith("did:") }?.let(::Did),
                 segmentCandidateRiders = athletes(env, "SEGMENT_CANDIDATE_RIDERS"),
-                lapTrackRankedMeters = positiveInt(env, "LAP_TRACK_RANKED_METERS") ?: SegmentTracks.DEFAULT_RANKED_METERS,
+                lapTrackRankedMeters = lapTrackRankedMeters(env),
                 segmentJobParallelism = segmentJobParallelism(env),
                 segmentNames = SegmentNameRules.fromEnv(env),
                 trailDetails = TrailDetailRules.fromEnv(env),

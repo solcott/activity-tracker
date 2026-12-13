@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.location.toE7
 import kotlin.math.roundToLong
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
@@ -121,7 +122,7 @@ internal fun JdbcTransaction.upsertSegment(
     val relined = old == null || old[Segments.line] != record.line
     // A re-lined segment is matched afresh like a new one, so it counts the same; deleting one frees nothing (SegmentCreations).
     if (relined && !importer.isImporter(author)) countCreation(SegmentPlace, author, uri.value, now)
-    val changed = relined || old[Segments.sport] != record.sport || old[Segments.kind] != kind || old[Segments.trackType] != trackType
+    val changed = relined || !old.sameMatching(record.sport, kind, trackType)
     val firstIndexed = old?.get(Segments.firstIndexedAt) ?: now
     val placed =
         if (changed) placeChanged(uri.value, author.value, record.sport, kind, line, IndexOrder(firstIndexed, uri.value), importer)
@@ -184,6 +185,10 @@ private data class StatusPlacement(val status: String, val duplicateOf: String?)
  * unpinning starts (segments/segment-pins).
  */
 @Suppress("LongParameterList") // The segment as indexed, and the importer whose segments start active.
+/** Whether this stored segment is matched as one of [sport], [kind] and [trackType] would be: a change to any matches it afresh. */
+private fun ResultRow.sameMatching(sport: String, kind: String, trackType: String?): Boolean =
+    this[Segments.sport] == sport && this[Segments.kind] == kind && this[Segments.trackType] == trackType
+
 private fun JdbcTransaction.placeChanged(
     uri: String,
     author: String,

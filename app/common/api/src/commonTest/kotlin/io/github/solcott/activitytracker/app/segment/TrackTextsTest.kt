@@ -20,7 +20,13 @@ import kotlin.test.assertNull
 class TrackTextsTest {
     private fun session(track: TrackView, laps: Int?, bestLapMs: Int?, elapsed: Long = 871) =
         EffortView(
-            SegmentViewBasic(AtUri("at://did:plc:importer/app.activitytracker.feed.segment/t"), "Track", "run", 400, track = track),
+            SegmentViewBasic(
+                AtUri("at://did:plc:importer/app.activitytracker.feed.segment/t"),
+                name = "Track",
+                sport = "run",
+                distanceMeters = 400,
+                track = track,
+            ),
             activity = AtUri("at://did:plc:alice/app.activitytracker.feed.activity/a"),
             startOffset = 0,
             elapsed = elapsed,
@@ -45,22 +51,22 @@ class TrackTextsTest {
 
     @Test
     fun eachTypeTakesItsKindAndLook() {
-        val paved = TrailAttributes(surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, 100)))
+        val paved = TrailAttributes(surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, percent = 100)))
         val cases =
             listOf(
-                Triple(TrackView(TrackType.RUNNING, true), "track_kind_running", PlaceSignLook.Tartan),
-                Triple(TrackView(TrackType.CYCLING, true), "track_kind_cycle_circuit", PlaceSignLook.Kerb),
-                Triple(TrackView(TrackType.CYCLING, false), "track_kind_velodrome", PlaceSignLook.Kerb),
-                Triple(TrackView(TrackType.CIRCUIT, false), "track_kind_circuit", PlaceSignLook.Kerb),
-                Triple(TrackView(TrackType.PUMP, false), "track_kind_pump", PlaceSignLook.Trail),
-                Triple(TrackView(TrackType.BMX, false), "track_kind_bmx", PlaceSignLook.Trail),
+                Triple(TrackView(TrackType.RUNNING, ranked = true), "track_kind_running", PlaceSignLook.Tartan),
+                Triple(TrackView(TrackType.CYCLING, ranked = true), "track_kind_cycle_circuit", PlaceSignLook.Kerb),
+                Triple(TrackView(TrackType.CYCLING, ranked = false), "track_kind_velodrome", PlaceSignLook.Kerb),
+                Triple(TrackView(TrackType.CIRCUIT, ranked = false), "track_kind_circuit", PlaceSignLook.Kerb),
+                Triple(TrackView(TrackType.PUMP, ranked = false), "track_kind_pump", PlaceSignLook.Trail),
+                Triple(TrackView(TrackType.BMX, ranked = false), "track_kind_bmx", PlaceSignLook.Trail),
             )
         cases.forEach { (track, kind, look) ->
             assertEquals(AppText.named(kind), TrackTexts.kind(track), track.type)
             assertEquals(look, TrackTexts.look(track, null), track.type)
         }
-        assertEquals(PlaceSignLook.Paved, TrackTexts.look(TrackView(TrackType.PUMP, false), paved))
-        assertEquals(PlaceSignLook.Kerb, TrackTexts.look(TrackView(TrackType.CIRCUIT, false), paved))
+        assertEquals(PlaceSignLook.Paved, TrackTexts.look(TrackView(TrackType.PUMP, ranked = false), paved))
+        assertEquals(PlaceSignLook.Kerb, TrackTexts.look(TrackView(TrackType.CIRCUIT, ranked = false), paved))
     }
 
     @Test
@@ -78,23 +84,29 @@ class TrackTextsTest {
     fun theKickerIsTheKindThenTheSportGroup() {
         assertEquals(
             AppText.dotted(AppText.named("track_kind_circuit"), SegmentTexts.sportGroup(SegmentSportGroup.MOTOR)),
-            TrackTexts.kicker(TrackView(TrackType.CIRCUIT, false), SegmentSportGroup.MOTOR),
+            TrackTexts.kicker(TrackView(TrackType.CIRCUIT, ranked = false), SegmentSportGroup.MOTOR),
         )
     }
 
     @Test
     fun eachUnrankedTrackSaysWhy() {
-        assertNull(TrackTexts.unranked(TrackView(TrackType.RUNNING, true), UnitSystem.Metric))
-        assertEquals(AppText.named("track_unranked_circuit"), TrackTexts.unranked(TrackView(TrackType.CIRCUIT, false), UnitSystem.Metric))
-        assertEquals(AppText.named("track_unranked_pump"), TrackTexts.unranked(TrackView(TrackType.PUMP, false), UnitSystem.Metric))
-        assertEquals(AppText.named("track_unranked_bmx"), TrackTexts.unranked(TrackView(TrackType.BMX, false), UnitSystem.Metric))
-        val short = TrackTexts.unranked(TrackView(TrackType.CYCLING, false), UnitSystem.Metric) as AppText.Named
+        assertNull(TrackTexts.unranked(TrackView(TrackType.RUNNING, ranked = true), UnitSystem.Metric))
+        assertEquals(
+            AppText.named("track_unranked_circuit"),
+            TrackTexts.unranked(TrackView(TrackType.CIRCUIT, ranked = false), UnitSystem.Metric),
+        )
+        assertEquals(
+            AppText.named("track_unranked_pump"),
+            TrackTexts.unranked(TrackView(TrackType.PUMP, ranked = false), UnitSystem.Metric),
+        )
+        assertEquals(AppText.named("track_unranked_bmx"), TrackTexts.unranked(TrackView(TrackType.BMX, ranked = false), UnitSystem.Metric))
+        val short = TrackTexts.unranked(TrackView(TrackType.CYCLING, ranked = false), UnitSystem.Metric) as AppText.Named
         assertEquals("track_unranked_short", short.name)
     }
 
     @Test
     fun aBestLapLeadsAndTheTimeOnTrackFollows() {
-        val circuit = session(TrackView(TrackType.CIRCUIT, false), laps = 15, bestLapMs = 56_240)
+        val circuit = session(TrackView(TrackType.CIRCUIT, ranked = false), laps = 15, bestLapMs = 56_240)
         assertEquals("56.2", TrackTexts.value(circuit))
         assertEquals(TrackTexts.bestLapLabel, TrackTexts.valueLabel(circuit))
         assertEquals(AppText.dotted(TrackTexts.laps(15), TrackTexts.onTrack(871)), TrackTexts.detail(circuit))
@@ -102,11 +114,11 @@ class TrackTextsTest {
 
     @Test
     fun withoutABestLapTheTimeOnTrackLeads() {
-        val velodrome = session(TrackView(TrackType.CYCLING, false), laps = 96, bestLapMs = null, elapsed = 3_062)
+        val velodrome = session(TrackView(TrackType.CYCLING, ranked = false), laps = 96, bestLapMs = null, elapsed = 3_062)
         assertEquals("51:02", TrackTexts.value(velodrome))
         assertEquals(TrackTexts.onTrackLabel, TrackTexts.valueLabel(velodrome))
         assertEquals(AppText.dotted(listOf(TrackTexts.laps(96))), TrackTexts.detail(velodrome))
-        val pump = session(TrackView(TrackType.PUMP, false), laps = null, bestLapMs = null)
+        val pump = session(TrackView(TrackType.PUMP, ranked = false), laps = null, bestLapMs = null)
         assertEquals(AppText.named("track_kind_pump"), TrackTexts.rowLine(pump))
     }
 }

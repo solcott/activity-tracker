@@ -27,7 +27,9 @@ class ClubStatSportCatalogTest {
     @Test
     fun segmentTypesAreNotOther() {
         types
-            .filter { (sport, sub) -> SegmentSport.of(sport, sub)?.group.let { it != null && it != SegmentSportGroup.MOTOR } && sport != Sport.SNOWMOBILE }
+            .filter { (sport, sub) ->
+                SegmentSport.of(sport, sub)?.group.let { it != null && it != SegmentSportGroup.MOTOR } && sport != Sport.SNOWMOBILE
+            }
             .forEach { (sport, sub) -> assertNotEquals(ClubStatSport.OTHER, ClubStatSport.of(sport, sub), "$sport/$sub") }
     }
 }

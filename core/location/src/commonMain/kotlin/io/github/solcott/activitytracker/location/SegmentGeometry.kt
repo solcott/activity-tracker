@@ -179,9 +179,9 @@ object SegmentGeometry {
      * between consecutive samples both within it, summed, and the time of the first sample within it. Null when no sample is.
      */
     fun timeWithin(piece: List<TimedPoint>, line: List<GeoPoint>, corridor: Double = CORRIDOR_M): TimeWithin? {
-        if (piece.isEmpty() || line.isEmpty()) return null
-        val inside = piece.map { distanceToLineMeters(it.point, line) <= corridor }
-        val first = inside.indexOf(true).takeIf { it >= 0 } ?: return null
+        val inside = if (line.isEmpty()) emptyList() else piece.map { distanceToLineMeters(it.point, line) <= corridor }
+        val first = inside.indexOf(true)
+        if (first < 0) return null
         var seconds = 0.0
         for (k in first until piece.lastIndex) if (inside[k] && inside[k + 1]) seconds += piece[k + 1].t - piece[k].t
         return TimeWithin(piece[first].t, seconds)

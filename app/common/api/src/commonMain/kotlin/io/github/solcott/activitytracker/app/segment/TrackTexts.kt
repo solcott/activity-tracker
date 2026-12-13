@@ -51,6 +51,7 @@ object LapTimeFormat {
  * tile, lap counts and times, and why it isn't ranked. The AppView says whether a track is ranked ([TrackView.ranked]); nothing here
  * applies the threshold, except to name it in the short-track line.
  */
+@Suppress("TooManyFunctions") // One per thing a track or its session says, so both UIs ask the same.
 object TrackTexts {
     /** The track's kind: "Running track", "Velodrome" (unranked) or "Cycle circuit", "Pump track", "BMX track", "Circuit"; else "Track". */
     fun kind(track: TrackView): AppText =

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.lexicon.app.PassTolerance
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentTracks
@@ -47,8 +48,11 @@ internal data class TrackEffort(
     val elapsedS: Long,
     val lapCount: Int?,
     val bestLapMs: Long?,
-    val spans: List<Pair<List<TimedPoint>, SegmentPass>>,
+    val spans: List<TrackSpan>,
 )
+
+/** A piece of a track with laps, and the stretch of it from its first lap's start to its last lap's end. */
+internal data class TrackSpan(val piece: List<TimedPoint>, val pass: SegmentPass)
 
 /**
  * The effort [pieces] give on a track of [type] in [group] whose line is [line] (its reference points [ref], [lengthM] round), or null: its
@@ -65,17 +69,32 @@ internal fun trackEffortOf(
     lengthM: Double,
 ): TrackEffort? {
     val tolerance = SegmentSportGroup.passTolerance(group, SegmentKind.TRACK)
-    if (!SegmentTracks.countsLaps(type)) {
-        val within = pieces.mapNotNull { SegmentGeometry.timeWithin(it, line, tolerance.corridorM.toDouble()) }
-        if (within.none { it.seconds >= SegmentTracks.MIN_TIME_WITHIN_S }) return null
-        return TrackEffort(
+    return if (SegmentTracks.countsLaps(type)) lapEffortOf(pieces, ref, group, lengthM, tolerance)
+    else timeWithinEffortOf(pieces, line, tolerance)
+}
+
+/** A pump or BMX track's effort: its time within the line's corridor, once one piece spends long enough there. */
+private fun timeWithinEffortOf(pieces: List<List<TimedPoint>>, line: List<GeoPoint>, tolerance: PassTolerance): TrackEffort? {
+    val within = pieces.mapNotNull { SegmentGeometry.timeWithin(it, line, tolerance.corridorM.toDouble()) }
+    return if (within.none { it.seconds >= SegmentTracks.MIN_TIME_WITHIN_S }) null
+    else
+        TrackEffort(
             offsetS = within.first().firstEntry.roundToLong(),
             elapsedS = within.sumOf { it.seconds }.roundToLong(),
             lapCount = null,
             bestLapMs = null,
             spans = emptyList(),
         )
-    }
+}
+
+/** A lapped track's effort: its laps summed over the pieces, the best within the group's speed cap. */
+private fun lapEffortOf(
+    pieces: List<List<TimedPoint>>,
+    ref: List<GeoPoint>,
+    group: String,
+    lengthM: Double,
+    tolerance: PassTolerance,
+): TrackEffort? {
     val byPiece =
         pieces
             .map { it to SegmentGeometry.laps(it, ref, tolerance.startM.toDouble(), tolerance.corridorM.toDouble()) }
@@ -85,10 +104,10 @@ internal fun trackEffortOf(
     // A lap faster than the cap still counts, but is never a best lap: `millis * cap >= meters * 1e6`.
     val cap = SegmentSportGroup.maxSpeedMmPerS(group)
     val best = laps.map { it.millis }.filter { it.toDouble() * cap >= lengthM * MICROS_PER_METER_MS }.minOrNull()
-    val spans = byPiece.map { (piece, pieceLaps) -> piece to SegmentPass(pieceLaps.first().start, pieceLaps.last().end) }
+    val spans = byPiece.map { (piece, pieceLaps) -> TrackSpan(piece, SegmentPass(pieceLaps.first().start, pieceLaps.last().end)) }
     return TrackEffort(
-        offsetS = spans.first().second.start.roundToLong(),
-        elapsedS = spans.sumOf { it.second.end - it.second.start }.roundToLong(),
+        offsetS = spans.first().pass.start.roundToLong(),
+        elapsedS = spans.sumOf { it.pass.end - it.pass.start }.roundToLong(),
         lapCount = laps.size,
         bestLapMs = best,
         spans = spans,

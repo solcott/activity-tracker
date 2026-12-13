@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // A segment's views: the page, its efforts and boards, and a track's sessions beside them.
+
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities

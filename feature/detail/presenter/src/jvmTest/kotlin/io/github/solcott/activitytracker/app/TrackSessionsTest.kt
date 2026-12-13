@@ -59,8 +59,26 @@ class TrackSessionsTest {
     fun theActivityPageListsItsTracksInTheOrderRidden() {
         val efforts =
             listOf(
-                effort("kart", "Thunder Kart Circuit", 3_000, 871, TrackView(TrackType.CIRCUIT, false), laps = 15, bestLapMs = 56_240),
-                effort("oval", "Highland High Track", 0, 1_920, TrackView(TrackType.RUNNING, true), 18, 82_340, rank = 4, best = true),
+                effort(
+                    "kart",
+                    "Thunder Kart Circuit",
+                    3_000,
+                    871,
+                    TrackView(TrackType.CIRCUIT, ranked = false),
+                    laps = 15,
+                    bestLapMs = 56_240,
+                ),
+                effort(
+                    "oval",
+                    "Highland High Track",
+                    0,
+                    1_920,
+                    TrackView(TrackType.RUNNING, ranked = true),
+                    18,
+                    82_340,
+                    rank = 4,
+                    best = true,
+                ),
                 effort("ridge", "Ridge climb", 1_500, 300),
             )
         val rows = trackSessionsOf(efforts)
@@ -70,19 +88,23 @@ class TrackSessionsTest {
 
     @Test
     fun aRankedTracksRowTrailsItsBestLapWithPrAndRank() {
-        val oval = effort("oval", "Highland High Track", 0, 1_920, TrackView(TrackType.RUNNING, true), 18, 82_340, rank = 4, best = true)
+        val oval =
+            effort("oval", "Highland High Track", 0, 1_920, TrackView(TrackType.RUNNING, ranked = true), 18, 82_340, rank = 4, best = true)
         val row = trackSessionsOf(listOf(oval)).single()
         assertEquals(PlaceSignLook.Tartan, row.look)
         assertEquals("1:22.3", row.value)
         assertEquals(TrackTexts.bestLapLabel, row.valueLabel)
         assertEquals(EffortTexts.pr(oval), row.pr)
         assertEquals(EffortTexts.rank(oval), row.rank)
-        assertEquals(AppText.dotted(AppText.named("track_kind_running"), AppText.dotted(TrackTexts.laps(18), TrackTexts.onTrack(1_920))), row.line)
+        assertEquals(
+            AppText.dotted(AppText.named("track_kind_running"), AppText.dotted(TrackTexts.laps(18), TrackTexts.onTrack(1_920))),
+            row.line,
+        )
     }
 
     @Test
     fun anUnrankedTracksRowTrailsItsTimeOnTrack() {
-        val pump = effort("pump", "Ridgeline Pump Track", 0, 1_380, TrackView(TrackType.PUMP, false))
+        val pump = effort("pump", "Ridgeline Pump Track", 0, 1_380, TrackView(TrackType.PUMP, ranked = false))
         val row = trackSessionsOf(listOf(pump)).single()
         assertEquals("23:00", row.value)
         assertEquals(TrackTexts.onTrackLabel, row.valueLabel)
@@ -95,7 +117,7 @@ class TrackSessionsTest {
     fun trackEffortsStayOutOfTheSegmentsSection() {
         val efforts =
             listOf(
-                effort("oval", "Highland High Track", 0, 1_920, TrackView(TrackType.RUNNING, true), 18, 82_340),
+                effort("oval", "Highland High Track", 0, 1_920, TrackView(TrackType.RUNNING, ranked = true), 18, 82_340),
                 effort("ridge", "Ridge climb", 1_500, 300),
             )
         val (tracks, rest) = efforts.partition(::isTrackEffort)

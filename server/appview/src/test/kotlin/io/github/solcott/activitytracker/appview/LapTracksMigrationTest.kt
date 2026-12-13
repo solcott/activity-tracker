@@ -34,8 +34,8 @@ class LapTracksMigrationTest {
                 "('e-$who', 'at://seg', 'did:plc:$who', 'at://did:plc:$who/a', 'run', $elapsed, '2026-10-05', 0, 0, NULL)"
             }
         execute(
-            "INSERT INTO segment_board_efforts (id, segment_uri, author_did, activity_uri, board, elapsed_s, started_on, started_at, tier, " +
-                "withheld_until) VALUES $rows",
+            "INSERT INTO segment_board_efforts (id, segment_uri, author_did, activity_uri, board, elapsed_s, started_on, " +
+                "started_at, tier, withheld_until) VALUES $rows",
         )
 
         DatabaseFactory.migrate(source)
