@@ -19,9 +19,17 @@ object VerificationTexts {
     /** "Verified": the chip's sheet's title. */
     val sheetTitle: AppText = AppText.named("verification_sheet_title")
 
-    /** "Bluesky verified Maya Lindqvist on Apr 21, 2026": a row of the sheet, [name] the name the header shows. */
-    fun row(verification: OutsideVerification, name: String): AppText =
-        AppText.named("verification_row", AppText.written(verification.name), AppText.written(name), dateOf(verification.createdAt))
+    /**
+     * "Bluesky verified Maya Lindqvist on Apr 21, 2026": a row of the sheet, [name] the name the header shows, dated by the day it was
+     * verified in [zone], the viewer's.
+     */
+    fun row(verification: OutsideVerification, name: String, zone: TimeZone): AppText =
+        AppText.named(
+            "verification_row",
+            AppText.written(verification.name),
+            AppText.written(name),
+            DateText.of(verification.createdAt.toLocalDateTime(zone).date),
+        )
 
     /** Under the sheet's rows: what a verification is and when it shows. */
     val sheetNote: AppText = AppText.named("verification_sheet_note")
@@ -71,5 +79,4 @@ object VerificationTexts {
     val editProfile: AppText = AppText.named("profile_edit")
 
     /** The date a verifier verified, by its record: the UTC calendar date, since a verification names a moment and no zone. */
-    private fun dateOf(at: kotlin.time.Instant): AppText = DateText.of(at.toLocalDateTime(TimeZone.UTC).date)
 }

@@ -215,7 +215,7 @@ class SharedTextNamesTest {
         return listOf(
             VerificationTexts.chip(verified),
             VerificationTexts.sheetTitle,
-            VerificationTexts.row(verified, "Maya"),
+            VerificationTexts.row(verified, "Maya", TimeZone.UTC),
             VerificationTexts.sheetNote,
             VerificationTexts.pausedChip(paused),
             VerificationTexts.pausedBody(paused),

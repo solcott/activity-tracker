@@ -63,7 +63,9 @@ fun IdentityMarkSheet(sheet: IdentitySheet, marks: IdentityMarks, name: String, 
         when (sheet) {
             IdentitySheet.Verified -> {
                 SheetTitle(VerificationTexts.sheetTitle)
-                marks.verifiedBy.forEach { Text(VerificationTexts.row(it, name).string(), style = MaterialTheme.typography.bodyLarge) }
+                marks.verifiedBy.forEach {
+                    Text(VerificationTexts.row(it, name, LocalTimeZone.current).string(), style = MaterialTheme.typography.bodyLarge)
+                }
                 Text(
                     VerificationTexts.sheetNote.string(),
                     style = MaterialTheme.typography.bodyMedium,

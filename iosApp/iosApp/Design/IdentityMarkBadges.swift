@@ -64,6 +64,7 @@ struct IdentityMarkSheet: View {
     let marks: IdentityMarks
     let name: String
     var club = false
+    @Environment(\.clock) private var clock
 
     var body: some View {
         ScrollView {
@@ -72,7 +73,7 @@ struct IdentityMarkSheet: View {
                 case .verified:
                     title(VerificationTexts.shared.sheetTitle)
                     ForEach(Array(marks.verifiedBy.elements(as: OutsideVerification.self).enumerated()), id: \.offset) { _, verification in
-                        Text(VerificationTexts.shared.row(verification: verification, name: name))
+                        Text(VerificationTexts.shared.row(verification: verification, name: name, zone: clock.kotlinZone))
                     }
                     Text(VerificationTexts.shared.sheetNote).font(.subheadline).foregroundStyle(.secondary)
                 case .paused:
