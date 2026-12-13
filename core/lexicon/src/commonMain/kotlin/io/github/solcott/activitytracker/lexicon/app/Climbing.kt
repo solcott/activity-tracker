@@ -14,18 +14,20 @@ fun TickResult.isSend(result: String?): Boolean = result in sends
  * How good a result is, higher better, for the viewer's best result on a route: any send above any other result, an onsight above a flash
  * above a redpoint, pinkpoint and repeat; unknown results lowest.
  */
-fun TickResult.rank(result: String?): Int =
-    when (result) {
-        TickResult.ONSIGHT -> 8
-        TickResult.FLASH -> 7
-        TickResult.REDPOINT -> 6
-        TickResult.PINKPOINT -> 5
-        TickResult.REPEAT -> 4
-        TickResult.TOP_ROPE -> 3
-        TickResult.FOLLOW -> 2
-        TickResult.ATTEMPT -> 1
-        else -> 0
-    }
+fun TickResult.rank(result: String?): Int = result?.let { RANKED_RESULTS.indexOf(it) + 1 } ?: 0
+
+/** The known results, worst first, as [rank] orders them. */
+private val RANKED_RESULTS =
+    listOf(
+        TickResult.ATTEMPT,
+        TickResult.FOLLOW,
+        TickResult.TOP_ROPE,
+        TickResult.REPEAT,
+        TickResult.PINKPOINT,
+        TickResult.REDPOINT,
+        TickResult.FLASH,
+        TickResult.ONSIGHT,
+    )
 
 /** The results a boulder problem's tick sheet offers, Send being [TickResult.REDPOINT]. */
 val TickResult.boulder: List<String>
@@ -49,6 +51,11 @@ fun RouteRecord.Companion.normalizedName(name: String): String = name.lowercase(
  * Grades are compared only within one system.
  */
 object GradeScale {
+    /** The first YDS number graded with letters (5.10a). */
+    private const val YDS_FIRST_LETTERED = 10
+
+    private val YDS_LOOSE = Regex("""5\.(\d{1,2})([A-D])?(?:/([A-D]))?([+-])?""")
+
     private val roman = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII")
 
     private val yds: List<String> = (0..9).map { "5.$it" } + (10..15).flatMap { n -> listOf("a", "b", "c", "d").map { "5.$n$it" } }
@@ -97,20 +104,10 @@ object GradeScale {
 
     /** [grade]'s sort index in [system], or null when the system is unknown or the scale doesn't hold the grade in any usual form. */
     fun index(system: String?, grade: String?): Int? {
-        val known = keys[system] ?: return null
-        val written = grade?.trim()?.replace(" ", "")?.uppercase()?.takeIf { it.isNotEmpty() } ?: return null
-        known[written]?.let {
-            return it
-        }
-        return when (system) {
-            GradeSystem.YDS -> yds(written, known)
-            GradeSystem.V_SCALE -> known[written.removeSuffix("+").removeSuffix("-")]
-            GradeSystem.FRENCH -> if (written.length == 1 && written[0] in '4'..'9') known["${written}A"] else null
-            GradeSystem.UIAA -> known[arabicToRoman(written) ?: return null]
-            GradeSystem.BRITISH -> british(grade, known)
-            GradeSystem.SAXON -> known[arabicToRoman(written) ?: return null]
-            else -> null
-        }
+        val known = keys[system]
+        val written = grade?.trim()?.replace(" ", "")?.uppercase()?.takeIf { it.isNotEmpty() }
+        if (known == null || written == null) return null
+        return known[written] ?: variantIndex(system, grade, written, known)
     }
 
     /** [system]'s grade [delta] steps from [grade], held at the scale's ends; null when [grade] has no index. */
@@ -132,7 +129,7 @@ object GradeScale {
         val i = index(system, grade) ?: return null
         val g = grades(system)[i]
         return when (system) {
-            GradeSystem.YDS -> if (g.length > 4) g.dropLast(1) else g
+            GradeSystem.YDS -> if (g.last().isLetter()) g.dropLast(1) else g
             GradeSystem.FRENCH,
             GradeSystem.FONT,
             GradeSystem.UIAA,
@@ -142,15 +139,28 @@ object GradeScale {
         }
     }
 
+    /** [written]'s index in another usual form of [system]: a YDS grade's sign or slash, a V grade's sign, French's bare number, Roman. */
+    private fun variantIndex(system: String?, grade: String?, written: String, known: Map<String, Int>): Int? =
+        when (system) {
+            GradeSystem.YDS -> yds(written, known)
+            GradeSystem.V_SCALE -> known[written.removeSuffix("+").removeSuffix("-")]
+            GradeSystem.FRENCH -> if (written.length == 1 && written[0] in '4'..'9') known["${written}A"] else null
+            GradeSystem.UIAA,
+            GradeSystem.SAXON -> arabicToRoman(written)?.let(known::get)
+            GradeSystem.BRITISH -> british(grade, known)
+            else -> null
+        }
+
     private fun yds(written: String, known: Map<String, Int>): Int? {
         val full = if (written.startsWith("5.")) written else "5.$written"
-        known[full]?.let {
-            return it
-        }
-        val match = Regex("""5\.(\d{1,2})([A-D])?(?:/([A-D]))?([+-])?""").matchEntire(full) ?: return null
+        return known[full] ?: YDS_LOOSE.matchEntire(full)?.let { ydsLoose(it, known) }
+    }
+
+    /** A YDS grade written with a sign or slash ("5.10+", "5.10a/b"), as the scale's lettered grade it means. */
+    private fun ydsLoose(match: MatchResult, known: Map<String, Int>): Int? {
         val (number, letter, _, sign) = match.destructured
         val n = number.toInt()
-        if (n < 10) return known["5.$n"]
+        if (n < YDS_FIRST_LETTERED) return known["5.$n"]
         val picked =
             when {
                 letter.isNotEmpty() -> letter
