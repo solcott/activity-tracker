@@ -16,9 +16,9 @@
 - **On pages.**
   - A path or segment page lists the amenities along it, with distance from the start ("Water at 3.2 mi").
   - Its map shows them as small markers.
-  - A dive site page lists dive centres within a configured distance.
+  - A dive site page lists dive centres within a configured distance; a summit, pass or crag lists trailheads and parking near it.
   - Amenities appear on map browse at high zoom.
-- **Where they're stored** is decided in design (open question 1): importer records in the importer account's repo, like segments (public, but potentially millions), or reference data the AppView loads from the importer's output, which would be a new path into the AppView.
+- **Stored as AppView reference data.** The importer loads each region's amenities straight into the AppView, as it loads boundary datasets, never as repo records. Each region's import replaces its amenities, so one OSM removes is gone after the next import.
 
 ## Design round
 
@@ -37,17 +37,16 @@ This change needs a design, so it goes through an Impeccable decision round (`im
 ### Modified Capabilities
 - `segments/path-page`: lists and maps the amenities along a path.
 - `segments/segment-page`: the same for segments.
-- `sites/site-records`: the dive site page lists nearby dive centres.
+- `sites/site-records`: a site page lists what's nearby (dive centres on a dive site; trailheads and parking at a summit, pass or crag).
 - `segments/segment-map-viewer`: amenity markers.
+- `segments/segment-browse`: amenity markers at street zoom.
+- `sites/site-browse`: dive centres and slipways at street zoom.
 
 ## Impact
 
 - **Importer:** amenity extraction alongside `extract --paths` and `extract-sites`.
-- **AppView:** storage, plus a spatial query along a line and around a point.
-- **Lexicons:** an amenity view, and a record if they're stored in a repo.
+- **AppView:** an amenity table, the importer's load procedures, and queries along a line, near a site and in a box.
+- **Lexicons:** `importer.putAmenities` and `finishAmenities`, `feed.getPlaceAmenities` and `searchAmenities`, and the amenity view, kind and details in `feed.defs`. No record.
 - **Clients:** amenity rows and map markers, plus icons for each kind in `:ui-resources` and the iOS resources.
 - **Independent** of `generic-sites`. `whitewater-sections` uses its put-ins, take-outs and slipways.
-- **Open questions:**
-  1. Records in the importer's repo, or AppView reference data?
-  2. How do we keep amenities fresh when OSM removes one (a water source that's gone dry)?
-  3. Should athletes be able to report "no water here" through trail reports?
+- **Decided in the design round** (2026-12-13): amenities are AppView reference data, not records; a region's re-import replaces its amenities; athletes can't report a dry source in this change (a later trail-reports tag may).
