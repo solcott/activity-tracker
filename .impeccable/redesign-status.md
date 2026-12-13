@@ -68,7 +68,7 @@ New features whose screens went through a decision round:
 | `nearby-amenities` | Amenity rows and markers along paths and segments, dive centres near a dive site | not started |
 | `whitewater-sections` | A section's class, rapids, access points and flow card | not started |
 | `winter-trails` | Snowmobile, sled and snowshoe groups and the season filter | done: winter trails follow the sport (all A): snowmobile segments on shared lines, never ranked ("Your rides", "Snowmobile rides aren't ranked."), Snowmobile its own sport in the Sport chip; Sled under Snow (renamed from Ski & snowboard) with a "Snow type" second chip; snowshoe routes as hike with "Snowshoe route" in the sign kicker and a Use row; "❄ Winter only" ending the row line in its muted ink, no season control; finish review passed after two wrap fixes (`surfaces/itytracker-app-segment-segmentbrowseui-kt-716b9a6c.md`, Winter round) |
-| `lap-tracks` | The lap-track page, best-lap rows and the activity badge | not started |
+| `lap-tracks` | The lap-track page, best-lap rows and the activity's Tracks card | direction chosen: track surfaces on the sign (tartan, asphalt with kerb, park brown) with a lap-oval tile; short tracks with no boards row and "Your sessions" ending in the unranked line; best laps to tenths with "of N laps"; a Tracks card after Segments; no lap time on a short track; circuits recognised only (`surfaces/activitytracker-app-segment-segmentui-kt-place-pages.md`, Lap round) |
 
 Each change's proposal names the iOS views for its screens.
 
