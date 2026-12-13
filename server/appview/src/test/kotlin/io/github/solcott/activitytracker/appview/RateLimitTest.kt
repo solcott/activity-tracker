@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.ops.RateLimits
+import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -66,5 +67,47 @@ class RateLimitTest {
         assertEquals(HttpStatusCode.OK, client.didDoc("198.51.100.9").status, "another client, through the same proxy")
         // What a client writes left of its own address is ignored: the proxy appended the real one.
         assertEquals(HttpStatusCode.TooManyRequests, client.didDoc("192.0.2.1, 203.0.113.7").status)
+    }
+
+    // ---------------------------------------------------------------- Queries without a viewer (feed/signed-out-pages)
+
+    private suspend fun HttpClient.profileQuery(signedIn: Boolean = false, origin: String? = null) =
+        get("/xrpc/${GetProfile.method.nsid}?actor=did:plc:nobody") {
+            if (signedIn) header(HttpHeaders.Authorization, "Bearer not-checked-before-the-limiter")
+            origin?.let { header(HttpHeaders.Origin, it) }
+        }
+
+    @Test
+    fun queriesWithoutAViewerHaveTheirOwnLimitFromTheEnvironment() {
+        assertEquals(RateLimits.DEFAULT_ANONYMOUS_PER_MINUTE, config().rateLimits.anonymousPerMinute)
+        assertEquals(120, RateLimits.DEFAULT_ANONYMOUS_PER_MINUTE)
+        assertEquals(0, config("RATE_LIMIT_ANONYMOUS_PER_MINUTE" to "0").rateLimits.anonymousPerMinute)
+        assertEquals(0, RateLimits().anonymousPerMinute, "off in AppViewConfig's default, so tests aren't limited")
+    }
+
+    @Test
+    fun aQueryWithoutAViewerPastItsLimitIsAnsweredLikeAnyLimitWhileSignedInOnesAreServed() = testApplication {
+        application { appView(config("RATE_LIMIT_ANONYMOUS_PER_MINUTE" to "3"), h2.db, verifier) }
+        repeat(3) { assertNotEquals(HttpStatusCode.TooManyRequests, client.profileQuery(origin = WEB).status) }
+        val limited = client.profileQuery(origin = WEB)
+        assertEquals(HttpStatusCode.TooManyRequests, limited.status, "the web app's own origin isn't exempt")
+        assertTrue(""""error":"RateLimitExceeded"""" in limited.bodyAsText(), limited.bodyAsText())
+        assertNotNull(limited.headers[HttpHeaders.RetryAfter])
+        assertEquals("*", limited.headers[HttpHeaders.AccessControlAllowOrigin], "the 429 carries CORS headers")
+
+        repeat(5) { assertNotEquals(HttpStatusCode.TooManyRequests, client.profileQuery(signedIn = true).status, "counted apart") }
+        assertEquals(HttpStatusCode.OK, client.didDoc().status, "and so is everything else")
+    }
+
+    @Test
+    fun withTheLimitOffQueriesWithoutAViewerCountWithTheRest() = testApplication {
+        application { appView(config("RATE_LIMIT_PER_MINUTE" to "2", "RATE_LIMIT_ANONYMOUS_PER_MINUTE" to "0"), h2.db, verifier) }
+        client.profileQuery()
+        client.didDoc()
+        assertEquals(HttpStatusCode.TooManyRequests, client.profileQuery().status)
+    }
+
+    private companion object {
+        const val WEB = "https://web.example"
     }
 }

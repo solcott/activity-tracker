@@ -492,6 +492,7 @@ fun Application.appView(
     // Labels from these sources apply to what's served; with none configured, none do.
     LabelSources.trusted = config.trustedLabelers
     install(CallLogging)
+    installNoIndex()
     metrics?.let { installRequestMetrics(it) }
     installRateLimits(config.rateLimits)
     installStatusPages()
