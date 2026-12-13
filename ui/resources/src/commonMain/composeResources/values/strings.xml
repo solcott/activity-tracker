@@ -3300,6 +3300,34 @@
     <string name="segment_sports_one_way_clockwise">%1$s clockwise only</string>
     <string name="segment_sports_one_way_counterclockwise">%1$s counterclockwise only</string>
     <string name="segment_sport_paddle">Paddle</string>
+    <string name="segment_sport_motor">Motor</string>
+    <string name="track_kind_running">Running track</string>
+    <string name="track_kind_velodrome">Velodrome</string>
+    <string name="track_kind_cycle_circuit">Cycle circuit</string>
+    <string name="track_kind_pump">Pump track</string>
+    <string name="track_kind_bmx">BMX track</string>
+    <string name="track_kind_circuit">Circuit</string>
+    <string name="track_kind_track">Track</string>
+    <string name="track_figure_lap">Lap</string>
+    <string name="track_sign_lap_spoken">Lap %1$s</string>
+    <plurals name="track_laps">
+        <item quantity="one">%1$d lap</item>
+        <item quantity="other">%1$d laps</item>
+    </plurals>
+    <plurals name="track_of_laps">
+        <item quantity="one">of %1$d lap</item>
+        <item quantity="other">of %1$d laps</item>
+    </plurals>
+    <string name="track_on_track_time">%1$s on track</string>
+    <string name="track_best_lap">best lap</string>
+    <string name="track_on_track">on track</string>
+    <string name="track_best_laps">Best laps</string>
+    <string name="track_your_sessions">Your sessions</string>
+    <string name="track_unranked_short">Laps on tracks under %1$s aren't ranked: GPS can't time them fairly.</string>
+    <string name="track_unranked_circuit">Circuit laps aren't ranked.</string>
+    <string name="track_unranked_pump">Pump track sessions aren't ranked.</string>
+    <string name="track_unranked_bmx">BMX track sessions aren't ranked.</string>
+    <string name="detail_section_tracks">Tracks</string>
     <string name="segment_status_proposed">Proposed</string>
     <string name="segment_status_duplicate">Duplicate</string>
     <string name="segment_status_archived">Archived</string>
@@ -3336,6 +3364,7 @@
     <string name="leaderboard_your_place">Your place</string>
     <string name="leaderboard_behind_first_seconds">%1$d s behind 1st</string>
     <string name="leaderboard_behind_first">%1$s behind 1st</string>
+    <string name="leaderboard_behind_first_lap_seconds">%1$s s behind 1st</string>
     <string name="rank_board_you">You</string>
     <string name="segment_mayor_title">Mayor · last 90 days</string>
     <string name="segment_mayor_none">No Mayor yet. Whoever has the most efforts here in 90 days becomes the Mayor.</string>

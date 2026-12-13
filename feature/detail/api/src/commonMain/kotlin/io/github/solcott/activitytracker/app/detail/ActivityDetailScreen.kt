@@ -132,6 +132,8 @@ data class ActivityDetailPage(
     val cardsSettled: Boolean = false,
     /** The ski lifts it rode that the viewer may see ([liftRidesOf]), apart from its runs; empty as [segments] is. */
     val lifts: ImmutableList<LiftRides> = persistentListOf(),
+    /** The lap tracks it went round that the viewer may see ([trackSessionsOf]), apart from its segments; empty as [segments] is. */
+    val tracks: ImmutableList<TrackSession> = persistentListOf(),
     /**
      * The owner can create a segment from the activity (segments/segment-creation): it has a full track, its sport has a segment sport
      * group, and their privacy zones were read.
@@ -221,7 +223,8 @@ data class ActivityDetailPage(
      * page is one centred column instead. Until then it assumes cards, so a page with charts never flips.
      */
     val panesCards: Boolean
-        get() = !cardsSettled || charts != null && page.cards.isNotEmpty() || segments.isNotEmpty() || lifts.isNotEmpty()
+        get() =
+            !cardsSettled || charts != null && page.cards.isNotEmpty() || segments.isNotEmpty() || lifts.isNotEmpty() || tracks.isNotEmpty()
 
     /** Whether [card] shows open rather than as a strip; a table always shows open. */
     fun isOpen(card: MetricCard): Boolean = card.section.isTable || (openCards?.contains(card.section) ?: (card.section == lead))

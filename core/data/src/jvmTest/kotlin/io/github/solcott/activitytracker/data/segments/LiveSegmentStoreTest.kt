@@ -120,6 +120,14 @@ class LiveSegmentStoreTest {
         assertEquals(LiveSegmentStore.tilesAround(here).size, searches(), "a search per tile")
     }
 
+    /** A lap track is matched by the AppView alone, never live (segments/lap-tracks, record/live-segments). */
+    @Test
+    fun aRunningTrackNearbyIsLeftOut() = runTest {
+        matching(true)
+        serve(view("1"), view("track", kind = SegmentKind.TRACK))
+        assertEquals(listOf("Climb 1"), store().near(here, "ride").map { it.name })
+    }
+
     @Test
     fun theTilesCoverAKilometreAround() {
         val tiles = LiveSegmentStore.tilesAround(GeoPoint(40.52, -111.83))

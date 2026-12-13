@@ -28,15 +28,18 @@ object SegmentPageTexts {
      * ("Ride", "Ski lift · Proposed").
      */
     fun heading(segment: SegmentView): AppText =
-        PlaceTexts.withStatus(SegmentTexts.type(segment.record.sport, segment.record.kind), segment.status)
+        PlaceTexts.withStatus(SegmentTexts.type(segment.record.sport, segment.record.kind, segment.track), segment.status)
 
     /**
      * The sign's kicker (segments/segment-page): what it is and its rating's level, "Ride · Intermediate", or what it is alone when nothing
      * rates it ("Ski lift").
      */
     fun signKicker(segment: SegmentView): AppText =
-        AppText.dotted(listOfNotNull(SegmentTexts.type(segment.record.sport, segment.record.kind), TrailRating.of(segment)?.label))
-            ?: SegmentTexts.type(segment.record.sport, segment.record.kind)
+        segment.track?.let { TrackTexts.kicker(it, segment.record.sport) }
+            ?: AppText.dotted(
+                listOfNotNull(SegmentTexts.type(segment.record.sport, segment.record.kind, segment.track), TrailRating.of(segment)?.label),
+            )
+            ?: SegmentTexts.type(segment.record.sport, segment.record.kind, segment.track)
 
     /** The word before the trails a segment lies on ("on Hogback Ridge Trail"). */
     val onTrails: AppText = AppText.named("segment_on_trails")
@@ -46,8 +49,14 @@ object SegmentPageTexts {
      * AppView derived them, and the [profile]'s maximum grade when it measured one, in [units]. A figure it lacks is left out.
      */
     fun figures(segment: SegmentView, profile: SegmentProfile?, units: UnitSystem): List<SignFigure> {
-        val distance = SignFigure(StatText.distance(segment.distanceMeters.toDouble(), units), named("segment_figure_distance"))
+        val length = StatText.distance(segment.distanceMeters.toDouble(), units)
         val gain = segment.elevationGain
+        // A lap track's figures are its lap, then its gain when it has one (segments/lap-tracks).
+        if (segment.track != null) {
+            val climb = gain?.takeIf { it > 0 }?.let { SignFigure(StatText.elevation(it.toDouble(), units), named("segment_figure_gain")) }
+            return listOfNotNull(SignFigure(length, TrackTexts.lapFigure), climb)
+        }
+        val distance = SignFigure(length, named("segment_figure_distance"))
         val elevation =
             gain
                 ?.let {
@@ -91,6 +100,9 @@ object SegmentPageTexts {
 
     /** The Leaderboard card's title. */
     val leaderboard: AppText = AppText.named("segment_leaderboard")
+
+    /** The Leaderboard card's title on [segment]: "Best laps" on a ranked track (segments/lap-tracks), else [leaderboard]. */
+    fun leaderboardTitle(segment: SegmentView?): AppText = if (segment?.track != null) TrackTexts.bestLaps else leaderboard
 
     /** The Mayor card's title. */
     val mayorTitle: AppText = AppText.named("segment_mayor_title")

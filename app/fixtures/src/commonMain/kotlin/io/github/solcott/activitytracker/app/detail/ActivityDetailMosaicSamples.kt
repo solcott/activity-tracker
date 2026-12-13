@@ -143,6 +143,8 @@ object ActivityDetailMosaicSamples {
                             partners = persistentListOf(),
                         ),
                     ),
+                // A track session (segments/lap-tracks): the Tracks card after the segments.
+                "trackDay" to state(ActivityDetailSamples.page.copy(tracks = ActivityDetailSamples.trackSessions)),
                 "strength" to
                     state(
                         noMedia.copy(

@@ -70,6 +70,7 @@ fun fakeSegmentBasic(segment: SegmentView = fakeSegment()): SegmentViewBasic =
         distanceMeters = segment.distanceMeters,
         status = segment.status,
         kind = segment.record.kind,
+        track = segment.track,
     )
 
 fun fakeEffort(

@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
+import io.github.solcott.activitytracker.app.segment.SegmentSamples
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.DataKind
@@ -140,6 +141,33 @@ object ActivityDetailSamples {
                     fakeEffort(quad, activity.uri, elapsed = 430, startOffset = 1800),
                     fakeEffort(quad, activity.uri, elapsed = 405, startOffset = 2700),
                 ),
+            )
+        }
+
+    /**
+     * A day's lap tracks (segments/lap-tracks): a ranked running track's best lap with its PR and rank, a kart circuit's best lap, never
+     * ranked, and a pump track's time on the track alone.
+     */
+    val trackSessions: ImmutableList<TrackSession>
+        get() {
+            val oval = SegmentSamples.runningTrack.segment!!
+            val kart = SegmentSamples.kartCircuit.segment!!
+            val pump = SegmentSamples.pumpTrack.segment!!
+            return trackSessionsOf(
+                listOf(
+                        SegmentSamples.session(
+                            oval,
+                            elapsed = 1_920,
+                            laps = 18,
+                            bestLapMs = 82_340,
+                            startOffset = 0,
+                            best = true,
+                            rank = 4,
+                        ),
+                        SegmentSamples.session(kart, elapsed = 871, laps = 15, bestLapMs = 56_240, startOffset = 3_000),
+                        SegmentSamples.session(pump, elapsed = 1_380, laps = null, bestLapMs = null, startOffset = 6_000),
+                    )
+                    .map { it.copy(activity = activity.uri) },
             )
         }
 

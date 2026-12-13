@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.activitylist.LockLine
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
+import io.github.solcott.activitytracker.app.segment.TrackTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -250,6 +251,7 @@ object ActivityPageTexts {
 
     val segmentsHeading: AppText = AppText.named("detail_section_segments")
     val liftsHeading: AppText = AppText.named("detail_section_lifts")
+    val tracksHeading: AppText = TrackTexts.tracksHeading
 
     /** "Ridden 3 times". */
     fun liftRides(lift: LiftRides): AppText =

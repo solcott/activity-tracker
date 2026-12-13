@@ -194,7 +194,7 @@ object SegmentBrowseTexts {
                 is BrowseRow.Group -> {
                     val group = row.group
                     val types =
-                        if (group.sports.size == 1) SegmentTexts.type(group.shown.record.sport, group.shown.record.kind)
+                        if (group.sports.size == 1) SegmentTexts.type(group.shown.record.sport, group.shown.record.kind, group.shown.track)
                         else AppText.joined(group.sports.map(SegmentTexts::sportGroup))
                     val parts =
                         if (group.ways.isEmpty()) listOfNotNull(types, BOTH_WAYS.takeIf { group.bothWays })
@@ -223,7 +223,7 @@ private data class SelectionParts(val line: AppText, val length: Double, val cou
 private fun joined(segment: SegmentView, metersAway: Int?, units: UnitSystem): AppText =
     joined(
         StatText.distance(segment.distanceMeters.toDouble(), units),
-        SegmentTexts.type(segment.record.sport, segment.record.kind),
+        SegmentTexts.type(segment.record.sport, segment.record.kind, segment.track),
         null,
         metersAway,
         units,
@@ -294,7 +294,7 @@ private fun joined(group: SegmentGroupRow, metersAway: Int?, units: UnitSystem):
     val shown = group.shown
     val length = StatText.distance(shown.distanceMeters.toDouble(), units)
     val types = {
-        if (group.sports.size == 1) SegmentTexts.type(shown.record.sport, shown.record.kind)
+        if (group.sports.size == 1) SegmentTexts.type(shown.record.sport, shown.record.kind, shown.track)
         else AppText.joined(group.sports.map(SegmentTexts::sportGroup))
     }
     // A name showing ↔ already says both ways, so a lone Both ways isn't said again (segments/segment-groups).

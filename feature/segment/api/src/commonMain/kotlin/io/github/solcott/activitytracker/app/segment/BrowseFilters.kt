@@ -18,15 +18,17 @@ enum class BrowseSport(
     HIKE(listOf(SegmentSportGroup.HIKE)),
     SNOW(SegmentSportGroup.snow),
     SNOWMOBILE(listOf(SegmentSportGroup.SNOWMOBILE)),
-    PADDLE(listOf(SegmentSportGroup.PADDLE));
+    PADDLE(listOf(SegmentSportGroup.PADDLE)),
+    MOTOR(listOf(SegmentSportGroup.MOTOR));
 
-    /** Which second row it shows: snow's kinds, nothing on water or snowmobile trails, else the surface. */
+    /** Which second row it shows: snow's kinds, nothing on water, snowmobile trails or circuits, else the surface. */
     val secondRow: BrowseSecondRow
         get() =
             when (this) {
                 SNOW -> BrowseSecondRow.SNOW
                 SNOWMOBILE,
-                PADDLE -> BrowseSecondRow.NONE
+                PADDLE,
+                MOTOR -> BrowseSecondRow.NONE
                 else -> BrowseSecondRow.SURFACE
             }
 }
