@@ -69,7 +69,7 @@
   - the sidecar.
 
   Move the change's row in `.impeccable/redesign-status.md` to done. Verify `impeccable context` shows the crag sign.
-- [ ] 8.3 Run `./gradlew check`. Verify it passes.
+- [x] 8.3 Run `./gradlew check`. Verify it passes.
 - [ ] 8.4 On the local stack (`scripts/dev.sh --seed alice`), extract and publish a small synthetic extract: a crag way, a boulder field with boulders, an area holding two crags, and a route node. Then:
   - log a climb with a track at one crag and one with no GPS and a pick;
   - post a report;
