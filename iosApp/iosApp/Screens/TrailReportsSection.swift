@@ -106,7 +106,7 @@ struct TrailConditionsSection: View {
             if let lead = card.lead {
                 // Under a steward's word the riders' lead steps down to a headline, so the band stays the card's headline (DESIGN.md
                 // "The One Authority Rule").
-                ConditionLead(text: lead, closed: card.closed, font: card.steward == nil ? .title2.weight(.bold) : .headline)
+                ConditionLead(text: lead, closed: card.closed, font: card.quietLead ? .headline : .title2.weight(.bold))
             }
             if let line = card.leadLine {
                 Text(line).font(.subheadline).foregroundStyle(.secondary)

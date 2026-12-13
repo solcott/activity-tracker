@@ -89,14 +89,13 @@ struct ActivityFormsSnapshotTests {
             size: CGSize(width: 393, height: 700), named: "full")
     }
 
-    /// The Crag strip opened (sites/crags): the crags near the track, nearest first, then None, the athlete's pick checked, and the
-    /// search under them.
+    /// The Crag strip opened in the About card (sites/crags): the crags near the track, nearest first, then None, the athlete's pick
+    /// checked, and the search under them.
     @Test func cragStripOpen() throws {
         let state = try #require(Samples.editActivityVariants["cragPicker"])
-        let crag = try #require(state.crag)
         assertAppSnapshot(
-            of: Form { ActivityFormCragStrip(field: crag, isOpen: .constant(true)) }, size: CGSize(width: 393, height: 600),
-            named: "cragPicker")
+            of: NavigationStack { EditActivityView(state: state, openStrip: "crag") }.environment(\.clock, Samples.clock),
+            size: Self.editSize, named: "cragPicker")
     }
 
     @Test(arguments: ["", "gravel", "zzz"])

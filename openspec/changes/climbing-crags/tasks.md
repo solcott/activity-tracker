@@ -50,7 +50,7 @@
 
 ## 7. iOS
 
-- [ ] 7.1 Run `generateIosResources`. Then draw:
+- [x] 7.1 Run `generateIosResources`. Then draw:
   - the crag look in `PlaceSignStyle`, `PlaceSignView.swift` and `PlaceRow.swift`;
   - the shared Conditions card and band, moved beside the trail page's;
   - the crag page on `SitePage`, and the Crag card on `ActivityPage`;
@@ -60,8 +60,8 @@
 
 ## 8. Finish
 
-- [ ] 8.1 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief's Crag round and the sketch, on Compose captures and iOS snapshots, light and dark. Apply its material fixes and record the verdict in the brief. Verify the brief has the round's Finish review.
-- [ ] 8.2 Add to DESIGN.md:
+- [x] 8.1 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief's Crag round and the sketch, on Compose captures and iOS snapshots, light and dark. Apply its material fixes and record the verdict in the brief. Verify the brief has the round's Finish review.
+- [x] 8.2 Add to DESIGN.md:
   - Place sign: the sandstone look with its grade tile and area line;
   - Place row: the sandstone swatch;
   - Place page: the crag's Conditions card under the One Authority Rule;

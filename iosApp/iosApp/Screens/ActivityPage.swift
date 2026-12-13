@@ -1006,7 +1006,7 @@ private struct CragSection: View {
             Section {
                 PlaceRow(
                     mark: .crag(boulder: texts.isBoulderField(activity: page.activity)), name: Text(row.name), line: Text(row.line),
-                    value: nil, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
+                    value: row.elevation, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
             } header: {
                 SectionHeader(Text(texts.cragTitle))
             }

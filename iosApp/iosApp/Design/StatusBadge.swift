@@ -13,7 +13,7 @@ struct StatusBadge: View {
             Image(mark.kind.appIcon).imageScale(.small)
             Text(mark.text).lineLimit(1)
         }
-        .foregroundStyle(mark.alert ? AnyShapeStyle(.error) : onPanel.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
+        .foregroundStyle(onPanel.map { AnyShapeStyle($0) } ?? (mark.alert ? AnyShapeStyle(.error) : AnyShapeStyle(.primary)))
         .badgeShape(fill)
         .fixedSize()
         .accessibilityElement(children: .ignore)
@@ -21,8 +21,9 @@ struct StatusBadge: View {
     }
 
     private var fill: AnyShapeStyle {
-        if mark.alert { return AnyShapeStyle(Color.error.opacity(0.12)) }
+        // On a sign the badge is the sign's ink, an alert too: the closure's red belongs to the page's band (DESIGN.md "Place sign").
         if let onPanel { return AnyShapeStyle(onPanel.opacity(0.15)) }
+        if mark.alert { return AnyShapeStyle(Color.error.opacity(0.12)) }
         return AnyShapeStyle(.secondaryContainer)
     }
 }

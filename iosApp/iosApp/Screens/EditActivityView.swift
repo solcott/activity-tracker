@@ -10,12 +10,14 @@ import SwiftUI
 /// narrow a Public activity or widen its core charts, as the shared form does. What follows a rule is Kotlin's (`EditActivityTexts`).
 struct EditActivityView: View {
     let state: EditActivityState
+    /// The strip open when the form first shows ("crag" for the Crag strip), for previews and snapshots; nil, as the app opens it.
+    var openStrip: String?
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadActivity, retry: { send(EditActivityEvent.Retry.shared) }) {
             if let details = state.details, let sport = state.sport {
                 FormWithSaveBar {
-                    EditActivityForm(state: state, details: details, sport: sport)
+                    EditActivityForm(state: state, details: details, sport: sport, open: openStrip)
                 } bar: { inPane in
                     SaveBar(changes: state, inPane: inPane) { send(EditActivityEvent.Save.shared) }
                     if inPane, let preview = state.preview {
@@ -59,6 +61,13 @@ private struct EditActivityForm: View {
     let sport: ActivityTypeField
 
     @State private var open: String?
+
+    init(state: EditActivityState, details: ActivityDetailsFields, sport: ActivityTypeField, open: String? = nil) {
+        self.state = state
+        self.details = details
+        self.sport = sport
+        _open = State(initialValue: open)
+    }
     @Environment(\.stats) private var stats
 
     private static let sportStrip = "sport"

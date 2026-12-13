@@ -63,12 +63,13 @@ struct PlaceSignView<Lines: View>: View {
                         .font(.title2.weight(.semibold))
                         .lineLimit(3)
                         .accessibilityAddTraits(.isHeader)
+                    // A crag's area, as part of its name (sites/crags).
+                    if let subtitle = sign.subtitle {
+                        Text(subtitle).font(.subheadline).foregroundStyle(style.muted)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let status = sign.status { StatusBadge(mark: status, onPanel: style.ink) }
-            }
-            if let subtitle = sign.subtitle {
-                Text(subtitle).font(.subheadline).foregroundStyle(style.muted)
             }
             if let original = sign.original {
                 Text(original).font(.subheadline).foregroundStyle(style.muted).padding(.top, 4)
