@@ -488,7 +488,7 @@
     <string name="detail_device_after_type">· %1$s</string>
 
     <!-- Login -->
-    <string name="login_handle_label">Handle (e.g. alice.test)</string>
+    <string name="login_handle_label">Handle (e.g. you.bsky.social)</string>
     <string name="login_waiting_for_browser">Continue in your browser…</string>
     <string name="login_sign_in">Sign in</string>
     <string name="login_sign_in_again">Sign in again to give Activity Tracker the permissions it now needs.</string>

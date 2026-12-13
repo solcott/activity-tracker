@@ -57,7 +57,7 @@ class LoginUiTest {
             var top = 0f
             runComposeUiTest {
                 setContent { AppPreview { LoginUi(LoginSamples.all.getValue(sample)) } }
-                top = onNodeWithText("Handle (e.g. alice.test)").getBoundsInRoot().top.value
+                top = onNodeWithText("Handle (e.g. you.bsky.social)").getBoundsInRoot().top.value
             }
             return top
         }

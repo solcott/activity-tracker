@@ -28486,7 +28486,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handle (e.g. alice.test)"
+            "value" : "Handle (e.g. you.bsky.social)"
           }
         }
       }
