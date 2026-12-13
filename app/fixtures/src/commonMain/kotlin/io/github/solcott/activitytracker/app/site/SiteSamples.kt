@@ -309,10 +309,10 @@ object SiteSamples {
 
     /**
      * Left Flank (sites/crags): the sandstone sign with its 5.10a–5.13d tile, Red River Gorge under the name, Routes, Visits and Climbers,
-     * then climbers' Seeping leading the Conditions card with Report conditions.
+     * then climbers' Seeping leading the Conditions card with Report conditions, then its Routes card after Your visits.
      */
     val crag: SiteState
-        get() = cragState(fakeCrag())
+        get() = cragState(fakeCrag()).copy(routes = fakeCragRoutesCard())
 
     /** Left Flank closed for raptor nesting by the forest until August 1, its sign reading Closed, the band leading the card. */
     val cragClosed: SiteState
