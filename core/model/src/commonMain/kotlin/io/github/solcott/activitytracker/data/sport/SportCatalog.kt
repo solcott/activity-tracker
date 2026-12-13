@@ -268,7 +268,16 @@ object SportCatalog {
         withSubs(SportCategory.Adventure, RateKind.Speed, Sport.FLYING, sub(SubSport.PARAGLIDING))
         plain(SportCategory.Adventure, RateKind.Speed, Sport.SKYDIVE)
 
-        plain(SportCategory.Motorsports, RateKind.Speed, Sport.MOTORCYCLE, Sport.MOTOCROSS, Sport.ATV, Sport.OVERLAND)
+        plain(
+            SportCategory.Motorsports,
+            RateKind.Speed,
+            Sport.MOTORCYCLE,
+            Sport.KARTING,
+            Sport.CAR_TRACK_DAY,
+            Sport.MOTOCROSS,
+            Sport.ATV,
+            Sport.OVERLAND,
+        )
 
         plain(SportCategory.Other, RateKind.None, Sport.GAMING, Sport.HOUSEWORK, indoor = true)
         plain(SportCategory.Other, RateKind.None, Sport.PLAY, Sport.YARD_WORK)

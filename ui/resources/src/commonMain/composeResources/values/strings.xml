@@ -347,6 +347,8 @@
     <string name="sport_tableTennis">Table Tennis</string>
     <string name="sport_platformTennis">Platform Tennis</string>
     <string name="sport_motorcycle">Motorcycle</string>
+    <string name="sport_karting">Karting</string>
+    <string name="sport_carTrackDay">Car Track Day</string>
     <string name="sport_motocross">Motocross</string>
     <string name="sport_atv">ATV</string>
     <string name="sport_snowmobile">Snowmobile</string>

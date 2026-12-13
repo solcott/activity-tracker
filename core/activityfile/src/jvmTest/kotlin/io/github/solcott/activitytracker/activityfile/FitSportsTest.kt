@@ -20,6 +20,14 @@ class FitSportsTest {
     }
 
     @Test
+    fun kartingAndCarTrackDaysExportAsDriving() {
+        val driving = FitSport(GarminSport.DRIVING.value.toInt(), GarminSubSport.GENERIC.value.toInt())
+        assertEquals(driving, FitSports.of(ActivityType(Sport.KARTING)))
+        assertEquals(driving, FitSports.of(ActivityType(Sport.CAR_TRACK_DAY)))
+        assertEquals(setOf(ActivityType(Sport.KARTING), ActivityType(Sport.CAR_TRACK_DAY)), FitSports.exportOnly.keys)
+    }
+
+    @Test
     fun aSubSportFitLacksFallsBackToItsSport() {
         assertEquals(FitSports.of(ActivityType(Sport.RUN)), FitSports.of(ActivityType(Sport.RUN, SubSport.STROLLER)))
     }

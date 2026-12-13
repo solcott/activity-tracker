@@ -17,7 +17,8 @@ object FitSports {
     val GENERIC = FitSport(0, 0)
 
     /** The type's own entry, else its sport's generic form (a sub-sport FIT lacks), else [GENERIC]. */
-    fun of(type: ActivityType): FitSport = TABLE[type] ?: TABLE[ActivityType(type.sport)] ?: GENERIC
+    fun of(type: ActivityType): FitSport =
+        TABLE[type] ?: TABLE[ActivityType(type.sport)] ?: EXPORT_ONLY[ActivityType(type.sport)] ?: GENERIC
 
     /** Every type with an entry of its own, for the test that checks them. */
     val entries: Map<ActivityType, FitSport>
@@ -26,6 +27,19 @@ object FitSports {
     private fun type(sport: String, subSport: String? = null) = ActivityType(sport, subSport)
 
     private fun fit(sport: Int, subSport: Int) = FitSport(sport, subSport)
+
+    /**
+     * Types FIT has a sport for but no way to tell apart, written as it and never read back as them (segments/lap-tracks): karting and car
+     * track days are both `driving`, which imports as the type the file maps it to.
+     */
+    val exportOnly: Map<ActivityType, FitSport>
+        get() = EXPORT_ONLY
+
+    private val EXPORT_ONLY: Map<ActivityType, FitSport> =
+        mapOf(
+            type(Sport.KARTING) to fit(24, 0), // driving/generic
+            type(Sport.CAR_TRACK_DAY) to fit(24, 0), // driving/generic
+        )
 
     private val TABLE: Map<ActivityType, FitSport> =
         mapOf(

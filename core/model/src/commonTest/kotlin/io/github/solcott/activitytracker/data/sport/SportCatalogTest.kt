@@ -55,6 +55,17 @@ class SportCatalogTest {
     }
 
     @Test
+    fun kartingAndCarTrackDaysAreMotorsports() {
+        assertEquals(
+            listOf(Sport.MOTORCYCLE, Sport.KARTING, Sport.CAR_TRACK_DAY, Sport.MOTOCROSS, Sport.ATV, Sport.OVERLAND).map(::ActivityType),
+            SportCatalog.categories.single { it.category == SportCategory.Motorsports }.types,
+        )
+        assertEquals(RateKind.Speed, SportCatalog.rate(Sport.KARTING), "speed, not pace")
+        assertEquals(RateKind.Speed, SportCatalog.rate(Sport.CAR_TRACK_DAY))
+        assertTrue(SportCatalog.info(Sport.KARTING)!!.subSports.isEmpty())
+    }
+
+    @Test
     fun unknownSportsReadAsPace() {
         assertEquals(RateKind.Speed, SportCatalog.rate(Sport.RIDE))
         assertEquals(RateKind.SwimPace, SportCatalog.rate(Sport.SWIM))
