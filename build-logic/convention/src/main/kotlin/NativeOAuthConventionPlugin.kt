@@ -114,6 +114,12 @@ open class NativeOAuthExtension(
     /** The AppView every client calls: the public one in device mode, else the local stack's. */
     val appviewUrl: Provider<String> = deviceAppviewUrl.orElse(LOCAL_APPVIEW_URL)
 
+    /**
+     * The web dev server's public origin in device mode (`dev.example.com` → `https://web-dev.example.com`, which `scripts/dev.sh` tunnels
+     * to it), which the local AppView lists as a web origin (auth/web-client); absent in localhost mode.
+     */
+    val webOrigin: Provider<String> = deviceHost.map { "https://${sibling("web", it)}" }
+
     /** The PDS, which also resolves handles: the device host itself, else the local stack's. */
     val handleResolverUrl: Provider<String> = deviceHost.map { "https://$it" }.orElse("http://localhost:2583")
 
