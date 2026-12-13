@@ -227,7 +227,11 @@ class AppViewConfigTest {
     @Test
     fun ownClientIdsDefaultToTheHostedClientMetadata() {
         val config = AppViewConfig.fromEnv(mapOf("APPVIEW_PUBLIC_URL" to "https://appview.example/"))
-        assertEquals(setOf("https://appview.example/oauth/client-metadata.json"), config.ownClientIds)
+        assertEquals(
+            setOf("https://appview.example/oauth/client-metadata.json", "https://appview.example/oauth/web-client-metadata.json"),
+            config.ownClientIds,
+        )
+        assertFalse(config.isForeignClient("https://appview.example/oauth/web-client-metadata.json"))
         assertFalse(config.isForeignClient("https://appview.example/oauth/client-metadata.json"))
         assertTrue(config.isForeignClient("https://kimbia.example/oauth/client-metadata.json"))
     }
@@ -237,6 +241,23 @@ class AppViewConfigTest {
         val config = AppViewConfig.fromEnv(mapOf("APPVIEW_OWN_CLIENT_IDS" to " https://a.example/c.json, https://b.example/c.json ,"))
         assertEquals(setOf("https://a.example/c.json", "https://b.example/c.json"), config.ownClientIds)
         assertTrue(config.isForeignClient(AppViewConfig.clientMetadataUrl(config.publicUrl)))
+    }
+
+    @Test
+    fun webOriginsAreBareHttpsOrigins() {
+        assertEquals(emptyList(), AppViewConfig.fromEnv(emptyMap()).webOrigins)
+        assertEquals(
+            listOf("https://web.example", "https://web-dev.example:8443"),
+            AppViewConfig.fromEnv(
+                    mapOf("APPVIEW_WEB_ORIGINS" to "https://web.example/, https://web-dev.example:8443,https://web.example:443"),
+                )
+                .webOrigins,
+        )
+        for (bad in
+            listOf("http://web.example", "https://web.example/app", "https://web.example/?a=1", "web.example", "https://u@web.example")) {
+            val error = assertFailsWith<IllegalArgumentException>(bad) { AppViewConfig.fromEnv(mapOf("APPVIEW_WEB_ORIGINS" to bad)) }
+            assertTrue("APPVIEW_WEB_ORIGINS" in error.message.orEmpty())
+        }
     }
 
     @Test

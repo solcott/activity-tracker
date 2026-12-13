@@ -6,8 +6,11 @@ import io.github.solcott.activitytracker.appview.ops.RateLimits
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.terrain.TerrainTiles
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -43,6 +46,12 @@ data class AppViewConfig(
     val clubHandleDomains: Set<String> = emptySet(),
     /** Custom URL scheme native apps use for the OAuth redirect (reverse-domain of [publicUrl]'s host). */
     val oauthRedirectScheme: String,
+    /**
+     * The https origins the web app is served from off loopback (`APPVIEW_WEB_ORIGINS`, comma-separated; auth/web-client), each the
+     * redirect `<origin>/` of the hosted web client metadata. Empty: that document answers 404, and the web app signs in only from
+     * `127.0.0.1` as the loopback client.
+     */
+    val webOrigins: List<String> = emptyList(),
     /**
      * The AppView's P-256 private key as 64 hex chars (`APPVIEW_SIGNING_KEY`), published as `#atproto` and used to sync athletes' tier
      * spaces. Null disables syncing: only public activities are served.
@@ -121,10 +130,10 @@ data class AppViewConfig(
     val appleAppIds: List<String> = emptyList(),
     /**
      * The OAuth client ids our apps name in the `createdWith` of the `space.for-my.activity` records they write (`APPVIEW_OWN_CLIENT_IDS`,
-     * comma-separated; feed/formy-adoption): by default our hosted client metadata, which native and web sessions both name. A record
-     * naming any other client is another app's ([isForeignClient]).
+     * comma-separated; feed/formy-adoption): by default our hosted native and web client metadata, which our sessions name. A record naming
+     * any other client is another app's ([isForeignClient]).
      */
-    val ownClientIds: Set<String> = setOf(clientMetadataUrl(publicUrl)),
+    val ownClientIds: Set<String> = setOf(clientMetadataUrl(publicUrl), webClientMetadataUrl(publicUrl)),
     /**
      * Who may use the admin site and with which role (`APPVIEW_ADMINS`, comma-separated `did=viewer|operator`; admin/admin-site). Empty:
      * the site isn't mounted and every `/admin` path is `404`.
@@ -275,8 +284,38 @@ data class AppViewConfig(
         /** Terrarium tiles' deepest zoom. */
         const val MAX_TERRAIN_ZOOM = TerrainTiles.MAX_ZOOM
 
-        /** Our hosted OAuth client metadata's URL, the client id native and web sessions name (`Routes`' `/oauth/client-metadata.json`). */
+        /**
+         * Our hosted native OAuth client metadata's URL, the client id native sessions name, and web loopback sessions name in shared
+         * records (`Routes`' `/oauth/client-metadata.json`).
+         */
         fun clientMetadataUrl(publicUrl: String): String = "$publicUrl/oauth/client-metadata.json"
+
+        /** The web app's hosted client metadata's URL, the client id web sessions off loopback name (auth/web-client). */
+        fun webClientMetadataUrl(publicUrl: String): String = "$publicUrl${OAuthClientConfig.WEB_METADATA_PATH}"
+
+        /**
+         * `APPVIEW_WEB_ORIGINS`: bare https origins (scheme, host, optional port), each normalised to `https://host[:port]`; anything else
+         * fails start-up naming the variable.
+         */
+        internal fun webOrigins(env: Map<String, String>): List<String> =
+            list(env["APPVIEW_WEB_ORIGINS"])
+                .map { origin ->
+                    val url = runCatching { Url(origin) }.getOrNull()
+                    require(
+                        url != null &&
+                            url.protocol == URLProtocol.HTTPS &&
+                            url.host.isNotEmpty() &&
+                            url.encodedPath.trimEnd('/').isEmpty() &&
+                            url.encodedQuery.isEmpty() &&
+                            url.encodedFragment.isEmpty() &&
+                            "@" !in origin,
+                    ) {
+                        "APPVIEW_WEB_ORIGINS: $origin isn't a bare https origin such as https://web.example.com"
+                    }
+                    if (url.specifiedPort == 0 || url.specifiedPort == URLProtocol.HTTPS.defaultPort) "https://${url.host}"
+                    else "https://${url.host}:${url.specifiedPort}"
+                }
+                .distinct()
 
         fun fromEnv(env: Map<String, String> = System.getenv()): AppViewConfig {
             val port = env["APPVIEW_PORT"]?.toInt() ?: 8081
@@ -319,7 +358,11 @@ data class AppViewConfig(
                 androidPackage = env["ANDROID_APP_PACKAGE"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ANDROID_PACKAGE,
                 androidCertSha256 = list(env["ANDROID_CERT_SHA256"]),
                 appleAppIds = list(env["APPLE_APP_IDS"]),
-                ownClientIds = list(env["APPVIEW_OWN_CLIENT_IDS"]).toSet().ifEmpty { setOf(clientMetadataUrl(publicUrl.trimEnd('/'))) },
+                webOrigins = webOrigins(env),
+                ownClientIds =
+                    list(env["APPVIEW_OWN_CLIENT_IDS"]).toSet().ifEmpty {
+                        setOf(clientMetadataUrl(publicUrl.trimEnd('/')), webClientMetadataUrl(publicUrl.trimEnd('/')))
+                    },
                 admins = AdminRole.parseAdmins(env["APPVIEW_ADMINS"]),
                 metricsPort = metricsPort(env),
                 metricsHost = metricsHost(env),

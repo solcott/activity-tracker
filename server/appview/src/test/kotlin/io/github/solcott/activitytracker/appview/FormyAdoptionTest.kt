@@ -48,7 +48,7 @@ class FormyAdoptionTest {
     private val keys = listOf(alice, bob).associateWith { TestAccountKey() }
     private val kimbia = "https://kimbia.example/oauth/client-metadata.json"
     private val config = AppViewConfig.fromEnv(mapOf("APPVIEW_PUBLIC_URL" to "https://appview.example"))
-    private val ours = config.ownClientIds.single()
+    private val ours = AppViewConfig.clientMetadataUrl(config.publicUrl)
     private val clock = MutableClock(Instant.parse("2026-11-01T12:00:00Z"))
 
     private val db: Database =
