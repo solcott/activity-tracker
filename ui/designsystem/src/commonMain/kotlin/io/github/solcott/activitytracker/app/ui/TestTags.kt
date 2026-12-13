@@ -107,6 +107,13 @@ object TestTags {
     const val PLACE_SIGN_CENTRE_LINE = "placeSignCentreLine"
     const val PLACE_SIGN_TILE = "placeSignTile"
 
+    /** A running track's lane lines and a velodrome's or circuit's kerb band, in the centre line's row (segments/lap-tracks). */
+    const val PLACE_SIGN_LANE_LINES = "placeSignLaneLines"
+    const val PLACE_SIGN_KERB = "placeSignKerb"
+
+    /** A lap track's swatch on the activity page's Tracks card. */
+    const val TRACK_SWATCH = "trackSwatch"
+
     /** A dive site's ring in a place row or selection card. */
     const val PLACE_MARK_SITE = "placeMarkSite"
     const val PLACE_MARK_CRAG = "placeMarkCrag"
