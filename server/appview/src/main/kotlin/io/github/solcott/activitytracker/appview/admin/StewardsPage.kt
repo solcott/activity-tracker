@@ -1,8 +1,6 @@
 package io.github.solcott.activitytracker.appview.admin
 
-import io.github.solcott.activitytracker.appview.segments.Boundary
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
-import io.github.solcott.activitytracker.appview.segments.BoundaryChoice
 import io.github.solcott.activitytracker.appview.segments.PickedBoundary
 import io.github.solcott.activitytracker.appview.segments.StewardBox
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecision
@@ -10,31 +8,23 @@ import io.github.solcott.activitytracker.appview.segments.StewardshipDecisions
 import io.github.solcott.activitytracker.appview.segments.StewardshipEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
-import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.ktor.http.encodeURLParameter
-import java.util.Locale
 import kotlin.time.Instant
-import kotlinx.html.ButtonType
 import kotlinx.html.FORM
 import kotlinx.html.FlowContent
-import kotlinx.html.FormMethod
 import kotlinx.html.a
-import kotlinx.html.button
 import kotlinx.html.checkBoxInput
 import kotlinx.html.div
-import kotlinx.html.form
 import kotlinx.html.h2
 import kotlinx.html.hiddenInput
 import kotlinx.html.label
 import kotlinx.html.li
 import kotlinx.html.p
-import kotlinx.html.span
 import kotlinx.html.td
 import kotlinx.html.textArea
 import kotlinx.html.textInput
 import kotlinx.html.tr
 import kotlinx.html.ul
-import kotlinx.html.unsafe
 
 /**
  * The Stewards page (admin/segment-tools "Operators review stewardship applications"): open applications and decided stewardships, each
@@ -160,18 +150,22 @@ class StewardsPage(
         if (e.domain != null) badge("✓ ${e.domain}", TileStatus.Ok) else badge("not verifying", TileStatus.Warn)
     }
 
-    /** Each counted outside verification as "Verified by Bluesky" and its date, the evidence beside the domain. */
+    /**
+     * Each counted verification as "Verified by Bluesky" and its date, the evidence beside the domain; a vouch
+     * (clubs/delegated-verification) also names its relation and the delegate that wrote it.
+     */
     private fun FlowContent.verifications(evidence: OrgEvidence?, now: Instant) {
         val verified = evidence?.verifiedBy.orEmpty()
         if (verified.isEmpty()) {
             +"none"
             return
         }
-        verified.forEachIndexed { index, (verifier, at) ->
+        verified.forEachIndexed { index, v ->
             if (index > 0) +", "
-            badge("Verified by $verifier", TileStatus.Ok)
+            badge("Verified by ${v.verifier}", TileStatus.Ok)
+            if (v.vouch) +" (vouch${v.relation?.let { " as $it" }.orEmpty()}${v.via?.let { ", through @$it" }.orEmpty()})"
             +" "
-            at(instantOfMs(at), now)
+            at(instantOfMs(v.createdAt), now)
         }
     }
 
@@ -219,7 +213,9 @@ class StewardsPage(
         p {
             a(href = ReservedNamesPage.reserveHref(evidence?.name ?: e.orgHandle, e.domain ?: e.org)) { +"Reserve this name" }
         }
-        picker?.let { boundaryPicker(e, it) }
+        picker?.let { found ->
+            boundaryPicker("/admin/$path/club", mapOf("did" to e.club), found) { id -> pickHref(e.club, found.query, id) }
+        }
         decide(admin, e, picker?.picked)
         organizationActions(admin, e)
     }
@@ -281,58 +277,8 @@ class StewardsPage(
         }
     }
 
-    /** Finds staged boundaries by name and draws each, so an operator can pick the one the application's jurisdiction names. */
-    private fun FlowContent.boundaryPicker(e: StewardshipEntry, picker: BoundaryPicker) {
-        h2 { +"Boundary" }
-        form(action = "/admin/$path/club", method = FormMethod.get, classes = "filters") {
-            hiddenInput(name = "did") { value = e.club }
-            label {
-                +"Find a boundary by name "
-                textInput(name = QUERY) { value = picker.query }
-            }
-            button(type = ButtonType.submit) { +"Find" }
-        }
-        picker.picked?.let { picked ->
-            div(classes = "boundary-picked") {
-                outline(picked.shape, PICKED_SIZE)
-                p {
-                    +"${picked.choice.name} (${picked.choice.kind}) "
-                    a(href = osmBox(picked.choice.box)) { +"open on a map" }
-                }
-            }
-        }
-        when {
-            picker.query.isEmpty() -> p(classes = "muted") { +"Give a name to find a boundary." }
-            picker.found.isEmpty() -> p(classes = "muted") { +"No staged boundary is named like \"${picker.query}\"." }
-            else ->
-                dataTable(listOf("Name", "Kind", "Source", "")) {
-                    picker.found.forEach { choice ->
-                        tr {
-                            td { +choice.name }
-                            td { +choice.kind }
-                            td { +choice.source }
-                            td {
-                                if (choice.id == picker.picked?.choice?.id) +"picked"
-                                else a(href = pickHref(e.club, picker.query, choice.id)) { +"Pick" }
-                            }
-                        }
-                    }
-                }
-        }
-    }
-
     private fun pickHref(club: String, query: String, id: String): String =
         "/admin/$path/club?did=${club.encodeURLParameter()}&$QUERY=${query.encodeURLParameter()}&$PICK=${id.encodeURLParameter()}"
-
-    /** The boundary's outer rings in an SVG, styled by `admin.css`; the path holds only numbers and path commands. */
-    private fun FlowContent.outline(shape: Boundary, size: Int) {
-        span {
-            unsafe {
-                +("""<svg class="boundary-outline" viewBox="0 0 $size $size" width="$size" height="$size" role="img" """ +
-                    """aria-label="Boundary outline"><path d="${shape.outline(size)}"/></svg>""")
-            }
-        }
-    }
 
     private fun FlowContent.organizationActions(admin: Admin, e: StewardshipEntry) {
         if (e.state == ClubStewardshipState.WAITING_FOR_CLUB) {
@@ -383,12 +329,6 @@ class StewardsPage(
         }
     }
 
-    private fun osmBox(box: StewardBox): String {
-        fun deg(e7: Int) = "%.5f".format(Locale.ROOT, e7.e7ToDegrees())
-        return "https://www.openstreetmap.org/?minlon=${deg(box.minLng)}&minlat=${deg(box.minLat)}" +
-            "&maxlon=${deg(box.maxLng)}&maxlat=${deg(box.maxLat)}"
-    }
-
     /** The application the page shows, so a decision on one the club has since replaced is refused. */
     private fun FORM.seen(e: StewardshipEntry) {
         e.appliedAt?.let { applied -> hiddenInput(name = SEEN) { value = applied.toString() } }
@@ -406,15 +346,11 @@ class StewardsPage(
             is StewardshipDecision.Refused -> ActionResult.refused(decision.reason, decision.message)
         }
 
-    /** The picker's search, what it found and what was picked, read before the page draws. */
-    private class BoundaryPicker(val query: String, val found: List<BoundaryChoice>, val picked: PickedBoundary?)
-
     companion object {
         private const val OUTCOME = "steward-outcome"
         private const val SEEN = "seen"
-        private const val QUERY = "boundaryQuery"
-        private const val PICK = "boundaryPick"
-        private const val PICKED_SIZE = 240
+        private const val QUERY = BoundaryPicker.QUERY
+        private const val PICK = BoundaryPicker.PICK
         private const val BOX_PARTS = 4
 
         /** A box posted as four whole numbers, else null. */

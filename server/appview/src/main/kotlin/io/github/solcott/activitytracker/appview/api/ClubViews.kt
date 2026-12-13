@@ -360,6 +360,8 @@ class ClubViews(
                 viewer?.takeIf { isConfirmedMember(row[Clubs.did], it) }?.let { clubLabelDefinitions(row[Clubs.did]).ifEmpty { null } },
             // Only a confirmed owner or admin sees every state: `basic` lists an unconfirmed membership's roles too.
             stewardship = stewardshipShown(row[Clubs.did], viewer?.let { confirmedRolesOf(row[Clubs.did], it) }.orEmpty()),
+            // The organizations its counted vouches cover (clubs/delegated-verification), which name its tab.
+            vouched = vouchedCounts(listOf(row[Clubs.did]))[row[Clubs.did]],
         )
     }
 

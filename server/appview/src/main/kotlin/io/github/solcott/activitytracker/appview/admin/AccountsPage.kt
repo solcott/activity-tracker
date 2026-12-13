@@ -81,12 +81,18 @@ class AccountsPage(
             val summary = AccountSummary.load(db, did)
             val runs = reindexer.runs(did)
             val identity = IdentityAdminQueries.account(db, did.value)
+            val vouchesAbout = VouchAdminQueries.vouchesAbout(db, did.value)
+            val vouchesBy = VouchAdminQueries.vouchesBy(db, did.value)
             val csrf = admin.operatorCsrf
             val now = now
             page(title) {
                 lookupForm()
                 account(summary, now)
                 identity?.let { nameAndVerifications(it, now) }
+                h2 { +"Vouches about it" }
+                vouchTable(vouchesAbout, now, bySubject = false, empty = "No organization vouched for it.")
+                h2 { +"Vouches it wrote" }
+                vouchTable(vouchesBy, now, bySubject = true, empty = "It vouched for no organization.")
                 h2 { +"Spaces" }
                 spaces(did, summary, now)
                 h2 { +"Reindex runs" }

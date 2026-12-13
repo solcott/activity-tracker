@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.StreamSource
 import io.github.solcott.activitytracker.appview.api.TrailStewardViews
 import io.github.solcott.activitytracker.appview.api.Views
+import io.github.solcott.activitytracker.appview.api.VouchViews
 import io.github.solcott.activitytracker.appview.api.avatarRoutes
 import io.github.solcott.activitytracker.appview.api.boundaryCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.clubImageRoutes
@@ -51,12 +52,14 @@ import io.github.solcott.activitytracker.appview.api.segmentCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.segmentRoutes
 import io.github.solcott.activitytracker.appview.api.siteRoutes
 import io.github.solcott.activitytracker.appview.api.spaceSyncRoutes
+import io.github.solcott.activitytracker.appview.api.vouchRoutes
 import io.github.solcott.activitytracker.appview.api.wellKnownRoutes
 import io.github.solcott.activitytracker.appview.api.xrpcRoutes
 import io.github.solcott.activitytracker.appview.auth.AppViewSigningKey
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.identity.IdentityOperations
+import io.github.solcott.activitytracker.appview.identity.VouchTrusts
 import io.github.solcott.activitytracker.appview.index.HandleSweep
 import io.github.solcott.activitytracker.appview.index.HandleVerifier
 import io.github.solcott.activitytracker.appview.index.IdentityChanges
@@ -162,6 +165,8 @@ fun main() {
     val identityChanges = IdentityChanges()
     // Which club handles are domains of their own (clubs/trail-stewards), for the indexer, the views and the Stewards page alike.
     val clubDomains = ClubDomains(config.clubHandleDomains)
+    // Vouches (clubs/delegated-verification) judge a root's own domain by the same rule.
+    VouchTrusts.register(db, clubDomains)
     val indexer = indexerOf(config, db, outbound, identityChanges, clubDomains)
     val signingKey = config.signingKey?.let(::AppViewSigningKey)
     val registrations = signingKey?.let { SyncRegistrations(db, config.publicUrl) }
@@ -618,6 +623,7 @@ private fun Route.publicRoutes(
     val clubStats = ClubStatsViews(db, clubViews, avatars, clock)
     val clubGoals = ClubGoalViews(db, clubViews, clubStats, clock)
     clubRoutes(clubViews, clubStats, views, discussions, events, verifier, stewards, clubGoals)
+    vouchRoutes(VouchViews(db, clubDomains, avatars, ClubImageUrls(config.publicUrl)), verifier)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
     goalRoutes(GoalViews(db, clock, clubGoals), verifier)

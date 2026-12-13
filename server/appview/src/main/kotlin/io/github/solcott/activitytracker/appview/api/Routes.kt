@@ -77,6 +77,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
+import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
@@ -102,6 +103,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
@@ -117,6 +119,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSites
+import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
@@ -642,3 +645,10 @@ private fun didDocument(config: AppViewConfig, signingKey: AppViewSigningKey?): 
 
 /** The most a procedure's input may be: 500 candidates of the longest lines `put` accepts fit with room to spare. */
 private const val MAX_PROCEDURE_BODY_BYTES = 64L * 1024 * 1024
+
+/** Vouches (clubs/delegated-verification): an organization's verified organizations, and a verifier's own vouches and search. */
+fun Route.vouchRoutes(vouches: VouchViews, verifier: ServiceAuthVerifier) {
+    xrpcQuery(GetVouched.method, verifier) { params, viewer -> vouches.vouched(viewer, params) }
+    xrpcViewerQuery(GetOwnVouches.method, verifier) { params, viewer -> vouches.ownVouches(viewer, params) }
+    xrpcViewerQuery(SearchVouchable.method, verifier) { params, viewer -> vouches.searchVouchable(viewer, params) }
+}

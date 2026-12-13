@@ -116,29 +116,8 @@ class RepoReindexer(
         }
 
     /** [request]'s transaction. */
-    private fun JdbcTransaction.queue(did: Did, requestedBy: Did, resyncSpaces: Boolean, collections: Set<String>?): ReindexRun {
-        val active =
-            RepoReindexes.selectAll()
-                .where { (RepoReindexes.did eq did.value) and (RepoReindexes.state inList ACTIVE) }
-                .orderBy(RepoReindexes.id)
-                .firstOrNull()
-        if (active != null) return ReindexRun.of(active)
-        val inserted = RepoReindexes.insert {
-            it[RepoReindexes.did] = did.value
-            it[RepoReindexes.requestedBy] = requestedBy.value
-            it[requestedAt] = clock.now().toEpochMilliseconds()
-            it[RepoReindexes.resyncSpaces] = resyncSpaces
-            it[RepoReindexes.collections] = collections?.sorted()?.joinToString(",")
-            it[state] = ReindexState.QUEUED.code
-            it[recordsSeen] = 0
-            it[recordsUnchanged] = 0
-            it[recordsIndexed] = 0
-            it[recordsInvalid] = 0
-            it[recordsRemoved] = 0
-            it[recordsLive] = 0
-        }
-        return runRow(inserted[RepoReindexes.id])
-    }
+    private fun JdbcTransaction.queue(did: Did, requestedBy: Did, resyncSpaces: Boolean, collections: Set<String>?): ReindexRun =
+        runRow(queueReindex(did, requestedBy, resyncSpaces, collections, clock.now().toEpochMilliseconds()))
 
     /**
      * Queues a reindex limited to `space.for-my.activity` and `actor.profile` for athletes whose shared activities haven't been read from
@@ -254,7 +233,7 @@ class RepoReindexer(
     /** Drops runs requested more than [KEEP] ago, unless still active. */
     suspend fun prune() = db.tx {
         val cutoff = (clock.now() - KEEP).toEpochMilliseconds()
-        RepoReindexes.deleteWhere { (requestedAt less cutoff) and (state notInList ACTIVE) }
+        RepoReindexes.deleteWhere { (requestedAt less cutoff) and (state notInList ACTIVE_STATES) }
     }
 
     private suspend fun launchDue(scope: CoroutineScope): List<Job> {
@@ -476,7 +455,6 @@ class RepoReindexer(
 
     companion object {
         private const val GET_REPO = "com.atproto.sync.getRepo"
-        private val ACTIVE = listOf(ReindexState.QUEUED.code, ReindexState.RUNNING.code)
 
         /** Runs are kept at least this long (admin/repo-reindex). */
         val KEEP = 90.days
@@ -515,3 +493,33 @@ private fun covers(collections: Set<String>?, vararg nsids: String): Boolean = c
 
 /** The account's repo can't be had: refused by its PDS, or its identity doesn't resolve. Nothing is changed. */
 internal class RepoUnavailableException(val code: String, message: String) : Exception(message)
+
+/**
+ * Queues a reindex of [did] in this transaction and returns its id, or the id of a queued or running one (one per account). The reindexer's
+ * loop starts it within its poll interval. Indexing calls it for a run of its own (an organization's earlier vouches,
+ * clubs/delegated-verification), naming the account as its requester since no operator asked.
+ */
+internal fun JdbcTransaction.queueReindex(did: Did, requestedBy: Did, resyncSpaces: Boolean, collections: Set<String>?, now: Long): Long {
+    val active =
+        RepoReindexes.select(RepoReindexes.id)
+            .where { (RepoReindexes.did eq did.value) and (RepoReindexes.state inList ACTIVE_STATES) }
+            .orderBy(RepoReindexes.id)
+            .firstOrNull()
+    if (active != null) return active[RepoReindexes.id]
+    return RepoReindexes.insert {
+            it[RepoReindexes.did] = did.value
+            it[RepoReindexes.requestedBy] = requestedBy.value
+            it[requestedAt] = now
+            it[RepoReindexes.resyncSpaces] = resyncSpaces
+            it[RepoReindexes.collections] = collections?.sorted()?.joinToString(",")
+            it[state] = ReindexState.QUEUED.code
+            it[recordsSeen] = 0
+            it[recordsUnchanged] = 0
+            it[recordsIndexed] = 0
+            it[recordsInvalid] = 0
+            it[recordsRemoved] = 0
+            it[recordsLive] = 0
+        }[RepoReindexes.id]
+}
+
+private val ACTIVE_STATES = listOf(ReindexState.QUEUED.code, ReindexState.RUNNING.code)

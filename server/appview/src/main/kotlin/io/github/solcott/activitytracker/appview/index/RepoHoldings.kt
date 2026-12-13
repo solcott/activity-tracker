@@ -114,6 +114,7 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
     mapOf(
         Nsid.ACTOR_PROFILE to profile,
         Nsid.ACTOR_ORGANIZATION to organization,
+        Nsid.ACTOR_VOUCH to { author, _ -> vouchHoldings(author) },
         Nsid.FEED_ACTIVITY to placed(Activities.uri, Activities.cid, Activities.origin),
         Nsid.FEED_ACTIVITY_ZONES to placed(ActivityZones.uri, ActivityZones.cid, ActivityZones.origin),
         Nsid.FEED_POST to placed(Posts.uri, Posts.cid, Posts.origin),

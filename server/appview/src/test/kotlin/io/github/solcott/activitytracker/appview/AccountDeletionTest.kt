@@ -65,6 +65,8 @@ class AccountDeletionTest {
                 "repo_reindexes" to "an operator's runs, identifiers and counts only, pruned after 90 days (admin/repo-reindex)",
                 "trusted_verifiers" to
                     "operator data: an outside verifier the operator trusts, not the account's (identity/outside-verifications)",
+                "trusted_verifier_kinds" to
+                    "operator data: the kinds a trusted verifier's vouches may cover, gone with its trust (clubs/delegated-verification)",
             )
     }
 }
