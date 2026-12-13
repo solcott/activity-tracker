@@ -104,7 +104,8 @@ internal fun LazyListScope.routeBands(
 ) {
     bands.forEach { band ->
         item(key = "band ${band.routes.first().uri.value}") {
-            AppSectionHeader(band.heading.string(), Modifier.padding(top = 8.dp).testTag(CragRoutesTags.BAND))
+            // Rows fill from the list's padding, so the heading lines up with their chips.
+            AppSectionHeader(band.heading.string(), Modifier.padding(top = 8.dp).testTag(CragRoutesTags.BAND), inset = 0.dp)
         }
         items(band.routes, key = { it.uri.value }) { route ->
             val view = viewOf(route)

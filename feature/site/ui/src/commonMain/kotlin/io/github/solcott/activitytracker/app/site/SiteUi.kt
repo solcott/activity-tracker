@@ -339,13 +339,14 @@ private fun RoutesCard(card: CragRoutesCard, eventSink: (SiteEvent) -> Unit, mod
                         onClick = { eventSink(SiteEvent.OpenRoute(route)) },
                         best = view?.viewer?.best,
                         ascents = view?.ascents,
-                        modifier = Modifier.testTag(CragRoutesTags.ROW),
+                        // A Fill row draws its highlight out to the card's edges from inside its padding.
+                        modifier = Modifier.padding(horizontal = 16.dp).testTag(CragRoutesTags.ROW),
                     )
                 }
             }
             AppListRow(
                 title = card.allText.string(),
-                modifier = Modifier.testTag(CragRoutesTags.ALL),
+                modifier = Modifier.padding(horizontal = 16.dp).testTag(CragRoutesTags.ALL),
                 onClick = { eventSink(SiteEvent.OpenCragRoutes) },
                 placement = HighlightPlacement.Fill,
             )

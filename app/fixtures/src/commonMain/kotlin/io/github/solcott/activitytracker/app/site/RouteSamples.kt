@@ -84,10 +84,10 @@ fun fakeRouteView(
 fun fakeCragRoutes(): List<RouteView> =
     listOf(
         fakeRouteView("Bathtub Mary", "5.10a", ascents = 41, best = TickResult.ONSIGHT),
-        fakeRouteView("Breakfast Burrito", "5.10d", ascents = 22, best = TickResult.FLASH),
         fakeRouteView("Crack Attack", "5.10b", style = ClimbingStyle.TRAD, length = 30, ascents = 9),
-        fakeRouteView("Return of Chris Snyder", "5.11c", length = 25, ascents = 38, best = TickResult.REDPOINT),
+        fakeRouteView("Breakfast Burrito", "5.10d", ascents = 22, best = TickResult.FLASH),
         fakeRouteView("Mercy the Huff", "5.11a", ascents = 17),
+        fakeRouteView("Return of Chris Snyder", "5.11c", length = 25, ascents = 38, best = TickResult.REDPOINT),
         fakeRouteView("Paradise Lost", "5.12b", length = 30, ascents = 6),
         fakeRouteView("Unnamed Corner", null, style = ClimbingStyle.TRAD, length = null),
     )
