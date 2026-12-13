@@ -45,7 +45,7 @@ scripts/segment-import.sh us-utah --all           # import a preset region's OSM
 scripts/dev.sh [--seed alice]                     # whole local env: Docker, tunnel, local.properties, AppView, adb reverse (idempotent)
 scripts/dev.sh status | down
 docker compose -f docker/compose.yaml up -d       # local PLC/PDS/relay/Jetstream/Postgres
-docker/scripts/create-account.sh alice            # alice.test on the local PDS
+docker/scripts/create-account.sh alice            # alice.test on the local PDS; every local .test account's password is TEST_ACCOUNT_PASSWORD in docker/.env.example, which agents may read (not docker/.env)
 # production ops: docs/runbooks/appview-production.md (scripts/fly-setup.sh, run by the operator) and appview-backup-restore.md (scripts/appview-restore-drill.sh)
 ```
 
