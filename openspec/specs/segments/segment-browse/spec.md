@@ -170,7 +170,7 @@ Where the map is shown, the athlete SHALL choose whether a name search covers Th
 - **THEN** the list shows matching trails and roads wherever they are, nearest the map's centre first, and the map stays where it was
 
 ### Requirement: Browse can be limited to one sport group
-The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Snow, Snowmobile or Paddle. Snow SHALL browse the `alpine`, `ski`, `nordic` and `sled` groups together, and Snowmobile the `snowmobile` group. The choice SHALL apply to the map, the list and name results, showing only paths and segment groups with a segment of a chosen group, and SHALL be kept while the screen is kept.
+The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Snow, Snowmobile, Paddle or Motor. Snow SHALL browse the `alpine`, `ski`, `nordic` and `sled` groups together, Snowmobile the `snowmobile` group and Motor the `motor` group. The choice SHALL apply to the map, the list and name results, showing only paths and segment groups with a segment of a chosen group, and SHALL be kept while the screen is kept.
 
 #### Scenario: Only runs
 - **WHEN** an athlete chooses Run from the Sport chip over a park with ride-only and run trails
@@ -183,6 +183,10 @@ The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Snow, Sno
 #### Scenario: Snowmobile corridors
 - **WHEN** an athlete chooses Snowmobile over a valley with Corridor 7 and a resort
 - **THEN** only Corridor 7 and the trails with snowmobile segments are drawn and listed, and the resort's runs aren't
+
+#### Scenario: Circuits
+- **WHEN** an athlete chooses Motor over a town with a kart circuit, a running track and trails
+- **THEN** only the kart circuit is drawn and listed
 
 ### Requirement: Snow can be narrowed to one kind
 Under Snow, a Snow type menu chip beside the Sport chip SHALL narrow the snow groups to Resort (`alpine`), Backcountry (`ski`), Nordic (`nordic`), Sled (`sled`) or All snow; leaving Snow SHALL forget it. The chip SHALL read "Snow type" at All snow and the kind otherwise.

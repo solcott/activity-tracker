@@ -7,7 +7,7 @@ Defines segment leaderboards: which boards a segment has, which efforts are rank
 ## Requirements
 
 ### Requirement: Only active segments have leaderboards
-`feed.getSegmentLeaderboard` SHALL return a segment's board only while the segment is `active` and of kind `run`, whether its status is derived or pinned (`segments/segment-pins`). Any other segment, a lift too, SHALL return no entries, and one that isn't indexed or served to the viewer SHALL be `NotFound`. An `archived` pin SHALL keep its efforts, so its board returns once it is `active` again; a `duplicate` pin SHALL remove them, so its board holds only efforts matched after it is live again.
+`feed.getSegmentLeaderboard` SHALL return a segment's board only while it is `active`, derived or pinned (`segments/segment-pins`), and a `run` or a ranked `track` (`segments/lap-tracks`). Any other segment SHALL return no entries; one not indexed or not served to the viewer SHALL be `NotFound`. An `archived` pin SHALL keep its efforts, so its board returns once it is `active` again; a `duplicate` pin SHALL remove them, so only efforts matched after it is live again rank.
 
 #### Scenario: Proposed segment
 - **WHEN** a viewer asks for the leaderboard of a proposed segment that three efforts are on
@@ -36,6 +36,14 @@ Defines segment leaderboards: which boards a segment has, which efforts are rank
 #### Scenario: Pinned duplicate
 - **WHEN** an active segment is pinned `duplicate` of another
 - **THEN** its board returns no entries, and its efforts no longer rank on any board or count for its Mayors
+
+#### Scenario: Short running track
+- **WHEN** a viewer asks for the leaderboard of an active 400 m running track with 300 sessions on it
+- **THEN** the AppView returns no entries
+
+#### Scenario: Circuit
+- **WHEN** a viewer asks for the leaderboard of an active 3.6 km circuit
+- **THEN** the AppView returns no entries
 
 ### Requirement: A board ranks each athlete's best effort
 A leaderboard SHALL hold one entry per athlete: their fastest ranked effort on the segment that the viewer may see, fastest first. Each entry SHALL give its rank, the athlete, the effort's elapsed time, its activity and the activity's date, and SHALL NOT give a time of day. Athletes with equal times SHALL share a rank, the next rank SHALL skip accordingly, and the earlier effort SHALL be listed first. An athlete with two equally fast efforts SHALL be shown with the earlier one.
@@ -441,3 +449,29 @@ An effort on a `snowmobile` segment SHALL be recorded and listed as any effort i
 #### Scenario: Snowmobile segment on a Trail page
 - **WHEN** a Trail page lists a segment group holding a `ride` and a `snowmobile` segment
 - **THEN** the ride segment carries its leader and the snowmobile segment carries none
+
+### Requirement: A ranked track's board ranks best laps
+On a ranked track a leaderboard SHALL rank each athlete by their fastest best lap, in milliseconds, among their ranked efforts the viewer may see, with ties judged to the tenth of a second. Each entry SHALL also give that effort's lap count. An effort SHALL NOT be ranked when its best lap's average speed over the lap length is above the sport group's cap. Every other rule of a board (types, periods, scope, brackets, the viewer's own entry, consent and exclusions) SHALL apply unchanged.
+
+#### Scenario: Best laps ranked
+- **WHEN** on a 2.1 km cycle circuit A's best laps are 3:02.4 and 2:58.1, B's 2:59.0 and C's 3:05.7
+- **THEN** the board lists A (2:58.1) 1st, B 2nd and C 3rd, each once with the lap count of that session
+
+#### Scenario: Tie to the tenth
+- **WHEN** two riders' best laps are 2:59.04 and 2:59.08
+- **THEN** both are ranked equal, the earlier effort listed first
+
+#### Scenario: Implausible lap
+- **WHEN** a rider's best lap on a 2.1 km circuit is 45 s, an average of 168 km/h
+- **THEN** it is on no board, and the activity still lists it
+
+### Requirement: The best-lap board on screen
+A ranked track's leaderboard screen SHALL be titled "Best laps", show each entry's best lap to the tenth ("52.8", "2:58.1") with "of <n> laps" under it in the muted ink, and give the pinned place's gap behind first to the tenth ("3.4 s behind 1st", "1:05.2 behind 1st"). The native leaderboard SHALL show the same.
+
+#### Scenario: Kart-length laps
+- **WHEN** a viewer opens a ranked cycle circuit's board led by a 2:58.1 lap from an 18-lap session
+- **THEN** the first row reads "2:58.1" over "of 18 laps", under the title "Best laps"
+
+#### Scenario: Gap in tenths
+- **WHEN** the viewer's best lap is 3:01.5 and the leader's 2:58.1
+- **THEN** the pinned bar reads "3.4 s behind 1st"
