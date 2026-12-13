@@ -26,6 +26,8 @@ import io.github.solcott.activitytracker.lexicon.XrpcQuery
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckName
+import io.github.solcott.activitytracker.lexicon.app.CheckRoute
+import io.github.solcott.activitytracker.lexicon.app.CheckRoutes
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
@@ -56,6 +58,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetComments
+import io.github.solcott.activitytracker.lexicon.app.GetCragRoutes
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
@@ -84,9 +87,12 @@ import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
+import io.github.solcott.activitytracker.lexicon.app.GetPyramid
 import io.github.solcott.activitytracker.lexicon.app.GetQuotes
 import io.github.solcott.activitytracker.lexicon.app.GetReposts
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.GetRoute
+import io.github.solcott.activitytracker.lexicon.app.GetRouteAscents
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
@@ -117,6 +123,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SearchRoutes
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
@@ -291,6 +298,20 @@ fun Route.siteRoutes(sites: SiteViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(GetDiveSiteRegulars.method, verifier) { params, viewer -> sites.diveRegulars(viewer, params) }
     xrpcProcedure(CheckDiveSite.method, verifier) { input, caller -> sites.checkDive(caller, input) }
     xrpcProcedure(CheckDiveSites.method, verifier) { input, caller -> sites.checkImportedDive(caller, input) }
+}
+
+/**
+ * Climbing routes and what's derived from the ticks a viewer may see ([RouteViews]; climbing/route-records, climbing/route-ticks).
+ * `checkRoute` (signed-in only) and the importer's `checkRoutes` write nothing.
+ */
+fun Route.routeRoutes(routes: RouteViews, verifier: ServiceAuthVerifier) {
+    xrpcQuery(GetRoute.method, verifier) { params, viewer -> routes.route(viewer, params) }
+    xrpcQuery(GetCragRoutes.method, verifier) { params, viewer -> routes.cragRoutes(viewer, params) }
+    xrpcQuery(SearchRoutes.method, verifier) { params, viewer -> routes.search(viewer, params) }
+    xrpcQuery(GetRouteAscents.method, verifier) { params, viewer -> routes.ascents(viewer, params) }
+    xrpcQuery(GetPyramid.method, verifier) { params, viewer -> routes.pyramid(viewer, params) }
+    xrpcProcedure(CheckRoute.method, verifier) { input, caller -> routes.check(caller, input) }
+    xrpcProcedure(CheckRoutes.method, verifier) { input, caller -> routes.checkImported(caller, input) }
 }
 
 /**

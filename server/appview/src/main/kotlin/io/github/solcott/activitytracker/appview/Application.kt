@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.appview.api.PdsBlobStreamSource
 import io.github.solcott.activitytracker.appview.api.PdsLookup
 import io.github.solcott.activitytracker.appview.api.PrivateMediaTokens
 import io.github.solcott.activitytracker.appview.api.ResolvingPdsLookup
+import io.github.solcott.activitytracker.appview.api.RouteViews
 import io.github.solcott.activitytracker.appview.api.SegmentCandidateViews
 import io.github.solcott.activitytracker.appview.api.SegmentViews
 import io.github.solcott.activitytracker.appview.api.SpaceAccess
@@ -47,6 +48,7 @@ import io.github.solcott.activitytracker.appview.api.mediaRoutes
 import io.github.solcott.activitytracker.appview.api.moderationRoutes
 import io.github.solcott.activitytracker.appview.api.placeRoutes
 import io.github.solcott.activitytracker.appview.api.readinessRoutes
+import io.github.solcott.activitytracker.appview.api.routeRoutes
 import io.github.solcott.activitytracker.appview.api.segmentCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.segmentRoutes
 import io.github.solcott.activitytracker.appview.api.siteRoutes
@@ -599,6 +601,7 @@ private fun Route.publicRoutes(
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
     siteRoutes(siteViewsOf(db, avatars, config, stewards), verifier)
+    routeRoutes(RouteViews(db, avatars, clock, config.segmentImporter), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)

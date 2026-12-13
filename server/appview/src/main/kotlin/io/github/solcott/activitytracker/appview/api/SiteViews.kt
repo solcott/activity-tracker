@@ -6,11 +6,13 @@ import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityCrags
 import io.github.solcott.activitytracker.appview.db.ActivityTierRow
+import io.github.solcott.activitytracker.appview.db.Routes
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.inWindow
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
@@ -708,6 +710,7 @@ internal fun JdbcTransaction.siteVisitRows(viewer: Did?, site: String, limit: In
 
 internal fun JdbcTransaction.siteViews(rows: List<ResultRow>, avatars: AvatarUrls): List<SiteView> {
     val creators = basicProfiles(rows.map { it[Sites.authorDid] }, avatars)
+    val routes = activeRoutesOf(rows.filter { it[Sites.kind] == SiteKind.CRAG }.map { it[Sites.uri] })
     return rows.map {
         val author = it[Sites.authorDid]
         SiteView(
@@ -719,8 +722,30 @@ internal fun JdbcTransaction.siteViews(rows: List<ResultRow>, avatars: AvatarUrl
             status = it[Sites.status],
             duplicateOf = it[Sites.duplicateOf]?.let(::AtUri),
             name = it[Sites.currentName],
+            activeRoutes = routes[it[Sites.uri]],
         )
     }
+}
+
+/**
+ * How many active routes name each of [crags] (climbing/route-records, `siteView.activeRoutes`), counting only routes served to everyone; a
+ * crag with none is left out. Routes are public, so the count is the same for every viewer.
+ */
+private fun JdbcTransaction.activeRoutesOf(crags: List<String>): Map<String, Int> {
+    if (crags.isEmpty()) return emptyMap()
+    val count = Routes.uri.count()
+    return crags
+        .inChunks { chunk ->
+            Routes.select(Routes.cragUri, count)
+                .where {
+                    (Routes.cragUri inList chunk) and
+                        (Routes.status eq SegmentStatus.ACTIVE) and
+                        servedToAll(Routes.authorDid, Routes.uri, Routes.cid)
+                }
+                .groupBy(Routes.cragUri)
+                .map { it[Routes.cragUri] to it[count].toInt() }
+        }
+        .toMap()
 }
 
 /** A site view as the dive site view released apps read: only for a site of kind dive. */
