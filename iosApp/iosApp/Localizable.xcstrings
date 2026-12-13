@@ -28579,6 +28579,17 @@
         }
       }
     },
+    "login_headline_lines" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n%2$@"
+          }
+        }
+      }
+    },
     "login_headline_track" : {
       "extractionState" : "manual",
       "localizations" : {

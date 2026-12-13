@@ -12,6 +12,8 @@ struct LoginView: View {
     @State private var handle: TextFieldModel
     /// The Create an account sheet's last state, which it keeps drawing while it slides away after the presenter cleared it.
     @State private var createAccount: CreateAccountState?
+    /// A phone's width gives each of the headline's sentences a line (`LoginTexts.headline(compact:)`).
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(state: LoginState) {
         self.state = state
@@ -43,7 +45,7 @@ struct LoginView: View {
                 Text(.appName)
                     .font(.headline)
                     .foregroundStyle(.primary)
-                Text(LoginTexts.shared.headline)
+                Text(LoginTexts.shared.headline(compact: sizeClass == .compact))
                     .font(.title2.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
