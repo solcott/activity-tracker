@@ -165,6 +165,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                                 ClubTab.Stats -> ClubEvent.LoadMoreBoard
                                 ClubTab.Events -> ClubEvent.LoadMoreEvents
                                 ClubTab.Discussions -> ClubEvent.LoadMoreThreads
+                                ClubTab.Members -> ClubEvent.LoadMoreOrganizations
                                 else -> ClubEvent.LoadMoreFeed
                             },
                         )
@@ -441,6 +442,7 @@ private fun Header(club: ClubView, state: ClubState) {
                 organizationClass = state.organizationClass,
                 marks = state.identityMarks,
                 name = basic.displayName,
+                onOpen = { did, isClub -> state.eventSink(ClubEvent.OpenOrganization(did, isClub)) },
             )
             // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account.
             state.staffOf?.let { staff ->

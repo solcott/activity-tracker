@@ -79,6 +79,7 @@ import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.skyWeekOf
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.vouchedOrganizations
 import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_report
@@ -164,6 +165,9 @@ private fun ColumnProfile(
     motion: ProfileLayoutMotion?,
 ) {
     LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
+    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Members && state.members.canLoadMore) {
+        state.eventSink(ProfileEvent.LoadMoreMembers)
+    }
     val footer = showsWebFooter()
     ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
@@ -195,6 +199,9 @@ private fun PanedProfile(
     motion: ProfileLayoutMotion?,
 ) {
     LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
+    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Members && state.members.canLoadMore) {
+        state.eventSink(ProfileEvent.LoadMoreMembers)
+    }
     val padding = contentPadding + PaddingValues(16.dp)
     // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
     PanesThenFooter(persistentListOf(paneState, listState)) { panes ->
@@ -240,6 +247,12 @@ private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, m
         ProfileTab.Activities -> activitiesSection(state, retry, motion)
         ProfileTab.Posts -> postsSection(state, motion)
         ProfileTab.Updates -> updatesSection(state)
+        ProfileTab.Members ->
+            vouchedOrganizations(
+                state.members,
+                onOpen = { did, isClub -> state.eventSink(ProfileEvent.OpenOrganization(did, isClub)) },
+                onRetry = { state.eventSink(ProfileEvent.RetryMembers) },
+            )
     }
 }
 

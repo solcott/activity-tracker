@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.identity.IdentityMarks
 import io.github.solcott.activitytracker.app.identity.NameReservedKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 
 /** The header's identity chips and their sheets (identity/outside-verifications, identity/reserved-names). */
@@ -24,6 +25,27 @@ class IdentityMarkBadgesUiTest {
         }
         onNodeWithText("Verified by Bluesky").performClick()
         onNodeWithText("Bluesky verified Maya Lindqvist on Apr 21, 2026").assertExists()
+    }
+
+    @Test
+    fun aDelegatedVouchNamesItsRootAndOpensTheClubThatWroteIt() = runComposeUiTest {
+        val opened = mutableListOf<Pair<String, Boolean>>()
+        setContent {
+            AppPreview {
+                Column {
+                    IdentityMarkBadges(
+                        IdentityMarks(verifiedBy = persistentListOf(VerificationFakes.delegatedVouch)),
+                        "Park City Composite",
+                        onOpen = { did, isClub -> opened += did to isClub },
+                    )
+                }
+            }
+        }
+        onNodeWithText("Verified by Utah League · NICA").performClick()
+        onNodeWithText("Team in Utah League, verified May 2, 2026").assertExists()
+        onNodeWithText("NICA verifies Utah League").assertExists()
+        onNodeWithText("Open Utah League").performClick()
+        assertEquals(listOf("did:plc:utahleague" to true), opened)
     }
 
     @Test

@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.lexicon.app.OrganizationClassSource
 import io.github.solcott.activitytracker.lexicon.app.OrganizationGrant
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -43,6 +44,9 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.VouchRelation
+import io.github.solcott.activitytracker.lexicon.app.VouchedCount
+import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
@@ -127,6 +131,47 @@ object ProfileSamples {
                 "noPosts" to noPosts,
                 "postsFailed" to postsFailed,
             )
+
+    /** The Utah League, verifying two teams. */
+    private val leagueProfile: ProfileView =
+        fakeProfile(Did("did:plc:utahleague"), handle = "utahmtb.org", displayName = "Utah League", description = null, details = null)
+            .copy(
+                organization =
+                    OrganizationProfile(
+                        kind = OrganizationKind.LEAGUE,
+                        about = "High school mountain biking across Utah.",
+                        vouched = VouchedCount(count = 2, relation = VouchRelation.TEAM),
+                    ),
+            )
+
+    /** Park City Composite, a team with no domain of its own, which the Utah League verifies under NICA. */
+    private val teamProfile: ProfileView =
+        fakeProfile(Did("did:plc:pcc"), handle = "pcmtb.org", displayName = "Park City Composite", description = null, details = null)
+            .copy(organization = OrganizationProfile(kind = OrganizationKind.TEAM, about = "High school mountain biking in Park City."))
+
+    private val leagueTeams =
+        persistentListOf(
+            VouchedOrganization(
+                OrganizationView(
+                    Did("did:plc:lonepeak"),
+                    handle = Handle("lonepeakmtb.org"),
+                    kind = OrganizationKind.TEAM,
+                    displayName = "Lone Peak Composite",
+                ),
+                relation = VouchRelation.TEAM,
+                isClub = true,
+            ),
+            VouchedOrganization(
+                OrganizationView(
+                    Did("did:plc:pcc"),
+                    handle = Handle("pcmtb.org"),
+                    kind = OrganizationKind.TEAM,
+                    displayName = "Park City Composite",
+                ),
+                relation = VouchRelation.TEAM,
+                isClub = true,
+            ),
+        )
 
     /** Salt Lake County Parks, a verified land manager for 212 trails whose updates SLCo Parks Trails posts. */
     private val organizationProfile: ProfileView =
@@ -271,6 +316,25 @@ object ProfileSamples {
                 "nameReserved" to
                     state(ContentStates.loaded(profile.copy(displayName = null, nameReserved = "name")))
                         .copy(activities = ContentStates.loaded(persistentListOf())),
+                // A league verifying teams (clubs/delegated-verification): its Teams tab, a team its vouch verifies, and the team's own
+                // page while the vouch is paused by a rename.
+                "leagueMembers" to
+                    state(ContentStates.loaded(leagueProfile))
+                        .copy(
+                            activities = ContentStates.loaded(persistentListOf()),
+                            organizationUpdatesLoaded = true,
+                            tab = ProfileTab.Members,
+                            members = PagedStates.end(leagueTeams, Unit),
+                        ),
+                "organizationVouched" to
+                    state(ContentStates.loaded(teamProfile.copy(verifiedBy = listOf(VerificationFakes.delegatedVouch))))
+                        .copy(activities = ContentStates.loaded(persistentListOf()), organizationUpdatesLoaded = true),
+                "organizationVouchPaused" to
+                    own.copy(
+                        content = ContentStates.loaded(teamProfile.copy(verificationPaused = listOf(VerificationFakes.pausedVouch))),
+                        activities = ContentStates.loaded(persistentListOf()),
+                        organizationUpdatesLoaded = true,
+                    ),
                 "organizationNoUpdates" to
                     state(ContentStates.loaded(organizationProfile))
                         .copy(activities = ContentStates.loaded(persistentListOf()), organizationUpdatesLoaded = true),

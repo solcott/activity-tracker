@@ -149,7 +149,9 @@ private fun Identity(state: ProfileState, profile: ProfileView) {
                     gap(6.dp)
                 },
             ) {
-                IdentityMarkBadges(marks, profile.shownName)
+                IdentityMarkBadges(marks, profile.shownName) { did, isClub ->
+                    state.eventSink(ProfileEvent.OpenOrganization(did, isClub))
+                }
                 if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
                 if (state.approvesFollowers) MarkBadge(ProfileTexts.approvesFollowers.string(), icon = AppIcon.Lock)
             }

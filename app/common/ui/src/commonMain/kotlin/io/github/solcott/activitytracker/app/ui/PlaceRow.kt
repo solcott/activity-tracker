@@ -39,6 +39,7 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
@@ -235,10 +236,10 @@ fun Modifier.selectablePlace(
 /**
  * One row of a card of rows drawn a row at a time in a lazy list: the card's ground and hairline, its corners rounded on the [first] and
  * [last] rows, a divider over every row but the first, and the card's 16dp side padding, so a [HighlightPlacement.Fill] row reaches its
- * edges. It sits 16dp in from the list's sides.
+ * edges. It sits [side] in from the list's sides: 16dp, or none in a list that already insets its content (a page's own padding).
  */
 @Composable
-fun Modifier.lazyCardRow(first: Boolean, last: Boolean): Modifier {
+fun Modifier.lazyCardRow(first: Boolean, last: Boolean, side: Dp = CARD_SIDE): Modifier {
     val outline = MaterialTheme.colorScheme.outlineVariant
     val ground = AppCardColors.container
     val radius = CARD_RADIUS
@@ -249,7 +250,7 @@ fun Modifier.lazyCardRow(first: Boolean, last: Boolean): Modifier {
             bottomStart = if (last) radius else 0.dp,
             bottomEnd = if (last) radius else 0.dp,
         )
-    return this.padding(horizontal = CARD_SIDE)
+    return this.padding(horizontal = side)
         .clip(shape)
         .background(ground)
         .drawWithContent {

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.goals.ClubGoalFixtures
+import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsSamples
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
@@ -913,6 +914,8 @@ object ClubSettingsSamples {
                 // Clubs/club-moderation: People leads with the reports waiting, and a banned athlete's request is marked.
                 "reportsWaiting" to state(listOf(ClubRole.MODERATOR, ClubRole.MEMBER)).copy(reportsWaiting = 3),
                 "bannedRequest" to state(owner).copy(reportsWaiting = 1, banned = persistentSetOf("did:plc:erin")),
+                // Clubs/delegated-verification: a club league's Verified organizations row, on the tall capture beside stewardship.
+                "tall-verifies" to state(owner).copy(part = ClubSettingsPart.Club, vouchScope = VerifiedOrganizationsSamples.scope),
             ) +
                 // Clubs/trail-stewards: an organization's Stewardship section in each state, and its domain setup sheet.
                 ClubStewardSamples.sections.entries.associate { (name, section) ->
