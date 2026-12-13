@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.post.PostQuotesScreen
 import io.github.solcott.activitytracker.app.post.SharedPostScreen
 import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
+import io.github.solcott.activitytracker.app.profile.ClimbingPyramidScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
@@ -354,6 +355,7 @@ object AppLinkRoutes {
             is ImportBatchScreen -> AppLink.of(PROFILE, screen.actor, BATCH, screen.batch)
             is SegmentScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, query = mapOf(BOARD to screen.board))
             is SegmentMapScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, MAP)
+            is ClimbingPyramidScreen -> AppLink.of(PROFILE, screen.actor, CLIMBING)
             is SegmentLeaderboardScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, LEADERBOARD, query = mapOf(BOARD to screen.board))
             is SegmentMayorsScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, MAYORS, query = mapOf(BOARD to screen.board))
             is PathScreen -> placed(screen.uri, Nsid.FEED_PATH, TRAIL, query = mapOf(SPORT to screen.sport))
@@ -414,12 +416,9 @@ object AppLinkRoutes {
         val tab = if (own) LinkTab.You else LinkTab.Current
         val profile = ProfileScreen(did ?: actor)
         val tail = rest.drop(1)
-        if (tail == listOf(GOALS)) return LinkPlan(tab, listOfNotNull(profile.takeUnless { own }, GoalsScreen(did ?: actor)))
-        FollowListKind.entries
-            .firstOrNull { tail == listOf(it.segment) }
-            ?.let { kind ->
-                return LinkPlan(tab, listOfNotNull(profile.takeUnless { own }, FollowListScreen(did ?: actor, kind)))
-            }
+        athletePage(did ?: actor, tail)?.let { page ->
+            return LinkPlan(tab, listOfNotNull(profile.takeUnless { own }, page))
+        }
         // A record needs the athlete's DID: an unknown handle opens their profile, which says they weren't found.
         if (tail.isEmpty() || did == null) return LinkPlan(tab, listOfNotNull(profile.takeUnless { own }))
         val rkey = tail.getOrNull(1) ?: return null
@@ -447,6 +446,14 @@ object AppLinkRoutes {
     }
 
     private fun activityChain(uri: String, tail: List<String>, own: Boolean): List<Screen>? {
+    /** A page of [actor]'s own over their profile: their goals, climbing pyramid or a follow list. */
+    private fun athletePage(actor: String, tail: List<String>): Screen? =
+        when (tail) {
+            listOf(GOALS) -> GoalsScreen(actor)
+            listOf(CLIMBING) -> ClimbingPyramidScreen(actor)
+            else -> FollowListKind.entries.firstOrNull { tail == listOf(it.segment) }?.let { FollowListScreen(actor, it) }
+        }
+
         val activity = ActivityDetailScreen(uri)
         val page: Screen? =
             when (tail) {
@@ -714,6 +721,7 @@ object AppLinkRoutes {
     private const val QUOTES = "quotes"
     private const val COMMENTS = "comments"
     private const val LEADERBOARD = "leaderboard"
+    private const val CLIMBING = "climbing"
     private const val MAYORS = "mayors"
     private const val REPORTS = "reports"
     private const val PHOTOS = "photos"

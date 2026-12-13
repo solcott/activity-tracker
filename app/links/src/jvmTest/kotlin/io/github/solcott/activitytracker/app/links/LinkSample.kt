@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.post.PostPageScreen
 import io.github.solcott.activitytracker.app.post.PostQuotesScreen
 import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
+import io.github.solcott.activitytracker.app.profile.ClimbingPyramidScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
@@ -142,6 +143,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(GoalsScreen(BOB), "/profile/$BOB/goals"),
             LinkSample(GoalDetailScreen("at://$BOB/${Nsid.GOAL_GOAL}/3kgoal"), "/profile/$BOB/goal/3kgoal"),
             LinkSample(NewGoalScreen(), "/you/goals/new"),
+            LinkSample(ClimbingPyramidScreen(BOB), "/profile/$BOB/climbing"),
             LinkSample(
                 NewGoalScreen(segment = "at://did:plc:carol/app.activitytracker.feed.segment/3kr"),
                 "/you/goals/new?segment=at%3A%2F%2Fdid%3Aplc%3Acarol%2Fapp.activitytracker.feed.segment%2F3kr",

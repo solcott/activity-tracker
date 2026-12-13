@@ -88,6 +88,8 @@ import io.github.solcott.activitytracker.app.post.PostQuotesUi
 import io.github.solcott.activitytracker.app.preview.SessionPreviewSubUis
 import io.github.solcott.activitytracker.app.profile.BlockListSamples
 import io.github.solcott.activitytracker.app.profile.BlockListUi
+import io.github.solcott.activitytracker.app.profile.ClimbingPyramidSamples
+import io.github.solcott.activitytracker.app.profile.ClimbingPyramidUi
 import io.github.solcott.activitytracker.app.profile.EditProfileSamples
 import io.github.solcott.activitytracker.app.profile.EditProfileUi
 import io.github.solcott.activitytracker.app.profile.FollowListSamples
@@ -229,6 +231,7 @@ class ContentLoadingConformanceTest {
             entry({ SportZonesSamples.all }, null) { SportZonesUi(it) },
             entry({ PrivacyZonesSamples.all }, null) { PrivacyZonesUi(it) },
             entry({ EditActivitySamples.all }, null) { EditActivityUi(it) },
+            entry({ ClimbingPyramidSamples.all }, "Most at") { ClimbingPyramidUi(it) },
             entry({ TrimSamples.all }, null) { TrimUi(it) },
             entry({ GearListSamples.all }, "Gravel bike") { GearListUi(it) },
             entry({ GearSamples.all }, "Rivendell Appaloosa") { GearUi(it) },
