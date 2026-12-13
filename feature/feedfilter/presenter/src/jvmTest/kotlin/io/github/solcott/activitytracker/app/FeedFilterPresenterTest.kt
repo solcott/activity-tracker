@@ -28,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -67,6 +68,21 @@ class FeedFilterPresenterTest {
             assertEquals(initial, state.filter)
             assertNull(state.typePicker)
             outerEvents.assertNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun pickingOneTypeNarrowsToItAndNoneWidensAgain() = runTest {
+        presenter(FeedFilter(persistentSetOf(ride, run))).test {
+            val shown = awaitShown()
+            assertTrue(shown.quickTypes.isNotEmpty(), "the header's button offers the quick types")
+            // The web header's button (ui/web-shell): one type, at once, with no picker.
+            shown.eventSink(FeedFilterEvent.PickType(ride))
+            val ridden = awaitUntil { it.filter.types == setOf(ride) }
+            assertEquals(FeedFilterOuterEvent.Changed(ridden.filter), outerEvents.awaitEvent())
+            ridden.eventSink(FeedFilterEvent.PickType(null))
+            assertEquals(persistentSetOf(), awaitUntil { it.filter.types.isEmpty() }.filter.types)
             cancelAndIgnoreRemainingEvents()
         }
     }

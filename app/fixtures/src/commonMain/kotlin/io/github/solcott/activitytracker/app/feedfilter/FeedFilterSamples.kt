@@ -10,7 +10,14 @@ import kotlinx.datetime.LocalDate
 
 object FeedFilterSamples {
     val default: FeedFilterState
-        get() = FeedFilterState(filter = FeedFilter.Default, typePicker = null, customRange = null, eventSink = {})
+        get() =
+            FeedFilterState(
+                filter = FeedFilter.Default,
+                typePicker = null,
+                customRange = null,
+                quickTypes = persistentListOf(ActivityType(Sport.RUN), ActivityType(Sport.RIDE), ActivityType(Sport.WALK)),
+                eventSink = {},
+            )
 
     val narrowed: FeedFilterState
         get() = default.copy(filter = FeedFilter(types = persistentSetOf(ActivityType(Sport.RIDE)), range = DateRange.LastDays(30)))

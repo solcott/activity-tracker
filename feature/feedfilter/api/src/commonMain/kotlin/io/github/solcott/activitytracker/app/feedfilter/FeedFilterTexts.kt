@@ -56,6 +56,9 @@ object FeedFilterTexts {
                 )
         }
 
+    /** The web header's one filter button once the sky has scrolled away (ui/web-shell): both chips' words, "All types · Any time". */
+    fun summary(filter: FeedFilter): AppText = AppText.dotted(types(filter), range(filter.range))
+
     /** The date menu's choices before Custom, in order: any time (null), then the presets. */
     fun rangeChoices(): List<DateRangeChoice> = (listOf<DateRange?>(null) + DateRange.Presets).map(::DateRangeChoice)
 

@@ -20,12 +20,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.subcircuit.SubCircuitInject
 import io.github.solcott.activitytracker.app.sport.SportTypeSearch
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.QuickTypeChips
 import io.github.solcott.activitytracker.app.ui.activityTypeMatcher
@@ -42,6 +44,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTriStateCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.WebHeaderExtra
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.rememberExpandedSports
@@ -56,6 +59,7 @@ import io.github.solcott.activitytracker.composeApp.resources.feed_filter_all_ty
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_apply
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_clear
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_custom
+import io.github.solcott.activitytracker.composeApp.resources.feed_filter_more_types
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_types_title
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_no_matches
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_quick
@@ -90,6 +94,8 @@ fun FeedFilterUi(state: FeedFilterState, modifier: Modifier = Modifier) {
             AppTextButton(onClick = { state.eventSink(FeedFilterEvent.Clear) }) { Text(stringResource(Res.string.feed_filter_clear)) }
         }
     }
+    // Once the sky has scrolled away, the web header shows the same filters as one button (ui/web-shell).
+    WebHeaderExtra { FeedFilterButton(state) }
     state.typePicker?.let { TypePickerSheet(it, state.eventSink) }
     state.customRange?.let { CustomRangeDialog(it, state.eventSink) }
 }
@@ -233,3 +239,42 @@ private fun Selection.toggleable(): ToggleableState =
         Selection.Partial -> ToggleableState.Indeterminate
         Selection.None -> ToggleableState.Off
     }
+
+/** The header button's test tag. */
+internal const val FEED_FILTER_BUTTON_TAG = "feedFilterButton"
+
+/**
+ * The feed's filters as one button (ui/web-shell), which the web header shows after the title once the sky with its chips has scrolled
+ * away: "All types · Any time", opening the same choices: every type, the quick types, More types for the picker, then the date choices.
+ */
+@Composable
+internal fun FeedFilterButton(state: FeedFilterState, modifier: Modifier = Modifier) {
+    val filter = state.filter
+    val eventSink = state.eventSink
+    val single = filter.types.singleOrNull()
+    val types =
+        listOf(
+            AppMenuItem(typesLabel(FeedFilter.Default), checked = filter.types.isEmpty()) { eventSink(FeedFilterEvent.PickType(null)) },
+        ) +
+            state.quickTypes.map { type ->
+                AppMenuItem(LabelText.activityType(type).string(), checked = type == single) { eventSink(FeedFilterEvent.PickType(type)) }
+            } +
+            AppMenuItem(stringResource(Res.string.feed_filter_more_types), checked = filter.types.size > 1) {
+                eventSink(FeedFilterEvent.OpenTypes)
+            }
+    val choices = FeedFilterTexts.rangeChoices()
+    val chosen = FeedFilterTexts.chosenRange(filter.range)
+    val dates =
+        choices.mapIndexed { index, choice ->
+            AppMenuItem(rangeLabel(choice.range), checked = index == chosen) { eventSink(FeedFilterEvent.SetRange(choice.range)) }
+        } +
+            AppMenuItem(stringResource(Res.string.feed_filter_custom), checked = chosen == choices.size) {
+                eventSink(FeedFilterEvent.OpenCustomRange)
+            }
+    AppMenuChip(
+        FeedFilterTexts.summary(filter).string(),
+        selected = filter.isNarrowed,
+        items = (types + dates).toImmutableList(),
+        modifier = modifier.testTag(FEED_FILTER_BUTTON_TAG),
+    )
+}
