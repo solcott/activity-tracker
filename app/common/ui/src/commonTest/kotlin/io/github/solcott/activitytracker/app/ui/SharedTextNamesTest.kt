@@ -46,10 +46,8 @@ import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearOption
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
-import io.github.solcott.activitytracker.app.segment.SegmentTexts
-import io.github.solcott.activitytracker.lexicon.app.TrackView
-import io.github.solcott.activitytracker.lexicon.app.TrackType
 import io.github.solcott.activitytracker.app.segment.LapTimeFormat
+import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.segment.TrackTexts
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
@@ -115,6 +113,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TrackType
+import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
@@ -605,7 +605,13 @@ class SharedTextNamesTest {
             }
         val session =
             EffortView(
-                SegmentViewBasic(AtUri("at://did:plc:importer/app.activitytracker.feed.segment/oval"), "Oval", "run", 400, track = tracks[0]),
+                SegmentViewBasic(
+                    AtUri("at://did:plc:importer/app.activitytracker.feed.segment/oval"),
+                    name = "Oval",
+                    sport = "run",
+                    distanceMeters = 400,
+                    track = tracks[0],
+                ),
                 activity = AtUri("at://did:plc:alice/app.activitytracker.feed.activity/a"),
                 startOffset = 0,
                 elapsed = 1_920,

@@ -172,6 +172,7 @@ object ClubEventTexts {
             SegmentSportGroup.SLED -> "sledding"
             SegmentSportGroup.SNOWMOBILE -> "snowmobile"
             SegmentSportGroup.PADDLE -> "kayaking"
+            SegmentSportGroup.MOTOR -> "sports_motorsports"
             else -> null
         }
 
