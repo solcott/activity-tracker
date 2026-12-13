@@ -95,6 +95,9 @@ fun fakeCragRoutes(): List<RouteView> =
 private const val SPORT_ROUTES = 58
 private const val TRAD_ROUTES = 6
 
+/** Left Flank's route records, sport and trad together: its sign's Routes figure and All 64 routes. */
+internal const val CRAG_ACTIVE_ROUTES = SPORT_ROUTES + TRAD_ROUTES
+
 /** Left Flank's style counts: 58 sport and 6 trad. */
 fun fakeCragStyleCounts(): ImmutableList<RouteStyleCount> =
     persistentListOf(RouteStyleCount(ClimbingStyle.SPORT, count = SPORT_ROUTES), RouteStyleCount(ClimbingStyle.TRAD, count = TRAD_ROUTES))
@@ -104,7 +107,7 @@ fun fakeCragRoutesCard(climbing: SiteClimbing? = fakeCrag().record.climbing): Cr
     CragRoutesCard(
         crag = fakeCrag().uri,
         routes = fakeCragRoutes().toImmutableList(),
-        summary = CragRoutesSummary(fakeCragStyleCounts(), total = 64),
+        summary = CragRoutesSummary(fakeCragStyleCounts(), total = CRAG_ACTIVE_ROUTES),
         climbing = climbing,
     )
 
@@ -195,7 +198,7 @@ object CragRoutesSamples {
         CragRoutesState(routes = routes, climbing = fakeCrag().record.climbing, cragName = "Left Flank")
 
     val all: Map<String, CragRoutesState>
-        get() = pagedSamples(fakeCragRoutes(), CragRoutesSummary(fakeCragStyleCounts(), total = 64)) { state(it) }
+        get() = pagedSamples(fakeCragRoutes(), CragRoutesSummary(fakeCragStyleCounts(), total = CRAG_ACTIVE_ROUTES)) { state(it) }
 
     /** Sport chosen: its chip selected. */
     val sport: CragRoutesState
@@ -211,7 +214,7 @@ object CragRoutesSamples {
     /** "burrito" typed: Breakfast Burrito found. */
     val searching: CragRoutesState
         get() =
-            state(PagedStates.end(fakeCragRoutes(), CragRoutesSummary(fakeCragStyleCounts(), total = 64)))
+            state(PagedStates.end(fakeCragRoutes(), CragRoutesSummary(fakeCragStyleCounts(), total = CRAG_ACTIVE_ROUTES)))
                 .copy(
                     query = textFieldStateOf("burrito"),
                     results = ContentStates.loaded(fakeCragRoutes().filter { it.record.name == "Breakfast Burrito" }.toImmutableList()),
