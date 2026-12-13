@@ -47048,17 +47048,6 @@
         }
       }
     },
-    "tick_result_sent" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "✓ %1$@"
-          }
-        }
-      }
-    },
     "tick_result_topRope" : {
       "extractionState" : "manual",
       "localizations" : {
