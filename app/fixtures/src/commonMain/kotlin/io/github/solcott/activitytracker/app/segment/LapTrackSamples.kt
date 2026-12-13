@@ -34,6 +34,7 @@ import kotlinx.collections.immutable.persistentListOf
  */
 object LapTrackSamples {
     /** A lap track of [type] (segments/lap-tracks): an importer segment of kind `track`, [ranked] as the AppView says. */
+    @Suppress("LongParameterList") // Each sample names what makes its track differ.
     fun track(
         rkey: String,
         name: String,
@@ -59,6 +60,7 @@ object LapTrackSamples {
             .copy(track = TrackView(type, ranked = ranked), trail = trail)
 
     /** A session on [track]: [laps] laps in [elapsed] seconds, its best lap [bestLapMs] when the AppView serves one. */
+    @Suppress("LongParameterList") // Each sample names what makes its session differ.
     fun session(
         track: SegmentView,
         elapsed: Long,
@@ -73,8 +75,8 @@ object LapTrackSamples {
             .copy(lapCount = laps, bestLapMs = bestLapMs)
 
     /**
-     * Highland High Track, a 400 m running track under the ranked length: the sign's tartan and lap tile, the viewer's sessions with
-     * their laps and time on the track, and the short-track line, with no board and no lap time.
+     * Highland High Track, a 400 m running track under the ranked length: the sign's tartan and lap tile, the viewer's sessions with their
+     * laps and time on the track, and the short-track line, with no board and no lap time.
      */
     val runningTrack: SegmentState
         get() {
@@ -138,7 +140,14 @@ object LapTrackSamples {
 
     private val riverside: SegmentView
         get() =
-            track("riverside-circuit", "Riverside Cycle Circuit", SegmentSportGroup.RIDE, TrackType.CYCLING, ranked = true, lapMeters = 3_600)
+            track(
+                "riverside-circuit",
+                "Riverside Cycle Circuit",
+                SegmentSportGroup.RIDE,
+                TrackType.CYCLING,
+                ranked = true,
+                lapMeters = 3_600,
+            )
 
     /** Thunder Kart Circuit, a motor circuit: its laps and best lap listed, never ranked. */
     val kartCircuit: SegmentState
@@ -216,8 +225,8 @@ object LapTrackSamples {
             trackSessionsOf(
                 listOf(
                         session(riverside, elapsed = 3_240, laps = 10, bestLapMs = 309_900, startOffset = 0, best = true, rank = 14),
-                        session(velodrome.segment!!, elapsed = 1_860, laps = 48, bestLapMs = null, startOffset = 4_000),
-                        session(pumpTrack.segment!!, elapsed = 1_380, laps = null, bestLapMs = null, startOffset = 6_000),
+                        session(checkNotNull(velodrome.segment), elapsed = 1_860, laps = 48, bestLapMs = null, startOffset = 4_000),
+                        session(checkNotNull(pumpTrack.segment), elapsed = 1_380, laps = null, bestLapMs = null, startOffset = 6_000),
                     )
                     .map { it.copy(activity = ActivityDetailSamples.activity.uri) },
             )

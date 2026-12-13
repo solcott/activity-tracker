@@ -39,7 +39,8 @@ class LapTrackTextsTest {
 
     @Test
     fun anUnrankedTrackListsYourSessionsWithItsLine() {
-        listOf(LapTrackSamples.runningTrack, LapTrackSamples.velodrome, LapTrackSamples.kartCircuit, LapTrackSamples.pumpTrack).forEach { track ->
+        listOf(LapTrackSamples.runningTrack, LapTrackSamples.velodrome, LapTrackSamples.kartCircuit, LapTrackSamples.pumpTrack).forEach {
+            track ->
             val segment = track.segment!!
             assertFalse(segment.ranksEfforts, segment.record.name)
             assertFalse(track.showsBoards, segment.record.name)

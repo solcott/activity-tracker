@@ -25,6 +25,7 @@ class TrackSessionsTest {
 
     private fun uri(rkey: String) = AtUri("at://did:plc:importer/${Nsid.FEED_SEGMENT}/$rkey")
 
+    @Suppress("LongParameterList") // Each case names what makes its effort differ.
     private fun effort(
         rkey: String,
         name: String,
