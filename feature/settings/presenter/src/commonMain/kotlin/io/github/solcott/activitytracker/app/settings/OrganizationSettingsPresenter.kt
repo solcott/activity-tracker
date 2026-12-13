@@ -36,6 +36,7 @@ import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.delay
 
 /** What the load read, kept to seed the form once and to know which club the record named before a save. */
 private data class Stored(val record: OrganizationRecord?)
@@ -65,7 +66,19 @@ fun OrganizationSettingsPresenter(
     // Where its brand review stands (clubs/organization-accounts), from its own profile; a failed read shows no notice and the form saves.
     var brandReview by rememberRetained { mutableStateOf<String?>(null) }
     var reviewRead by rememberRetained { mutableIntStateOf(0) }
-    LaunchedEffect(reload.key, reviewRead) { brandReview = runSuspendCatching { organizations.brandReview() }.getOrNull() }
+    // A brand just saved has no review until the AppView indexes its record, so it is asked again a few times.
+    var awaitingReview by rememberRetained { mutableStateOf(false) }
+    LaunchedEffect(reload.key, reviewRead) {
+        suspend fun read() = runSuspendCatching { organizations.brandReview() }.getOrNull()
+        var review = read()
+        repeat(MAX_REVIEW_WAITS) {
+            if (review != null || !awaitingReview) return@repeat
+            delay(REVIEW_WAIT_MILLIS)
+            review = read()
+        }
+        brandReview = review
+        awaitingReview = false
+    }
     val contact = rememberTextFieldState()
 
     val content =
@@ -147,6 +160,7 @@ fun OrganizationSettingsPresenter(
                     stored = Stored(organizations.own())
                     if (chosen == null) club = null
                     links.saved(chosen, left = before)
+                    awaitingReview = kind == OrganizationKind.BRAND
                     reviewRead++
                 }
             }
@@ -193,3 +207,7 @@ private fun organizationChanges(
         )
         .toImmutableList()
 }
+
+/** How often, and how long apart, a brand just saved asks for its review again while the AppView indexes its record. */
+internal const val MAX_REVIEW_WAITS = 10
+internal const val REVIEW_WAIT_MILLIS = 1_500L

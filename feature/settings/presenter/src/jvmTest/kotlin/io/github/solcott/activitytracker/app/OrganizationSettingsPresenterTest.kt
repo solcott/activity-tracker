@@ -332,6 +332,22 @@ class OrganizationSettingsPresenterTest {
         }
     }
 
+    /** A brand just saved shows its review once the AppView indexes it, without a reload. */
+    @Test
+    fun aBrandJustSavedShowsItsReviewOnceIndexed() = runTest {
+        presenterTestOf(presenter()) {
+            awaitUntil { it.content.hasLoaded }.eventSink(OrganizationSettingsEvent.Declare)
+            awaitUntil { it.declared }.eventSink(OrganizationSettingsEvent.KindChanged(OrganizationKind.BRAND))
+            awaitUntil { it.isBrand }.eventSink(OrganizationSettingsEvent.Save)
+            val saved = awaitUntil { it.stored && !it.saving }
+            assertNull(saved.brandReview, "the AppView hasn't indexed it yet")
+            serveReview(BrandReview.WAITING_FOR_REVIEW)
+            val shown = awaitUntil { it.brandReview != null }
+            assertEquals(BrandReview.WAITING_FOR_REVIEW, shown.brandReview)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** A linked land manager switching to Brand drops its club in the saved record, and the form's club with it. */
     @Test
     fun switchingALinkedOrganizationToBrandDropsItsClub() = runTest {
