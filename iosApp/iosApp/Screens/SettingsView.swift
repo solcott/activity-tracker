@@ -58,6 +58,13 @@ struct SettingsView: View {
                 .settingsPrivacyZones,
                 summary: SettingsTexts.shared.privacyZones(count: state.privacyZoneCount, hidesRouteEnds: state.hidesRouteEnds),
                 opens: SettingsRows.privacyZones)
+            // Whether a link opens Public activities and posts without an account (profile/signed-out-visibility), once it's read.
+            if let shown = state.signedOutShown {
+                SettingSwitchRow(
+                    title: Text(SettingsTexts.shared.signedOut), isOn: shown, enabled: !state.savingSignedOut,
+                    explanation: SettingsTexts.shared.signedOutExplanation, note: SettingsTexts.shared.signedOutStatus(state: state)
+                ) { state.eventSink(SettingsEvent.SignedOutShownChanged(shown: $0)) }
+            }
             row(
                 .settingsSegmentsAndGroups,
                 summary: SettingsTexts.shared.segmentMatching(on: state.segmentMatching),

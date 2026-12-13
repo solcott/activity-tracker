@@ -12,7 +12,9 @@ import io.github.solcott.activitytracker.app.settings.SettingsPresenter
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsSources
 import io.github.solcott.activitytracker.app.settings.SettingsState
+import io.github.solcott.activitytracker.app.settings.SettingsTexts
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -35,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Settings' list (ui/settings-layout): units, the rows' summaries, opening pages and moderation. */
@@ -112,6 +115,35 @@ class SettingsPresenterTest {
         fixture.failWrites = false
         assertEquals(0, repos.activities.sync())
         assertEquals("imperial", fixture.putRecords.single()["units"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun theSignedOutSwitchIsOnUntilTurnedOffWhichQueuesOneProfileUpdate() = runTest {
+        val repos = fixture.settings {
+            val initial = awaitUntil { it.signedOutShown != null }
+            assertEquals(true, initial.signedOutShown)
+            assertNull(SettingsTexts.signedOutStatus(initial))
+            initial.eventSink(SettingsEvent.SignedOutShownChanged(false))
+            // A second flip while the first saves is dropped.
+            initial.eventSink(SettingsEvent.SignedOutShownChanged(false))
+            val saved = awaitUntil { it.signedOutShown == false && !it.savingSignedOut }
+            assertNull(saved.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, repos.activities.sync(), "the queued change is sent")
+        assertEquals(true, fixture.putRecords.single()["hideWhenSignedOut"]?.jsonPrimitive?.boolean)
+    }
+
+    @Test
+    fun aHiddenAthleteSeesTheSwitchOffAndBlueskysLabelSaysSo() = runTest {
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","hideWhenSignedOut":true}"""
+        fixture.signedOutLabel = true
+        fixture.settings {
+            val state = awaitUntil { it.signedOutShown != null && it.bskyHidesSignedOut }
+            assertEquals(false, state.signedOutShown)
+            assertEquals(AppText.named("settings_signed_out_bsky"), SettingsTexts.signedOutStatus(state))
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

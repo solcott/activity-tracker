@@ -50,6 +50,7 @@ internal class SearchHolders(
     val zones: PrivacyZoneSettings,
     val segments: SegmentMatchingSetting,
     val groups: GroupActivitiesSetting,
+    val signedOut: SignedOutSetting,
 ) {
     private val segmentsState: SegmentsAndGroupsState
         get() = segmentsAndGroupsState(segments, groups, null)
@@ -60,6 +61,7 @@ internal class SearchHolders(
             Keys.MATCHING -> segments.onEvent(SegmentsAndGroupsEvent.SegmentMatchingChanged(on))
             Keys.LEADERBOARDS -> segments.onEvent(SegmentsAndGroupsEvent.LeaderboardsChanged(on))
             Keys.BRACKETS -> segments.onEvent(SegmentsAndGroupsEvent.BracketBoardsChanged(on))
+            Keys.SIGNED_OUT -> signedOut.set(on)
         }
     }
 
@@ -86,7 +88,7 @@ internal class SearchHolders(
     fun matchesOf(entry: SettingsIndexEntry, summaries: SettingsState): List<SettingsMatch> =
         when (entry.kind) {
             SettingKind.PAGE -> listOf(SettingsMatch.Page(entry.key, entry.title, pageSummary(entry.key, summaries)))
-            SettingKind.TOGGLE -> listOfNotNull(toggleOf(entry))
+            SettingKind.TOGGLE -> listOfNotNull(toggleOf(entry, summaries))
             SettingKind.CHOICE -> choicesOf(entry)
             SettingKind.VALUE -> emptyList()
         }
@@ -101,7 +103,19 @@ internal class SearchHolders(
             else -> null
         }
 
-    private fun toggleOf(entry: SettingsIndexEntry): SettingsMatch.Toggle? {
+    private fun toggleOf(entry: SettingsIndexEntry, summaries: SettingsState): SettingsMatch.Toggle? {
+        if (entry.key == Keys.SIGNED_OUT) {
+            return signedOut.shown?.let { shown ->
+                SettingsMatch.Toggle(
+                    entry.key,
+                    entry.title,
+                    shown,
+                    enabled = !signedOut.saving,
+                    SettingsTexts.signedOutExplanation,
+                    SettingsTexts.signedOutStatus(signedOut.saving, summaries.bskyHidesSignedOut),
+                )
+            }
+        }
         val state = segmentsState
         val note = SettingsTexts.segmentsStatus(state)
         return when (entry.key) {
@@ -257,13 +271,19 @@ internal class SearchHolders(
 }
 
 @Composable
-internal fun rememberSearchHolders(sources: SettingsSources, flights: SingleFlight, onError: (UiError?) -> Unit): SearchHolders =
+internal fun rememberSearchHolders(
+    sources: SettingsSources,
+    flights: SingleFlight,
+    signedOut: SignedOutSetting,
+    onError: (UiError?) -> Unit,
+): SearchHolders =
     SearchHolders(
         rememberUnitsSetting(sources.units, flights, onError),
         rememberDefaultVisibilitySettings(sources.defaults, flights, onError),
         rememberPrivacyZoneSettings(sources.privacy, flights, onError),
         rememberSegmentMatchingSetting(sources.segmentPrefs, sources.leaderboardBrackets, flights, onError),
         rememberGroupActivitiesSetting(sources.groupPrefs, flights, onError),
+        signedOut,
     )
 
 /**
