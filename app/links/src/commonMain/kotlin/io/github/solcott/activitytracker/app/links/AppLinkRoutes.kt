@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
 import io.github.solcott.activitytracker.app.login.LoginScreen
+import io.github.solcott.activitytracker.app.login.SharedPage
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.moderation.ModerationScreen
@@ -179,6 +180,32 @@ object AppLinkRoutes {
             IMPORT -> here(ImportActivityScreen(query[COMBINE_INTO], query[SHARED], query[BRING_IN] == ALL)).takeIf { rest.isEmpty() }
             SETTINGS -> settings(rest, query)?.let { LinkPlan(LinkTab.You, it) }
             else -> null
+        }
+    }
+
+    /**
+     * The kind of page [link] opens, as the login screen names it while the link waits for sign-in (auth/oauth-session), read from its path
+     * alone: an activity or its pages, a profile or its lists, a club, a segment, trail or dive site, a post, or any other page; null for
+     * the site's root, which is no shared page.
+     */
+    fun sharedPageOf(link: AppLink): SharedPage? {
+        val segments = link.segments
+        return when (segments.firstOrNull()) {
+            null -> null
+            PROFILE ->
+                when (segments.getOrNull(2)) {
+                    null,
+                    GOALS -> SharedPage.Profile
+                    ACTIVITY -> SharedPage.Activity
+                    POST -> SharedPage.Post
+                    else -> if (FollowListKind.entries.any { it.segment == segments[2] }) SharedPage.Profile else SharedPage.Page
+                }
+            CLUB -> SharedPage.Club
+            SEGMENT,
+            TRAIL,
+            SITE,
+            DIVE_SITE -> SharedPage.Place
+            else -> SharedPage.Page
         }
     }
 

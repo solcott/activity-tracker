@@ -16,7 +16,8 @@ class LoginNoticeTest {
         signingInAgain: Boolean = false,
         leftHandle: String? = null,
         status: AuthStatus = AuthStatus.Idle,
-    ) = LoginState(textFieldStateOf(), status, expired, signingInAgain, leftHandle, eventSink = {})
+        shared: SharedPage? = null,
+    ) = LoginState(textFieldStateOf(), status, expired, signingInAgain, leftHandle, shared = shared, eventSink = {})
 
     @Test
     fun noReasonShowsThePromises() {
@@ -29,6 +30,14 @@ class LoginNoticeTest {
         assertEquals(LoginNotice.Left("alice.test"), state(Expiry(false), signingInAgain = true, leftHandle = "alice.test").notice)
         assertEquals(LoginNotice.SignInAgain, state(Expiry(false), signingInAgain = true).notice)
         assertEquals(LoginNotice.Expired(recording = true), state(Expiry(recording = true)).notice)
+    }
+
+    @Test
+    fun aWaitingSharedLinkComesLast() {
+        assertEquals(LoginNotice.Shared(SharedPage.Club), state(shared = SharedPage.Club).notice)
+        assertEquals(LoginNotice.Expired(recording = false), state(Expiry(false), shared = SharedPage.Activity).notice)
+        assertEquals(LoginNotice.SignInAgain, state(signingInAgain = true, shared = SharedPage.Activity).notice)
+        assertEquals(LoginNotice.Left("alice.test"), state(leftHandle = "alice.test", shared = SharedPage.Activity).notice)
     }
 
     @Test

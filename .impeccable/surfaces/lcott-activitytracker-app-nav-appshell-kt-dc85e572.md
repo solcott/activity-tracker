@@ -98,6 +98,8 @@ The web signed out: the front page, sign-in and a shared link's arrival. Sketch:
 
 Refuses: a logo-and-two-buttons splash, a marketing carousel, and browsing the app's tabs signed out.
 
+**Finish review (December 12, 2026): fix, then shipped.** Two passes. The code pass asked for the mark to reopen a collapsed sky and for a phone to show the field bare under the promises, with no card; both are done. The capture pass (the web front page at 1440, 760 and 390, a shared link, an expiry, the mark after scrolling, the signed-in header unchanged) matched every pick and asked for: 6px between the sky's heading and its line (done, in `WebChrome`, so every page with a sky line gets it); the footer tagline breaking between its sentences (done, 345dp); DESIGN.md and the sidecar to say the header's Sign in is muted at rest and a phone has no card (done). Left as follow-ups, outside this round: the phone headline breaking "Keep / your data." (Skia has no balanced line breaking, so it needs a copy decision, such as a compact heading per sentence); the handle field's example "alice.test", a local-dev domain no visitor has (a copy change on every platform); and the sky's focus rings staying after a pointer click (shell-wide, the wordmark and Add activity too).
+
 ## Shared pages round (web-shared-pages-signed-out, 2026-12-12)
 
 A Public activity or post opened from a link on the web by a visitor who isn't signed in. Sketch: `.impeccable/mocks/decision/web-shared-pages-signed-out-details.html`. Picks:

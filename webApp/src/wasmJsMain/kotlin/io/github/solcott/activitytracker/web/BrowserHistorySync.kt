@@ -25,6 +25,8 @@ import org.w3c.dom.events.Event
  * [HistoryMirror]'s; this writes them to `window.history` and answers `popstate`. Each entry's state is its place in the history, so the
  * mirror knows where Back or Forward landed, and places go on from one session to the next in the page, so they never repeat. Nothing is
  * written until the link the page was loaded with has opened, so a loaded URL builds its stack first and then gets an entry per screen.
+ * Signed out, nothing here runs: the address bar keeps the URL the page was loaded with, a link waiting for sign-in, and the front page
+ * shows `/` ([HistoryMirror.signedOutPath]).
  */
 @OptIn(ExperimentalWasmJsInterop::class)
 class BrowserHistorySync(private val links: LinkRequests) : BackStackSync {
@@ -56,10 +58,12 @@ class BrowserHistorySync(private val links: LinkRequests) : BackStackSync {
             window.addEventListener("popstate", onPopState)
             onDispose {
                 window.removeEventListener("popstate", onPopState)
-                // Signed out, another account, or a leave: the URL goes back to the start. The entry keeps its place, so the next
-                // session numbers on from it, and Back stops there rather than opening this session's pages in the next.
+                // Signed out, another account, or a leave: the URL goes back to the start, or to a link waiting for sign-in, so a reload
+                // keeps it waiting. The entry keeps its place, so the next session numbers on from it, and Back stops there rather than
+                // opening this session's pages in the next.
                 val place = if (started[0]) mirror.index else currentPlace()
-                window.history.replaceState(place.toString().toJsString(), "", "/")
+                val path = HistoryMirror.signedOutPath(links.pending.value?.link?.path)
+                window.history.replaceState(place.toString().toJsString(), "", path)
                 keepFloor(place)
             }
         }

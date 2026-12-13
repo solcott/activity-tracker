@@ -1,11 +1,17 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.app.login.CreateAccountEvent
 import io.github.solcott.activitytracker.app.login.Expiry
 import io.github.solcott.activitytracker.app.login.LoginEvent
+import io.github.solcott.activitytracker.app.login.LoginNotice
 import io.github.solcott.activitytracker.app.login.LoginPresenter
+import io.github.solcott.activitytracker.app.login.SharedPage
+import io.github.solcott.activitytracker.app.login.WaitingLinks
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
@@ -85,6 +91,12 @@ class LoginPresenterTest {
     private lateinit var manager: OAuthSessionManager
     private lateinit var auth: AuthRepository
 
+    /** The link waiting for sign-in, as `LinkRequests` names it: snapshot state the test sets. */
+    private val waiting =
+        object : WaitingLinks {
+            override var shared: SharedPage? by mutableStateOf(null)
+        }
+
     private fun presenter(): LoginPresenter {
         val config =
             AtprotoConfig(
@@ -110,6 +122,7 @@ class LoginPresenterTest {
             auth,
             recorder,
             SignUpHostChecker(http, oauth),
+            waiting,
         )
     }
 
@@ -172,6 +185,42 @@ class LoginPresenterTest {
             val state = awaitItem()
             assertNull(state.expired)
             assertEquals("", state.handle.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSharedActivityWaitingShowsItsNotice() = runTest {
+        val presenter = presenter()
+        waiting.shared = SharedPage.Activity
+        presenter.test {
+            assertEquals(LoginNotice.Shared(SharedPage.Activity), awaitItem().notice)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anExpiryWinsOverAWaitingLink() = runTest {
+        val presenter = presenter()
+        aliceExpired()
+        waiting.shared = SharedPage.Activity
+        presenter.test {
+            val state = awaitItem()
+            assertEquals(SharedPage.Activity, state.shared)
+            assertEquals(LoginNotice.Expired(recording = false), state.notice)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theNoticeGoesOnceTheLinkOpens() = runTest {
+        val presenter = presenter()
+        waiting.shared = SharedPage.Club
+        presenter.test {
+            assertEquals(LoginNotice.Shared(SharedPage.Club), awaitItem().notice)
+            // Signing in opens the link, which clears it.
+            waiting.shared = null
+            awaitUntil { it.notice == null }
             cancelAndIgnoreRemainingEvents()
         }
     }

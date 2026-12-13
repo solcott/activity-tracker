@@ -11,6 +11,7 @@ import Testing
 struct LoginSnapshotTests {
     nonisolated private static let samples = [
         "loaded", "starting", "failed", "expired", "expiredRecording", "signInAgain", "left", "waiting", "expiredFailed", "signUpFailed",
+        "shared",
     ]
 
     @Test(arguments: samples)

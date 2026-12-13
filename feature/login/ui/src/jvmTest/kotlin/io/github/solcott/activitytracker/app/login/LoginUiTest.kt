@@ -37,6 +37,14 @@ class LoginUiTest {
     }
 
     @Test
+    fun aSharedLinkIsNamedInThePromisesPlace() = runComposeUiTest {
+        setContent { AppPreview { LoginUi(LoginSamples.all.getValue("shared")) } }
+        onNodeWithText("Someone shared an activity with you").assertExists()
+        onNodeWithText("It opens once you've signed in", substring = true).assertExists()
+        onNodeWithText("Leave any time").assertDoesNotExist()
+    }
+
+    @Test
     fun aFailureShowsUnderTheFieldAndTheNoticeStays() = runComposeUiTest {
         setContent { AppPreview { LoginUi(LoginSamples.all.getValue("expiredFailed")) } }
         onNodeWithText("Your recording is still running", substring = true).assertExists()
@@ -56,6 +64,7 @@ class LoginUiTest {
         val plain = fieldTop("expired")
         assertEquals(plain, fieldTop("signInAgain"))
         assertEquals(plain, fieldTop("left"))
+        assertEquals(plain, fieldTop("shared"))
     }
 
     @Test

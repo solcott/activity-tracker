@@ -23,6 +23,14 @@ sealed interface HistoryOp {
  * Forward report where they landed ([landed]), and the shell then makes the app's stack match.
  */
 class HistoryMirror {
+    companion object {
+        /**
+         * The address signed out: the path of the link waiting for sign-in, so a reload keeps it waiting, else the front page's `/`
+         * (ui/web-history).
+         */
+        fun signedOutPath(waiting: String?): String = waiting ?: "/"
+    }
+
     private val entries = mutableMapOf<Int, HistoryEntry>()
     private var shown: List<HistoryEntry> = emptyList()
 

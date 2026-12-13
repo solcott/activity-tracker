@@ -11,24 +11,20 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -37,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,16 +52,12 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
@@ -78,50 +71,50 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeTitle
-import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
-import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.app_name
-import io.github.solcott.activitytracker.composeApp.resources.export_data
 import io.github.solcott.activitytracker.composeApp.resources.feed_add
 import io.github.solcott.activitytracker.composeApp.resources.feed_add_manual
 import io.github.solcott.activitytracker.composeApp.resources.feed_import
 import io.github.solcott.activitytracker.composeApp.resources.nav_menu
-import io.github.solcott.activitytracker.composeApp.resources.profile_title
-import io.github.solcott.activitytracker.composeApp.resources.settings_title
-import io.github.solcott.activitytracker.composeApp.resources.web_footer_about
-import io.github.solcott.activitytracker.composeApp.resources.web_footer_explore
-import io.github.solcott.activitytracker.composeApp.resources.web_footer_privacy
-import io.github.solcott.activitytracker.composeApp.resources.web_footer_signed_in_as
-import io.github.solcott.activitytracker.composeApp.resources.web_footer_source
-import io.github.solcott.activitytracker.composeApp.resources.web_footer_tagline
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
+/** What the web shell's bar holds (ui/web-shell): signed in, the destinations and the athlete's actions; signed out, the way in. */
+@Stable
+internal sealed interface WebHeaderMode {
+    /** Feed, Search and Clubs, the shown page's title, Add activity ([shellAdd]'s menu) and You. */
+    @Stable
+    class SignedIn(
+        val current: TopLevelDestination?,
+        val select: (TopLevelDestination) -> Unit,
+        val navigator: Navigator,
+        val shellAdd: ShellAdd,
+    ) : WebHeaderMode
+
+    /** The front page's bar: Sign in, and Create an account as the white pill; [home] is the mark's, back to the page's top. */
+    @Stable class SignedOut(val home: () -> Unit, val signIn: () -> Unit, val createAccount: () -> Unit) : WebHeaderMode
+}
+
 /**
- * The web shell's bar (ui/web-shell), pinned over every page: the wordmark, Feed, Search and Clubs, the shown page's title once its heading
- * has scrolled under it ([WebChromeTitle]), then Add activity and You. In a [compact] window: the wordmark, Add and a menu of the
- * destinations. It casts a shadow once the page's sky has gone, since the page then passes under it.
+ * The web shell's bar (ui/web-shell), pinned over every page. Signed in ([WebHeaderMode.SignedIn]): the wordmark, Feed, Search and Clubs,
+ * the shown page's title once its heading has scrolled under it ([WebChromeTitle]), then Add activity and You; in a [compact] window, the
+ * wordmark, Add and a menu of the destinations. Signed out ([WebHeaderMode.SignedOut]): the wordmark, Sign in as a white link and Create an
+ * account as the white pill where Add activity and You go; in a [compact] window, the wordmark and a Sign in pill. It casts a shadow once
+ * the page's sky has gone, since the page then passes under it.
  */
 @Composable
-internal fun WebHeader(
-    current: TopLevelDestination?,
-    select: (TopLevelDestination) -> Unit,
-    navigator: Navigator,
-    chrome: WebChrome,
-    shellAdd: ShellAdd,
-    compact: Boolean,
-    modifier: Modifier = Modifier,
-) {
+internal fun WebHeader(mode: WebHeaderMode, chrome: WebChrome, compact: Boolean, modifier: Modifier = Modifier) {
     val colors = webChromeColors()
     val shadow = 6.dp
     Box(
         modifier
+            .testTag(WebHeaderTags.BAR)
             .fillMaxWidth()
             .graphicsLayer {
                 val gone = chrome.page?.barState?.collapsedFraction ?: 0f
@@ -136,35 +129,45 @@ internal fun WebHeader(
                 Modifier.widthIn(max = WebChromeMaxWidth).fillMaxWidth().height(BAR_HEIGHT).padding(horizontal = webChromeMargin(compact)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Wordmark(onClick = { select(TopLevelDestination.Feed) })
-                if (compact) {
-                    Spacer(Modifier.weight(1f))
-                    AddActivity(navigator, shellAdd, compact = true)
-                    DestinationMenu(current, select)
-                } else {
-                    Spacer(Modifier.size(28.dp))
-                    Row(Modifier.fillMaxHeight()) {
-                        listOf(TopLevelDestination.Feed, TopLevelDestination.Search, TopLevelDestination.Clubs).forEach { destination ->
-                            HeaderLink(destination.title.string(), destination == current) { select(destination) }
-                        }
-                    }
-                    Spacer(Modifier.size(12.dp))
-                    // Takes all the room between the links and the actions, so a long title ellipsizes only when it must.
-                    Box(Modifier.weight(1f)) { WebChromeTitle(chrome) }
-                    Spacer(Modifier.size(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AddActivity(navigator, shellAdd, compact = false)
-                        YouButton(current == TopLevelDestination.You) { select(TopLevelDestination.You) }
-                    }
+                when (mode) {
+                    is WebHeaderMode.SignedIn -> SignedInBar(mode, chrome, compact)
+                    is WebHeaderMode.SignedOut -> SignedOutBar(mode, compact)
                 }
             }
         }
     }
 }
 
+@Composable
+private fun RowScope.SignedInBar(mode: WebHeaderMode.SignedIn, chrome: WebChrome, compact: Boolean) {
+    val current = mode.current
+    val select = mode.select
+    Wordmark(onClick = { select(TopLevelDestination.Feed) })
+    if (compact) {
+        Spacer(Modifier.weight(1f))
+        AddActivity(mode.navigator, mode.shellAdd, compact = true)
+        DestinationMenu(current, select)
+    } else {
+        Spacer(Modifier.size(28.dp))
+        Row(Modifier.fillMaxHeight()) {
+            listOf(TopLevelDestination.Feed, TopLevelDestination.Search, TopLevelDestination.Clubs).forEach { destination ->
+                HeaderLink(destination.title.string(), destination == current) { select(destination) }
+            }
+        }
+        Spacer(Modifier.size(12.dp))
+        // Takes all the room between the links and the actions, so a long title ellipsizes only when it must.
+        Box(Modifier.weight(1f)) { WebChromeTitle(chrome) }
+        Spacer(Modifier.size(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            AddActivity(mode.navigator, mode.shellAdd, compact = false)
+            YouButton(current == TopLevelDestination.You) { select(TopLevelDestination.You) }
+        }
+    }
+}
+
 /** The peak mark and the app's name, which open the feed. */
 @Composable
-private fun Wordmark(onClick: () -> Unit) {
+internal fun Wordmark(onClick: () -> Unit) {
     val colors = webChromeColors()
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -330,164 +333,18 @@ private fun DestinationMenu(current: TopLevelDestination?, select: (TopLevelDest
     }
 }
 
-/**
- * What the site's footer says ([WebChromeFooter]): the wordmark and what the app is, then Explore (Feed, Search, Clubs), You (Profile,
- * Settings, Export your data, which Account holds) and About: Privacy (the AppView's page, in a new tab, when [privacyUrl] is set), Source
- * code (the repository, in a new tab, when [sourceUrl] is set: debug builds) and who is signed in ([handle], opening the profile). In a
- * compact window Explore and You sit under the wordmark, and About folds into one muted line under them (ui/web-shell).
- */
-@Composable
-@Suppress("LongParameterList") // The shell's links and what About says.
-internal fun WebFooter(
-    select: (TopLevelDestination) -> Unit,
-    openSettings: () -> Unit,
-    openExport: () -> Unit,
-    handle: String?,
-    privacyUrl: String?,
-    sourceUrl: String?,
-) {
-    val colors = webChromeColors()
-    val uriHandler = LocalUriHandler.current
-    val openProfile = { select(TopLevelDestination.You) }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth < WindowWidth.MEDIUM_MIN
-        val about: @Composable (Modifier) -> Unit = { modifier ->
-            Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(Res.string.app_name),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = colors.onDusk,
-                )
-                Text(
-                    stringResource(Res.string.web_footer_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onDuskMuted,
-                    modifier = Modifier.widthIn(max = 320.dp),
-                )
-            }
-        }
-        val explore: @Composable (Modifier) -> Unit = { modifier ->
-            FooterColumn(stringResource(Res.string.web_footer_explore), modifier) {
-                listOf(TopLevelDestination.Feed, TopLevelDestination.Search, TopLevelDestination.Clubs).forEach { destination ->
-                    FooterLink(destination.title.string()) { select(destination) }
-                }
-            }
-        }
-        val you: @Composable (Modifier) -> Unit = { modifier ->
-            FooterColumn(TopLevelDestination.You.title.string(), modifier) {
-                FooterLink(stringResource(Res.string.profile_title)) { select(TopLevelDestination.You) }
-                FooterLink(stringResource(Res.string.settings_title), onClick = openSettings)
-                FooterLink(stringResource(Res.string.export_data), onClick = openExport)
-            }
-        }
-        val privacy = stringResource(Res.string.web_footer_privacy)
-        val source = stringResource(Res.string.web_footer_source)
-        val shownHandle = handle?.let { handleLabel(it) }
-        if (compact) {
-            Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
-                about(Modifier)
-                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    explore(Modifier.weight(1f))
-                    you(Modifier.weight(1f))
-                }
-                // About, folded into one muted line: "Privacy · Source code · @alice.test", each part a link.
-                FlowRow(Modifier.testTag(WebFooterTags.ABOUT_LINE), verticalArrangement = Arrangement.Center) {
-                    val parts =
-                        listOfNotNull(
-                            privacyUrl?.let { url -> privacy to { uriHandler.openUri(url) } },
-                            sourceUrl?.let { url -> source to { uriHandler.openUri(url) } },
-                            shownHandle?.let { it to openProfile },
-                        )
-                    parts.forEachIndexed { i, (text, open) ->
-                        if (i > 0) {
-                            Text(
-                                " · ",
-                                Modifier.align(Alignment.CenterVertically).clearAndSetSemantics {},
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onDuskMuted,
-                            )
-                        }
-                        FooterLink(text, small = true, onClick = open)
-                    }
-                }
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                about(Modifier.weight(2f))
-                explore(Modifier.weight(1f))
-                you(Modifier.weight(1f))
-                FooterColumn(stringResource(Res.string.web_footer_about), Modifier.weight(1f).testTag(WebFooterTags.ABOUT_COLUMN)) {
-                    privacyUrl?.let { url -> FooterLink(privacy) { uriHandler.openUri(url) } }
-                    sourceUrl?.let { url -> FooterLink(source) { uriHandler.openUri(url) } }
-                    // "Signed in as @alice.test" on one line where it fits, the handle a link underlined at rest.
-                    shownHandle?.let {
-                        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(Res.string.web_footer_signed_in_as) + " ",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onDuskMuted,
-                            )
-                            FooterLink(it, underlined = true, onClick = openProfile)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FooterColumn(title: String, modifier: Modifier = Modifier, links: @Composable () -> Unit) {
-    val colors = webChromeColors()
-    Column(modifier) {
-        Text(
-            title,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.onDusk,
-            modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
-        )
-        links()
-    }
-}
-
-/** The footer's About, as tests find it: a column on a wide window, one line on a compact one. */
-internal object WebFooterTags {
-    const val ABOUT_COLUMN = "web-footer-about"
-    const val ABOUT_LINE = "web-footer-about-line"
-}
-
-/**
- * A footer link: muted, white and underlined while hovered or focused; an [underlined] one (a handle within a line of text) is underlined
- * at rest too. A [small] one (compact About's line) keeps a full touch target around its smaller text.
- */
-@Composable
-private fun FooterLink(text: String, small: Boolean = false, underlined: Boolean = false, onClick: () -> Unit) {
-    val colors = webChromeColors()
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    val lit = hovered || focused
-    Text(
-        text,
-        style =
-            (if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium).copy(
-                textDecoration = if (lit || underlined) TextDecoration.Underline else null,
-            ),
-        color = if (lit) colors.onDusk else colors.onDuskMuted,
-        modifier =
-            Modifier.hoverable(interactions)
-                .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
-                .handCursor()
-                .then(if (small) Modifier.heightIn(min = 48.dp).wrapContentHeight() else Modifier)
-                .padding(vertical = 4.dp),
-    )
+/** The header, and its signed-out actions, as tests find them. */
+internal object WebHeaderTags {
+    const val BAR = "web-header"
+    const val SIGN_IN = "web-header-sign-in"
+    const val CREATE_ACCOUNT = "web-header-create-account"
 }
 
 /**
  * The bar's keyboard focus on a control with a ground of its own (the wordmark, Add activity, You): a 2dp ring in [color] a 3dp gap outside
  * its [shape], so it shows on the white pill as on the sky. Goes before the control's clip, which would cut it off.
  */
-private fun Modifier.skyFocusRing(focused: Boolean, color: Color, shape: Shape): Modifier = drawBehind {
+internal fun Modifier.skyFocusRing(focused: Boolean, color: Color, shape: Shape): Modifier = drawBehind {
     if (!focused) return@drawBehind
     val stroke = FOCUS_RING.toPx()
     val inset = FOCUS_GAP.toPx() + stroke / 2

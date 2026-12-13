@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.host
 
 import co.touchlab.kermit.Logger
 import com.slack.circuit.runtime.presenter.Presenter
+import io.github.solcott.activitytracker.app.links.AppLinks
+import io.github.solcott.activitytracker.app.links.LinkRequests
 import io.github.solcott.activitytracker.app.login.LoginEvent
 import io.github.solcott.activitytracker.app.login.LoginPresenter
 import io.github.solcott.activitytracker.app.login.LoginScreen
@@ -90,6 +92,7 @@ class LoginThroughHostTest {
             auth,
             recorder,
             SignUpHostChecker(http, OAuthClient(http, IdentityResolver(http, config), config.oauth)),
+            LinkRequests(AppLinks(null)),
         )
 
     /** As the app graph's generated factory answers: the sign-in presenter for the sign-in screen, nothing for any other. */

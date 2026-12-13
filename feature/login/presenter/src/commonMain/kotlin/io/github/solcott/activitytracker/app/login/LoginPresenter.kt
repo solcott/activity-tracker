@@ -36,6 +36,7 @@ class LoginPresenter(
     private val auth: AuthRepository,
     private val recorder: ActivityRecorder,
     private val hostChecker: SignUpHostChecker,
+    private val waiting: WaitingLinks,
 ) : Presenter<LoginState> {
     @Composable
     override fun present(): LoginState {
@@ -52,7 +53,9 @@ class LoginPresenter(
         val flights = rememberSingleFlight()
         var creatingAccount by rememberSaveable { mutableStateOf(false) }
         val createAccount = if (creatingAccount) presentCreateAccount(status, flights) { creatingAccount = false } else null
-        return LoginState(handle, status, expired, signingInAgain, left?.handle?.value, createAccount) { event ->
+        // A shared link waiting for sign-in, named in the promises' place when no other notice is (auth/oauth-session).
+        val shared = waiting.shared
+        return LoginState(handle, status, expired, signingInAgain, left?.handle?.value, createAccount, shared) { event ->
             when (event) {
                 LoginEvent.Submit -> {
                     val typed = handle.text.trim()
