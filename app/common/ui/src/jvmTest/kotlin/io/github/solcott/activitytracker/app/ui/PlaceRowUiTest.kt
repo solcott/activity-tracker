@@ -14,6 +14,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -77,6 +78,30 @@ class PlaceRowUiTest {
         onAllNodesWithTag(TestTags.PLACE_MARK_CRAG, useUnmergedTree = true).assertCountEquals(2)
         onAllNodesWithTag(TestTags.PLACE_MARK_SITE, useUnmergedTree = true).assertCountEquals(0)
         onNodeWithText("Sport · Trad · Crag · Red River Gorge").assertIsDisplayed()
+    }
+
+    /** sites/water-spots: a surf or swim spot's row takes the sea-glass swatch with its glyph, its line the kicker and break or water. */
+    @Test
+    fun aSpotsRowTakesTheWaterSwatch() = runComposeUiTest {
+        setContent {
+            AppPreview(width = null) {
+                Column {
+                    PlaceRow(
+                        AppText.written("Ala Moana Bowls"),
+                        AppText.written("Surf · Kite · Spot · Reef"),
+                        mark = BrowseMark.Water(SpotGlyph.Wave),
+                    )
+                    PlaceRow(
+                        AppText.written("Sparks Lake Cove"),
+                        AppText.written("Swim spot · Lake"),
+                        mark = BrowseMark.Water(SpotGlyph.Swim),
+                    )
+                }
+            }
+        }
+        onAllNodesWithTag(TestTags.PLACE_MARK_WATER, useUnmergedTree = true).assertCountEquals(2)
+        onAllNodesWithTag(TestTags.PLACE_MARK_SITE, useUnmergedTree = true).assertCountEquals(0)
+        onNodeWithText("Swim spot · Lake").assertIsDisplayed()
     }
 
     @Test

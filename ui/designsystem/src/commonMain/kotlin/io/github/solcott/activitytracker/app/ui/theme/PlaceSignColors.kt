@@ -68,6 +68,19 @@ class PlaceSignColors private constructor(val panel: Color, val ink: Color, val 
                 edge = Color(0x33FFFFFF),
             )
 
+        /**
+         * Sea-glass teal with light lettering and faint swell arcs: a surf or swim spot (sites/water-spots). Its tile is [ink] holding the
+         * spot's glyph and its break or water in [panel].
+         */
+        val Water: PlaceSignColors =
+            PlaceSignColors(
+                panel = Color(0xFF0B5563),
+                ink = Color(0xFFEAF6F4),
+                muted = Color(0xFFA9D2CD),
+                detail = Color(0x0FFFFFFF),
+                edge = Color(0x33FFFFFF),
+            )
+
         /** The paved sign's centre line. */
         val CentreLine: Color = Color(0xFFF2C200)
 

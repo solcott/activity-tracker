@@ -18,7 +18,7 @@ fun StatusBadge(mark: StatusMark, modifier: Modifier = Modifier, onPanel: Color?
 
 /**
  * Each state's icon: a clock for a wait or a moved time, a cross, two people for a full event, an archive box, a check, a no-entry sign,
- * the closed sign.
+ * the closed sign, a warning triangle.
  */
 fun StatusKind.icon(): AppIcon =
     when (this) {
@@ -33,6 +33,7 @@ fun StatusKind.icon(): AppIcon =
         StatusKind.Open -> AppIcon.Check
         StatusKind.Banned -> AppIcon.Block
         StatusKind.Closed -> AppIcon.Closed
+        StatusKind.Advisory -> AppIcon.Warning
     }
 
 /** [marks] as status badges in a row that wraps (an event's Cancelled, Time changed and Full); nothing when there are none. */

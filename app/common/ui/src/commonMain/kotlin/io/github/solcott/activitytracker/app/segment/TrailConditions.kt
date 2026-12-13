@@ -7,15 +7,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +33,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.BlurCover
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
+import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButtonRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -103,6 +112,13 @@ fun ConditionsCard(
                     ?.let { lead ->
                         Lead(lead, card.closed, card.leadLine, quiet = card.quietLead)
                     }
+                // A water spot's cells, one per group, and whose word they are (sites/water-spots).
+                if (card.hasCells) {
+                    ConditionCells(card.cells)
+                    card.leadLine?.let {
+                        Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 card.empty?.let { empty ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(empty.string(), style = MaterialTheme.typography.titleSmall)
@@ -167,6 +183,44 @@ fun ConditionsCard(
         }
     }
 }
+
+/**
+ * A water spot's Conditions cells (sites/water-spots): a row of equal cells parted by hairlines, each its group's label over the lead
+ * answer (a dash when nobody gave one) and how many named it, read as one element ("Size, Waist–chest, from 3").
+ */
+@Composable
+fun ConditionCells(cells: ImmutableList<ConditionCell>, modifier: Modifier = Modifier) {
+    val units = LocalUnitSystem.current
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val line = MaterialTheme.colorScheme.outlineVariant
+    Column(modifier.fillMaxWidth().testTag(CONDITION_CELLS_TAG)) {
+        HorizontalDivider(color = line)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 8.dp)) {
+            cells.forEachIndexed { index, cell ->
+                if (index > 0) VerticalDivider(Modifier.fillMaxHeight(), color = line)
+                val spoken = cell.spoken(units).string()
+                Column(
+                    Modifier.weight(1f).padding(start = if (index > 0) 8.dp else 0.dp, end = 4.dp).clearAndSetSemantics {
+                        contentDescription = spoken
+                    },
+                ) {
+                    Text(cell.label.string(), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
+                    Text(
+                        // Break a range ("Waist–chest") only after its dash, never inside a word.
+                        cell.shown(units).string().replace("–", "–\u200B"),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                    )
+                    cell.countText?.let { Text(it.string(), style = MaterialTheme.typography.labelSmall, color = muted) }
+                }
+            }
+        }
+    }
+}
+
+/** Where tests find a water spot's cells. */
+const val CONDITION_CELLS_TAG = "conditionCells"
 
 /**
  * What the land manager says (segments/official-trail-status), as a band of its own above the riders' word: closed in the error container

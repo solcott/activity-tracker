@@ -120,6 +120,13 @@ object StatText {
         return unit(units, "unit_temperature_c", "unit_temperature_f", value)
     }
 
+    /** A water temperature (tenths of °C) in whole °C or °F, as a spot's conditions and its report's stepper show it: "16 °C". */
+    fun wholeTemperature(tenthsCelsius: Long?, units: UnitSystem): AppText {
+        if (tenthsCelsius == null) return missing
+        val value = formatDecimal(UnitConversions.toTemperatureUnit(tenthsCelsius, units), 0)
+        return unit(units, "unit_temperature_c", "unit_temperature_f", value)
+    }
+
     /** A heart rate in beats per minute: "142 bpm". */
     fun heartRate(bpm: Int?): AppText = bpm?.let { AppText.named("unit_bpm", AppText.whole(it)) } ?: missing
 
