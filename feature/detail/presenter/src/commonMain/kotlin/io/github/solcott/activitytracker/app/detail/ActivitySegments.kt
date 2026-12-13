@@ -9,10 +9,12 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.waterKindOf
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -35,6 +37,17 @@ internal fun canCreateDiveSite(own: Boolean, ownRoute: OwnRoute, record: Activit
         record.sport == Sport.DIVE &&
         record.subSport != SubSport.POOL &&
         record.subSport != SubSport.POOL_APNEA &&
+        !ownRoute.track.isNullOrEmpty() &&
+        ownRoute.zonesRead &&
+        site?.let { SegmentStatus.of(it.status) == SegmentStatus.PROPOSED || SegmentStatus.of(it.status) == SegmentStatus.ACTIVE } != true
+
+/**
+ * Whether the viewer can add a spot from [record] (sites/water-spots): it's [own], a surf, kiteboard, windsurf or SUP session or an
+ * open-water swim ([SiteKind.waterKindOf]), its track has a position and their privacy zones were read, and it visits no live site.
+ */
+internal fun canCreateSpot(own: Boolean, ownRoute: OwnRoute, record: ActivityRecord, site: SiteViewBasic?): Boolean =
+    own &&
+        SiteKind.waterKindOf(record.sport, record.subSport) != null &&
         !ownRoute.track.isNullOrEmpty() &&
         ownRoute.zonesRead &&
         site?.let { SegmentStatus.of(it.status) == SegmentStatus.PROPOSED || SegmentStatus.of(it.status) == SegmentStatus.ACTIVE } != true

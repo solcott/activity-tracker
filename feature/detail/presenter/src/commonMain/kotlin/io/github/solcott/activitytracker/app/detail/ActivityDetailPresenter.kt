@@ -227,6 +227,7 @@ fun ActivityDetailPresenter(
             ActivityDetailEvent.OpenMap,
             ActivityDetailEvent.CreateSegment,
             ActivityDetailEvent.CreateDiveSite,
+            ActivityDetailEvent.CreateSpot,
             ActivityDetailEvent.Trim,
             ActivityDetailEvent.OpenDiveSite,
             is ActivityDetailEvent.OpenSite,
@@ -324,6 +325,7 @@ fun ActivityDetailPresenter(
             canCreateSegment = canCreateSegment(managesRecord, ownRoute, it.record),
             segmentCreated = uri in segmentsCreated,
             canCreateDiveSite = canCreateDiveSite(managesRecord, ownRoute, it.record, it.site),
+            canCreateSpot = canCreateSpot(managesRecord, ownRoute, it.record, it.site),
             diveSiteCreated = uri in sitesCreated,
             // Offered once the streams answer: until then a workout's sets or a multisport's legs are unknown.
             canTrim =
@@ -521,6 +523,7 @@ private fun Navigator.open(event: ActivityDetailEvent, uri: String, current: Act
         ActivityDetailEvent.OpenMap -> goTo(RouteMapScreen(uri))
         ActivityDetailEvent.CreateSegment -> goTo(CreateSegmentScreen(uri))
         ActivityDetailEvent.CreateDiveSite -> goTo(CreateSiteScreen(uri))
+        ActivityDetailEvent.CreateSpot -> goTo(CreateSiteScreen(uri, spot = true))
         ActivityDetailEvent.Trim -> goTo(TrimScreen(uri = uri))
         ActivityDetailEvent.OpenDiveSite -> current?.site?.let { goTo(SiteScreen(it.uri.value)) }
         is ActivityDetailEvent.OpenSite -> goTo(SiteScreen(event.uri.value))

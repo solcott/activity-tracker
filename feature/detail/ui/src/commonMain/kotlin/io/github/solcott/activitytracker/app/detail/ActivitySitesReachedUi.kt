@@ -1,20 +1,27 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PlaceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -25,6 +32,10 @@ import io.github.solcott.activitytracker.app.ui.string
 internal fun LazyListScope.sitesReached(state: ActivityDetailPage) {
     // The crag climbed at, above Summits and passes (sites/crags).
     if (SitesReachedTexts.crag(state.activity) != null) item(key = CRAG_KEY) { CragCard(state) }
+    // The surf or swim spot a session visited, in the same place (sites/water-spots).
+    if (SitesReachedTexts.spot(state.activity) != null) item(key = SPOT_KEY) { SpotCard(state) }
+    // Its owner's spotless session or swim asks for one instead.
+    else if (state.canCreateSpot) item(key = SPOT_PROMPT_KEY) { SpotPromptCard(state) }
     if (state.activity.sitesReached.isNullOrEmpty()) return
     item(key = SITES_REACHED_KEY) { SitesReachedCard(state) }
 }
@@ -80,6 +91,57 @@ internal fun CragCard(state: ActivityDetailPage, modifier: Modifier = Modifier) 
         }
     }
 }
+
+/**
+ * The Spot card (sites/water-spots): the spot's place row with its sea-glass mark, its name, its kicker and break or water, and the time
+ * spent inside trailing ("1 h 48 min in"); it opens the spot.
+ */
+@Composable
+internal fun SpotCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
+    val row = remember(state.activity.site, state.activity.siteInside) { SitesReachedTexts.spot(state.activity) } ?: return
+    Column(modifier.fillMaxWidth().testTag(SPOT_KEY)) {
+        AppSectionHeader(SitesReachedTexts.spotTitle.string())
+        AppCard {
+            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
+                PlaceRow(
+                    row.name,
+                    row.line,
+                    Modifier.highlight(placement = HighlightPlacement.Fill)
+                        .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = BrowseMark.Water(SitesReachedTexts.spotGlyph(state.activity)),
+                    value = row.elevation,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The owner's prompt on a board session or open-water swim that visits no spot (sites/water-spots): Not at a spot yet, why to add one, and
+ * Add spot, which opens the new spot form.
+ */
+@Composable
+internal fun SpotPromptCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
+    AppCard(modifier.fillMaxWidth().testTag(SPOT_PROMPT_KEY)) {
+        Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                ActivityPageTexts.spotPromptTitle.string(),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(ActivityPageTexts.spotPromptLine(state.activity).string(), style = MaterialTheme.typography.bodyMedium)
+            AppSecondaryButton(onClick = { state.eventSink(ActivityDetailEvent.CreateSpot) }) { Text(ActivityPageTexts.addSpot.string()) }
+        }
+    }
+}
+
+/** Where the prompt sits in the page's list, and where tests find it. */
+internal const val SPOT_PROMPT_KEY = "spot-prompt"
+
+/** Where the Spot card sits in the page's list, and where tests find it. */
+internal const val SPOT_KEY = "spot"
 
 /** Where the Crag card sits in the page's list, and where tests find it. */
 internal const val CRAG_KEY = "crag"

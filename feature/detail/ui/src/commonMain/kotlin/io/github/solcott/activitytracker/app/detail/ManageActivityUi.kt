@@ -77,7 +77,8 @@ private val ActivityMenuAction.icon: AppIcon
             ActivityMenuAction.Ungroup -> AppIcon.Ungroup
             ActivityMenuAction.HideStart,
             ActivityMenuAction.HideEnd -> AppIcon.Hide
-            ActivityMenuAction.CreateDiveSite -> AppIcon.Location
+            ActivityMenuAction.CreateDiveSite,
+            ActivityMenuAction.CreateSpot -> AppIcon.Location
             ActivityMenuAction.Trim -> AppIcon.Trim
             ActivityMenuAction.Export -> AppIcon.Export
             ActivityMenuAction.Delete -> AppIcon.Delete

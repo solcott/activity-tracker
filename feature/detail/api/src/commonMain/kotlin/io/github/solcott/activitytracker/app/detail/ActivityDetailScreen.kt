@@ -144,6 +144,11 @@ data class ActivityDetailPage(
      * visits no live site.
      */
     val canCreateDiveSite: Boolean = false,
+    /**
+     * The owner can add a surf or swim spot from a board session or open-water swim (sites/water-spots): its track has a position, their
+     * privacy zones were read, and it visits no live site.
+     */
+    val canCreateSpot: Boolean = false,
     /** A dive site was just published from this dive; it shows once the AppView has processed it. */
     val diveSiteCreated: Boolean = false,
     /** The owner can trim the activity's start or end (feed/activity-trim): it isn't combined, a member, multisport, a dive or sets. */
@@ -437,6 +442,9 @@ sealed interface ActivityDetailEvent {
 
     /** The owner creates a dive site from the dive's entry ([ActivityDetailPage.canCreateDiveSite]). */
     data object CreateDiveSite : ActivityDetailEvent
+
+    /** The owner adds a spot from the session or swim ([ActivityDetailPage.canCreateSpot]). */
+    data object CreateSpot : ActivityDetailEvent
 
     /** The owner trims the activity's start or end ([ActivityDetailPage.canTrim]). */
     data object Trim : ActivityDetailEvent
