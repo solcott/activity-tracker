@@ -371,7 +371,11 @@ struct ActivityFormTicksStrip: View {
                 Button {
                     send(TicksEvent.OpenAdd.shared)
                 } label: {
-                    Label { Text(TicksTexts.shared.add) } icon: { Image(.add) }
+                    Label {
+                        Text(TicksTexts.shared.add)
+                    } icon: {
+                        Image(.add)
+                    }
                 }
                 .disabled(!enabled)
             }

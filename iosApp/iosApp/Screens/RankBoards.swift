@@ -143,7 +143,11 @@ struct RankRow: View {
         let lines = [Text(detail).font(.footnote)] + noteLine
         Group {
             if let trailing {
-                AppItemRow(title, lines: lines, opens: opens) { leading(name) } trailing: { trailing }
+                AppItemRow(title, lines: lines, opens: opens) {
+                    leading(name)
+                } trailing: {
+                    trailing
+                }
             } else {
                 AppItemRow(
                     title, lines: lines, summary: Text(verbatim: value).font(.headline.monospacedDigit()).foregroundStyle(.primary),

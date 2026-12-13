@@ -50,7 +50,9 @@ struct ClimbingPyramidView: View {
             FlowRow {
                 ForEach(state.kinds.elements(as: String.self), id: \.self) { kind in
                     let chosen = kind == state.shownKind
-                    AppChip(filled: chosen) { send(ClimbingPyramidEvent.SelectKind(kind: kind)) } label: {
+                    AppChip(filled: chosen) {
+                        send(ClimbingPyramidEvent.SelectKind(kind: kind))
+                    } label: {
                         Text(state.kindLabel(kind: kind))
                     }
                     .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -65,7 +67,9 @@ struct ClimbingPyramidView: View {
                 FlowRow {
                     ForEach(state.systems.elements(as: String.self), id: \.self) { system in
                         let shown = state.isShown(system: system)
-                        AppChip(filled: shown) { send(ClimbingPyramidEvent.SelectSystem(system: system)) } label: {
+                        AppChip(filled: shown) {
+                            send(ClimbingPyramidEvent.SelectSystem(system: system))
+                        } label: {
                             Text(state.systemLabel(system: system))
                         }
                         .accessibilityAddTraits(shown ? .isSelected : [])

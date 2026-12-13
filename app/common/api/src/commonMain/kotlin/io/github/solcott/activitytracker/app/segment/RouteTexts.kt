@@ -148,8 +148,8 @@ object RouteTexts {
             ?: AppText.written(route.crag.name)
 
     /**
-     * A route row's line: style and length (and pitches), then the viewer's best result ("Sport · 20 m · Flash"), which each UI draws
-     * after a check icon: the line's text ends with [rowBest]'s.
+     * A route row's line: style and length (and pitches), then the viewer's best result ("Sport · 20 m · Flash"), which each UI draws after
+     * a check icon: the line's text ends with [rowBest]'s.
      */
     fun rowLine(route: RouteViewBasic, best: String? = null): AppText? =
         AppText.dotted(listOfNotNull(style(route.style), length(route.length), pitches(route.pitches), rowBest(route, best)))
