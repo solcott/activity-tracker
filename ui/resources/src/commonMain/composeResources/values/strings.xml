@@ -1634,6 +1634,7 @@
     <string name="org_kind_land_manager">Land manager</string>
     <string name="org_kind_league">League</string>
     <string name="org_kind_team">Team</string>
+    <string name="org_kind_brand">Brand</string>
     <string name="org_staff_of">Staff of %1$s</string>
     <string name="org_land_manager_for">Manages trails in %1$s</string>
     <string name="org_trail_steward">Trail steward</string>
@@ -1649,11 +1650,19 @@
     <string name="org_settings_title">Organization</string>
     <string name="org_settings_summary_none">Not an organization</string>
     <string name="org_settings_intro">Your staff post trail updates through a club you run. Once the app's operators approve that club, its updates show under this organization's name.</string>
+    <string name="org_settings_intro_brand">A brand posts as itself. Once the app's operators approve it for its domain, its page shows as a brand.</string>
     <string name="org_settings_kind">Kind</string>
     <string name="org_settings_kind_trail_organization_help">Looks after trails, such as a volunteer trail alliance.</string>
     <string name="org_settings_kind_land_manager_help">A city, county, state or federal agency that manages land, such as a parks department.</string>
     <string name="org_settings_kind_league_help">A league or governing body that teams or chapters belong to, such as a state cycling league.</string>
     <string name="org_settings_kind_team_help">A team that races or rides in a league, such as a high school mountain bike team.</string>
+    <string name="org_settings_kind_brand_help">A maker of gear, such as bikes, shoes or skis.</string>
+    <string name="org_brand_waiting_domain_title">A brand needs its own domain</string>
+    <string name="org_brand_waiting_domain_body">Set your handle to your brand's own domain, such as specialized.com. Until then you show as an ordinary account.</string>
+    <string name="org_brand_waiting_review_title">Waiting for review</string>
+    <string name="org_brand_waiting_review_body">The app's operators check every brand against its domain. Until they approve it, you show as an ordinary account.</string>
+    <string name="org_brand_declined_title">Not approved as a brand</string>
+    <string name="org_brand_declined_body">You show as an ordinary account. Moving your handle to another domain of your own asks for a new review.</string>
     <string name="org_settings_about">About</string>
     <string name="org_settings_contact">Contact</string>
     <string name="org_settings_club">Club</string>
@@ -5068,6 +5077,7 @@
     <string name="vouch_kinds_landManager">land managers</string>
     <string name="vouch_kinds_league">leagues</string>
     <string name="vouch_kinds_team">teams</string>
+    <string name="vouch_kinds_brand">brands</string>
     <string name="vouch_title">Verified organizations</string>
     <string name="vouch_settings_row_help">Teams, chapters and districts you verify</string>
     <string name="vouch_scope">%1$s lets you verify %2$s.</string>

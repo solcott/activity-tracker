@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,6 +62,10 @@ fun OrganizationSettingsPresenter(
     // Whether a trust lets this organization vouch (clubs/delegated-verification); a failed read just hides the row.
     var vouchScope by rememberRetained { mutableStateOf<VouchScope?>(null) }
     LaunchedEffect(reload.key) { runSuspendCatching { vouches.own().scope }.onSuccess { vouchScope = it } }
+    // Where its brand review stands (clubs/organization-accounts), from its own profile; a failed read shows no notice and the form saves.
+    var brandReview by rememberRetained { mutableStateOf<String?>(null) }
+    var reviewRead by rememberRetained { mutableIntStateOf(0) }
+    LaunchedEffect(reload.key, reviewRead) { brandReview = runSuspendCatching { organizations.brandReview() }.getOrNull() }
     val contact = rememberTextFieldState()
 
     val content =
@@ -98,12 +103,15 @@ fun OrganizationSettingsPresenter(
             graphemeCount(contactText.trim()) <= OrganizationRecord.MAX_CONTACT_GRAPHEMES
     val saving = flights.isRunning(OrganizationSettingsEvent.Save) || flights.isRunning(OrganizationSettingsEvent.ConfirmUndeclare)
 
-    val changes = organizationChanges(stored?.record, declared, kind, club, aboutText.trim(), contactText.trim())
+    // A brand names no club: choosing Brand drops the club the record named, which the save bar lists.
+    val chosenClub = club.takeUnless { kind == OrganizationKind.BRAND }
+    val changes = organizationChanges(stored?.record, declared, kind, chosenClub, aboutText.trim(), contactText.trim())
     val links = rememberOrganizationClubLinks(organizations.self, clubs, signIn, flights) { error = it }
 
     return OrganizationSettingsState(
         content = content,
         vouchScope = vouchScope,
+        brandReview = brandReview,
         declared = declared,
         stored = stored?.record != null,
         kind = kind,
@@ -134,10 +142,12 @@ fun OrganizationSettingsPresenter(
                 error = null
                 flights.launchAction(OrganizationSettingsEvent.Save, UiError.Kind.SaveOrganization, { error = it }) {
                     val before = stored?.record?.club
-                    val chosen = club?.let(::Did)
+                    val chosen = chosenClub?.let(::Did)
                     organizations.save(kind, aboutText, contactText, chosen)
                     stored = Stored(organizations.own())
+                    if (chosen == null) club = null
                     links.saved(chosen, left = before)
+                    reviewRead++
                 }
             }
             is OrganizationSettingsEvent.SignInAsClub -> links.signIn(Did(event.club))

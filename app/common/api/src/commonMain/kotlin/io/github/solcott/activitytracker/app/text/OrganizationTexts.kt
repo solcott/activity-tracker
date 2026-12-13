@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.app.text
 
+import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.lexicon.app.BrandReview
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.OrganizationGrant
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
 import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 
 /**
@@ -11,13 +14,17 @@ import io.github.solcott.activitytracker.lexicon.app.OrganizationView
  * state in settings.
  */
 object OrganizationTexts {
-    /** "Trail organization", "Land manager", "League" or "Team"; an unknown kind reads as a trail organization, as the AppView reads it. */
+    /**
+     * "Trail organization", "Land manager", "League", "Team" or "Brand"; an unknown kind reads as a trail organization, as the AppView
+     * reads it.
+     */
     fun kind(kind: String): AppText =
         AppText.named(
             when (kind) {
                 OrganizationKind.LAND_MANAGER -> "org_kind_land_manager"
                 OrganizationKind.LEAGUE -> "org_kind_league"
                 OrganizationKind.TEAM -> "org_kind_team"
+                OrganizationKind.BRAND -> "org_kind_brand"
                 else -> "org_kind_trail_organization"
             },
         )
@@ -80,8 +87,49 @@ object OrganizationTexts {
     /** "Link a club to post trail updates": an organization with no linked club, which can't apply until it has one. */
     val linkClub: AppText = AppText.named("org_link_club")
 
+    /**
+     * Whether [org] shows as a brand: kind brand, and, on the brand's own profile, which carries its review status, only once approved.
+     * Others are served a brand only while it counts, so its page looks to itself as it does to them.
+     */
+    fun isShownAsBrand(org: OrganizationProfile): Boolean =
+        org.kind == OrganizationKind.BRAND && (org.brandReview == null || org.brandReview == BrandReview.APPROVED)
+
+    /**
+     * [org] as others see it: none for the account's own brand that isn't approved yet (an ordinary account to everyone else), else
+     * unchanged.
+     */
+    fun asOthersSeeIt(org: OrganizationProfile?): OrganizationProfile? = org?.takeUnless {
+        it.kind == OrganizationKind.BRAND && !isShownAsBrand(it)
+    }
+
+    /**
+     * The brand's own notice in Organization settings, where its review stands: waiting for a domain, waiting for review, or declined, each
+     * with what comes next; null once approved, while unknown, and for an unknown status.
+     */
+    fun brandNotice(review: String?): BrandNotice? =
+        when (review) {
+            BrandReview.WAITING_FOR_DOMAIN -> BrandNotice("org_brand_waiting_domain")
+            BrandReview.WAITING_FOR_REVIEW -> BrandNotice("org_brand_waiting_review")
+            BrandReview.DECLINED -> BrandNotice("org_brand_declined")
+            else -> null
+        }
+
     /** The note under the settings: the record is public, so its contact must be the organization's. */
     val publicNote: AppText = AppText.named("org_public_note")
+}
+
+/** A brand's review notice (clubs/organization-accounts): its title and what it means, named from [name]'s `_title` and `_body`. */
+@Immutable
+class BrandNotice(private val name: String) {
+    val title: AppText
+        get() = AppText.named("${name}_title")
+
+    val body: AppText
+        get() = AppText.named("${name}_body")
+
+    override fun equals(other: Any?): Boolean = other is BrandNotice && other.name == name
+
+    override fun hashCode(): Int = name.hashCode()
 }
 
 /** An email address as [OrganizationTexts.contactLink] tells one: kept out of the object, whose fields Compose reads as stable. */

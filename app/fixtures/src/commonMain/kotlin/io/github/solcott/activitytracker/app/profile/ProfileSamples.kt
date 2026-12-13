@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.fixtures.People
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.VerificationFakes
 import io.github.solcott.activitytracker.app.fixtures.fakeAdoptedPost
+import io.github.solcott.activitytracker.app.fixtures.fakePost
 import io.github.solcott.activitytracker.app.fixtures.fakeProfile
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
@@ -195,6 +196,19 @@ object ProfileSamples {
                     ),
             )
 
+    /** Trek Bicycle, a counted brand (clubs/organization-accounts): its domain badge, no class, club or grant. */
+    private val brandProfile: ProfileView =
+        fakeProfile(Did("did:plc:trek"), handle = "trek.test", displayName = "Trek Bicycle", description = null, details = null)
+            .copy(
+                organization =
+                    OrganizationProfile(
+                        kind = OrganizationKind.BRAND,
+                        about = "Bikes, gear and apparel since 1976.",
+                        contact = "https://trek.test",
+                        domain = Handle("trek.test"),
+                    ),
+            )
+
     private val follow = AtUri("at://did:plc:bob/app.activitytracker.graph.follow/3lfollow")
     private val block = AtUri("at://did:plc:bob/app.activitytracker.graph.block/3lblock")
     private val labeler = Did("did:plc:labeler")
@@ -338,6 +352,25 @@ object ProfileSamples {
                 "organizationNoUpdates" to
                     state(ContentStates.loaded(organizationProfile))
                         .copy(activities = ContentStates.loaded(persistentListOf()), organizationUpdatesLoaded = true),
+                // A counted brand (clubs/organization-accounts): Posts alone, under the header with no tab row.
+                "brand" to
+                    state(ContentStates.loaded(brandProfile))
+                        .copy(
+                            activities = ContentStates.loaded(persistentListOf()),
+                            posts =
+                                PagedStates.end(
+                                    listOf(
+                                        fakePost(
+                                                author = brandProfile.did,
+                                                rkey = "3kbrandpost",
+                                                text = "Our trail crew named this one first. Vote if it fits.",
+                                                visibility = Visibility.PUBLIC,
+                                            )
+                                            .copy(author = fakeProfileBasic(brandProfile.did, "trek.test", "Trek Bicycle")),
+                                    ),
+                                    Unit,
+                                ),
+                        ),
                 "organizationWaiting" to
                     own.copy(
                         content =

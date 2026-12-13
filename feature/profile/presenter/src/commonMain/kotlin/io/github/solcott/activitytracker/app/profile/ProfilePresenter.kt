@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
@@ -110,7 +111,13 @@ fun ProfilePresenter(
         }
     // An action's answer, shown over the loaded profile until the next load answers, which the repositories lay the same changes over.
     var acted by remember(header.data) { mutableStateOf<ProfileView?>(null) }
-    val profile = acted ?: header.data
+    // The account's own brand looks to it as others see it: ordinary until an operator approves it (clubs/organization-accounts).
+    val profile =
+        (acted ?: header.data)?.let { shown ->
+            shown.organization?.let { org ->
+                if (OrganizationTexts.asOthersSeeIt(org) == null) shown.copy(organization = null) else shown
+            } ?: shown
+        }
     // The activities are cached under the athlete's DID, so a handle waits for the header to resolve it.
     val did = profile?.did?.value ?: screen.actor.takeIf { it.startsWith("did:") }
     val latestDid by rememberUpdatedState(did)
@@ -146,7 +153,10 @@ fun ProfilePresenter(
         rememberReporting(reports) { _, _ -> if (profile?.viewer?.blocking == null) toggleBlockOrMute(ProfileEvent.ToggleBlock) }
     // Retained, so coming back from a segment shows the same list; the posts load only once Posts is chosen (feed/posts).
     var tab by rememberRetained { mutableStateOf(ProfileTab.Activities) }
-    val postsFor = did?.takeIf { tab == ProfileTab.Posts }
+    // A page with Posts alone (a brand's) shows them whatever was chosen.
+    val tabsOffered = ProfileTexts.tabs(profile?.organization?.kind, profile?.organization?.vouched)
+    val shownTab = tabsOffered.firstOrNull { it.tab == tab }?.tab ?: tabsOffered.first().tab
+    val postsFor = did?.takeIf { shownTab == ProfileTab.Posts }
     val posts =
         rememberRetainedPaging(did.orEmpty(), reload.key, idOf = PostView::uri, enabled = postsFor != null) { cursor ->
             flow { postsFor?.let { emit(feed.authorPostsPage(Did(it), cursor)) } }
