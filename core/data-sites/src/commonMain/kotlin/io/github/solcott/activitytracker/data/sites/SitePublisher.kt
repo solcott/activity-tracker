@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteWater
+import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.radiusOf
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
@@ -31,8 +33,8 @@ class SitePublisher(
 ) {
     /**
      * Queues a site of [kind] named [name] centred on ([lat], [lng]) in 1e-7 degrees with [radius] meters, placed from [dive], under
-     * [LICENSE], naming [derivedFrom] only when given (the caller passes it only for a dive whose Map category is public), and sends it if
-     * it can. Returns its URI.
+     * [LICENSE], naming [derivedFrom] only when given (the caller passes it only for a dive whose Map category is public), with a water
+     * spot's [water] details (sites/water-spots), and sends it if it can. Returns its URI.
      */
     @Suppress("LongParameterList") // The record's fields.
     suspend fun create(
@@ -43,6 +45,7 @@ class SitePublisher(
         radius: Int,
         derivedFrom: StrongRef? = null,
         kind: String = SiteKind.DIVE,
+        water: SiteWater? = null,
     ): AtUri {
         val rkey = Tid.next(clock)
         val bounds = requireNotNull(SiteKind.radiusOf(kind)) { "Not a kind this app knows: $kind" }
@@ -57,6 +60,7 @@ class SitePublisher(
                 license = LICENSE,
                 createdAt = clock.now(),
                 derivedFrom = derivedFrom,
+                water = water?.takeIf { SiteKind.isWater(kind) },
             )
         writer.put(Nsid.FEED_SITE, rkey, SiteRecord.serializer(), record)
         sites.markCreated(dive)
