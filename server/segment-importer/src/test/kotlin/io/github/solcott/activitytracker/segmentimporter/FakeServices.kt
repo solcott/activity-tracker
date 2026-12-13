@@ -68,8 +68,9 @@ internal class FakeServices {
         }
 
     /**
-     * Serves [records], the repo by collection and rkey, as a PDS does: `getRecord`, and `applyWrites`, all or nothing, refusing a whole
-     * call that creates a key the repo holds or updates one it doesn't. [refuse] may answer the nth `applyWrites` (from 1) itself.
+     * Serves [records], the repo by collection and rkey, as a PDS does: `getRecord` with a stand-in CID ([cidOf]), and `applyWrites`, all
+     * or nothing, refusing a whole call that creates a key the repo holds or updates one it doesn't. [refuse] may answer the nth
+     * `applyWrites` (from 1) itself.
      */
     fun serveRepo(
         records: MutableMap<Pair<String, String>, JsonObject>,
@@ -77,7 +78,7 @@ internal class FakeServices {
     ) {
         on("com.atproto.repo.getRecord") { call ->
             val key = call.params.getValue("collection") to call.params.getValue("rkey")
-            records[key]?.let { json("""{"uri":"at://$DID/${key.first}/${key.second}","value":$it}""") }
+            records[key]?.let { json("""{"uri":"at://$DID/${key.first}/${key.second}","cid":"${cidOf(it)}","value":$it}""") }
                 ?: error(HttpStatusCode.BadRequest, "RecordNotFound")
         }
         var commits = 0
@@ -104,6 +105,9 @@ internal class FakeServices {
             json("""{"results":[]}""")
         }
     }
+
+    /** A stand-in CID for [value]: it changes when the record does. */
+    fun cidOf(value: JsonObject): String = "bafy" + Integer.toHexString(value.toString().hashCode())
 
     @Suppress("ReturnCount") // Each refusal a real PDS answers with.
     private suspend fun MockRequestHandleScope.handle(request: HttpRequestData): HttpResponseData {

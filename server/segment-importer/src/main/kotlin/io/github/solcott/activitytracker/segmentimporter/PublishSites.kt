@@ -76,8 +76,9 @@ private fun siteRecord(site: SiteEntry, clock: Clock): JsonElement =
         ),
     )
 
-/** Publishes the sites in [file], printing what happened; throws what stopped it, after the summary. */
+/** Publishes the sites in [file], then their crags' routes, printing what happened; throws what stopped it, after the summary. */
 internal suspend fun publishSitesFile(clients: Clients, file: File) {
     val sites = file.bufferedReader().useLines { readSites(it) }
     publishSites(clients, sites.sites).report(sites.region, "sites", liveWhat = "site", countGone = false)
+    publishRoutes(clients, sites.sites).report(sites.region)
 }
