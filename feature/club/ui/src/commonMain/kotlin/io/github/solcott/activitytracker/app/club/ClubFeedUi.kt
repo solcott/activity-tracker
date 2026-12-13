@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppViewRow
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.vouchedOrganizations
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import kotlinx.collections.immutable.toImmutableList
 
@@ -51,6 +52,12 @@ internal fun LazyListScope.tabContent(state: ClubState, club: ClubView) {
         ClubTab.Feed -> feed(state)
         ClubTab.Events -> events(state)
         ClubTab.Trails -> trails(state)
+        ClubTab.Members ->
+            vouchedOrganizations(
+                state.organizations,
+                onOpen = { did, isClub -> state.eventSink(ClubEvent.OpenOrganization(did, isClub)) },
+                onRetry = { state.eventSink(ClubEvent.RetryOrganizations) },
+            )
         ClubTab.Discussions -> discussions(state)
         ClubTab.Stats -> stats(state)
         ClubTab.About -> details(state, club)

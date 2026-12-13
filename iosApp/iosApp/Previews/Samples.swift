@@ -26,6 +26,12 @@
         static var clubsSettings: [String: ClubsSettingsState] { SettingsPackage.ClubsSettingsSamples.shared.all }
         static var clubsSettingsVariants: [String: ClubsSettingsState] { SettingsPackage.ClubsSettingsSamples.shared.variants }
         static var organizationSettings: [String: OrganizationSettingsState] { SettingsPackage.OrganizationSettingsSamples.shared.all }
+        static var verifiedOrganizations: [String: VerifiedOrganizationsState] {
+            SettingsPackage.VerifiedOrganizationsSamples.shared.all
+        }
+        static var verifiedOrganizationsVariants: [String: VerifiedOrganizationsState] {
+            SettingsPackage.VerifiedOrganizationsSamples.shared.variants
+        }
         static var organizationSettingsVariants: [String: OrganizationSettingsState] {
             SettingsPackage.OrganizationSettingsSamples.shared.variants
         }

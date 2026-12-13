@@ -30,7 +30,13 @@ class OrganizationSettingsPresenterTest {
     private suspend fun presenter(): @Composable () -> OrganizationSettingsState {
         val repos = fixture.repos()
         return {
-            OrganizationSettingsPresenter(FakeNavigator(OrganizationSettingsScreen), repos.organizations, repos.clubs, repos.clubSignIn)
+            OrganizationSettingsPresenter(
+                FakeNavigator(OrganizationSettingsScreen),
+                repos.organizations,
+                repos.clubs,
+                repos.clubSignIn,
+                repos.vouches,
+            )
         }
     }
 
@@ -43,7 +49,7 @@ class OrganizationSettingsPresenterTest {
         fixture.reservedNames += "Specialized"
         val repos = fixture.repos()
         val navigator = FakeNavigator(OrganizationSettingsScreen)
-        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn) }) {
+        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn, repos.vouches) }) {
             val loaded = awaitUntil { it.content.hasLoaded }
             assertEquals(AppText.named("name_reserved_notice_title"), loaded.content.data.noticeTitle)
             assertEquals(
@@ -72,7 +78,7 @@ class OrganizationSettingsPresenterTest {
     fun backPops() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(OrganizationSettingsScreen)
-        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn) }) {
+        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn, repos.vouches) }) {
             awaitItem().eventSink(OrganizationSettingsEvent.Back)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -114,7 +120,7 @@ class OrganizationSettingsPresenterTest {
             """{"${'$'}type":"app.activitytracker.actor.organization","kind":"landManager","createdAt":"2026-01-01T00:00:00Z","about":"Parks"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(OrganizationSettingsScreen)
-        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn) }) {
+        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn, repos.vouches) }) {
             val loaded = awaitUntil { it.content.hasLoaded && it.declared }
             assertTrue(loaded.changes.isEmpty())
             assertFalse(loaded.canSave, "nothing changed")

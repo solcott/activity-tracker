@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
+import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
@@ -97,6 +98,7 @@ fun ProfilePresenter(
     goals: GoalRepository,
     unitsRepository: UnitsRepository,
     clubTrails: ClubTrailRepository,
+    vouches: VouchRepository,
     clock: Clock,
     athleteWeek: AthleteWeek,
 ): ProfileState {
@@ -148,6 +150,12 @@ fun ProfilePresenter(
     val posts =
         rememberRetainedPaging(did.orEmpty(), reload.key, idOf = PostView::uri, enabled = postsFor != null) { cursor ->
             flow { postsFor?.let { emit(feed.authorPostsPage(Did(it), cursor)) } }
+        }
+    // An organization's members load once its members tab is chosen (clubs/delegated-verification).
+    val membersOf = did?.takeIf { tab == ProfileTab.Members }
+    val members =
+        rememberRetainedPaging(did.orEmpty(), reload.key, idOf = { it.organization.did }, enabled = membersOf != null) { cursor ->
+            flow { membersOf?.let { emit(vouches.vouchedPage(Did(it), cursor)) } }
         }
     val postChanges by names.changes.collectAsState()
     val localPosts by feed.localPosts.changes.collectAsState()
@@ -249,6 +257,7 @@ fun ProfilePresenter(
         revealed = rememberRevealed(),
         tab = tab,
         posts = shownPosts,
+        members = members.state,
         quote = quoting.fields,
         goals = glance,
         organizationUpdates = organizationUpdates.orEmpty().toImmutableList(),
@@ -278,6 +287,18 @@ fun ProfilePresenter(
 
             is ProfileEvent.Post -> {
                 postEvents(event.event)
+            }
+
+            ProfileEvent.LoadMoreMembers -> {
+                members.loadMore()
+            }
+
+            ProfileEvent.RetryMembers -> {
+                members.retry()
+            }
+
+            is ProfileEvent.OpenOrganization -> {
+                navigator.goTo(if (event.isClub) ClubScreen(event.did) else ProfileScreen(event.did))
             }
 
             ProfileEvent.LoadMorePosts -> {

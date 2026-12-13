@@ -23,17 +23,27 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
+import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
 
 /**
  * The header's identity chips (identity/outside-verifications, identity/reserved-names), placed in its badge row after the domain badge: "✓
  * Verified by Bluesky", or, on the subject's own page while nothing counts, "Bluesky's verification paused", then "Name reserved". Each is
  * a neutral [MarkBadge] that opens a short sheet: the verifiers with their dates, the pause and how it ends, or why the page shows its
  * handle. [name] is the name the header shows, which the verified sheet's rows name; [club] picks the club's wording of the reserved sheet.
- * Emits nothing when [marks] has no chip. iOS draws the same as `IdentityMarkBadges`.
+ * A vouch's row (clubs/delegated-verification) says how the page belongs and who verifies its verifier, and offers [onOpen] on whoever
+ * wrote it: its DID, and whether it is a club. Emits nothing when [marks] has no chip. iOS draws the same as `IdentityMarkBadges`.
  */
 @Composable
-fun IdentityMarkBadges(marks: IdentityMarks, name: String, club: Boolean = false) {
+fun IdentityMarkBadges(
+    marks: IdentityMarks,
+    name: String,
+    club: Boolean = false,
+    onOpen: ((did: String, isClub: Boolean) -> Unit)? = null,
+) {
     var open by rememberSaveable { mutableStateOf<IdentitySheet?>(null) }
     val verifier = marks.verifier
     val paused = marks.pausedVerification
@@ -44,7 +54,19 @@ fun IdentityMarkBadges(marks: IdentityMarks, name: String, club: Boolean = false
 
     open?.let { sheet ->
         AppBottomSheet(onDismiss = { open = null }, sheetState = rememberAppSheetState()) {
-            IdentityMarkSheet(sheet, marks, name, club = club)
+            IdentityMarkSheet(
+                sheet,
+                marks,
+                name,
+                club = club,
+                onOpen =
+                    onOpen?.let { handler ->
+                        { did: String, isClub: Boolean ->
+                            open = null
+                            handler(did, isClub)
+                        }
+                    },
+            )
         }
     }
 }
@@ -55,7 +77,14 @@ fun IdentityMarkBadges(marks: IdentityMarks, name: String, club: Boolean = false
  * `IdentityMarkSheet`.
  */
 @Composable
-fun IdentityMarkSheet(sheet: IdentitySheet, marks: IdentityMarks, name: String, modifier: Modifier = Modifier, club: Boolean = false) {
+fun IdentityMarkSheet(
+    sheet: IdentitySheet,
+    marks: IdentityMarks,
+    name: String,
+    modifier: Modifier = Modifier,
+    club: Boolean = false,
+    onOpen: ((did: String, isClub: Boolean) -> Unit)? = null,
+) {
     Column(
         modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -63,9 +92,7 @@ fun IdentityMarkSheet(sheet: IdentitySheet, marks: IdentityMarks, name: String, 
         when (sheet) {
             IdentitySheet.Verified -> {
                 SheetTitle(VerificationTexts.sheetTitle)
-                marks.verifiedBy.forEach {
-                    Text(VerificationTexts.row(it, name, LocalTimeZone.current).string(), style = MaterialTheme.typography.bodyLarge)
-                }
+                marks.verifiedBy.forEach { VerificationRow(it, name, onOpen) }
                 Text(
                     VerificationTexts.sheetNote.string(),
                     style = MaterialTheme.typography.bodyMedium,
@@ -84,6 +111,32 @@ fun IdentityMarkSheet(sheet: IdentitySheet, marks: IdentityMarks, name: String, 
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
+        }
+    }
+}
+
+/** One source in the Verified by sheet: its line, then for a vouch who verifies its verifier and Open on whoever wrote it. */
+@Composable
+private fun VerificationRow(verification: OutsideVerification, name: String, onOpen: ((did: String, isClub: Boolean) -> Unit)?) {
+    Column {
+        Text(VerificationTexts.row(verification, name, LocalTimeZone.current).string(), style = MaterialTheme.typography.bodyLarge)
+        VerificationTexts.rootLine(verification)?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val openText = VerificationTexts.openWriter(verification)
+        if (openText != null && onOpen != null) {
+            // A link in the sheet's text column: its highlight bleeds past the text, so the words line up with the lines above.
+            Text(
+                openText.string(),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier.highlight(placement = HighlightPlacement.Bleed)
+                        .clickable(role = Role.Button) {
+                            onOpen(VerificationTexts.writerOf(verification).value, VerificationTexts.writerIsClub(verification))
+                        }
+                        .highlightInset(placement = HighlightPlacement.Bleed),
+            )
         }
     }
 }

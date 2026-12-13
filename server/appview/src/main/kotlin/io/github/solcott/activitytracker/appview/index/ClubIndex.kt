@@ -412,6 +412,7 @@ private fun JdbcTransaction.setPolicy(space: SpaceUri, public: Boolean, now: Lon
 }
 
 private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord, now: Long) {
+    val wasOrganization = isOrganization(club.value)
     val home = profile.homeLocation?.takeIf { validLat(it.lat) && validLng(it.lng) }
     val area = profile.homeArea?.takeIf { validLat(it.minLat) && validLat(it.maxLat) && validLng(it.minLng) && validLng(it.maxLng) }
     val cover = profile.cover?.takeIf { it.mimeType in IMAGE_TYPES }
@@ -432,6 +433,8 @@ private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord,
         it[membersShown] = profile.membersShown == true
         it[updatedAt] = now
     }
+    // Newly an organization: the vouches the club wrote before were dropped, so read them again (clubs/delegated-verification).
+    if (!wasOrganization && isOrganization(club.value)) backfillVouchesOf(club.value, now)
     ClubSports.deleteWhere { clubDid eq club.value }
     val sports = profile.sports.map { it.take(SPORT_CHARS) }.distinct().take(ClubProfileRecord.MAX_SPORTS)
     ClubSports.batchInsert(sports) {

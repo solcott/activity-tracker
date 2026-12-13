@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.ExplanationText
+import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
@@ -179,6 +180,17 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
         AppTextField(state.about, Modifier.fillMaxWidth(), label = texts.about.string(), enabled = !state.saving)
         AppTextField(state.contact, Modifier.fillMaxWidth(), label = texts.contact.string(), enabled = !state.saving)
         AppSectionFooter(texts.publicNote.string())
+    }
+    // The organizations this one verifies (clubs/delegated-verification), offered only while a trust lets it vouch.
+    if (state.offersVerifiedOrganizations) {
+        AppStripCard {
+            AppListRow(
+                VouchTexts.title.string(),
+                summary = state.verifiedOrganizationsLine?.string(),
+                onClick = { state.eventSink(OrganizationSettingsEvent.OpenVerifiedOrganizations) },
+                placement = HighlightPlacement.Fill,
+            )
+        }
     }
     if (state.stored) {
         AppStripCard {

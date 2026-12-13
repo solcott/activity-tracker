@@ -3,6 +3,8 @@ plugins { id("activitytracker.feature.presenter") }
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            // Verified organizations opens a vouched club's page (clubs/delegated-verification).
+            implementation(projects.featureClubApi)
             // The gear list and the blocked and muted lists, which a search's matches open.
             implementation(projects.featureGearApi)
             // Moderation, which Settings opens full width; its pages come from the UI's rows.

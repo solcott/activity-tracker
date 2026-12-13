@@ -195,16 +195,23 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
     private let header: Header
     private let row: (Item) -> Row
     private let empty: Empty
+    /// Whether the items are rows of one section (a list of organizations) rather than each a card in a section of its own.
+    private let rows: Bool
+    /// A heading Kotlin chose over the item at an index (a mixed members tab's relation), starting a section of rows under it.
+    private let heading: ((Int) -> (any AppText)?)?
 
     /// The ids of the items on screen, which tell when the last one is.
     @State private var onScreen: Set<String> = []
 
     init(
         _ state: KotlinPagedState, items: [Item], errorKind: UiError.Kind, id: @escaping (Item) -> String,
-        retry: @escaping () -> Void, loadMore: @escaping () -> Void, @ViewBuilder header: () -> Header,
-        @ViewBuilder row: @escaping (Item) -> Row, @ViewBuilder empty: () -> Empty
+        retry: @escaping () -> Void, loadMore: @escaping () -> Void, rows: Bool = false,
+        heading: ((Int) -> (any AppText)?)? = nil, @ViewBuilder header: () -> Header, @ViewBuilder row: @escaping (Item) -> Row,
+        @ViewBuilder empty: () -> Empty
     ) {
         self.state = state
+        self.rows = rows
+        self.heading = heading
         self.items = items
         self.errorKind = errorKind
         self.id = id
@@ -221,17 +228,21 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
         if let above = shown.above {
             PagedStatusRow(status: above, layout: .row, retry: retry)
         }
-        ForEach(items.enumerated().map { Numbered(index: $0.offset, id: id($0.element), item: $0.element) }, id: \.id) { numbered in
+        ForEach(groups, id: \.first!.id) { group in
             Section {
-                row(numbered.item)
-                    .onAppear { onScreen.insert(numbered.id) }
-                    .onDisappear { onScreen.remove(numbered.id) }
-                    // Asked for again whenever more can load while the last item shows, so a page that leaves it on screen asks for the next.
-                    .onChange(of: wantsMore && numbered.index == items.count - 1, initial: true) { _, wants in
-                        if wants { loadMore() }
-                    }
+                ForEach(group, id: \.id) { numbered in
+                    row(numbered.item)
+                        .onAppear { onScreen.insert(numbered.id) }
+                        .onDisappear { onScreen.remove(numbered.id) }
+                        // Asked for again whenever more can load while the last item shows, so a page that leaves it on screen asks for
+                        // the next.
+                        .onChange(of: wantsMore && numbered.index == items.count - 1, initial: true) { _, wants in
+                            if wants { loadMore() }
+                        }
+                }
             } header: {
-                if numbered.index == 0 { header }
+                if group[0].index == 0 { header }
+                if let text = heading?(group[0].index) { SectionHeader(text) }
             }
         }
         if items.isEmpty {
@@ -255,6 +266,17 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
         }
     }
 
+    /// The items as sections: each alone when they are cards, and as rows a section each run under a heading (one when there are none).
+    private var groups: [[Numbered]] {
+        let numbered = items.enumerated().map { Numbered(index: $0.offset, id: id($0.element), item: $0.element) }
+        guard rows else { return numbered.map { [$0] } }
+        var groups: [[Numbered]] = []
+        for item in numbered {
+            if groups.isEmpty || heading?(item.index) != nil { groups.append([item]) } else { groups[groups.count - 1].append(item) }
+        }
+        return groups
+    }
+
     /// An item with its place in the list and the identity `id` gives it.
     private struct Numbered {
         let index: Int
@@ -264,15 +286,15 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
 }
 
 extension PagedRows where Header == EmptyView {
-    /// Paged rows with no heading.
+    /// Paged rows with no heading over the first, as cards or `rows`, and any `heading` Kotlin gives over an item.
     init(
         _ state: KotlinPagedState, items: [Item], errorKind: UiError.Kind, id: @escaping (Item) -> String,
-        retry: @escaping () -> Void, loadMore: @escaping () -> Void, @ViewBuilder row: @escaping (Item) -> Row,
-        @ViewBuilder empty: () -> Empty
+        retry: @escaping () -> Void, loadMore: @escaping () -> Void, rows: Bool = false,
+        heading: ((Int) -> (any AppText)?)? = nil, @ViewBuilder row: @escaping (Item) -> Row, @ViewBuilder empty: () -> Empty
     ) {
         self.init(
-            state, items: items, errorKind: errorKind, id: id, retry: retry, loadMore: loadMore, header: { EmptyView() }, row: row,
-            empty: empty)
+            state, items: items, errorKind: errorKind, id: id, retry: retry, loadMore: loadMore, rows: rows, heading: heading,
+            header: { EmptyView() }, row: row, empty: empty)
     }
 }
 

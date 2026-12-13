@@ -144,6 +144,8 @@ activitytracker:
       - ClubTrailRepository
       # A club's goals, set as the club by its owners and admins (goals/club-goals).
       - ClubGoalWrites
+      # A club organization's vouches, written as the club (clubs/delegated-verification).
+      - VouchRepository.asClub
       - LeaveJob
       - ProfileSetup
       # The sweep's done marker, written only once its rewrites are sent.

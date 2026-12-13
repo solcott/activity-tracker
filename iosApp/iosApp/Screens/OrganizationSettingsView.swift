@@ -83,6 +83,14 @@ struct OrganizationSettingsView: View {
                 } footer: {
                     Text(texts.publicNote)
                 }
+                // The organizations this one verifies (clubs/delegated-verification), offered only while a trust lets it vouch.
+                if state.offersVerifiedOrganizations {
+                    Section {
+                        AppListRow(Text(VouchTexts.shared.title), summary: state.verifiedOrganizationsLine.map { Text($0) }) {
+                            send(OrganizationSettingsEvent.OpenVerifiedOrganizations.shared)
+                        }
+                    }
+                }
                 if state.stored {
                     Section {
                         Button(role: .destructive) {

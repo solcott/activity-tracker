@@ -75,5 +75,16 @@ private fun ProfileIdentityMarks(@PreviewParameter(ProfileIdentityVariants::clas
 
 class ProfileIdentityVariants :
     OtherSamples<ProfileState>(
-        ProfileSamples.variants.filterKeys { it in setOf("verified", "organizationVerified", "verificationPaused", "nameReserved") },
+        ProfileSamples.variants.filterKeys {
+            it in
+                setOf(
+                    "verified",
+                    "organizationVerified",
+                    "verificationPaused",
+                    "nameReserved",
+                    "organizationVouched",
+                    "organizationVouchPaused",
+                    "leagueMembers",
+                )
+        },
     )

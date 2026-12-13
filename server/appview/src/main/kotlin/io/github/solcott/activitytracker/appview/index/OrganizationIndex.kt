@@ -44,6 +44,8 @@ internal fun JdbcTransaction.upsertOrganization(author: Did, json: JsonObject, n
         it[createdAt] = record.createdAt.toEpochMilliseconds()
         it[indexedAt] = stored?.get(Organizations.indexedAt) ?: now
     }
+    // Newly an organization: the vouches it wrote before were dropped, so read them again (clubs/delegated-verification).
+    if (stored == null) backfillVouchesOf(author.value, now)
 }
 
 /** [author]'s organization record, deleted: it is an athlete again, and any link or grant it had counts as none. */

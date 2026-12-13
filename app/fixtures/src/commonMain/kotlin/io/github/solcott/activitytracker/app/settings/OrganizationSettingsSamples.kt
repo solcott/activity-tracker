@@ -64,6 +64,7 @@ object OrganizationSettingsSamples {
                 "noClubs" to declared(load.copy(clubs = persistentListOf())).copy(club = null),
                 "saveFailed" to declared().copy(error = UiError(UiError.Kind.SaveOrganization, DataError.Network)),
                 "confirmingUndeclare" to declared().copy(confirmingUndeclare = true),
+                "verifies" to declared().copy(vouchScope = VerifiedOrganizationsSamples.scope),
                 "clubOwed" to
                     declared()
                         .copy(

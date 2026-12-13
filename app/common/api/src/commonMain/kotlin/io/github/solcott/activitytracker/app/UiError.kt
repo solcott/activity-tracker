@@ -128,6 +128,12 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         /** Settings → Organization (clubs/organization-accounts): reading the account's declaration, saving it, and ending it. */
         LoadOrganization,
         SaveOrganization,
+        /** An organization's vouches (clubs/delegated-verification): its list, its members tab, searching, vouching and revoking. */
+        LoadVouches,
+        LoadVouched,
+        SearchVouchable,
+        SaveVouch,
+        RevokeVouch,
         Undeclare,
         LoadJoinRequests,
         AnswerJoinRequest,

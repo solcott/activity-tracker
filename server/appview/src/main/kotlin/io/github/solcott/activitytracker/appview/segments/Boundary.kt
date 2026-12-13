@@ -39,6 +39,9 @@ class Boundary private constructor(private val geometry: Geometry) {
         return prepared.covers(shape)
     }
 
+    /** Whether [point] lies inside, edges included: where an organization lies for a verifier's region (clubs/delegated-verification). */
+    fun holds(point: GeoPoint): Boolean = holds(listOf(point))
+
     /**
      * Its outer rings as an SVG path's `d`, fitted into [size] square units with north up (longitude scaled by the cosine of its middle
      * latitude), for the admin site's picker to draw with no map. Holes are left out: the outline is only for recognising the shape.

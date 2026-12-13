@@ -93,7 +93,9 @@ private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org:
         ) {
             MarkBadge(org.kind.string())
             org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
-            IdentityMarkBadges(state.identityMarks, profile.shownName)
+            IdentityMarkBadges(state.identityMarks, profile.shownName) { did, isClub ->
+                state.eventSink(ProfileEvent.OpenOrganization(did, isClub))
+            }
             if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
         }
         org.grant?.let {

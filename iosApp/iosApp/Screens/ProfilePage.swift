@@ -102,6 +102,11 @@ struct ProfilePage: View {
         switch state.shownTab {
         case .Posts: ProfilePosts(state: state, send: send)
         case .Updates: OrganizationUpdatesSection(state: state)
+        case .Members:
+            VouchedOrganizationRows(
+                members: state.members, retry: { send(ProfileEvent.RetryMembers.shared) },
+                loadMore: { send(ProfileEvent.LoadMoreMembers.shared) },
+                open: { send(ProfileEvent.OpenOrganization(did: $0, isClub: $1)) })
         default: activities
         }
     }
@@ -320,7 +325,11 @@ struct ProfileHeader: View {
     @ViewBuilder private var badges: some View {
         if state.followsYou || state.approvesFollowers || state.identityMarks.showsAny {
             FlowRow(spacing: 6, lineSpacing: 6) {
-                IdentityMarkBadges(marks: state.identityMarks, name: state.identityName)
+                IdentityMarkBadges(
+                    marks: state.identityMarks,
+                    name: state.identityName,
+                    onOpen: { did, isClub in state.eventSink(ProfileEvent.OpenOrganization(did: did, isClub: isClub)) }
+                )
                 if state.followsYou {
                     MarkBadge(text: ProfileTexts.shared.followsYou)
                 }

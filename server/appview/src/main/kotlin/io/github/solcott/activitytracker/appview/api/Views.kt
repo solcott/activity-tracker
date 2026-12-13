@@ -556,7 +556,12 @@ class Views(
             organization =
                 stewards
                     ?.run { organizationProfileOf(did, viewer) }
-                    ?.copy(verifiedBy = identity.verifiedBy, verificationPaused = paused, nameReserved = identity.nameReserved),
+                    ?.copy(
+                        verifiedBy = identity.verifiedBy,
+                        verificationPaused = paused,
+                        nameReserved = identity.nameReserved,
+                        vouched = vouchedCounts(listOf(did))[did],
+                    ),
             verifiedBy = identity.verifiedBy,
             verificationPaused = paused,
             nameReserved = identity.nameReserved,

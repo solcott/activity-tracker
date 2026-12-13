@@ -86,6 +86,8 @@ import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReports
+import io.github.solcott.activitytracker.appview.db.VouchMayVouch
+import io.github.solcott.activitytracker.appview.db.Vouches
 import io.github.solcott.activitytracker.appview.db.likeStartsWith
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.BoardScope
@@ -204,6 +206,7 @@ class Indexer(
     /** Bluesky blocks, from Jetstream here and from athletes' repos through `BskyBlockBackfill`. */
     val bskyBlocks = BskyBlockIndex(db, clock)
     private val outsideVerifications = OutsideVerificationIndex(db, clock)
+    private val vouches = VouchIndex(db, clock)
 
     /** The segment matcher's queue, which indexing fills in the transaction of each change that calls for a match. */
     val segmentJobs = SegmentJobs(terrain)
@@ -352,6 +355,15 @@ class Indexer(
                 when {
                     guard?.invoke() == false -> RepoWriteResult.HELD
                     outsideVerifications.put(author, uri, record) -> RepoWriteResult.WRITTEN
+                    else -> RepoWriteResult.INVALID
+                }
+            }
+        } else if (collection == Nsid.ACTOR_VOUCH) {
+            // Before ensureActor: only organizations' are kept, and a club's never makes the club an actor.
+            lockedOn(uri) {
+                when {
+                    guard?.invoke() == false -> RepoWriteResult.HELD
+                    vouches.put(author, uri, record) -> RepoWriteResult.WRITTEN
                     else -> RepoWriteResult.INVALID
                 }
             }
@@ -837,6 +849,11 @@ class Indexer(
             Nsid.ACTOR_ORGANIZATION -> {
                 if (placement.origin == Origins.REPO && uri.rkey == ORGANIZATION_RKEY) deleteOrganization(Did(uri.authority))
             }
+
+            // Public, so from the repo only (clubs/delegated-verification).
+            Nsid.ACTOR_VOUCH -> {
+                if (placement.origin == Origins.REPO) deleteVouch(uri)
+            }
         }
     }
 
@@ -1016,6 +1033,9 @@ class Indexer(
                 AccountRows(FormyActivities, FormyActivities.authorDid),
                 // Other apps' deletes at rkeys holding the athlete's activities (feed/formy-adoption).
                 AccountRows(FormyCoreDeletes, FormyCoreDeletes.authorDid),
+                // An organization's vouches (clubs/delegated-verification), from the repo only.
+                AccountRows(Vouches, Vouches.authorDid),
+                AccountRows(VouchMayVouch, VouchMayVouch.authorDid),
                 AccountRows(GearItems, GearItems.authorDid),
                 AccountRows(GearMountRows, GearMountRows.authorDid),
                 // The activities that met goals whose athletes chose to say so, derived from their own (goals/goal-met-marks).

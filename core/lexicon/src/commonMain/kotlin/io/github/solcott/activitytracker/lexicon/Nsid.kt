@@ -87,6 +87,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetLikes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
+import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
@@ -113,6 +114,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
@@ -142,6 +144,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSites
+import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
@@ -154,6 +157,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
+import io.github.solcott.activitytracker.lexicon.app.VouchRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
@@ -217,6 +221,14 @@ object Nsid {
     const val ACTOR_GET_PROFILE = GetProfile.NSID
     const val ACTOR_SEARCH_ACTORS = SearchActors.NSID
     const val ACTOR_CHECK_NAME = CheckName.NSID
+    /**
+     * An organization's public vouch for another organization it knows (clubs/delegated-verification), keyed by the subject's DID and
+     * indexed from the repo only while its author is an organization.
+     */
+    const val ACTOR_VOUCH = VouchRecord.TYPE
+    const val ACTOR_GET_VOUCHED = GetVouched.NSID
+    const val ACTOR_GET_OWN_VOUCHES = GetOwnVouches.NSID
+    const val ACTOR_SEARCH_VOUCHABLE = SearchVouchable.NSID
 
     const val FEED_ACTIVITY = ActivityRecord.TYPE
     const val FEED_LIKE = LikeRecord.TYPE
@@ -650,6 +662,7 @@ object Nsid {
         listOf(
             ACTOR_PROFILE,
             ACTOR_ORGANIZATION,
+            ACTOR_VOUCH,
             FEED_ACTIVITY,
             FEED_ACTIVITY_DETAILS,
             FEED_ACTIVITY_STREAMS,

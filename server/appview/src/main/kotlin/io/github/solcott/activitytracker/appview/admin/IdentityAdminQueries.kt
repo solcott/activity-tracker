@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.identity.NameHolder
 import io.github.solcott.activitytracker.appview.identity.Reservation
 import io.github.solcott.activitytracker.appview.identity.ReservedNames
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.inList
@@ -47,8 +48,17 @@ internal data class AccountIdentity(val shown: ShownIdentity, val name: String?)
 /** Organization evidence on the Stewards page: its name as written, and its counted verifications. */
 data class OrgEvidence(val name: String?, val verifiedBy: List<OrgVerification>)
 
-/** One counted outside verification of an organization: its verifier's name and when it verified, in epoch milliseconds. */
-data class OrgVerification(val verifier: String, val createdAt: Long)
+/**
+ * One counted verification of an organization: its verifier's name and when it verified, in epoch milliseconds, and for a vouch
+ * (clubs/delegated-verification) its relation and the delegate that wrote it, by handle, if any.
+ */
+data class OrgVerification(
+    val verifier: String,
+    val createdAt: Long,
+    val vouch: Boolean = false,
+    val relation: String? = null,
+    val via: String? = null,
+)
 
 internal object IdentityAdminQueries {
     /** How many accounts and clubs a reservation's page lists as withheld, and suggests as owners, at most. */
@@ -67,7 +77,12 @@ internal object IdentityAdminQueries {
             }
         val shown = shownIdentities(identitiesOf(stored.map { it.second }.distinct()))
         val counted =
-            shown.values.flatMap { identity -> identity.verifiedBy.orEmpty().map { it.verifier.value } }.groupingBy { it }.eachCount()
+            shown.values
+                .flatMap { identity ->
+                    identity.verifiedBy.orEmpty().filter { it.source != VerificationSource.VOUCH }.map { it.verifier.value }
+                }
+                .groupingBy { it }
+                .eachCount()
         val storedBy = stored.groupingBy { it.first }.eachCount()
         rows.map {
             val did = it[TrustedVerifiers.did]
@@ -149,7 +164,18 @@ internal object IdentityAdminQueries {
     suspend fun organization(db: Database, did: String): OrgEvidence? = db.tx {
         val subject = identitiesOf(listOf(did)).firstOrNull() ?: return@tx null
         val shown = shownIdentities(listOf(subject)).getValue(did)
-        OrgEvidence(subject.name, shown.verifiedBy.orEmpty().map { OrgVerification(it.name, it.createdAt.toEpochMilliseconds()) })
+        OrgEvidence(
+            subject.name,
+            shown.verifiedBy.orEmpty().map {
+                OrgVerification(
+                    it.name,
+                    it.createdAt.toEpochMilliseconds(),
+                    vouch = it.source == VerificationSource.VOUCH,
+                    relation = it.relation,
+                    via = it.via?.handle?.value,
+                )
+            },
+        )
     }
 
     /** Whether [identity]'s name or handle's first label matches [one] at all, before ownership is judged. */

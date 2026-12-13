@@ -16,6 +16,7 @@ struct ProfileSnapshotTests {
         "followsYou",
         "ownDetails", "labeled", "warned", "hidden", "actionFailed", "goals", "ownGoals", "organization",
         "organizationNoUpdates", "organizationWaiting", "verified", "organizationVerified", "verificationPaused", "nameReserved",
+        "leagueMembers", "organizationVouched", "organizationVouchPaused",
     ]
 
     @Test(arguments: samples + variants)
@@ -26,22 +27,30 @@ struct ProfileSnapshotTests {
 
     /// Each identity chip's sheet on its own (identity/outside-verifications, identity/reserved-names), since a sheet doesn't render in a
     /// snapshot of the page that opens it.
-    @Test(arguments: ["verified", "paused", "reservedName", "reservedHandle"])
+    @Test(arguments: ["verified", "vouched", "paused", "reservedName", "reservedHandle"])
     func identitySheet(sample: String) throws {
         let marks = try #require(Samples.identitySheets[sample])
         let kind: IdentityMarkSheet.Kind =
             switch sample {
-            case "verified": .verified
+            case "verified", "vouched": .verified
             case "paused": .paused
             default: .reserved
             }
-        let name = sample == "reservedHandle" ? "specialized.bsky.social" : "Maya Lindqvist"
-        assertAppSnapshot(of: IdentityMarkSheet(sheet: kind, marks: marks, name: name, club: sample == "reservedName"), named: sample)
+        let name =
+            switch sample {
+            case "reservedHandle": "specialized.bsky.social"
+            case "vouched": "Park City Composite"
+            default: "Maya Lindqvist"
+            }
+        // A vouch's Open shows only where the page can open its writer.
+        let onOpen: ((String, Bool) -> Void)? = sample == "vouched" ? { _, _ in } : nil
+        assertAppSnapshot(
+            of: IdentityMarkSheet(sheet: kind, marks: marks, name: name, club: sample == "reservedName", onOpen: onOpen), named: sample)
     }
 
     @Test func everySampleHasASnapshot() {
         #expect(Set(Samples.profile.keys) == Set(Self.samples))
         #expect(Set(Samples.profileVariants.keys) == Set(Self.variants))
-        #expect(Set(Samples.identitySheets.keys) == ["verified", "paused", "reservedName", "reservedHandle"])
+        #expect(Set(Samples.identitySheets.keys) == ["verified", "vouched", "paused", "reservedName", "reservedHandle"])
     }
 }

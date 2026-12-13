@@ -18,6 +18,8 @@ import java.text.Normalizer
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -56,8 +58,11 @@ internal data class IdentityOf(val did: String, val handle: String, val name: St
 internal fun JdbcTransaction.shownIdentities(subjects: Collection<IdentityOf>): Map<String, ShownIdentity> {
     if (subjects.isEmpty()) return emptyMap()
     val reserved = reservedNames()
-    val holders = nameHolders(subjects, reserved)
+    // Vouches (clubs/delegated-verification) first: a verifier's vouch can make its subject a reservation's owner.
+    val judged = vouchGraphAbout(subjects.map { it.did })?.let { judgeVouches(it, reserved) }
+    val holders = nameHolders(subjects, reserved, judged?.vouchedRoots.orEmpty())
     val verifications = verificationsOf(subjects.map { it.did })
+    val vouches = judged?.verdicts.orEmpty().groupBy { it.vouch.subject }
     return subjects.associate { subject ->
         val holder = holders.getValue(subject.did)
         val withheld = reserved.withheld(subject.name, holder)
@@ -67,16 +72,32 @@ internal fun JdbcTransaction.shownIdentities(subjects: Collection<IdentityOf>): 
         val byVerifier = verifications[subject.did].orEmpty().groupBy { it.verifier }.values
         val counted = byVerifier.mapNotNull { records -> records.firstOrNull { it.counts(subject.handle, shownName) } }
         val paused = byVerifier.filter { records -> records.none { it.counts(subject.handle, shownName) } }.map { it.first() }
+        // A name hidden from the reader (a club's) shows no vouch: a counted one would confirm the name its public record holds.
+        val subjectVouches = if (shownName == null) emptyList() else vouches[subject.did].orEmpty()
+        val vouchesPaused = vouches[subject.did].orEmpty().filter { it.paused }
         subject.did to
             ShownIdentity(
                 name = shownName,
                 nameReserved = if (withheld != null) NameReserved.NAME else handleMark?.let { NameReserved.HANDLE },
                 reservation = withheld ?: handleMark,
-                verifiedBy = counted.map { it.view() }.ifEmpty { null },
-                paused = paused.map { it.pausedView() }.ifEmpty { null },
+                verifiedBy =
+                    (counted.map { it.ordered() to it.view() } +
+                            subjectVouches.filter { it.counted }.map { it.ordered() to it.view(checkNotNull(judged)) })
+                        .sortedWith(compareBy({ it.first.position }, { it.first.at }))
+                        .map { it.second }
+                        .ifEmpty { null },
+                paused =
+                    (paused.map { it.ordered() to it.pausedView() } +
+                            vouchesPaused.map { it.ordered() to it.pausedView(checkNotNull(judged)) })
+                        .sortedWith(compareBy({ it.first.position }, { it.first.at }))
+                        .map { it.second }
+                        .ifEmpty { null },
             )
     }
 }
+
+/** Where a verification sorts among a subject's: its root's place in the operator's order, then outside, own vouch, delegated by date. */
+private fun StoredVerification.ordered(): ShownOrder = ShownOrder(position, Long.MIN_VALUE)
 
 /** [shownIdentities] of one subject. */
 internal fun JdbcTransaction.shownIdentity(subject: IdentityOf): ShownIdentity = shownIdentities(listOf(subject)).getValue(subject.did)
@@ -85,7 +106,11 @@ internal fun JdbcTransaction.shownIdentity(subject: IdentityOf): ShownIdentity =
  * Each subject as reservations judge it: a club with the organization account it counts as staff of, only when a reservation could matter
  * (some reservation exists), so a page of rows with none costs no extra query.
  */
-private fun JdbcTransaction.nameHolders(subjects: Collection<IdentityOf>, reserved: ReservedNames): Map<String, NameHolder> {
+internal fun JdbcTransaction.nameHolders(
+    subjects: Collection<IdentityOf>,
+    reserved: ReservedNames,
+    vouchedRoots: Map<String, Set<String>> = emptyMap(),
+): Map<String, NameHolder> {
     val clubs = subjects.filter { it.club }.map { it.did }
     val staffOf =
         if (reserved.reservations.isEmpty() || clubs.isEmpty()) emptyMap() else linksOf(clubs = clubs).associate { it.club to it.org }
@@ -98,13 +123,15 @@ private fun JdbcTransaction.nameHolders(subjects: Collection<IdentityOf>, reserv
             .toMap()
     return subjects.associate { subject ->
         val org = staffOf[subject.did]?.let { NameHolder(it, orgHandles[it] ?: Handle.INVALID.value) }
-        subject.did to NameHolder(subject.did, subject.handle, staffOf = org)
+        subject.did to NameHolder(subject.did, subject.handle, staffOf = org, vouchedBy = vouchedRoots[subject.did].orEmpty())
     }
 }
 
 /** A trusted verifier's verification of a subject, as stored. */
 private data class StoredVerification(
     val verifier: String,
+    /** Its verifier's place in the operator's order. */
+    val position: Int,
     val verifierName: String,
     val handle: String,
     val displayName: String,
@@ -153,12 +180,14 @@ private fun JdbcTransaction.verificationsOf(dids: Collection<String>): Map<Strin
                     TrustedVerifiers.shownName,
                     TrustedVerifiers.position,
                 )
-                .where { OutsideVerifications.subjectDid inList chunk }
+                // A verifier trusted for vouches alone counts none of its Bluesky verifications (clubs/delegated-verification).
+                .where { (OutsideVerifications.subjectDid inList chunk) and (TrustedVerifiers.countsOutside eq true) }
                 .orderBy(TrustedVerifiers.position to SortOrder.ASC, OutsideVerifications.createdAt to SortOrder.DESC)
                 .map {
                     it[OutsideVerifications.subjectDid] to
                         StoredVerification(
                             verifier = it[OutsideVerifications.verifierDid],
+                            position = it[TrustedVerifiers.position],
                             verifierName = it[TrustedVerifiers.shownName],
                             handle = it[OutsideVerifications.handle],
                             displayName = it[OutsideVerifications.displayName],

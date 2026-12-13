@@ -223,6 +223,7 @@ fun ClubBadges(
     organizationClass: String? = null,
     marks: IdentityMarks = IdentityMarks(),
     name: String = "",
+    onOpen: ((did: String, isClub: Boolean) -> Unit)? = null,
 ) {
     val anyBadge = listOfNotNull(visibility, steward, domain).isNotEmpty()
     if (!anyBadge && !marks.showsAny) return
@@ -231,6 +232,6 @@ fun ClubBadges(
         steward?.let { MarkBadge(it) }
         domain?.let { DomainBadge(it, organizationClass = organizationClass) }
         // The club page's verified, paused and Name reserved chips (identity/outside-verifications, identity/reserved-names).
-        IdentityMarkBadges(marks, name, club = true)
+        IdentityMarkBadges(marks, name, club = true, onOpen = onOpen)
     }
 }

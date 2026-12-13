@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.identity.IdentityMarks
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
+import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -33,6 +34,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.activitytracker.lexicon.app.rankings
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.uistate.ContentState
@@ -232,6 +234,9 @@ enum class ClubTab {
     Events,
     /** An approved steward's trails (clubs/trail-stewards), shown to everyone. */
     Trails,
+
+    /** A club organization's vouches, named by their relation (clubs/delegated-verification), shown to everyone while it has any. */
+    Members,
     Discussions,
     Stats,
     About,
@@ -256,6 +261,8 @@ data class ClubState(
     val content: ContentState<ClubView?> = ContentState(null),
     /** The first members, owners and admins first; empty while loading, or when the club doesn't show them to the viewer. */
     val members: ImmutableList<ClubMemberView> = persistentListOf(),
+    /** The organizations a club organization vouches for, loaded once its members tab is chosen (clubs/delegated-verification). */
+    val organizations: PagedState<VouchedOrganization, Unit> = pagedStateOf(),
     /** Whether this account asked to join and hasn't heard back. */
     val requested: Boolean = false,
     /** The viewer's invite from this club, when they hold one. */
@@ -558,7 +565,12 @@ data class ClubState(
         get() = seriesDates.items.toList()
 
     /** The control's label for [tab], Discussions with its [unread] count. */
-    fun tabLabel(tab: ClubTab): AppText = ClubPageTexts.tab(tab, unread)
+    fun tabLabel(tab: ClubTab): AppText =
+        view?.vouched?.takeIf { tab == ClubTab.Members }?.let(VouchTexts::tab) ?: ClubPageTexts.tab(tab, unread)
+
+    /** Whether the club's counted vouches cover any organization, so its members tab shows (clubs/delegated-verification). */
+    val vouchesAny: Boolean
+        get() = (view?.vouched?.count ?: 0) > 0
 
     /** Whether [tab] is offered, asked per tab since a list of enums can't reach Swift. */
     fun offers(tab: ClubTab): Boolean = tab in tabs
@@ -608,12 +620,16 @@ data class ClubState(
     val tabs: ImmutableList<ClubTab>
         get() =
             when {
-                isMember && canReadFeed -> ClubTab.entries.filter { it != ClubTab.Trails || isSteward }.toImmutableList()
+                isMember && canReadFeed ->
+                    ClubTab.entries
+                        .filter { (it != ClubTab.Trails || isSteward) && (it != ClubTab.Members || vouchesAny) }
+                        .toImmutableList()
                 else ->
                     listOfNotNull(
                             ClubTab.Feed.takeIf { canReadFeed },
                             ClubTab.Events.takeIf { canReadEvents },
                             ClubTab.Trails.takeIf { isSteward },
+                            ClubTab.Members.takeIf { vouchesAny },
                         )
                         .takeIf { it.isNotEmpty() }
                         ?.let { (it + ClubTab.About).toImmutableList() } ?: persistentListOf()
@@ -688,6 +704,7 @@ data class ClubState(
                 ClubTab.Events -> eventsOn == true && (events.canLoadMore || pastEvents.canLoadMore)
                 ClubTab.Discussions -> discussionsOn == true && threads.canLoadMore
                 ClubTab.Stats -> statsContent?.everCounted == true && board.canLoadMore
+                ClubTab.Members -> organizations.canLoadMore
                 ClubTab.Trails,
                 ClubTab.About -> false
             }
@@ -762,6 +779,16 @@ sealed interface ClubEvent {
 
     /** Opens a member's profile. */
     data class OpenMember(val did: String) : ClubEvent
+
+    /**
+     * Opens the organization [did], a club's page when [isClub]: one the club vouches for, or whoever wrote a vouch, from the Verified by
+     * sheet's "Open Utah League" (clubs/delegated-verification).
+     */
+    data class OpenOrganization(val did: String, val isClub: Boolean) : ClubEvent
+
+    data object LoadMoreOrganizations : ClubEvent
+
+    data object RetryOrganizations : ClubEvent
 
     data object DismissError : ClubEvent
 

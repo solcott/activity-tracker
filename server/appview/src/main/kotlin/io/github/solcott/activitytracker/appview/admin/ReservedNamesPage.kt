@@ -49,6 +49,7 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
             if (reservation == null) return@get page(title) { p { +"No such reservation." } }
             val withheld = IdentityAdminQueries.withheld(db, reservation)
             val suggested = IdentityAdminQueries.suggestedOwners(db, reservation)
+            val vouched = VouchAdminQueries.vouchedOwners(db, reservation)
             val csrf = admin.operatorCsrf
             val now = now
             page("Reserved: ${reservation.name}") {
@@ -56,6 +57,8 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
                 details(reservation, csrf)
                 h2 { +"Withheld now" }
                 withheldList(withheld)
+                h2 { +"Owning through a vouch" }
+                vouchedList(vouched)
                 h2 { +"Suggested owners" }
                 suggestedList(reservation, suggested, csrf, now)
             }
@@ -114,7 +117,7 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
                 tr {
                     td { a(href = "/admin/$path/${r.id}") { +r.name } }
                     num(r.variants.size)
-                    num(r.ownerDids.size + r.ownerDomains.size)
+                    num(r.ownerDids.size + r.ownerDomains.size + r.ownerVerifiers.size)
                     td { +r.notes.orEmpty() }
                 }
             }
@@ -136,7 +139,7 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
                 textArea(rows = "3") { attributes["name"] = "variants" }
             }
             label {
-                +"Owners: DIDs or domains, one a line "
+                +"Owners: DIDs, domains or verifier:<DID> for a trusted verifier's vouches, one a line "
                 textArea(rows = "3") {
                     attributes["name"] = "owners"
                     +owner
@@ -171,7 +174,8 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
         h2 { +"Owners" }
         val owners =
             r.ownerDids.map { ReservationOwner(NameReservationOwners.KIND_DID, it) } +
-                r.ownerDomains.map { ReservationOwner(NameReservationOwners.KIND_DOMAIN, it) }
+                r.ownerDomains.map { ReservationOwner(NameReservationOwners.KIND_DOMAIN, it) } +
+                r.ownerVerifiers.map { ReservationOwner(NameReservationOwners.KIND_VERIFIER, it) }
         if (owners.isEmpty()) p { +"None: every account and club using this name shows without it." }
         ul {
             owners.forEach { owner ->
@@ -179,7 +183,7 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
                     +"${owner.value} (${owner.kind})"
                     if (csrf != null) {
                         actionForm("/admin/$path/owner/remove", "Remove", csrf, OUTCOME, target = "${r.id}", inline = true) {
-                            hiddenInput(name = "owner") { value = owner.value }
+                            hiddenInput(name = "owner") { value = owner.written }
                         }
                     }
                 }
@@ -197,7 +201,7 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
         }
         actionForm("/admin/$path/owner/add", "Add owner", csrf, OUTCOME, target = "${r.id}") {
             label {
-                +"DID or domain "
+                +"DID, domain or verifier:<DID> "
                 textInput(name = "owner") { required = true }
             }
         }
@@ -248,6 +252,23 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
         if (rows.size >= IdentityAdminQueries.LISTED) p(classes = "muted") { +"The first ${IdentityAdminQueries.LISTED} shown." }
     }
 
+    /** The accounts and clubs a verifier owner's counted vouch makes owners (clubs/delegated-verification). */
+    private fun FlowContent.vouchedList(rows: List<VouchedOwner>) {
+        if (rows.isEmpty()) {
+            p { +"No account or club owns it through a verifier's vouch." }
+            return
+        }
+        dataTable(listOf("Handle", "DID", "Through")) {
+            rows.forEach { row ->
+                tr {
+                    td { +row.handle }
+                    td { +row.did }
+                    td { +"${row.verifier}'s vouch" }
+                }
+            }
+        }
+    }
+
     private fun FlowContent.suggestedList(r: Reservation, rows: List<SuggestedOwner>, csrf: String?, now: Instant) {
         if (rows.isEmpty()) {
             p { +"No account verified under this name is left out." }
@@ -282,7 +303,7 @@ class ReservedNamesPage(private val db: Database, private val operations: Identi
 
     private fun unchanged() = ActionResult.refused("unchanged", "Nothing changed.")
 
-    private fun badOwner(text: String) = ActionResult.refused("invalid", "$text is neither a DID nor a domain.")
+    private fun badOwner(text: String) = ActionResult.refused("invalid", "$text is neither a DID, a domain nor verifier:<DID>.")
 
     companion object {
         private const val OUTCOME = "names-outcome"

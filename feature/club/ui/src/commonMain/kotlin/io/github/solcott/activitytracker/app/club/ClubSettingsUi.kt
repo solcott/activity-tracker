@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -95,6 +96,7 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
             }
             ClubSettingsPart.Club -> {
                 if (state.canEditClub) profile(state)
+                if (state.offersVerifiedOrganizations) verifiedOrganizations(state)
                 if (state.canEditAccess) access(state, open, toggle)
                 if (state.canEditClub) rules(state, open, toggle)
                 if (state.canEditClub) features(state)
@@ -123,6 +125,23 @@ private fun LazyListScope.profile(state: ClubSettingsState) {
                     summary = ClubSettingsTexts.profileLine(club)?.string(),
                     onClick = { state.eventSink(ClubSettingsEvent.EditProfile) },
                     enabled = state.canAct,
+                    placement = HighlightPlacement.Fill,
+                    trailing = { PlatformIcon(AppIcon.Chevron, null) },
+                )
+            }
+        }
+    }
+}
+
+/** The organizations the club verifies (clubs/delegated-verification): one row saying what its scope covers, for owners and admins. */
+private fun LazyListScope.verifiedOrganizations(state: ClubSettingsState) {
+    item(key = "verified") {
+        ClubSection(VouchTexts.title.string()) {
+            AppStripCard {
+                // The section heading names the page, so the row says what the club verifies rather than repeating it.
+                AppListRow(
+                    state.verifiedOrganizationsLine?.string() ?: VouchTexts.title.string(),
+                    onClick = { state.eventSink(ClubSettingsEvent.OpenVerifiedOrganizations) },
                     placement = HighlightPlacement.Fill,
                     trailing = { PlatformIcon(AppIcon.Chevron, null) },
                 )

@@ -11,9 +11,11 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.VerificationTexts
+import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
+import io.github.solcott.activitytracker.lexicon.app.VouchScope
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
@@ -149,6 +151,8 @@ data class OrganizationSettingsState(
     val clubNotices: ImmutableList<OrganizationClubNotice> = persistentListOf(),
     /** Set while the browser signs in as a club for a notice. */
     val signingInAsClub: Boolean = false,
+    /** The scope this organization's vouches are judged by (clubs/delegated-verification); null while unknown and when it may not vouch. */
+    val vouchScope: VouchScope? = null,
     val eventSink: (OrganizationSettingsEvent) -> Unit = {},
 ) : CircuitUiState, SavesChanges, DiscardsChanges {
     override fun back() = eventSink(OrganizationSettingsEvent.Back)
@@ -158,6 +162,14 @@ data class OrganizationSettingsState(
     override fun keepEditing() = eventSink(OrganizationSettingsEvent.KeepEditing)
 
     /** Whether the save bar shows: the account is an organization in the form and the stored record has loaded. */
+    /** Verified organizations is offered: a stored organization that may vouch. */
+    val offersVerifiedOrganizations: Boolean
+        get() = vouchScope != null && stored
+
+    /** The Verified organizations row's line, what the scope covers. */
+    val verifiedOrganizationsLine: AppText?
+        get() = vouchScope?.let { VouchTexts.scope(it, own = it.delegateKinds != null) }
+
     val showsSaveBar: Boolean
         get() = declared && content.hasLoaded
 
@@ -200,6 +212,9 @@ data class OrganizationSettingsState(
 }
 
 sealed interface OrganizationSettingsEvent {
+    /** Opens the organizations this one verifies (clubs/delegated-verification). */
+    data object OpenVerifiedOrganizations : OrganizationSettingsEvent
+
     /** Opens Edit profile, from the reserved name notice. */
     data object EditProfile : OrganizationSettingsEvent
 
@@ -257,7 +272,8 @@ object OrganizationSettingsTexts {
     val undeclareConfirm: AppText = AppText.named("org_settings_undeclare_confirm")
     val publicNote: AppText = OrganizationTexts.publicNote
 
-    val kinds: ImmutableList<String> = persistentListOf(OrganizationKind.TRAIL_ORGANIZATION, OrganizationKind.LAND_MANAGER)
+    val kinds: ImmutableList<String> =
+        persistentListOf(OrganizationKind.TRAIL_ORGANIZATION, OrganizationKind.LAND_MANAGER, OrganizationKind.LEAGUE, OrganizationKind.TEAM)
 
     /** The kind strip's choices, each with what it means. */
     val kindOptions: ImmutableList<ChoiceOption>
@@ -274,8 +290,12 @@ object OrganizationSettingsTexts {
     /** What a kind means, under its choice. */
     fun kindHelp(kind: String): AppText =
         AppText.named(
-            if (kind == OrganizationKind.LAND_MANAGER) "org_settings_kind_land_manager_help"
-            else "org_settings_kind_trail_organization_help",
+            when (kind) {
+                OrganizationKind.LAND_MANAGER -> "org_settings_kind_land_manager_help"
+                OrganizationKind.LEAGUE -> "org_settings_kind_league_help"
+                OrganizationKind.TEAM -> "org_settings_kind_team_help"
+                else -> "org_settings_kind_trail_organization_help"
+            },
         )
 
     /** The longest about and contact a record holds. */

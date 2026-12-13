@@ -60,9 +60,11 @@ import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
 import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.text.VerificationTexts
+import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.text.ZoneNameText
 import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
 import io.github.solcott.activitytracker.app.visibility.DetailsSummary
@@ -100,14 +102,23 @@ import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
 import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
+import io.github.solcott.activitytracker.lexicon.app.OwnVouch
 import io.github.solcott.activitytracker.lexicon.app.PausedVerification
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
+import io.github.solcott.activitytracker.lexicon.app.VouchRelation
+import io.github.solcott.activitytracker.lexicon.app.VouchScope
+import io.github.solcott.activitytracker.lexicon.app.VouchStatus
+import io.github.solcott.activitytracker.lexicon.app.VouchVia
+import io.github.solcott.activitytracker.lexicon.app.VouchedCount
 import io.github.solcott.activitytracker.lexicon.app.WaterType
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
@@ -196,9 +207,85 @@ class SharedTextNamesTest {
                 listOf(DomainText.badge("drapertrails.org", null), DomainText.description("drapertrails.org", null)) +
                 OrganizationClass.all.flatMap { listOf(DomainText.badge("slco.gov", it), DomainText.description("slco.gov", it)) } +
                 verificationTexts() +
+                vouchTexts() +
                 // The string an unknown sensor falls back to.
                 (LabelText.sensorType("unknown") as AppText.Named).fallback!!
         assertAllExist(texts)
+    }
+
+    /** [VouchTexts]' fixed texts and those taking only a name. */
+    private fun vouchFixedTexts(): List<AppText> =
+        listOf(
+            VouchTexts.membersEmpty,
+            VouchTexts.title,
+            VouchTexts.settingsRowHelp,
+            VouchTexts.searchLabel,
+            VouchTexts.searchEmpty,
+            VouchTexts.listTitle,
+            VouchTexts.listEmpty,
+            VouchTexts.notShown,
+            VouchTexts.verifyAgain,
+            VouchTexts.more("Utah League"),
+            VouchTexts.revoke,
+            VouchTexts.revokeTitle,
+            VouchTexts.revokeBody("Park City Composite"),
+            VouchTexts.confirmTitle("Park City Composite"),
+            VouchTexts.confirmNote,
+            VouchTexts.confirmName,
+            VouchTexts.confirmHandle,
+            VouchTexts.confirmKind,
+            VouchTexts.confirmRelation,
+            VouchTexts.confirm,
+            VouchTexts.cancel,
+        )
+
+    /** Every text of [VouchTexts] and the vouch texts of [VerificationTexts], for each relation, kind, reason and status. */
+    private fun vouchTexts(): List<AppText> {
+        val vouch =
+            OutsideVerification(
+                Did("did:plc:nica"),
+                name = "NICA",
+                createdAt = Instant.fromEpochSeconds(0),
+                source = VerificationSource.VOUCH,
+                relation = VouchRelation.TEAM,
+                via = VouchVia(Did("did:plc:league"), handle = Handle("utahmtb.org"), displayName = "Utah League"),
+            )
+        val own = { status: String ->
+            OwnVouch(
+                subject = Did("did:plc:pcc"),
+                handle = Handle("pcmtb.org"),
+                kind = OrganizationKind.TEAM,
+                isClub = true,
+                relation = VouchRelation.TEAM,
+                createdAt = Instant.fromEpochSeconds(0),
+                vouchedHandle = Handle("pcmtb.org"),
+                vouchedName = "Park City Composite",
+                vouchedKind = OrganizationKind.LEAGUE,
+                status = status,
+            )
+        }
+        val scope = VouchScope(Did("did:plc:nica"), rootName = "NICA", kinds = OrganizationKind.all)
+        return listOfNotNull(
+            VerificationTexts.chip(vouch),
+            VerificationTexts.row(vouch, "Park City Composite", TimeZone.UTC),
+            VerificationTexts.rootLine(vouch),
+            VerificationTexts.openWriter(vouch),
+            *vouchFixedTexts().toTypedArray(),
+        ) +
+            listOf(false, true).flatMap { own ->
+                listOf(scope, scope.copy(regionName = "Utah")).map { VouchTexts.scope(it, own) }
+            } +
+            VouchTexts.relations.flatMap { relation ->
+                listOf(
+                    VouchTexts.tab(VouchedCount(count = 2, relation = relation)),
+                    VerificationTexts.relation(relation),
+                    VouchTexts.groupHeading(relation),
+                )
+            } +
+            OrganizationKind.all.flatMap { listOf(VouchTexts.kindPlural(it), VouchTexts.mayVerify(it), OrganizationTexts.kind(it)) } +
+            (VouchRefusal.all + "unknown").map(VouchTexts::reason) +
+            (VouchStatus.all + "unknown").mapNotNull { VouchTexts.flag(own(it)) } +
+            VouchTexts.rowLine(own(VouchStatus.COUNTED))
     }
 
     /** Every text of [VerificationTexts], for each kind and owner it varies by. */

@@ -24,9 +24,14 @@ private fun ClubSettingsStates(@PreviewParameter(ClubSettingsStates::class) stat
 }
 
 class ClubSettingsStates :
-    OtherSamples<ClubSettingsState>(ClubSettingsSamples.all + ClubSettingsSamples.variants.filterKeys { !it.startsWith(STEWARDSHIP) })
+    OtherSamples<ClubSettingsState>(
+        ClubSettingsSamples.all + ClubSettingsSamples.variants.filterKeys { !it.startsWith(STEWARDSHIP) && !it.startsWith(TALL) },
+    )
 
-/** Stewardship in each state (clubs/trail-stewards), on a window tall enough to reach it below the club's other settings. */
+/**
+ * Stewardship in each state (clubs/trail-stewards) and a league's Verified organizations row (clubs/delegated-verification), on a window
+ * tall enough to reach them below the club's other settings.
+ */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 2000, device = SCREENSHOT_DEVICE)
 @Composable
@@ -34,6 +39,8 @@ private fun ClubStewardshipStates(@PreviewParameter(ClubStewardshipStates::class
     ScreenPreview { ClubSettingsUi(state) }
 }
 
-class ClubStewardshipStates : OtherSamples<ClubSettingsState>(ClubSettingsSamples.variants.filterKeys { it.startsWith(STEWARDSHIP) })
+class ClubStewardshipStates :
+    OtherSamples<ClubSettingsState>(ClubSettingsSamples.variants.filterKeys { it.startsWith(STEWARDSHIP) || it.startsWith(TALL) })
 
 private const val STEWARDSHIP = "stewardship-"
+private const val TALL = "tall-"

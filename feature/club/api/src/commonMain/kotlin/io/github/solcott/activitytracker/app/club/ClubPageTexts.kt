@@ -92,6 +92,7 @@ object ClubPageTexts {
                 ClubTab.Feed -> "club_tab_feed"
                 ClubTab.Events -> "club_tab_events"
                 ClubTab.Trails -> "steward_tab"
+                ClubTab.Members -> "club_tab_members"
                 ClubTab.Discussions -> "club_tab_discussions"
                 ClubTab.Stats -> "club_tab_stats"
                 ClubTab.About -> "club_tab_about"

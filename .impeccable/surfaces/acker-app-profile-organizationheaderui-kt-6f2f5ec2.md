@@ -35,6 +35,19 @@ Signature interaction: tapping the Verified by chip opens a short sheet saying w
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/add-delegated-verifiers-details.html`.
 
+## Finish review (Dec 13, 2026)
+
+Verdict: pass with fixes (impeccable-finish-reviewer, against this contract and DESIGN.md; no comp, since the details sketch was never committed; Compose captures from the screenshot suite, iOS from the 26.0 snapshots). The thesis held: one neutral "Verified by" chip, a Teams · n tab of organization rows, no athletes anywhere. The material fixes, applied once and recaptured:
+1. A stale vouch's flag is ink, not the error colour (Status Is Ink): a rename is a state, not a failure.
+2. and 3. The members tab, the search results and "You verify" are one card of rows on both platforms (Compose `lazyCardRow`; iOS `PagedRows(rows:)`, one section per run under a relation heading), the heading lined up with them.
+4. Search is the search field: Compose `SearchField`, iOS the system `searchable` in the bar.
+5. The confirm sheet's header sits outside the body's padding, so the title and body line up, and each "May verify its own …" is a list row with its checkbox trailing and a bleeding highlight.
+6. "Open Utah League" in the Verified sheet is a link whose words line up with the lines above (a `Bleed` highlight), not a padded text button.
+7. On a wide window the scope line and search keep the list's readable width.
+8. The vouched sample is Park City Composite, a team with no domain ("Team", "✓ Verified by Utah League · NICA"), with its own page's paused chip ("Utah League's verification paused") as `organizationVouchPaused`; the league's rows in Organization settings and Manage club have tall captures.
+
+Not taken: an iOS capture of the Revoke alert, which the snapshot suites can't present (the Compose `revoking` capture and `VerifiedOrganizationsUiTest` cover it), and of the confirm sheet, a SwiftUI `.sheet` for the same reason.
+
 ## Brand accounts round (`add-brand-accounts`, 2026-12-12)
 
 Sketch (working material, not committed): `.impeccable/mocks/decision/add-brand-accounts-details.html`. The user narrowed the scope during the round ("only need posts for now"): the gear-model catalog, Edit gear's model picking, model pages and usage counts are dropped, so choices 2 to 7 and product questions e to h fell away.

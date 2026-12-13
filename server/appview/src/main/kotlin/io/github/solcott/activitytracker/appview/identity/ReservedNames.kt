@@ -22,13 +22,16 @@ data class Reservation(
     val variants: List<String>,
     val ownerDids: Set<String>,
     val ownerDomains: Set<String>,
+    /** Trusted verifiers whose counted vouches make their subjects owners (clubs/delegated-verification). */
+    val ownerVerifiers: Set<String> = emptySet(),
 )
 
 /**
- * Who a name is checked for: an account or club's [did], its verified [handle] (`handle.invalid` when it doesn't verify both ways), and,
- * for a club, the organization account it counts as staff of ([staffOf], with that account's verified handle).
+ * Who a name is checked for: an account or club's [did], its verified [handle] (`handle.invalid` when it doesn't verify both ways), for a
+ * club, the organization account it counts as staff of ([staffOf], with that account's verified handle), and the trusted verifiers whose
+ * vouches would count for it by its name as written ([vouchedBy], clubs/delegated-verification).
  */
-data class NameHolder(val did: String, val handle: String, val staffOf: NameHolder? = null)
+data class NameHolder(val did: String, val handle: String, val staffOf: NameHolder? = null, val vouchedBy: Set<String> = emptySet())
 
 /** The reservations as loaded, matching by [NameKey]. */
 class ReservedNames(val reservations: List<Reservation>) {
@@ -53,12 +56,16 @@ class ReservedNames(val reservations: List<Reservation>) {
 
     /**
      * Whether [holder] owns [reservation]: its DID is listed, its verified handle is a listed domain or a subdomain of one, or it is a club
-     * counted as staff of an owner. An outside verification alone never makes an owner.
+     * counted as staff of an owner, or a listed verifier vouches for it (directly or through its delegate) under its name as written. An
+     * outside verification alone never makes an owner.
      */
     fun owns(reservation: Reservation, holder: NameHolder): Boolean {
         val handle = holder.handle.lowercase()
         val ownsHandle = handle != Handle.INVALID.value && reservation.ownerDomains.any { handle == it || handle.endsWith(".$it") }
-        return holder.did in reservation.ownerDids || ownsHandle || holder.staffOf?.let { owns(reservation, it) } == true
+        return holder.did in reservation.ownerDids ||
+            ownsHandle ||
+            holder.vouchedBy.any { it in reservation.ownerVerifiers } ||
+            holder.staffOf?.let { owns(reservation, it) } == true
     }
 
     companion object {
@@ -98,6 +105,10 @@ class ReservedNames(val reservations: List<Reservation>) {
                                 .map {
                                     it[NameReservationOwners.owner].lowercase()
                                 }
+                                .toSet(),
+                        ownerVerifiers =
+                            own.filter { it[NameReservationOwners.kind] == NameReservationOwners.KIND_VERIFIER }
+                                .map { it[NameReservationOwners.owner] }
                                 .toSet(),
                     )
                 },

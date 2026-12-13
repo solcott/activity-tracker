@@ -43,6 +43,6 @@ internal fun adminPages(
             IdentityAdminQueries.organization(db, it)
         },
         accounts,
-        VerifiersPage(db, identity, resolveHandle),
+        VerifiersPage(db, identity, BoundaryCandidateStore(db, config.segmentImporter), resolveHandle),
         ReservedNamesPage(db, identity),
     )

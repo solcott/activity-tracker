@@ -107,6 +107,30 @@
         }
       }
     },
+    "app.activitytracker.actor.defs#outsideVerification": {
+      "fields": {
+        "source": {
+          "constants": "VerificationSource",
+          "reason": "Where a counted verification comes from, shared by the counted and paused views."
+        },
+        "relation": {
+          "constants": "VouchRelation",
+          "reason": "How an organization belongs to its verifier, shared by the record, its views and queries."
+        }
+      }
+    },
+    "app.activitytracker.actor.defs#pausedVerification": {
+      "fields": {
+        "source": {
+          "constants": "VerificationSource",
+          "reason": "Where a counted verification comes from, shared by the counted and paused views."
+        },
+        "relation": {
+          "constants": "VouchRelation",
+          "reason": "How an organization belongs to its verifier, shared by the record, its views and queries."
+        }
+      }
+    },
     "app.activitytracker.actor.defs#profileView": {
       "fields": {
         "activitiesCount": {
@@ -197,6 +221,38 @@
       "kotlin": "ProfileViewerState",
       "reason": "Named for whose viewer state it is; other namespaces have viewer states too."
     },
+    "app.activitytracker.actor.defs#vouchedCount": {
+      "fields": {
+        "relation": {
+          "constants": "VouchRelation",
+          "reason": "How an organization belongs to its verifier, shared by the record, its views and queries."
+        }
+      }
+    },
+    "app.activitytracker.actor.getOwnVouches#ownVouch": {
+      "fields": {
+        "relation": {
+          "constants": "VouchRelation",
+          "reason": "How an organization belongs to its verifier, shared by the record, its views and queries."
+        },
+        "status": {
+          "constants": "VouchStatus",
+          "reason": "Whether a vouch counts, and why not."
+        }
+      }
+    },
+    "app.activitytracker.actor.getOwnVouches#scope": {
+      "kotlin": "VouchScope",
+      "reason": "Named for what it is; the convention's Scope is too general for the app package."
+    },
+    "app.activitytracker.actor.getVouched#vouchedOrganization": {
+      "fields": {
+        "relation": {
+          "constants": "VouchRelation",
+          "reason": "How an organization belongs to its verifier, shared by the record, its views and queries."
+        }
+      }
+    },
     "app.activitytracker.actor.groupPrefs": {
       "fields": {
         "mode": {
@@ -222,6 +278,26 @@
         "sports": {
           "default": true,
           "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.actor.searchVouchable#vouchable": {
+      "fields": {
+        "reason": {
+          "constants": "VouchRefusal",
+          "reason": "Why a caller may not vouch for an organization."
+        }
+      }
+    },
+    "app.activitytracker.actor.vouch": {
+      "fields": {
+        "kind": {
+          "constants": "OrganizationKind",
+          "reason": "The kinds of organization, shared by the record and its views."
+        },
+        "relation": {
+          "constants": "VouchRelation",
+          "reason": "How an organization belongs to its verifier, shared by the record, its views and queries."
         }
       }
     },

@@ -11,9 +11,16 @@ import io.github.solcott.activitytracker.lexicon.app.OrganizationView
  * state in settings.
  */
 object OrganizationTexts {
-    /** "Trail organization" or "Land manager"; an unknown kind reads as a trail organization, as the AppView reads it. */
+    /** "Trail organization", "Land manager", "League" or "Team"; an unknown kind reads as a trail organization, as the AppView reads it. */
     fun kind(kind: String): AppText =
-        AppText.named(if (kind == OrganizationKind.LAND_MANAGER) "org_kind_land_manager" else "org_kind_trail_organization")
+        AppText.named(
+            when (kind) {
+                OrganizationKind.LAND_MANAGER -> "org_kind_land_manager"
+                OrganizationKind.LEAGUE -> "org_kind_league"
+                OrganizationKind.TEAM -> "org_kind_team"
+                else -> "org_kind_trail_organization"
+            },
+        )
 
     /** The name an organization goes by: its display name, else its handle. */
     fun nameOf(org: OrganizationView): String = org.displayName ?: org.handle.value

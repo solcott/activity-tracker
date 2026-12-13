@@ -40,6 +40,7 @@ internal fun JdbcTransaction.organizationViewsOf(
     val clubs = namedClubsOf(identities.keys.filter { it !in accounts }, clubImages)
     // Reserved names and outside verifications (identity/reserved-names, identity/outside-verifications): a withheld name shows as nothing.
     val shown = shownIdentities((accounts.values + clubs.values).map { it.identity })
+    val vouched = vouchedCounts(identities.keys)
     return identities
         .filterKeys { it !in accounts || it in served }
         .mapValues { (did, identity) ->
@@ -57,6 +58,7 @@ internal fun JdbcTransaction.organizationViewsOf(
                 classSource = orgClass?.source,
                 verifiedBy = shownIdentity?.verifiedBy,
                 nameReserved = shownIdentity?.nameReserved,
+                vouched = vouched[did],
             )
         }
 }

@@ -11,6 +11,8 @@ kotlin {
             implementation(projects.featureInboxApi)
             implementation(projects.featureProfileApi)
             implementation(projects.featureSegmentApi)
+            // Manage club's Verified organizations (clubs/delegated-verification).
+            implementation(projects.featureSettingsApi)
             implementation(projects.featureSiteApi)
         }
     }

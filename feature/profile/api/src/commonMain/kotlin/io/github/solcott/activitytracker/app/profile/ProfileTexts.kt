@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.visibility.AudienceIcon
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.profile.CalendarDate
@@ -20,6 +21,8 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.VouchRelation
+import io.github.solcott.activitytracker.lexicon.app.VouchedCount
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -336,23 +339,25 @@ object ProfileTexts {
         get() = AppText.named("profile_settings")
 
     /** A list's name in the Activities and Posts choice (feed/posts). */
-    fun tab(tab: ProfileTab): AppText =
+    fun tab(tab: ProfileTab, vouched: VouchedCount? = null): AppText =
         when (tab) {
             ProfileTab.Activities -> AppText.named("profile_tab_activities")
             ProfileTab.Posts -> AppText.named("profile_tab_posts")
             ProfileTab.Updates -> OrganizationTexts.updatesTab
+            ProfileTab.Members -> VouchTexts.tab(vouched ?: VouchedCount(count = 0, relation = VouchRelation.MEMBER))
         }
 
     /**
-     * The tabs a page offers by the account's [organizationKind] (null for an athlete): an athlete's Activities and Posts; a trail
-     * organization's and a land manager's Updates and Posts. A later kind adds its own lead tab here, before Posts.
+     * The tabs a page offers by the account's [organizationKind] (null for an athlete): an athlete's Activities and Posts; an
+     * organization's Updates, then, while its counted vouches cover any ([vouched], clubs/delegated-verification), its members named by
+     * their relation ("Teams · 48"), then Posts.
      */
-    fun tabs(organizationKind: String?): ImmutableList<ProfileTabOption> =
+    fun tabs(organizationKind: String?, vouched: VouchedCount? = null): ImmutableList<ProfileTabOption> =
         when (organizationKind) {
                 null -> listOf(ProfileTab.Activities, ProfileTab.Posts)
-                else -> listOf(ProfileTab.Updates, ProfileTab.Posts)
+                else -> listOfNotNull(ProfileTab.Updates, ProfileTab.Members.takeIf { (vouched?.count ?: 0) > 0 }, ProfileTab.Posts)
             }
-            .map { ProfileTabOption(it, tab(it)) }
+            .map { ProfileTabOption(it, tab(it, vouched)) }
             .toImmutableList()
 
     /** What Posts says when the athlete has none the viewer may see. */

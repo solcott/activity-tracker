@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,14 +16,17 @@ import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
+import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.profile.OrganizationRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
+import io.github.solcott.activitytracker.lexicon.app.VouchScope
 import io.github.solcott.activitytracker.lexicon.app.viewerOwnsOrAdmins
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -42,6 +46,7 @@ fun OrganizationSettingsPresenter(
     organizations: OrganizationRepository,
     clubs: ClubRepository,
     signIn: ClubSignIn,
+    vouches: VouchRepository,
 ): OrganizationSettingsState {
     val reload = rememberReload()
     val discard = rememberDiscardGuard(navigator)
@@ -53,6 +58,9 @@ fun OrganizationSettingsPresenter(
     var club by rememberSaveable { mutableStateOf<String?>(null) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     val about = rememberTextFieldState()
+    // Whether a trust lets this organization vouch (clubs/delegated-verification); a failed read just hides the row.
+    var vouchScope by rememberRetained { mutableStateOf<VouchScope?>(null) }
+    LaunchedEffect(reload.key) { runSuspendCatching { vouches.own().scope }.onSuccess { vouchScope = it } }
     val contact = rememberTextFieldState()
 
     val content =
@@ -95,6 +103,7 @@ fun OrganizationSettingsPresenter(
 
     return OrganizationSettingsState(
         content = content,
+        vouchScope = vouchScope,
         declared = declared,
         stored = stored?.record != null,
         kind = kind,
@@ -111,6 +120,7 @@ fun OrganizationSettingsPresenter(
         signingInAsClub = links.busy,
     ) { event ->
         when (event) {
+            OrganizationSettingsEvent.OpenVerifiedOrganizations -> navigator.goTo(VerifiedOrganizationsScreen())
             OrganizationSettingsEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
             OrganizationSettingsEvent.Discard -> discard.discard()
             OrganizationSettingsEvent.KeepEditing -> discard.keepEditing()

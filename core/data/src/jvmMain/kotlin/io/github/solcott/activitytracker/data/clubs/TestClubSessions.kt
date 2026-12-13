@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.data.activity.OutboxProcessor
+import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.TestSession
@@ -102,4 +104,19 @@ suspend fun testClubGoalRepository(
         clubs ?: testClubRepository(session, http, config, sessions),
         Clock.System,
     )
+}
+
+/** A [VouchRepository] over [session], writing as a club through [sessions] at `host.test` (clubs/delegated-verification). */
+@Suppress("LongParameterList") // The session's clients and the club writer's pieces, as the other club repositories take.
+suspend fun testVouchRepository(
+    session: TestSession,
+    http: HttpClient,
+    writer: OutboxWriter,
+    outbox: OutboxProcessor,
+    config: AtprotoConfig = testClubConfig(),
+    sessions: GroupSessionStore = testClubSessions(session.db),
+): VouchRepository {
+    val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
+    val groups = GroupSessions(checkNotNull(session.manager.restore()) { "signed in" }, sessions, oauth, http, Clock.System, Logger)
+    return VouchRepository(session.clients, writer, outbox, groups, Clock.System)
 }

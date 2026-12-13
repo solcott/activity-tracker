@@ -39,6 +39,8 @@ fun orgKindOfClub(kind: String?): String? =
     when {
         kind !in ClubKind.organizationKinds -> null
         kind == ClubKind.LAND_MANAGER -> OrganizationKind.LAND_MANAGER
+        kind == ClubKind.LEAGUE -> OrganizationKind.LEAGUE
+        kind == ClubKind.TEAM -> OrganizationKind.TEAM
         else -> OrganizationKind.TRAIL_ORGANIZATION
     }
 

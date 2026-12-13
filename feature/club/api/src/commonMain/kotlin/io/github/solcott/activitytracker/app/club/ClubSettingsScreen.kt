@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -16,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.VouchScope
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.uistate.ContentState
@@ -73,6 +75,11 @@ enum class ClubSettingsArea {
 data class ClubSettingsState(
     /** The club as the AppView serves it to the viewer, loaded (ui/content-loading). */
     val content: ContentState<ClubView?> = ContentState(null),
+    /**
+     * The scope a club organization's vouches are judged by (clubs/delegated-verification), for its owners and admins; null while unknown
+     * and when no trust lets it vouch, which hides Verified organizations.
+     */
+    val vouchScope: VouchScope? = null,
     /** The view shown; a viewer who may only manage people ([offersParts] false) always gets [ClubSettingsPart.People]. */
     val part: ClubSettingsPart = ClubSettingsPart.People,
     /** The join policy shown: the saved one, or the one being saved. */
@@ -211,6 +218,14 @@ data class ClubSettingsState(
     val canTurnOnDiscussions: Boolean
         get() = discussionsOn == false && canAct && !turningOnDiscussions
 
+    /** Verified organizations is offered: the club may vouch, and the viewer owns or administers it. */
+    val offersVerifiedOrganizations: Boolean
+        get() = vouchScope != null && canEditClub
+
+    /** The Verified organizations row's line, what the scope covers. */
+    val verifiedOrganizationsLine: AppText?
+        get() = vouchScope?.let { VouchTexts.scope(it, own = it.delegateKinds != null) }
+
     /** An owner or admin: profile and rules, which an admin's `authManageBasic` covers. */
     val canEditClub: Boolean
         get() = isOwner || ClubRole.ADMIN in roles
@@ -347,6 +362,9 @@ sealed interface ClubSettingsEvent {
 
     /** The reports banner's Review: opens the club's review (clubs/club-moderation). */
     data object Review : ClubSettingsEvent
+
+    /** Opens the organizations the club verifies (clubs/delegated-verification). */
+    data object OpenVerifiedOrganizations : ClubSettingsEvent
 
     data object Retry : ClubSettingsEvent
 
