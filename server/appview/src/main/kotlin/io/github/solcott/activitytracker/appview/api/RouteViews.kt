@@ -92,7 +92,7 @@ class RouteViews(
 ) {
     /** A route with its figures, consensus and the viewer's best. `NotFound` when it isn't served ([requireRoute]). */
     suspend fun route(viewer: Did?, params: GetRoute.Params): GetRoute.Output = db.tx {
-        GetRoute.Output(routeViews(listOf(requireRoute(viewer, params.uri.value)), viewer, consensus = true).single())
+        GetRoute.Output(viewsOf(listOf(requireRoute(viewer, params.uri.value)), viewer, consensus = true).single())
     }
 
     /**
@@ -119,7 +119,7 @@ class RouteViews(
         val offset = offsetOf(params.cursor)
         val page = chosen.drop(offset).take(limit)
         GetCragRoutes.Output(
-            routeViews(page, viewer, consensus = false),
+            viewsOf(page, viewer, consensus = false),
             styleCounts = styles,
             total = listed.size,
             cursor = (offset + limit).takeIf { it < chosen.size }?.toString(),
@@ -145,7 +145,7 @@ class RouteViews(
                         .toList()
             val first = crag?.let { page(Routes.cragUri eq it, limit) }.orEmpty()
             val rest = page(crag?.let { Routes.cragUri neq it } ?: Op.TRUE, limit - first.size)
-            SearchRoutes.Output(routeViews(first + rest, viewer, consensus = false))
+            SearchRoutes.Output(viewsOf(first + rest, viewer, consensus = false))
         }
     }
 
@@ -164,7 +164,7 @@ class RouteViews(
             if (uris.isEmpty()) emptyMap()
             else routesWithCrags().selectAll().where { (Routes.uri inList uris) and routeServed(caller) }.associateBy { it[Routes.uri] }
         CheckRoute.Output(
-            routeViews(uris.mapNotNull { rows[it] }, caller, consensus = false),
+            viewsOf(uris.mapNotNull { rows[it] }, caller, consensus = false),
             remaining = remainingCreations(RoutePlace, caller, segmentImporter, clock.now().toEpochMilliseconds()),
         )
     }
@@ -275,7 +275,7 @@ class RouteViews(
     }
 
     /** Views of route [rows] (each joined to its crag) for [viewer]: figures and best from one read each, the consensus when asked. */
-    private fun JdbcTransaction.routeViews(rows: List<ResultRow>, viewer: Did?, consensus: Boolean): List<RouteView> {
+    private fun JdbcTransaction.viewsOf(rows: List<ResultRow>, viewer: Did?, consensus: Boolean): List<RouteView> {
         if (rows.isEmpty()) return emptyList()
         val uris = rows.map { it[Routes.uri] }
         val creators = basicProfiles(rows.map { it[Routes.authorDid] }, avatars)

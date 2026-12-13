@@ -269,7 +269,7 @@ internal fun ticksCounted(): Op<Boolean> =
 
 /**
  * Replaces the ticks [activity] lists in its [listing] record ([RouteTicks.SOURCE_RECORD] or [RouteTicks.SOURCE_DETAILS]) from
- * [placement]'s origin with [ticks] (climbing/route-ticks), none when the activity doesn't [take] them. Untrusted: at most
+ * [placement]'s origin with [ticks] (climbing/route-ticks); null when the activity takes none. Untrusted: at most
  * [ActivityRecord.MAX_TICKS], each naming a `feed.route` URI that fits its column, with a result, its felt grade and note held to the
  * lexicon's limits. The activity record has one copy indexed, so its ticks replace every origin's, as its best efforts do.
  */
@@ -279,14 +279,12 @@ internal fun JdbcTransaction.replaceTicks(
     placement: Placement,
     listing: String,
     ticks: List<Tick>?,
-    take: Boolean = true,
 ) {
     if (listing == RouteTicks.SOURCE_RECORD) {
         RouteTicks.deleteWhere { (activityUri eq activity.value) and (listedIn eq listing) }
     } else {
         RouteTicks.deleteWhere { (activityUri eq activity.value) and (listedIn eq listing) and (origin eq placement.origin) }
     }
-    if (!take) return
     val kept = boundedTicks(ticks).orEmpty().withIndex().filter { (_, tick) -> tick.result.isNotBlank() && namesRoute(tick) }
     RouteTicks.batchInsert(kept) { (position, tick) ->
         this[RouteTicks.activityUri] = activity.value

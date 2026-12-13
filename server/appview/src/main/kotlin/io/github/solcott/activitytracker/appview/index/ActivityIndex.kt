@@ -264,7 +264,8 @@ private fun JdbcTransaction.upsertActivity(
     replaceActivityGear(uri, author, placement, ActivityGear.SOURCE_RECORD, record.gear)
     replaceBestEfforts(uri, author, placement, ActivityBestEfforts.SOURCE_RECORD, record.bestEfforts)
     // Only an outdoor climb takes ticks (climbing/route-ticks); a details record's are kept and judged by the activity when read.
-    replaceTicks(uri, author, placement, RouteTicks.SOURCE_RECORD, record.ticks, ActivityRecord.takesTicks(record.sport, record.subSport))
+    val ticks = record.ticks.takeIf { ActivityRecord.takesTicks(record.sport, record.subSport) }
+    replaceTicks(uri, author, placement, RouteTicks.SOURCE_RECORD, ticks)
     copyIndexed(uri, author, copyOf, now)
     // Copies of it indexed first, as a rebuild may index them, pair once it's here.
     if (firstIndexed) pairWaitingCopies(uri.value, now = now)

@@ -45,8 +45,8 @@ open class RouteTestBase : SiteTestBase() {
             Nsid.FEED_ROUTE,
             rkey,
             """{"crag":{"uri":"$crag","cid":"bafycrag"},"name":"$name","style":"$style",""" +
-                (grade?.let { """"grade":"$it",""" } ?: "") +
-                (system?.let { """"gradeSystem":"$it",""" } ?: "") +
+                (grade?.let { """"grade":"$it",""" }.orEmpty()) +
+                (system?.let { """"gradeSystem":"$it",""" }.orEmpty()) +
                 extra +
                 """"source":"${if (did == importer) "osm" else "athlete"}","license":"CC0-1.0","createdAt":"2026-10-01T00:00:00Z"}""",
         )
@@ -54,8 +54,8 @@ open class RouteTestBase : SiteTestBase() {
     /** A tick of [route] as [result], felt [felt]. */
     protected fun tick(route: String, result: String = "redpoint", felt: String? = null, note: String? = null) =
         """{"route":{"uri":"$route","cid":"bafyroute"},"result":"$result"""" +
-            (felt?.let { ""","feltGrade":"$it"""" } ?: "") +
-            (note?.let { ""","note":"$it"""" } ?: "") +
+            (felt?.let { ""","feltGrade":"$it"""" }.orEmpty()) +
+            (note?.let { ""","note":"$it"""" }.orEmpty()) +
             "}"
 
     /** [did]'s climb [rkey] at [tier] with [ticks] on its record (none when empty), of [subSport]. */
