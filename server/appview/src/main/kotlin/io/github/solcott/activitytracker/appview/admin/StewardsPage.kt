@@ -1,6 +1,10 @@
 package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
+import io.github.solcott.activitytracker.appview.segments.BrandDecision
+import io.github.solcott.activitytracker.appview.segments.BrandDecisionResult
+import io.github.solcott.activitytracker.appview.segments.BrandEntry
+import io.github.solcott.activitytracker.appview.segments.BrandReviewDecisions
 import io.github.solcott.activitytracker.appview.segments.PickedBoundary
 import io.github.solcott.activitytracker.appview.segments.StewardBox
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecision
@@ -37,6 +41,8 @@ import kotlinx.html.ul
 class StewardsPage(
     private val decisions: StewardshipDecisions,
     private val boundaries: BoundaryCandidateStore,
+    /** The brand review (clubs/organization-accounts), listed beside the applications; none by default. */
+    private val brands: BrandReviewDecisions? = null,
     /** An organization's name and counted outside verifications, the review's evidence beside its domain; none by default. */
     private val evidence: suspend (org: String) -> OrgEvidence? = { null },
 ) : AdminPage {
@@ -45,13 +51,26 @@ class StewardsPage(
 
     override fun privacyProbes(subject: String): List<String> = listOf(path, "$path/club?did=${subject.encodeURLParameter()}")
 
-    override suspend fun summary(now: Instant): List<Tile> = tilesOf(decisions.entries().count { it.state == ClubStewardshipState.WAITING })
+    override suspend fun summary(now: Instant): List<Tile> =
+        tilesOf(decisions.entries().count { it.state == ClubStewardshipState.WAITING }) +
+            listOfNotNull(brands?.let { brandTileOf(it.waiting().size) })
+
+    /** The Brands section's lists and each waiting brand's evidence; none without a brand review. */
+    private suspend fun brandQueue(): BrandQueue? {
+        val b = brands ?: return null
+        val waiting = b.waiting()
+        return BrandQueue(waiting, b.decided(), waiting.associate { it.did to evidence(it.did) })
+    }
 
     override fun AdminRoutes.install() {
         get(path) {
             val entries = decisions.entries()
+            val brandReview = brandQueue()
             val now = now
-            page(title) { list(entries, now) }
+            page(title) {
+                list(entries, now)
+                brandReview?.let { brandSection(admin, it, now) }
+            }
         }
         get("$path/club") {
             val did = call.request.queryParameters["did"]?.trim().orEmpty()
@@ -88,7 +107,125 @@ class StewardsPage(
             val club = target ?: return@action missing()
             outcomeOf(decisions.suspend(club, admin.did.value, seenOf(params)), "Suspended.")
         }
+        brandActions()
     }
+
+    /** Approve, decline and revoke a brand, each audited with the handle the page showed. */
+    private fun AdminRoutes.brandActions() {
+        val b = brands ?: return
+        action("$path/brand-approve", "brands.approve") {
+            val did = target ?: return@action missingBrand()
+            val reserve = params[RESERVE] == "yes"
+            audit(RESERVE, reserve.toString())
+            when (val result = b.approve(did, params[SEEN_HANDLE], reserve, admin.did)) {
+                is BrandDecisionResult.Done -> {
+                    result.reservation?.let { audit("reservation", it.toString()) }
+                    ActionResult(if (result.reservation != null) "Approved, and its name reserved." else "Approved.")
+                }
+                is BrandDecisionResult.Refused -> ActionResult.refused(result.reason, result.message)
+            }
+        }
+        action("$path/brand-decline", "brands.decline") {
+            val did = target ?: return@action missingBrand()
+            brandOutcome(b.decline(did, params[SEEN_HANDLE], admin.did), "Declined.")
+        }
+        action("$path/brand-revoke", "brands.revoke") {
+            val did = target ?: return@action missingBrand()
+            brandOutcome(b.revoke(did, params[SEEN_HANDLE], admin.did), "Revoked.")
+        }
+    }
+
+    /**
+     * The Brands section: declared brands waiting for a decision on their current handle, each with its handle, name and about, whether its
+     * domain verifies, its counted outside verifications and any reservation of its name held by another account; then the decided ones.
+     */
+    private fun FlowContent.brandSection(admin: Admin, review: BrandQueue, now: Instant) {
+        h2 { +"Brands" }
+        if (review.waiting.isEmpty()) p { +"No brands waiting for review." }
+        review.waiting.forEach { brand ->
+            div {
+                stats {
+                    stat("Brand") { +"${brand.handle} (${brand.did})" }
+                    stat("Name") { +(brand.name ?: "none") }
+                    stat("Domain") {
+                        if (brand.domain != null) badge("✓ ${brand.domain}", TileStatus.Ok)
+                        else badge("domain doesn't verify", TileStatus.Warn)
+                    }
+                    stat("Outside verification") { verifications(review.evidence[brand.did], now) }
+                    stat("Name reserved") {
+                        if (brand.reservedName != null) badge("reserved for another account (${brand.reservedName})", TileStatus.Bad)
+                        else +"no"
+                    }
+                }
+                brand.about?.let { p { +"About: $it" } }
+                if (admin.isOperator) brandDecide(admin, brand)
+            }
+        }
+        h2 { +"Decided brands" }
+        if (review.decided.isEmpty()) {
+            p { +"None yet." }
+            return
+        }
+        dataTable(listOf("Brand", "Domain", "Decision", "Decided", "By", "")) {
+            review.decided.forEach { brand ->
+                tr {
+                    td { +brand.handle }
+                    td { +brand.decidedDomain.orEmpty() }
+                    td { badge(brand.decision.orEmpty(), if (brand.decision == BrandDecision.APPROVED) TileStatus.Ok else TileStatus.Bad) }
+                    td { at(instantOfMs(brand.decidedAt), now) }
+                    td { +brand.decidedBy.orEmpty() }
+                    td {
+                        if (admin.isOperator && brand.decision == BrandDecision.APPROVED) {
+                            actionForm(
+                                "/admin/$path/brand-revoke",
+                                "Revoke",
+                                admin.csrfToken,
+                                OUTCOME,
+                                target = brand.did,
+                                confirm = "Revoke this brand's approval? Its name reservation stays as it is.",
+                            ) {
+                                hiddenInput(name = SEEN_HANDLE) { value = brand.handle }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun FlowContent.brandDecide(admin: Admin, brand: BrandEntry) {
+        if (brand.approvable) {
+            actionForm("/admin/$path/brand-approve", "Approve", admin.csrfToken, OUTCOME, target = brand.did) {
+                p { +"Approves ${brand.handle} as a brand for ${brand.domain}. A new domain needs a new review." }
+                label {
+                    +"Reserve this name "
+                    checkBoxInput(name = RESERVE) {
+                        value = "yes"
+                        checked = true
+                    }
+                }
+                hiddenInput(name = SEEN_HANDLE) { value = brand.handle }
+            }
+        } else {
+            p {
+                +when {
+                    brand.domain == null -> "Approve is unavailable: the domain doesn't verify."
+                    else -> "Approve is unavailable: the name is reserved for another account."
+                }
+            }
+        }
+        actionForm("/admin/$path/brand-decline", "Decline", admin.csrfToken, OUTCOME, target = brand.did, confirm = "Decline this brand?") {
+            hiddenInput(name = SEEN_HANDLE) { value = brand.handle }
+        }
+    }
+
+    private fun missingBrand() = ActionResult.refused("not-found", "No brand given.")
+
+    private fun brandOutcome(result: BrandDecisionResult, done: String): ActionResult =
+        when (result) {
+            is BrandDecisionResult.Done -> ActionResult(done)
+            is BrandDecisionResult.Refused -> ActionResult.refused(result.reason, result.message)
+        }
 
     /** The picker for [entry]: staged boundaries named like [query] (else the jurisdiction it asked for), and the one [pick] names. */
     private suspend fun pickerFor(entry: StewardshipEntry, query: String?, pick: String?): BoundaryPicker {
@@ -349,6 +486,8 @@ class StewardsPage(
     companion object {
         private const val OUTCOME = "steward-outcome"
         private const val SEEN = "seen"
+        private const val SEEN_HANDLE = "seenHandle"
+        private const val RESERVE = "reserve"
         private const val QUERY = BoundaryPicker.QUERY
         private const val PICK = BoundaryPicker.PICK
         private const val BOX_PARTS = 4
@@ -361,8 +500,15 @@ class StewardsPage(
             return StewardBox(minLat, minLng, maxLat, maxLng).takeIf { it.isSound }
         }
 
+        /** The brand review's tile: brands waiting for a decision. */
+        fun brandTileOf(waiting: Int): Tile =
+            Tile("Brands waiting for review", "$waiting", if (waiting > 0) TileStatus.Warn else TileStatus.Ok, "/admin/stewards")
+
         /** The Stewards page's tile: applications waiting for a decision. */
         fun tilesOf(waiting: Int): List<Tile> =
             listOf(Tile("Stewardship applications", "$waiting", if (waiting > 0) TileStatus.Warn else TileStatus.Ok, "/admin/stewards"))
     }
 }
+
+/** What the Brands section shows: the waiting and decided brands, and each waiting one's evidence. */
+private class BrandQueue(val waiting: List<BrandEntry>, val decided: List<BrandEntry>, val evidence: Map<String, OrgEvidence?>)
