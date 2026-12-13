@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.host.SessionHost
 import io.github.solcott.activitytracker.app.host.SessionHostFactory
 import io.github.solcott.activitytracker.app.links.HandleResolution
 import io.github.solcott.activitytracker.app.links.LinkRequests
+import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -40,6 +41,9 @@ interface AppGraph : SessionGraph.Factory {
 
     /** Resolves a handle in a link to its DID, for the Compose shell's link opener (the host has its own). */
     val handleResolution: HandleResolution
+
+    /** Why the front page was opened over a shared page signed out (feed/signed-out-pages), which the login screen reads. */
+    val signInAsks: SignInAsks
 }
 
 /**

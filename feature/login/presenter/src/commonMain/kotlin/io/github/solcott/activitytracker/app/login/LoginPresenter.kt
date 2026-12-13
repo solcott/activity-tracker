@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.login
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,6 +38,7 @@ class LoginPresenter(
     private val recorder: ActivityRecorder,
     private val hostChecker: SignUpHostChecker,
     private val waiting: WaitingLinks,
+    private val asks: SignInAsks,
 ) : Presenter<LoginState> {
     @Composable
     override fun present(): LoginState {
@@ -55,7 +57,20 @@ class LoginPresenter(
         val createAccount = if (creatingAccount) presentCreateAccount(status, flights) { creatingAccount = false } else null
         // A shared link waiting for sign-in, named in the promises' place when no other notice is (auth/oauth-session).
         val shared = waiting.shared
-        return LoginState(handle, status, expired, signingInAgain, left?.handle?.value, createAccount, shared) { event ->
+        // What the viewer tried on the shared page under this one, which the notice names (feed/signed-out-pages); its Create an account
+        // opens that page here at once.
+        val ask = asks.ask
+        SideEffect(ask) { if (ask?.createAccount == true && status !is AuthStatus.WaitingForBrowser) creatingAccount = true }
+        return LoginState(
+            handle,
+            status,
+            expired,
+            signingInAgain,
+            left?.handle?.value,
+            createAccount,
+            shared,
+            reason = ask?.reason,
+        ) { event ->
             when (event) {
                 LoginEvent.Submit -> {
                     val typed = handle.text.trim()
