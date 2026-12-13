@@ -98,16 +98,19 @@ internal object WaterSpotRadius {
     }
 }
 
-/** An element the water pass reads: its tags, name, points, centre and outline rings. */
+/** An element the water pass reads: its tags, points, centre and outline rings. */
 private class WaterElement(
     val type: OsmMember.Type,
     val id: Long,
     val tags: Map<String, String>,
-    val name: String?,
     val points: List<GeoPoint>,
     val centre: GeoPoint,
     val rings: List<List<GeoPoint>>,
 ) {
+    /** Its name, when it has one a site record can hold. */
+    val name: String? =
+        tags["name"]?.trim()?.takeIf { it.isNotEmpty() && textFits(it, SiteRecord.MAX_NAME_LENGTH, SiteRecord.MAX_NAME_GRAPHEMES) }
+
     val extent: Double = points.maxOfOrNull { SegmentGeometry.distanceMeters(centre, it) } ?: 0.0
 }
 
@@ -177,13 +180,7 @@ private fun OsmData.waterElements(): List<WaterElement> {
     fun element(type: OsmMember.Type, id: Long, tags: Map<String, String>, points: List<GeoPoint>, rings: List<List<GeoPoint>>) =
         siteCentroid(points)
             ?.takeIf { WaterSpotTags.mayBeWater(tags) }
-            ?.let { centre ->
-                val name =
-                    tags["name"]?.trim()?.takeIf {
-                        it.isNotEmpty() && textFits(it, SiteRecord.MAX_NAME_LENGTH, SiteRecord.MAX_NAME_GRAPHEMES)
-                    }
-                WaterElement(type, id, tags, name, points, centre, rings)
-            }
+            ?.let { centre -> WaterElement(type, id, tags, points, centre, rings) }
     return nodes.mapNotNull { element(OsmMember.Type.NODE, it.id, it.tags, listOf(GeoPoint(it.lat, it.lng)), emptyList()) } +
         ways.mapNotNull { way -> element(OsmMember.Type.WAY, way.id, way.tags, wayPoints(way), listOfNotNull(ringOf(way))) } +
         relations.mapNotNull { rel ->
