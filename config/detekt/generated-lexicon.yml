@@ -407,6 +407,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ThresholdEntry
       - io.github.solcott.activitytracker.lexicon.app.ThresholdSource
       - io.github.solcott.activitytracker.lexicon.app.TimelineItem
+      - io.github.solcott.activitytracker.lexicon.app.TrackType
+      - io.github.solcott.activitytracker.lexicon.app.TrackView
       - io.github.solcott.activitytracker.lexicon.app.TrailAttributes
       - io.github.solcott.activitytracker.lexicon.app.TrailClubView
       - io.github.solcott.activitytracker.lexicon.app.TrailCondition

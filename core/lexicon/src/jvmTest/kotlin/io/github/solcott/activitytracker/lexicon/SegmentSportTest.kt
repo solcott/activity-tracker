@@ -35,6 +35,9 @@ class SegmentSportTest {
             Sport.CANOE to SegmentSportGroup.PADDLE,
             Sport.SUP to SegmentSportGroup.PADDLE,
             Sport.ROW to SegmentSportGroup.PADDLE,
+            Sport.MOTORCYCLE to SegmentSportGroup.MOTOR,
+            Sport.KARTING to SegmentSportGroup.MOTOR,
+            Sport.CAR_TRACK_DAY to SegmentSportGroup.MOTOR,
         )
 
     private fun constants(type: Class<*>): List<String> =
@@ -98,7 +101,7 @@ class SegmentSportTest {
     @Test
     fun groupsAreInAppOrder() {
         assertEquals(
-            listOf("ride", "run", "hike", "ski", "alpine", "nordic", "sled", "snowmobile", "paddle"),
+            listOf("ride", "run", "hike", "ski", "alpine", "nordic", "sled", "snowmobile", "paddle", "motor"),
             SegmentSportGroup.all,
         )
     }
@@ -111,6 +114,16 @@ class SegmentSportTest {
         assertEquals(wide, SegmentSportGroup.passTolerance(SegmentSportGroup.ALPINE, SegmentKind.RUN))
         assertEquals(usual, SegmentSportGroup.passTolerance(SegmentSportGroup.ALPINE, SegmentKind.LIFT))
         assertEquals(usual, SegmentSportGroup.passTolerance(SegmentSportGroup.SKI, null))
+    }
+
+    @Test
+    fun motorsportsAreMotorAndMotocrossIsNot() {
+        assertEquals(Grouped(SegmentSportGroup.MOTOR), SegmentSport.of(Sport.MOTORCYCLE, null))
+        assertEquals(Grouped(SegmentSportGroup.MOTOR), SegmentSport.of(Sport.KARTING, null))
+        assertEquals(Grouped(SegmentSportGroup.MOTOR), SegmentSport.of(Sport.CAR_TRACK_DAY, null))
+        assertEquals(null, SegmentSport.of(Sport.MOTOCROSS, null))
+        assertEquals(null, SegmentSport.of(Sport.ATV, null))
+        assertEquals(null, SegmentSport.of(Sport.OVERLAND, null))
     }
 
     @Test
@@ -135,6 +148,7 @@ class SegmentSportTest {
                 SegmentSportGroup.SLED to 200,
                 SegmentSportGroup.SNOWMOBILE to 200,
                 SegmentSportGroup.PADDLE to 200,
+                SegmentSportGroup.MOTOR to 200,
             ),
             minimums,
         )
@@ -154,6 +168,7 @@ class SegmentSportTest {
                 SegmentSportGroup.SLED to 33_333,
                 SegmentSportGroup.SNOWMOBILE to 41_667,
                 SegmentSportGroup.PADDLE to 6_944,
+                SegmentSportGroup.MOTOR to 83_333,
             ),
             caps,
         )

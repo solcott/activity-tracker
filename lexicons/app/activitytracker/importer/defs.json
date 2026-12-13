@@ -10,6 +10,7 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The importer's stable id for the candidate, of lowercase letters, digits and hyphens." },
         "sport": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentSport", "description": "The sport group whose activities count as its riders." },
         "kind": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentKind", "description": "As feed.segment#kind; absent means run. A lift must be in the alpine group." },
+        "trackType": { "type": "ref", "ref": "app.activitytracker.feed.defs#trackType", "description": "As feed.segment#trackType, on a candidate of kind track." },
         "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Not empty once trimmed." },
         "line": { "type": "string", "maxLength": 100000, "description": "The line from start to end as an encoded polyline at precision 6, as feed.segment#line." },
         "source": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentSource", "description": "Where the line came from, as feed.segment#source." },
