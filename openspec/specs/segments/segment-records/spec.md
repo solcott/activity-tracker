@@ -26,7 +26,7 @@ A segment SHALL be a `feed.segment` record in its creator's repo, never in a spa
 - **THEN** the AppView indexes the segment without it
 
 ### Requirement: A segment's sport group decides what can match it
-Every segment SHALL have exactly one sport group: `ride`, `run`, `hike`, `ski`, `alpine`, `nordic` or `paddle`. Each activity type SHALL map to at most one sport group, and an activity type without one SHALL never match a segment. E-bike rides SHALL map to `ride` and be marked as e-bike. Lift-served skiing (a `ski` activity that isn't backcountry or indoor) and snowboarding SHALL map to `alpine`. Backcountry skiing SHALL map to `ski`. Cross-country skiing SHALL map to `nordic`.
+Every segment SHALL have exactly one sport group, one of the known values of `feed.defs#segmentSport`. Each activity type SHALL map to at most one sport group, and an activity type without one SHALL never match a segment. E-bike rides SHALL map to `ride` and be marked as e-bike. Lift-served skiing (a `ski` activity that isn't backcountry or indoor) and snowboarding SHALL map to `alpine`. Backcountry skiing SHALL map to `ski`. Cross-country skiing SHALL map to `nordic`.
 
 #### Scenario: Trail run on a run segment
 - **WHEN** an athlete's trail run passes a `run` segment
@@ -394,3 +394,18 @@ A segment SHALL have a kind: `run`, a stretch an athlete travels under their own
 #### Scenario: Sport group
 - **WHEN** a viewer searches "summit" for `run` segments and a ride and a run segment match
 - **THEN** only the run segment is returned
+
+### Requirement: Snowmobile and sled are sport groups
+`feed.defs#segmentSport` SHALL know `sled` and `snowmobile` beside `ride`, `run`, `hike`, `ski`, `alpine`, `nordic` and `paddle`. Snowmobiling SHALL map to `snowmobile`, and snowshoeing to `hike`. No activity type SHALL map to `sled`.
+
+#### Scenario: Snowmobile ride on a corridor
+- **WHEN** an athlete's snowmobile ride passes a `snowmobile` segment and a `hike` segment on the same line
+- **THEN** it can match the `snowmobile` segment, and never the `hike` one
+
+#### Scenario: Snowshoe on a snowshoe route
+- **WHEN** an athlete's snowshoe outing passes a `hike` segment marked as a snowshoe route
+- **THEN** it can match the segment
+
+#### Scenario: Nothing matches a sled run
+- **WHEN** an athlete's walk passes a `sled` segment
+- **THEN** it never matches the segment

@@ -170,7 +170,7 @@ Where the map is shown, the athlete SHALL choose whether a name search covers Th
 - **THEN** the list shows matching trails and roads wherever they are, nearest the map's centre first, and the map stays where it was
 
 ### Requirement: Browse can be limited to one sport group
-The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Ski & snowboard or Paddle. Ski & snowboard SHALL browse the `alpine`, `ski` and `nordic` groups together. The choice SHALL apply to the map, the list and name results, showing only paths and segment groups with a segment of a chosen group, and SHALL be kept while the screen is kept.
+The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Snow, Snowmobile or Paddle. Snow SHALL browse the `alpine`, `ski`, `nordic` and `sled` groups together, and Snowmobile the `snowmobile` group. The choice SHALL apply to the map, the list and name results, showing only paths and segment groups with a segment of a chosen group, and SHALL be kept while the screen is kept.
 
 #### Scenario: Only runs
 - **WHEN** an athlete chooses Run from the Sport chip over a park with ride-only and run trails
@@ -180,16 +180,24 @@ The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Ski & sno
 - **WHEN** an athlete chooses Ride and Ann's has ride segments in 3 segment groups
 - **THEN** the list has one "Ann's" row reading Ride · 3 segments
 
+#### Scenario: Snowmobile corridors
+- **WHEN** an athlete chooses Snowmobile over a valley with Corridor 7 and a resort
+- **THEN** only Corridor 7 and the trails with snowmobile segments are drawn and listed, and the resort's runs aren't
+
 ### Requirement: Snow can be narrowed to one kind
-Under Ski & snowboard, a Snow menu chip beside the Sport chip SHALL narrow the snow groups to Resort (`alpine`), Backcountry (`ski`), Nordic (`nordic`) or All snow; leaving Ski & snowboard SHALL forget it.
+Under Snow, a Snow type menu chip beside the Sport chip SHALL narrow the snow groups to Resort (`alpine`), Backcountry (`ski`), Nordic (`nordic`), Sled (`sled`) or All snow; leaving Snow SHALL forget it. The chip SHALL read "Snow type" at All snow and the kind otherwise.
 
 #### Scenario: Every kind of snow
-- **WHEN** an athlete chooses Ski & snowboard over a resort beside nordic loops
-- **THEN** the resort's runs and the nordic loops are listed, and a Snow chip offering Resort, Backcountry and Nordic shows beside the Sport chip
+- **WHEN** an athlete chooses Snow over a resort beside nordic loops and a sled run
+- **THEN** the resort's runs, the nordic loops and the sled run are listed, and a Snow type chip offering Resort, Backcountry, Nordic and Sled shows beside the Sport chip
 
 #### Scenario: Nordic only
-- **WHEN** that athlete then chooses Nordic from the Snow chip
-- **THEN** only the nordic loops are listed, and the Snow chip reads "Nordic"
+- **WHEN** that athlete then chooses Nordic from the Snow type chip
+- **THEN** only the nordic loops are listed, and the Snow type chip reads "Nordic"
+
+#### Scenario: Read aloud
+- **WHEN** an athlete chooses Snow and leaves the Snow type chip at All snow
+- **THEN** the Sport chip reads "Snow", drawn filled, and the Snow type chip reads "Snow type", not filled, read aloud as "Snow type: All snow"
 
 ### Requirement: Browse shows why trails and roads couldn't load
 When the rows for an area or a name query can't be loaded, the browse screen SHALL keep any rows it was showing, say why through the app's error messages, and offer to try again.
@@ -378,3 +386,18 @@ Each row SHALL show its rating swatch, its name, a muted line of what it is (the
 #### Scenario: Ridge Trail's row
 - **WHEN** an athlete using kilometres browses an area where Ridge Trail is 0.12 km away
 - **THEN** its row reads "Ridge Trail" over "Trail · 1.00 km · Ride · 1 segment", with "0.12" over "km away" trailing
+
+### Requirement: A winter-only row says so
+A trail or road row, or a segment group row, whose served trail attributes give `winter` as its only season SHALL end its line with "Winter only" behind a snowflake glyph, in the line's own colour. A row with any other season, or none, SHALL NOT. Browse SHALL offer no season filter: winter-only lines show under every sport choice that holds one of their groups.
+
+#### Scenario: Snowmobile corridor
+- **WHEN** browse lists Corridor 7, a path whose `trail` holds `seasons: [winter]`
+- **THEN** its row ends "Snowmobile · ❄ Winter only"
+
+#### Scenario: Summer trail with a snowmobile segment
+- **WHEN** browse lists Beaver Creek Trail, with ride, hike and snowmobile segments and no season on the path
+- **THEN** its row lists Snowmobile among its sports and doesn't say Winter only
+
+#### Scenario: A hiker in July
+- **WHEN** an athlete with Hike chosen browses a valley holding Moose Meadow, a snowshoe-only loop
+- **THEN** Moose Meadow is listed, its row ending "❄ Winter only"

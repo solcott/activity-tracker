@@ -7,7 +7,7 @@ Shows how hard a trail or segment is at a glance: one rating level, read from it
 ## Requirements
 
 ### Requirement: A rating level comes from the sport group's scale
-A segment or trail with trail attributes (`segments/trail-attributes`) SHALL have one rating level for a sport group: Easiest, Easy, Intermediate, Difficult or Extreme, or none. The sport group SHALL pick the scale: ride the IMBA rating, else the MTB scale; run and hike the SAC scale; alpine the piste difficulty. Other sport groups, lifts and anything without that scale's value SHALL be unrated.
+A segment or trail with trail attributes (`segments/trail-attributes`) SHALL have one rating level for a sport group: Easiest, Easy, Intermediate, Difficult or Extreme, or none. The sport group SHALL pick the scale: ride the IMBA rating, else the MTB scale; run and hike the SAC scale; alpine and sled the piste difficulty. Other sport groups, lifts and anything without that scale's value SHALL be unrated.
 
 #### Scenario: IMBA rating on a ride segment
 - **WHEN** a ride segment's trail has IMBA rating 3 and MTB scale 2
@@ -27,6 +27,14 @@ A segment or trail with trail attributes (`segments/trail-attributes`) SHALL hav
 
 #### Scenario: Athlete's own segment
 - **WHEN** a segment has no trail attributes
+- **THEN** it is unrated
+
+#### Scenario: Sled run
+- **WHEN** a sled segment's piste difficulty is easy
+- **THEN** its level is Easy
+
+#### Scenario: Snowmobile corridor
+- **WHEN** a snowmobile segment's trail has a piste difficulty
 - **THEN** it is unrated
 
 ### Requirement: Each scale maps onto the five levels
