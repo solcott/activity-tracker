@@ -16,7 +16,7 @@ struct ProfileSnapshotTests {
         "followsYou",
         "ownDetails", "labeled", "warned", "hidden", "actionFailed", "goals", "ownGoals", "organization",
         "organizationNoUpdates", "organizationWaiting", "verified", "organizationVerified", "verificationPaused", "nameReserved",
-        "leagueMembers", "organizationVouched", "organizationVouchPaused", "brand",
+        "leagueMembers", "organizationVouched", "organizationVouchPaused", "brand", "climbing",
     ]
 
     @Test(arguments: samples + variants)
