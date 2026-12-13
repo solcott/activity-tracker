@@ -23,8 +23,20 @@ object LoginTexts {
             status.reason,
         )
 
+    /** The headline on one line: its [headlineSentences] side by side. */
     val headline: AppText
-        get() = AppText.named("login_headline")
+        get() = AppText.Named("login_headline", headlineSentences)
+
+    /**
+     * The headline's two sentences, which a page too narrow for both on one line gives a line each ("Track every sport." / "Keep your
+     * data.").
+     */
+    val headlineSentences: ImmutableList<AppText>
+        get() = persistentListOf(AppText.named("login_headline_track"), AppText.named("login_headline_keep"))
+
+    /** The web's heading while sign-in finishes, after the account's server has sent the athlete back (ui/web-shell). */
+    val signingIn: AppText
+        get() = AppText.named("login_signing_in")
 
     /** The three numbered promises, each stating only what a spec guarantees (auth/oauth-session; design decision 2). */
     val promises: ImmutableList<LoginPromise>

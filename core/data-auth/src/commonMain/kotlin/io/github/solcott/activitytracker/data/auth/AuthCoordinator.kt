@@ -74,17 +74,20 @@ class AuthCoordinator(
 
     /**
      * Completes the sign-in [params] come back from: one another domain owns (a club's, clubs/club-hosting) goes to its [SignInRedirect],
-     * leaving the account's status.
+     * leaving the account's status. Sign-in is [AuthStatus.Completing] before this first suspends, so a page started with the redirect's
+     * params says it's signing in from its first frame rather than showing sign-in itself (ui/web-shell).
      */
     suspend fun handleRedirect(params: Map<String, String>) {
+        val before = status.value
+        status.value = AuthStatus.Completing
         val state = params["state"]
         redirects
             .firstOrNull { it.owns(state) }
             ?.let {
+                status.compareAndSet(AuthStatus.Completing, before)
                 it.complete(params)
                 return
             }
-        status.value = AuthStatus.Completing
         runSuspendCatching {
             auth.completeSignIn(params)
             status.value = AuthStatus.Idle

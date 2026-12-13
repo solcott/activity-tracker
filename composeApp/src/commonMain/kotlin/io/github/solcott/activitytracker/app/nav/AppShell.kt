@@ -77,6 +77,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellFabInset
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.ProvideFocusVisibility
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddFab
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddRailFab
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddScrim
@@ -246,26 +247,31 @@ fun AppShell(
                         ShellAddScrim(shellAdd)
                     }
                 }
+            // Rings show for keyboard focus only, as a browser's :focus-visible (ui/web-shell).
             NavigationStyle.Website ->
-                Column(Modifier.fillMaxSize()) {
-                    // Over the page, so its shadow falls on the content passing under it.
-                    WebHeader(
-                        WebHeaderMode.SignedIn(current, select, navigator, shellAdd),
-                        chrome,
-                        compact = compact,
-                        Modifier.zIndex(1f),
-                    )
-                    // The header offers Add, so the pages don't (ui/app-shell); a wide page's column stands under its heading
-                    // (ui/web-shell).
-                    CompositionLocalProvider(
-                        LocalWebChrome provides chrome,
-                        LocalShellAdd provides shellAdd,
-                        LocalContentAlignment provides ContentAlignment.Start(webChromeMargin(compact = false)),
-                    ) {
-                        screens(
-                            Modifier.weight(1f)
-                                .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                ProvideFocusVisibility(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize()) {
+                        // Over the page, so its shadow falls on the content passing under it.
+                        WebHeader(
+                            WebHeaderMode.SignedIn(current, select, navigator, shellAdd),
+                            chrome,
+                            compact = compact,
+                            Modifier.zIndex(1f),
                         )
+                        // The header offers Add, so the pages don't (ui/app-shell); a wide page's column stands under its heading
+                        // (ui/web-shell).
+                        CompositionLocalProvider(
+                            LocalWebChrome provides chrome,
+                            LocalShellAdd provides shellAdd,
+                            LocalContentAlignment provides ContentAlignment.Start(webChromeMargin(compact = false)),
+                        ) {
+                            screens(
+                                Modifier.weight(1f)
+                                    .consumeWindowInsets(
+                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                                    ),
+                            )
+                        }
                     }
                 }
             NavigationStyle.Panel ->

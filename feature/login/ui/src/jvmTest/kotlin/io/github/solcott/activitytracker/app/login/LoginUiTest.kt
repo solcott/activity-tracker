@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +19,18 @@ class LoginUiTest {
         onNodeWithText("You choose who sees each part").assertExists()
         onNodeWithText("Leave any time").assertExists()
         onNodeWithText("Create an account").assertExists()
+    }
+
+    @Test
+    fun aPhoneGivesEachSentenceOfTheHeadlineALine() = runComposeUiTest {
+        setContent { AppPreview { LoginUi(LoginSamples.all.getValue("loaded")) } }
+        onNodeWithText("Track every sport.\nKeep your data.").assertExists()
+    }
+
+    @Test
+    fun aWiderWindowKeepsTheHeadlineOnOneLine() = runComposeUiTest {
+        setContent { AppPreview(width = WindowWidth.Medium) { LoginUi(LoginSamples.all.getValue("loaded")) } }
+        onNodeWithText("Track every sport. Keep your data.").assertExists()
     }
 
     @Test
@@ -57,7 +70,7 @@ class LoginUiTest {
             var top = 0f
             runComposeUiTest {
                 setContent { AppPreview { LoginUi(LoginSamples.all.getValue(sample)) } }
-                top = onNodeWithText("Handle (e.g. alice.test)").getBoundsInRoot().top.value
+                top = onNodeWithText("Handle (e.g. you.bsky.social)").getBoundsInRoot().top.value
             }
             return top
         }

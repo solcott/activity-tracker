@@ -26,6 +26,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 
@@ -183,6 +186,28 @@ class AuthCoordinatorTest {
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
         coordinator.handleRedirect(mapOf("code" to "c1", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
         assertEquals(AuthStatus.Failed(AuthStatus.Stage.FinishSignUp), coordinator.status.value)
+    }
+
+    @Test
+    fun aRedirectSaysSignInIsFinishingBeforeItFirstWaits() = runTest {
+        val asked = CompletableDeferred<Unit>()
+        val waiting =
+            object : SignInRedirect {
+                override suspend fun owns(state: String?): Boolean {
+                    asked.await()
+                    return false
+                }
+
+                override suspend fun complete(callback: Map<String, String>) = Unit
+            }
+        val coordinator = coordinator(setOf(waiting)) { respond("", HttpStatusCode.BadRequest) }
+
+        // Started undispatched, as the web starts it, so a page drawn straight after says it's signing in (ui/web-shell).
+        val redirect = launch(start = CoroutineStart.UNDISPATCHED) { coordinator.handleRedirect(mapOf("state" to "s", "code" to "c")) }
+
+        assertEquals(AuthStatus.Completing, coordinator.status.value)
+        asked.complete(Unit)
+        redirect.join()
     }
 
     @Test

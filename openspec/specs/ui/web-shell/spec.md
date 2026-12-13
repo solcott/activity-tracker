@@ -225,12 +225,30 @@ The web's front page SHALL head its sky with sign-in's headline and one line say
 - **WHEN** someone points at the ranges on the front page
 - **THEN** no label shows and the ranges stay still
 
+#### Scenario: Front page on a phone
+- **WHEN** someone opens the web app signed out in a 390dp-wide window with no notice to show
+- **THEN** the sky's headline reads "Track every sport." on one line and "Keep your data." on the next
+
+### Requirement: Sign-in finishes on a page of its own
+Back on the web app from the account's server, while sign-in finishes, the page SHALL show "Signing you in…" in the sky over a progress indicator, under a header showing only the mark, from its first frame, and SHALL NOT show the front page's promises or form. A sign-in that fails SHALL bring the front page back with its failure under the field.
+
+#### Scenario: Back from the server
+- **WHEN** the account's server sends someone back to the web app to finish signing in
+- **THEN** the page reads "Signing you in…" with no promises, form, Sign in or Create an account until the feed opens
+
 ### Requirement: The header's Sign in goes to the field
 The signed-out header's Sign in SHALL move keyboard focus to the handle field and bring it into view. Create an account SHALL start creating an account as sign-in's own Create an account does.
 
 #### Scenario: Sign in from the header
 - **WHEN** someone scrolled to the footer chooses Sign in in the header
 - **THEN** the page scrolls to the handle field and the field has focus
+
+### Requirement: Focus rings follow the keyboard
+The web header's and footer's links and buttons SHALL show their focus ring, and their focused look, only for focus the keyboard moved there, as a browser's `:focus-visible` does: a pointer press SHALL leave them unringed, and the next key press SHALL show the ring wherever focus is.
+
+#### Scenario: Clicking the mark
+- **WHEN** someone clicks the header's mark with a mouse
+- **THEN** no focus ring stays around it, and pressing Tab then rings the control focus moves to
 
 ### Requirement: The front page's footer
 Signed out, the site footer SHALL hold the app's name and what it is, and About, and SHALL show no Explore or You and no handle.

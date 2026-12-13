@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.composeApp.resources.app_name
 import io.github.solcott.activitytracker.data.auth.parseRedirectParams
 import kotlinx.browser.document
 import kotlinx.browser.window
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.configureWebResources
@@ -40,7 +41,8 @@ fun main() {
     val params = parseRedirectParams(window.location.href)
     if ("state" in params && ("code" in params || "error" in params)) {
         window.history.replaceState(null, "", window.location.pathname)
-        MainScope().launch { graph.authCoordinator.handleRedirect(params) }
+        // Undispatched, so sign-in already says it's finishing when the page first draws, and the front page doesn't flash.
+        MainScope().launch(start = CoroutineStart.UNDISPATCHED) { graph.authCoordinator.handleRedirect(params) }
         // Storage can be refused (private browsing, full storage): the page then simply isn't come back to.
         runCatching { window.sessionStorage.getItem(PENDING_LINK_KEY) }.getOrNull()?.let(graph.linkRequests::request)
     } else if (window.location.pathname != "/") {

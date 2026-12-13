@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.login.LoginUi
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -28,8 +29,13 @@ import kotlin.test.assertEquals
 class WebSignedOutShellTest {
     private val events = mutableListOf<LoginEvent>()
 
-    private fun androidx.compose.ui.test.ComposeUiTest.frontPage(platform: UiPlatform, width: Dp, sample: String = "loaded") {
-        val state = LoginSamples.all.getValue(sample).copy(eventSink = { events += it })
+    private fun androidx.compose.ui.test.ComposeUiTest.frontPage(
+        platform: UiPlatform,
+        width: Dp,
+        sample: String = "loaded",
+        status: AuthStatus = AuthStatus.Idle,
+    ) {
+        val state = LoginSamples.all.getValue(sample).copy(status = status, eventSink = { events += it })
         setContent {
             AppPreview(platform = platform, width = null) {
                 Box(Modifier.requiredSize(width, 720.dp)) { SignedOutFrame { LoginUi(state) } }
@@ -72,6 +78,23 @@ class WebSignedOutShellTest {
         onNodeWithTag(WebHeaderTags.CREATE_ACCOUNT).assertDoesNotExist()
         // Create an account is on the page, under Sign in.
         onNodeWithText("Create an account").assertExists()
+    }
+
+    @Test
+    fun aPhonesHeadlineGivesEachSentenceALine() = runComposeUiTest {
+        frontPage(UiPlatform.Web, 390.dp)
+        onNodeWithText("Track every sport.\nKeep your data.").assertExists()
+    }
+
+    @Test
+    fun backFromTheServerItSaysItsSigningInRatherThanShowingTheFrontPage() = runComposeUiTest {
+        frontPage(UiPlatform.Web, 1024.dp, status = AuthStatus.Completing)
+        onNodeWithText("Signing you in…").assertExists()
+        onNodeWithText("Leave any time").assertDoesNotExist()
+        onNode(hasSetTextAction()).assertDoesNotExist()
+        onNodeWithTag(WebHeaderTags.SIGN_IN).assertDoesNotExist()
+        onNodeWithTag(WebHeaderTags.CREATE_ACCOUNT).assertDoesNotExist()
+        onNodeWithTag(TestTags.WEB_FOOTER).assertExists()
     }
 
     @Test

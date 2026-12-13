@@ -100,7 +100,7 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    LoginTexts.headline.string(),
+                    headlineText(compact = pinned),
                     Modifier.semantics { heading() }.padding(top = 8.dp),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -114,6 +114,14 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
 }
 
 /**
+ * The headline. A phone has no room for it on one line, so there each sentence takes a line of its own, rather than "Keep" ending the first
+ * and "your data." the second.
+ */
+@Composable
+private fun headlineText(compact: Boolean): String =
+    if (compact) LoginTexts.headlineSentences.map { it.string() }.joinToString("\n") else LoginTexts.headline.string()
+
+/**
  * Sign-in as the web's front page (ui/web-shell), under the shell's header: the headline and what the app is as the page's heading in the
  * sky (what a waiting shared link opens, when one does: [LoginTexts.heading]), then the promises or the notice beside a sign-in card from
  * 840dp, above it narrower (on a phone, above the bare field and buttons), and the site footer. The header's Sign in and Create an account
@@ -122,6 +130,11 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
 @Composable
 private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
     val actions = LocalLoginShellActions.current
+    // Back from the account's server, sign-in finishes on a page of its own rather than the front page, which would flash.
+    if (state.status == AuthStatus.Completing) {
+        WebSigningIn(actions, modifier)
+        return
+    }
     val current by rememberUpdatedState(state)
     val scrollBehavior = rememberAppTopBarScrollBehavior()
     if (actions != null) {
@@ -136,13 +149,13 @@ private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
             }
         }
     }
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(LoginTexts.heading(state).string(), subtitle = LoginTexts.lede(state)?.string(), scrollBehavior = scrollBehavior)
-        },
-    ) { padding ->
-        WithWindowWidth(Modifier.fillMaxSize()) { width ->
+    WithWindowWidth(modifier.fillMaxSize()) { width ->
+        val heading = LoginTexts.heading(state)
+        val title = if (heading == LoginTexts.headline) headlineText(compact = width == WindowWidth.Compact) else heading.string()
+        AppScaffold(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = { AppTopBar(title, subtitle = LoginTexts.lede(state)?.string(), scrollBehavior = scrollBehavior) },
+        ) { padding ->
             ReadableScrollColumn(padding, state = actions?.scroll ?: rememberScrollState()) {
                 when (width) {
                     WindowWidth.Expanded ->
@@ -163,6 +176,25 @@ private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
                         }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The web while sign-in finishes, back from the account's server: "Signing you in…" in the sky over a spinner, under a header showing only
+ * the mark ([LoginShellActions.signingIn]). A failure brings the front page back with it under the field.
+ */
+@Composable
+private fun WebSigningIn(actions: LoginShellActions?, modifier: Modifier = Modifier) {
+    if (actions != null) {
+        DisposableEffect(actions) {
+            actions.signingIn = true
+            onDispose { actions.signingIn = false }
+        }
+    }
+    AppScaffold(modifier = modifier, topBar = { AppTopBar(LoginTexts.signingIn.string()) }) { padding ->
+        ReadableScrollColumn(padding) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) { AppProgressIndicator() }
         }
     }
 }
