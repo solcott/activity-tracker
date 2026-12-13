@@ -138,7 +138,7 @@ class CreateSitePresenterTest : ActivityTestBase() {
         author = staleAlice
         sport = sportName
         track = session
-        recordExtra = subSportName?.let { "\"subSport\":\"$it\"," }.orEmpty()
+        recordExtra = subSportName?.let { """"subSport":"$it",""" }.orEmpty()
     }
 
     /** sites/water-spots: a kite session makes a surf spot at its middle, with the surf spot's radius and Kite prefilled. */

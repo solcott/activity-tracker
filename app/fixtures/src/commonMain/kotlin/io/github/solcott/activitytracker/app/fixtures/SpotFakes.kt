@@ -66,9 +66,9 @@ fun fakeSurfConditions(): SpotConditions {
     return SpotConditions(
         groups =
             listOf(
-                SpotConditionLead(SiteConditionGroup.SIZE.token, SiteCondition.WAIST_CHEST, reporters = 3),
-                SpotConditionLead(SiteConditionGroup.SURFACE.token, SiteCondition.CLEAN, reporters = 3),
-                SpotConditionLead(SiteConditionGroup.WIND.token, SiteCondition.LIGHT, reporters = 2),
+                SpotConditionLead(SiteConditionGroup.SIZE.token, value = SiteCondition.WAIST_CHEST, reporters = 3),
+                SpotConditionLead(SiteConditionGroup.SURFACE.token, value = SiteCondition.CLEAN, reporters = 3),
+                SpotConditionLead(SiteConditionGroup.WIND.token, value = SiteCondition.LIGHT, reporters = 2),
             ),
         hazards = emptyList(),
         reporters = 3,
@@ -105,7 +105,7 @@ fun fakeSwimSpot(conditions: SpotConditions? = fakeSwimConditions(), officialSta
 /** Calm and 19° from four swimmers in the last two hours, with Algae from two and Jellyfish from one. */
 fun fakeSwimConditions(): SpotConditions =
     SpotConditions(
-        groups = listOf(SpotConditionLead(SiteConditionGroup.SURFACE.token, SiteCondition.CALM, reporters = 4)),
+        groups = listOf(SpotConditionLead(SiteConditionGroup.SURFACE.token, value = SiteCondition.CALM, reporters = 4)),
         hazards = listOf(SpotConditionTag(SiteCondition.ALGAE, reporters = 2), SpotConditionTag(SiteCondition.JELLYFISH, reporters = 1)),
         reporters = 4,
         photoCount = 0,

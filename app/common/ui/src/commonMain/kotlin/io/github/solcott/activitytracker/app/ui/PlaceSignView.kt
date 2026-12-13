@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The sign and one private piece per tile it may carry.
+
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.Canvas

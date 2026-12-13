@@ -33,6 +33,7 @@ import kotlinx.datetime.TimeZone
  * cells, one per group, from people's reports under an agency's advisory (DESIGN.md "The One Authority Rule"), the report sheet's groups,
  * and About's lines.
  */
+@Suppress("TooManyFunctions") // One per line of the page, so both UIs ask the same.
 object SpotPageTexts {
     /** A spot tag's name ("Waist–chest"). */
     fun tag(value: String): AppText = AppText.named("spot_condition_$value")

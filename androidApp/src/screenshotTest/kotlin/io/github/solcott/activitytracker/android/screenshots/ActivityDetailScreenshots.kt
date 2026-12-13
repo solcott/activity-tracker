@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // One preview per sample of the activity page.
+
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
