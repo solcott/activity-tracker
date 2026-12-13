@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.site
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
@@ -26,8 +27,10 @@ data class PickedRoute(val crag: String, val uri: String, val cid: String, val v
 /**
  * The session's hand-back from the Add route form to its opener (bound per session in `:feature-site-presenter`). The form sets [pending]
  * just before it pops; the opener's presenter reads [pending] (snapshot state, so reading it in composition hears one arrive), adds the
- * route to its ticks and calls [taken].
+ * route to its ticks and calls [taken]. `@Stable`, since presenters take it as a param: an implementation keeps [pending] in snapshot
+ * state, as `SessionRoutePicks` does, so Compose hears every change.
  */
+@Stable
 interface RoutePicks {
     /** The route waiting for the opener, or null; snapshot state. */
     val pending: PickedRoute?
