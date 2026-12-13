@@ -112,4 +112,10 @@ class HistoryMirrorTest {
         assertNull(mirror.landed(3), "written before the reload")
         assertEquals(listOf(Replace(3, map)), mirror.show(listOf(feed, map)))
     }
+
+    @Test
+    fun signedOutTheAddressKeepsAWaitingLinkElseTheFrontPage() {
+        assertEquals("/profile/did:plc:bob/activity/3kact", HistoryMirror.signedOutPath("/profile/did:plc:bob/activity/3kact"))
+        assertEquals("/", HistoryMirror.signedOutPath(null))
+    }
 }
