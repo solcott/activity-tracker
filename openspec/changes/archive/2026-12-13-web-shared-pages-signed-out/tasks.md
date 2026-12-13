@@ -35,7 +35,11 @@
 
 ## 6. Finish
 
-- [ ] 6.1 On the web (`scripts/dev.sh --seed alice`, `:webApp:wasmJsBrowserDevelopmentRun`), signed out: open alice's Public ride and a post at 1440dp and 390dp, choose Like and go Back, sign in from the card, open a Followers ride, turn the switch off as alice and reopen. Record the result here.
+- [x] 6.1 On the web (`scripts/dev.sh --seed alice`, `:webApp:wasmJsBrowserDevelopmentRun`), signed out: open alice's Public ride and a post at 1440dp and 390dp, choose Like and go Back, sign in from the card, open a Followers ride, turn the switch off as alice and reopen. Record the result here.
+  - Done December 13, 2026 (10:00 to 11:00 AM) on the local stack. With the user's OK the shared AppView was stopped, and this branch's ran on :8081 over `appview_signedout`, a copy of `appview` (V122 there only). The web app ran on :8096. Afterwards the shared AppView was restarted exactly as recorded (same command, settings and folder; `appview` still at V118) and the copy was dropped.
+  - Signed out, alice's Public ride (`3n4fx73fy7clg`) showed as the signed-in page shows it. At 1024 wide (the side pane layout; the browser pane couldn't drive 1440, where clicks landed off target) the sign-in card sat in the pane. At 390 it came after the panel. Like opened "Sign in to like this activity", Comment "Sign in to comment" and the card's Sign in "Sign in to see more from alice", each with the Back notice, the address bar keeping the ride's path; Back returned to the ride where it was. A Followers ride opened "Sign in to see this activity" with the shared notice. Responses said noindex.
+  - The user signed in from the card and the ride opened in alice's session. As alice, Show to people who aren't signed in (after Privacy zones) was switched off: the AppView then answered the ride NotFound and her profile ProfileNotFound without a viewer. Switched back on, the ride is served again.
+  - Not checked: a post, since alice has none on the local stack.
 - [x] 6.2 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief's round and the sketch. Apply its material fixes and record the verdict in the brief. Update DESIGN.md's "Web shell" and "Settings" and the sidecar, and move the change's row in `.impeccable/redesign-status.md` to done. Verify `impeccable context` shows them.
 - [x] 6.3 Run `./gradlew check` and `:server-appview:test`. Verify both pass.
 
