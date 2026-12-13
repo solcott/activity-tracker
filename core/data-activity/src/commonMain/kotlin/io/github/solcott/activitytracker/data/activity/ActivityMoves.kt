@@ -170,21 +170,38 @@ class ActivityMoves(
         // Nowhere at all: deleted since, so there's nothing to move.
         val from = stored.recordTiers.lastOrNull() ?: return
         val (summary, channels) = stored.narrowestTiers()
-        fun capped(tiers: Map<String, String>) = DetailCategory.tiers(to, tiers)
-        // Core charts go with the activity, unless that widens them and the athlete wasn't asked (offline): then they stay.
-        val keepsCore = !payload.widenCoreCharts && !stored.isSplit && Visibility.rank(to) < Visibility.rank(stored.coreTier ?: to)
-        val desired =
-            payload.tiers?.let { Shares.of(to, it, it, if (keepsCore) requireNotNull(stored.coreTier) else to) }
-                ?: Shares.of(to, capped(summary), capped(channels), Visibility.narrower(stored.coreTier ?: to, to))
+        val desired = desiredShares(stored, payload)
         val before = zonesTier(DetailCategory.tiers(from, summary + channels))
-        val after = zonesTier(payload.tiers ?: capped(summary + channels))
+        val after = zonesTier(payload.tiers ?: DetailCategory.tiers(to, summary + channels))
         // Our for-my record goes before anything narrows: the repo copy it was made from is about to (feed/formy-mirror). Another
         // app's record is theirs to keep.
         if (Visibility.known(to) != Visibility.PUBLIC && formy.sharing != false) clients.withdrawOurFormy(requireNotNull(uri.rkey))
         // Zones first: a session that can't move them stops here, before the charts are narrower than their zones.
         if (before != after) zones.move(uri, after)
+        places.save(stored, desired, stored.full?.let { moved(it, payload) })
+    }
+
+    /**
+     * Where [payload] puts each part of [stored]: its chosen tiers, else each category kept where it is now, capped at the new tier. Core
+     * charts go with the activity, unless that widens them and the athlete wasn't asked (offline): then they stay.
+     */
+    private fun desiredShares(stored: StoredActivity, payload: MovePayload): Shares {
+        val to = payload.to
+        val (summary, channels) = stored.narrowestTiers()
+        val keepsCore = !payload.widenCoreCharts && !stored.isSplit && Visibility.rank(to) < Visibility.rank(stored.coreTier ?: to)
+        return payload.tiers?.let { Shares.of(to, it, it, if (keepsCore) requireNotNull(stored.coreTier) else to) }
+            ?: Shares.of(
+                to,
+                DetailCategory.tiers(to, summary),
+                DetailCategory.tiers(to, channels),
+                Visibility.narrower(stored.coreTier ?: to, to),
+            )
+    }
+
+    /** [record] with the move's gear, crag and ticks in place of its own; a ticked route published since names its served CID. */
+    private suspend fun moved(record: ActivityRecord, payload: MovePayload): ActivityRecord {
         val ticks = payload.ticks?.let { TicksChange(clients.withRouteCids(it.ticks)) }
-        places.save(stored, desired, stored.full?.withGear(payload.gear?.map(::AtUri))?.withCrag(payload.crag)?.withTicks(ticks))
+        return record.withGear(payload.gear?.map(::AtUri)).withCrag(payload.crag).withTicks(ticks)
     }
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */
