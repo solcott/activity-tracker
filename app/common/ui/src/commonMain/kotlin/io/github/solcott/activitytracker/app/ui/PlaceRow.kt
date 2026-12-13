@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,15 +31,15 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.PlaceLineEnd
@@ -107,46 +110,71 @@ fun PlaceRow(
     }
 }
 
-/** A row's muted [line], ending with [end]'s glyph and words after a dot when it has one ("… · ❄ Winter only"). */
+/**
+ * A row's muted [line], ending with [end]'s glyph and words after a dot when it has one ("… · ❄ Winter only"). The glyph and its words are
+ * one inline placeholder measured to fit them, so a wrap breaks only before them (after the dot) and never between the glyph and its words:
+ * Skia allows a break after an inline placeholder whatever character follows it.
+ */
 @Composable
 private fun PlaceLine(line: AppText, end: PlaceLineEnd?) {
     val text = line.string()
-    val icon = end?.let { Res.allDrawableResources[it.icon] }
-    val content =
-        if (end == null) AnnotatedString(text)
-        else
-            buildAnnotatedString {
-                // The dot stays with the line and the glyph with its words, so a wrap breaks only after the dot.
-                append(text)
-                append("\u00A0· ")
-                if (icon != null) {
-                    appendInlineContent(LINE_GLYPH, "❄")
-                    append("\u00A0")
-                }
-                append(end.text.string())
-            }
+    val style = MaterialTheme.typography.bodyMedium
     val color = MaterialTheme.colorScheme.onSurfaceVariant
-    val glyphs =
-        if (icon == null) emptyMap()
-        else
-            mapOf(
-                LINE_GLYPH to
-                    InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
-                        Icon(painterResource(icon), contentDescription = null, tint = color)
-                    },
-            )
+    if (end == null) {
+        Text(text, style = style, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        return
+    }
+    val icon = Res.allDrawableResources[end.icon]
+    val words = end.text.string()
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val wordsWidth = remember(words, style, density) { measurer.measure(words, style, maxLines = 1, softWrap = false).size.width }
+    val endWidth =
+        with(density) {
+            val glyph = if (icon != null) style.fontSize.toPx() * (1 + GLYPH_GAP_EM) else 0f
+            // A hair over the measured words, so rounding never pushes the last letter out of its slot.
+            (glyph + wordsWidth + 1).toSp()
+        }
+    val content = buildAnnotatedString {
+        // The dot stays with the line, so the end never starts a line with it.
+        append(text)
+        append("\u00A0· ")
+        appendInlineContent(LINE_END, if (icon != null) "❄ $words" else words)
+    }
+    val ending =
+        mapOf(
+            LINE_END to
+                InlineTextContent(Placeholder(endWidth, style.lineHeight, PlaceholderVerticalAlign.TextCenter)) {
+                    // The line's own text already reads the end (its alternate text), so the drawn piece says nothing again.
+                    Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
+                        if (icon != null) {
+                            Icon(
+                                painterResource(icon),
+                                contentDescription = null,
+                                Modifier.size(with(density) { style.fontSize.toDp() }),
+                                tint = color,
+                            )
+                            Spacer(Modifier.width(with(density) { (style.fontSize * GLYPH_GAP_EM).toDp() }))
+                        }
+                        Text(words, style = style, color = color, maxLines = 1, softWrap = false)
+                    }
+                },
+        )
     Text(
         content,
-        style = MaterialTheme.typography.bodyMedium,
+        style = style,
         color = color,
-        // A line with an end may take a third line rather than cut the end off.
-        maxLines = if (end == null) 2 else 3,
+        // A line with an end may take two more lines rather than cut the end off: in a narrow window the end can need a line of its own.
+        maxLines = 4,
         overflow = TextOverflow.Ellipsis,
-        inlineContent = glyphs,
+        inlineContent = ending,
     )
 }
 
-private const val LINE_GLYPH = "glyph"
+private const val LINE_END = "lineEnd"
+
+/** The space between the end's glyph and its words, as a share of the line's font size (a no-break space's width). */
+private const val GLYPH_GAP_EM = 0.28f
 
 /** Whether this mark draws anything: an unrated line has no swatch, so its row leaves no room for one. */
 private val BrowseMark.draws: Boolean
