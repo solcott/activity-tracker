@@ -133,8 +133,14 @@ import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsSampl
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsUi
 import io.github.solcott.activitytracker.app.settings.ZonesSamples
 import io.github.solcott.activitytracker.app.settings.ZonesUi
+import io.github.solcott.activitytracker.app.site.CragRoutesSamples
+import io.github.solcott.activitytracker.app.site.CragRoutesUi
+import io.github.solcott.activitytracker.app.site.CreateRouteSamples
+import io.github.solcott.activitytracker.app.site.CreateRouteUi
 import io.github.solcott.activitytracker.app.site.CreateSiteSamples
 import io.github.solcott.activitytracker.app.site.CreateSiteUi
+import io.github.solcott.activitytracker.app.site.RouteSamples
+import io.github.solcott.activitytracker.app.site.RouteUi
 import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
 import io.github.solcott.activitytracker.app.site.SiteBrowseUi
 import io.github.solcott.activitytracker.app.site.SiteRegularsSamples
@@ -197,6 +203,9 @@ class ContentLoadingConformanceTest {
             entry({ SiteRegularsSamples.all }, "Bob") { SiteRegularsUi(it) },
             entry({ SiteBrowseSamples.all }, "SS Thistlegorm") { SiteBrowseUi(it) },
             entry({ CreateSiteSamples.all }, null) { CreateSiteUi(it) },
+            entry({ RouteSamples.all }, "Return of Chris Snyder") { RouteUi(it) },
+            entry({ CragRoutesSamples.all }, "Bathtub Mary") { CragRoutesUi(it) },
+            entry({ CreateRouteSamples.all }, null) { CreateRouteUi(it) },
             entry({ ActivityDetailSamples.all }, "Great ride!") { ActivityDetailUi(it) },
             entry({ ActivityDataSamples.all }, "Moving time") { ActivityDataUi(it) },
             entry({ CombinePickerSamples.all }, "Ride (watch)") { CombinePickerUi(it) },
@@ -222,6 +231,7 @@ class ContentLoadingConformanceTest {
             entry({ AcceptInviteSamples.all }, "Joining adds your own copy") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },
+            entry({ ClimbingPyramidSamples.all }, "Most at") { ClimbingPyramidUi(it) },
             entry({ BlockListSamples.all }, "Fay") { BlockListUi(it) },
             entry({ AthleteSearchSamples.all }, "Carol") { AthleteSearchUi(it) },
             entry({ EditProfileSamples.all }, null) { EditProfileUi(it) },
@@ -231,7 +241,6 @@ class ContentLoadingConformanceTest {
             entry({ SportZonesSamples.all }, null) { SportZonesUi(it) },
             entry({ PrivacyZonesSamples.all }, null) { PrivacyZonesUi(it) },
             entry({ EditActivitySamples.all }, null) { EditActivityUi(it) },
-            entry({ ClimbingPyramidSamples.all }, "Most at") { ClimbingPyramidUi(it) },
             entry({ TrimSamples.all }, null) { TrimUi(it) },
             entry({ GearListSamples.all }, "Gravel bike") { GearListUi(it) },
             entry({ GearSamples.all }, "Rivendell Appaloosa") { GearUi(it) },
