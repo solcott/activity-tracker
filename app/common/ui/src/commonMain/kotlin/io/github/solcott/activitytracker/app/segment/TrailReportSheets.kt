@@ -61,7 +61,6 @@ import io.github.solcott.activitytracker.composeApp.resources.trail_photos_limit
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_take
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_note
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_post
-import io.github.solcott.activitytracker.composeApp.resources.trail_report_public
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_body
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_confirm
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_title
@@ -137,7 +136,7 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
             )
         }
         Text(
-            stringResource(Res.string.trail_report_public),
+            sheet.notice.string(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -43,6 +43,9 @@ object CragPageTexts {
     /** The report sheet's question. */
     val question: AppText = AppText.named("crag_report_question")
 
+    /** The report sheet's public notice: its photos stay on the crag. */
+    val notice: AppText = AppText.named("crag_report_public")
+
     /**
      * The crag sign's figures (sites/crags): Routes (Problems at a boulder field), Visits and Climbers, each left out when zero or unknown.
      */

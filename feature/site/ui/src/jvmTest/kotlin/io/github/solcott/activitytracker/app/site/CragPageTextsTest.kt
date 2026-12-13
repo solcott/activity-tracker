@@ -85,7 +85,7 @@ class CragPageTextsTest {
                         SiteBrowseTexts.cragValue(site)?.value,
                         SiteBrowseTexts.cragValue(site)?.unit,
                     )
-            } + CragPageTexts.question + CragPageTexts.toggles(emptySet()).map { it.label }
+            } + CragPageTexts.question + CragPageTexts.notice + CragPageTexts.toggles(emptySet()).map { it.label }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }

@@ -96,6 +96,7 @@ fun rememberCragReportFields(
                         title = CragPageTexts.question,
                         surfaceTitle = null,
                         offersRides = false,
+                        notice = CragPageTexts.notice,
                     )
                 },
         addPhotos = if (adding) AddPhotos(picked = photos.size) else null,

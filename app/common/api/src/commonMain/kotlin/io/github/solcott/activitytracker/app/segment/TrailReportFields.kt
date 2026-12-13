@@ -148,6 +148,8 @@ data class ReportSheet(
     val onTrailTitle: AppText = AppText.named("trail_report_on_trail"),
     /** Whether photos can come from the viewer's own rides; a crag's report adds new photos alone (sites/crags). */
     val offersRides: Boolean = true,
+    /** The public notice over Post report, saying where the photos stay: on the trail, or on the crag (sites/crags). */
+    val notice: AppText = AppText.named("trail_report_public"),
 ) {
     /** [clubs] as a plain list, a copy, for Swift. */
     val shownClubs: List<PostAsClub>

@@ -9681,6 +9681,17 @@
         }
       }
     },
+    "crag_report_public" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posted publicly with your name. Conditions show for 14 days; photos stay on the crag until you delete them."
+          }
+        }
+      }
+    },
     "crag_report_question" : {
       "extractionState" : "manual",
       "localizations" : {
