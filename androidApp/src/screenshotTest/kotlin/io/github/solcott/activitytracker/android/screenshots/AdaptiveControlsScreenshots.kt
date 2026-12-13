@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppButtonRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
@@ -118,6 +120,24 @@ private fun StatusBadges() {
             StatusBadge("Full", AppIcon.People)
             StatusBadge("Open", AppIcon.Check)
             StatusBadge("Closed", AppIcon.Closed, alert = true)
+        }
+    }
+}
+
+/**
+ * A region's buttons in `AppButtonRow` (a trail's Report conditions and Add photos): side by side in halves while both labels fit, and
+ * stacked at the full width once one would wrap.
+ */
+@PreviewTest
+@Preview(name = "wide", widthDp = 600, heightDp = 120, device = SCREENSHOT_DEVICE)
+@Preview(name = "phone", widthDp = 360, heightDp = 160, device = SCREENSHOT_DEVICE)
+@Preview(name = "phone-large-text", widthDp = 400, heightDp = 180, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ButtonRows() {
+    ComponentPreview {
+        AppButtonRow {
+            AppButton(onClick = {}) { Text("Report conditions", maxLines = 1) }
+            AppSecondaryButton(onClick = {}) { Text("Add photos", maxLines = 1) }
         }
     }
 }

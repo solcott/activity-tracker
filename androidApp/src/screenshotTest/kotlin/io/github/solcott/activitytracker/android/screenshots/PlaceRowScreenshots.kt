@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.android.screenshots
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
@@ -87,4 +88,32 @@ private fun CavePlaceRows() {
 @Composable
 private fun BrowseSelectionCards() {
     ComponentPreview { BrowseSelectionCard(SegmentBrowseSamples.selectedTrail.selection(UnitSystem.Metric), onClear = {}, onOpen = {}) }
+}
+
+/**
+ * Winter only rows (segments/winter-trails) at a phone's width and a narrow window's: a line that wraps breaks only after its dot, never
+ * between the ❄ glyph and "Winter only".
+ */
+@PreviewTest
+@Preview(name = "phone", widthDp = 400, heightDp = 420, device = SCREENSHOT_DEVICE)
+@Preview(name = "narrow", widthDp = 300, heightDp = 520, device = SCREENSHOT_DEVICE)
+@Preview(name = "wider", widthDp = 340, heightDp = 480, device = SCREENSHOT_DEVICE)
+@Composable
+private fun WinterPlaceRows() {
+    val units = UnitSystem.Metric
+    ComponentPreview {
+        Column {
+            val rows = SegmentBrowseSamples.winterValley.areaRows
+            rows.forEachIndexed { index, run ->
+                PlaceRow(
+                    SegmentBrowseTexts.name(run.row),
+                    SegmentBrowseTexts.line(run, units),
+                    Modifier.lazyCardRow(first = index == 0, last = index == rows.lastIndex),
+                    mark = BrowseMark.Line(run.row.rating),
+                    value = SegmentBrowseTexts.awayParts(run.metersAway, units),
+                    lineEnd = SegmentBrowseTexts.lineEnd(run.row),
+                )
+            }
+        }
+    }
 }

@@ -150,7 +150,9 @@ class WinterTrailsTest {
     @Test
     fun aWinterOnlyRowEndsWithWinterOnly() = runComposeUiTest {
         setContent { AppPreview { SegmentBrowseUi(SegmentBrowseSamples.winterValley) } }
-        onAllNodesWithText("Winter only", substring = true, useUnmergedTree = true).assertCountEquals(2)
+        // Read as a screen reader gets each row (merged): the line ends "❄ Winter only" once; the drawn end piece says nothing again.
+        onAllNodesWithText("Winter only", substring = true).assertCountEquals(2)
+        onAllNodesWithText("❄ Winter only", substring = true).assertCountEquals(2)
         onNodeWithText("Beaver Creek Trail").assertExists()
     }
 }
