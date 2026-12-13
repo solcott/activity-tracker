@@ -192,6 +192,23 @@
         /// The dive site page (ios-native-map) in each state it shows, states beyond content loading apart.
         static var diveSite: [String: SiteState] { SitePackage.SiteSamples.shared.all }
         static var diveSiteVariants: [String: SiteState] { SitePackage.SiteSamples.shared.variants }
+        /// A climbing route's page, a crag's routes and Add route (climbing/route-records); states beyond content loading apart.
+        static var route: [String: RouteState] { SitePackage.RouteSamples.shared.all }
+        static var routeVariants: [String: RouteState] { SitePackage.RouteSamples.shared.variants }
+        static var cragRoutes: [String: CragRoutesState] { SitePackage.CragRoutesSamples.shared.all }
+        static var cragRoutesVariants: [String: CragRoutesState] { SitePackage.CragRoutesSamples.shared.variants }
+        static var createRoute: [String: CreateRouteState] { SitePackage.CreateRouteSamples.shared.all }
+        static var createRouteVariants: [String: CreateRouteState] { SitePackage.CreateRouteSamples.shared.variants }
+        /// The climbing pyramid (climbing/route-ticks) in each state it shows.
+        static var climbingPyramid: [String: ClimbingPyramidState] { ProfilePackage.ClimbingPyramidSamples.shared.all }
+        /// Edit activity's Routes strip: Alice's three ticks, then with Add route open; and the tick sheet for a new tick, one in the
+        /// strip (More… open, Remove) and a boulder problem's (climbing/route-ticks).
+        static var ticks: TicksField { EditPackage.EditActivitySamples.shared.ticksField }
+        static var ticksAdding: TicksField { EditPackage.EditActivitySamples.shared.ticksAdding }
+        static var tickSheets: [String: TickSheet] {
+            let samples = EditPackage.EditActivitySamples.shared
+            return ["new": samples.tickSheetNew, "existing": samples.tickSheetExisting, "boulder": samples.tickSheetBoulder]
+        }
         /// The interactive maps (ios-native-interactive-maps): the enlarged segment map, segment browse and Accept invite, each in its
         /// shared samples and the states beyond content loading.
         static var segmentMap: [String: SegmentMapState] { SegmentPackage.SegmentMapSamples.shared.variants }
