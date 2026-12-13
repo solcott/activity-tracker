@@ -650,6 +650,7 @@ private struct ActivitySections {
             }
         }
         CragSection(page: page)
+        SpotSection(page: page)
         SitesReachedSection(page: page)
         let lifts = page.lifts.elements(as: LiftRides.self)
         if !lifts.isEmpty {
@@ -1009,6 +1010,36 @@ private struct CragSection: View {
                     value: row.elevation, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
             } header: {
                 SectionHeader(Text(texts.cragTitle))
+            }
+        }
+    }
+}
+
+/// The surf or swim spot a session was at (sites/water-spots), as the shared `SpotCard`: one place row with its sea-glass mark, its name,
+/// its kicker and break or water, and the time inside trailing; the row opens the spot. With no spot, the owner of a session at a break no
+/// spot covers sees the shared `SpotPromptCard`: Not at a spot yet, and Add spot.
+private struct SpotSection: View {
+    let page: ActivityDetailPage
+
+    var body: some View {
+        let texts = SitesReachedTexts.shared
+        if let row = texts.spot(activity: page.activity) {
+            Section {
+                PlaceRow(
+                    mark: .water(glyph: texts.spotGlyph(activity: page.activity).drawable), name: Text(row.name), line: Text(row.line),
+                    value: row.elevation, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
+            } header: {
+                SectionHeader(Text(texts.spotTitle))
+            }
+        } else if page.canCreateSpot {
+            let pageTexts = ActivityPageTexts.shared
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(pageTexts.spotPromptTitle).font(.headline)
+                    Text(pageTexts.spotPromptLine(activity: page.activity)).font(.subheadline).foregroundStyle(.secondary)
+                    AppSecondaryButton(pageTexts.addSpot) { page.eventSink(ActivityDetailEvent.CreateSpot.shared) }
+                }
+                .padding(.vertical, 4)
             }
         }
     }

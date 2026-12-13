@@ -44,8 +44,8 @@ struct SitePage: View {
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadDiveSite, retry: retry).listStatusRow()
             // The middle detent shows the sign and this card (ui/card-pages); each card marks its own row as the lead.
-            if state.isCrag {
-                // Its official or steward band first, then climbers' word (sites/crags).
+            if state.hasReports {
+                // Its official or steward band first, then climbers' or the water's word (sites/crags, sites/water-spots).
                 if let card = state.reports.card {
                     TrailConditionsSection(fields: state.reports, card: card, lead: true)
                 }
@@ -252,7 +252,7 @@ private struct SiteStrips: View {
                 namesLabel.accessibilityElement(children: .combine)
             }
             DisclosureGroup(isExpanded: binding(.About)) {
-                SiteAbout(site: site) { send(SiteEvent.OpenOriginal.shared) }
+                SiteAbout(site: site, spotAbout: state.shownSpotAbout) { send(SiteEvent.OpenOriginal.shared) }
             } label: {
                 StripLabel(Text(texts.aboutTitle), summary: Text(texts.aboutSummary(site: site)))
             }
@@ -309,6 +309,8 @@ extension SiteConditionsDetail {
 /// what it means and Open the original.
 private struct SiteAbout: View {
     let site: SiteView
+    /// A spot's break or water, and its sports (sites/water-spots).
+    let spotAbout: [any AppText]
     let openOriginal: () -> Void
 
     @Environment(\.stats) private var stats
@@ -320,6 +322,7 @@ private struct SiteAbout: View {
             // A crag's rock and styles (sites/crags).
             if let rock = CragTexts.shared.rock(climbing: site.record.climbing) { Text(rock) }
             if let styles = CragTexts.shared.styles(climbing: site.record.climbing) { Text(styles) }
+            ForEach(Array(spotAbout.enumerated()), id: \.offset) { Text($0.element) }
             Text(texts.createdBy(site: site)).font(.subheadline).foregroundStyle(.secondary)
             if let access = texts.access(site: site) { Text(access) }
         }

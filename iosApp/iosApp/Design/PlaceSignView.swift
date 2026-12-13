@@ -38,6 +38,7 @@ struct PlaceSignView<Lines: View>: View {
                     }
                 case .Summit, .Pass: ContourRings(colour: style.detail)
                 case .Crag: CrossBedding(colour: style.detail)
+                case .Water: SwellArcs(colour: style.detail)
                 default: EmptyView()
                 }
             }
@@ -57,6 +58,7 @@ struct PlaceSignView<Lines: View>: View {
                 if sign.showsFlag { DiveFlag() }
                 if sign.showsTile { ElevationTile(sign: sign, style: style) }
                 if sign.showsGrades { GradeTile(grades: sign.grades, style: style) }
+                if sign.showsSpot, let spot = sign.spot { SpotTile(spot: spot, style: style) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sign.kicker).font(.footnote).foregroundStyle(style.muted)
                     Text(verbatim: sign.name)
@@ -283,6 +285,55 @@ private struct GradeTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(grades?.spoken.map { Text($0) } ?? Text(verbatim: ""))
         .accessibilityHidden(grades?.spoken == nil)
+    }
+}
+
+/// A water spot's tile (sites/water-spots): foam holding the wave, kite or swimmer over the break or water in sea glass, read as one phrase
+/// ("Reef break").
+private struct SpotTile: View {
+    let spot: SignSpot
+    let style: PlaceSignStyle
+
+    var body: some View {
+        let alone = spot.word == nil
+        VStack(spacing: 0) {
+            Image(drawable: spot.glyph.drawable)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: alone ? 26 : 16, height: alone ? 26 : 16)
+            if let word = spot.word {
+                Text(word).font(.caption.weight(.bold)).lineLimit(1)
+            }
+        }
+        .foregroundStyle(style.panel)
+        .padding(4)
+        .frame(minWidth: 56, minHeight: 56)
+        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spot.spoken.map { Text($0) } ?? Text(verbatim: ""))
+        .accessibilityHidden(spot.spoken == nil)
+    }
+}
+
+/// The water sign's swell: faint wide arcs around a point below the sign's middle, as swell lines roll toward a beach.
+private struct SwellArcs: View {
+    let colour: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let centre = CGPoint(x: size.width / 2, y: size.height * 1.6)
+            let step: CGFloat = 12
+            var ry = step
+            while ry < centre.y + step {
+                let rx = ry * 2.3
+                context.stroke(
+                    Path(ellipseIn: CGRect(x: centre.x - rx, y: centre.y - ry, width: rx * 2, height: ry * 2)),
+                    with: .color(colour), lineWidth: 1)
+                ry += step
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

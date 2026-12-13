@@ -108,6 +108,10 @@ struct TrailConditionsSection: View {
                 // "The One Authority Rule").
                 ConditionLead(text: lead, closed: card.closed, font: card.quietLead ? .headline : .title2.weight(.bold))
             }
+            // A water spot's cells, one per group (sites/water-spots).
+            if card.hasCells {
+                ConditionCellsRow(cells: card.shownCells)
+            }
             if let line = card.leadLine {
                 Text(line).font(.subheadline).foregroundStyle(.secondary)
             }
@@ -337,7 +341,16 @@ struct TrailReportSheetView: View {
                 Section {
                     Text(sheet.subtitle).font(.subheadline).foregroundStyle(.secondary)
                 }
-                tagSection(sheet.surfaceTitle, tags: sheet.shownSurface)
+                if !sheet.shownSurface.isEmpty {
+                    tagSection(sheet.surfaceTitle, tags: sheet.shownSurface)
+                }
+                // A water spot's groups, each under its heading, and the water's stepper (sites/water-spots).
+                ForEach(Array(sheet.shownGroups.enumerated()), id: \.offset) { _, group in
+                    tagSection(group.title, tags: group.shownToggles)
+                }
+                if let water = sheet.water {
+                    WaterStepperSection(water: water) { send(TrailReportEvent.WaterTemp(tenths: $0)) }
+                }
                 if !sheet.shownOnTrail.isEmpty {
                     tagSection(sheet.onTrailTitle, tags: sheet.shownOnTrail)
                 }
@@ -502,6 +515,64 @@ struct TrailAddPhotosView: View {
         .disabled(!photo.enabled)
         .accessibilityLabel(Text(LabelText.shared.photoDescription(alt: photo.alt)))
         .accessibilityAddTraits(photo.selected ? .isSelected : [])
+    }
+}
+
+/// A water spot's Conditions cells (sites/water-spots), as the shared `ConditionCells`: equal cells parted by hairlines, each its group's
+/// label over the lead answer (a dash when nobody gave one) and how many named it, read as one element.
+struct ConditionCellsRow: View {
+    let cells: [ConditionCell]
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(Array(cells.enumerated()), id: \.offset) { index, cell in
+                    if index > 0 { Divider() }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(cell.label).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        Text(cell.shown(units: stats.units)).font(.subheadline.weight(.semibold)).lineLimit(2)
+                        if let count = cell.countText {
+                            Text(count).font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(cell.spoken(units: stats.units)))
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A spot report's water temperature (sites/water-spots), as the shared sheet's: colder and warmer around the value in the athlete's units,
+/// or "optional" until a first step gives it one; Clear takes it away again.
+struct WaterStepperSection: View {
+    let water: WaterStepper
+    let change: (Int32?) -> Void
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        Section {
+            HStack(spacing: 12) {
+                AppIconButton(.minus, label: .spotReportWaterLess) {
+                    change(water.stepped(up: false, units: stats.units))
+                }
+                Text(water.shown(units: stats.units))
+                    .font(.headline)
+                    .foregroundStyle(water.tenthsCelsius == nil ? .secondary : .primary)
+                AppIconButton(.add, label: .spotReportWaterMore) {
+                    change(water.stepped(up: true, units: stats.units))
+                }
+                Spacer()
+                if water.tenthsCelsius != nil {
+                    AppTextButton(.spotReportWaterClear) { change(nil) }
+                }
+            }
+        } header: {
+            SectionHeader(Text(.spotGroupWater))
+        }
     }
 }
 

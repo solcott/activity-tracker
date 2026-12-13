@@ -101,7 +101,7 @@ struct ActivityPageMenu: View {
         case .Combine, .AddRecording, .CreateSegment: .add
         case .Split, .Ungroup: .ungroup
         case .HideStart, .HideEnd: .hide
-        case .CreateDiveSite: .location
+        case .CreateDiveSite, .CreateSpot: .location
         case .Trim: .trim
         case .Export: .export
         default: .delete
