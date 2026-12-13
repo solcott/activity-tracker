@@ -13,7 +13,7 @@ struct SegmentListsSnapshotTests {
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let starredVariants = ["unavailable", "unstarFailed", "needsSignIn"]
-    nonisolated private static let leaderboardVariants = ["filtered", "firstPage", "ownRow"]
+    nonisolated private static let leaderboardVariants = ["filtered", "firstPage", "ownRow", "bestLaps"]
     nonisolated private static let mayorsVariants = ["filtered", "ownRow"]
     nonisolated private static let regularsVariants = ["lastYear", "ownRow"]
 

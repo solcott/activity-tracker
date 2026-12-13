@@ -14,7 +14,8 @@ struct PlaceSignStyle {
     static func of(_ look: PlaceSignLook) -> PlaceSignStyle {
         switch look {
         case .Trail: trail
-        case .Paved: paved
+        case .Paved, .Kerb: paved
+        case .Tartan: tartan
         case .Summit, .Pass: summit
         case .Crag: crag
         case .Water: water
@@ -53,10 +54,21 @@ struct PlaceSignStyle {
         panel: Color(.placeSignWaterPanel), ink: Color(.placeSignWaterInk), muted: Color(.placeSignWaterMuted),
         detail: .white.opacity(0.06), edge: .white.opacity(0.2))
 
+    /// Terracotta tartan with warm white lettering: a running track (segments/lap-tracks). Its lane lines are white in the centre line's
+    /// row, and its lap tile is `ink` holding the lap oval and the lap in `panel`.
+    static let tartan = PlaceSignStyle(
+        panel: Color(.placeSignTartanPanel), ink: Color(.placeSignTartanInk), muted: Color(.placeSignTartanMuted),
+        detail: .clear, edge: .white.opacity(0.2))
+
     /// The paved sign's dashed centre line.
     static let centreLine = Color(.placeSignCentreLine)
     /// The diver-down flag's red.
     static let flagRed = Color(.placeSignFlagRed)
+    /// The red of a velodrome's or circuit's kerb band (segments/lap-tracks), striped with `kerbWhite`.
+    static let kerbRed = Color(.placeSignKerbRed)
+    static let kerbWhite = Color.white
+    /// A running track's lane lines.
+    static let laneLine = Color.white
     /// The cream tile a trail sign's rating shapes sit on.
     static let ratingTile = Color(.placeSignRatingTile)
     /// A cave's or cavern's warning band, deeper than the dive panel, its line in `overheadLine` and a hairline (`overheadRule`) over it.

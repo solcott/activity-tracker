@@ -709,6 +709,20 @@
             HeadlinePage().defaultScrollAnchor(scrolled ? .bottom : .top)
         }
 
+        /// The lap track signs (segments/lap-tracks): a running track's tartan with lane lines, a kart circuit's asphalt with its kerb, a
+        /// dirt pump track's park brown, each with the lap tile, and the swatches an activity's Tracks rows lead with.
+        static var trackSigns: some View {
+            VStack(spacing: 12) {
+                ForEach(["runningTrack", "kartCircuit", "pumpTrack"], id: \.self) { sample in
+                    if let sign = Samples.segmentVariants[sample]?.sign(units: .Metric) { PlaceSignView(sign: sign) }
+                }
+                HStack(spacing: 12) {
+                    ForEach([PlaceSignLook.Tartan, .Kerb, .Trail, .Paved], id: \.self) { TrackSwatch(look: $0) }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+
         /// Trail ratings (segments/trail-ratings): each level's swatch, an unrated one, and the legend of a sample map, every level (the
         /// Trail page's; browse's map has none).
         static var ratings: some View {
@@ -1229,6 +1243,7 @@
     #Preview("Recording pill, paused") { DesignGallery.recordingPill("paused") }
     #Preview("Tabs") { DesignGallery.shellTabs(sidebar: false) }
     #Preview("Sidebar", traits: .landscapeLeft) { DesignGallery.shellTabs(sidebar: true) }
+    #Preview("Track signs") { DesignGallery.trackSigns }
     #Preview("Notices") { DesignGallery.notices }
     #Preview("Save bars") { DesignGallery.saveBars }
     #Preview("Publish bars") { DesignGallery.publishBars }

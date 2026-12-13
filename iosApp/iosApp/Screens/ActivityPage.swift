@@ -4,7 +4,7 @@ import SwiftUI
 /// (expanding to the enlarged map) and the photos as one mosaic (`MediaMosaicView`), who, when and what, the hero figures, likes and who
 /// liked it with the comments in brief in one section (`CommentsPreviewRows`, which open the Comments screen), Together with, the training
 /// load, the cards in the sport's order (the lead open with its native charts, zones and figures, the rest as one-row strips that open
-/// them, each table's first rows with Show all), the segment efforts and lifts, and a last row opening All data (`ActivityDataView`). The
+/// them, each table's first rows with Show all), the segment efforts, lifts and lap tracks, and a last row opening All data (`ActivityDataView`). The
 /// owner's menu and Report on someone else's activity are in the bar (`ActivityPageMenu`), the report sheet over it (`reporting(_:)`).
 /// Once a side pane fits (`SidePane`: 840 points wide and 500 tall) the mosaic, header and the All data row (or All data itself) sit in a
 /// 400-point pane beside the cards, as the shared page lays it out when Expanded, while it has cards or may still get them (`panesCards`):
@@ -676,6 +676,7 @@ private struct ActivitySections {
                 SectionHeader(Text(texts.liftsHeading))
             }
         }
+        TracksSection(page: page)
     }
 
 }
@@ -1043,6 +1044,56 @@ private struct SpotSection: View {
             }
         }
     }
+}
+
+/// The lap tracks the activity went round (segments/lap-tracks), after its lifts, as the shared `ActivityTracksCard`: a row per track,
+/// its sign's swatch, its name and line ("Circuit · 15 laps · 14:31 on track"), and trailing its rank and PR and its value over what it
+/// is ("56.2" over "best lap"), opening the track's page. What each row says is Kotlin's (`TrackSession`).
+private struct TracksSection: View {
+    let page: ActivityDetailPage
+
+    var body: some View {
+        let tracks = page.tracks.elements(as: TrackSession.self)
+        if !tracks.isEmpty {
+            Section {
+                ForEach(Array(tracks.enumerated()), id: \.offset) { _, track in
+                    Button {
+                        page.eventSink(track.open)
+                    } label: {
+                        StatTableRow(
+                            value: Text(verbatim: track.value), valueLabel: Text(track.valueLabel), alignment: .center
+                        ) {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                TrackSwatch(look: track.look)
+                                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Self.swatchRaise }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: track.name)
+                                    Text(track.line).font(.footnote).foregroundStyle(.secondary)
+                                }
+                            }
+                        } marks: {
+                            if let rank = track.rank {
+                                Text(rank).font(.footnote.weight(.bold))
+                            }
+                            if let pr = track.pr {
+                                Text(pr).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
+                            }
+                        }
+                        .foregroundStyle(.primary)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                }
+            } header: {
+                SectionHeader(Text(ActivityPageTexts.shared.tracksHeading))
+            }
+        }
+    }
+
+    /// How far above the name's baseline the swatch is centred: half the body text's capital height, at the reader's text size.
+    private static var swatchRaise: CGFloat { UIFont.preferredFont(forTextStyle: .body).capHeight / 2 }
 }
 
 /// The summits and passes the activity reached (sites/summits), after its segments, as the shared `SitesReachedCard`: a place row per

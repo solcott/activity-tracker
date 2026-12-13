@@ -74,7 +74,7 @@ struct SegmentTextTests {
         let state = try #require(Samples.segmentVariants["snowmobile"])
         #expect(!state.showsBoards && state.showsEfforts)
         #expect(read(state.effortsHeading) == "Your rides")
-        #expect(read(state.unrankedNote) == "Snowmobile rides aren't ranked.")
+        #expect(read(state.unrankedNote(units: .Metric)) == "Snowmobile rides aren't ranked.")
         let none = try #require(Samples.segmentVariants["snowmobileNoRides"])
         #expect(!none.saysNoEfforts)
     }
@@ -82,7 +82,70 @@ struct SegmentTextTests {
     @Test func aSledRunHasNoBoardsOrEfforts() throws {
         let state = try #require(Samples.segmentVariants["sled"])
         #expect(!state.showsBoards && !state.showsEfforts)
-        #expect(state.unrankedNote == nil)
+        #expect(state.unrankedNote(units: .Metric) == nil)
+    }
+
+    @Test func aRankedRunningTrackReadsItsSignAndBestLaps() throws {
+        let state = try #require(Samples.segmentVariants["runningTrack"])
+        let sign = try #require(state.sign(units: .Metric))
+        #expect(sign.look == .Tartan && sign.showsLaneLines && !sign.showsKerb && sign.showsLap)
+        #expect(read(sign.kicker) == "Running track · Run")
+        let lap = try #require(sign.lap)
+        #expect([read(lap.value), read(lap.unit)] == ["400", "m"])
+        #expect(read(state.leaderboardTitle) == "Best laps")
+        #expect(state.showsBoards)
+        #expect(state.unrankedNote(units: .Metric) == nil)
+        let effort = try #require(state.efforts.elements(as: EffortView.self).first)
+        #expect(EffortTexts.shared.time(effort: effort) == "1:22.3")
+        #expect(read(TrackTexts.shared.valueLabel(effort: effort)) == "best lap")
+        #expect(read(EffortTexts.shared.track(effort: effort)) == "18 laps · 32:00 on track")
+    }
+
+    @Test func aShortVelodromeListsSessionsThatArentRanked() throws {
+        let state = try #require(Samples.segmentVariants["velodrome"])
+        #expect(try #require(state.sign(units: .Metric)).look == .Kerb)
+        #expect(!state.showsBoards)
+        #expect(read(state.effortsHeading) == "Your sessions")
+        #expect(
+            read(state.unrankedNote(units: .Metric)) == "Laps on tracks under 800 m aren't ranked: GPS can't time them fairly.")
+        #expect(
+            read(state.unrankedNote(units: .Imperial)) == "Laps on tracks under 0.5 mi aren't ranked: GPS can't time them fairly.")
+        let effort = try #require(state.efforts.elements(as: EffortView.self).first)
+        #expect(EffortTexts.shared.time(effort: effort) == "51:02")
+        #expect(read(TrackTexts.shared.valueLabel(effort: effort)) == "on track")
+        #expect(read(EffortTexts.shared.track(effort: effort)) == "96 laps")
+    }
+
+    @Test func aKartCircuitSaysItsLapsArentRanked() throws {
+        let state = try #require(Samples.segmentVariants["kartCircuit"])
+        let sign = try #require(state.sign(units: .Metric))
+        #expect(sign.showsKerb && read(sign.kicker) == "Circuit · Motor")
+        #expect(read(state.unrankedNote(units: .Metric)) == "Circuit laps aren't ranked.")
+        #expect(state.endsUnranked)
+    }
+
+    @Test func aBoardOfBestLapsReadsToTheTenth() throws {
+        let state = try #require(Samples.segmentLeaderboardVariants["bestLaps"])
+        let entries = state.entries.items.compactMap { $0 as? LeaderboardEntry }
+        let first = try #require(entries.first)
+        #expect(state.bestLaps)
+        #expect(read(state.title) == "Best laps")
+        #expect(read(SegmentBoardTexts.shared.time(entry: first)) == "1:14.2")
+        #expect(read(state.laps(entry: first)) == "of 24 laps")
+        #expect(read(state.gap) == "8.1 s behind 1st")
+        #expect(LapTimeFormat.shared.format(millis: 3_723_456) == "1:02:03.4")
+    }
+
+    @Test func aTrackDayListsItsTracks() throws {
+        let state = try #require(Samples.activityDetailMosaics["trackDay"])
+        let page = try #require(state.content.data as? ActivityDetailPage)
+        let tracks = page.tracks.elements(as: TrackSession.self)
+        #expect(tracks.map(\.name) == ["Highland High Track", "Thunder Kart Circuit", "Ridgeline Pump Track"])
+        #expect(tracks.map(\.look) == [.Tartan, .Kerb, .Trail])
+        #expect(read(tracks[0].line) == "Running track · 18 laps · 32:00 on track")
+        #expect(tracks[0].value == "1:22.3" && read(tracks[0].valueLabel) == "best lap")
+        #expect(read(tracks[2].valueLabel) == "on track")
+        #expect(read(ActivityPageTexts.shared.tracksHeading) == "Tracks")
     }
 
     @Test func aSnowshoeRoutesKickerAndRowSaySo() throws {

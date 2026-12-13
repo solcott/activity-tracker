@@ -40,17 +40,20 @@ struct StatBlock: View {
 /// lift's or an effort's time.
 struct StatTableRow<Label: View, Marks: View>: View {
     private let value: Text
+    private let valueLabel: Text?
     private let muted: Bool
     private let alignment: VerticalAlignment
     private let label: Label
     private let marks: Marks
 
-    /// `alignment` lines the value up with the label's first line, or (`.center`) with a label of several lines as a whole.
+    /// `alignment` lines the value up with the label's first line, or (`.center`) with a label of several lines as a whole. A
+    /// `valueLabel` is a muted word under the value (a lap track's "best lap").
     init(
-        value: Text, muted: Bool = false, alignment: VerticalAlignment = .firstTextBaseline, @ViewBuilder label: () -> Label,
-        @ViewBuilder marks: () -> Marks
+        value: Text, valueLabel: Text? = nil, muted: Bool = false, alignment: VerticalAlignment = .firstTextBaseline,
+        @ViewBuilder label: () -> Label, @ViewBuilder marks: () -> Marks
     ) {
         self.value = value
+        self.valueLabel = valueLabel
         self.muted = muted
         self.alignment = alignment
         self.label = label()
@@ -61,11 +64,14 @@ struct StatTableRow<Label: View, Marks: View>: View {
         HStack(alignment: alignment, spacing: 12) {
             label.frame(maxWidth: .infinity, alignment: .leading)
             marks
-            value
-                .fontWeight(muted ? .regular : .medium)
-                .monospacedDigit()
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(muted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+            VStack(alignment: .trailing, spacing: 2) {
+                value
+                    .fontWeight(muted ? .regular : .medium)
+                    .monospacedDigit()
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(muted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                valueLabel?.font(.footnote).foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -74,9 +80,10 @@ struct StatTableRow<Label: View, Marks: View>: View {
 extension StatTableRow where Marks == EmptyView {
     /// A row with no marks before its value.
     init(
-        value: Text, muted: Bool = false, alignment: VerticalAlignment = .firstTextBaseline, @ViewBuilder label: () -> Label
+        value: Text, valueLabel: Text? = nil, muted: Bool = false, alignment: VerticalAlignment = .firstTextBaseline,
+        @ViewBuilder label: () -> Label
     ) {
-        self.init(value: value, muted: muted, alignment: alignment, label: label) { EmptyView() }
+        self.init(value: value, valueLabel: valueLabel, muted: muted, alignment: alignment, label: label) { EmptyView() }
     }
 }
 

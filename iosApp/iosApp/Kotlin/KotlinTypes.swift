@@ -812,6 +812,10 @@ typealias PlaceSign = SegmentPackage.PlaceSign
 typealias PlaceSignWarning = SegmentPackage.PlaceSignWarning
 typealias SignElevation = SegmentPackage.SignElevation
 typealias PlaceSignLook = SegmentPackage.PlaceSignLook
+// Lap tracks (segments/lap-tracks): the sign's lap tile, the shared track texts and an activity's Tracks rows.
+typealias SignLap = SegmentPackage.SignLap
+typealias TrackTexts = SegmentPackage.TrackTexts
+typealias LapTimeFormat = SegmentPackage.LapTimeFormat
 // Crags (sites/crags): the sign's grade tile and the shared climbing texts.
 typealias SignGrades = SegmentPackage.SignGrades
 typealias CragTexts = SegmentPackage.CragTexts
@@ -924,6 +928,7 @@ typealias DetailSection = DetailPackage.DetailSection
 typealias SegmentEffortGroup = DetailPackage.SegmentEffortGroup
 typealias SegmentEffortRow = DetailPackage.SegmentEffortRow
 typealias LiftRides = DetailPackage.LiftRides
+typealias TrackSession = DetailPackage.TrackSession
 typealias GroupPartner = LexiconAppPackage.GroupPartner
 typealias RecordingView = LexiconAppPackage.RecordingView
 typealias MemberView = LexiconAppPackage.MemberView

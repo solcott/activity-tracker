@@ -114,6 +114,10 @@ struct DesignSnapshotTests {
         assertAppSnapshot(of: DesignGallery.placeSigns, size: CGSize(width: 393, height: 620), named: "placeSigns")
     }
 
+    @Test func trackSigns() {
+        assertAppSnapshot(of: DesignGallery.trackSigns, size: CGSize(width: 393, height: 620), named: "trackSigns")
+    }
+
     /// A page's name in its bar only once its headline has scrolled away (ui/card-pages).
     @Test(arguments: [false, true]) func headlinePage(scrolled: Bool) {
         assertAppSnapshot(
