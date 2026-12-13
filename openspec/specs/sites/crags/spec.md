@@ -158,7 +158,7 @@ A crag report SHALL be a `feed.siteReport` in its author's repo naming a site by
 - a note of at most 300 graphemes;
 - at most 4 photos.
 
-The AppView SHALL ignore one in any space, one naming a site that isn't an active crag, and one with neither a known tag nor a photo. It SHALL ignore unknown tags and keep the rest.
+The AppView SHALL ignore one in any space, one naming a site that isn't an active crag, surf spot or swim spot (`sites/water-spots` covers the spots' reports), and one with neither a known tag nor a photo. It SHALL ignore unknown tags and keep the rest.
 
 #### Scenario: Report written
 - **WHEN** alice reports Damp and Seeping on Left Flank with a note

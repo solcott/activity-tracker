@@ -7,7 +7,7 @@ What a site's kind is and the settings each kind carries, so every kind of place
 ## Requirements
 
 ### Requirement: Every site has one known kind
-A `feed.site` SHALL name exactly one kind, an open enum. The AppView SHALL index only sites of kinds it knows and SHALL drop others, re-indexing them when a later release learns their kind. The known kinds SHALL be `dive`, `summit`, `pass` and `crag` until another change adds one.
+A `feed.site` SHALL name exactly one kind, an open enum. The AppView SHALL index only sites of kinds it knows and SHALL drop others, re-indexing them when a later release learns their kind. The known kinds SHALL be `dive`, `summit`, `pass`, `crag`, `surf` and `swim` until another change adds one.
 
 #### Scenario: Dive site
 - **WHEN** the AppView indexes a `feed.site` of kind `dive` that is otherwise valid
@@ -16,6 +16,10 @@ A `feed.site` SHALL name exactly one kind, an open enum. The AppView SHALL index
 #### Scenario: Crag
 - **WHEN** the AppView indexes an importer's `feed.site` of kind `crag` that is otherwise valid
 - **THEN** it indexes it as a crag
+
+#### Scenario: Swim spot
+- **WHEN** the AppView indexes a `feed.site` of kind `swim` that is otherwise valid
+- **THEN** it indexes it as a swim spot
 
 #### Scenario: Kind not yet known
 - **WHEN** a `feed.site` of kind `spot` arrives before the AppView knows that kind
@@ -57,6 +61,10 @@ The apps SHALL read each kind's radius bounds and default from shared code that 
 - **WHEN** an athlete creates a site from their dive
 - **THEN** the form offers kind `dive`'s radius of 25 m to 500 m, starting at 100 m
 
+#### Scenario: Creating from a kite session
+- **WHEN** an athlete adds a spot from their Kiteboard session
+- **THEN** the form offers kind `surf`'s radius of 50 m to 3000 m, starting at 300 m
+
 ### Requirement: A site may carry its elevation
 The `feed.site` schema SHALL accept an optional elevation in whole metres, from -500 to 9000. The AppView SHALL serve it on a site of a kind that shows it (`summit`, `pass`) and ignore it on others.
 
@@ -67,3 +75,10 @@ The `feed.site` schema SHALL accept an optional elevation in whole metres, from 
 #### Scenario: Dive site with elevation
 - **WHEN** a dive site's record carries an elevation
 - **THEN** the dive site page shows no elevation
+
+### Requirement: Water spots take the sea-glass look
+A surf or swim spot's page SHALL take the sea-glass sign with its glyph tile and its Conditions strip, and SHALL show no dive photos (`sites/water-spots`).
+
+#### Scenario: Surf spot page
+- **WHEN** a viewer opens a site of kind `surf`
+- **THEN** the page shows the sea-glass sign with its glyph tile and the Conditions strip, and no dive photos
