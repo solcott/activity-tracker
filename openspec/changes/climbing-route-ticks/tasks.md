@@ -1,0 +1,81 @@
+# Tasks
+
+## 1. Before starting
+
+- [ ] 1.1 Read the surface brief (`.impeccable/surfaces/lcott-activitytracker-app-site-routeui-kt-198c0a2c.md`), the sketch `.impeccable/mocks/decision/climbing-route-ticks-details.html` (working material; ask the parent session for it if it isn't in the worktree) and design.md. Merge `main` into the branch, note the next free Flyway version (after V122 and any water-spots or lap-tracks claim), and record it in the shared notes. Confirm OSM's `climbing=route|route_bottom`, `climbing:grade:*`, `climbing:length` and `climbing:pitches` keys against the wiki's climbing scheme and correct design.md if any differs. Verify the brief, design.md and the specs agree.
+
+## 2. Lexicons and shared models
+
+- [ ] 2.1 Following the `lexicon-change` skill:
+  - add `feed.route`;
+  - add `aid`, `ice` and `mixed` to `feed.defs#climbingStyle`;
+  - add `feed.activity#tick` with the open enum `tickResult`, and `ticks` on `feed.activity` and `feed.activityDetails`;
+  - add `ticks` to `actor.activityDefaults#details`;
+  - add `#routeView`, `#routeViewBasic`, `#tickView`, `#routeConsensus`, `#ascentView` and `#pyramid`, `activityView.ticks` and `tickSummary`, and `siteView.activeRoutes`;
+  - add the queries `feed.getRoute`, `getCragRoutes`, `searchRoutes`, `checkRoute`, `getRouteAscents` and `getPyramid`, and `importer.checkRoutes`.
+
+  Verify `./gradlew lintLexicons` passes.
+- [ ] 2.2 Regenerate the generated namespaces. Add `DetailCategory.TICKS` (in `all`, `DetailVisibilities` get/of, its `SUMMARY_FIELDS` entry, default at the activity's tier), `TickResult.isSend`, and `GradeScale` (every system's scale, `index` and `step`). Verify `:core-lexicon:jvmTest` passes: `LexiconMirrorTest`, `DetailCategoryTest` (ticks split to the Ticks tier and merge back), `DetailCategoryLexiconTest`, a new `GradeScaleTest` (each system's order and written forms, unknown strings, stepping at the ends), and serialization tests for a route, a tick list and an unknown result.
+- [ ] 2.3 Add routes, ticks, the Ticks tier rule and every derived view (ascents, consensus floor, first send, pyramid, statuses) to `.agents/rules/privacy-model.md`, then run the `lexicon-auditor` agent over every changed NSID. Verify it reports no mismatch and `scripts/check-agent-sync.sh` passes.
+
+## 3. Importer
+
+- [ ] 3.1 Add `OsmData.routes()` after `crags()`: named route and route-bottom nodes, ways and relation members, assigned to their crag relation or boulder field, else the nearest crag whose radius holds them; orphans counted in the report. Verify `ExtractSitesTest` covers every import scenario in `climbing/route-records`: route bottom inside a crag, orphan route, problem in a boulder field.
+- [ ] 3.2 Read grade (crag's system first), style, length and pitches. Publish routes after their crags with rkey `osm-<type>-<id>` through `importer.checkRoutes`, updating in place and republishing a crag's routes when the crag's CID changes. Verify tests for grade in the crag's system, a re-import, and `PublishSitesTest` with route entries.
+- [ ] 3.3 Update the `segment-import` skill: the route rules, orphan counts and a per-region check. Verify `scripts/check-agent-sync.sh` passes.
+
+## 4. AppView: routes
+
+- [ ] 4.1 Add the migration (the version from 1.1): `routes` and `route_ticks` with their indexes (`route_ticks(route_uri, visibility)`, `(route_uri, author_did)`, `(author_did, is_send)`). Index `feed.route` from repos only, with validity, normalized names, `grade_index`, the 20-per-day limit (importer exempt) and duplicate detection, and drop routes from spaces. Verify `MigrationVersionsTest` and indexer tests for each scenario in `climbing/route-records`: imported route, route in a space, route under a dive site, crag deleted, ice route, unknown grade string, same route added twice, same name at another crag, twenty-first route.
+- [ ] 4.2 Add the route status pass beside the sites': importer routes active, proposed to active at 2 distinct tickers (every tier), archived at 180 days, and duplicates re-checked when their original goes. Verify tests: second climber (Only me) activates it, never ticked by anyone else archives it, and a duplicate becomes proposed when its original is deleted.
+- [ ] 4.3 Serve `getRoute`, `getCragRoutes` (grade order, style counts, proposed routes only to their author and tickers), `searchRoutes`, `checkRoute` (signed-in only) and `siteView.activeRoutes`. Verify route tests: Left Flank's routes in order, search across crags, another climber's search hiding a proposed route, a check of an existing name, signed-out refused on `checkRoute`.
+
+## 5. AppView: ticks and derived views
+
+- [ ] 5.1 Index ticks per origin into `route_ticks` (record and details origins at their tiers, outdoor Climb only, no recordings or combined members), re-tiered through `HeldRows`, and drop them with their origin. Verify indexer tests: public climb with Followers ticks (row at `followers` from the details origin), indoor climb ignored, Ticks narrowed then widened, tick naming a route indexed later, activity deleted.
+- [ ] 5.2 Serve `activityView.ticks` on `getActivity` (route basics, `firstSend` from the rows the viewer may see) and `tickSummary` on timelines, only at the Ticks tier. Verify tests: stranger with Followers ticks gets none, new send, earlier send hidden, blocked climber.
+- [ ] 5.3 Add `api/RouteViews.kt`: ascents (newest first, sends first within a day, leaderboard-hidden athletes out except the viewer's own, duplicates resolved), the Ascents and Climbers figures, the consensus (latest per climber, 3-climber floor), and `getPyramid` (first send per route, systems apart, unindexed grades out). Verify tests for each scenario: own ascent pinned first, hidden from leaderboards, private ticks not counted, twelve climbers, latest tick counts, too few climbers, follower's pyramid without an Only me send, signed-out viewer seeing only Public ticks.
+- [ ] 5.4 Add the route and tick rules to `.agents/rules/appview.md`'s privacy inventory and `appview-visibility.md` where tiers are listed. Verify `:server-appview:test` passes.
+
+## 6. Apps: data, texts and shared pieces
+
+- [ ] 6.1 Add `RouteRepository` in `:core-data-sites` (get, crag routes, search, check, publish through the outbox, ascents, pyramid), and carry ticks through `ActivityRepository`'s edit so `ActivityLayout` places them by Ticks' tier. Verify data tests: ticks saved at the activity's tier, at a narrower tier, moved on a Ticks change (written before removed), queued offline; a route published through the outbox once on a double tap.
+- [ ] 6.2 Add the strings (results and their meanings, styles, Routes, Hardest send, New, Ascents, Climbers, the Grade card lines, the pyramid's figures and "Easier", the strip and form labels, the Ticks category and its help) and build them in the texts (`RoutePageTexts`, tick strip lines, kicker "Sport route · 25 m"). Verify the texts tests and `SharedTextNamesTest`.
+- [ ] 6.3 Add `GradeChip`, `ResultChip`, `RouteRow` and `PyramidChart` (with the `PyramidChart` model in `:app-common-api` `app.chart`) to `:app-common-ui`. Verify UI tests (send vs other outline, a dash for no grade, "Easier" folding at 8 grades, the chart's one-sentence description) and screenshots for each in light and dark.
+
+## 7. Apps: screens (Compose)
+
+- [ ] 7.1 Scaffold `RouteScreen` and `CragRoutesScreen` in `feature/site` (with the `new-screen` skill) and their URLs in `:app-links`. Build the route page: place page with the crag's map, the sign (single grade tile, kicker, crag line opening the crag, Ascents and Climbers, Proposed badge), the Grade card as `mapSheetLead()`, the Ascents card (rank rows without ranks, the viewer pinned in the "you" tint). Add `RouteSamples` (route, proposed, no consensus, boulder problem). Verify presenter tests, `ContentLoadingConformanceTest`, UI tests and screenshots (light and dark).
+- [ ] 7.2 Add the crag page's Routes card after Your visits (grade bands, first 8, "All N routes", style chips only with two styles) and the Crag routes page with search; the sign's Routes figure from `activeRoutes`. Verify `SitePresenterTest`, UI tests for one style and no routes, and the crag screenshots updated.
+- [ ] 7.3 Add `CreateRouteScreen` (strips, duplicate check, publish bar) returning the route to Edit activity. Verify presenter tests: missing route published and ticked, duplicate offered with Publish unavailable; a screenshot.
+- [ ] 7.4 Add the Routes strip under Crag in Edit activity (outdoor Climb and Bouldering only), Add route (crag's routes, search, Add a missing route) and the tick sheet (`AppSheetHeader`, result choice list with More…, boulder results, Felt like stepper, note, Remove). Save names "Routes"; Who sees it offers Ticks once there are ticks. Verify `EditActivityPresenterTest` (add, edit, remove, boulder results, ungraded route without stepper, save names the change), a UI test that an indoor climb has no strip, and screenshots of the strip and the sheet.
+- [ ] 7.5 Add the activity page's Routes card after the Crag card (figures, rows hardest first, the owner's Ticks audience mark) and the feed card's Hardest figure from `tickSummary`. Verify `ActivityDetailUiTest` (Map narrower than Ticks shows Routes without Crag; Ticks hidden shows none), feed card tests and screenshots.
+- [ ] 7.6 Scaffold `ClimbingPyramidScreen` in `feature/profile` and add the profile's Climbing card after Goals. Verify presenter tests (Routes and Boulders chips only with sends, period switch, tapping a grade, several systems), profile tests (no card without visible sends) and screenshots.
+
+## 8. iOS
+
+- [ ] 8.1 Run `generateIosResources` and export what Swift needs. Then draw:
+  - `GradeChip`, `ResultChip` and `PyramidChartView` in `Design/`;
+  - `RoutePage` (back button naming the crag), `CragRoutesView` and `CreateRouteView`;
+  - the crag's Routes card on `SitePage`;
+  - the Routes strip and the tick sheet (toolbar actions, inline picker, stepper) in `ActivityForm.swift` and `EditActivityView`;
+  - the Routes card in `ActivityPageCards.swift`, and the Climbing card and `ClimbingPyramidView` from `ProfilePage.swift`.
+
+  Verify the simulator `xcodebuild`, the Swift stub check, the Swift tests, and new snapshots (route, proposed route, crag routes, tick strip, tick sheet, Routes card, pyramid, Climbing card), light and dark.
+
+## 9. Finish
+
+- [ ] 9.1 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief and the sketch, on Compose captures and iOS snapshots, light and dark. Apply its material fixes and record the verdict in the brief. Verify the brief has its Finish review.
+- [ ] 9.2 Add to DESIGN.md: the grade chip, the result chip, the route sign and Grade card under Place page, the pyramid chart beside the period bars, the Routes strip and tick sheet under Activity form, and the sidecar. List `RouteScreen`, `CragRoutesScreen`, `CreateRouteScreen` and `ClimbingPyramidScreen` in `.impeccable/redesign-status.md` and move the change's row to done. Verify `impeccable context` shows the new components.
+- [ ] 9.3 Run `./gradlew check`. Verify it passes.
+- [ ] 9.4 On the local stack (`scripts/dev.sh --seed alice`, plus a second and third account), extract and publish a small synthetic extract with a crag holding route nodes (two styles, one ungraded, one in a second system) and an orphan route. Then:
+  - as alice, tick three routes on a climb with Ticks at Followers and add a missing route;
+  - as bob (a follower), tick the added route so it becomes active, and as carol (not a follower), open the routes.
+
+  Check the route page, consensus floor, ascents, crag Routes card, tick editor, activity Routes card, feed card, Climbing card and pyramid in a Compose app and on iOS, and that carol sees none of alice's ticks. Record the result here. Restore any shared AppView exactly as found, as the earlier changes' 8.4 notes describe.
+
+## Workflow follow-up
+
+- Operator merges of route duplicates on the admin site.
+- Free-text ticks on indoor climbs with `indoor-venues`.
+- Grade conversion between systems for pyramids.
