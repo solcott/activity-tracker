@@ -85,20 +85,30 @@ struct SegmentTextTests {
         #expect(state.unrankedNote(units: .Metric) == nil)
     }
 
-    @Test func aRankedRunningTrackReadsItsSignAndBestLaps() throws {
+    @Test func aShortRunningTrackReadsItsSignAndSessions() throws {
         let state = try #require(Samples.segmentVariants["runningTrack"])
         let sign = try #require(state.sign(units: .Metric))
         #expect(sign.look == .Tartan && sign.showsLaneLines && !sign.showsKerb && sign.showsLap)
         #expect(read(sign.kicker) == "Running track · Run")
         let lap = try #require(sign.lap)
         #expect([read(lap.value), read(lap.unit)] == ["400", "m"])
+        #expect(!state.showsBoards)
+        #expect(read(state.effortsHeading) == "Your sessions")
+        let effort = try #require(state.efforts.elements(as: EffortView.self).first)
+        #expect(EffortTexts.shared.time(effort: effort) == "38:20")
+        #expect(read(TrackTexts.shared.valueLabel(effort: effort)) == "on track")
+        #expect(read(EffortTexts.shared.track(effort: effort)) == "24 laps")
+    }
+
+    @Test func aRankedCycleCircuitReadsItsBestLaps() throws {
+        let state = try #require(Samples.segmentVariants["cycleCircuit"])
         #expect(read(state.leaderboardTitle) == "Best laps")
         #expect(state.showsBoards)
         #expect(state.unrankedNote(units: .Metric) == nil)
         let effort = try #require(state.efforts.elements(as: EffortView.self).first)
-        #expect(EffortTexts.shared.time(effort: effort) == "1:22.3")
+        #expect(EffortTexts.shared.time(effort: effort) == "5:09.9")
         #expect(read(TrackTexts.shared.valueLabel(effort: effort)) == "best lap")
-        #expect(read(EffortTexts.shared.track(effort: effort)) == "18 laps · 32:00 on track")
+        #expect(read(EffortTexts.shared.track(effort: effort)) == "10 laps · 54:00 on track")
     }
 
     @Test func aShortVelodromeListsSessionsThatArentRanked() throws {
@@ -130,8 +140,8 @@ struct SegmentTextTests {
         let first = try #require(entries.first)
         #expect(state.bestLaps)
         #expect(read(state.title) == "Best laps")
-        #expect(read(SegmentBoardTexts.shared.time(entry: first)) == "1:14.2")
-        #expect(read(state.laps(entry: first)) == "of 24 laps")
+        #expect(read(SegmentBoardTexts.shared.time(entry: first)) == "5:01.8")
+        #expect(read(state.laps(entry: first)) == "of 12 laps")
         #expect(read(state.gap) == "8.1 s behind 1st")
         #expect(LapTimeFormat.shared.format(millis: 3_723_456) == "1:02:03.4")
     }
@@ -140,10 +150,11 @@ struct SegmentTextTests {
         let state = try #require(Samples.activityDetailMosaics["trackDay"])
         let page = try #require(state.content.data as? ActivityDetailPage)
         let tracks = page.tracks.elements(as: TrackSession.self)
-        #expect(tracks.map(\.name) == ["Highland High Track", "Thunder Kart Circuit", "Ridgeline Pump Track"])
-        #expect(tracks.map(\.look) == [.Tartan, .Kerb, .Trail])
-        #expect(read(tracks[0].line) == "Running track · 18 laps · 32:00 on track")
-        #expect(tracks[0].value == "1:22.3" && read(tracks[0].valueLabel) == "best lap")
+        #expect(tracks.map(\.name) == ["Riverside Cycle Circuit", "Valley Velodrome", "Ridgeline Pump Track"])
+        #expect(tracks.map(\.look) == [.Kerb, .Kerb, .Trail])
+        #expect(read(tracks[0].line) == "Cycle circuit · 10 laps · 54:00 on track")
+        #expect(tracks[0].value == "5:09.9" && read(tracks[0].valueLabel) == "best lap")
+        #expect(read(tracks[1].line) == "Velodrome · 48 laps" && read(tracks[1].valueLabel) == "on track")
         #expect(read(tracks[2].valueLabel) == "on track")
         #expect(read(ActivityPageTexts.shared.tracksHeading) == "Tracks")
     }
