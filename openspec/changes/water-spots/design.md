@@ -46,7 +46,7 @@ A kind has one visit rule, and a swim visits by its start while a board session 
 `SiteKinds.SWIM`:
 - radius 25–500 m, 150 m by default, and a 100 m duplicate distance;
 - the same activation and archiving;
-- sport `swim` without its indoor sub-sports (`SegmentSport.INDOOR`, which holds `pool`);
+- sport `swim` without its indoor sub-sports (`SegmentSport.INDOOR` plus `pool`: built, `INDOOR` holds indoor, virtual, treadmill and indoor track but not `pool`, so the kind names it beside them);
 - `VisitRule.ENTRY`;
 - athletes may create them.
 
@@ -72,8 +72,8 @@ A fifth element pass over nodes, ways and relations:
 - **Swim spots:** a named `leisure=swimming_area` or `leisure=bathing_place`, or a named `natural=water|beach|bay` with `sport=swimming`.
 - **Excluded:** `leisure=swimming_pool|water_park|sports_centre`, `building=*`, `indoor=yes`, and `location=indoor`. Pools are `indoor-venues`'.
 - **Both:** an element that is both gives two entries, `osm-<type>-<id>` for the surf spot and `osm-<type>-<id>-swim` for the swim spot, so each id stays stable.
-- **Break:** from the break tag OSM uses on surf spots. The first task confirms the key and its values against the wiki's surfing page, as crags did for grades, and maps only the four known values.
-- **Water:** from the element's own `water=lake|river|reservoir`, `natural=bay` or `natural=coastline` membership as sea, else the smallest `natural=water` area holding the centre in the extract.
+- **Break:** confirmed at build time, the OSM wiki documents no break key (there is no `Key:surfing` page; `sport=surfing` is documented with `natural=beach` and `natural=reef`). So the break comes from the element's own tags: `natural=reef` is a reef and `natural=beach` a beach. Point and river-mouth breaks are left to athletes.
+- **Water:** from the element's own `water=lake|river|reservoir`, `natural=bay` as sea, else the water of the smallest named `natural=water` area (`water=lake|river|reservoir`) whose outline holds the centre in the extract. Built without `natural=coastline` membership: the extract keeps no coastline, so an open-coast spot with none of these tags carries no water.
 - **Placement:** a surf node takes 300 m, or 1000 m when its sports are only kite and windsurf; a swim node 150 m; a way or relation sits at its centroid with its farthest known point plus 50 m, clamped to the kind's bounds.
 
 Publishing uses `importer.checkSites` and its per-kind duplicate rule. OSM maps few breaks, so the `segment-import` skill gains a note to expect thin coverage and to rely on athletes' spots.
@@ -147,7 +147,7 @@ Crags' `siteClosures` mapping accepts kind `surf` or `swim`. Its status values m
   `CragReportHolder` is the model for a `SpotReportHolder`, posting through `SiteReports`.
 
 ### The activity's Spot card
-A board session or swim with a visible spot visit shows a Spot card holding the place row, above Summits and passes, as the Crag card does. A board session's row trails its time inside, from a new `siteVisitView.inside` (seconds the dwell counted), stored as `site_visits.inside_s` by the DWELL branch. A swim's row trails nothing. `activityView.site` carries the spot.
+A board session or swim with a visible spot visit shows a Spot card holding the place row, above Summits and passes, as the Crag card does. A board session's row trails its time inside, from a new `activityView.siteInside` (seconds the dwell counted; built there because the lexicon has no `siteVisitView`, and `activityView.site` is where the spot reaches the activity), stored as `site_visits.inside_s` by the DWELL branch. A swim's row trails nothing. `activityView.site` carries the spot.
 
 ### Strings and fixtures
 New strings go in `strings.xml`: the kickers, sports, breaks, waters, groups and their tags, the hazards, figures, the strip's lines, the sheet's labels and notice, the Add spot card, and "Advisory". Then `generateIosResources`. `SiteSamples` gains `surfSpot`, `kiteSpot`, `swimSpot`, `swimAdvisory` and `spotNoReports`. The detail samples gain `surfSession` and `surfNoSpot`, and the create samples gain `createSpot`. Screenshots and iOS snapshots follow.
