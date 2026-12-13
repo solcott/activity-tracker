@@ -1,0 +1,39 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.actor.vouch",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A verifier vouches for an organization it knows (clubs/delegated-verification): a league for its teams, a governing body for its leagues. Public, like every repo record, and only ever about an organization, never an athlete. Keyed by the subject's DID, so there is one per pair and vouching again replaces it. It counts only while the AppView trusts its verifier for its kind and the subject still has the handle, name and kind written here. Deleting it ends the vouch. It grants nothing.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": ["subject", "handle", "displayName", "kind", "relation", "createdAt"],
+        "properties": {
+          "subject": { "type": "string", "format": "did", "description": "The organization vouched for. Equal to the record key." },
+          "handle": { "type": "string", "format": "handle", "description": "The subject's handle when vouched for." },
+          "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The subject's name when vouched for, as shown." },
+          "kind": {
+            "type": "string",
+            "maxLength": 64,
+            "knownValues": ["trailOrganization", "landManager", "league", "team"],
+            "description": "The subject's organization kind when vouched for."
+          },
+          "relation": {
+            "type": "string",
+            "maxLength": 64,
+            "knownValues": ["member", "chapter", "team", "district"],
+            "description": "How the subject belongs to the verifier. An unknown value reads as member."
+          },
+          "mayVouch": {
+            "type": "array",
+            "maxLength": 4,
+            "items": { "type": "string", "maxLength": 64, "knownValues": ["trailOrganization", "landManager", "league", "team"] },
+            "description": "The kinds the subject may vouch for in turn, one level only. Counts only from a verifier the operator lets delegate, and only for kinds within its own."
+          },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

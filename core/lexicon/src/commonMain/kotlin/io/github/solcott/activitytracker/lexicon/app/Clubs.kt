@@ -17,13 +17,14 @@ import kotlinx.datetime.daysUntil
 fun ClubKind.of(kind: String?): String = kind?.takeIf { it in all } ?: CLUB
 
 /**
- * The kinds that make a club an organization (clubs/trail-stewards, clubs/organization-accounts): a trail organization or a land manager.
- * Every reader of a club's kind (the apps, the AppView's grants and organization views) asks this one set.
+ * The kinds that make a club an organization (clubs/trail-stewards, clubs/organization-accounts, clubs/delegated-verification): a trail
+ * organization, a land manager, a league or a team. Every reader of a club's kind (the apps, the AppView's grants and organization views)
+ * asks this one set.
  */
 val ClubKind.organizationKinds: Set<String>
     get() = ORGANIZATION_KINDS
 
-private val ORGANIZATION_KINDS = setOf(ClubKind.ORGANIZATION, ClubKind.LAND_MANAGER)
+private val ORGANIZATION_KINDS = setOf(ClubKind.ORGANIZATION, ClubKind.LAND_MANAGER, ClubKind.LEAGUE, ClubKind.TEAM)
 
 /** The role keys clubs made here start with (design D2). Other apps' clubs may name others. */
 object ClubRole {

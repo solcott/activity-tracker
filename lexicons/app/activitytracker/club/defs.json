@@ -34,7 +34,7 @@
         "avatar": { "type": "string", "format": "uri" },
         "sports": { "type": "array", "items": { "type": "string" }, "description": "Empty when the club has no club.profile." },
         "homeLocation": { "type": "ref", "ref": "#place" },
-        "kind": { "type": "string", "knownValues": ["club", "organization", "landManager"] },
+        "kind": { "type": "string", "knownValues": ["club", "organization", "landManager", "league", "team"] },
         "joinPolicy": { "type": "string", "knownValues": ["open", "approval", "invite"], "description": "org.atgrp.config's. An unknown value means invite." },
         "visibility": { "type": "string", "knownValues": ["public", "unlisted", "private"] },
         "memberCount": { "type": "integer", "minimum": 0, "description": "Confirmed members, the AppView never among them." },
@@ -64,7 +64,8 @@
         "memberListVisibility": { "type": "string", "knownValues": ["anyone", "members"], "description": "anyone when the club shows its members (club.profile membersShown): non-members who may see it see the members listed there; members always see every member." },
         "rules": { "type": "array", "items": { "type": "ref", "ref": "#rule" }, "description": "In order. Empty when the viewer may not read the club's members space." },
         "stewardship": { "type": "ref", "ref": "#stewardshipView", "description": "Its trail stewardship (clubs/trail-stewards): to anyone while it is approved or lapsing; to its owners and admins in every state. Absent when it has none to show." },
-        "labelValueDefinitions": { "type": "array", "items": { "type": "ref", "ref": "com.atproto.label.defs#labelValueDefinition" }, "description": "To its confirmed members: how the club's own label values are shown, from its org.atgrp.labeler (clubs/club-moderation). A value without one is a neutral warning." }
+        "labelValueDefinitions": { "type": "array", "items": { "type": "ref", "ref": "com.atproto.label.defs#labelValueDefinition" }, "description": "To its confirmed members: how the club's own label values are shown, from its org.atgrp.labeler (clubs/club-moderation). A value without one is a neutral warning." },
+        "vouched": { "type": "ref", "ref": "app.activitytracker.actor.defs#vouchedCount", "description": "An organization club's, while its counted vouches cover at least one organization (clubs/delegated-verification). Absent otherwise." }
       }
     },
     "stewardshipView": {

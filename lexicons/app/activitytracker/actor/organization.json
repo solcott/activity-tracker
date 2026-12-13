@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "Declares that the account is an organization (clubs/organization-accounts): a trail organization or a land manager that uses its own account rather than a club. Public, like every repo record, so its contact must be the organization's, never a person's private one. Deleting it ends the declaration. Naming a club links them only while that club's club.profile names this account back.",
+      "description": "Declares that the account is an organization (clubs/organization-accounts): a trail organization, a land manager, a league or a team that uses its own account rather than a club. Public, like every repo record, so its contact must be the organization's, never a person's private one. Deleting it ends the declaration. Naming a club links them only while that club's club.profile names this account back.",
       "key": "literal:self",
       "record": {
         "type": "object",
@@ -13,8 +13,8 @@
           "kind": {
             "type": "string",
             "maxLength": 64,
-            "knownValues": ["trailOrganization", "landManager"],
-            "description": "What kind of organization it is. An unknown value reads as trailOrganization."
+            "knownValues": ["trailOrganization", "landManager", "league", "team"],
+            "description": "What kind of organization it is: league is a governing body or league, team a team or chapter (clubs/delegated-verification). An unknown value reads as trailOrganization."
           },
           "about": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "Who the organization is." },
           "contact": { "type": "string", "maxLength": 2000, "maxGraphemes": 200, "description": "How people reach the organization: an address or a page of its own." },

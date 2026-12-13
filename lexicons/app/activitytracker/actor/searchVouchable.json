@@ -1,0 +1,44 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.actor.searchVouchable",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Organizations an account or club might vouch for (clubs/delegated-verification), by handle or name, each with whether it may and why not. Only organizations, never athletes; blocks applied. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["q"],
+        "properties": {
+          "q": { "type": "string", "maxLength": 100, "description": "Search text, case-insensitive. A blank query finds nothing." },
+          "as": { "type": "string", "format": "did", "description": "A club the caller owns or administers. Absent for the caller's own account." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["organizations"],
+          "properties": {
+            "organizations": { "type": "array", "items": { "type": "ref", "ref": "#vouchable" } }
+          }
+        }
+      }
+    },
+    "vouchable": {
+      "type": "object",
+      "required": ["organization", "isClub", "allowed"],
+      "properties": {
+        "organization": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView" },
+        "isClub": { "type": "boolean" },
+        "name": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The name a vouch records: its name as written. Present when allowed." },
+        "allowed": { "type": "boolean", "description": "Whether the caller may vouch for it now." },
+        "reason": {
+          "type": "string",
+          "knownValues": ["kind", "outsideRegion", "nameReserved", "noName", "self"],
+          "description": "Why not, when not allowed. A client reads an unknown value as not allowed."
+        }
+      }
+    }
+  }
+}

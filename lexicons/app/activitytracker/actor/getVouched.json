@@ -1,0 +1,41 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.actor.getVouched",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "The organizations an organization's counted vouches cover (clubs/delegated-verification), for its page's tab: sorted by relation, then name. Only organizations, never athletes; organizations blocked either way with the viewer are left out.",
+      "parameters": {
+        "type": "params",
+        "required": ["actor"],
+        "properties": {
+          "actor": { "type": "string", "format": "did", "description": "The organization: an account or a club." },
+          "relation": { "type": "string", "maxLength": 64, "description": "Only those vouched for with this relation." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["organizations"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "organizations": { "type": "array", "items": { "type": "ref", "ref": "#vouchedOrganization" } }
+          }
+        }
+      }
+    },
+    "vouchedOrganization": {
+      "type": "object",
+      "description": "An organization a counted vouch covers.",
+      "required": ["organization", "relation", "isClub"],
+      "properties": {
+        "organization": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView" },
+        "relation": { "type": "string", "knownValues": ["member", "chapter", "team", "district"] },
+        "isClub": { "type": "boolean", "description": "True for an organization club, whose page is its club page." }
+      }
+    }
+  }
+}

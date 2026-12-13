@@ -190,6 +190,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetMembers
       - io.github.solcott.activitytracker.lexicon.app.GetModerationRole
       - io.github.solcott.activitytracker.lexicon.app.GetMutes
+      - io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
       - io.github.solcott.activitytracker.lexicon.app.GetPath
       - io.github.solcott.activitytracker.lexicon.app.GetPathConditions
       - io.github.solcott.activitytracker.lexicon.app.GetPaths
@@ -215,6 +216,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
       - io.github.solcott.activitytracker.lexicon.app.GetTrailReports
       - io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+      - io.github.solcott.activitytracker.lexicon.app.GetVouched
       - io.github.solcott.activitytracker.lexicon.app.GoalAttempt
       - io.github.solcott.activitytracker.lexicon.app.GoalClub
       - io.github.solcott.activitytracker.lexicon.app.GoalDayValue
@@ -280,6 +282,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
       - io.github.solcott.activitytracker.lexicon.app.OrganizationView
       - io.github.solcott.activitytracker.lexicon.app.OutsideVerification
+      - io.github.solcott.activitytracker.lexicon.app.OwnVouch
       - io.github.solcott.activitytracker.lexicon.app.PaceGroupView
       - io.github.solcott.activitytracker.lexicon.app.PathCredit
       - io.github.solcott.activitytracker.lexicon.app.PathKind
@@ -326,6 +329,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SearchSegments
       - io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
       - io.github.solcott.activitytracker.lexicon.app.SearchSites
+      - io.github.solcott.activitytracker.lexicon.app.SearchVouchable
       - io.github.solcott.activitytracker.lexicon.app.SegmentBoard
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
@@ -422,7 +426,17 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.TrainingLoad
       - io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
       - io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+      - io.github.solcott.activitytracker.lexicon.app.VerificationSource
       - io.github.solcott.activitytracker.lexicon.app.Visibility
+      - io.github.solcott.activitytracker.lexicon.app.VouchRecord
+      - io.github.solcott.activitytracker.lexicon.app.VouchRefusal
+      - io.github.solcott.activitytracker.lexicon.app.VouchRelation
+      - io.github.solcott.activitytracker.lexicon.app.VouchScope
+      - io.github.solcott.activitytracker.lexicon.app.VouchStatus
+      - io.github.solcott.activitytracker.lexicon.app.VouchVia
+      - io.github.solcott.activitytracker.lexicon.app.Vouchable
+      - io.github.solcott.activitytracker.lexicon.app.VouchedCount
+      - io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
       - io.github.solcott.activitytracker.lexicon.app.WaterType
       - io.github.solcott.activitytracker.lexicon.app.WorkoutSet
       - io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot

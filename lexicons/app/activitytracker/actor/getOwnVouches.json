@@ -1,0 +1,65 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.actor.getOwnVouches",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Every vouch an account or club wrote, with whether each counts and why not, and what it may vouch for (clubs/delegated-verification). Only to the author: the caller, or a club the caller owns or administers. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "as": { "type": "string", "format": "did", "description": "A club the caller owns or administers. Absent for the caller's own account." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["vouches"],
+          "properties": {
+            "scope": { "type": "ref", "ref": "#scope", "description": "What it may vouch for. Absent when no trust covers it, and then its vouches count for nothing." },
+            "cursor": { "type": "string" },
+            "vouches": { "type": "array", "items": { "type": "ref", "ref": "#ownVouch" } }
+          }
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "description": "What an account or club may vouch for: as a trusted verifier (a root), or as a root's delegate.",
+      "required": ["root", "rootName", "kinds"],
+      "properties": {
+        "root": { "type": "string", "format": "did", "description": "The trusted verifier: itself, or the one that lets it vouch." },
+        "rootName": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The name the operator set for the root." },
+        "kinds": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "description": "The organization kinds it may vouch for." },
+        "regionName": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The region its vouches must lie in. Absent for anywhere." },
+        "delegateKinds": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "description": "For a root whose trust allows one level: the kinds it may let a subject vouch for. Absent otherwise." }
+      }
+    },
+    "ownVouch": {
+      "type": "object",
+      "required": ["subject", "handle", "kind", "relation", "createdAt", "status", "vouchedHandle", "vouchedName", "vouchedKind", "isClub"],
+      "properties": {
+        "subject": { "type": "string", "format": "did" },
+        "handle": { "type": "string", "format": "handle", "description": "The subject's verified handle now." },
+        "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The subject's name shown now. Absent while withheld or unset." },
+        "avatar": { "type": "string", "format": "uri" },
+        "kind": { "type": "string", "maxLength": 64, "description": "The subject's organization kind now; the vouch's while it is no longer an organization (status notOrganization)." },
+        "isClub": { "type": "boolean" },
+        "relation": { "type": "string", "knownValues": ["member", "chapter", "team", "district"] },
+        "mayVouch": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "description": "As the record's." },
+        "createdAt": { "type": "string", "format": "datetime" },
+        "vouchedHandle": { "type": "string", "format": "handle", "description": "The handle the vouch was written for." },
+        "vouchedName": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The name the vouch was written for." },
+        "vouchedKind": { "type": "string", "maxLength": 64, "description": "The kind the vouch was written for." },
+        "status": {
+          "type": "string",
+          "knownValues": ["counted", "renamed", "handleChanged", "kindChanged", "notOrganization", "outOfScope", "outsideRegion", "verifierNotTrusted"],
+          "description": "counted, or why it doesn't count. A client reads an unknown value as not counted."
+        }
+      }
+    }
+  }
+}

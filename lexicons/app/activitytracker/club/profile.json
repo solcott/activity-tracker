@@ -46,9 +46,11 @@
             "knownValues": [
               "club",
               "organization",
-              "landManager"
+              "landManager",
+              "league",
+              "team"
             ],
-            "description": "organization is a trail organization or other local group; landManager is a land manager (clubs/organization-accounts). Absent or unknown reads as club."
+            "description": "organization is a trail organization or other local group; landManager is a land manager (clubs/organization-accounts); league is a governing body or league and team a team or chapter (clubs/delegated-verification). Absent or unknown reads as club."
           },
           "org": {
             "type": "string",

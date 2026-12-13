@@ -56,12 +56,13 @@
         "handle": { "type": "string", "format": "handle", "description": "handle.invalid when it doesn't resolve back to the DID." },
         "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
         "avatar": { "type": "string", "format": "uri" },
-        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager"], "description": "A client reads an unknown value as trailOrganization." },
+        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager", "league", "team"], "description": "A client reads an unknown value as trailOrganization." },
         "domain": { "type": "string", "format": "handle", "description": "Its handle when it is a domain of its own that resolves back to it, shown with a domain badge. Absent otherwise." },
         "class": { "type": "string", "knownValues": ["government", "education"], "description": "Its class while its domain verifies: from a .gov, .mil or .edu domain, or set by an operator. Absent otherwise; a client shows an unknown value as none." },
         "classSource": { "type": "string", "knownValues": ["auto", "operator"], "description": "Where class comes from. Present with class." },
         "verifiedBy": { "type": "array", "items": { "type": "ref", "ref": "#outsideVerification" }, "description": "Its counted outside verifications (identity/outside-verifications), in the operator's order of trusted verifiers. Absent when none counts." },
         "verificationPaused": { "type": "array", "items": { "type": "ref", "ref": "#pausedVerification" }, "description": "To its subject alone (the account, or a club's managers): the verifications that would count but for a changed name or handle. Absent otherwise." },
+        "vouched": { "type": "ref", "ref": "#vouchedCount", "description": "While its counted vouches cover at least one organization (clubs/delegated-verification). Absent otherwise." },
         "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "name when its name matches a reservation it doesn't own, so displayName is left out and it shows as its handle; handle when only its handle's first label does (identity/reserved-names). Absent otherwise." }
       }
     },
@@ -70,7 +71,7 @@
       "description": "An account's organization side on its profile (clubs/organization-accounts), from its actor.organization.",
       "required": ["kind"],
       "properties": {
-        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager"] },
+        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager", "league", "team"] },
         "about": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000 },
         "contact": { "type": "string", "maxLength": 2000, "maxGraphemes": 200 },
         "domain": { "type": "string", "format": "handle", "description": "As organizationView's." },
@@ -81,29 +82,57 @@
         "grant": { "type": "ref", "ref": "#organizationGrant", "description": "Its stewardship or land-manager grant while it counts. Absent otherwise." },
         "verifiedBy": { "type": "array", "items": { "type": "ref", "ref": "#outsideVerification" }, "description": "Its counted outside verifications (identity/outside-verifications), in the operator's order of trusted verifiers. Absent when none counts." },
         "verificationPaused": { "type": "array", "items": { "type": "ref", "ref": "#pausedVerification" }, "description": "To its subject alone (the account, or a club's managers): the verifications that would count but for a changed name or handle. Absent otherwise." },
+        "vouched": { "type": "ref", "ref": "#vouchedCount", "description": "While its counted vouches cover at least one organization (clubs/delegated-verification). Absent otherwise." },
         "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "name when its name matches a reservation it doesn't own, so displayName is left out and it shows as its handle; handle when only its handle's first label does (identity/reserved-names). Absent otherwise." }
       }
     },
     "outsideVerification": {
       "type": "object",
-      "description": "An app.bsky.graph.verification from a trusted outside verifier that counts: its handle and display name still match the subject's (identity/outside-verifications).",
+      "description": "A verification that counts (identity/outside-verifications, clubs/delegated-verification): an app.bsky.graph.verification from a trusted outside verifier, or a vouch from a trusted verifier or its delegate, whose handle and display name (and for a vouch, kind) still match the subject's.",
       "required": ["verifier", "name", "createdAt"],
       "properties": {
-        "verifier": { "type": "string", "format": "did", "description": "The verifier's DID." },
+        "verifier": { "type": "string", "format": "did", "description": "The verifier's DID: for a vouch its delegate wrote, the root verifier the operator trusts." },
         "name": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The name the operator set for the verifier, never read from its profile." },
-        "createdAt": { "type": "string", "format": "datetime", "description": "When the verifier verified the subject, from its record." }
+        "createdAt": { "type": "string", "format": "datetime", "description": "When the verifier verified the subject, from its record." },
+        "source": { "type": "string", "knownValues": ["outside", "vouch"], "description": "outside for an app.bsky.graph.verification, vouch for an actor.vouch. Absent reads as outside." },
+        "relation": { "type": "string", "knownValues": ["member", "chapter", "team", "district"], "description": "For a vouch: how the subject belongs to whoever wrote it. A client reads an unknown value as member." },
+        "via": { "type": "ref", "ref": "#vouchVia", "description": "For a vouch a delegate wrote: the delegate, whose own vouch from the verifier lets it vouch." },
+        "writerIsClub": { "type": "boolean", "description": "For a vouch: whether whoever wrote it (via when present, else the verifier) is a club, so its page is a club's. Absent otherwise." }
       }
     },
     "pausedVerification": {
       "type": "object",
-      "description": "A verification from a trusted outside verifier that would count but for a changed name or handle. Served to its subject alone.",
+      "description": "A verification that would count but for a changed name or handle (or, for a vouch, kind). Served to its subject alone.",
       "required": ["verifier", "name", "createdAt", "verifiedHandle", "verifiedName"],
       "properties": {
         "verifier": { "type": "string", "format": "did" },
         "name": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "As outsideVerification's." },
         "createdAt": { "type": "string", "format": "datetime" },
         "verifiedHandle": { "type": "string", "format": "handle", "description": "The handle the verification was given for." },
-        "verifiedName": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The display name the verification was given for." }
+        "verifiedName": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The display name the verification was given for." },
+        "source": { "type": "string", "knownValues": ["outside", "vouch"], "description": "As outsideVerification's." },
+        "relation": { "type": "string", "knownValues": ["member", "chapter", "team", "district"], "description": "As outsideVerification's." },
+        "via": { "type": "ref", "ref": "#vouchVia", "description": "As outsideVerification's." },
+        "verifiedKind": { "type": "string", "maxLength": 64, "description": "For a vouch: the organization kind it was given for." }
+      }
+    },
+    "vouchVia": {
+      "type": "object",
+      "description": "The delegate that wrote a vouch (clubs/delegated-verification): an organization a trusted verifier vouched for as able to vouch in turn.",
+      "required": ["did", "handle"],
+      "properties": {
+        "did": { "type": "string", "format": "did" },
+        "handle": { "type": "string", "format": "handle", "description": "Its verified handle, handle.invalid when it doesn't resolve back." },
+        "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "Its name shown here. Absent while withheld or unset." }
+      }
+    },
+    "vouchedCount": {
+      "type": "object",
+      "description": "How many organizations an organization's counted vouches cover (clubs/delegated-verification), for its page's tab.",
+      "required": ["count", "relation"],
+      "properties": {
+        "count": { "type": "integer", "minimum": 1 },
+        "relation": { "type": "string", "knownValues": ["member", "chapter", "team", "district"], "description": "The commonest relation among them, which names the tab." }
       }
     },
     "organizationGrant": {
