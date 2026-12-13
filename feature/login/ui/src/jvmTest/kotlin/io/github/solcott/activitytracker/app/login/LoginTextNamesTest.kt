@@ -19,7 +19,7 @@ class LoginTextNamesTest {
             LoginTexts.promises.flatMap { listOfNotNull(it.title, it.line, it.more) } +
                 notices.flatMap { listOf(LoginTexts.noticeTitle(it), LoginTexts.noticeLine(it)) } +
                 AuthStatus.Stage.entries.map { LoginTexts.failure(AuthStatus.Failed(it)) } +
-                listOf(LoginTexts.headline, LoginTexts.newToAtproto, LoginTexts.createAccount) +
+                listOf(LoginTexts.headline, LoginTexts.signingIn, LoginTexts.newToAtproto, LoginTexts.createAccount) +
                 listOf(LoginTexts.signIn(state(signingInAgain = false)), LoginTexts.signIn(state(signingInAgain = true))) +
                 SharedPage.entries.map { LoginTexts.heading(state(signingInAgain = false, shared = it)) } +
                 listOfNotNull(LoginTexts.lede(state(signingInAgain = false)))

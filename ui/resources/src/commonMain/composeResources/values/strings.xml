@@ -492,7 +492,12 @@
     <string name="login_waiting_for_browser">Continue in your browser…</string>
     <string name="login_sign_in">Sign in</string>
     <string name="login_sign_in_again">Sign in again to give Activity Tracker the permissions it now needs.</string>
-    <string name="login_headline">Track every sport. Keep your data.</string>
+    <!-- Sign-in's headline: its two sentences, which a narrow web page puts on a line each. -->
+    <string name="login_headline">%1$s %2$s</string>
+    <string name="login_headline_track">Track every sport.</string>
+    <string name="login_headline_keep">Keep your data.</string>
+    <!-- The web's page while sign-in finishes, after the account's server sends the athlete back. -->
+    <string name="login_signing_in">Signing you in…</string>
     <string name="login_promise_own_title">Your activities live in your account</string>
     <string name="login_promise_own">They're stored in your own ATProto account, not kept by Activity Tracker.</string>
     <string name="login_promise_choose_title">You choose who sees each part</string>

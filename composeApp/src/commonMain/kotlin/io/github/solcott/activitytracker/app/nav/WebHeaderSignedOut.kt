@@ -39,12 +39,16 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.login_sign_in
 import org.jetbrains.compose.resources.stringResource
 
-/** Signed out: nothing to browse, so the mark, then Sign in and Create an account (only Sign in, as the pill, in a [compact] bar). */
+/**
+ * Signed out: nothing to browse, so the mark, then Sign in and Create an account (only Sign in, as the pill, in a [compact] bar); the mark
+ * alone while sign-in finishes.
+ */
 @Composable
 internal fun RowScope.SignedOutBar(mode: WebHeaderMode.SignedOut, compact: Boolean) {
     val signIn = stringResource(Res.string.login_sign_in)
     Wordmark(onClick = mode.home)
     Spacer(Modifier.weight(1f))
+    if (mode.signingIn()) return
     if (compact) {
         SkyPill(signIn, onClick = mode.signIn, Modifier.testTag(WebHeaderTags.SIGN_IN))
     } else {

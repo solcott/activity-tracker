@@ -28563,7 +28563,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Track every sport. Keep your data."
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "login_headline_keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep your data."
+          }
+        }
+      }
+    },
+    "login_headline_track" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Track every sport."
           }
         }
       }
@@ -28817,6 +28839,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in again to give Activity Tracker the permissions it now needs."
+          }
+        }
+      }
+    },
+    "login_signing_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing you in…"
           }
         }
       }

@@ -100,7 +100,14 @@ internal sealed interface WebHeaderMode {
     ) : WebHeaderMode
 
     /** The front page's bar: Sign in, and Create an account as the white pill; [home] is the mark's, back to the page's top. */
-    @Stable class SignedOut(val home: () -> Unit, val signIn: () -> Unit, val createAccount: () -> Unit) : WebHeaderMode
+    @Stable
+    class SignedOut(
+        val home: () -> Unit,
+        val signIn: () -> Unit,
+        val createAccount: () -> Unit,
+        /** While sign-in finishes, the bar is the mark alone. */
+        val signingIn: () -> Boolean = { false },
+    ) : WebHeaderMode
 }
 
 /**

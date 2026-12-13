@@ -46,6 +46,7 @@ fun WebSignedOutShell(modifier: Modifier = Modifier, content: @Composable () -> 
                 home = { scope.launch { actions.toTop() } },
                 signIn = { scope.launch { actions.signIn() } },
                 createAccount = actions::createAccount,
+                signingIn = { actions.signingIn },
             )
         }
     // Rings show for keyboard focus only, as a browser's :focus-visible.

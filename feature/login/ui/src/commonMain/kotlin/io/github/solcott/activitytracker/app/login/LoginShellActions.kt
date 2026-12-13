@@ -32,6 +32,10 @@ class LoginShellActions {
     /** The page's heading in the sky, which a programmatic scroll doesn't bring back by itself. */
     internal var barState: TopAppBarState? by mutableStateOf(null)
 
+    /** Whether sign-in is finishing after the account's server sent the athlete back: the header then offers neither action. */
+    var signingIn by mutableStateOf(false)
+        internal set
+
     /** Whether the handle field is laid out, so it can take focus. */
     internal var fieldShown by mutableStateOf(false)
 

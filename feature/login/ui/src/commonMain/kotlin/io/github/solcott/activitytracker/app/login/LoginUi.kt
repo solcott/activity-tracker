@@ -122,6 +122,11 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
 @Composable
 private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
     val actions = LocalLoginShellActions.current
+    // Back from the account's server, sign-in finishes on a page of its own rather than the front page, which would flash.
+    if (state.status == AuthStatus.Completing) {
+        WebSigningIn(actions, modifier)
+        return
+    }
     val current by rememberUpdatedState(state)
     val scrollBehavior = rememberAppTopBarScrollBehavior()
     if (actions != null) {
@@ -136,13 +141,19 @@ private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
             }
         }
     }
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(LoginTexts.heading(state).string(), subtitle = LoginTexts.lede(state)?.string(), scrollBehavior = scrollBehavior)
-        },
-    ) { padding ->
-        WithWindowWidth(Modifier.fillMaxSize()) { width ->
+    WithWindowWidth(modifier.fillMaxSize()) { width ->
+        val heading = LoginTexts.heading(state)
+        // A phone's sky has no room for the headline on one line: each sentence takes a line, rather than "Keep" ending the first.
+        val title =
+            if (width == WindowWidth.Compact && heading == LoginTexts.headline) {
+                LoginTexts.headlineSentences.map { it.string() }.joinToString("\n")
+            } else {
+                heading.string()
+            }
+        AppScaffold(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = { AppTopBar(title, subtitle = LoginTexts.lede(state)?.string(), scrollBehavior = scrollBehavior) },
+        ) { padding ->
             ReadableScrollColumn(padding, state = actions?.scroll ?: rememberScrollState()) {
                 when (width) {
                     WindowWidth.Expanded ->
@@ -163,6 +174,25 @@ private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
                         }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The web while sign-in finishes, back from the account's server: "Signing you in…" in the sky over a spinner, under a header showing only
+ * the mark ([LoginShellActions.signingIn]). A failure brings the front page back with it under the field.
+ */
+@Composable
+private fun WebSigningIn(actions: LoginShellActions?, modifier: Modifier = Modifier) {
+    if (actions != null) {
+        DisposableEffect(actions) {
+            actions.signingIn = true
+            onDispose { actions.signingIn = false }
+        }
+    }
+    AppScaffold(modifier = modifier, topBar = { AppTopBar(LoginTexts.signingIn.string()) }) { padding ->
+        ReadableScrollColumn(padding) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) { AppProgressIndicator() }
         }
     }
 }
