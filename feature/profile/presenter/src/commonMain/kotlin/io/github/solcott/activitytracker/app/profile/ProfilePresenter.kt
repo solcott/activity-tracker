@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
@@ -57,6 +58,7 @@ import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
+import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -66,6 +68,7 @@ import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.app.Pyramid
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
@@ -97,6 +100,7 @@ fun ProfilePresenter(
     clubs: ClubRepository,
     clubModeration: ClubModerationRepository,
     goals: GoalRepository,
+    routes: RouteRepository,
     unitsRepository: UnitsRepository,
     clubTrails: ClubTrailRepository,
     vouches: VouchRepository,
@@ -223,6 +227,12 @@ fun ProfilePresenter(
             value = did?.let { runSuspendCatching { goals.goals(it) }.getOrNull() } ?: value
         }
     val glance = GoalGlance(shownGoals.toImmutableList(), isOwn = isSelf, today = goals.today(), units = units)
+    // The pyramids of the last 12 months this viewer may see, for the Climbing card (climbing/route-ticks); best effort, so a failure
+    // shows no card.
+    val climbing by
+        produceState(emptyList<Pyramid>(), did, reload.key) {
+            value = did?.let { runSuspendCatching { routes.pyramids(it) }.getOrNull() } ?: value
+        }
 
     // An organization's latest trail updates, from the club it posts through (clubs/organization-accounts). A failed read (the club not
     // yet an approved steward, say) shows none rather than an error: the page is the organization's either way.
@@ -270,6 +280,7 @@ fun ProfilePresenter(
         members = members.state,
         quote = quoting.fields,
         goals = glance,
+        climbing = climbing.toImmutableList(),
         organizationUpdates = organizationUpdates.orEmpty().toImmutableList(),
         organizationUpdatesLoaded = linkedClub == null || organizationUpdates != null,
         claimedClubName = claimedClubName,
@@ -282,6 +293,8 @@ fun ProfilePresenter(
             ProfileEvent.OpenGoals -> did?.let { navigator.goTo(GoalsScreen(it)) }
 
             is ProfileEvent.OpenGoal -> navigator.goTo(glance.screenFor(event.uri))
+
+            ProfileEvent.OpenClimbing -> did?.let { navigator.goTo(ClimbingPyramidScreen(it, profile?.shownName)) }
 
             is ProfileEvent.Activity -> {
                 activityEvents(event.event)
