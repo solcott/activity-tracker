@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,10 +33,13 @@ import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.ResultChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -89,10 +92,10 @@ private fun Loaded(state: RouteState, padding: PaddingValues, sheet: MapSheetDet
                 m,
                 state = listState,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // No arrangement spacing: the Ascents card is drawn a row at a time, so each item keeps its own gap instead.
                 item { RefreshStatus(state.content, UiError.Kind.LoadClimbingRoute, onRetry) }
-                state.gradeCard?.let { card -> item { GradeCardView(card, Modifier.mapSheetLead()) } }
+                state.gradeCard?.let { card -> item { GradeCardView(card, Modifier.mapSheetLead().padding(top = 12.dp)) } }
                 ascents(state)
             }
         },
@@ -129,11 +132,15 @@ private fun GradeCardView(card: GradeCard, modifier: Modifier = Modifier) {
     }
 }
 
-/** The route's ascents the viewer may see: the viewer's own first, tinted, then the rest newest first; or that there are none. */
+/**
+ * The Ascents card: the route's ascents the viewer may see, the viewer's own first, tinted, then the rest newest first, each with its
+ * result chip; or that there are none. One card drawn a row at a time, so it pages.
+ */
 private fun LazyListScope.ascents(state: RouteState) {
-    item { AppSectionHeader(AppText.named("route_ascents_card").string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
+    item { AppSectionHeader(AppText.named("route_ascents_card").string(), Modifier.padding(top = 20.dp), inset = 0.dp) }
     pagedRefreshStatus(state.ascents, UiError.Kind.LoadClimbingRoute) { state.eventSink(RouteEvent.RetryAscents) }
-    items(state.shownAscents, key = state::keyOf) { ascent ->
+    val shown = state.shownAscents
+    itemsIndexed(shown, key = { _, ascent -> state.keyOf(ascent) }) { index, ascent ->
         RankRow(
             rank = "",
             accented = false,
@@ -141,10 +148,12 @@ private fun LazyListScope.ascents(state: RouteState) {
             detail = state.ascentDetail(ascent).string(),
             value = state.ascentResult(ascent).string(),
             onClick = { state.eventSink(RouteEvent.OpenAscent(ascent)) },
-            modifier = Modifier.testTag(RouteTags.ASCENT),
+            modifier = Modifier.lazyCardRow(first = index == 0, last = index == shown.lastIndex, side = 0.dp).testTag(RouteTags.ASCENT),
             own = state.isOwn(ascent),
             note = state.ascentNote(ascent)?.string(),
+            placement = HighlightPlacement.Fill,
             showsRank = false,
+            trailing = { ResultChip(ascent.tick.result, boulder = state.boulder) },
         )
     }
     pagedFooter(state.ascents, UiError.Kind.LoadClimbingRoute, onRetry = { state.eventSink(RouteEvent.RetryAscents) }) {
