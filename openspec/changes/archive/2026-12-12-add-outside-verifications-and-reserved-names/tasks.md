@@ -44,7 +44,7 @@
 
 ## 8. Integration and finish
 
-- [ ] 8.1 End to end on the local stack: an operator trusts a local verifier account, it writes a verification for alice.test, alice's profile shows the chip; alice changes her name and sees it paused; an operator reserves "Specialized", a club named "Specialized" shows as its handle and Create club warns. Verify: by following that flow.
+- [x] 8.1 End to end on the local stack: an operator trusts a local verifier account, it writes a verification for alice.test, alice's profile shows the chip; alice changes her name and sees it paused; an operator reserves "Specialized", a club named "Specialized" shows as its handle and Create club warns. Verify: by following that flow.
 - [x] 8.2 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief and the sketch on a phone, a wide window and iOS. Apply its material fixes, record the verdict in the brief, update DESIGN.md's badge and notice rules and the sidecar, and move the change's row in `.impeccable/redesign-status.md` to done. Verify: the verdict line in the brief, and `impeccable context` shows the DESIGN.md changes.
 - [x] 8.3 Run `./gradlew check` and `openspec validate add-outside-verifications-and-reserved-names --strict`.
 
