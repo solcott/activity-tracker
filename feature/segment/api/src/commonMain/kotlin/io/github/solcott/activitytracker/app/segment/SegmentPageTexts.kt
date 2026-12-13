@@ -54,7 +54,7 @@ object SegmentPageTexts {
         // A lap track's figures are its lap, then its gain when it has one (segments/lap-tracks).
         if (segment.track != null) {
             val climb = gain?.takeIf { it > 0 }?.let { SignFigure(StatText.elevation(it.toDouble(), units), named("segment_figure_gain")) }
-            return listOfNotNull(SignFigure(length, TrackTexts.lapFigure), climb)
+            return listOfNotNull(SignFigure(TrackTexts.length(segment.distanceMeters, units), TrackTexts.lapFigure), climb)
         }
         val distance = SignFigure(length, named("segment_figure_distance"))
         val elevation =

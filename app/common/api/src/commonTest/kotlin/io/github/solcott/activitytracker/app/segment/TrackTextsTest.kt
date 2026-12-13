@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -60,6 +61,17 @@ class TrackTextsTest {
         }
         assertEquals(PlaceSignLook.Paved, TrackTexts.look(TrackView(TrackType.PUMP, false), paved))
         assertEquals(PlaceSignLook.Kerb, TrackTexts.look(TrackView(TrackType.CIRCUIT, false), paved))
+    }
+
+    @Test
+    fun aShortLapIsSaidInMetresAsTheTileShowsIt() {
+        assertEquals(StatText.elevation(400.0, UnitSystem.Metric), TrackTexts.length(400, UnitSystem.Metric))
+        assertEquals(StatText.distance(3_600.0, UnitSystem.Metric), TrackTexts.length(3_600, UnitSystem.Metric))
+        assertEquals(StatText.distance(400.0, UnitSystem.Imperial), TrackTexts.length(400, UnitSystem.Imperial))
+        assertEquals(
+            AppText.named("track_sign_lap_spoken", StatText.elevation(400.0, UnitSystem.Metric)),
+            TrackTexts.lap(400, UnitSystem.Metric).spoken,
+        )
     }
 
     @Test

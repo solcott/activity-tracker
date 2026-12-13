@@ -90,8 +90,13 @@ object TrackTexts {
                 MapBrowseTexts.lengthParts(meters.toDouble(), units)
                     .copy(value = AppText.whole(meters), unit = AppText.named("unit_symbol_m"))
             else MapBrowseTexts.lengthParts(meters.toDouble(), units)
-        return SignLap(parts.value, parts.unit, AppText.named("track_sign_lap_spoken", StatText.distance(meters.toDouble(), units)))
+        return SignLap(parts.value, parts.unit, AppText.named("track_sign_lap_spoken", length(meters, units)))
     }
+
+    /** A lap's length as the tile says it: "400 m" under a kilometre in metric, else the distance ("3.60 km", "0.25 mi"). */
+    fun length(meters: Long, units: UnitSystem): AppText =
+        if (units == UnitSystem.Metric && meters < METERS_PER_KM) StatText.elevation(meters.toDouble(), units)
+        else StatText.distance(meters.toDouble(), units)
 
     /** The sign's first figure's label: Lap. */
     val lapFigure: AppText = AppText.named("track_figure_lap")
