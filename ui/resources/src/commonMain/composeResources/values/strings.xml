@@ -3573,6 +3573,8 @@
     <string name="ticks_add_title">Add route</string>
     <string name="ticks_add_search">Search all routes</string>
     <string name="ticks_add_crag_routes">Routes at %1$s</string>
+    <string name="ticks_route_unlisted">Route not listed yet</string>
+    <string name="ticks_sheet_note_count">%1$s / %2$s</string>
     <string name="edit_change_routes">Routes</string>
     <string name="detail_category_ticks">Ticks</string>
     <string name="detail_category_ticks_help">Which routes you climbed.</string>

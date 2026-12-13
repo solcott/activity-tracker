@@ -43,6 +43,9 @@ enum class EditPart {
     /** A climb's crag (sites/crags). */
     Crag,
 
+    /** A climb's ticks (climbing/route-ticks). */
+    Routes,
+
     /** The photos, or what the feed card shows. */
     Photos,
     Gear,
@@ -63,6 +66,7 @@ data class EditChange(val part: EditPart) {
                 EditPart.Sport -> AppText.named("edit_change_sport")
                 EditPart.Title -> AppText.named("edit_change_title")
                 EditPart.Crag -> AppText.named("edit_change_crag")
+                EditPart.Routes -> AppText.named("edit_change_routes")
                 EditPart.Photos -> AppText.named("edit_change_photos")
                 EditPart.Gear -> AppText.named("edit_change_gear")
                 EditPart.DiveSite -> AppText.named("edit_change_dive_site")
