@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.EffortRow
 import io.github.solcott.activitytracker.app.segment.SegmentKindIcon
+import io.github.solcott.activitytracker.app.ui.TrackSwatch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -100,6 +101,68 @@ fun LiftRidesCard(lifts: ImmutableList<LiftRides>, onOpen: (LiftRides) -> Unit, 
                             )
                         }
                         Text(ActivityPageTexts.liftTime(lift), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The lap tracks the activity went round, in a card after its lifts, each opening its track; nothing when there are none to show. */
+internal fun LazyListScope.tracks(state: ActivityDetailPage) {
+    if (state.tracks.isEmpty()) return
+    item(key = TRACKS_KEY) { TrackSessionsCard(state.tracks, onOpen = { state.eventSink(it.open) }) }
+}
+
+internal const val TRACKS_KEY = "tracks"
+
+/**
+ * [tracks] in a card (segments/lap-tracks), as the lifts' card: each track's swatch, name and line ("Circuit · 15 laps · 14:31 on track"),
+ * and trailing its best lap or time on the track over the muted word saying which, with its PR and rank as an effort row shows them.
+ * Tapping a row calls [onOpen].
+ */
+@Composable
+fun TrackSessionsCard(tracks: ImmutableList<TrackSession>, onOpen: (TrackSession) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        AppSectionHeader(ActivityPageTexts.tracksHeading.string())
+        AppCard {
+            // Each track's row fills the card on hover (DESIGN.md "Card rows").
+            Column(Modifier.padding(horizontal = CARD_PADDING)) {
+                tracks.forEach { track ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .highlight(placement = HighlightPlacement.Fill)
+                            .clickable { onOpen(track) }
+                            .highlightInset(placement = HighlightPlacement.Fill),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TrackSwatch(track.look)
+                        Column(Modifier.weight(1f)) {
+                            Text(track.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                track.line.string(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        track.rank?.let { Text(it.string(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
+                        track.pr?.let {
+                            Text(
+                                it.string(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(track.value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Text(
+                                track.valueLabel.string(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

@@ -296,6 +296,7 @@ internal fun pageKeys(state: ActivityDetailPage, rows: List<CardRow>, medium: Bo
     if (rows.isNotEmpty()) add(CARDS_KEY)
     if (state.segments.isNotEmpty()) add(PageJump.SEGMENTS)
     if (state.lifts.isNotEmpty()) add(LIFTS_KEY)
+    if (state.tracks.isNotEmpty()) add(TRACKS_KEY)
     if (offersData) add(PageJump.ALL_DATA)
 }
 

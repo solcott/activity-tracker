@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.SegmentEffortsCard
+import io.github.solcott.activitytracker.app.detail.TrackSessionsCard
+import io.github.solcott.activitytracker.app.segment.LapTrackSamples
 import kotlinx.collections.immutable.toImmutableList
 
 /** A whole trail over its two stretches. */
@@ -20,4 +22,15 @@ private fun SegmentEffortsCardStretches() {
 @Composable
 private fun SegmentEffortsCardParentTrails() {
     ComponentPreview { SegmentEffortsCard(ActivityDetailSamples.nestedSegments.drop(1).toImmutableList(), onOpen = {}) }
+}
+
+/**
+ * The activity page's Tracks card (segments/lap-tracks): a running track's best lap with PR and rank, a kart circuit's best lap, and a pump
+ * track's time on the track, each with its sign's swatch.
+ */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun TrackSessionsCardDay() {
+    ComponentPreview { TrackSessionsCard(LapTrackSamples.trackSessions, onOpen = {}) }
 }

@@ -269,6 +269,7 @@ private fun ColumnPage(
                 segments(state)
                 sitesReached(state)
                 lifts(state)
+                tracks(state)
                 if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
                 if (footer) webFooterItem(listState, 0.dp, listPadding)
             }
@@ -384,6 +385,7 @@ private fun PanedPage(
                     segments(state)
                     sitesReached(state)
                     lifts(state)
+                    tracks(state)
                 }
                 AppVerticalScrollbar(cardsState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
             }
