@@ -13,6 +13,8 @@ struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>:
     @ViewBuilder let list: (_ wide: Bool) -> ListContent
     @ViewBuilder let docked: () -> Docked
     let raisesSheet: AnyHashable?
+    /// What the line under the sign's name opens, when it is a link (a route's crag).
+    private var openSubtitle: (() -> Void)?
 
     /// Whether the sign and list are a column beside the map (`SidePane`'s rule), rather than a sheet over it.
     @State private var wide = false
@@ -72,7 +74,14 @@ struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>:
     }
 
     private var signView: some View {
-        PlaceSignView(sign: sign) { lines() }
+        PlaceSignView(sign: sign, openSubtitle: openSubtitle) { lines() }
+    }
+
+    /// The layout with the line under the sign's name opening `action` (a route's crag, climbing/route-records).
+    func subtitleOpens(_ action: @escaping () -> Void) -> Self {
+        var layout = self
+        layout.openSubtitle = action
+        return layout
     }
 }
 

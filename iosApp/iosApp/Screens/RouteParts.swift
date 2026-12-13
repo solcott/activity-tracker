@@ -1,0 +1,45 @@
+import SwiftUI
+
+/// A route's row (climbing/route-records), as the shared `RouteRow`: the grade chip, the name, its line (style and length with the viewer's
+/// best result, "Sport · 20 m · ✓ Flash", unless the row gives its own, a tick's) and its ascents trailing, or a control of the row's own
+/// there (a tick's result chip, Tick this instead). Tapping it opens the route, or the tick.
+struct RouteRow<Trailing: View>: View {
+    let route: RouteViewBasic
+    var name: Text?
+    var line: (any AppText)?
+    var ascents: Int32?
+    let opens: (() -> Void)?
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        let count = ascents.flatMap { RouteTexts.shared.ascents(count: $0) }
+        let lines = line.map { [Text($0).font(.footnote)] } ?? []
+        let title = name ?? Text(verbatim: route.name)
+        if Trailing.self == EmptyView.self {
+            AppItemRow(title, lines: lines, summary: count.map { Text($0) }, opens: opens) {
+                GradeChip(grade: route.grade)
+            }
+        } else {
+            AppItemRow(title, lines: lines, opens: opens) {
+                GradeChip(grade: route.grade)
+            } trailing: {
+                trailing()
+            }
+        }
+    }
+}
+
+extension RouteRow where Trailing == EmptyView {
+    /// A route's row with its ascents trailing: `line` the row's own, or the route's style and length with the viewer's `best` result.
+    init(route: RouteViewBasic, best: String? = nil, ascents: Int32? = nil, line: (any AppText)? = nil, opens: (() -> Void)?) {
+        self.init(
+            route: route, name: nil, line: line ?? RouteTexts.shared.rowLine(route: route, best: best), ascents: ascents, opens: opens
+        ) { EmptyView() }
+    }
+
+    /// A served route's row: its ascents and the viewer's best result.
+    init(served: RouteView, opens: @escaping (RouteViewBasic) -> Void) {
+        let basic = RouteTexts.shared.basic(view: served)
+        self.init(route: basic, best: served.viewer?.best, ascents: served.ascents) { opens(basic) }
+    }
+}

@@ -6,10 +6,12 @@ import SwiftUI
 /// with faint engraved contour rings and a tile holding the peak or saddle glyph over the elevation (sites/summits), or a crag sign in rust
 /// sandstone with faint cross-bedding and a cream tile holding the carabiner (a boulder field's boulder) over the grades (sites/crags). Then the kicker, the name (the
 /// page's heading) and the status badge, "originally" its old name when renamed, and the figures as Stat Blocks, each with its detail
-/// under it. `lines` are the page's own lines under the name (the trails a segment lies on), in the sign's ink. What it says and which look is Kotlin's
+/// under it; with `openSubtitle` the line under the name opens its parent (a route's crag). `lines` are the page's own lines under the name (the trails a segment lies on), in the sign's ink. What it says and which look is Kotlin's
 /// (`PlaceSign`).
 struct PlaceSignView<Lines: View>: View {
     let sign: PlaceSign
+    /// Makes the line under the name a link (a route's crag, climbing/route-records).
+    var openSubtitle: (() -> Void)?
     @ViewBuilder var lines: Lines
     @Environment(\.colorScheme) private var colorScheme
 
@@ -67,7 +69,15 @@ struct PlaceSignView<Lines: View>: View {
                         .accessibilityAddTraits(.isHeader)
                     // A crag's area, as part of its name (sites/crags).
                     if let subtitle = sign.subtitle {
-                        Text(subtitle).font(.subheadline).foregroundStyle(style.muted)
+                        if let openSubtitle {
+                            Button(action: openSubtitle) {
+                                Text(subtitle).font(.subheadline).underline().foregroundStyle(style.muted)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            Text(subtitle).font(.subheadline).foregroundStyle(style.muted)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

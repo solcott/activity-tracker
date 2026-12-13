@@ -127,6 +127,8 @@ struct RankRow: View {
     var own = false
     var note: (any AppText)?
     var crowned = false
+    /// Without a rank cell the avatar leads (a route's ascents, climbing/route-ticks).
+    var showsRank = true
     let opens: () -> Void
 
     @ScaledMetric(relativeTo: .headline) private var rankWidth: CGFloat = 26
@@ -142,7 +144,9 @@ struct RankRow: View {
             HStack(spacing: 10) {
                 // The list insets a separator to a row's first text, which a centred rank moves and the crown lacks, so every
                 // row's separator starts at the rank column instead.
-                if crowned {
+                if !showsRank {
+                    EmptyView()
+                } else if crowned {
                     crown
                 } else {
                     Text(rank)
