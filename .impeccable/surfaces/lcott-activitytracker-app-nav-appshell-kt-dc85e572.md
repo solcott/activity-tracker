@@ -87,3 +87,15 @@ The web signed out: the front page, sign-in and a shared link's arrival. Sketch:
 6. **A · A phone** shows the mark and a Sign in pill; Create an account sits on the page under Sign in, and the footer folds to one line.
 
 Refuses: a logo-and-two-buttons splash, a marketing carousel, and browsing the app's tabs signed out.
+
+## Shared pages round (web-shared-pages-signed-out, 2026-12-12)
+
+A Public activity or post opened from a link on the web by a visitor who isn't signed in. Sketch: `.impeccable/mocks/decision/web-shared-pages-signed-out-details.html`. Picks:
+1. **A · The page as it is, with one sign-in card.** The activity page (or post page) in the signed-out frame, less everything that isn't Public: hidden route ends stay hidden, a narrower category is simply absent. The sky holds the title and the author line (avatar, name, handle, date). One card after the social counts, "See more from alice" (sign in to like, comment and follow, and what Activity Tracker is), with Sign in filled and Create an account outlined; on a phone, Create an account is a link under Sign in. No pinned bar, no teaser.
+2. **B · Counts and Public comments.** The like, comment and repost counts a viewer who isn't signed in is served, and the comments written for everyone by accounts that are served, unhidden and not opted out, read only. Likers, reposters, quotes and Together with stay behind sign-in.
+3. **A · Acting goes to the front page, naming the act.** Like, Comment, a count, the author's name and every other link lead to the front page, its sky naming the act ("Sign in to like this activity", "Sign in to comment", "Sign in to see more from alice"), the notice saying the shared page opens again once signed in. The address bar keeps the shared page's path; Back returns to it.
+4. **A · A link that can't show looks like any link.** Not Public, opted out, taken down, an account that isn't served, or gone: the front page with "Someone shared an activity with you", exactly as before this change, so a visitor can't tell them apart.
+5. **A · A switch strip on Settings,** in Privacy & sharing after Privacy zones: "Show to people who aren't signed in", on by default, its line saying Public activities and posts open from a link without an account, off asks visitors to sign in, and Public records in the account stay readable by other apps.
+6. **Rate limit:** queries without a viewer get their own per-address limit, 120 a minute by default; the web app's own origin isn't exempt.
+
+Refuses: a teaser that holds back what anyone may see, a pinned sign-up bar, a second sign-in form in a dialog, a page that says a link is private, and other people's names beyond Public comments.
