@@ -33,7 +33,9 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.asSite
+import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -173,6 +175,8 @@ internal fun JdbcTransaction.upsertSite(
                     access = validAccess(record.access),
                     // Climbing is read only on crags (sites/crags).
                     climbing = record.climbing.takeIf { record.kind == SiteKind.CRAG },
+                    // Water is read only on surf and swim spots, held to the lexicon's bounds (sites/water-spots).
+                    water = validWater(record),
                 ),
             )
         it[latE7] = record.lat
@@ -408,3 +412,17 @@ private fun JdbcTransaction.deleteSites(uris: List<String>, jobs: SegmentJobs, n
 
 private fun JdbcTransaction.replaceSiteCells(uri: String, centre: GeoPoint, radius: Int) =
     replaceCells(SiteCells, SiteCells.siteUri, SiteCells.cell, uri, SegmentCells.cellsOf(centre, radius.toDouble()))
+
+/** [record]'s water details when it is a surf or swim spot, held to the lexicon's bounds: at most 4 sports, each token at most 32 long. */
+private fun validWater(record: SiteRecord): SiteWater? =
+    record.water
+        ?.takeIf { SiteKind.isWater(record.kind) }
+        ?.let { water ->
+            SiteWater(
+                sports = water.sports?.take(SiteWater.MAX_SPORTS)?.map { it.take(MAX_WATER_TOKEN) },
+                `break` = water.`break`?.take(MAX_WATER_TOKEN),
+                water = water.water?.take(MAX_WATER_TOKEN),
+            )
+        }
+
+private const val MAX_WATER_TOKEN = 32

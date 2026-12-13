@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackData
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.passTolerance
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.location.GainLoss
@@ -653,8 +654,9 @@ class SegmentMatcher(
      * visits: by [VisitRule.ENTRY], one to the live site whose centre is nearest its entry (the first position of its first piece) among
      * those whose radius contains it; by [VisitRule.APPROACH] (sites/summits), one to each live site in [cells] whose centre the track
      * comes within its radius of, at the first time it did, kept in whole seconds from the track's start; by [VisitRule.DWELL]
-     * (sites/crags), one to the crag [cragVisit] gives. None when its activity may visit no kind. Each visit keeps the activity's local
-     * date and its tiers ([visitTiers]).
+     * (sites/crags), one to the crag [cragVisit] gives, and one to the surf spot [spotDwellVisit] gives with the time spent inside it
+     * (sites/water-spots). None when its activity may visit no kind. Each visit keeps the activity's local date and its tiers
+     * ([visitTiers]).
      */
     private fun JdbcTransaction.replaceVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>) {
         SiteVisits.deleteWhere { activityUri eq track.activity }
@@ -665,7 +667,12 @@ class SegmentMatcher(
         val visited =
             listOfNotNull(entryVisit(track.siteKinds.filter { it in ENTRY_KINDS }, pieces)?.let { SiteReach(it, null) }) +
                 approachVisits(track.siteKinds.filter { it in APPROACH_KINDS }, pieces, cells) +
-                listOfNotNull(cragVisit(trackUri, track, pieces, tiers)?.let { SiteReach(it, null) })
+                listOfNotNull(cragVisit(trackUri, track, pieces, tiers)?.let { SiteReach(it, null) }) +
+                listOfNotNull(
+                    spotDwellVisit(track.siteKinds.filter { it in SPOT_DWELL_KINDS }, pieces, SPOT_REACH)?.let { (site, inside) ->
+                        SiteReach(site, null, inside)
+                    },
+                )
         if (visited.isEmpty()) return
         insertVisits(track.activity, trackUri, track.author, startedOn(activity), tiers, visited)
     }
@@ -679,13 +686,14 @@ class SegmentMatcher(
         tiers: ActivityTiers,
         visited: List<SiteReach>,
     ) {
-        SiteVisits.batchInsert(visited, shouldReturnGeneratedValues = false) { (site, reached) ->
+        SiteVisits.batchInsert(visited, shouldReturnGeneratedValues = false) { (site, reached, inside) ->
             this[SiteVisits.activityUri] = activity
             this[SiteVisits.siteUri] = site[Sites.uri]
             this[SiteVisits.trackUri] = trackUri
             this[SiteVisits.authorDid] = author.value
             this[SiteVisits.startedOn] = day
             this[SiteVisits.reachedS] = reached
+            this[SiteVisits.insideS] = inside
             visitTiers(tiers, site[Sites.kind])(this)
         }
         promoteSites(visited.map { it.site[Sites.uri] })
@@ -698,7 +706,7 @@ class SegmentMatcher(
         pieces: List<List<TimedPoint>>,
         tiers: ActivityTiers,
     ): ResultRow? =
-        placeCrag(track.activity, trackUri, track.author, track.siteKinds.filter { it in DWELL_KINDS }, pieces, tiers.exactRecord.crag)
+        placeCrag(track.activity, trackUri, track.author, track.siteKinds.filter { it in PICK_KINDS }, pieces, tiers.exactRecord.crag)
 
     /**
      * Places [activity] at the crag it picked when it has no usable track (sites/crags), or queues its held track instead, which places it
@@ -721,7 +729,7 @@ class SegmentMatcher(
             val row = unclaimedActivityRow(activity) ?: return@tx
             val author = Did(AtUri(activity).authority)
             if (SegmentPrefs.select(SegmentPrefs.did).where { matchingOn(stringLiteral(author.value)) }.empty()) return@tx
-            val kinds = SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).filter { it in DWELL_KINDS }
+            val kinds = SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).filter { it in PICK_KINDS }
             if (kinds.isEmpty()) return@tx
             val tiers = activityTiers(row)
             val pick = tiers.exactRecord.crag?.site?.value ?: return@tx
@@ -737,7 +745,7 @@ class SegmentMatcher(
     private fun JdbcTransaction.enqueueCragPickOf(activity: String?) {
         if (activity == null) return
         val row = Activities.select(Activities.sport, Activities.subSport).where { Activities.uri eq activity }.firstOrNull() ?: return
-        if (SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).any { it in DWELL_KINDS }) {
+        if (SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).any { it in PICK_KINDS }) {
             jobs.enqueueCrag(activity, clock.now().toEpochMilliseconds())
         }
     }
@@ -875,8 +883,14 @@ class SegmentMatcher(
         private val ENTRY_KINDS = SiteKinds.ruledBy(VisitRule.ENTRY).toSet()
         private val APPROACH_KINDS = SiteKinds.ruledBy(VisitRule.APPROACH).toSet()
 
-        /** The site kinds visited by dwell time, crags (sites/crags). */
-        private val DWELL_KINDS = SiteKinds.ruledBy(VisitRule.DWELL).toSet()
+        /** The site kinds visited by dwell time whose visit the athlete may pick instead, crags (sites/crags). */
+        private val PICK_KINDS = setOf(SiteKind.CRAG)
+
+        /** The other site kinds visited by dwell time, surf spots (sites/water-spots). */
+        private val SPOT_DWELL_KINDS = SiteKinds.ruledBy(VisitRule.DWELL).toSet() - PICK_KINDS
+
+        /** How far around a track to look for those spots, in metres: their largest radius. */
+        private val SPOT_REACH = SPOT_DWELL_KINDS.maxOfOrNull { SiteKinds.of(it)?.radius?.max ?: 0 }?.toDouble() ?: 0.0
     }
 }
 

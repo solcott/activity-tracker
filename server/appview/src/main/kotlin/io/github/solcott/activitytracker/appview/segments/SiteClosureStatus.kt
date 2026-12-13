@@ -22,11 +22,12 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
- * The official status the closure layers give a site of [kind] centred at [centre] at [now] (sites/crags): closed while a closed feature of
- * a fresh dataset holds its centre (a live layer's feature reading closed, or a seasonal layer's in its season, with its end as `until`),
- * the one with the earliest start leading; open while only open features of live layers hold it; none otherwise, and none from a dataset
- * unread for [STALE_INTERVALS] of its intervals. Callers pass only the importer's sites: an athlete's takes no such status. With [orgs],
- * the status names the organization its dataset's mapping names, while [orgs] gives a view of it.
+ * The official status the closure layers give a site of [kind] centred at [centre] at [now] (sites/crags, sites/water-spots): closed while
+ * a closed feature of a fresh dataset holds its centre (a live layer's feature reading closed, or a seasonal layer's in its season, with
+ * its end as `until`), the one with the earliest start leading; else under an advisory while a water spot's layer reads advisory, likewise;
+ * open while only open features of live layers hold it; none otherwise, and none from a dataset unread for [STALE_INTERVALS] of its
+ * intervals. Callers pass only the importer's sites: an athlete's takes no such status. With [orgs], the status names the organization its
+ * dataset's mapping names, while [orgs] gives a view of it.
  */
 internal fun JdbcTransaction.closureStatusOf(
     kind: String,
@@ -55,9 +56,11 @@ internal fun JdbcTransaction.closureStatusOf(
             }
     val statuses = holding.mapNotNull { row -> statusOf(row, nowMs)?.let { row to it } }
     val closed = statuses.filter { it.second.state == OfficialTrailState.CLOSED }
+    val advisory = statuses.filter { it.second.state == OfficialTrailState.ADVISORY }
     // An unknown start was before the first poll, so it leads.
     val (row, status) =
         closed.minByOrNull { it.second.since?.toEpochMilliseconds() ?: Long.MIN_VALUE }
+            ?: advisory.minByOrNull { it.second.since?.toEpochMilliseconds() ?: Long.MIN_VALUE }
             ?: statuses.maxByOrNull { it.second.since?.toEpochMilliseconds() ?: Long.MIN_VALUE }
             ?: return null
     val org = row[SiteClosureDatasets.orgDid]?.let { did -> orgs?.invoke(listOf(did))?.get(did) }
@@ -88,6 +91,7 @@ private fun statusOf(row: ResultRow, nowMs: Long): OfficialStatus? {
         when (row[SiteClosureFeatures.featureState]) {
             OfficialState.CLOSED -> OfficialTrailState.CLOSED
             OfficialState.OPEN -> OfficialTrailState.OPEN
+            OfficialState.ADVISORY -> OfficialTrailState.ADVISORY
             else -> return null
         }
     return OfficialStatus(
@@ -95,7 +99,7 @@ private fun statusOf(row: ResultRow, nowMs: Long): OfficialStatus? {
         checkedAt = checkedAt,
         source = source,
         since = row[SiteClosureFeatures.since]?.let(Instant::fromEpochMilliseconds),
-        reason = reason.takeIf { state == OfficialTrailState.CLOSED },
+        reason = reason.takeIf { state != OfficialTrailState.OPEN },
     )
 }
 

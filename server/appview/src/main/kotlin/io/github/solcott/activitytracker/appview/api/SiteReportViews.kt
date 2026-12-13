@@ -7,7 +7,10 @@ import io.github.solcott.activitytracker.appview.index.TRAIL_REPORT_CURRENT_WIND
 import io.github.solcott.activitytracker.appview.index.known
 import io.github.solcott.activitytracker.appview.segments.ConditionTags
 import io.github.solcott.activitytracker.appview.segments.ReportFacts
+import io.github.solcott.activitytracker.appview.segments.SPOT_DAYS_WINDOW
+import io.github.solcott.activitytracker.appview.segments.SpotReportFacts
 import io.github.solcott.activitytracker.appview.segments.summarizeConditions
+import io.github.solcott.activitytracker.appview.segments.summarizeSpot
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -16,6 +19,9 @@ import io.github.solcott.activitytracker.lexicon.app.CragConditionTag
 import io.github.solcott.activitytracker.lexicon.app.CragConditions
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
 import io.github.solcott.activitytracker.lexicon.app.SiteReportView
+import io.github.solcott.activitytracker.lexicon.app.SpotConditionLead
+import io.github.solcott.activitytracker.lexicon.app.SpotConditionTag
+import io.github.solcott.activitytracker.lexicon.app.SpotConditions
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -95,10 +101,70 @@ internal fun JdbcTransaction.cragConditionsOf(
     )
 }
 
+/**
+ * [site]'s conditions as [viewer] sees them at [now] (sites/water-spots): the reports the viewer may see, less the authors they mute,
+ * summarised by [summarizeSpot], with the 4 newest photos of the last 3 days' reports; null with no report the viewer may see.
+ */
+internal fun JdbcTransaction.spotConditionsOf(
+    site: String,
+    viewer: Did?,
+    now: Long,
+    avatars: AvatarUrls,
+    media: MediaUrls,
+): SpotConditions? {
+    val rows = SiteReports.selectAll().where { (SiteReports.siteUri eq site) and siteReportsListedTo(viewer) }.toList()
+    if (rows.isEmpty()) return null
+    val tags = siteTagsOf(rows.map { it[SiteReports.uri] })
+    val summary =
+        summarizeSpot(
+            rows.map {
+                val uri = it[SiteReports.uri]
+                SpotReportFacts(
+                    uri,
+                    it[SiteReports.authorDid],
+                    it[SiteReports.indexedAt],
+                    tags[uri].orEmpty(),
+                    it[SiteReports.waterTemp],
+                    it[SiteReports.note],
+                )
+            },
+            now,
+        )
+    val note = summary.latestNote?.let { uri -> siteReportViews(rows.filter { it[SiteReports.uri] == uri }, now, avatars, media).single() }
+    val photos =
+        photoRows(
+            (SiteReports.siteUri eq site) and
+                siteReportsListedTo(viewer) and
+                (SiteReports.indexedAt greaterEq now - SPOT_DAYS_WINDOW.inWholeMilliseconds),
+        )
+    return SpotConditions(
+        groups = summary.leads.map { SpotConditionLead(group = it.group.token, value = it.value, reporters = it.reporters) },
+        hazards = summary.hazards.map { (tag, reporters) -> SpotConditionTag(tag, reporters = reporters) },
+        reporters = summary.reporters,
+        photoCount = photos.count().toInt(),
+        waterTemp = summary.waterTemp,
+        waterTempCount = summary.waterTempCount.takeIf { it > 0 },
+        latestAt = summary.latestAt?.let(Instant::fromEpochMilliseconds),
+        latestNote = note,
+        lastReportAt = summary.lastReportAt?.let(Instant::fromEpochMilliseconds),
+        lastReportTags = summary.lastReportTags.takeIf { it.isNotEmpty() },
+        photos =
+            photos
+                .orderBy(
+                    SiteReports.indexedAt to SortOrder.DESC,
+                    SiteReports.uri to SortOrder.DESC,
+                    SiteReportBlobs.sortIndex to SortOrder.ASC,
+                )
+                .limit(SpotConditions.MAX_PHOTOS)
+                .map { siteImageOf(it, media) }
+                .takeIf { it.isNotEmpty() },
+    )
+}
+
 private fun photoRows(where: Op<Boolean>) =
     SiteReportBlobs.join(SiteReports, JoinType.INNER, SiteReportBlobs.reportUri, SiteReports.uri).selectAll().where { where }
 
-/** Each crag report's known tags, in [SiteCondition.all]'s order. */
+/** Each site report's known tags, in [SiteCondition.all]'s order. */
 private fun JdbcTransaction.siteTagsOf(reports: Collection<String>): Map<String, List<String>> {
     if (reports.isEmpty()) return emptyMap()
     return SiteReportTags.selectAll()
@@ -138,6 +204,7 @@ internal fun JdbcTransaction.siteReportViews(
             indexedAt = Instant.fromEpochMilliseconds(it[SiteReports.indexedAt]),
             current = it[SiteReports.indexedAt] >= since,
             note = it[SiteReports.note],
+            waterTemp = it.getOrNull(SiteReports.waterTemp),
             labels = labels[uri],
         )
     }
