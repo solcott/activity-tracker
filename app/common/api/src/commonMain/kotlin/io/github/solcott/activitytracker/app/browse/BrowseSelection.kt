@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.browse
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabeledText
@@ -21,6 +22,9 @@ sealed interface BrowseMark {
 
     /** A crag's carabiner, or with [boulder] a boulder field's boulder, cream on a sandstone swatch (sites/crags). */
     @Immutable data class Crag(val boulder: Boolean) : BrowseMark
+
+    /** A surf or swim spot's [glyph], light on a sea-glass swatch (sites/water-spots). */
+    @Immutable data class Water(val glyph: SpotGlyph) : BrowseMark
 }
 
 /**

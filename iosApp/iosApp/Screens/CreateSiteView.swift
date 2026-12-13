@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Creating a dive site from the athlete's own dive (sites/site-creation; DESIGN.md "Save bar"), a grouped form over the states
+/// Creating a dive site from the athlete's own dive, or a surf or swim spot from a board session or open-water swim (sites/site-creation,
+/// sites/water-spots; DESIGN.md "Save bar"), a grouped form over the states
 /// `CreateSitePresenter` publishes: the site's outline on the native map (`CreateSiteState.routeMap`, no start or end) in a card,
 /// any sites it duplicates to open, the allowance reached and a failed check or publish above the strips, then Radius (open at first,
 /// with its slider), Name and Who sees it as disclosure rows opened from `state.openStrip`, and Publish in the bottom `SaveBar` saying
@@ -11,8 +12,8 @@ struct CreateSiteView: View {
 
     var body: some View {
         ContentStateView(state.content, errorKind: state.loadErrorKind, retry: { send(CreateSiteEvent.Retry.shared) }) {
-            if let unavailable = state.unavailable {
-                EmptyMessage(CreateSiteTexts.shared.unavailable(reason: unavailable), fillsPage: true)
+            if let unavailable = state.unavailableText {
+                EmptyMessage(unavailable, fillsPage: true)
             } else if let map = state.routeMap {
                 FormWithSaveBar {
                     CreateSiteForm(state: state, map: map)
@@ -21,7 +22,7 @@ struct CreateSiteView: View {
                 }
             }
         }
-        .pageTitle(Text(.createDiveSiteTitle))
+        .pageTitle(Text(state.title))
     }
 
     private func send(_ event: any CreateSiteEvent) {
@@ -68,7 +69,7 @@ private struct CreateSiteForm: View {
                         Text(texts.radius(meters: state.radius, units: stats.units))
                     }
                     .disabled(state.publishing)
-                    Text(texts.radiusHelp).font(.footnote).foregroundStyle(.secondary)
+                    Text(state.radiusHelp).font(.footnote).foregroundStyle(.secondary)
                 } label: {
                     StripLabel(Text(texts.radiusTitle), summary: nil) {
                         Text(texts.radiusValue(meters: state.radius, units: stats.units)).monospacedDigit()
@@ -79,7 +80,7 @@ private struct CreateSiteForm: View {
                     state: state.name, disabled: state.publishing)
                 CreatePlaceVisibilityStrip(
                     isExpanded: binding(.Visibility), summary: texts.visibilitySummary,
-                    note: texts.publicNote(namesDive: state.namesDive))
+                    note: state.publicNote)
             }
             .stripMotion(state.openStrip)
         }

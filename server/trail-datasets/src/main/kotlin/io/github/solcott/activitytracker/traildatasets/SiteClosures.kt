@@ -9,10 +9,11 @@ import java.time.format.DateTimeParseException
 import kotlinx.serialization.Serializable
 
 /**
- * A mapped dataset's site closures (sites/crags), its mapping's `siteClosures` block: the features of its layer are areas (or points, read
- * as [POINT_RADIUS_M] around them) that close the imported sites of [kind] whose centres they hold, for [reason], set by [source] (and the
- * organization [org], a DID, when given), read every [intervalMinutes]. Either a live [status] field says which areas are closed now, or a
- * yearly [season] closes every area between two days.
+ * A mapped dataset's site closures (sites/crags, sites/water-spots), its mapping's `siteClosures` block: the features of its layer are
+ * areas (or points, read as [POINT_RADIUS_M] around them) that close the imported sites of [kind] whose centres they hold, or for water
+ * spots put them under an advisory, for [reason], set by [source] (and the organization [org], a DID, when given), read every
+ * [intervalMinutes]. Either a live [status] field says which areas are closed (or under an advisory) now, or a yearly [season] closes every
+ * area between two days.
  */
 @Serializable
 data class SiteClosures(
@@ -43,12 +44,18 @@ data class SiteClosures(
         status?.problem()?.let {
             return it
         }
+        if (kind !in WATER_KINDS && status?.values?.values?.contains(OfficialState.ADVISORY) == true) {
+            return "siteClosures status maps to ${OfficialState.ADVISORY}, which only a water spot's layer may"
+        }
         return season?.problem()
     }
 
     companion object {
         /** The site kinds a closure layer may close. */
-        val KINDS = setOf("crag")
+        val KINDS = setOf("crag", "surf", "swim")
+
+        /** The water spot kinds (sites/water-spots), whose layers may map values to [OfficialState.ADVISORY]. */
+        val WATER_KINDS = setOf("surf", "swim")
         const val MAX_REASON_GRAPHEMES = 60
 
         /** How far around a point feature it closes, in metres. */
@@ -76,7 +83,8 @@ data class ClosureStatus(val field: String, val values: Map<String, String>) {
         when {
             field.isBlank() -> "siteClosures status has a blank field"
             values.isEmpty() -> "siteClosures status has no values"
-            values.values.any { it !in OfficialState.all } -> "siteClosures status maps to a state that isn't one of ${OfficialState.all}"
+            values.values.any { it !in OfficialState.sites } ->
+                "siteClosures status maps to a state that isn't one of ${OfficialState.sites}"
             else -> null
         }
 }

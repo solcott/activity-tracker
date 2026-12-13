@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The sign and one private piece per tile it may carry.
+
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.Canvas
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +49,8 @@ import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.SignGrades
 import io.github.solcott.activitytracker.app.segment.SignRating
+import io.github.solcott.activitytracker.app.segment.SignSpot
+import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
@@ -54,6 +59,9 @@ import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.ic_boulder
 import io.github.solcott.activitytracker.composeApp.resources.ic_carabiner
+import io.github.solcott.activitytracker.composeApp.resources.ic_spot_kite
+import io.github.solcott.activitytracker.composeApp.resources.ic_spot_swim
+import io.github.solcott.activitytracker.composeApp.resources.ic_spot_wave
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.vectorResource
 
@@ -66,6 +74,7 @@ fun PlaceSignLook.colors(): PlaceSignColors =
         PlaceSignLook.Summit,
         PlaceSignLook.Pass -> PlaceSignColors.Summit
         PlaceSignLook.Crag -> PlaceSignColors.Crag
+        PlaceSignLook.Water -> PlaceSignColors.Water
     }
 
 /**
@@ -73,11 +82,12 @@ fun PlaceSignLook.colors(): PlaceSignColors =
  * groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed yellow centre line between the
  * name and the figures, a dive sign in navy with the diver-down flag, or a summit or pass sign in granite with faint engraved contour rings
  * and a white tile holding the peak or saddle glyph over the elevation (sites/summits), or a crag sign in rust sandstone with faint
- * cross-bedding lines and a cream tile holding the carabiner (a boulder field's boulder) over the grade range (sites/crags). Then its
- * kicker, name (the page's heading) and status badge, its original name when renamed, and its figures as Stat Blocks, each with its detail
- * under it. [lines] are the page's own lines under those (the trails a segment lies on), drawn in the sign's ink. The top margin leaves
- * room for the sheet's grabber. It looks the same in a dark theme, where the paved and dive signs draw a hairline under them to part them
- * from the sheet.
+ * cross-bedding lines and a cream tile holding the carabiner (a boulder field's boulder) over the grade range (sites/crags), or a water
+ * spot's sign in sea-glass teal with faint swell arcs and a light tile holding its glyph over its break or water (sites/water-spots). Then
+ * its kicker, name (the page's heading) and status badge, its original name when renamed, and its figures as Stat Blocks, each with its
+ * detail under it. [lines] are the page's own lines under those (the trails a segment lies on), drawn in the sign's ink. The top margin
+ * leaves room for the sheet's grabber. It looks the same in a dark theme, where the paved and dive signs draw a hairline under them to part
+ * them from the sheet.
  */
 @Composable
 fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Composable ColumnScope.() -> Unit = {}) {
@@ -129,7 +139,10 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
     }
 }
 
-/** The mark in the sign's leading slot: a trail's rating tile, a dive's flag, a summit's elevation tile or a crag's grade tile. */
+/**
+ * The mark in the sign's leading slot: a trail's rating tile, a dive's flag, a summit's elevation tile, a crag's grade tile or a water
+ * spot's glyph tile.
+ */
 @Composable
 private fun Mark(sign: PlaceSign, colors: PlaceSignColors) {
     when {
@@ -137,6 +150,7 @@ private fun Mark(sign: PlaceSign, colors: PlaceSignColors) {
         sign.showsFlag -> DiveFlag()
         sign.showsTile -> ElevationTile(sign, colors)
         sign.showsGrades -> GradeTile(sign.grades, colors)
+        sign.showsSpot -> sign.spot?.let { SpotTile(it, colors) }
     }
 }
 
@@ -340,5 +354,51 @@ private val TILE_PADDING: Dp = 4.dp
 private val GLYPH: Dp = 10.dp
 private val GLYPH_ALONE: Dp = 18.dp
 private val GLYPH_GAP: Dp = 2.dp
+
+/**
+ * A water spot's tile (sites/water-spots): [colors]' ink holding the spot's glyph over one word of what it is (the break or the water) in
+ * the panel's teal, read as "Reef break"; the glyph alone, unread, without the word.
+ */
+@Composable
+private fun SpotTile(spot: SignSpot, colors: PlaceSignColors) {
+    val description = spot.spoken?.string()
+    Column(
+        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
+            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
+            .padding(TILE_PADDING)
+            .testTag(TestTags.PLACE_SIGN_TILE)
+            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            spotGlyph(spot.glyph),
+            contentDescription = null,
+            Modifier.size(if (spot.word != null) CRAG_GLYPH else CRAG_GLYPH_ALONE),
+            tint = colors.panel,
+        )
+        spot.word?.let {
+            Text(
+                it.string(),
+                color = colors.panel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** A water spot's glyph as a vector: the wave, the kite or the swimmer. */
+@Composable
+fun spotGlyph(glyph: SpotGlyph): ImageVector =
+    vectorResource(
+        when (glyph) {
+            SpotGlyph.Wave -> Res.drawable.ic_spot_wave
+            SpotGlyph.Kite -> Res.drawable.ic_spot_kite
+            SpotGlyph.Swim -> Res.drawable.ic_spot_swim
+        },
+    )
+
 private val CRAG_GLYPH: Dp = 16.dp
 private val CRAG_GLYPH_ALONE: Dp = 26.dp

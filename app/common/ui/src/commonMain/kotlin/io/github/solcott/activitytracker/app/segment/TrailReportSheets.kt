@@ -34,15 +34,18 @@ import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -54,6 +57,10 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_done
 import io.github.solcott.activitytracker.composeApp.resources.details_preparing_photos
+import io.github.solcott.activitytracker.composeApp.resources.spot_group_water
+import io.github.solcott.activitytracker.composeApp.resources.spot_report_water_clear
+import io.github.solcott.activitytracker.composeApp.resources.spot_report_water_less
+import io.github.solcott.activitytracker.composeApp.resources.spot_report_water_more
 import io.github.solcott.activitytracker.composeApp.resources.trail_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_choose
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_from_rides
@@ -98,6 +105,38 @@ fun TrailReportSheets(fields: ReportFields, segmentName: String) {
 }
 
 /**
+ * A spot report's water temperature (sites/water-spots): its heading, then colder and warmer around the value in the viewer's units, or
+ * "optional" until a first step gives it a value; Clear takes it away again.
+ */
+@Composable
+private fun WaterStepperRow(water: WaterStepper, send: (ReportEvent) -> Unit) {
+    val units = LocalUnitSystem.current
+    Column {
+        AppSectionHeader(stringResource(Res.string.spot_group_water), inset = 0.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppIconButton(
+                AppIcon.Minus,
+                stringResource(Res.string.spot_report_water_less),
+                onClick = { send(ReportEvent.WaterTemp(water.stepped(up = false, units))) },
+            )
+            Text(
+                water.shown(units).string(),
+                style = MaterialTheme.typography.titleMedium,
+                color = if (water.tenthsCelsius == null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+            )
+            AppIconButton(
+                AppIcon.Add,
+                stringResource(Res.string.spot_report_water_more),
+                onClick = { send(ReportEvent.WaterTemp(water.stepped(up = true, units))) },
+            )
+            if (water.tenthsCelsius != null) {
+                AppTextButton(onClick = { send(ReportEvent.WaterTemp(null)) }) { Text(stringResource(Res.string.spot_report_water_clear)) }
+            }
+        }
+    }
+}
+
+/**
  * The report sheet: what was ridden, the tags in their two groups (Closed in the error colour), the note with its count, the photos with
  * their remove buttons and a tile to add more, the public notice, and Post report, held back until a tag or photo is chosen.
  */
@@ -112,8 +151,11 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
             Text(sheet.title.string(), style = MaterialTheme.typography.headlineSmall)
             Text(sheet.subtitle.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TagToggleGroup(sheet.surfaceTitle?.string(), sheet.surface, { send(ReportEvent.Toggle(it)) })
+        if (sheet.surface.isNotEmpty()) TagToggleGroup(sheet.surfaceTitle?.string(), sheet.surface, { send(ReportEvent.Toggle(it)) })
         if (sheet.onTrail.isNotEmpty()) TagToggleGroup(sheet.onTrailTitle.string(), sheet.onTrail, { send(ReportEvent.Toggle(it)) })
+        // A water spot's groups, each under its heading, and the water's stepper (sites/water-spots).
+        sheet.groups.forEach { group -> TagToggleGroup(group.title.string(), group.toggles, { send(ReportEvent.Toggle(it)) }) }
+        sheet.water?.let { WaterStepperRow(it, send) }
         AppTextField(
             state = sheet.note,
             label = stringResource(Res.string.trail_report_note),

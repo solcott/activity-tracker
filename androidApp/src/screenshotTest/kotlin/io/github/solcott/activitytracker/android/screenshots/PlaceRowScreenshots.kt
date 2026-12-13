@@ -11,6 +11,10 @@ import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCrag
 import io.github.solcott.activitytracker.app.fixtures.fakeCragClimbing
 import io.github.solcott.activitytracker.app.fixtures.fakeCragRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeSpot
+import io.github.solcott.activitytracker.app.fixtures.fakeSpotRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeSurfWater
+import io.github.solcott.activitytracker.app.fixtures.fakeSwimSpot
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseTexts
 import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
@@ -24,6 +28,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
+import io.github.solcott.activitytracker.lexicon.app.SurfBreak
+import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.github.solcott.activitytracker.lexicon.app.currentName
 
 /**
@@ -110,6 +116,34 @@ private fun CragPlaceRows() {
                         .highlightInset(placement = HighlightPlacement.Fill),
                     mark = SiteBrowseTexts.mark(crag),
                     value = SiteBrowseTexts.cragValue(crag),
+                )
+            }
+        }
+    }
+}
+
+/** Water spots' rows (sites/water-spots): the sea-glass swatch holding the wave, kite or swimmer, and the kicker and break or water. */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun SpotPlaceRows() {
+    ComponentPreview {
+        Column {
+            val kite =
+                fakeSpot(
+                    "3kkite1",
+                    fakeSpotRecord("Kanaha", water = fakeSurfWater(listOf(WaterSport.KITE, WaterSport.WINDSURF), SurfBreak.BEACH)),
+                )
+            val spots = listOf(fakeSpot(), kite, fakeSwimSpot())
+            spots.forEachIndexed { index, spot ->
+                PlaceRow(
+                    AppText.written(spot.currentName),
+                    SiteBrowseTexts.line(spot, UnitSystem.Metric),
+                    Modifier.lazyCardRow(first = index == 0, last = index == spots.lastIndex)
+                        .highlight(selected = false, placement = HighlightPlacement.Fill)
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = SiteBrowseTexts.mark(spot),
+                    value = SiteBrowseTexts.awayParts(600 + index * 1_400, UnitSystem.Metric),
                 )
             }
         }

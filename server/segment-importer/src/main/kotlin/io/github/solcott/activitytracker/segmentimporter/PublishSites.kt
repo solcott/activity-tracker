@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSitePosition
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.isWater
 import java.io.File
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.asFlow
@@ -71,6 +72,7 @@ private fun siteRecord(site: SiteEntry, clock: Clock): JsonElement =
             diveType = site.diveType,
             access = site.access,
             climbing = site.climbing.takeIf { site.kind == SiteKind.CRAG },
+            water = site.water.takeIf { SiteKind.isWater(site.kind) },
         ),
     )
 

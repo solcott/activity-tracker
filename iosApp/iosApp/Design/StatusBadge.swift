@@ -62,6 +62,7 @@ extension StatusKind {
         case .Open: .check
         case .Banned: .block
         case .Closed: .closed
+        case .Advisory: .warning
         }
     }
 }

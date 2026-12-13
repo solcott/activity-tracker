@@ -5,10 +5,11 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.TimedPoint
 import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
- * The dwell rule (sites/crags, `VisitRule.DWELL`): which crags lie near a track, and which one its time picks. Pure, so the matcher and its
- * tests share it.
+ * The dwell rule (sites/crags, `VisitRule.DWELL`): which crags lie near a track, and which one its time picks. Surf spots
+ * (sites/water-spots) are placed by the same rule, as `Crag`s of a wider radius. Pure, so the matcher and its tests share it.
  */
 internal object CragDwell {
     /** The least time, in seconds, inside a crag's radius that gives a visit; a track shorter than this in all falls back to its start. */
@@ -28,29 +29,35 @@ internal object CragDwell {
     /** A crag near a track: its [crag], and whole metres from its centre to the nearest point of the track. */
     class Near(val crag: Crag, val distance: Int)
 
-    /** The crags near a track, nearest first, and the one its time picks, if any. */
-    class Placement(val near: List<Near>, val chosen: Crag?)
+    /** The crags near a track, nearest first, and the one its time picks, if any, with the whole seconds spent [inside] it. */
+    class Placement(val near: List<Near>, val chosen: Crag?, val inside: Long? = null)
 
-    /** The box around [pieces], widened by [NEAR_M], as south, west, north and east in degrees; null for a track with no positions. */
-    fun searchBox(pieces: List<List<TimedPoint>>): DoubleArray? {
+    /**
+     * The box around [pieces], widened by [reach] metres ([NEAR_M], or a kind's largest radius when wider), as south, west, north and east
+     * in degrees; null for a track with no positions.
+     */
+    fun searchBox(pieces: List<List<TimedPoint>>, reach: Double = NEAR_M): DoubleArray? {
         val points = pieces.flatten()
         if (points.isEmpty()) return null
         val south = points.minOf { it.lat }
         val north = points.maxOf { it.lat }
-        val dLat = NEAR_M / METERS_PER_DEGREE
+        val dLat = reach / METERS_PER_DEGREE
         val widest = maxOf(kotlin.math.abs(south - dLat), kotlin.math.abs(north + dLat)).coerceAtMost(MAX_LAT)
-        val dLng = NEAR_M / (METERS_PER_DEGREE * cos(Math.toRadians(widest)))
+        val dLng = reach / (METERS_PER_DEGREE * cos(Math.toRadians(widest)))
         return doubleArrayOf(south - dLat, points.minOf { it.lng } - dLng, north + dLat, points.maxOf { it.lng } + dLng)
     }
 
-    /** Where [pieces] place among [crags]: those within [NEAR_M], and the rule's choice. */
+    /**
+     * Where [pieces] place among [crags]: those within [NEAR_M] (or their own radius, when wider), and the rule's choice, with the seconds
+     * it spent inside the chosen one's radius.
+     */
     fun place(pieces: List<List<TimedPoint>>, crags: List<Crag>): Placement {
         val lines = pieces.filter { it.isNotEmpty() }.map { piece -> piece.map { GeoPoint(it.lat, it.lng) } }
         if (lines.isEmpty()) return Placement(emptyList(), null)
         val near =
             crags
                 .map { crag -> crag to lines.minOf { SegmentGeometry.distanceToLineMeters(crag.centre, it) } }
-                .filter { (_, distance) -> distance <= NEAR_M }
+                .filter { (crag, distance) -> distance <= maxOf(NEAR_M, crag.radius) }
                 .sortedWith(compareBy({ it.second }, { it.first.order }, { it.first.uri }))
                 .take(MAX_NEAR)
         val distances = near.associate { (crag, distance) -> crag.uri to distance }
@@ -72,7 +79,11 @@ internal object CragDwell {
                     .firstOrNull()
                     ?.first
             }
-        return Placement(near.map { (crag, distance) -> Near(crag, distance.roundToInt()) }, chosen)
+        return Placement(
+            near.map { (crag, distance) -> Near(crag, distance.roundToInt()) },
+            chosen,
+            chosen?.let { dwellSeconds(pieces, it).roundToLong() },
+        )
     }
 
     /** The seconds [pieces] spent inside [crag]'s radius: the time between consecutive positions of a piece both inside it. */

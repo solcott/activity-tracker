@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "What a crag is like now, from a climber who was just there (sites/crags): condition tags, a short note and photos. Public: stored only in the author's repo, never in a space, and names its author. The AppView accepts a new one only while the site is an active crag, from an athlete with a visit to it from an activity that started in the 30 days before it was indexed, at most 5 per author and site in a UTC day, and only when it holds a known tag or a photo. A rewrite keeps its first indexing time.",
+      "description": "What a crag or water spot is like now, from someone who was just there (sites/crags, sites/water-spots): condition tags, a water temperature on a spot, a short note and photos. Public: stored only in the author's repo, never in a space, and names its author. The AppView accepts a new one only while the site is an active crag, surf spot or swim spot, from an athlete with a visit to it from an activity that started in the 30 days (a crag) or 24 hours (a spot) before it was indexed, at most 5 per author and site in a UTC day, and only when it holds a tag the kind keeps, a water temperature on a spot, or a photo. A rewrite keeps its first indexing time.",
       "key": "tid",
       "record": {
         "type": "object",
@@ -18,8 +18,9 @@
               "type": "ref",
               "ref": "app.activitytracker.feed.defs#siteCondition"
             },
-            "description": "Condition tags: how dry the rock is. Unknown values are ignored."
+            "description": "Condition tags: how dry a crag's rock is, or a spot's size, surface, wind and hazards. Unknown values are ignored."
           },
+          "waterTemp": { "type": "integer", "minimum": -20, "maximum": 400, "description": "The water temperature in tenths of a degree Celsius, on a surf or swim spot (sites/water-spots). The AppView ignores it on a crag or outside its range." },
           "note": { "type": "string", "maxLength": 3000, "maxGraphemes": 300 },
           "images": {
             "type": "array",

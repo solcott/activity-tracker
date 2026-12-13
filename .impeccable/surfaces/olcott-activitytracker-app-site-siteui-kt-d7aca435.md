@@ -130,3 +130,15 @@ Decisions taken while recording (not in the sketch):
 - A board spot's centre, when created, is the middle of where the track spent its time (the median of its positions' latitudes and longitudes); a swim's is its start. Either stays outside the athlete's privacy zones, as a dive's entry does.
 - Forecasts and buoy or tide data stay out; the strip shows only people's reports and official advisories.
 
+
+### Finish review (Dec 13, 2026)
+
+Verdict: fix. The sea-glass board with its faint swell arcs and the cream glyph-and-word tile match the sketch on both platforms in both themes, as one board for surf and swim; so do the kicker, the figures, the Conditions cell strip, the band's place, the rows, the Spot card and the Add spot prompt. Fixed:
+1. An advisory's band keeps its start beside the reason ("Algae bloom · Since May 23, 2026 · Checked 11:40 AM", `OfficialStatusTexts.detail`); a closure's band is unchanged.
+2. The sign's Advisory badge has its own status kind with a warning triangle (`StatusKind.Advisory`), in the badge's neutral fill, never the sign's colour.
+3. Compose's Size cell breaks a range only after its dash ("Waist– / chest"), never inside a word, as iOS already did.
+4. Water temperatures read in whole degrees, in the cells and the report's stepper (`StatText.wholeTemperature`: "16 °C", "61 °F"); the dive and activity figures keep their tenth.
+5. The kite glyph is the sketch's arched canopy with two lines down to the bar (`ic_spot_kite`).
+6. The iOS cell strip lost its own top hairline, which doubled the list's separator.
+
+Kept: Algae as both the Hazards cell and a chip, as the sketch shows, so one swimmer's warning is never hidden behind the majority; "1 h 48 min in" from the shared duration format.

@@ -19,12 +19,15 @@ import io.github.solcott.activitytracker.app.segment.ReportFields
 import io.github.solcott.activitytracker.app.segment.ReportPhotoChoice
 import io.github.solcott.activitytracker.app.segment.ReportSheet
 import io.github.solcott.activitytracker.app.segment.TrailReportTexts
+import io.github.solcott.activitytracker.app.segment.WaterStepper
 import io.github.solcott.activitytracker.data.segments.ReportPhoto
 import io.github.solcott.activitytracker.data.segments.SiteReports
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.WATER_TEMPS
+import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.clearText
@@ -34,9 +37,10 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * A crag's reports as its page shows them (sites/crags), with the sink for every [ReportEvent] it uses: the Conditions card from the crag's
- * conditions under the land manager's and steward's word, the report sheet with the four crag tags, a note and photos taken or chosen on
- * the device, and the post. [site] is already the crag as the viewer's own reports changed it; any other kind of site has none.
+ * A crag's or water spot's reports as its page shows them (sites/crags, sites/water-spots), with the sink for every [ReportEvent] it uses:
+ * the Conditions card from the site's conditions under the land manager's and steward's word, the report sheet (a crag's four tags, or a
+ * spot's groups with one answer each, its hazards and the water temperature), a note and photos taken or chosen on the device, and the
+ * post. [site] is already the site as the viewer's own reports changed it; any other kind of site has none.
  */
 @Composable
 @Suppress("CyclomaticComplexMethod") // An event per action on the sheet and its photos.
@@ -56,7 +60,9 @@ fun rememberCragReportFields(
     var adding by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     var nextKey by rememberRetained { mutableIntStateOf(0) }
-    val crag = site?.takeIf { it.kind == SiteKind.CRAG }
+    var waterTemp by rememberRetained { mutableStateOf<Int?>(null) }
+    val crag = site?.takeIf { it.kind == SiteKind.CRAG || SiteKind.isWater(it.kind) }
+    val spot = crag?.takeIf { SiteKind.isWater(it.kind) }
 
     fun reset() {
         open = false
@@ -64,40 +70,51 @@ fun rememberCragReportFields(
         note.clearText()
         photos = emptyList()
         adding = false
+        waterTemp = null
     }
 
     fun post(view: SiteView) {
         val chosen = tags
         val text = note.text.toString()
         val sent = photos.map { it.photo }
+        val temp = waterTemp.takeIf { SiteKind.isWater(view.kind) }
         error = null
         flights.launchAction(ReportEvent.Post, UiError.Kind.PostTrailReport, onError = { error = it }) {
-            reports.post(StrongRef(view.uri, view.cid), chosen, text, sent)
+            reports.post(StrongRef(view.uri, view.cid), chosen, text, sent, temp)
             reset()
         }
     }
 
     val mayReport = crag?.viewer?.canReport == true
     return ReportFields(
-        card = remember(crag, offersStatus) { crag?.let { CragPageTexts.card(it, clock.now(), zone, canWrite = true, offersStatus) } },
+        card =
+            remember(crag, offersStatus) {
+                when {
+                    spot != null -> SpotPageTexts.card(spot, clock.now(), zone, canWrite = true)
+                    else -> crag?.let { CragPageTexts.card(it, clock.now(), zone, canWrite = true, offersStatus) }
+                }
+            },
         sheet =
             crag
                 ?.takeIf { open }
                 ?.let { view ->
+                    val water = SiteKind.isWater(view.kind)
                     ReportSheet(
                         subtitle = CragPageTexts.subtitle(view),
-                        surface = CragPageTexts.toggles(tags),
+                        surface = if (water) persistentListOf() else CragPageTexts.toggles(tags),
                         onTrail = persistentListOf(),
                         note = note,
                         noteCount = TrailReportTexts.noteCount(TrailReportTexts.noteLength(note.text.toString())),
                         noteFits = TrailReportTexts.noteLength(note.text.toString()) <= SiteReportRecord.MAX_NOTE_GRAPHEMES,
                         photos = photos.map { it.choice }.toImmutableList(),
                         posting = flights.isRunning(ReportEvent.Post),
-                        title = CragPageTexts.question,
+                        title = if (water) SpotPageTexts.question else CragPageTexts.question,
                         surfaceTitle = null,
                         offersRides = false,
-                        notice = CragPageTexts.notice,
+                        notice = if (water) SpotPageTexts.notice else CragPageTexts.notice,
                         photosLimit = CragPageTexts.photosLimit,
+                        groups = if (water) SpotPageTexts.groups(view.kind, tags) else persistentListOf(),
+                        water = if (water) WaterStepper(waterTemp, SpotPageTexts.waterStart(view)) else null,
                     )
                 },
         addPhotos = if (adding) AddPhotos(picked = photos.size) else null,
@@ -107,8 +124,9 @@ fun rememberCragReportFields(
         when (event) {
             ReportEvent.Open -> if (mayReport) open = true
             ReportEvent.Close -> reset()
-            is ReportEvent.Toggle ->
-                if (event.value in SiteCondition.all) tags = if (event.value in tags) tags - event.value else tags + event.value
+            is ReportEvent.Toggle -> if (event.value in SiteCondition.all) tags = SpotPageTexts.toggled(tags, event.value)
+            is ReportEvent.WaterTemp ->
+                if (SiteKind.isWater(view.kind)) waterTemp = event.tenths?.takeIf { it in SiteReportRecord.WATER_TEMPS }
             is ReportEvent.AddPicked -> {
                 val room = ReportPhotoChoice.room(photos.size, SiteReportRecord.MAX_IMAGES)
                 photos = photos + event.photos.take(room).map { CragPicked.new("n${nextKey++}", it) }
@@ -121,7 +139,7 @@ fun rememberCragReportFields(
             ReportEvent.Post ->
                 when {
                     flights.isRunning(ReportEvent.Post) ||
-                        (tags.isEmpty() && photos.isEmpty()) ||
+                        (tags.isEmpty() && photos.isEmpty() && waterTemp == null) ||
                         TrailReportTexts.noteLength(note.text.toString()) > SiteReportRecord.MAX_NOTE_GRAPHEMES -> Unit
                     else -> post(view)
                 }

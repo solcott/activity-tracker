@@ -48,6 +48,7 @@ enum class AppIcon(
     Back(Icons.AutoMirrored.Filled.ArrowBack, "chevron.backward"),
     Search(Icons.Filled.Search, "magnifyingglass"),
     Add(Icons.Filled.Add, "plus"),
+    Minus(MaterialIcons.Remove, "minus"),
     Record(Icons.Filled.PlayArrow, "record.circle"),
     ManualEntry(Icons.Filled.Edit, "square.and.pencil"),
     Import(Icons.Filled.AddCircle, "tray.and.arrow.down"),

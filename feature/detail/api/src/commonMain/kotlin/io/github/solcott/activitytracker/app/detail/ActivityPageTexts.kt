@@ -21,9 +21,11 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
+import io.github.solcott.activitytracker.lexicon.app.waterKindOf
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
@@ -39,6 +41,7 @@ enum class ActivityMenuAction {
     HideEnd,
     CreateSegment,
     CreateDiveSite,
+    CreateSpot,
     Trim,
     Export,
     Delete,
@@ -58,6 +61,7 @@ class ActivityMenuItem(val label: AppText, val action: ActivityMenuAction, val d
             ActivityMenuAction.HideEnd -> ActivityDetailEvent.HideEnd
             ActivityMenuAction.CreateSegment -> ActivityDetailEvent.CreateSegment
             ActivityMenuAction.CreateDiveSite -> ActivityDetailEvent.CreateDiveSite
+            ActivityMenuAction.CreateSpot -> ActivityDetailEvent.CreateSpot
             ActivityMenuAction.Trim -> ActivityDetailEvent.Trim
             ActivityMenuAction.Split,
             ActivityMenuAction.Export,
@@ -126,22 +130,37 @@ object ActivityPageTexts {
             AppText.named("visibility_change_waiting").takeIf { page.visibilityWaiting },
             AppText.named("detail_zone_added").takeIf { page.zoneAdded },
             AppText.named("detail_segment_created").takeIf { page.segmentCreated },
-            AppText.named("detail_dive_site_created").takeIf { page.diveSiteCreated },
+            createdSite(page.activity).takeIf { page.diveSiteCreated },
         )
+
+    /** What publishing a site from [activity] made: a spot from a board session or open-water swim, else a dive site. */
+    private fun createdSite(activity: ActivityView): AppText =
+        if (SiteKind.waterKindOf(activity.record.sport, activity.record.subSport) != null) AppText.named("spot_created")
+        else AppText.named("detail_dive_site_created")
+
+    /** The owner's prompt on a spotless board session or open-water swim (sites/water-spots): its title. */
+    val spotPromptTitle: AppText = AppText.named("spot_prompt_title")
+
+    /** The prompt's line, worded for a session or a swim. */
+    fun spotPromptLine(activity: ActivityView): AppText =
+        AppText.named(if (activity.record.sport == Sport.SWIM) "spot_prompt_line_swim" else "spot_prompt_line")
+
+    /** The prompt's button, Add spot. */
+    val addSpot: AppText = AppText.named("detail_create_spot")
 
     /**
      * The dive's site (sites/site-visits): the site it visits, by its current name and its status unless active, which opens its page
      * ([opensDiveSite]); or the logbook's own site text when it visits none the viewer may see; null for neither.
      */
     fun diveSite(activity: ActivityView): AppText? {
-        // A climb's crag has its own card (sites/crags).
-        val visited = activity.site?.takeIf { it.kind != SiteKind.CRAG }
+        // A climb's crag and a session's spot have their own cards (sites/crags, sites/water-spots).
+        val visited = activity.site?.takeIf { it.kind == SiteKind.DIVE }
         if (visited != null) return PlaceTexts.withStatus(AppText.written(visited.name), visited.status)
         return activity.record.dive?.site?.let(AppText::written)
     }
 
     /** The dive site line opens the site's page: the dive visits one the viewer may see. */
-    fun opensDiveSite(activity: ActivityView): Boolean = activity.site?.let { it.kind != SiteKind.CRAG } == true
+    fun opensDiveSite(activity: ActivityView): Boolean = activity.site?.let { it.kind == SiteKind.DIVE } == true
 
     /** The page's title line: the activity's title, or its type when untitled. */
     fun heading(activity: ActivityView): AppText =
@@ -287,6 +306,7 @@ object ActivityPageTexts {
                     ),
                 )
             }
+            if (page.canCreateSpot) add(ActivityMenuItem(AppText.named("detail_create_spot"), ActivityMenuAction.CreateSpot))
             if (page.canTrim) add(ActivityMenuItem(AppText.named("trim_title"), ActivityMenuAction.Trim))
             if (page.export != null) add(ActivityMenuItem(AppText.named("detail_export"), ActivityMenuAction.Export))
             add(ActivityMenuItem(AppText.named("detail_delete"), ActivityMenuAction.Delete, destructive = true))

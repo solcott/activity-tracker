@@ -122,8 +122,8 @@ fun SiteLayout(state: SiteState, modifier: Modifier = Modifier, sheet: MapSheetD
         }
     }
     PlaceNameDialogs(state.names)
-    // A crag's report sheet and its steward's status sheet (sites/crags).
-    if (state.isCrag) {
+    // A crag's or spot's report sheet and a crag's steward's status sheet (sites/crags, sites/water-spots).
+    if (state.hasReports) {
         TrailReportSheets(state.reports, state.site?.currentName.orEmpty())
         state.status?.let { TrailStatusSheetUi(it) }
     }
@@ -177,8 +177,8 @@ private fun SheetList(
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadDiveSite, onRetry) }
         // The middle sheet shows the sign and this card (ui/card-pages).
-        if (state.isCrag) {
-            // Its official or steward band first, then climbers' word (sites/crags).
+        if (state.hasReports) {
+            // Its official or steward band first, then climbers' or surfers' word (sites/crags, sites/water-spots).
             state.reports.card?.let { card ->
                 item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = {}, modifier = Modifier.mapSheetLead()) }
             }
@@ -388,6 +388,8 @@ private fun About(state: SiteState, site: SiteView) {
         // A crag's rock and styles (sites/crags).
         CragTexts.rock(site.record.climbing)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
         CragTexts.styles(site.record.climbing)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+        // A spot's break or water, and its sports (sites/water-spots).
+        state.spotAbout.forEach { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
         CreatedBy(site.creator.handle.value)
         SiteTexts.access(site)?.let { Text(it.string(), Modifier.testTag(SiteTags.ACCESS), style = MaterialTheme.typography.bodyMedium) }
         CreditLines(SiteTexts.credit(site).toImmutableList())

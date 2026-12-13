@@ -62,8 +62,9 @@
         "site": {
           "type": "ref",
           "ref": "#siteViewBasic",
-          "description": "The dive site or crag this activity visited (sites/site-visits, sites/crags), when the viewer may see the visit: at the narrowest of the activity's visibility and its Map category's. Absent otherwise; show the record's own dive.site text then, for a dive."
+          "description": "The dive site, crag or water spot this activity visited (sites/site-visits, sites/crags, sites/water-spots), when the viewer may see the visit: at the narrowest of the activity's visibility and its Map category's. Absent otherwise; show the record's own dive.site text then, for a dive."
         },
+        "siteInside": { "type": "integer", "minimum": 0, "description": "Seconds the activity's track spent inside site's radius, for a surf spot visited by dwell (sites/water-spots). Served with site, at its tier; absent otherwise." },
         "diveSite": {
           "type": "ref",
           "ref": "#diveSiteViewBasic",
@@ -899,7 +900,7 @@
     "siteKind": {
       "type": "string",
       "maxLength": 32,
-      "knownValues": ["dive", "summit", "pass", "crag"],
+      "knownValues": ["dive", "summit", "pass", "crag", "surf", "swim"],
       "description": "What kind of place a site is (sites/site-kinds), which decides its radius bounds, visits, rules and look. An open enum: the AppView neither indexes nor serves a site of a kind it doesn't know, and a client shows an unknown kind as a plain place."
     },
     "diveType": {
@@ -935,6 +936,73 @@
         "area": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The name of the smallest climbing area holding the crag, such as Red River Gorge." }
       }
     },
+    "siteWater": {
+      "type": "object",
+      "description": "What OpenStreetMap, an agency or an athlete says about a water spot (sites/water-spots), each part optional. Public like the rest of the record; read only on a site of kind surf or swim.",
+      "properties": {
+        "sports": {
+          "type": "array",
+          "maxLength": 4,
+          "items": { "type": "ref", "ref": "#waterSport" },
+          "description": "The board sports done there, in the source's order. Read only on a surf spot. Unknown values are ignored."
+        },
+        "break": { "type": "ref", "ref": "#surfBreak", "description": "What the waves break over." },
+        "water": { "type": "ref", "ref": "#waterBody", "description": "The body of water the spot is on." }
+      }
+    },
+    "waterSport": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["surf", "kite", "windsurf", "sup"],
+      "description": "A board sport done at a surf spot: surfing, kiteboarding, windsurfing or stand-up paddling. An open enum."
+    },
+    "surfBreak": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["beach", "reef", "point", "rivermouth"],
+      "description": "What a surf spot's waves break over: a sandy beach, a reef, a point or a river mouth. An open enum."
+    },
+    "waterBody": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["sea", "lake", "river", "reservoir"],
+      "description": "The body of water a spot is on. An open enum."
+    },
+    "spotConditions": {
+      "type": "object",
+      "description": "A surf or swim spot's conditions from reports of people who were in the water (sites/water-spots). Each reporter's latest report counts: for size, surface and wind those indexed in the last 6 hours, for the water temperature and hazards those indexed in the last 3 days.",
+      "required": ["groups", "hazards", "reporters", "photoCount"],
+      "properties": {
+        "groups": { "type": "array", "maxLength": 3, "items": { "type": "ref", "ref": "#spotConditionLead" }, "description": "The lead tag of size, surface and wind (in that order) where any current report names one: the tag named by the most reporters, the newest breaking a tie." },
+        "waterTemp": { "type": "integer", "minimum": -20, "maximum": 400, "description": "The median water temperature of reporters' latest reports with one from the last 3 days, in tenths of a degree Celsius. Absent when none has one." },
+        "waterTempCount": { "type": "integer", "minimum": 0, "description": "How many reporters waterTemp comes from." },
+        "hazards": { "type": "array", "maxLength": 8, "items": { "type": "ref", "ref": "#spotConditionTag" }, "description": "Every hazard named in reporters' latest reports from the last 3 days, with how many named it, most first, ties in the order of #siteCondition." },
+        "reporters": { "type": "integer", "minimum": 0, "description": "How many reporters count in either window." },
+        "latestAt": { "type": "string", "format": "datetime", "description": "When the newest counted report was indexed. Absent when none counts." },
+        "latestNote": { "type": "ref", "ref": "#siteReportView", "description": "The newest counted report with a note." },
+        "lastReportAt": { "type": "string", "format": "datetime", "description": "When no report counts: when the newest older report was indexed." },
+        "lastReportTags": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "The tags of the report lastReportAt dates." },
+        "photoCount": { "type": "integer", "minimum": 0 },
+        "photos": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" }, "description": "The 4 newest photos of counted reports." }
+      }
+    },
+    "spotConditionTag": {
+      "type": "object",
+      "required": ["value", "reporters"],
+      "properties": {
+        "value": { "type": "string", "maxLength": 32 },
+        "reporters": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "spotConditionLead": {
+      "type": "object",
+      "required": ["group", "value", "reporters"],
+      "properties": {
+        "group": { "type": "string", "maxLength": 16, "knownValues": ["size", "surface", "wind"], "description": "The group the tag answers." },
+        "value": { "type": "string", "maxLength": 32, "description": "The lead tag (#siteCondition)." },
+        "reporters": { "type": "integer", "minimum": 1, "description": "How many reporters' counted reports name it." }
+      }
+    },
     "climbingStyle": {
       "type": "string",
       "maxLength": 32,
@@ -950,8 +1018,8 @@
     "siteCondition": {
       "type": "string",
       "maxLength": 32,
-      "knownValues": ["dry", "damp", "wet", "seeping"],
-      "description": "A crag condition tag (feed.siteReport#conditions): how dry the rock is."
+      "knownValues": ["dry", "damp", "wet", "seeping", "flat", "ankleKnee", "waistChest", "headHigh", "overhead", "glassy", "clean", "choppy", "blownOut", "calm", "light", "steady", "strong", "gusty", "current", "algae", "jellyfish", "closurePosted"],
+      "description": "A site condition tag (feed.siteReport#conditions). On a crag: how dry the rock is (dry to seeping). On a surf or swim spot (sites/water-spots): the size of the surf (flat to overhead, body-relative), its surface (glassy to blownOut) and the wind (calm to gusty), one of each, and any of the hazards current, algae, jellyfish and closurePosted. Which a kind keeps is SiteConditionGroup's."
     },
     "cragConditions": {
       "type": "object",
@@ -980,7 +1048,7 @@
     },
     "siteReportView": {
       "type": "object",
-      "description": "A crag report (feed.siteReport) as the viewer may see it.",
+      "description": "A crag or spot report (feed.siteReport) as the viewer may see it.",
       "required": ["uri", "cid", "site", "author", "conditions", "images", "indexedAt", "current"],
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
@@ -990,6 +1058,12 @@
         "conditions": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "Its known tags, in the order of #siteCondition." },
         "note": { "type": "string" },
         "images": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" } },
+        "waterTemp": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 400,
+          "description": "A spot report's water temperature in tenths of a degree Celsius (sites/water-spots)."
+        },
         "indexedAt": { "type": "string", "format": "datetime", "description": "When the AppView first indexed it, which dates it." },
         "current": { "type": "boolean", "description": "Indexed in the last 14 days." },
         "labels": {
@@ -1049,6 +1123,7 @@
         "viewer": { "type": "ref", "ref": "#siteViewerState" },
         "visitCounts": { "type": "ref", "ref": "#siteVisitCounts", "description": "How often the site was reached, for a summit, pass or crag (sites/summits, sites/crags). Served by app.activitytracker.feed.getSite only, and only while the site is active." },
         "cragConditions": { "type": "ref", "ref": "#cragConditions", "description": "A crag's conditions from climbers' reports (sites/crags). Served by app.activitytracker.feed.getSite only, for a crag." },
+        "spotConditions": { "type": "ref", "ref": "#spotConditions", "description": "A surf or swim spot's conditions from reports (sites/water-spots). Served by app.activitytracker.feed.getSite only, for a spot." },
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What an agency's closure layer says about an imported crag right now (sites/crags). Absent when no mapped layer holds it, or when the layer's feed has gone quiet." },
         "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved steward says about a crag now (sites/crags), as on a segment. Absent when none covers it or it has said nothing." },
         "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved land manager says about a crag now, as on a segment. Absent when none covers it or it has said nothing." }
@@ -1060,7 +1135,7 @@
         "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (sites/site-names). Served by getSite only; absent means false." },
         "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getSite only; absent means false." },
         "visits": { "type": "ref", "ref": "#siteViewerVisits", "description": "The viewer's own visits to a summit, pass or crag (sites/summits, sites/crags). Served by getSite only, to a signed-in viewer with at least one visit there; absent otherwise." },
-        "canReport": { "type": "boolean", "default": false, "description": "The viewer may post a crag report now (sites/crags): a visit to the crag from an activity that started in the last 30 days, and fewer than 5 reports on it today. Served by getSite only; absent means false." }
+        "canReport": { "type": "boolean", "default": false, "description": "The viewer may post a report now (sites/crags, sites/water-spots): a visit to the crag from an activity that started in the last 30 days, or to the surf or swim spot from one that started in the last 24 hours, and fewer than 5 reports on it today. Served by getSite only; absent means false." }
       }
     },
     "siteVisitCounts": {
@@ -1106,7 +1181,8 @@
           "ref": "#segmentStatus",
           "description": "As siteView's status. Absent or unknown means active."
         },
-        "climbing": { "type": "ref", "ref": "#siteClimbing", "description": "A crag's climbing details, from its record, for its place row (sites/crags). Absent on other kinds." }
+        "climbing": { "type": "ref", "ref": "#siteClimbing", "description": "A crag's climbing details, from its record, for its place row (sites/crags). Absent on other kinds." },
+        "water": { "type": "ref", "ref": "#siteWater", "description": "A surf or swim spot's water details, from its record, for its place row (sites/water-spots). Absent on other kinds." }
       }
     },
     "siteRegularEntry": {
@@ -1344,7 +1420,7 @@
     "segmentSource": { "type": "string", "maxLength": 64, "knownValues": ["athlete", "osm", "agency"], "description": "Where a place's line or position came from: an athlete's activity, OpenStreetMap or a public agency's dataset." },
     "segmentKind": { "type": "string", "maxLength": 16, "knownValues": ["run", "lift"], "description": "A segment's kind: run (the default when absent), a stretch athletes travel under their own power or by gravity, or lift, a ski lift from its bottom station to its top, matched like a run but never ranked, named or counted for Mayors." },
     "segmentStatus": { "type": "string", "maxLength": 16, "knownValues": ["proposed", "active", "duplicate", "archived"], "description": "A segment's or site's status, derived by the AppView: proposed until enough distinct athletes have been there, active, duplicate of an earlier one, or archived." },
-    "officialTrailState": { "type": "string", "maxLength": 16, "knownValues": ["open", "closed"], "description": "Whether a trail is open or closed." },
+    "officialTrailState": { "type": "string", "maxLength": 16, "knownValues": ["open", "closed", "advisory"], "description": "Whether a trail or site is open or closed, or under an advisory: a water spot's agency says to take care, such as for toxic algae (sites/water-spots)." },
     "segmentClimb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "Whether a line, travelled in the direction it is drawn, climbs (uphill) or descends (downhill)." },
     "trailCondition": { "type": "string", "maxLength": 32, "knownValues": ["dry", "tacky", "wet", "muddy", "snow", "ice", "downedTree", "overgrown", "washedOut", "closed"], "description": "A trail condition tag: its surface (dry, tacky, wet, muddy, snow, ice), an obstacle (downedTree, overgrown, washedOut) or closed." },
     "trailDetailVoteDirection": { "type": "string", "maxLength": 16, "knownValues": ["up", "down", "still", "changed"], "description": "A vote on a trail detail suggestion (up or down), or a confirmation that a detail's value in effect is still true (still) or has changed (changed)." },

@@ -199,4 +199,37 @@ class CragClosuresTest : StewardTestBase() {
         assertEquals("Rockfall", crag.officialStatus?.reason)
         assertNull(view(farCrag).stewardship, "outside the coalition's area")
     }
+
+    private val algae =
+        SiteClosures(
+            kind = SiteKind.SWIM,
+            reason = "Toxic algae",
+            source = "Oregon Health Authority",
+            intervalMinutes = 60,
+            status = ClosureStatus("STATUS", mapOf("Advisory" to "advisory", "Closed" to "closed", "None" to "open")),
+        )
+
+    @Test
+    fun aStateAdvisoryCoversTheSwimSpotItHoldsAndGoesWhenItsLayerGoesStale() {
+        site("3sc", SiteKind.SWIM, "Sparks Lake Cove")
+        gorge()
+        val cove = "at://$importer/${Nsid.FEED_SITE}/3sc"
+        features = listOf(Triple("1", "Advisory", square(500.0)))
+        poll(algae)
+        val status = assertNotNull(view(cove).officialStatus)
+        assertEquals(OfficialTrailState.ADVISORY, status.state)
+        assertEquals("Toxic algae", status.reason)
+        assertEquals("Oregon Health Authority", status.source)
+        assertNull(view(leftFlank).officialStatus, "a swim layer closes no crag")
+        failing = true
+        clock.now += SiteClosurePoller.intervalOf(ClosureDataset("x", "", "", algae)) * 4
+        poll(algae)
+        assertNull(view(cove).officialStatus)
+    }
+
+    @Test
+    fun onlyAWaterLayerMayMapToAnAdvisory() {
+        assertNull(algae.problem())
+        assertNotNull(live.copy(status = ClosureStatus("STATUS", mapOf("Advisory" to "advisory"))).problem())
+    }
 }

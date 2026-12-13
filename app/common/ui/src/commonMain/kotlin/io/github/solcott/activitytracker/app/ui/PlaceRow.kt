@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.PlaceLineEnd
 import io.github.solcott.activitytracker.app.browse.ValueParts
+import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
@@ -195,6 +196,19 @@ fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
         is BrowseMark.Site -> SiteRing(mark.overhead, modifier)
         is BrowseMark.Summit -> SummitSwatch(pass = mark.pass, modifier)
         is BrowseMark.Crag -> CragSwatch(boulder = mark.boulder, modifier)
+        is BrowseMark.Water -> WaterSwatch(mark.glyph, modifier)
+    }
+}
+
+/** A surf or swim spot's sea-glass swatch holding its glyph in the sign's ink (sites/water-spots; the summit swatch's rule). */
+@Composable
+private fun WaterSwatch(glyph: SpotGlyph, modifier: Modifier = Modifier) {
+    val colors = PlaceSignColors.Water
+    Box(
+        modifier.size(SITE_RING).background(colors.panel, RoundedCornerShape(CRAG_SWATCH_CORNER)).testTag(TestTags.PLACE_MARK_WATER),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(spotGlyph(glyph), contentDescription = null, Modifier.size(CRAG_GLYPH), tint = colors.ink)
     }
 }
 

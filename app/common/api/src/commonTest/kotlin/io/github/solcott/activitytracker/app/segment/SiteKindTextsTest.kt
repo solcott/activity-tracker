@@ -32,6 +32,21 @@ class SiteKindTextsTest {
         assertEquals(PlaceSignLook.Crag, SiteKindTexts.look(SiteKind.CRAG))
     }
 
+    /** sites/water-spots: surf and swim spots take the water look, their kind names and their sports' icons. */
+    @Test
+    fun waterSpotsShowAsSpots() {
+        assertEquals(AppText.named("surf_site_kind"), SiteKindTexts.kind(SiteKind.SURF))
+        assertEquals(AppText.named("swim_site_kind"), SiteKindTexts.kind(SiteKind.SWIM))
+        assertEquals(
+            AppText.named("post_card_swim_spot", AppText.written("Sparks Lake Cove")),
+            SiteKindTexts.proposalPlace(SiteKind.SWIM, "Sparks Lake Cove"),
+        )
+        assertEquals(ActivityType(Sport.SURF), SiteKindTexts.icon(SiteKind.SURF))
+        assertEquals(ActivityType(Sport.SWIM), SiteKindTexts.icon(SiteKind.SWIM))
+        assertEquals(PlaceSignLook.Water, SiteKindTexts.look(SiteKind.SURF))
+        assertEquals(PlaceSignLook.Water, SiteKindTexts.look(SiteKind.SWIM))
+    }
+
     @Test
     fun anUnknownKindShowsAsAPlainPlace() {
         assertEquals(AppText.named("site_kind_place"), SiteKindTexts.kind("hutRoof"))

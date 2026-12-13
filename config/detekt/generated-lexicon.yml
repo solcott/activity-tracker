@@ -385,15 +385,20 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SiteViewerState
       - io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
       - io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
+      - io.github.solcott.activitytracker.lexicon.app.SiteWater
       - io.github.solcott.activitytracker.lexicon.app.SkiRun
       - io.github.solcott.activitytracker.lexicon.app.SourceFormat
       - io.github.solcott.activitytracker.lexicon.app.Sport
       - io.github.solcott.activitytracker.lexicon.app.SportCount
       - io.github.solcott.activitytracker.lexicon.app.SportTraining
+      - io.github.solcott.activitytracker.lexicon.app.SpotConditionLead
+      - io.github.solcott.activitytracker.lexicon.app.SpotConditionTag
+      - io.github.solcott.activitytracker.lexicon.app.SpotConditions
       - io.github.solcott.activitytracker.lexicon.app.StewardStatus
       - io.github.solcott.activitytracker.lexicon.app.StreamChannel
       - io.github.solcott.activitytracker.lexicon.app.SubSport
       - io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
+      - io.github.solcott.activitytracker.lexicon.app.SurfBreak
       - io.github.solcott.activitytracker.lexicon.app.SwimStroke
       - io.github.solcott.activitytracker.lexicon.app.TankPressure
       - io.github.solcott.activitytracker.lexicon.app.ThreadView
@@ -449,6 +454,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.Vouchable
       - io.github.solcott.activitytracker.lexicon.app.VouchedCount
       - io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
+      - io.github.solcott.activitytracker.lexicon.app.WaterBody
+      - io.github.solcott.activitytracker.lexicon.app.WaterSport
       - io.github.solcott.activitytracker.lexicon.app.WaterType
       - io.github.solcott.activitytracker.lexicon.app.WorkoutSet
       - io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot

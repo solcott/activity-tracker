@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.SignElevation
+import io.github.solcott.activitytracker.app.segment.SpotGlyph
+import io.github.solcott.activitytracker.app.segment.SpotTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -11,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
+import io.github.solcott.activitytracker.lexicon.app.isWater
 
 /**
  * One summit or pass the activity reached, as its row in the Summits and passes card (sites/summits): the site's [uri], which opens its
@@ -55,6 +58,25 @@ object SitesReachedTexts {
 
     /** Whether the Crag card's row is a boulder field's. */
     fun isBoulderField(activity: ActivityView): Boolean = CragTexts.isBoulderField(activity.site?.climbing)
+
+    /** The Spot card's title (sites/water-spots). */
+    val spotTitle: AppText = AppText.named("activity_spot")
+
+    /**
+     * The surf or swim spot [activity] visited, as the Spot card's row (sites/water-spots): its name, its kicker and break or water ("Surf
+     * · Kite · Spot · Reef"), and the time it spent inside trailing ("1 h 48 min in"), shown only with the visit; null when the viewer may
+     * not see a spot visit.
+     */
+    fun spot(activity: ActivityView): SiteReachedRow? =
+        activity.site
+            ?.takeIf { SiteKind.isWater(it.kind) }
+            ?.let {
+                val inside = activity.siteInside?.let { s -> ValueParts(SpotTexts.inside(s.toLong()), AppText.written("")) }
+                SiteReachedRow(it.uri, AppText.written(it.name), SpotTexts.rowLine(it.kind, it.water), inside, pass = false)
+            }
+
+    /** The Spot card row's glyph. */
+    fun spotGlyph(activity: ActivityView): SpotGlyph = activity.site.let { SpotTexts.glyph(it?.kind.orEmpty(), it?.water) }
 
     /** How far into the activity: "52 min" within the first hour, "1 h 52 min" after it. */
     fun reachedAfter(seconds: Long): AppText {

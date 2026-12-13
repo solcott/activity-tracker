@@ -90,6 +90,23 @@ class SitesReachedTextsTest {
         assertEquals(listOf<ActivityDetailEvent>(ActivityDetailEvent.OpenSite(ActivityDetailSamples.cragVisited.uri)), events)
     }
 
+    /** sites/water-spots: a surf session at Ala Moana Bowls shows the Spot card with its time inside; no spot visit, no card. */
+    @Test
+    fun aSurfSessionsSpotCardShowsItsSpotAndTimeInside() = runComposeUiTest {
+        val events = mutableListOf<ActivityDetailEvent>()
+        val surf = ActivityDetailSamples.surf.copy(site = ActivityDetailSamples.spotVisited, siteInside = 6_480)
+        val row = assertNotNull(SitesReachedTexts.spot(surf))
+        assertNull(SitesReachedTexts.spot(ActivityDetailSamples.surf))
+        assertNull(SitesReachedTexts.crag(surf), "a spot isn't a crag")
+        assertNull(ActivityPageTexts.diveSite(surf), "a spot isn't a dive's site line")
+        val texts = listOfNotNull(SitesReachedTexts.spotTitle, row.line, row.elevation?.value)
+        assertTrue(texts.flatMap(::names).all { it in Res.allStringResources || it in Res.allPluralStringResources })
+        val page = ActivityDetailSamples.page.copy(activity = surf, segments = persistentListOf(), eventSink = { events += it })
+        setContent { AppPreview { SpotCard(page) } }
+        onNodeWithText("Ala Moana Bowls").performClick()
+        assertEquals(listOf<ActivityDetailEvent>(ActivityDetailEvent.OpenSite(ActivityDetailSamples.spotVisited.uri)), events)
+    }
+
     private fun names(text: AppText): List<String> =
         when (text) {
             is AppText.Written,

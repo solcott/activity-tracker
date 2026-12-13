@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.closed
+import io.github.solcott.activitytracker.lexicon.app.isAdvisory
 import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
@@ -22,11 +23,19 @@ import kotlinx.datetime.toLocalDateTime
 object OfficialStatusTexts {
     /** The band for [status] at [now] in [zone]. */
     fun band(status: OfficialStatus, now: Instant, zone: TimeZone): OfficialStatusBand =
-        OfficialStatusBand(title = title(status), detail = detail(status, now, zone), closed = status.closed)
+        // An agency advisory on a water spot is drawn as a closure is, in the error container (sites/water-spots).
+        OfficialStatusBand(title = title(status), detail = detail(status, now, zone), closed = status.closed || status.isAdvisory)
 
-    /** "Closed by Draper City" or "Open per Draper City". */
+    /** "Closed by Draper City", "Advisory from Oregon Health Authority" (sites/water-spots) or "Open per Draper City". */
     fun title(status: OfficialStatus): AppText =
-        AppText.named(if (status.closed) "official_closed_by" else "official_open_per", AppText.written(status.source))
+        AppText.named(
+            when {
+                status.closed -> "official_closed_by"
+                status.isAdvisory -> "official_advisory_by"
+                else -> "official_open_per"
+            },
+            AppText.written(status.source),
+        )
 
     /**
      * "Since 8:15 AM · Checked 9:00 AM", or only "Checked 9:00 AM" with no known start. A closure that names its reason or end leads with
@@ -39,8 +48,14 @@ object OfficialStatusTexts {
                 AppText.named("crag_closure_until", DayText.day(it.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date))
             }
         val reason = status.reason?.takeIf { it.isNotBlank() }?.let(AppText::written)
+        val since = status.since?.let { since(it, now, zone) }
         val lead =
-            if (reason != null || until != null) listOfNotNull(reason, until) else listOfNotNull(status.since?.let { since(it, now, zone) })
+            when {
+                // An advisory keeps its start beside its reason: how long a bloom has lasted is the news.
+                status.isAdvisory -> listOfNotNull(reason, until ?: since)
+                reason != null || until != null -> listOfNotNull(reason, until)
+                else -> listOfNotNull(since)
+            }
         return AppText.dotted(lead + checked) ?: checked
     }
 

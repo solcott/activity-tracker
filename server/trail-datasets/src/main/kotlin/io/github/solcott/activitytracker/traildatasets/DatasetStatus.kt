@@ -71,7 +71,15 @@ object OfficialState {
     /** Neither said nor implied, such as Draper's "Not City Maintained": never shown as open or closed. */
     const val UNKNOWN = "unknown"
 
+    /**
+     * A water spot's agency says to take care, such as for toxic algae (sites/water-spots): only a site closure layer of spots maps to it.
+     */
+    const val ADVISORY = "advisory"
+
     val all = listOf(OPEN, CLOSED, UNKNOWN)
+
+    /** The states a site closure layer's values may map to ([ADVISORY] only for water spots'). */
+    val sites = all + ADVISORY
 }
 
 /** The licences a mapped dataset may have: public domain, or attribution only (segments/trail-datasets). */

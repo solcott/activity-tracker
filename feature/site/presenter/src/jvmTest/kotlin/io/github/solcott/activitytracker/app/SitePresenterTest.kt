@@ -39,6 +39,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
+import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.dataresult.DataError
@@ -165,7 +166,7 @@ class SitePresenterTest {
             assertFalse(card.opensReports)
             loaded.reports.eventSink(ReportEvent.Open)
             val open = awaitUntil { it.reports.sheet != null }
-            assertEquals(SiteCondition.all, open.reports.sheet?.surface?.map { it.value })
+            assertEquals(SiteConditionGroup.ROCK.tags, open.reports.sheet?.surface?.map { it.value })
             assertFalse(assertNotNull(open.reports.sheet).canPost)
             open.reports.eventSink(ReportEvent.Toggle(SiteCondition.SEEPING))
             val chosen = awaitUntil { it.reports.sheet?.canPost == true }
@@ -175,6 +176,37 @@ class SitePresenterTest {
             awaitUntil { it.reports.sheet == null }
             assertEquals(1, reports.changes.value.values.single().posted.size)
             assertEquals(listOf(SiteCondition.SEEPING), reports.changes.value.values.single().posted.single().conditions)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** sites/water-spots: two taps and a step of the water make a surf report; a second size replaces the first. */
+    @Test
+    fun aSurfSpotsReportTakesOneSizeAndTheWater() = runTest {
+        kind = "surf"
+        cragView = ""","viewer":{"canReport":true},"spotConditions":{"groups":[],"hazards":[],"reporters":0,"photoCount":0}"""
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val loaded = awaitUntil { it.reports.card != null }
+            assertTrue(loaded.isSpot)
+            loaded.reports.eventSink(ReportEvent.Open)
+            val open = awaitUntil { it.reports.sheet != null }
+            val sheet = assertNotNull(open.reports.sheet)
+            assertEquals(4, sheet.groups.size, "Size, Surface, Wind and Hazards")
+            assertTrue(sheet.surface.isEmpty())
+            assertNotNull(sheet.water)
+            assertFalse(sheet.canPost)
+            open.reports.eventSink(ReportEvent.Toggle(SiteCondition.WAIST_CHEST))
+            open.reports.eventSink(ReportEvent.Toggle(SiteCondition.HEAD_HIGH))
+            open.reports.eventSink(ReportEvent.Toggle(SiteCondition.CLEAN))
+            open.reports.eventSink(ReportEvent.WaterTemp(170))
+            val chosen = awaitUntil { it.reports.sheet?.water?.tenthsCelsius == 170 }
+            assertTrue(assertNotNull(chosen.reports.sheet).canPost)
+            chosen.reports.eventSink(ReportEvent.Post)
+            awaitUntil { it.reports.sheet == null }
+            val posted = reports.changes.value.values.single().posted.single()
+            assertEquals(setOf(SiteCondition.HEAD_HIGH, SiteCondition.CLEAN), posted.conditions.toSet())
+            assertEquals(170, posted.waterTemp)
             cancelAndIgnoreRemainingEvents()
         }
     }

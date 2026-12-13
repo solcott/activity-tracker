@@ -738,6 +738,8 @@ object SiteVisits : Table("site_visits"), ActivityTierRow {
     val diveTier = varchar("dive_tier", 16)
     /** Seconds into the track when a summit or pass was first reached (sites/summits); null for a visit by entry, a dive's. */
     val reachedS = long("reached_s").nullable()
+    /** Seconds the track spent inside a surf spot it visits by dwell (sites/water-spots); null for any other visit. */
+    val insideS = long("inside_s").nullable()
     override val primaryKey = PrimaryKey(activityUri, siteUri)
 }
 
@@ -765,6 +767,8 @@ object SiteReports : Table("site_reports") {
     val note = text("note").nullable()
     /** Whether it holds a known tag, so only these count toward conditions. */
     val hasConditions = bool("has_conditions")
+    /** A spot report's water temperature in tenths of a degree Celsius (sites/water-spots); null on a crag or when not given. */
+    val waterTemp = integer("water_temp").nullable()
     /** When first indexed, epoch milliseconds, which dates it; a rewrite keeps it. */
     val indexedAt = long("indexed_at")
     /** [indexedAt]'s UTC date, `YYYY-MM-DD`, for the per-day limit. */

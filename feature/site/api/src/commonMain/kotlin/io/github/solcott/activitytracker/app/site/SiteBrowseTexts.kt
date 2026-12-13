@@ -6,11 +6,13 @@ import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.segment.CragTexts
+import io.github.solcott.activitytracker.app.segment.SpotTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.isWater
 import kotlinx.collections.immutable.toImmutableList
 
 /** What dive site browse says (sites/site-browse, dev/shared-display-text), chosen here for the shared and the native UI. */
@@ -47,14 +49,21 @@ object SiteBrowseTexts {
     fun line(site: SiteView, units: UnitSystem): AppText =
         when {
             site.kind == SiteKind.CRAG -> CragTexts.rowLine(site.record.climbing)
+            SiteKind.isWater(site.kind) -> SpotTexts.rowLine(site.kind, site.record.water)
             SiteTexts.isOverhead(site) -> SiteTexts.kicker(site)
             else -> SiteTexts.radius(site, units)
         }
 
-    /** A site's mark in its row: the ring, holding the line arrow for a cave or cavern; a crag's sandstone swatch (sites/crags). */
+    /**
+     * A site's mark in its row: the ring, holding the line arrow for a cave or cavern; a crag's sandstone swatch (sites/crags); a spot's
+     * sea-glass swatch with its glyph (sites/water-spots).
+     */
     fun mark(site: SiteView): BrowseMark =
-        if (site.kind == SiteKind.CRAG) BrowseMark.Crag(boulder = CragTexts.isBoulderField(site.record.climbing))
-        else BrowseMark.Site(overhead = SiteTexts.isOverhead(site))
+        when {
+            site.kind == SiteKind.CRAG -> BrowseMark.Crag(boulder = CragTexts.isBoulderField(site.record.climbing))
+            SiteKind.isWater(site.kind) -> BrowseMark.Water(SpotTexts.glyph(site.kind, site.record.water))
+            else -> BrowseMark.Site(overhead = SiteTexts.isOverhead(site))
+        }
 
     /** A crag's trailing value: its grade range over its route or problem count ("5.10a–5.13d" over "64 routes"); null without grades. */
     fun cragValue(site: SiteView): ValueParts? = CragTexts.value(site.record.climbing.takeIf { site.kind == SiteKind.CRAG })

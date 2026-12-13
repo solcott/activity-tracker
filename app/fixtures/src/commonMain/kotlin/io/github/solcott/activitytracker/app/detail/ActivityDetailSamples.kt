@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSegmentBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeSiteReach
+import io.github.solcott.activitytracker.app.fixtures.fakeSpot
 import io.github.solcott.activitytracker.app.fixtures.fakeSummit
 import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.interactions.CommentThread
@@ -681,6 +682,11 @@ object ActivityDetailSamples {
                 "crag" to state(page.copy(activity = climb.copy(site = cragVisited), segments = persistentListOf())),
                 // The same climb with its Map narrower than the viewer may see: no crag visit, so no Crag card.
                 "cragHidden" to state(page.copy(activity = climb, segments = persistentListOf())),
+                // A morning at Ala Moana Bowls (sites/water-spots): the Spot card with 1 h 48 min inside trailing.
+                "surfSession" to
+                    state(page.copy(activity = surf.copy(site = spotVisited, siteInside = 6_480), segments = persistentListOf())),
+                // The owner's session at a break no spot covers yet: the Not at a spot yet prompt with Add spot.
+                "surfNoSpot" to state(page.copy(activity = surf, segments = persistentListOf(), canCreateSpot = true)),
                 "moreCharts" to state(page.copy(page = moreChartsPage, partners = persistentListOf())),
                 "dive" to state(page.copy(page = divePage, partners = persistentListOf())),
                 "structures" to state(page.copy(page = structuresPage, partners = persistentListOf())),
@@ -701,6 +707,14 @@ object ActivityDetailSamples {
     /** A day of sport climbing, with no route the viewer sees. */
     val climb: ActivityView
         get() = fakeActivity("3kclimb", record = fakeActivityRecord(Sport.CLIMB, "Red River weekend", distance = null, polyline = null))
+
+    /** A surf session. */
+    val surf: ActivityView
+        get() = fakeActivity("3ksurf", record = fakeActivityRecord(Sport.SURF, "Dawn patrol", distance = null))
+
+    /** Ala Moana Bowls as a session's spot visit names it (`activityView.site`, sites/water-spots). */
+    val spotVisited: SiteViewBasic
+        get() = fakeSpot().let { SiteViewBasic(it.uri, kind = it.kind, name = it.record.name, status = it.status, water = it.record.water) }
 
     /** Left Flank as a climb's crag visit names it (`activityView.site`, sites/crags). */
     val cragVisited: SiteViewBasic

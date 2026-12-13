@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.inWindow
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
+import io.github.solcott.activitytracker.appview.index.REPORTED_KINDS
 import io.github.solcott.activitytracker.appview.index.SiteKinds
 import io.github.solcott.activitytracker.appview.index.VisitRule
 import io.github.solcott.activitytracker.appview.index.mayReportSite
@@ -73,7 +74,9 @@ import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
+import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.asDiveSite
+import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.medianOfLongs
@@ -128,15 +131,10 @@ class SiteViews(
             Sites.selectAll().where { (Sites.uri eq uri) and SitePlace.servedTo(viewer) and knownKinds() }.firstOrNull() ?: throw notFound()
         // Summits, passes and crags keep a visit log and counts (sites/summits, sites/crags).
         val crag = row[Sites.kind] == SiteKind.CRAG
-        val logged = SiteKind.showsElevation(row[Sites.kind]) || crag
-        val state = viewer?.let {
-            SiteViewerState(
-                canProposeName = mayPropose(uri, it.value, clock.now().toEpochMilliseconds(), names),
-                canVoteOnNames = ridersAmong(uri, listOf(it.value)).isNotEmpty(),
-                visits = if (logged) viewerVisits(uri, it) else null,
-                canReport = if (crag) mayReportSite(uri, it.value, clock.now().toEpochMilliseconds()) else null,
-            )
-        }
+        // Water spots keep the same log, counts and reports (sites/water-spots).
+        val spot = SiteKind.isWater(row[Sites.kind])
+        val logged = SiteKind.showsElevation(row[Sites.kind]) || crag || spot
+        val state = viewer?.let { viewerState(uri, it, logged = logged, reported = crag || spot) }
         GetSite.Output(
             siteViews(listOf(row), avatars)
                 .single()
@@ -146,7 +144,19 @@ class SiteViews(
                     viewer = state,
                     visitCounts = if (logged && row[Sites.status] == SegmentStatus.ACTIVE) visitCounts(viewer, uri) else null,
                 )
-                .let { if (crag) withCrag(it, row, viewer) else it },
+                .let { if (crag) withCrag(it, row, viewer) else it }
+                .let { if (spot) withSpot(it, row, viewer) else it },
+        )
+    }
+
+    /** What [viewer] may do at the site [uri], and their visits when the site keeps a visit log ([logged]). */
+    private fun JdbcTransaction.viewerState(uri: String, viewer: Did, logged: Boolean, reported: Boolean): SiteViewerState {
+        val now = clock.now().toEpochMilliseconds()
+        return SiteViewerState(
+            canProposeName = mayPropose(uri, viewer.value, now, names),
+            canVoteOnNames = ridersAmong(uri, listOf(viewer.value)).isNotEmpty(),
+            visits = if (logged) viewerVisits(uri, viewer) else null,
+            canReport = if (reported) mayReportSite(uri, viewer.value, now) else null,
         )
     }
 
@@ -155,24 +165,34 @@ class SiteViews(
         val uri = row[Sites.uri]
         return view.copy(
             cragConditions = cragConditionsOf(uri, viewer, clock.now().toEpochMilliseconds(), avatars, media),
-            officialStatus = cragClosure(row),
+            officialStatus = closureOf(row),
             stewardship = stewards?.run { stewardshipsOf(listOf(uri)) }?.get(uri),
             landManager = stewards?.run { stewardshipsOf(listOf(uri), GrantRole.LAND_MANAGER) }?.get(uri),
         )
     }
 
-    /** What the closure layers say of an imported crag now (sites/crags); an athlete's takes none. */
-    private fun JdbcTransaction.cragClosure(row: ResultRow) =
+    /** [view] with a water spot's conditions and official advisory or closure (sites/water-spots). */
+    private fun JdbcTransaction.withSpot(view: SiteView, row: ResultRow, viewer: Did?): SiteView =
+        view.copy(
+            spotConditions = spotConditionsOf(row[Sites.uri], viewer, clock.now().toEpochMilliseconds(), avatars, media),
+            officialStatus = closureOf(row),
+        )
+
+    /** What the closure layers say of an imported crag or water spot now (sites/crags, sites/water-spots); an athlete's takes none. */
+    private fun JdbcTransaction.closureOf(row: ResultRow) =
         if (!segmentImporter.isImporter(row[Sites.authorDid])) null
         else
-            closureStatusOf(SiteKind.CRAG, GeoPoint(row[Sites.latE7] / E7, row[Sites.lngE7] / E7), clock.now()) { dids ->
+            closureStatusOf(row[Sites.kind], GeoPoint(row[Sites.latE7] / E7, row[Sites.lngE7] / E7), clock.now()) { dids ->
                 stewards?.run { verifiedOrgViews(dids) }.orEmpty()
             }
 
-    /** A crag's reports [viewer] is listed, newest first (sites/crags). `NotFound` when the site isn't served. */
+    /**
+     * A crag's or water spot's reports [viewer] is listed, newest first (sites/crags, sites/water-spots). `NotFound` when the site isn't
+     * served.
+     */
     suspend fun siteReports(viewer: Did?, params: GetSiteReports.Params): GetSiteReports.Output = db.tx {
         val site = movedSiteUri(params.site.value)
-        val served = (Sites.uri eq site) and SitePlace.servedTo(viewer) and knownKinds() and (Sites.kind eq SiteKind.CRAG)
+        val served = (Sites.uri eq site) and SitePlace.servedTo(viewer) and knownKinds() and (Sites.kind inList REPORTED_KINDS)
         if (Sites.select(Sites.uri).where { served }.empty()) throw notFound()
         val page = siteReportPage(site, viewer, Paging.clamp(params.limit), params.cursor)
         GetSiteReports.Output(siteReportViews(page.rows, clock.now().toEpochMilliseconds(), avatars, media), cursor = page.cursor)
@@ -589,10 +609,10 @@ private object DiveTierOfVisits : ActivityTierRow {
 
 /**
  * The sites an activity visited that the viewer may see the visits to: the one its entry visited ([VisitRule.ENTRY]) or the crag it was at
- * ([VisitRule.DWELL], sites/crags), `activityView.site`, and the summits and passes it reached in order ([VisitRule.APPROACH],
- * `activityView.sitesReached`, sites/summits).
+ * or surf spot ([VisitRule.DWELL], sites/crags, sites/water-spots), `activityView.site` with a surf spot's time [inside], and the summits
+ * and passes it reached in order ([VisitRule.APPROACH], `activityView.sitesReached`, sites/summits).
  */
-internal data class VisitedSites(val entry: SiteViewBasic?, val reached: List<SiteReach>)
+internal data class VisitedSites(val entry: SiteViewBasic?, val reached: List<SiteReach>, val inside: Long? = null)
 
 /** Each of [activities]' visited sites ([VisitedSites]) that [viewer] may see the visits to. */
 internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Map<String, VisitedSites> {
@@ -602,6 +622,7 @@ internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Ma
         .select(
             SiteVisits.activityUri,
             SiteVisits.reachedS,
+            SiteVisits.insideS,
             Sites.uri,
             Sites.kind,
             Sites.currentName,
@@ -617,8 +638,10 @@ internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Ma
             val reached = rows.filter { rule(it) == VisitRule.APPROACH }
             // At most one of a dive's entry and a climb's crag (sites/crags).
             val entry = rows.filter { rule(it) == VisitRule.ENTRY || rule(it) == VisitRule.DWELL }
+            val first = entry.minByOrNull { it[Sites.uri] }
             VisitedSites(
-                entry = entry.minByOrNull { it[Sites.uri] }?.let { it.siteViewBasic(climbingOf(it)) },
+                entry = first?.let { it.siteViewBasic(climbingOf(it), waterOf(it)) },
+                inside = first?.get(SiteVisits.insideS),
                 reached =
                     reached.sortedWith(compareBy({ it[SiteVisits.reachedS] ?: 0 }, { it[Sites.uri] })).take(MAX_SITES_REACHED).map {
                         SiteReach(
@@ -637,15 +660,20 @@ private const val MAX_ACTIVITY_CRAGS = 50
 /** The most summits and passes an activity view lists, the first reached: the lexicon's `activityView.sitesReached` maxLength. */
 private const val MAX_SITES_REACHED = 50
 
-/** A site row as a brief view, with a crag's [climbing] (sites/crags). */
-internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null): SiteViewBasic =
+/** A site row as a brief view, with a crag's [climbing] (sites/crags) or a water spot's [water] (sites/water-spots). */
+internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null, water: SiteWater? = null): SiteViewBasic =
     SiteViewBasic(
         uri = AtUri(this[Sites.uri]),
         kind = this[Sites.kind],
         name = this[Sites.currentName],
         status = this[Sites.status],
         climbing = climbing,
+        water = water,
     )
+
+/** A site row's water details, read from its [Sites.record], only for a surf or swim spot (sites/water-spots). */
+internal fun waterOf(row: ResultRow): SiteWater? =
+    if (SiteKind.isWater(row[Sites.kind])) storedSiteRecord(row[Sites.record]).water else null
 
 /** A site row's climbing, read from its [Sites.record], only for a crag. */
 internal fun climbingOf(row: ResultRow): SiteClimbing? =
@@ -660,7 +688,12 @@ internal fun SiteViewBasic.asDiveSiteBasic(): DiveSiteViewBasic? =
 
 /** [view] with the [site] its activity visited, and the same site as the dive-named `diveSite` released apps read. */
 internal fun ActivityView.withSite(sites: VisitedSites?): ActivityView =
-    copy(site = sites?.entry, diveSite = sites?.entry?.asDiveSiteBasic(), sitesReached = sites?.reached?.takeIf { it.isNotEmpty() })
+    copy(
+        site = sites?.entry,
+        siteInside = sites?.inside?.toInt(),
+        diveSite = sites?.entry?.asDiveSiteBasic(),
+        sitesReached = sites?.reached?.takeIf { it.isNotEmpty() },
+    )
 
 /** A page of the activity rows of [site]'s visits [viewer] may see, newest first, keyed on (started_at, uri). */
 internal fun JdbcTransaction.siteVisitRows(viewer: Did?, site: String, limit: Int, cursor: String?): List<ResultRow> =

@@ -25,10 +25,13 @@ import io.github.solcott.activitytracker.lexicon.app.CragConditions
 import io.github.solcott.activitytracker.lexicon.app.GetSiteReports
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteReportView
 import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.WATER_TEMPS
 import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
@@ -41,9 +44,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The athlete's crag reports (sites/crags): what the rock is like now, as a public `feed.siteReport` in their repo with condition tags, a
- * short note and up to [SiteReportRecord.MAX_IMAGES] photos, uploaded as trail reports' are. Writes go through the outbox and show at once
- * through [changes], which [applyTo] lays over the AppView's views until it catches up.
+ * The athlete's crag and spot reports (sites/crags, sites/water-spots): what the rock or the water is like now, as a public
+ * `feed.siteReport` in their repo with condition tags, a short note and up to [SiteReportRecord.MAX_IMAGES] photos, uploaded as trail
+ * reports' are. Writes go through the outbox and show at once through [changes], which [applyTo] lays over the AppView's views until it
+ * catches up.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -66,19 +70,27 @@ class SiteReports(
         get() = clients.did
 
     /**
-     * Posts a report on [site] (its URI and CID) with the known [tags], [note] (trimmed and cut to [SiteReportRecord.MAX_NOTE_GRAPHEMES]
-     * graphemes) and [photos], at most [SiteReportRecord.MAX_IMAGES], and returns its URI. Needs a tag or a photo.
+     * Posts a report on [site] (its URI and CID) with the known [tags], a spot's [waterTemp] in tenths of a degree Celsius
+     * ([SiteReportRecord.WATER_TEMPS]), [note] (trimmed and cut to [SiteReportRecord.MAX_NOTE_GRAPHEMES] graphemes) and [photos], at most
+     * [SiteReportRecord.MAX_IMAGES], and returns its URI. Needs a tag, a temperature or a photo.
      */
-    suspend fun post(site: StrongRef, tags: Collection<String>, note: String?, photos: List<ReportPhoto>): AtUri {
+    suspend fun post(
+        site: StrongRef,
+        tags: Collection<String>,
+        note: String?,
+        photos: List<ReportPhoto>,
+        waterTemp: Int? = null,
+    ): AtUri {
         val known = SiteCondition.all.filter { it in tags }
-        require(known.isNotEmpty() || photos.isNotEmpty()) { "Nothing to report" }
+        val temp = waterTemp?.takeIf { it in SiteReportRecord.WATER_TEMPS }
+        require(known.isNotEmpty() || temp != null || photos.isNotEmpty()) { "Nothing to report" }
         require(photos.size <= SiteReportRecord.MAX_IMAGES) { "At most ${SiteReportRecord.MAX_IMAGES} photos" }
         val images = photos.map { clients.uploadReportPhoto(it, held) }
         val rkey = Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.FEED_SITE_REPORT, rkey)
         val now = clock.now()
         val text = note?.trim()?.let { ActivityRecord.clampText(it, SiteReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
-        val record = SiteReportRecord(site, createdAt = now, conditions = known, note = text, images = images)
+        val record = SiteReportRecord(site, createdAt = now, conditions = known, note = text, images = images, waterTemp = temp)
         val view =
             SiteReportView(
                 uri = uri,
@@ -91,6 +103,7 @@ class SiteReports(
                 indexedAt = now,
                 current = true,
                 note = text,
+                waterTemp = temp,
             )
         write(site.uri, { it.copy(posted = it.posted + view) }) {
             writer.put(Nsid.FEED_SITE_REPORT, rkey, SiteReportRecord.serializer(), record)
@@ -124,10 +137,15 @@ class SiteReports(
         return (pending + reports).filterNot { it.uri.value in change.deleted }
     }
 
-    /** [view] with this session's reports laid over its crag conditions ([applySiteReportChanges]). */
+    /** [view] with this session's reports laid over its crag or spot conditions ([applySiteReportChanges], [applySpotReportChanges]). */
     fun applyTo(view: SiteView): SiteView =
-        changes.value[view.uri.value]?.let { view.copy(cragConditions = applySiteReportChanges(view.cragConditions, it, clock.now())) }
-            ?: view
+        changes.value[view.uri.value]?.let {
+            if (SiteKind.isWater(view.kind)) {
+                view.copy(spotConditions = applySpotReportChanges(view.spotConditions, it, clock.now()))
+            } else {
+                view.copy(cragConditions = applySiteReportChanges(view.cragConditions, it, clock.now()))
+            }
+        } ?: view
 
     private suspend fun write(site: AtUri, change: (SiteReportChanges) -> SiteReportChanges, queue: suspend () -> Unit) {
         mutex.withLock {

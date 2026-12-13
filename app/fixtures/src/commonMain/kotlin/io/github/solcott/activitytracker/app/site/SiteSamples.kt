@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeAlgaeAdvisory
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCrag
@@ -18,8 +19,13 @@ import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
+import io.github.solcott.activitytracker.app.fixtures.fakeSpot
+import io.github.solcott.activitytracker.app.fixtures.fakeSpotConditionsStale
+import io.github.solcott.activitytracker.app.fixtures.fakeSpotRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeSummit
 import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeSurfWater
+import io.github.solcott.activitytracker.app.fixtures.fakeSwimSpot
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.segment.ReportFields
@@ -44,6 +50,9 @@ import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.SurfBreak
+import io.github.solcott.activitytracker.lexicon.app.WaterSport
+import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.siteOutline
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -341,6 +350,44 @@ object SiteSamples {
                 ),
             )
 
+    /** [site] as a spot page shows it (sites/water-spots): its Conditions card of cells, at [Fixed.NOW] in UTC. */
+    private fun spotState(site: SiteView): SiteState =
+        state(ContentStates.loaded(site))
+            .copy(
+                conditions = null,
+                reports = ReportFields(card = SpotPageTexts.card(site, Fixed.NOW, TimeZone.UTC, canWrite = true)),
+                dives = PagedStates.end(persistentListOf(), Unit),
+            )
+
+    /**
+     * Ala Moana Bowls (sites/water-spots): the sea-glass sign with the wave over Reef, Surf · Kite · Spot, Visits, This year and Surfers,
+     * then Size, Surface, Wind and Water cells leading the Conditions card with Report conditions.
+     */
+    val surfSpot: SiteState
+        get() = spotState(fakeSpot())
+
+    /** Kanaha, a kite and windsurf beach: the kite glyph over Beach, and Riders in place of Surfers. */
+    val kiteSpot: SiteState
+        get() =
+            spotState(
+                fakeSpot(
+                    "3kkite1",
+                    fakeSpotRecord("Kanaha", water = fakeSurfWater(listOf(WaterSport.KITE, WaterSport.WINDSURF), SurfBreak.BEACH)),
+                ),
+            )
+
+    /** Sparks Lake Cove: the swimmer over Lake, Water, Surface and Hazards cells, and the Algae and Jellyfish chips. */
+    val swimSpot: SiteState
+        get() = spotState(fakeSwimSpot())
+
+    /** Sparks Lake Cove under the health authority's algae advisory: Advisory on the sign, the band leading the card. */
+    val swimAdvisory: SiteState
+        get() = spotState(fakeSwimSpot(officialStatus = fakeAlgaeAdvisory()))
+
+    /** A spot with nothing reported in the last few hours, which the viewer hasn't surfed: the empty line and the last report. */
+    val spotNoReports: SiteState
+        get() = spotState(fakeSpot("3kspot2", fakeSpotRecord("Point Panic"), conditions = fakeSpotConditionsStale(), canReport = false))
+
     /** A crag with no grade and nothing reported in 14 days, which the viewer hasn't climbed: the glyph alone and the last report. */
     val cragNoConditions: SiteState
         get() =
@@ -377,6 +424,11 @@ object SiteSamples {
                 "cragClosed" to cragClosed,
                 "boulderField" to boulderField,
                 "cragNoConditions" to cragNoConditions,
+                "surfSpot" to surfSpot,
+                "kiteSpot" to kiteSpot,
+                "swimSpot" to swimSpot,
+                "swimAdvisory" to swimAdvisory,
+                "spotNoReports" to spotNoReports,
             )
 }
 
@@ -447,6 +499,15 @@ object CreateSiteSamples {
                 "noPosition" to CreateSiteState(content = ContentStates.loaded(Unit), unavailable = CreateSiteUnavailable.NoPosition),
                 "nameOpen" to loadedState().copy(openStrip = CreateSiteStrip.Name),
                 "visibilityOpen" to loadedState().copy(namesDive = true, openStrip = CreateSiteStrip.Visibility),
+                // A new surf spot from a kite session (sites/water-spots): the surf spot's radius bounds, 300 m to start, Kite prefilled.
+                "createSpot" to
+                    loadedState(name = "Kanaha")
+                        .copy(
+                            kind = SiteKind.SURF,
+                            radius = SiteKind.boundsOf(SiteKind.SURF).default,
+                            sports = persistentListOf(WaterSport.KITE),
+                            namesDive = true,
+                        ),
             )
 
     const val INSIDE_ZONE = "insideZone"

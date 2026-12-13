@@ -6,20 +6,26 @@ import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
+import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
+import io.github.solcott.activitytracker.lexicon.app.WATER_TEMPS
 import io.github.solcott.activitytracker.lexicon.app.canPostTrailUpdates
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.textFits
 import io.github.solcott.activitytracker.lexicon.app.textLength
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -88,7 +94,20 @@ data class ConditionsCard(
     val offersStatus: Boolean = false,
     /** Whether a closed official band steps the riders' lead down under it, as a steward's word does (a crag's card, sites/crags). */
     val bandLeads: Boolean = false,
+    /**
+     * A water spot's cells, one per group in its kind's order (sites/water-spots): each group's lead answer with how many named it, in
+     * place of [lead]; [tags] are then its hazards. Empty for a trail or crag.
+     */
+    val cells: ImmutableList<ConditionCell> = persistentListOf(),
 ) {
+    /** [cells] as a plain list, a copy, for Swift. */
+    val shownCells: List<ConditionCell>
+        get() = cells.toList()
+
+    /** Whether the card leads with [cells], a water spot's. */
+    val hasCells: Boolean
+        get() = cells.isNotEmpty()
+
     /**
      * Whether the riders' lead steps down to a title: under a steward's word, or under a closed official band where that leads
      * ([bandLeads]), so the band stays the card's headline (DESIGN.md "The One Authority Rule").
@@ -152,7 +171,15 @@ data class ReportSheet(
     val notice: AppText = AppText.named("trail_report_public"),
     /** The photo limit under Photos; a crag's says nothing of rides, since its report takes none (sites/crags). */
     val photosLimit: AppText = AppText.named("trail_photos_limit"),
+    /** A water spot's groups of tags, each under its heading, in place of [surface] and [onTrail] (sites/water-spots); empty elsewhere. */
+    val groups: ImmutableList<TagGroup> = persistentListOf(),
+    /** A water spot's water temperature stepper (sites/water-spots); null elsewhere. */
+    val water: WaterStepper? = null,
 ) {
+    /** [groups] as a plain list, a copy, for Swift. */
+    val shownGroups: List<TagGroup>
+        get() = groups.toList()
+
     /** [clubs] as a plain list, a copy, for Swift. */
     val shownClubs: List<PostAsClub>
         get() = clubs.toList()
@@ -160,9 +187,16 @@ data class ReportSheet(
     /** Whether the report is posted for [club]. */
     fun postsAs(club: PostAsClub): Boolean = asClub == club.did
 
-    /** Post report needs a tag or a photo, a note that fits, and nothing being sent. */
+    /** Post report needs a tag, a water temperature or a photo, a note that fits, and nothing being sent. */
     val canPost: Boolean
-        get() = !posting && noteFits && (surface.any { it.selected } || onTrail.any { it.selected } || photos.isNotEmpty())
+        get() =
+            !posting &&
+                noteFits &&
+                (surface.any { it.selected } ||
+                    onTrail.any { it.selected } ||
+                    groups.any { g -> g.toggles.any { it.selected } } ||
+                    water?.tenthsCelsius != null ||
+                    photos.isNotEmpty())
 
     /** How many more photos may be added, for a picker's limit. */
     val room: Int
@@ -183,6 +217,64 @@ data class ReportSheet(
     /** [photos] as a plain list, a copy, for Swift. */
     val shownPhotos: List<ReportPhotoChoice>
         get() = photos.toList()
+}
+
+/**
+ * One cell of a water spot's Conditions strip (sites/water-spots): its group's [label] over the lead answer and how many named it ([count],
+ * "3"), or a dash when nobody answered. The water's lead is [temperature] in tenths of a degree Celsius, shown in the viewer's units.
+ */
+@Immutable
+data class ConditionCell(val label: AppText, val value: AppText?, val temperature: Int? = null, val count: Int? = null) {
+    /** The cell's answer in [units]: the value, the water in degrees ("16°"), or a dash. */
+    fun shown(units: UnitSystem): AppText =
+        value ?: temperature?.let { StatText.wholeTemperature(it.toLong(), units) } ?: AppText.named("spot_cell_none")
+
+    /** How many named it, under the answer; null when nobody did. */
+    val countText: AppText?
+        get() = count?.let(AppText::whole)
+
+    /** The whole cell for a screen reader: "Size, Waist–chest, from 3", or "Size, no reports". */
+    fun spoken(units: UnitSystem): AppText =
+        if (value == null && temperature == null) AppText.named("spot_cell_spoken_none", label)
+        else AppText.named("spot_cell_spoken", label, shown(units), countText ?: AppText.whole(0))
+}
+
+/** A group of a water spot's report tags under its [title] (sites/water-spots): Size, Surface, Wind (one each) or Hazards (several). */
+@Immutable
+data class TagGroup(val title: AppText, val toggles: ImmutableList<TagToggle>) {
+    /** [toggles] as a plain list, a copy, for Swift. */
+    val shownToggles: List<TagToggle>
+        get() = toggles.toList()
+}
+
+/**
+ * A spot report's water temperature (sites/water-spots), in tenths of a degree Celsius as the record stores it, or null while not given. It
+ * steps by whole degrees in the viewer's units, starting from [start]; both UIs send what [stepped] gives as [ReportEvent.WaterTemp].
+ */
+@Immutable
+data class WaterStepper(val tenthsCelsius: Int?, val start: Int = DEFAULT_START) {
+    /** The value in [units] ("16 °C"), or "optional" while not given. */
+    fun shown(units: UnitSystem): AppText =
+        tenthsCelsius?.let { StatText.wholeTemperature(it.toLong(), units) } ?: AppText.named("spot_report_water_optional")
+
+    /** The temperature one whole degree warmer ([up]) or colder in [units], held within the record's range; [start] when none was given. */
+    fun stepped(up: Boolean, units: UnitSystem): Int {
+        val current = tenthsCelsius ?: return start.coerceIn(SiteReportRecord.WATER_TEMPS)
+        val step = if (up) 1 else -1
+        val next =
+            if (units == UnitSystem.Imperial) {
+                val f = (UnitConversions.celsiusToFahrenheit(current / TENTHS)).roundToInt() + step
+                (UnitConversions.fahrenheitToCelsius(f.toDouble()) * TENTHS).roundToInt()
+            } else {
+                ((current / TENTHS).roundToInt() + step) * TENTHS.toInt()
+            }
+        return next.coerceIn(SiteReportRecord.WATER_TEMPS)
+    }
+
+    private companion object {
+        const val TENTHS = 10.0
+        const val DEFAULT_START = 160
+    }
 }
 
 /** A club a report may be posted for: its [did] and its choice's [label], "Post as Draper Trail Alliance (club)". */
@@ -288,6 +380,9 @@ sealed interface ReportEvent {
 
     /** Opens the steward's status sheet, for a viewer who may post for the crag's steward ([ConditionsCard.offersStatus]). */
     data object OpenStatus : ReportEvent
+
+    /** Sets a spot report's water temperature, in tenths of a degree Celsius ([WaterStepper.stepped]), or clears it with null. */
+    data class WaterTemp(val tenths: Int?) : ReportEvent
 }
 
 /** The words trail reports show, which both UIs resolve (segments/trail-reports); the Trail page's card is [PathConditionsTexts]. */

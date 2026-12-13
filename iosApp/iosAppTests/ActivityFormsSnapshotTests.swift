@@ -20,7 +20,7 @@ struct ActivityFormsSnapshotTests {
     nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong"]
     nonisolated private static let siteSamples = ["loading", "failed", "loaded", "invalid", "insideZone", "duplicate"]
     nonisolated private static let siteVariants = [
-        "namesDive", "publishing", "limitReached", "checkFailed", "noPosition", "nameOpen", "visibilityOpen",
+        "namesDive", "publishing", "limitReached", "checkFailed", "noPosition", "nameOpen", "visibilityOpen", "createSpot",
     ]
 
     private static let editSize = CGSize(width: 393, height: 1_900)

@@ -23,10 +23,12 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Creating a dive site from the signed-in athlete's own dive at [diveUri] (sites/site-creation): centred on the dive's entry, with a name
- * and a radius, and a duplicate check before it's published.
+ * Creating a site from the signed-in athlete's own activity at [diveUri] (sites/site-creation): a dive site centred on a dive's entry, or,
+ * with [spot] (sites/water-spots), a surf spot centred on the middle of a board session's track or a swim spot on an open-water swim's
+ * start, with a name and a radius, and a duplicate check before it's published. [spot] only names the link (`new-spot`); the activity's
+ * sport decides the kind.
  */
-@CircuitSerializable(SessionScope::class) data class CreateSiteScreen(val diveUri: String) : Screen
+@CircuitSerializable(SessionScope::class) data class CreateSiteScreen(val diveUri: String, val spot: Boolean = false) : Screen
 
 @Immutable
 data class CreateSiteState(
@@ -44,8 +46,10 @@ data class CreateSiteState(
     val name: TextFieldState = textFieldStateOf(),
     /** [name] has more than spaces, and isn't longer than [SiteRecord.MAX_NAME_GRAPHEMES]. */
     val named: Boolean = false,
-    /** The kind of site made (sites/site-kinds): dive, the one kind athletes make from an activity now. */
+    /** The kind of site made (sites/site-kinds): dive from a dive, surf from a board session, swim from an open-water swim. */
     val kind: String = SiteKind.DIVE,
+    /** A surf spot's sports, prefilled from the session's sport (sites/water-spots); empty for any other kind. */
+    val sports: ImmutableList<String> = persistentListOf(),
     /** Meters, [minRadius] to [maxRadius]. */
     val radius: Int = SiteKind.boundsOf(kind).default,
     /** The dive and its Map category are public, so the site names it as its source. */
@@ -88,6 +92,22 @@ data class CreateSiteState(
 
     /** Whether [strip] is the one open. */
     fun isOpen(strip: CreateSiteStrip): Boolean = openStrip == strip
+
+    /** The form's title for its [kind] ([CreateSiteTexts.title]). */
+    val title: AppText
+        get() = CreateSiteTexts.title(kind)
+
+    /** What the radius decides for its [kind] ([CreateSiteTexts.radiusHelp]). */
+    val radiusHelp: AppText
+        get() = CreateSiteTexts.radiusHelp(kind)
+
+    /** Why no site can be made, in its [kind]'s words; null once it can, or while loading. */
+    val unavailableText: AppText?
+        get() = unavailable?.let { CreateSiteTexts.unavailable(it, kind) }
+
+    /** What publishing makes public, and the activity it names ([CreateSiteTexts.publicNote]). */
+    val publicNote: AppText
+        get() = CreateSiteTexts.publicNote(namesDive, kind)
 
     /** Whether the form and its publish bar show: the site can be made from the dive. */
     val showsForm: Boolean

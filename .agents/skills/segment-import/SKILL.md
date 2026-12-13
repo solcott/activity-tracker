@@ -1,6 +1,6 @@
 ---
 name: segment-import
-description: Import trails, roads, ski pistes, dive sites, summits, passes and climbing crags from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
+description: Import trails, roads, ski pistes, dive sites, summits, passes, climbing crags and surf and swim spots from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
 ---
 
 # Segment and dive-site import
@@ -22,7 +22,7 @@ licences only.
 ./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
 scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
-./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres, and OSM climbing crags and boulder fields (crag) -> sites file
+./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres, OSM climbing crags and boulder fields (crag), and surf and swim spots (surf, swim) -> sites file
 ./gradlew :server-segment-importer:run --args="extract-sites utah.osm.pbf --region us-utah --out build/us-utah-sites.ndjson --gnis build/segment-import/us-utah/gnis.txt"   # plus USGS GNIS Domestic Names summits no OSM summit is within 100 m of (gnis-<feature id>, agency, CC0-1.0, USGS credit; the file has no elevation)
 ./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site of their kind is within 50 m of as feed.site records (a feed.diveSite not yet moved counts as published)
 ./gradlew :server-segment-importer:run --args="move-sites"   # once, after the AppView that reads feed.site is deployed: move every feed.diveSite to a feed.site of kind dive under the same key (safe to re-run)
@@ -81,6 +81,26 @@ is `scuba_diving:type` `cave` or `cavern`, else `cave` for a cave entrance or a 
   only through a dataset mapping whose licence allows republishing.
 - **Per-region check.** Before publishing a region's crags, count the `crag` lines in its sites file against the crags you know are there,
   and look for areas with no crags (mapped as nodes, which name nothing) and crags with no grades; fix gaps in OpenStreetMap, not here.
+
+## Surf and swim spots
+
+`extract-sites` also reads surf and swim spots (sites/site-import, water-spots) into `surf` and `swim` sites, with `publish-sites` writing
+their `water`:
+- **Surf spots:** a named element whose `sport` (split on `;`) holds `surfing`, `kitesurfing` or `windsurfing`, giving `water.sports`
+  surf, kite and windsurf in that order. A node takes 300 m, or 1000 m when its sports are only kite and windsurf (a kite beach covers its
+  bay); a way or relation sits at its centroid with its farthest point plus 50 m, within 50 to 3000 m.
+- **Swim spots:** a named `leisure=swimming_area|bathing_place`, or a named `natural=water|beach|bay` with `sport=swimming`. A node takes
+  150 m; an outline its farthest point plus 50 m, within 25 to 500 m.
+- **Never spots:** `leisure=swimming_pool|water_park|sports_centre`, anything with `building`, `indoor=yes` or `location=indoor` (wave
+  pools and pools are indoor venues').
+- **Both:** an element that is both gives two sites, `osm-<type>-<id>` (surf) and `osm-<type>-<id>-swim`.
+- **Break and water:** OSM has no break key, so the break is `reef` for `natural=reef` and `beach` for `natural=beach`, nothing else (point
+  and river-mouth breaks come from athletes). The water is the element's own `water=lake|river|reservoir`, `sea` for `natural=bay`, else
+  that of the smallest named `natural=water` lake, river or reservoir outline holding it; an open-coast spot with none of these has none.
+- **Thin coverage.** OSM maps few breaks and swimming areas, so expect a region's sites file to hold far fewer spots than exist; athletes add
+  the rest from their sessions and swims (Add spot). Count the `surf` and `swim` lines before publishing, and fix gaps in OpenStreetMap.
+- **Beach advisories** (water quality, algae, closures) are agency layers mapped as site closures (`siteClosures` in a dataset mapping)
+  of kind `swim` or `surf`; only a water kind may map a status to `advisory`, which shows as an Advisory band rather than Closed.
 
 ## Boundary datasets (land managers' jurisdictions)
 

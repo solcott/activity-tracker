@@ -25,7 +25,8 @@ internal enum class VisitRule {
     /**
      * By time spent there (sites/crags): one visit, to the live site whose radius held the most of the track's time, counting the time
      * between consecutive positions both inside it, when that's at least [CragDwell.FLOOR_S]; a track shorter than that in all visits the
-     * nearest site whose radius holds its first position. The athlete's pick may replace it.
+     * nearest site whose radius holds its first position. On a crag the athlete's pick may replace it; on a surf spot (sites/water-spots)
+     * the visit keeps the time spent inside.
      */
     DWELL,
 }
@@ -131,7 +132,41 @@ internal object SiteKinds {
             athletesCreate = false,
         )
 
-    private val settings = listOf(DIVE, SUMMIT, PASS, CRAG).associateBy { it.kind }
+    /**
+     * A surf spot (sites/water-spots): 50 to 3000 m (300 by default), a 200 m duplicate distance, the matcher's count of athletes to become
+     * active, 180 days to archive, surf, kiteboard, windsurf and SUP sessions by dwell time, and athletes may create them.
+     */
+    val SURF =
+        SiteKindSettings(
+            kind = SiteKind.SURF,
+            radius = requireNotNull(SiteKind.radiusOf(SiteKind.SURF)),
+            duplicateMeters = 200,
+            activeAthletes = null,
+            archiveAfter = 180.days,
+            sports = setOf(Sport.SURF, Sport.KITEBOARD, Sport.WINDSURF, Sport.SUP),
+            excludedSubSports = emptySet(),
+            rule = VisitRule.DWELL,
+            athletesCreate = true,
+        )
+
+    /**
+     * A swim spot (sites/water-spots): 25 to 500 m (150 by default), a 100 m duplicate distance, the matcher's count of swimmers to become
+     * active, 180 days to archive, swims but not pool sessions, by entry position, and athletes may create them.
+     */
+    val SWIM =
+        SiteKindSettings(
+            kind = SiteKind.SWIM,
+            radius = requireNotNull(SiteKind.radiusOf(SiteKind.SWIM)),
+            duplicateMeters = 100,
+            activeAthletes = null,
+            archiveAfter = 180.days,
+            sports = setOf(Sport.SWIM),
+            excludedSubSports = SegmentSport.INDOOR + SubSport.POOL,
+            rule = VisitRule.ENTRY,
+            athletesCreate = true,
+        )
+
+    private val settings = listOf(DIVE, SUMMIT, PASS, CRAG, SURF, SWIM).associateBy { it.kind }
 
     val all: List<SiteKindSettings> = SiteKind.known.map { requireNotNull(settings[it]) { "no settings for the site kind $it" } }
 

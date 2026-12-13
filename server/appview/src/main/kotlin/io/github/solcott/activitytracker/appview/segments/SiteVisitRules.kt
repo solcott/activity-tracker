@@ -88,5 +88,8 @@ internal fun visitTiers(activity: ActivityTiers, kind: String): (UpdateBuilder<*
 internal val TimedPoint.point: GeoPoint
     get() = GeoPoint(lat, lng)
 
-/** A site a track visits, and the whole [seconds] from the track's start until it reached it; null when its rule keeps no time. */
-internal data class SiteReach(val site: ResultRow, val seconds: Long?)
+/**
+ * A site a track visits, the whole [seconds] from the track's start until it reached it (null when its rule keeps no time), and the whole
+ * seconds it spent [inside] a surf spot it visits by dwell (sites/water-spots; null otherwise).
+ */
+internal data class SiteReach(val site: ResultRow, val seconds: Long?, val inside: Long? = null)

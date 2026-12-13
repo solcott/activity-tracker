@@ -20,6 +20,7 @@ internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color) {
         PlaceSignLook.Summit,
         PlaceSignLook.Pass -> contourRings(color)
         PlaceSignLook.Crag -> crossBedding(color)
+        PlaceSignLook.Water -> swellArcs(color)
     }
 }
 
@@ -50,6 +51,21 @@ private fun DrawScope.contourRings(color: Color) {
             val ry = radius * RING_FLATTEN
             drawOval(color, Offset(centre.x - radius, centre.y - ry), Size(radius * 2, ry * 2), style = stroke)
             radius += step
+        }
+    }
+}
+
+/** The water sign's swell arcs: wide shallow ovals rising from below the board, as swell lines come in to a beach. */
+private fun DrawScope.swellArcs(color: Color) {
+    val centre = Offset(size.width / 2, size.height * SWELL_CENTRE_Y)
+    val step = SWELL_STEP.toPx()
+    val stroke = Stroke(TEXTURE_LINE.toPx())
+    clipRect {
+        var ry = step
+        while (ry < centre.y + step) {
+            val rx = ry * SWELL_WIDEN
+            drawOval(color, Offset(centre.x - rx, centre.y - ry), Size(rx * 2, ry * 2), style = stroke)
+            ry += step
         }
     }
 }
@@ -93,3 +109,7 @@ private const val RINGS_REACH = 1.5f
 private const val RING_FLATTEN = 0.7f
 private const val BED_SLOPE = 0.12f
 private const val BED_SET = 4
+
+private const val SWELL_CENTRE_Y = 1.6f
+private const val SWELL_WIDEN = 2.3f
+private val SWELL_STEP: Dp = 12.dp

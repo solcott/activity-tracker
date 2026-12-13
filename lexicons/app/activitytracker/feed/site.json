@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A named, public site of one kind, such as a dive site: a centre and a radius that consenting athletes' activities of the kind's sports are matched to by the kind's visit rule (sites/site-visits). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when it knows its kind, its name is valid, its centre is a valid position and its radius lies within its kind's bounds (sites/site-kinds; a dive site's are 25 to 500 m, a crag's 20 to 1000 m). A feed.diveSite rewritten as a feed.site under the same rkey in its creator's repo is a move, which keeps the site's history (sites/site-moves). Athletes' sites are keyed by TID; the segment importer's are keyed by the id of the extracted site they were published from.",
+      "description": "A named, public site of one kind, such as a dive site: a centre and a radius that consenting athletes' activities of the kind's sports are matched to by the kind's visit rule (sites/site-visits). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when it knows its kind, its name is valid, its centre is a valid position and its radius lies within its kind's bounds (sites/site-kinds; a dive site's are 25 to 500 m, a crag's 20 to 1000 m, a surf spot's 50 to 3000 m, a swim spot's 25 to 500 m). A feed.diveSite rewritten as a feed.site under the same rkey in its creator's repo is a move, which keeps the site's history (sites/site-moves). Athletes' sites are keyed by TID; the segment importer's are keyed by the id of the extracted site they were published from.",
       "key": "any",
       "record": {
         "type": "object",
@@ -34,6 +34,11 @@
             "type": "ref",
             "ref": "app.activitytracker.feed.defs#siteClimbing",
             "description": "What the source says about a crag's climbing: styles, routes, grades, rock and area (sites/crags). Read only on a site of kind crag; the AppView ignores it on other kinds."
+          },
+          "water": {
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#siteWater",
+            "description": "What the source says about a surf or swim spot's water: its sports, break and body of water (sites/water-spots). Read only on a site of kind surf or swim; the AppView ignores it on other kinds."
           },
           "access": {
             "type": "ref",

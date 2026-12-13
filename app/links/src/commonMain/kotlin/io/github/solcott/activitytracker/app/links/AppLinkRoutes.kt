@@ -336,7 +336,7 @@ object AppLinkRoutes {
             is AddPeopleScreen -> activity(screen.activity, PEOPLE)
             is CombinePickerScreen -> activity(screen.uri, COMBINE)
             is CreateSegmentScreen -> activity(screen.activityUri, NEW_SEGMENT)
-            is CreateSiteScreen -> activity(screen.diveUri, NEW_DIVE_SITE)
+            is CreateSiteScreen -> activity(screen.diveUri, if (screen.spot) NEW_SPOT else NEW_DIVE_SITE)
             is PostPageScreen -> owned(screen.uri, Nsid.FEED_POST, POST)
             is PostQuotesScreen -> owned(screen.uri, Nsid.FEED_POST, POST, QUOTES)
             // Under its subject's link; how it was reached (its field focused) isn't part of it.
@@ -456,6 +456,7 @@ object AppLinkRoutes {
                 listOf(COMMENTS) -> CommentsScreen(uri)
                 listOf(NEW_SEGMENT) -> CreateSegmentScreen(uri)
                 listOf(NEW_DIVE_SITE) -> CreateSiteScreen(uri)
+                listOf(NEW_SPOT) -> CreateSiteScreen(uri, spot = true)
                 // The owner's forms: anyone else gets the activity itself.
                 listOf(EDIT) -> EditActivityScreen(uri).takeIf { own }
                 listOf(PEOPLE) -> AddPeopleScreen(uri).takeIf { own }
@@ -709,6 +710,7 @@ object AppLinkRoutes {
     private const val COMBINE = "combine"
     private const val NEW_SEGMENT = "new-segment"
     private const val NEW_DIVE_SITE = "new-dive-site"
+    private const val NEW_SPOT = "new-spot"
     private const val QUOTES = "quotes"
     private const val COMMENTS = "comments"
     private const val LEADERBOARD = "leaderboard"

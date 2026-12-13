@@ -16,7 +16,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.CragConditions
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
-import io.github.solcott.activitytracker.lexicon.app.SiteCondition
+import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteReportView
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
@@ -38,7 +38,7 @@ object CragPageTexts {
 
     /** The report sheet's tag toggles, with [selected] on. */
     fun toggles(selected: Set<String>): ImmutableList<TagToggle> =
-        SiteCondition.all.map { TagToggle(it, tag(it), it in selected) }.toImmutableList()
+        SiteConditionGroup.ROCK.tags.map { TagToggle(it, tag(it), it in selected) }.toImmutableList()
 
     /** The report sheet's question. */
     val question: AppText = AppText.named("crag_report_question")

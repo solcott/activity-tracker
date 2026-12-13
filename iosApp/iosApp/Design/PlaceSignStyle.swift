@@ -17,6 +17,7 @@ struct PlaceSignStyle {
         case .Paved: paved
         case .Summit, .Pass: summit
         case .Crag: crag
+        case .Water: water
         default: dive
         }
     }
@@ -45,6 +46,12 @@ struct PlaceSignStyle {
     static let crag = PlaceSignStyle(
         panel: Color(.placeSignCragPanel), ink: Color(.placeSignCragInk), muted: Color(.placeSignCragMuted),
         detail: .white.opacity(0.055), edge: .white.opacity(0.2))
+
+    /// Sea glass with foam lettering and faint swell arcs: a surf or swim spot (sites/water-spots). Its tile is `ink` holding the wave,
+    /// kite or swimmer over the break or water in `panel`.
+    static let water = PlaceSignStyle(
+        panel: Color(.placeSignWaterPanel), ink: Color(.placeSignWaterInk), muted: Color(.placeSignWaterMuted),
+        detail: .white.opacity(0.06), edge: .white.opacity(0.2))
 
     /// The paved sign's dashed centre line.
     static let centreLine = Color(.placeSignCentreLine)

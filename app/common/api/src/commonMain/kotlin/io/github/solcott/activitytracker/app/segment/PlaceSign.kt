@@ -17,7 +17,8 @@ import kotlinx.collections.immutable.persistentListOf
 /**
  * Which sign heads a place page's sheet (ui/card-pages, DESIGN.md "Place sign"): park brown for a trail, asphalt with a centre line for a
  * paved one, navy with the diver-down flag for a dive site, granite with the elevation tile for a summit (its peak glyph) or a pass (its
- * saddle glyph), or sandstone with the grade tile for a crag (sites/crags).
+ * saddle glyph), sandstone with the grade tile for a crag (sites/crags), or sea glass with the glyph tile for a surf or swim spot
+ * (sites/water-spots).
  */
 enum class PlaceSignLook {
     Trail,
@@ -25,7 +26,8 @@ enum class PlaceSignLook {
     Dive,
     Summit,
     Pass,
-    Crag;
+    Crag,
+    Water;
 
     companion object {
         /**
@@ -80,7 +82,8 @@ data class PlaceSignWarning(val title: AppText, val line: AppText) {
  * the [ratings] shown as shapes on a trail sign (none on the others), up to four [figures] as Stat Blocks, its [original] name's line under
  * the name when a community name replaced it ("originally Ridge Loop"), and a summit's or pass's [elevation] on its tile (the tile shows
  * its glyph alone when the elevation isn't known), and the overhead [warning] band at a cave or cavern dive site's foot. A crag's sign
- * holds its [grades] on the tile and its area as a muted [subtitle] under the name (sites/crags).
+ * holds its [grades] on the tile and its area as a muted [subtitle] under the name (sites/crags); a water spot's tile holds its [spot]
+ * glyph and word (sites/water-spots).
  */
 @Immutable
 data class PlaceSign(
@@ -95,7 +98,12 @@ data class PlaceSign(
     val warning: PlaceSignWarning? = null,
     val grades: SignGrades? = null,
     val subtitle: AppText? = null,
+    val spot: SignSpot? = null,
 ) {
+    /** Whether the sign leads with a water spot's glyph tile ([spot]). */
+    val showsSpot: Boolean
+        get() = look == PlaceSignLook.Water
+
     /** Whether the sign leads with the grade tile: a crag's. */
     val showsGrades: Boolean
         get() = look == PlaceSignLook.Crag
@@ -136,6 +144,10 @@ data class PlaceSign(
         /** A crag's Closed in the status slot while an official or steward closure applies (sites/crags). */
         val closedMark: StatusMark
             get() = StatusMark.trail(closed = true)
+
+        /** A water spot's Advisory in the status slot while an agency advisory applies (sites/water-spots). */
+        val advisoryMark: StatusMark
+            get() = StatusMark(AppText.named("spot_status_advisory"), StatusKind.Advisory)
 
         /** The most figures a sign holds. */
         const val MAX_FIGURES = 4

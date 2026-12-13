@@ -25,6 +25,10 @@ val SegmentView.groupKey: AtUri
 val OfficialStatus.closed: Boolean
     get() = state == OfficialTrailState.CLOSED
 
+/** Whether an agency advisory applies (sites/water-spots): a water spot's sign reads Advisory and its band takes the error container. */
+val OfficialStatus.isAdvisory: Boolean
+    get() = state == OfficialTrailState.ADVISORY
+
 /**
  * [DiveSiteView.name], or the original name when the AppView didn't send one. The iOS app reads it through `PlaceNameTexts.currentName`.
  */
