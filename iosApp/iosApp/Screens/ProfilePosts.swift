@@ -1,13 +1,13 @@
 import SwiftUI
 
 /// The profile's tabs (feed/posts; an organization's by its kind, clubs/organization-accounts), under the actions while their lists show,
-/// as Kotlin's `ProfileState.tabs` gives them.
+/// as Kotlin's `ProfileState.tabs` gives them; none for a single tab (a brand's Posts, `showsTabRow`), whose list sits under the header.
 struct ProfileTabPicker: View {
     let state: ProfileState
     let send: (any ProfileEvent) -> Void
 
     var body: some View {
-        if state.showsActivities {
+        if state.showsActivities && state.showsTabRow {
             Picker(selection: Binding(get: { state.shownTab }, set: { send(ProfileEvent.SelectTab(tab: $0)) })) {
                 ForEach(state.tabs.elements(as: ProfileTabOption.self), id: \.tab) { option in
                     Text(option.label).tag(option.tab)

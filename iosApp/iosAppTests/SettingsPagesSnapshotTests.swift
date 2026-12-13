@@ -48,7 +48,7 @@ struct SettingsPagesSnapshotTests {
 
     @Test(arguments: [
         "notDeclared", "edited", "confirmingDiscard", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare", "clubOwed",
-        "reservedName", "verifies",
+        "reservedName", "verifies", "brandWaitingForDomain", "brandWaitingForReview", "brandDeclined", "brandApproved", "switchingToBrand",
     ])
     func organizationSettingsVariants(sample: String) throws {
         let state = try #require(Samples.organizationSettingsVariants[sample])
@@ -71,7 +71,8 @@ struct SettingsPagesSnapshotTests {
         #expect(
             Set(Samples.organizationSettingsVariants.keys) == [
                 "notDeclared", "edited", "confirmingDiscard", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare",
-                "clubOwed", "reservedName", "verifies",
+                "clubOwed", "reservedName", "verifies", "brandWaitingForDomain", "brandWaitingForReview", "brandDeclined",
+                "brandApproved", "switchingToBrand",
             ])
         #expect(
             Set(Samples.verifiedOrganizations.keys) == [

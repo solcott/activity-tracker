@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Settings → Organization (clubs/organization-accounts), drawn from the states `OrganizationSettingsPresenter` publishes: what an
-/// organization is, then Make this account an organization or the kind and club strips, any club notices beside them, About and Contact
+/// organization is, then Make this account an organization or the kind and club strips (a brand has no club strip, and its review notice
+/// under the kind), any club notices beside them, About and Contact
 /// with the note that it's public, and Stop being an organization in a section of its own. Save is in a bottom `SaveBar` naming what
 /// changed, and leaving with changes asks first (`unsavedEditor`). The words and when each is offered are Kotlin's (`OrganizationSettingsTexts`,
 /// `OrganizationSettingsState`), shared with the Compose page.
@@ -53,7 +54,7 @@ struct OrganizationSettingsView: View {
                         AppSecondaryButton(load.noticeAction) { send(OrganizationSettingsEvent.EditProfile.shared) }
                     }
                 } else {
-                    Text(texts.intro).font(.subheadline).foregroundStyle(.secondary)
+                    Text(state.intro).font(.subheadline).foregroundStyle(.secondary)
                 }
                 if !state.declared {
                     AppButton(texts.declare) { send(OrganizationSettingsEvent.Declare.shared) }
@@ -67,12 +68,18 @@ struct OrganizationSettingsView: View {
                         options: texts.kindOptions.elements(as: ChoiceOption.self), selected: state.kind, enabled: !state.saving,
                         isOpen: .strip("kind", of: $open)
                     ) { send(OrganizationSettingsEvent.KindChanged(kind: $0)) }
-                    ChoiceStripRow(
-                        title: Text(texts.clubLabel), summary: Text(state.clubName),
-                        options: state.clubOptions.elements(as: ChoiceOption.self), selected: state.clubKey, enabled: !state.saving,
-                        isOpen: .strip("club", of: $open), help: texts.clubHelp,
-                        note: state.clubs.elements(as: OrganizationClubChoice.self).isEmpty ? texts.noClubs : state.linkNote
-                    ) { send(OrganizationSettingsEvent.ClubChanged(club: texts.clubOf(key: $0))) }
+                    // A brand names no club and applies for nothing (clubs/organization-accounts): no club strip or link note.
+                    if state.showsClub {
+                        ChoiceStripRow(
+                            title: Text(texts.clubLabel), summary: Text(state.clubName),
+                            options: state.clubOptions.elements(as: ChoiceOption.self), selected: state.clubKey, enabled: !state.saving,
+                            isOpen: .strip("club", of: $open), help: texts.clubHelp,
+                            note: state.clubs.elements(as: OrganizationClubChoice.self).isEmpty ? texts.noClubs : state.linkNote
+                        ) { send(OrganizationSettingsEvent.ClubChanged(club: texts.clubOf(key: $0))) }
+                    }
+                }
+                if let notice = state.brandNotice {
+                    brandNotice(notice)
                 }
                 ForEach(state.clubNotices.elements(as: OrganizationClubNotice.self), id: \.club) { notice in
                     clubNotice(notice)
@@ -104,6 +111,16 @@ struct OrganizationSettingsView: View {
                         .disabled(state.saving)
                     }
                 }
+            }
+        }
+    }
+
+    /// A brand's review notice (clubs/organization-accounts): where its review stands and what comes next, as the Compose page's banner.
+    private func brandNotice(_ notice: BrandNotice) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(notice.title).font(.subheadline.weight(.semibold))
+                Text(notice.body).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
