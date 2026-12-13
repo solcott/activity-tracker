@@ -27,6 +27,7 @@ class CragsTest : SiteTestBase() {
     private val driveBy = uri("3db")
 
     /** A crag at [east], [north] by [did], with Left Flank's climbing. */
+    @Suppress("LongParameterList") // One named default per part of the crag a test varies.
     private fun crag(rkey: String, east: Double, north: Double, name: String, did: String = importer, radius: Int = 75) {
         val climbing =
             """"climbing":{"styles":["sport"],"routes":64,"gradeSystem":"yds","gradeMin":"5.10a","gradeMax":"5.13d",""" +

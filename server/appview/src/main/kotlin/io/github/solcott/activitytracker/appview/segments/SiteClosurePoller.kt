@@ -124,7 +124,7 @@ class SiteClosurePoller(
         withTimeout(FETCH_TIMEOUT) {
             val features = linkedMapOf<String, Feature>()
             var offset = 0
-            repeat(MAX_PAGES) {
+            repeat(MAX_PAGES) { _ ->
                 val response =
                     http.get("${dataset.layerUrl}/query") {
                         parameter("where", "1=1")
@@ -140,7 +140,8 @@ class SiteClosurePoller(
                 val body = json.parseToJsonElement(response.bodyAsText()) as? JsonObject ?: error("not a JSON object")
                 (body["error"] as? JsonObject)?.let { arcGisError -> error("ArcGIS error ${arcGisError["code"]}") }
                 val page = body["features"] as? JsonArray ?: error("no features")
-                val added = page.mapNotNull { featureOf(it as? JsonObject, dataset) }.count { features.put(it.key, it) == null }
+                val read = page.mapNotNull { element -> featureOf(element as? JsonObject, dataset) }
+                val added = read.count { feature -> features.put(feature.key, feature) == null }
                 val more = (body["exceededTransferLimit"] as? JsonPrimitive)?.booleanOrNull == true
                 if (!more || page.isEmpty()) return@withTimeout features.values.toList()
                 check(added > 0) { "the layer served a page again: it may not support resultOffset paging" }

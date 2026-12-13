@@ -63,6 +63,7 @@ class CragClosuresTest : StewardTestBase() {
             },
         )
 
+    @Suppress("LongParameterList") // One named default per part of the site a test varies.
     private fun site(rkey: String, kind: String, name: String, east: Double = 0.0, north: Double = 0.0, did: String = importer) {
         val p = at(east, north)
         commitAs(

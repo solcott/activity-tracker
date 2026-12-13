@@ -32,6 +32,10 @@ internal data class OsmCrag(
  * - a boulder (`climbing=boulder`) is counted into the boulder field holding it, else is a site of its own;
  * - routes (`climbing=route`, `route_bottom`, `route_top`) are never sites, only counted.
  */
+/** A crag's grades as OSM tags them: the [system] and its easiest and hardest as written. */
+internal data class OsmGrades(val system: String, val min: String?, val max: String?)
+
+@Suppress("TooManyFunctions") // One reading per climbing tag the importer keeps.
 internal object ClimbingTags {
     private val ROCKS = setOf("cliff", "rock", "bare_rock", "stone")
     private val ROUTES = setOf("route", "route_bottom", "route_top")
@@ -83,11 +87,11 @@ internal object ClimbingTags {
     fun routesOf(tags: Map<String, String>): Int? =
         count(tags["climbing:routes"]) ?: STYLES.mapNotNull { (key, _) -> count(tags[key]) }.takeIf { it.isNotEmpty() }?.sum()
 
-    /** The first grade system with a minimum or maximum, as (system, min, max), dropping over-long grades; null when none. */
-    fun gradesOf(tags: Map<String, String>): Triple<String, String?, String?>? = GRADE_SYSTEMS.firstNotNullOfOrNull { (key, system) ->
+    /** The first grade system with a minimum or maximum, dropping over-long grades; null when none. */
+    fun gradesOf(tags: Map<String, String>): OsmGrades? = GRADE_SYSTEMS.firstNotNullOfOrNull { (key, system) ->
         val min = grade(tags["climbing:grade:$key:min"])
         val max = grade(tags["climbing:grade:$key:max"])
-        if (min == null && max == null) null else Triple(system, min, max)
+        if (min == null && max == null) null else OsmGrades(system, min, max)
     }
 
     fun rockOf(tags: Map<String, String>): String? =
@@ -121,6 +125,7 @@ internal object CragRadius {
 }
 
 /** One element of the climbing scheme, placed: its points, centre, outline rings and relation members. */
+@Suppress("LongParameterList") // A holder of what the element's OSM data says, built in one place.
 private class ClimbingElement(
     val type: OsmMember.Type,
     val id: Long,
@@ -181,9 +186,9 @@ private fun climbingOf(tags: Map<String, String>, styles: List<String>, childCou
     return SiteClimbing(
         styles = styles.takeIf { it.isNotEmpty() },
         routes = (ClimbingTags.routesOf(tags) ?: childCount.takeIf { it > 0 })?.coerceAtMost(SiteClimbing.MAX_ROUTES),
-        gradeSystem = grades?.first,
-        gradeMin = grades?.second,
-        gradeMax = grades?.third,
+        gradeSystem = grades?.system,
+        gradeMin = grades?.min,
+        gradeMax = grades?.max,
         rock = ClimbingTags.rockOf(tags),
         area = area,
     )
@@ -225,8 +230,7 @@ private fun OsmData.climbingElements(): List<ClimbingElement> {
         rings: List<List<GeoPoint>> = emptyList(),
         members: Set<Pair<OsmMember.Type, Long>> = emptySet(),
     ): ClimbingElement? {
-        if (!ClimbingTags.mayBeClimbing(tags)) return null
-        val centre = siteCentroid(points) ?: return null
+        val centre = siteCentroid(points)?.takeIf { ClimbingTags.mayBeClimbing(tags) } ?: return null
         val name =
             tags["name"]?.trim()?.takeIf { it.isNotEmpty() && textFits(it, SiteRecord.MAX_NAME_LENGTH, SiteRecord.MAX_NAME_GRAPHEMES) }
         return ClimbingElement(type, id, tags, name, points, centre, rings, members)

@@ -28,16 +28,27 @@ internal object OsmReader {
      * any named saddle was kept, the `highway` ways for which of them they cross. It keeps nothing of the trail network.
      */
     fun readDiveSites(pbf: File): OsmData {
-        val relations = RelationPass { DiveSiteTags.isDiveSite(it) || ClimbingTags.mayBeClimbing(it) }.also { pbf.process(it) }
+        val relations = RelationPass(::keepsRelation).also { pbf.process(it) }
         val members = relations.kept.flatMap { it.members }
         val memberWays = LongSetBuilder().apply { members.forEach { if (it.type == WAY) add(it.ref) } }.build()
         val ways = SiteWayPass(memberWays).also { pbf.process(it) }
         members.forEach { if (it.type == OsmMember.Type.NODE) ways.nodes.add(it.ref) }
         val nodes = SiteNodePass(NodeCoords(ways.nodes.build())).also { pbf.process(it) }
-        val saddles = LongSetBuilder().apply { nodes.kept.forEach { if (PeakTags.needsHighway(it.tags)) add(it.id) } }.build()
-        val onHighway = if (saddles.isEmpty()) emptySet() else HighwayNodePass(saddles).also { pbf.process(it) }.found
+        val onHighway = saddlesOnHighways(pbf, nodes.kept)
         return OsmData(ways.kept, relations.kept, nodes.coords, relations.timestamp, nodes = nodes.kept, onHighway = onHighway)
     }
+
+    /** Which of [kept]'s named saddles lie on a `highway` way, read in a pass of its own only when there are any. */
+    private fun saddlesOnHighways(pbf: File, kept: List<OsmNode>): Set<Long> {
+        val saddles = LongSetBuilder().apply { kept.forEach { if (PeakTags.needsHighway(it.tags)) add(it.id) } }.build()
+        return if (saddles.isEmpty()) emptySet() else HighwayNodePass(saddles).also { pbf.process(it) }.found
+    }
+
+    /** A relation that may be a dive site or a crag. */
+    private fun keepsRelation(tags: Map<String, String>): Boolean = DiveSiteTags.isDiveSite(tags) || ClimbingTags.mayBeClimbing(tags)
+
+    /** A node that may be a dive site, a summit or pass, or a crag. */
+    private fun keepsNode(tags: Map<String, String>): Boolean = keepsRelation(tags) || PeakTags.mayBePeak(tags)
 
     private val WAY = OsmMember.Type.WAY
 
@@ -190,8 +201,7 @@ internal object OsmReader {
 
         private fun visit(id: Long, lat: Double, lng: Double, tags: Map<String, String>) {
             if (id in coords) coords.set(id, lat, lng)
-            if (tags.isNotEmpty() && (DiveSiteTags.isDiveSite(tags) || PeakTags.mayBePeak(tags) || ClimbingTags.mayBeClimbing(tags)))
-                kept += OsmNode(id, tags, lat, lng)
+            if (tags.isNotEmpty() && keepsNode(tags)) kept += OsmNode(id, tags, lat, lng)
         }
     }
 

@@ -23,6 +23,7 @@ import org.jetbrains.exposed.v1.jdbc.select
  * of the track, none for a pick of none, and otherwise the one the dwell rule chooses. Lists the crags near the track in [ActivityCrags]
  * for the athlete's Crag strip.
  */
+@Suppress("LongParameterList") // The visit and its track, as the summit and dive placers take them, plus the pick.
 internal fun JdbcTransaction.placeCrag(
     activity: String,
     trackUri: String,
