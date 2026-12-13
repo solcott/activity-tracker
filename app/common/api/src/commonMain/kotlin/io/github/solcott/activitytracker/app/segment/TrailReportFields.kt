@@ -150,6 +150,8 @@ data class ReportSheet(
     val offersRides: Boolean = true,
     /** The public notice over Post report, saying where the photos stay: on the trail, or on the crag (sites/crags). */
     val notice: AppText = AppText.named("trail_report_public"),
+    /** The photo limit under Photos; a crag's says nothing of rides, since its report takes none (sites/crags). */
+    val photosLimit: AppText = AppText.named("trail_photos_limit"),
 ) {
     /** [clubs] as a plain list, a copy, for Swift. */
     val shownClubs: List<PostAsClub>

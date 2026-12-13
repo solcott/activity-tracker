@@ -97,6 +97,7 @@ fun rememberCragReportFields(
                         surfaceTitle = null,
                         offersRides = false,
                         notice = CragPageTexts.notice,
+                        photosLimit = CragPageTexts.photosLimit,
                     )
                 },
         addPhotos = if (adding) AddPhotos(picked = photos.size) else null,

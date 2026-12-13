@@ -3367,6 +3367,7 @@
         <item quantity="other">%1$d climbers · latest %2$s</item>
     </plurals>
     <string name="crag_report_question">How was the rock?</string>
+    <string name="crag_photos_limit">Up to 4 photos per report.</string>
     <string name="crag_report_public">Posted publicly with your name. Conditions show for 14 days; photos stay on the crag until you delete them.</string>
     <string name="crag_visits_heading">Climbs here</string>
     <string name="crag_no_visits">No climbs here that you can see yet</string>

@@ -9648,6 +9648,17 @@
         }
       }
     },
+    "crag_photos_limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 4 photos per report."
+          }
+        }
+      }
+    },
     "crag_problem_count" : {
       "extractionState" : "manual",
       "localizations" : {

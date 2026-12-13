@@ -46,6 +46,9 @@ object CragPageTexts {
     /** The report sheet's public notice: its photos stay on the crag. */
     val notice: AppText = AppText.named("crag_report_public")
 
+    /** The photo limit under the report sheet's Photos: a crag's report takes new photos alone, so nothing carries over from a ride. */
+    val photosLimit: AppText = AppText.named("crag_photos_limit")
+
     /**
      * The crag sign's figures (sites/crags): Routes (Problems at a boulder field), Visits and Climbers, each left out when zero or unknown.
      */

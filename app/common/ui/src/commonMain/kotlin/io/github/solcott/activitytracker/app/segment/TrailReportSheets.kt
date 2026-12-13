@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
@@ -57,7 +58,6 @@ import io.github.solcott.activitytracker.composeApp.resources.trail_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_choose
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_from_rides
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_from_rides_detail
-import io.github.solcott.activitytracker.composeApp.resources.trail_photos_limit
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_take
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_note
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_post
@@ -81,7 +81,8 @@ fun TrailReportSheets(fields: ReportFields, segmentName: String) {
             onDismiss = { send(if (addPhotos != null) ReportEvent.CloseAddPhotos else ReportEvent.Close) },
             sheetState = rememberAppSheetState(),
         ) {
-            if (addPhotos != null) AddPhotosContent(addPhotos, segmentName, send) else if (sheet != null) ReportSheetContent(sheet, fields)
+            if (addPhotos != null) AddPhotosContent(addPhotos, segmentName, sheet?.photosLimit ?: AppText.named("trail_photos_limit"), send)
+            else if (sheet != null) ReportSheetContent(sheet, fields)
         }
     }
     if (fields.confirmingShare) {
@@ -152,7 +153,7 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
  * report; then the viewer's own rides that passed the segment, each with its visibility, whose photos are ticked and added together.
  */
 @Composable
-private fun AddPhotosContent(add: AddPhotos, segmentName: String, send: (ReportEvent) -> Unit) {
+private fun AddPhotosContent(add: AddPhotos, segmentName: String, limit: AppText, send: (ReportEvent) -> Unit) {
     val room = ReportPhotoChoice.room(add.picked, TrailReportRecord.MAX_IMAGES).coerceAtLeast(1)
     val picks = rememberPhotoPicks(room) { send(ReportEvent.AddPicked(it)) }
     Column(Modifier.padding(bottom = 24.dp)) {
@@ -205,7 +206,7 @@ private fun AddPhotosContent(add: AddPhotos, segmentName: String, send: (ReportE
                 }
             }
             Text(
-                stringResource(Res.string.trail_photos_limit),
+                limit.string(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

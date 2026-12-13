@@ -417,7 +417,7 @@ struct TrailReportSheetView: View {
             }
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text(.trailPhotosLimit)
+                Text(sheet.photosLimit)
                 Text(sheet.notice)
             }
         }
