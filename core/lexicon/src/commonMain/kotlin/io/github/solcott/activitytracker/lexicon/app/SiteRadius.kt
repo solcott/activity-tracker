@@ -31,7 +31,8 @@ val SiteKind.known: List<String>
 
 /**
  * The sport whose icon marks a site of [kind] in the apps: [Sport.DIVE] for a dive site, [Sport.MOUNTAINEERING] for a summit, [Sport.HIKE]
- * for a pass, [Sport.CLIMB] for a crag; null for a kind this build doesn't know.
+ * for a pass, [Sport.CLIMB] for a crag, [Sport.SURF] for a surf spot, [Sport.SWIM] for a swim spot; null for a kind this build doesn't
+ * know.
  */
 fun SiteKind.sportOf(kind: String?): String? =
     when (kind) {
@@ -39,6 +40,8 @@ fun SiteKind.sportOf(kind: String?): String? =
         SiteKind.SUMMIT -> Sport.MOUNTAINEERING
         SiteKind.PASS -> Sport.HIKE
         SiteKind.CRAG -> Sport.CLIMB
+        SiteKind.SURF -> Sport.SURF
+        SiteKind.SWIM -> Sport.SWIM
         else -> null
     }
 
@@ -113,5 +116,18 @@ private val SUMMIT_RADIUS = SiteRadius(min = 10, max = 100, default = 30)
 /** A crag or boulder field: 20 to 1000 m, 75 by default (sites/crags). Only the importer publishes them. */
 private val CRAG_RADIUS = SiteRadius(min = 20, max = 1000, default = 75)
 
+/** A surf spot: 50 to 3000 m, 300 by default (sites/water-spots), since a kite session covers a whole bay. */
+private val SURF_RADIUS = SiteRadius(min = 50, max = 3000, default = 300)
+
+/** A swim spot: 25 to 500 m, 150 by default (sites/water-spots). */
+private val SWIM_RADIUS = SiteRadius(min = 25, max = 500, default = 150)
+
 private val RADII =
-    mapOf(SiteKind.DIVE to DIVE_RADIUS, SiteKind.SUMMIT to SUMMIT_RADIUS, SiteKind.PASS to SUMMIT_RADIUS, SiteKind.CRAG to CRAG_RADIUS)
+    mapOf(
+        SiteKind.DIVE to DIVE_RADIUS,
+        SiteKind.SUMMIT to SUMMIT_RADIUS,
+        SiteKind.PASS to SUMMIT_RADIUS,
+        SiteKind.CRAG to CRAG_RADIUS,
+        SiteKind.SURF to SURF_RADIUS,
+        SiteKind.SWIM to SWIM_RADIUS,
+    )
