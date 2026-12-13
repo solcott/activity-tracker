@@ -3540,6 +3540,7 @@
     <string name="route_create_duplicate">Already at this crag</string>
     <string name="route_create_tick_instead">Tick this instead</string>
     <string name="route_create_public">Routes are public. Others can tick the route once you publish it.</string>
+    <string name="route_create_limit">You've added as many routes as you can today. Try again tomorrow.</string>
     <string name="grade_system_yds">YDS</string>
     <string name="grade_system_vScale">V-scale</string>
     <string name="grade_system_font">Font</string>
