@@ -532,26 +532,42 @@ fun Route.wellKnownRoutes(config: AppViewConfig, signingKey: AppViewSigningKey? 
     privacyPage()
 
     get("/oauth/client-metadata.json") {
-        val metadata = buildJsonObject {
-            put("client_id", AppViewConfig.clientMetadataUrl(config.publicUrl))
-            put("client_name", "Activity Tracker")
-            put("client_uri", config.publicUrl)
-            put("application_type", "native")
-            putJsonArray("grant_types") {
-                add("authorization_code")
-                add("refresh_token")
-            }
-            putJsonArray("response_types") { add("code") }
-            putJsonArray("redirect_uris") { add("${config.oauthRedirectScheme}:/oauth/callback") }
-            put("scope", OAuthClientConfig.DECLARED_SCOPE)
-            put("token_endpoint_auth_method", "none")
-            put("dpop_bound_access_tokens", true)
-            // Where another app links a for-my record we wrote (feed/formy-mirror): the activity's page, which the app opens too
-            // (ui/deep-links).
-            put(FormyClients.TEMPLATE_KEY, "${config.publicUrl}/profile/{did}/activity/{rkey}")
-        }
+        val metadata =
+            clientMetadata(
+                config,
+                AppViewConfig.clientMetadataUrl(config.publicUrl),
+                "native",
+                listOf("${config.oauthRedirectScheme}:/oauth/callback"),
+            )
         call.respondText(metadata.toString(), ContentType.Application.Json)
     }
+
+    // The web app off loopback (auth/web-client): a public browser client redirecting to the configured web origins.
+    get(OAuthClientConfig.WEB_METADATA_PATH) {
+        if (config.webOrigins.isEmpty()) return@get call.respondText("Not found", status = HttpStatusCode.NotFound)
+        val metadata = clientMetadata(config, AppViewConfig.webClientMetadataUrl(config.publicUrl), "web", config.webOrigins.map { "$it/" })
+        call.respondText(metadata.toString(), ContentType.Application.Json)
+    }
+}
+
+/** Our apps' hosted OAuth client metadata: public, DPoP-bound clients declaring every scope the app asks for. */
+private fun clientMetadata(config: AppViewConfig, clientId: String, applicationType: String, redirectUris: List<String>) = buildJsonObject {
+    put("client_id", clientId)
+    put("client_name", "Activity Tracker")
+    put("client_uri", config.publicUrl)
+    put("application_type", applicationType)
+    putJsonArray("grant_types") {
+        add("authorization_code")
+        add("refresh_token")
+    }
+    putJsonArray("response_types") { add("code") }
+    putJsonArray("redirect_uris") { redirectUris.forEach(::add) }
+    put("scope", OAuthClientConfig.DECLARED_SCOPE)
+    put("token_endpoint_auth_method", "none")
+    put("dpop_bound_access_tokens", true)
+    // Where another app links a for-my record we wrote (feed/formy-mirror): the activity's page, which the app opens too
+    // (ui/deep-links).
+    put(FormyClients.TEMPLATE_KEY, "${config.publicUrl}/profile/{did}/activity/{rkey}")
 }
 
 /**

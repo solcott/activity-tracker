@@ -51,6 +51,7 @@ tasks.register<JavaExec>("loadTest") {
 fun localStackEnvironment(
     publicUrl: Provider<String>,
     deviceMode: Provider<Boolean>,
+    webOrigin: Provider<String>,
     rootDir: File,
     dockerEnv: DockerEnv,
 ): (Map<String, String>) -> Map<String, String> = { current ->
@@ -65,6 +66,9 @@ fun localStackEnvironment(
     if (("APPVIEW_PUBLIC_URL" in current || "APPVIEW_PUBLIC_URL" in added) && !deviceMode.get()) {
         default("APPVIEW_EXTRA_AUDIENCES") { "did:web:localhost%3A${current["APPVIEW_PORT"] ?: added["APPVIEW_PORT"]}" }
     }
+    // The web dev server's tunnel in device mode (scripts/dev.sh), from which the web app signs in as the hosted web client
+    // (auth/web-client).
+    default("APPVIEW_WEB_ORIGINS") { webOrigin.orNull }
     // Every PDS and did:web on the local stack is localhost, which the AppView otherwise refuses (identity/outbound-requests).
     default("APPVIEW_ALLOW_PRIVATE_ADDRESSES") { "true" }
     // Every checkout and worktree migrates the local stack's one database, so another branch's migrations may be there.
@@ -106,7 +110,14 @@ fun localStackEnvironment(
 }
 
 tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
-    val localStack = localStackEnvironment(nativeOAuth.effectiveAppviewPublicUrl, nativeOAuth.deviceMode, rootDir, nativeOAuth.dockerEnv)
+    val localStack =
+        localStackEnvironment(
+            nativeOAuth.effectiveAppviewPublicUrl,
+            nativeOAuth.deviceMode,
+            nativeOAuth.webOrigin,
+            rootDir,
+            nativeOAuth.dockerEnv,
+        )
     workingDir = rootDir
     doFirst { with(this as JavaExec) { environment(localStack(environment.mapValues { it.value.toString() })) } }
 }
@@ -115,7 +126,14 @@ tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
 // daemon stays busy for as long as the AppView runs. JAVA_HOME is the toolchain's, the JDK `run` would use.
 tasks.register("localStackEnv") {
     description = "Writes the AppView's local-stack environment to build/local-stack/appview.env."
-    val localStack = localStackEnvironment(nativeOAuth.effectiveAppviewPublicUrl, nativeOAuth.deviceMode, rootDir, nativeOAuth.dockerEnv)
+    val localStack =
+        localStackEnvironment(
+            nativeOAuth.effectiveAppviewPublicUrl,
+            nativeOAuth.deviceMode,
+            nativeOAuth.webOrigin,
+            rootDir,
+            nativeOAuth.dockerEnv,
+        )
     val javaHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile.path }
     val envFile = layout.buildDirectory.file("local-stack/appview.env")
     doNotTrackState("Reads the caller's environment and docker/.env")

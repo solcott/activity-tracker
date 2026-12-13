@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.atproto
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
+import io.ktor.http.Url
 import io.ktor.http.encodeURLParameter
 
 /**
@@ -28,7 +29,7 @@ data class AtprotoConfig(
 )
 
 data class OAuthClientConfig(
-    /** Either a loopback client id (`http://localhost?...`) or an HTTPS URL to client metadata. */
+    /** Either a loopback client id (`http://localhost?...`) or an HTTPS URL to client metadata (the native, web or admin client's). */
     val clientId: String,
     val redirectUri: String,
     val scope: String,
@@ -108,6 +109,26 @@ data class OAuthClientConfig(
             val declared = (scope.split(' ') + DECLARED_SCOPE.split(' ')).distinct().joinToString(" ")
             val clientId = "http://localhost?redirect_uri=${redirectUri.encodeURLParameter()}&scope=${declared.encodeURLParameter()}"
             return OAuthClientConfig(clientId, redirectUri, scope)
+        }
+
+        /** Where the AppView serves the web app's hosted client metadata (auth/web-client). */
+        const val WEB_METADATA_PATH = "/oauth/web-client-metadata.json"
+
+        /**
+         * The web app served from a non-loopback [origin] (a tunnelled dev host or a deployed web host; auth/web-client): the AppView's
+         * hosted web client, redirecting to the origin's root. The AppView lists the redirect only when its operator configured the origin
+         * (`APPVIEW_WEB_ORIGINS`), and the authorization server fetches the metadata, so [appViewUrl] must be its public https URL.
+         */
+        fun hostedWeb(appViewUrl: String, origin: String, scope: String = DEFAULT_SCOPE): OAuthClientConfig =
+            OAuthClientConfig("${appViewUrl.trimEnd('/')}$WEB_METADATA_PATH", "${origin.trimEnd('/')}/", scope)
+
+        /**
+         * The web app's client for its page [origin] (auth/web-client): the loopback client on `127.0.0.1` or `[::1]` (the web app moves
+         * `localhost` to the first), else [hostedWeb].
+         */
+        fun forWebOrigin(origin: String, appViewUrl: String): OAuthClientConfig {
+            val host = Url(origin).host.removePrefix("[").removeSuffix("]")
+            return if (host == "127.0.0.1" || host == "::1") loopback("${origin.trimEnd('/')}/") else hostedWeb(appViewUrl, origin)
         }
     }
 }

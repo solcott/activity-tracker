@@ -160,11 +160,12 @@ localhost mode (below).
    `*.dev.example.com`:
 
    ```properties
-   activitytracker.deviceHost=dev.example.com   # PDS; PLC on plc-dev.example.com, AppView on appview-dev.example.com, group host console on groups-dev.example.com
+   activitytracker.deviceHost=dev.example.com   # PDS; PLC on plc-dev.example.com, AppView on appview-dev.example.com, group host console on groups-dev.example.com, web dev server on web-dev.example.com
    ```
 
-2. Set it up once. This logs `cloudflared` in, creates the `activitytracker-dev` tunnel, adds the four DNS
-   records and writes `~/.cloudflared/activitytracker-dev.yml`:
+2. Set it up once. This logs `cloudflared` in, creates the `activitytracker-dev` tunnel, adds the five DNS
+   records and writes `~/.cloudflared/activitytracker-dev.yml` (rerun it after pulling a change that adds a
+   hostname; it only adds what's missing, and restarts a running tunnel when its ingress changes):
 
    ```bash
    scripts/dev.sh device-setup
@@ -184,7 +185,10 @@ The Docker stack is shared by every checkout, and `scripts/dev.sh` reads its mod
 worktree comes up against it without `--reset`. The PDS requires invite codes in device mode, since its hostname
 is public. The account scripts mint one through the admin API, so `--seed` and `create-account.sh` work as usual.
 Web and desktop now go through the tunnel too, so keep it up (`scripts/dev.sh` starts it). Run
-`scripts/dev.sh down` when you aren't using it. To go back, remove `activitytracker.deviceHost` and run
+`scripts/dev.sh down` when you aren't using it. With the web dev server running
+(`./gradlew :webApp:wasmJsBrowserDevelopmentRun`), `https://web-dev.example.com` opens the web app from any device,
+and signing in there works: off `127.0.0.1` the web app signs in as the AppView's hosted web client, whose allowed
+origins the local AppView takes from the device host (`APPVIEW_WEB_ORIGINS`). To go back, remove `activitytracker.deviceHost` and run
 `scripts/dev.sh --reset`.
 
 Already on device mode with the host in `local.properties`? Move the line to `~/.gradle/gradle.properties` (optional)

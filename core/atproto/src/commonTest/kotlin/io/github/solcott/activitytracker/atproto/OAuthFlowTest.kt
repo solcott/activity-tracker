@@ -121,6 +121,33 @@ class OAuthFlowTest {
         assertNotNull(retried.dpopClaim("ath"))
     }
 
+    @Test
+    fun hostedWebClientNamesItsMetadataAndOriginThroughout() = runTest {
+        // The web app off loopback (auth/web-client): the AppView's hosted web client, redirecting to the page's origin.
+        val web = OAuthClientConfig.forWebOrigin("https://web.example", "https://appview.example")
+        val manager =
+            OAuthSessionManager(
+                OAuthClient(network.client, IdentityResolver(network.client, "http://plc.test", "https://pds.test"), web),
+                store,
+            )
+
+        val authorizeUrl = manager.beginSignIn("alice.test")
+        assertTrue(
+            authorizeUrl.startsWith(
+                "https://pds.test/oauth/authorize?client_id=https%3A%2F%2Fappview.example%2Foauth%2Fweb-client-metadata.json",
+            ),
+        )
+        val par = network.requests.last { it.url.encodedPath == "/oauth/par" }.form()
+        assertEquals("https://appview.example/oauth/web-client-metadata.json", par["client_id"])
+        assertEquals("https://web.example/", par["redirect_uri"])
+
+        val pending = store.pending.values.single()
+        manager.completeSignIn(mapOf("code" to "c1", "state" to pending.state, "iss" to "https://pds.test"))
+        val token = network.requests.last { it.url.encodedPath == "/oauth/token" }.form()
+        assertEquals("https://appview.example/oauth/web-client-metadata.json", token["client_id"])
+        assertEquals("https://web.example/", token["redirect_uri"])
+    }
+
     private fun HttpRequestData.dpopClaim(name: String): String? {
         val payload = headers["DPoP"]!!.split('.')[1]
         return AtJson.parseToJsonElement(Base64Url.decode(payload).decodeToString()).jsonObject[name]?.jsonPrimitive?.content

@@ -70,6 +70,7 @@ The AppView can run on Fly before all of this is done (for testing with a few ac
 
 **Clients**
 - [ ] **Release builds point at `https://<host>`** (`activitytracker.appviewPublicUrl`, `NativeOAuthConventionPlugin`), so their OAuth client ID is the AppView's hosted client metadata.
+- [ ] **Web sign-in** (only once a web app is deployed): set `APPVIEW_WEB_ORIGINS` to the web host's https origin (comma-separated for several), then check `/oauth/web-client-metadata.json` lists `<origin>/` as a redirect URI. Unset, that document answers 404 and the web app signs in only from `127.0.0.1` (auth/web-client).
 - [ ] **App links verify**: set `ANDROID_APP_PACKAGE` and `ANDROID_CERT_SHA256` (the release signing certificate) and `APPLE_APP_IDS` as secrets on `<app>`, then check `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`.
 - [ ] **The web app is hosted** with the production AppView URL (a follow-up: Cloudflare Pages or similar).
 

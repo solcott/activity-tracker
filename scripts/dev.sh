@@ -19,8 +19,9 @@
 # Device mode, the normal setup: set activitytracker.deviceHost in ~/.gradle/gradle.properties (every checkout and worktree)
 # or in local.properties (this one) to a subdomain of a zone you have on Cloudflare (e.g. dev.example.com), and run
 # device-setup once. The PDS then runs as https://dev.example.com, with PLC on plc-dev.example.com, the AppView on
-# appview-dev.example.com and the group host's console on groups-dev.example.com, through a named tunnel instead of a quick
-# one, and every client (web and desktop too) uses them.
+# appview-dev.example.com, the group host's console on groups-dev.example.com and the web dev server
+# (./gradlew :webApp:wasmJsBrowserDevelopmentRun) on web-dev.example.com, through a named tunnel instead of a quick one, and
+# every client (web and desktop too) uses them. The web app opened on web-dev.example.com signs in from any device.
 # Without a host anywhere the stack runs in localhost mode.
 set -euo pipefail
 
@@ -35,6 +36,8 @@ STATE_DIR="$ROOT/.dev"
 COMPOSE=(docker compose -f docker/compose.yaml)
 # The group host's console (docker/scripts/group-host-console.sh), which device mode's tunnel serves as groups-<host>.
 GROUP_CONSOLE_PORT=2601
+# The web dev server (webApp/webpack.config.d/devserver.js binds 127.0.0.1), which device mode's tunnel serves as web-<host>.
+WEB_DEV_PORT=8080
 PROPS="$ROOT/local.properties"
 PROP_KEY="activitytracker.appviewPublicUrl"
 LABELER_PROP_KEY="activitytracker.labelerDid"
@@ -412,7 +415,7 @@ ensure_tunnel() {
   TUNNEL_URL="https://$host"
 }
 
-# Device mode's named tunnel: four stable hostnames, from the ingress file device-setup writes.
+# Device mode's named tunnel: five stable hostnames, from the ingress file device-setup writes.
 named_tunnel_pids() { pgrep -f "cloudflared tunnel --config $DEVICE_CONFIG" || true; }
 
 # Stops the cloudflared processes matching a pattern and waits until they exit. cloudflared drains its connections for up to
@@ -448,7 +451,7 @@ migrate_device_config() {
 
 ensure_named_tunnel() {
   step "cloudflared named tunnel"
-  local host=$1 waited=0
+  local host=$1
   migrate_device_config "$host"
   if ! [[ -f $DEVICE_CONFIG ]] || ! grep -q "hostname: $host\$" "$DEVICE_CONFIG"; then
     die "no tunnel config for $host; run: scripts/dev.sh device-setup"
@@ -456,6 +459,9 @@ ensure_named_tunnel() {
   # Ingress files from before clubs have no console hostname; signing in as a club needs it.
   grep -q "hostname: $(sibling groups "$host")\$" "$DEVICE_CONFIG" ||
     warn "no $(sibling groups "$host") in $DEVICE_CONFIG, which signing in as a club needs; run: scripts/dev.sh device-setup"
+  # Nor, from before it, the web dev server's hostname, which opening the web app on another device needs.
+  grep -q "hostname: $(sibling web "$host")\$" "$DEVICE_CONFIG" ||
+    warn "no $(sibling web "$host") in $DEVICE_CONFIG, which opening the web app on another device needs; run: scripts/dev.sh device-setup"
   if [[ -n $(tunnel_pids) ]]; then
     pkill -f "cloudflared tunnel --url http://localhost:$APPVIEW_PORT" || true
     ok "stopped the quick tunnel (device mode doesn't use it)"
@@ -463,17 +469,23 @@ ensure_named_tunnel() {
   if [[ -n $(named_tunnel_pids) ]] && tunnel_registered "$DEVICE_METRICS_PORT"; then
     ok "already running"
   else
-    stop_cloudflared "cloudflared tunnel --config $DEVICE_CONFIG"
-    mkdir -p "$STATE_DIR"
-    nohup cloudflared tunnel --config "$DEVICE_CONFIG" run >"$STATE_DIR/cloudflared-device.log" 2>&1 &
-    until tunnel_registered "$DEVICE_METRICS_PORT"; do
-      ((waited >= 30)) && die "cloudflared didn't register a connection; see .dev/cloudflared-device.log"
-      sleep 1
-      waited=$((waited + 1))
-    done
-    ok "started (log: .dev/cloudflared-device.log)"
+    start_named_tunnel
   fi
   TUNNEL_URL="https://$(sibling appview "$host")"
+}
+
+# (Re)starts the named tunnel from $DEVICE_CONFIG and waits until it registers a connection.
+start_named_tunnel() {
+  local waited=0
+  stop_cloudflared "cloudflared tunnel --config $DEVICE_CONFIG"
+  mkdir -p "$STATE_DIR"
+  nohup cloudflared tunnel --config "$DEVICE_CONFIG" run >"$STATE_DIR/cloudflared-device.log" 2>&1 &
+  until tunnel_registered "$DEVICE_METRICS_PORT"; do
+    ((waited >= 30)) && die "cloudflared didn't register a connection; see .dev/cloudflared-device.log"
+    sleep 1
+    waited=$((waited + 1))
+  done
+  ok "started (log: .dev/cloudflared-device.log)"
 }
 
 # The relay crawls the PDS through the tunnel (relay-crawl runs during compose up), so the tunnel starts first and this
@@ -496,11 +508,11 @@ stop_named_tunnel() {
 
 # ---------------------------------------------------------------- device-setup
 
-# One-time: log in to Cloudflare, create the named tunnel, point the four hostnames at it and write the ingress file.
+# One-time: log in to Cloudflare, create the named tunnel, point the five hostnames at it and write the ingress file.
 # Safe to rerun; it only does what's missing.
 cmd_device_setup() {
   command -v cloudflared >/dev/null || die "cloudflared not installed: brew install cloudflared"
-  local host zone plc appview groups id creds name config
+  local host zone plc appview groups web id creds name config
   host=$(device_host)
   [[ -n $host ]] || die "set $DEVICE_HOST_KEY in ${USER_PROPS/#$HOME/~} (every checkout) or local.properties (this one) to a subdomain of your Cloudflare zone, e.g. dev.example.com"
   [[ $host =~ ^[a-z0-9-]+(\.[a-z0-9-]+){2,}$ ]] || die "$host should be one label below a zone, e.g. dev.example.com"
@@ -508,6 +520,7 @@ cmd_device_setup() {
   plc=$(sibling plc "$host")
   appview=$(sibling appview "$host")
   groups=$(sibling groups "$host")
+  web=$(sibling web "$host")
   step "Zone $zone"
   # Exactly one level: Cloudflare's free certificate covers *.zone, not *.dev.zone, so the host's parent must be the zone.
   [[ -n $(dig +noall +answer SOA "$zone" @1.1.1.1 | awk -v z="$zone." '$1 == z && $4 == "SOA"') ]] ||
@@ -532,7 +545,7 @@ cmd_device_setup() {
   creds="$HOME/.cloudflared/$id.json"
   [[ -f $creds ]] || die "$creds is missing (the tunnel was created elsewhere); remove it with: cloudflared tunnel delete $DEVICE_TUNNEL"
   step "DNS"
-  for name in "$host" "$plc" "$appview" "$groups"; do
+  for name in "$host" "$plc" "$appview" "$groups" "$web"; do
     cloudflared tunnel route dns --overwrite-dns "$DEVICE_TUNNEL" "$name" 2>&1 | grep -v '^$' | tail -1 | sed 's/^/    /'
   done
   step "Ingress"
@@ -551,15 +564,29 @@ ingress:
     service: http://localhost:$APPVIEW_PORT
   - hostname: $groups
     service: http://localhost:$GROUP_CONSOLE_PORT
+  # The dev server accepts only its own Host header, and binds 127.0.0.1 only.
+  - hostname: $web
+    service: http://127.0.0.1:$WEB_DEV_PORT
+    originRequest:
+      httpHostHeader: 127.0.0.1:$WEB_DEV_PORT
   - service: http_status:404"
   if [[ -f $DEVICE_CONFIG && $(cat "$DEVICE_CONFIG") == "$config" ]]; then
     ok "$DEVICE_CONFIG is current"
   else
     echo "$config" >"$DEVICE_CONFIG"
     ok "wrote $DEVICE_CONFIG"
+    # A running tunnel reads its ingress only at start; restarting it drops devices' connections for a moment.
+    if [[ -n $(named_tunnel_pids) ]]; then
+      step "Restarting the running tunnel for the new ingress"
+      start_named_tunnel
+    fi
   fi
   echo
-  echo "${BOLD}Done.${RESET} Next: scripts/dev.sh --reset --seed alice (moves the stack to https://$host), then rebuild the apps."
+  if [[ $(stack_hostname) == "$host" ]]; then
+    echo "${BOLD}Done.${RESET} The stack already runs as https://$host."
+  else
+    echo "${BOLD}Done.${RESET} Next: scripts/dev.sh --reset --seed alice (moves the stack to https://$host), then rebuild the apps."
+  fi
 }
 
 # ---------------------------------------------------------------- local.properties
@@ -796,7 +823,8 @@ cmd_up() {
   [[ ${NO_ANDROID:-0} != 1 ]] && ensure_android
   ensure_accounts
   echo
-  echo "${BOLD}Ready.${RESET} Web: ./gradlew :webApp:wasmJsBrowserDevelopmentRun → http://127.0.0.1:8080"
+  echo "${BOLD}Ready.${RESET} Web: ./gradlew :webApp:wasmJsBrowserDevelopmentRun → http://127.0.0.1:$WEB_DEV_PORT"
+  [[ -n $host ]] && echo "  and from any device: https://$(sibling web "$host")"
   if [[ ${URL_CHANGED:-0} == 1 ]]; then
     echo "${YELLOW}The tunnel URL changed: rebuild the iOS app too (its redirect scheme is compiled in).${RESET}"
   fi

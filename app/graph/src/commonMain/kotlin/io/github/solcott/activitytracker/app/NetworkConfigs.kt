@@ -44,10 +44,11 @@ object NetworkConfigs {
     const val GROUP_HOST_URL = GeneratedNetworkConfig.GROUP_HOST_URL
 
     /**
-     * [origin] is the page origin. The OAuth loopback client only accepts 127.0.0.1 redirects, so the dev server binds there (see
-     * `webpack.config.d/devserver.js`).
+     * [origin] is the page origin (auth/web-client). On `127.0.0.1` (where the dev server binds, `webpack.config.d/devserver.js`) the web
+     * app is the OAuth loopback client; anywhere else, such as device mode's `web-<host>` tunnel or a deployed web host, it's the AppView's
+     * hosted web client, which lists the origins its operator allows.
      */
-    fun web(origin: String): AtprotoConfig = config(APPVIEW_URL, OAuthClientConfig.loopback("$origin/"))
+    fun web(origin: String): AtprotoConfig = config(APPVIEW_URL, OAuthClientConfig.forWebOrigin(origin, APPVIEW_URL))
 
     /** Port of the desktop app's OAuth loopback listener (the web dev server has 8080, the AppView 8081). */
     const val DESKTOP_OAUTH_PORT = 8091

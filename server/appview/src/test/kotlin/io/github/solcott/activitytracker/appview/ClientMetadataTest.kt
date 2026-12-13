@@ -6,10 +6,12 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -41,5 +43,38 @@ class ClientMetadataTest : SpaceSyncFixture() {
             "https://appview.example/profile/did%3Aplc%3Aalice/activity/3kabc",
             app.linkTo("did:plc:alice", "3kabc"),
         )
+    }
+
+    @Test
+    fun webClientMetadataListsTheConfiguredOrigins() = testApplication {
+        // auth/web-client: a public browser client, redirecting to each configured web origin's root.
+        val public =
+            config.copy(publicUrl = "https://appview.example", webOrigins = listOf("https://web.example", "https://web-dev.example"))
+        application { appView(public, db, verifier) }
+        val metadata = AtJson.parseToJsonElement(client.get("/oauth/web-client-metadata.json").bodyAsText()).jsonObject
+        assertEquals("https://appview.example/oauth/web-client-metadata.json", metadata.getValue("client_id").jsonPrimitive.content)
+        assertEquals("web", metadata.getValue("application_type").jsonPrimitive.content)
+        assertEquals("none", metadata.getValue("token_endpoint_auth_method").jsonPrimitive.content)
+        assertEquals("true", metadata.getValue("dpop_bound_access_tokens").jsonPrimitive.content)
+        assertEquals(
+            listOf("https://web.example/", "https://web-dev.example/"),
+            metadata.getValue("redirect_uris").jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertEquals(OAuthClientConfig.DECLARED_SCOPE, metadata.getValue("scope").jsonPrimitive.content)
+        assertEquals(
+            "https://appview.example/profile/did%3Aplc%3Aalice/activity/3kabc",
+            FormyClients.parse(metadata.getValue("client_id").jsonPrimitive.content, metadata).linkTo("did:plc:alice", "3kabc"),
+        )
+
+        // The native client stays as it was.
+        val native = AtJson.parseToJsonElement(client.get("/oauth/client-metadata.json").bodyAsText()).jsonObject
+        assertEquals("native", native.getValue("application_type").jsonPrimitive.content)
+        assertEquals(1, native.getValue("redirect_uris").jsonArray.size)
+    }
+
+    @Test
+    fun noWebOriginsNoWebClient() = testApplication {
+        application { appView(config, db, verifier) }
+        assertEquals(HttpStatusCode.NotFound, client.get("/oauth/web-client-metadata.json").status)
     }
 }
