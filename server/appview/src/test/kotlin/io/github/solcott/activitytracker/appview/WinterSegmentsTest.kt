@@ -92,8 +92,8 @@ class WinterSegmentsTest : SegmentTestBase() {
         assertEquals(SegmentSportGroup.SLED, sportOf(segmentUri("rodel", importer)))
 
         val every = client.search(SegmentSportGroup.all)
-        assertEquals(9, SegmentSportGroup.all.size)
-        assertEquals(3, every.segments.size, "all nine groups at once")
+        assertEquals(10, SegmentSportGroup.all.size)
+        assertEquals(3, every.segments.size, "all ten groups at once")
         val snow = client.search(listOf(SegmentSportGroup.ALPINE, SegmentSportGroup.SKI, SegmentSportGroup.NORDIC, SegmentSportGroup.SLED))
         assertEquals(listOf(segmentUri("rodel", importer)), snow.segments.map { it.uri.value })
         val snowmobile = client.search(listOf(SegmentSportGroup.SNOWMOBILE))
