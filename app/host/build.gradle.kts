@@ -17,6 +17,8 @@ kotlin {
             // Links (ui/deep-links) are in LinkRequests' and sessionHostOf's signatures.
             api(projects.appLinks)
             api(projects.coreData)
+            // LinkRequests is the login screen's WaitingLinks (auth/oauth-session).
+            api(projects.featureLoginApi)
             // Navigator, Screen and CircuitUiState are in the host's signatures.
             api(libs.circuit.runtime)
             // A sub-screen's state and outer events are in HostSubRecord's signatures.
@@ -27,7 +29,6 @@ kotlin {
             implementation(projects.featureClubApi)
             implementation(projects.featureEditApi)
             implementation(projects.featureFeedApi)
-            implementation(projects.featureLoginApi)
             implementation(projects.featureMapApi)
             implementation(projects.featureMediaApi)
             implementation(projects.featureProfileApi)

@@ -28403,6 +28403,72 @@
         }
       }
     },
+    "login_heading_shared_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see this activity"
+          }
+        }
+      }
+    },
+    "login_heading_shared_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see this club"
+          }
+        }
+      }
+    },
+    "login_heading_shared_page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see this page"
+          }
+        }
+      }
+    },
+    "login_heading_shared_place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see this place"
+          }
+        }
+      }
+    },
+    "login_heading_shared_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see this post"
+          }
+        }
+      }
+    },
+    "login_heading_shared_profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see this profile"
+          }
+        }
+      }
+    },
     "login_headline" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28410,6 +28476,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Track every sport. Keep your data."
+          }
+        }
+      }
+    },
+    "login_lede" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your activities live in your own ATProto account, and you choose who sees each part."
           }
         }
       }
@@ -28476,6 +28553,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You've left Activity Tracker"
+          }
+        }
+      }
+    },
+    "login_notice_shared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It opens once you've signed in. What you can see depends on who it's shared with."
+          }
+        }
+      }
+    },
+    "login_notice_shared_title_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone shared an activity with you"
+          }
+        }
+      }
+    },
+    "login_notice_shared_title_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone shared a club with you"
+          }
+        }
+      }
+    },
+    "login_notice_shared_title_page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone shared a page with you"
+          }
+        }
+      }
+    },
+    "login_notice_shared_title_place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone shared a place with you"
+          }
+        }
+      }
+    },
+    "login_notice_shared_title_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone shared a post with you"
+          }
+        }
+      }
+    },
+    "login_notice_shared_title_profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone shared a profile with you"
           }
         }
       }

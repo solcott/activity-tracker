@@ -46,6 +46,7 @@ object LoginTexts {
                 is LoginNotice.Left -> "login_notice_left_title"
                 LoginNotice.SignInAgain -> "notice_permissions_title"
                 is LoginNotice.Expired -> "login_notice_expired_title"
+                is LoginNotice.Shared -> "login_notice_shared_title_${notice.page.token}"
             },
         )
 
@@ -55,7 +56,21 @@ object LoginTexts {
             is LoginNotice.Left -> AppText.named("login_notice_left", AppText.written(notice.handle))
             LoginNotice.SignInAgain -> AppText.named("login_sign_in_again")
             is LoginNotice.Expired -> AppText.named(if (notice.recording) "login_notice_expired_recording" else "login_notice_expired")
+            is LoginNotice.Shared -> AppText.named("login_notice_shared")
         }
+
+    /**
+     * The page's heading on the web, in the sky (ui/web-shell): what a waiting shared link opens ("Sign in to see this activity"), else the
+     * [headline].
+     */
+    fun heading(state: LoginState): AppText =
+        when (val notice = state.notice) {
+            is LoginNotice.Shared -> AppText.named("login_heading_shared_${notice.page.token}")
+            else -> headline
+        }
+
+    /** The line under the web's heading, saying what the app is; none while the heading names a shared page. */
+    fun lede(state: LoginState): AppText? = if (state.notice is LoginNotice.Shared) null else AppText.named("login_lede")
 
     /** The filled button's label: Sign in again under an expiry or a chosen Sign in again, else Sign in. */
     fun signIn(state: LoginState): AppText =
@@ -73,6 +88,10 @@ object LoginTexts {
     val createAccount: AppText
         get() = AppText.named("login_create_account")
 }
+
+/** The kind's part of a string's name: `login_notice_shared_title_activity`. */
+private val SharedPage.token: String
+    get() = name.lowercase()
 
 /** One numbered promise on the login screen: its [title], its [line], and [more] behind More where one line can't say it all. */
 @Immutable data class LoginPromise(val title: AppText, val line: AppText, val more: AppText? = null)

@@ -24,6 +24,8 @@ data class LoginState(
     val leftHandle: String? = null,
     /** The Create an account sheet, while it's open (auth/create-account). */
     val createAccount: CreateAccountState? = null,
+    /** The kind of page a shared link waiting for sign-in opens, or null (auth/oauth-session). */
+    val shared: SharedPage? = null,
     val eventSink: (LoginEvent) -> Unit,
 ) : CircuitUiState {
     val busy: Boolean
@@ -50,7 +52,7 @@ data class LoginState(
 
 /**
  * Why the athlete is on the login screen, shown as one notice in the promises' place: the most specific wins, having left first, then a
- * chosen Sign in again, then an expiry (auth/oauth-session, auth/leaving).
+ * chosen Sign in again, then an expiry, then a shared link waiting for sign-in (auth/oauth-session, auth/leaving).
  */
 @Immutable
 sealed interface LoginNotice {
@@ -60,12 +62,16 @@ sealed interface LoginNotice {
 
     data class Expired(val recording: Boolean) : LoginNotice
 
+    /** Someone shared a [page] whose link waits for sign-in. */
+    data class Shared(val page: SharedPage) : LoginNotice
+
     companion object {
         fun of(state: LoginState): LoginNotice? =
             when {
                 state.leftHandle != null -> Left(state.leftHandle)
                 state.signingInAgain -> SignInAgain
                 state.expired != null -> Expired(state.expired.recording)
+                state.shared != null -> Shared(state.shared)
                 else -> null
             }
     }
