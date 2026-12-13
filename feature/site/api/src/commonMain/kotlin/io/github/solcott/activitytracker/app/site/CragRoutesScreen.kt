@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf
 import kotlinx.collections.immutable.ImmutableList
@@ -69,6 +70,10 @@ data class CragRoutesState(
     /** [shownResults] as a plain list, a copy, for Swift. */
     val shownResultList: List<RouteView>
         get() = shownResults.toList()
+
+    /** Whether the search answered with nothing: "No routes match", once it isn't loading. */
+    val noResults: Boolean
+        get() = results?.let { it.data.isEmpty() && it.status !is LoadStatus.Loading } == true
 
     companion object {
         /** The fewest characters a search is sent with. */
