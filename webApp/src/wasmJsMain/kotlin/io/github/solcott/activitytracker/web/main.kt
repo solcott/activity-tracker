@@ -24,7 +24,7 @@ import org.w3c.dom.events.Event
 
 @OptIn(ExperimentalWasmJsInterop::class)
 fun main() {
-    // The OAuth loopback client only allows 127.0.0.1 redirect URIs.
+    // The OAuth loopback client only allows 127.0.0.1 redirect URIs (any other origin signs in as the hosted web client).
     if (window.location.hostname == "localhost") {
         window.location.replace(window.location.href.replaceFirst("//localhost", "//127.0.0.1"))
         return
