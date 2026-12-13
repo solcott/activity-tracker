@@ -110,6 +110,19 @@ internal object QualityReport {
             "${ways(sled)} sled ways, ${routes(sled)} sled routes, $snowshoe snowshoe ways"
     }
 
+    /**
+     * One log line counting the run's lap tracks (segments/trail-candidates): OSM track ways, the candidates they gave, and the ways left
+     * out, by why ([TrackCandidates.Skip]): mapped as an area or a building, indoors, not closed, or unnamed in no named venue.
+     */
+    fun trackSummary(data: OsmData): String {
+        val read = TrackCandidates.read(data)
+        val ways = data.ways.count { it.rules == TrailTags && TrailTags.isTrack(it.tags) }
+        fun skipped(skip: TrackCandidates.Skip) = read.skipped[skip] ?: 0
+        return "Tracks osm: $ways track ways gave ${read.candidates.size} candidates; skipped " +
+            "${skipped(TrackCandidates.Skip.AREA)} areas, ${skipped(TrackCandidates.Skip.INDOOR)} indoor, " +
+            "${skipped(TrackCandidates.Skip.UNCLOSED)} unclosed, ${skipped(TrackCandidates.Skip.UNNAMED)} unnamed outside any named venue"
+    }
+
     /** The quality report file beside [candidates]: `<name>-quality.json`. */
     fun fileFor(candidates: File): File = File(candidates.absoluteFile.parentFile, "${candidates.nameWithoutExtension}-quality.json")
 

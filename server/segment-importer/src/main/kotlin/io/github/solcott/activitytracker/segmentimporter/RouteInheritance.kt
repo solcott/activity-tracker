@@ -20,7 +20,7 @@ internal object RouteInheritance {
                 if (more.isNullOrEmpty() || way.rules !== TrailTags) way
                 else OsmWay(way.id, way.tags + more, way.nodes, way.rules, way.editedAt)
             }
-        return OsmData(ways, data.relations, data.coords, data.timestamp, data.agencyLines, data.nodes)
+        return OsmData(ways, data.relations, data.coords, data.timestamp, data.agencyLines, data.nodes, data.onHighway, data.venues)
     }
 
     /** Each member way's tags its named route relations agree on, by way id. */

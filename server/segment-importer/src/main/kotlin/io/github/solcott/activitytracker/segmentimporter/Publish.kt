@@ -84,6 +84,7 @@ private fun segmentRecord(candidate: SegmentCandidate, clock: Clock): JsonElemen
             climb = SegmentClimbs.of(candidate.climb),
             trail = candidate.trail,
             features = candidate.features?.ifEmpty { null },
+            trackType = candidate.trackType,
         ),
     )
 

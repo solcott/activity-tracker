@@ -152,12 +152,14 @@ Colorado's preset (`us-colorado`) adds Jefferson County's open space trails (`us
 
 ## Quality report
 
-Each `extract` also writes `<out>-quality.json` beside the candidates file (`build/us-utah-quality.json` for `build/us-utah.ndjson`; segments/trail-data-quality) and logs one line per dataset (`Quality us-ut-draper: 180 features; surface 95%, dog 100%; edited 2026-10-02; 4 sparse, 2 spikes, 7 missed junctions`). Each candidate names its `dataset`: `osm`, `usfs`, `nps`, `blm` or a mapping's id. The candidates file is at `importerVersion` 11. For each dataset in the run the report holds:
+Each `extract` also writes `<out>-quality.json` beside the candidates file (`build/us-utah-quality.json` for `build/us-utah.ndjson`; segments/trail-data-quality) and logs one line per dataset (`Quality us-ut-draper: 180 features; surface 95%, dog 100%; edited 2026-10-02; 4 sparse, 2 spikes, 7 missed junctions`). Each candidate names its `dataset`: `osm`, `usfs`, `nps`, `blm` or a mapping's id. The candidates file is at `importerVersion` 12. For each dataset in the run the report holds:
 
 - **Completeness:** how many trail features it read (OSM ways open to a sport group, or a dataset's features, its parts counted once) and how many gave each trail detail, listing every detail a mapping maps even when none gave it.
 - **Freshness:** the layer's last edit from `datasets/<id>.meta.json` beside its file, which the fetch script saves from an ArcGIS layer's `editingInfo.lastEditDate`; the median of a mapping's `editDate` field; and for OSM the median timestamp of its trail ways from the extract, which Geofabrik's public extracts keep. A dataset with none is unknown.
 - **Suspect lines:** lines over 500 m with fewer than 10 points per km; lines turning back by more than 150° between points under 20 m apart; and line ends that join nothing and stop 1 to 10 m short of another trail line of the run, heading for it (an end running alongside another line, as two maps of one tread do, isn't counted).
 - **Agreement:** where a dataset's lines share tread with OSM's (the shared-tread test of trail attributes) and both give a detail, the dataset's shared metres and those where the two values are equal, each stretch counted once whichever sport groups follow it.
+
+The run also logs one line counting its lap tracks (`Tracks osm: 8 track ways gave 5 candidates; skipped 1 areas, 1 indoor, 1 unclosed, 1 unnamed outside any named venue`): the OSM ways tagged as tracks, the candidates they gave, and the ways left out as an area or building, indoors, not closed, or unnamed in no named stadium, sports centre, school, college or university. The report file has no field for them.
 
 `stage` sends the report beside its file with the run's finish, and the AppView keeps each region's latest for the admin site's Datasets view; a file staged without one leaves the region's earlier report in place, and the AppView refuses one over 256 KB, which the run prints. Quality is never written to a record.
 
@@ -231,7 +233,7 @@ When an athlete deletes an active segment or dive site, or leaves Activity Track
 The importer reads the file three times (relations, ways, then only the nodes trails use) and holds ids and coordinates in primitive arrays, so one region the size of a US state fits in a couple of GB of heap. For a large extract, shrink it first with [osmium](https://osmcode.org/osmium-tool/) (`brew install osmium-tool`) to the features the importer reads:
 
 ```bash
-osmium tags-filter region-latest.osm.pbf w/highway w/piste:type w/aerialway r/route -o region-trails.osm.pbf
+osmium tags-filter region-latest.osm.pbf w/highway w/piste:type w/aerialway r/route w/leisure=track,pumptrack,stadium,sports_centre wr/amenity=school,college,university r/leisure=stadium,sports_centre -o region-trails.osm.pbf
 ```
 
 The importer's JVM gets the default heap, a quarter of the machine's memory; set `SEGMENT_IMPORTER_HEAP=6g` (read by the Gradle `run` task) to give it more.
@@ -247,3 +249,5 @@ osmium cat server/segment-importer/src/test/resources/trails.osm -o server/segme
 ```bash
 UPDATE_EXPECTED=1 ./gradlew :server-segment-importer:test --tests "*.ExtractTest"
 ```
+
+`src/test/resources/tracks.osm` is the lap-track extract `ExtractTracksTest` reads: each track a regular polygon of its stated length (an unnamed running track drawn clockwise in Highland High School, a 2.1 km cycle circuit, an unnamed 140 m pump track in a sports park mapped as a multipolygon of two outer ways, a two-way kart raceway, a track mapped as an area, an indoor velodrome, a raceway that doesn't close and an unnamed track in no venue). After editing it, rebuild `tracks.osm.pbf` with the `osmium cat` command above, with `tracks` in place of `trails`.

@@ -34,6 +34,8 @@ internal class OsmData(
     val nodes: List<OsmNode> = emptyList(),
     /** The kept saddle nodes that lie on a `highway` way, as the site read finds them; [peaks] also looks through [ways]. */
     val onHighway: Set<Long> = emptySet(),
+    /** Named venues an unnamed lap track takes its name from ([TrackTags.isVenue]); only the trail read keeps any. */
+    val venues: List<OsmVenue> = emptyList(),
 )
 
 /**
@@ -41,7 +43,7 @@ internal class OsmData(
  * meet OSM's.
  */
 internal operator fun OsmData.plus(agency: AgencyData): OsmData =
-    OsmData(ways + agency.ways, relations, coords + agency.points, timestamp, agencyLines + agency.lines, nodes, onHighway)
+    OsmData(ways + agency.ways, relations, coords + agency.points, timestamp, agencyLines + agency.lines, nodes, onHighway, venues)
 
 /** A tagged OSM node at [lat], [lng] in degrees. */
 internal class OsmNode(val id: Long, val tags: Map<String, String>, val lat: Double, val lng: Double)
@@ -264,6 +266,12 @@ internal class OsmWay(
     val name: String?
         get() = tags["name"]?.trim()?.takeIf { it.isNotEmpty() }
 }
+
+/**
+ * A named stadium, sports centre, school, college or university ([TrackTags.isVenue]): its outline as the node ids of a closed way, or of a
+ * multipolygon's outer ways, to be joined end to end.
+ */
+internal class OsmVenue(val name: String, val parts: List<LongArray>)
 
 internal class OsmRelation(val id: Long, val tags: Map<String, String>, val members: List<OsmMember>) {
     val name: String?

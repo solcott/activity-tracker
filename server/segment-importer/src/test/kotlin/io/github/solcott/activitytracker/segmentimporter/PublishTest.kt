@@ -83,6 +83,9 @@ class PublishTest {
         } else if (id.startsWith("trail-")) {
             """{"id":"$id","sport":"ride","name":"Hogback","line":"line-$id","source":"osm","license":"ODbL-1.0",""" +
                 """"trail":{"surfaces":[{"surface":"gravel","percent":100}],"dog":"leashed"}}"""
+        } else if (id.startsWith("track-")) {
+            """{"id":"$id","sport":"run","kind":"track","trackType":"running","name":"Highland High School Track","line":"line-$id",""" +
+                """"source":"osm","license":"ODbL-1.0","oneWay":true}"""
         } else if (id.startsWith("lift-")) {
             """{"id":"$id","sport":"alpine","kind":"lift","name":"Summit Quad","line":"line-$id","source":"osm","license":"ODbL-1.0"}"""
         } else if (id.startsWith("draper-")) {
@@ -201,6 +204,14 @@ class PublishTest {
         assertEquals(listOf("lift-1"), publish(clients, "us-vermont", clock).published)
         val record = written("lift-1")
         assertEquals(Triple("alpine", "lift", "Summit Quad"), Triple(record.sport, record.kind, record.name))
+    }
+
+    @Test
+    fun aTrackIsPublishedWithItsKindAndType() = runTest {
+        appView(listOf("track-1"))
+        assertEquals(listOf("track-1"), publish(clients, "us-vermont", clock).published)
+        val record = written("track-1")
+        assertEquals(Triple("track", "running", true), Triple(record.kind, record.trackType, record.oneWay))
     }
 
     @Test

@@ -69,6 +69,7 @@ internal fun readCandidates(lines: Sequence<String>): CandidatesFile {
                 trail = entry.trail,
                 features = entry.features,
                 dataset = entry.dataset,
+                trackType = entry.trackType,
             )
     }
     return CandidatesFile(header.region, candidates)

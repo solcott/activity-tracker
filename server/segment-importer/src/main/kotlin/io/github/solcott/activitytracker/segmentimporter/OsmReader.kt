@@ -13,14 +13,25 @@ import kotlin.time.Instant
  */
 internal object OsmReader {
     fun read(pbf: File): OsmData {
-        val relations = RelationPass { TrailTags.relationGroups(it).isNotEmpty() }.also { pbf.process(it) }
-        val members =
-            LongSetBuilder().apply { relations.kept.forEach { r -> r.members.forEach { if (it.type == WAY) add(it.ref) } } }.build()
-        val ways = WayPass(members).also { pbf.process(it) }
+        val relations = RelationPass { TrailTags.relationGroups(it).isNotEmpty() || TrackTags.isVenueRelation(it) }.also { pbf.process(it) }
+        val (venueRelations, routes) = relations.kept.partition { TrackTags.isVenueRelation(it.tags) }
+        val members = LongSetBuilder().apply { routes.forEach { r -> r.members.forEach { if (it.type == WAY) add(it.ref) } } }.build()
+        val venueMembers = LongSetBuilder().apply { venueRelations.forEach { r -> outerWays(r).forEach(::add) } }.build()
+        val ways = WayPass(members, venueMembers).also { pbf.process(it) }
         val coords = NodeCoords(ways.nodes.build())
         pbf.process(NodePass(coords))
-        return OsmData(ways.kept, relations.kept, coords, relations.timestamp)
+        val venues =
+            ways.venues +
+                venueRelations.mapNotNull { r ->
+                    val parts = outerWays(r).mapNotNull { ways.venueParts[it] }
+                    r.name?.takeIf { parts.isNotEmpty() }?.let { OsmVenue(it, parts) }
+                }
+        return OsmData(ways.kept, routes, coords, relations.timestamp, venues = venues)
     }
+
+    /** A venue multipolygon's outline ways: every way member but its inner rings. */
+    private fun outerWays(relation: OsmRelation): List<Long> =
+        relation.members.filter { it.type == WAY && it.role != "inner" }.map { it.ref }
 
     /**
      * Reads [pbf] for the site passes ([diveSites], [peaks]): relations [DiveSiteTags] accepts, then those ways and the relations' member
@@ -144,30 +155,48 @@ internal object OsmReader {
     }
 
     /**
-     * Keeps trail ways, relation [members], ski lifts, named highways and roads open to snowmobiles, and collects every kept way's nodes
-     * for coordinates: a trail may follow a named road or another trail for a short shared stretch, and a snowmobile trail a road open to
-     * snowmobiles for miles (segments/trail-candidates), and named roads are road paths.
+     * Keeps trail ways, relation [members], ski lifts, lap tracks, named highways and roads open to snowmobiles, and collects every kept
+     * way's nodes for coordinates: a trail may follow a named road or another trail for a short shared stretch, and a snowmobile trail a
+     * road open to snowmobiles for miles (segments/trail-candidates), and named roads are road paths. Closed venue ways become [venues] and
+     * venue multipolygons' [venueMembers] [venueParts], their nodes collected too, for the names of unnamed tracks inside them.
      */
-    private class WayPass(private val members: LongArray) : Pass() {
+    private class WayPass(private val members: LongArray, private val venueMembers: LongArray) : Pass() {
         val kept = mutableListOf<OsmWay>()
         val nodes = LongSetBuilder()
+        val venues = mutableListOf<OsmVenue>()
+        val venueParts = HashMap<Long, LongArray>()
 
-        override fun parseWays(ways: List<Osmformat.Way>) {
-            for (way in ways) {
-                val tags = TrailTags.normalized(tags(way.keysList, way.valsList))
-                val trail =
-                    TrailTags.wayGroups(tags).isNotEmpty() ||
-                        members.binarySearch(way.id) >= 0 ||
-                        TrailTags.isLift(tags) ||
-                        TrailTags.isSnowmobileRoad(tags)
-                if (!trail && !TrailTags.marksJunctions(tags)) continue
-                val refs = refs(way)
+        override fun parseWays(ways: List<Osmformat.Way>) = ways.forEach(::visit)
+
+        private fun visit(way: Osmformat.Way) {
+            val tags = TrailTags.normalized(tags(way.keysList, way.valsList))
+            val keep = isTrailWay(way.id, tags) || TrailTags.marksJunctions(tags)
+            val venueMember = venueMembers.binarySearch(way.id) >= 0
+            if (!keep && !venueMember && !TrackTags.isVenue(tags)) return
+            val refs = refs(way)
+            val venue = keepVenue(way.id, tags, refs, venueMember)
+            if (keep) {
                 // Its last edit, for the run's freshness report (segments/trail-data-quality); Geofabrik's public extracts keep it.
                 val edited = if (way.hasInfo() && way.info.hasTimestamp()) getDate(way.info).time else null
                 kept += OsmWay(way.id, tags, refs, editedAt = edited)
-                nodes.addAll(refs)
             }
+            if (keep || venue) nodes.addAll(refs)
         }
+
+        /** Keeps a closed venue way as a venue and a venue multipolygon's member as a part: whether it kept either. */
+        private fun keepVenue(id: Long, tags: Map<String, String>, refs: LongArray, member: Boolean): Boolean {
+            val closed = TrackTags.isVenue(tags) && refs.size > 1 && refs.first() == refs.last()
+            if (member) venueParts[id] = refs
+            if (closed) venues += OsmVenue(checkNotNull(tags["name"]).trim(), listOf(refs))
+            return member || closed
+        }
+
+        private fun isTrailWay(id: Long, tags: Map<String, String>): Boolean =
+            TrailTags.wayGroups(tags).isNotEmpty() ||
+                members.binarySearch(id) >= 0 ||
+                TrailTags.isLift(tags) ||
+                TrailTags.isTrack(tags) ||
+                TrailTags.isSnowmobileRoad(tags)
     }
 
     private class NodePass(private val coords: NodeCoords) : Pass() {

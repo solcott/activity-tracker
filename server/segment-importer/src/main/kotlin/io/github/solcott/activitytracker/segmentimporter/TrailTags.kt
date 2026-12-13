@@ -55,9 +55,13 @@ internal object TrailTags : TrailRules {
             "snowmobile" to setOf(SegmentSportGroup.SNOWMOBILE),
         )
 
-    /** Whether a way can never be part of a trail: closed to the public, an area, a sidewalk or crossing, a road, steps, a passage. */
+    /**
+     * Whether a way can never be part of a trail: closed to the public, an area, a sidewalk or crossing, a road, steps, a passage, a lap
+     * track ([isTrack]).
+     */
     override fun excluded(tags: Map<String, String>): Boolean =
-        tags["access"] in CLOSED_ACCESS ||
+        isTrack(tags) ||
+            tags["access"] in CLOSED_ACCESS ||
             tags["area"] == "yes" ||
             tags["footway"] in NOT_A_TRAIL_FOOTWAY ||
             tags["highway"] in ROADS ||
@@ -197,6 +201,12 @@ internal object TrailTags : TrailRules {
 
     /** Whether a way is a named ski lift, a candidate of its own ([LiftCandidates]), never part of a trail. */
     fun isLift(tags: Map<String, String>): Boolean = tags["aerialway"] in LIFTS && !tags["name"].isNullOrBlank() && !excluded(tags)
+
+    /**
+     * Whether a way is a lap track of a known type ([TrackTags.typeOf]), a candidate of its own ([TrackCandidates]) when it closes, never
+     * part of a trail, a route or shared tread, whether or not it closes.
+     */
+    fun isTrack(tags: Map<String, String>): Boolean = TrackTags.typeOf(tags) != null
 
     /**
      * [tags] as trails read them: a downhill or sled piste with no `name` takes its `piste:name`, the name OSM pistes often carry instead,
