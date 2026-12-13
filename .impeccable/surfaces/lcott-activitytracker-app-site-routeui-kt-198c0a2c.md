@@ -44,3 +44,13 @@ Decisions taken while recording (not in the sketch):
 - A proposed route shows the Proposed badge on its sign, as a proposed site does, and only its creator and its tickers see it.
 - The Grade card's bars count only the climbers the viewer may see ticks of; with fewer than 3 it shows only the given grade, so a single tick's felt grade is never singled out.
 - The crag page's Routes card is absent on a crag with no routes; the crag sign's Routes figure stays OSM's count until the crag has route records, then counts active routes.
+
+## Finish review
+
+2026-12-13, `impeccable-finish-reviewer` on the Compose screenshot references and iOS snapshots, light and dark. Verdict: **fix**, then fixed. Faithful to all A on both platforms (the route sign, the Grade card as the lead, the crag's Routes card and page, the Routes strip and tick sheet, the activity's Routes card, the feed card's Hardest figure, the pyramid and the Climbing card); the sandstone stays on the sign and the grade chips, results stay ink outlines, the charts one violet. Its four material fixes, all applied:
+1. The route's Ascents draw each result as the result chip (both platforms; `RankRow` gained a trailing slot).
+2. A route row's best result is led by the check icon, never a typed ✓ (`RouteTexts.rowBest`; Compose inline icon, SF `checkmark`).
+3. Android draws the Ascents rows as one card, as iOS does.
+4. The crag sample's sign counts its 64 active routes, as its Routes card does.
+
+Adaptations kept: the route page's middle detent shows the sign and the Grade card, with Ascents' heading at the fold, as every place page does; the tick sheet's header follows each platform (Cancel and Done trailing on Android, the toolbar's actions on iOS). On iOS 26 the system back is a chevron without a title, so the crag's name (set as the page below's back title) shows in its long-press menu and to VoiceOver, keeping the edge swipe. The place row's route count stays OSM's: a row has no record count. Left from the sketch: the Ascents line's "2nd go" attempt count, which needs a count the AppView doesn't serve (a follow-up).
