@@ -34,3 +34,14 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: tapping the Verified by chip opens a short sheet saying who vouches, how, and since when, with the way to that body. Motion grammar: the platform's sheet; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/add-delegated-verifiers-details.html`.
+
+## Brand accounts round (`add-brand-accounts`, 2026-12-12)
+
+Sketch (working material, not committed): `.impeccable/mocks/decision/add-brand-accounts-details.html`. The user narrowed the scope during the round ("only need posts for now"): the gear-model catalog, Edit gear's model picking, model pages and usage counts are dropped, so choices 2 to 7 and product questions e to h fell away.
+
+Picks (recommended, taken 2026-12-12):
+1. Header: A, a "Brand" kind chip, then the plain domain badge "✓ specialized.com" with no class, then D2's Verified by chip. An unreviewed brand shows none of it: an ordinary profile.
+2. Page: posts only, directly under the header with no tab row; no Updates, grant summary or activities.
+8. Organization settings (A's notice): Brand in the kind choice ("A maker of gear, such as bikes, shoes or skis."), the club and Apply hidden for a brand, and an `AppBanner` review notice while it waits for a domain, waits for review, or was declined.
+Product: a. individual accounts only, never clubs; b. no club link and no grants; c. an operator approves the DID for the domain it had, counting only while that domain verifies, and a new domain needs review again; d. Approve reserves the name by default, and a name reserved for someone else can't be approved.
+iOS draws the same from the same states and texts (`OrganizationHeader`, `ProfilePage`, `OrganizationSettingsView`).
