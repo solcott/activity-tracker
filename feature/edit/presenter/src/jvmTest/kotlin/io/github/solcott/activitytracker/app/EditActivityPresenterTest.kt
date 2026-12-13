@@ -198,7 +198,7 @@ class EditActivityPresenterTest {
 
     /** The routes `getCragRoutes` and `searchRoutes` serve, as JSON array items. */
     private var cragRoutes = emptyList<String>()
-    private var foundRoutes = emptyList<String>()
+    private val foundRoutes = emptyList<String>()
 
     /** The hand-back from Add a missing route. */
     private val routePicks = FakeRoutePicks()

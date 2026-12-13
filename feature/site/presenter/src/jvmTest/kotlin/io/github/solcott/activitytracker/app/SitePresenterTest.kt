@@ -230,7 +230,7 @@ class SitePresenterTest {
         """{"uri":"at://did:plc:imp/${Nsid.FEED_ROUTE}/$rkey","cid":"bafy$rkey","creator":{"did":"did:plc:imp","handle":"imp.test"},""" +
             """"record":{"crag":{"uri":"$uri","cid":"bafysite"},"name":"$name","style":"$style","source":"osm",""" +
             """"license":"ODbL-1.0","createdAt":"2026-09-01T00:00:00Z"""" +
-            (grade?.let { ""","grade":"$it","gradeSystem":"yds"""" } ?: "") +
+            (grade?.let { ""","grade":"$it","gradeSystem":"yds"""" }.orEmpty()) +
             """},"crag":{"uri":"$uri","kind":"crag","name":"Blue Hole"},"ascents":3,"climbers":3,"status":"active"}"""
 
     /** sites/crags: the Routes card bands the crag's first routes, offers chips with two styles, and a chip narrows it. */

@@ -46,7 +46,7 @@ class ClimbingPyramidPresenterTest {
     private val crag = SiteViewBasic(AtUri("at://did:plc:importer/${Nsid.FEED_SITE}/lf"), kind = "crag", name = "Left Flank")
 
     /** The pyramids `getPyramid` serves, by period, and the periods asked for. */
-    private var served = mapOf<String, List<Pyramid>>()
+    private var served = emptyMap<String, List<Pyramid>>()
     private val periods = mutableListOf<String>()
 
     private fun route(name: String, grade: String, system: String) =

@@ -76,7 +76,7 @@ class RoutePresentersTest {
         """{"uri":"at://did:plc:imp/${Nsid.FEED_ROUTE}/$rkey","cid":"bafy$rkey","creator":${profile("did:plc:imp")},""" +
             """"record":{"${'$'}type":"${Nsid.FEED_ROUTE}","crag":{"uri":"$crag","cid":"bafycrag"},"name":"$name","style":"$style",""" +
             """"source":"osm","license":"ODbL-1.0","createdAt":"2026-09-01T00:00:00Z"""" +
-            (grade?.let { ""","grade":"$it","gradeSystem":"yds"""" } ?: "") +
+            (grade?.let { ""","grade":"$it","gradeSystem":"yds"""" }.orEmpty()) +
             """},"crag":{"uri":"$crag","kind":"crag","name":"Left Flank"},"ascents":$ascents,"climbers":$ascents,"status":"$status"$extra}"""
 
     private fun ascent(did: String, rkey: String, day: String, result: String) =
