@@ -99,6 +99,22 @@ class SiteUiTest {
         )
     }
 
+    /** sites/water-spots: each of a spot's cells reads as one element, its water in the viewer's units. */
+    @Test
+    fun aSpotsCellsReadAsOneElementEach() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { SiteUi(SiteSamples.surfSpot) } }
+        val described = { text: String ->
+            SemanticsMatcher("described $text") { node ->
+                text in node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+            }
+        }
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(described("Size, Waist–chest, from 3"))
+        onNode(described("Size, Waist–chest, from 3")).assertExists()
+        onNode(described("Water, 61 °F, from 2")).assertExists()
+        // The cell's parts aren't read again on their own.
+        onNode(hasText("Waist–chest")).assertDoesNotExist()
+    }
+
     @Test
     fun theConditionsCardShowsItsMonthsInTheViewersUnits() = runComposeUiTest {
         setContent { AppPreview(units = UnitSystem.Imperial) { SiteUi(SiteSamples.loaded) } }

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.segment.ReportFields
 import io.github.solcott.activitytracker.app.segment.SignElevation
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.SiteKindTexts
+import io.github.solcott.activitytracker.app.segment.SpotTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
@@ -34,6 +35,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.uistate.ContentState
@@ -95,6 +97,27 @@ data class SiteState(
     val isCrag: Boolean
         get() = site?.kind == SiteKind.CRAG
 
+    /** Whether the site is a surf or swim spot (sites/water-spots): its sign carries the glyph tile and its page people's conditions. */
+    val isSpot: Boolean
+        get() = SiteKind.isWater(site?.kind)
+
+    /** Whether the page leads with a Conditions card of people's reports and has a report sheet: a crag's or a spot's. */
+    val hasReports: Boolean
+        get() = isCrag || isSpot
+
+    /** About's lines for a spot (sites/water-spots): its break or water, and its sports; empty for any other site. */
+    val spotAbout: ImmutableList<AppText>
+        get() =
+            site
+                ?.takeIf { isSpot }
+                ?.let { listOfNotNull(SpotTexts.about(it.kind, it.record.water), SpotTexts.sports(it.record.water)) }
+                .orEmpty()
+                .toImmutableList()
+
+    /** [spotAbout] as a plain list, a copy, for Swift. */
+    val shownSpotAbout: List<AppText>
+        get() = spotAbout.toList()
+
     /** Whether the site is a summit or pass (sites/summits): its sign carries the elevation tile and its page the viewer's log. */
     val isSummitOrPass: Boolean
         get() = SiteKind.showsElevation(site?.kind)
@@ -130,6 +153,7 @@ data class SiteState(
      */
     fun sign(units: UnitSystem): PlaceSign? = site?.let {
         if (isCrag) return@let cragSign(it)
+        if (isSpot) return@let spotSign(it)
         val summit = isSummitOrPass
         PlaceSign(
             look = SiteKindTexts.look(it.kind),
@@ -162,6 +186,21 @@ data class SiteState(
             subtitle = CragTexts.area(climbing),
         )
     }
+
+    /**
+     * A surf or swim spot's sea-glass sign (sites/water-spots): the kicker ("Surf · Kite · Spot", "Swim spot"), its name, the glyph tile
+     * with its break or water, Visits, This year and Surfers, Riders or Swimmers, and Advisory in the status slot under an agency's.
+     */
+    private fun spotSign(site: SiteView): PlaceSign =
+        PlaceSign(
+            look = SiteKindTexts.look(site.kind),
+            kicker = SpotTexts.kicker(site.kind, site.record.water),
+            name = site.currentName,
+            status = if (SpotPageTexts.advisory(site)) PlaceSign.advisoryMark else PlaceSign.statusMark(site.status),
+            figures = SpotPageTexts.figures(site, site.visitCounts).toImmutableList(),
+            original = originalName?.let(PlaceNameTexts::originally),
+            spot = SpotTexts.tile(site.kind, site.record.water),
+        )
 
     /** The Your summits card's figures (sites/summits): times, first and latest; empty without [yourVisits]. */
     val yourVisitFigures: ImmutableList<SignFigure>

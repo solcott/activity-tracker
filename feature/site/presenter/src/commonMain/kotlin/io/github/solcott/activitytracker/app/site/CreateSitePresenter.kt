@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.site
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,15 +30,21 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.SiteWater
+import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.ofSport
+import io.github.solcott.activitytracker.lexicon.app.waterKindOf
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.LocationSample
+import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.activitytracker.location.siteOutline
 import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import kotlinx.collections.immutable.toImmutableList
 
 @CircuitInject(CreateSiteScreen::class, SessionScope::class)
 @Composable
@@ -59,16 +64,21 @@ fun CreateSitePresenter(
     val name = rememberTextFieldState()
     // The logbook's own site name, when it has one, starts the name.
     val seed = rememberFormSeed(load.content) { it.activity.effectiveRecord().dive?.site?.let(name::setTextAndPlaceCursorAtEnd) }
-    var radius by rememberRetained { mutableIntStateOf(SiteKind.boundsOf(SiteKind.DIVE).default) }
+    var chosenRadius by rememberRetained { mutableStateOf<Int?>(null) }
     val checks = rememberPublishChecks<SiteView>()
     // Retained but not saved, as the dive site page's strips: Radius open at first.
     var openStrip by rememberRetained { mutableStateOf<CreateSiteStrip?>(CreateSiteStrip.Radius) }
     val flights = rememberSingleFlight()
 
     val activity = seed?.activity
-    // The site's centre is the dive's entry: its track's first position.
-    val entry = seed?.track?.firstOrNull()
-    val unavailable = seed?.let { unavailableFor(it.activity, entry, it.zones) }
+    // A board session or open-water swim makes a spot (sites/water-spots); anything else a dive site.
+    val kind = activity?.let { SiteKind.waterKindOf(it.record.sport, it.record.subSport) } ?: SiteKind.DIVE
+    val bounds = SiteKind.boundsOf(kind)
+    val radius = chosenRadius?.coerceIn(bounds.min, bounds.max) ?: bounds.default
+    val track = seed?.track.orEmpty()
+    // A dive site's and a swim spot's centre is the track's first position; a surf spot's the middle of where the session spent its time.
+    val entry = if (kind == SiteKind.SURF) medianOf(track) else track.firstOrNull()
+    val unavailable = seed?.let { unavailableFor(it.activity, kind, entry, track, it.zones) }
     val latE7 = entry?.latitude?.toE7()
     val lngE7 = entry?.longitude?.toE7()
     val outline =
@@ -76,6 +86,10 @@ fun CreateSitePresenter(
             if (unavailable == null && latE7 != null && lngE7 != null) siteOutline(latE7, lngE7, radius) else null
         }
     val namesDive = remember(activity) { activity?.let(::mapIsPublic) == true }
+    val sports =
+        remember(activity, kind) {
+            listOfNotNull(WaterSport.ofSport(activity?.record?.sport).takeIf { kind == SiteKind.SURF }).toImmutableList()
+        }
     // Read here so typing a name gives a new state.
     val title = name.text.toString().trim()
 
@@ -86,6 +100,8 @@ fun CreateSitePresenter(
         outline = outline,
         name = name,
         named = title.isNotEmpty() && title.length <= SiteRecord.MAX_NAME_GRAPHEMES,
+        kind = kind,
+        sports = sports,
         radius = radius,
         namesDive = namesDive,
         duplicates = checks.duplicates,
@@ -97,7 +113,7 @@ fun CreateSitePresenter(
         when (event) {
             CreateSiteEvent.Back -> navigator.pop()
             CreateSiteEvent.Retry -> load.retry()
-            is CreateSiteEvent.RadiusChanged -> radius = SiteKind.boundsOf(SiteKind.DIVE).let { event.meters.coerceIn(it.min, it.max) }
+            is CreateSiteEvent.RadiusChanged -> chosenRadius = event.meters.coerceIn(bounds.min, bounds.max)
             is CreateSiteEvent.OpenSite -> navigator.goTo(SiteScreen(event.uri.value))
             is CreateSiteEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
             CreateSiteEvent.Publish -> {
@@ -108,9 +124,12 @@ fun CreateSitePresenter(
                 flights.checkThenPublish(
                     key = CreateSiteEvent.Publish,
                     checks = checks,
-                    check = { sites.check(latE7, lngE7).let { PublishCheck(it.duplicates, it.remaining) } },
+                    check = { sites.check(latE7, lngE7, kind).let { PublishCheck(it.duplicates, it.remaining) } },
                     checkError = UiError.Kind.CheckDiveSite,
-                    publish = { publisher.create(uri, title, latE7, lngE7, radius, source) },
+                    publish = {
+                        val water = SiteWater(sports = sports.takeIf { it.isNotEmpty() })
+                        publisher.create(uri, title, latE7, lngE7, radius, source, kind, water.takeIf { kind == SiteKind.SURF })
+                    },
                     publishError = UiError.Kind.PublishDiveSite,
                     onPublished = { navigator.pop() },
                 )
@@ -120,16 +139,39 @@ fun CreateSitePresenter(
 }
 
 /**
- * Why [dive] can't give a site, if it can't: it already visits a live one, it has no [entry], or the entry is one the athlete's privacy
- * settings hide (inside a zone, or at the start of the track, which their hidden start distance always covers).
+ * Why [activity] can't give a site of [kind], if it can't: it already visits a live one, it has no [centre], or the centre is one the
+ * athlete's privacy settings hide: inside a zone, or within their hidden distance of the [track]'s start or end. A dive's or swim's centre
+ * is the track's start, which any hidden distance covers.
  */
-private fun unavailableFor(dive: ActivityView, entry: LocationSample?, zones: PrivacySettings): CreateSiteUnavailable? =
+private fun unavailableFor(
+    activity: ActivityView,
+    kind: String,
+    centre: LocationSample?,
+    track: List<LocationSample>,
+    zones: PrivacySettings,
+): CreateSiteUnavailable? =
     when {
-        dive.site?.let { SegmentStatus.of(it.status) in LIVE } == true -> CreateSiteUnavailable.AtSite
-        entry == null -> CreateSiteUnavailable.NoPosition
-        zones.hides(entry.latitude, entry.longitude) -> CreateSiteUnavailable.InsideZone
-        zones.hideEndsMeters > 0 -> CreateSiteUnavailable.HiddenStart
+        activity.site?.let { SegmentStatus.of(it.status) in LIVE } == true -> CreateSiteUnavailable.AtSite
+        centre == null -> CreateSiteUnavailable.NoPosition
+        zones.hides(centre.latitude, centre.longitude) -> CreateSiteUnavailable.InsideZone
+        zones.hideEndsMeters > 0 && (kind != SiteKind.SURF || nearEnds(centre, track, zones.hideEndsMeters)) ->
+            CreateSiteUnavailable.HiddenStart
         else -> null
     }
+
+/** Whether [centre] lies within [meters] of [track]'s first or last position. */
+private fun nearEnds(centre: LocationSample, track: List<LocationSample>, meters: Int): Boolean =
+    listOfNotNull(track.firstOrNull(), track.lastOrNull()).any { TrackMath.distanceMeters(centre, it) <= meters.toDouble() }
+
+/**
+ * The middle of where [track] spent its time (sites/water-spots): the median of its positions' latitudes and of their longitudes; null for
+ * an empty track. The positions' own times stand for time spent, since a session records at a steady rate.
+ */
+internal fun medianOf(track: List<LocationSample>): LocationSample? {
+    if (track.isEmpty()) return null
+    fun median(values: List<Double>): Double =
+        values.sorted().let { if (it.size % 2 == 1) it[it.size / 2] else (it[it.size / 2 - 1] + it[it.size / 2]) / 2 }
+    return track.first().copy(latitude = median(track.map { it.latitude }), longitude = median(track.map { it.longitude }))
+}
 
 private val LIVE = setOf(SegmentStatus.PROPOSED, SegmentStatus.ACTIVE)

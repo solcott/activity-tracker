@@ -134,6 +134,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(CombinePickerScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/combine"),
             LinkSample(CreateSegmentScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/new-segment"),
             LinkSample(CreateSiteScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/new-dive-site"),
+            LinkSample(CreateSiteScreen(OWN_ACT, spot = true), "/profile/$VIEWER/activity/3kown/new-spot"),
             LinkSample(PostPageScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost"),
             LinkSample(PostQuotesScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/quotes"),
             LinkSample(CommentsScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/comments"),

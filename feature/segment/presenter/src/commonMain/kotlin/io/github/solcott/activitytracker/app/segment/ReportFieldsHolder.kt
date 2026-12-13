@@ -203,6 +203,7 @@ fun rememberReportFields(
             is ReportEvent.OpenPhoto -> goTo(TrailPhotosScreen(segment = view.uri.value, start = event.index))
             ReportEvent.DismissError -> error = null
             ReportEvent.OpenStatus -> Unit
+            is ReportEvent.WaterTemp -> Unit
             is ReportEvent.PostAs -> asClub = event.did
         }
     }

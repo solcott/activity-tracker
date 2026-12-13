@@ -174,6 +174,8 @@ object SiteTexts {
         when (kind) {
             SiteKind.DIVE -> dives
             SiteKind.CRAG -> AppText.named("crag_visits_heading")
+            SiteKind.SURF -> AppText.named("spot_visits_surf")
+            SiteKind.SWIM -> AppText.named("spot_visits_swim")
             else -> AppText.named("summit_visits_heading")
         }
 
@@ -182,6 +184,8 @@ object SiteTexts {
         when (kind) {
             SiteKind.DIVE -> noDives
             SiteKind.CRAG -> AppText.named("crag_no_visits")
+            SiteKind.SURF -> AppText.named("spot_no_visits_surf")
+            SiteKind.SWIM -> AppText.named("spot_no_visits_swim")
             else -> AppText.named("summit_no_visits")
         }
 

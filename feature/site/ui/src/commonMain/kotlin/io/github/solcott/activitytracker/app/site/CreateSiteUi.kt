@@ -29,7 +29,6 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_duplicates
 import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_limit
 import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_name
-import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlin.math.roundToInt
@@ -45,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun CreateSiteUi(state: CreateSiteState, modifier: Modifier = Modifier) {
     EditFormScaffold(
-        title = stringResource(Res.string.create_dive_site_title),
+        title = state.title.string(),
         onBack = { state.eventSink(CreateSiteEvent.Back) },
         content = state.content,
         loadError = state.loadErrorKind,
@@ -57,7 +56,7 @@ fun CreateSiteUi(state: CreateSiteState, modifier: Modifier = Modifier) {
         val unavailable = state.unavailable
         val outline = state.outline
         when {
-            unavailable != null -> CreatePlaceMessage(CreateSiteTexts.unavailable(unavailable).string())
+            unavailable != null -> CreatePlaceMessage(CreateSiteTexts.unavailable(unavailable, state.kind).string())
             outline != null -> Form(state, outline)
         }
     }
@@ -100,7 +99,7 @@ private fun Strips(state: CreateSiteState) {
                 enabled = !state.publishing,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(CreateSiteTexts.radiusHelp.string(), style = MaterialTheme.typography.bodySmall, color = muted)
+            Text(state.radiusHelp.string(), style = MaterialTheme.typography.bodySmall, color = muted)
         }
         AppStripDivider()
         CreatePlaceNameStrip(
@@ -115,7 +114,7 @@ private fun Strips(state: CreateSiteState) {
         AppStripDivider()
         CreatePlaceVisibilityStrip(
             summary = CreateSiteTexts.visibilitySummary.string(),
-            note = CreateSiteTexts.publicNote(state.namesDive).string(),
+            note = state.publicNote.string(),
             isOpen = state.isOpen(CreateSiteStrip.Visibility),
             onToggle = { toggle(CreateSiteStrip.Visibility) },
             modifier = Modifier.testTag(CreateSiteTags.VISIBILITY),

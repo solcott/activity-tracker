@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.LocationSample
@@ -118,6 +119,65 @@ class CreateSitePresenterTest : ActivityTestBase() {
             assertEquals(activityUri, record.derivedFrom?.uri?.value)
             assertEquals(setOf(AtUri(activityUri)), r.diveSites.createdFrom.value)
         }
+    }
+
+    /**
+     * A kite session from a beach out over the bay and back (sites/water-spots): five fixes from home's beach, three of them 1 km out, so
+     * the middle of where it spent its time is out in the bay, far from where it started and ended.
+     */
+    private val session =
+        listOf(
+            LocationSample(20.9000, -156.4300, null, speed = null, accuracy = 5.0, time = start),
+            LocationSample(20.9090, -156.4300, null, speed = null, accuracy = 5.0, time = start + 20.minutes),
+            LocationSample(20.9095, -156.4310, null, speed = null, accuracy = 5.0, time = start + 40.minutes),
+            LocationSample(20.9090, -156.4320, null, speed = null, accuracy = 5.0, time = start + 60.minutes),
+            LocationSample(20.9000, -156.4300, null, speed = null, accuracy = 5.0, time = start + 80.minutes),
+        )
+
+    private fun ownSession(sportName: String = "kiteboard", subSportName: String? = null) {
+        author = staleAlice
+        sport = sportName
+        track = session
+        recordExtra = subSportName?.let { "\"subSport\":\"$it\"," }.orEmpty()
+    }
+
+    /** sites/water-spots: a kite session makes a surf spot at its middle, with the surf spot's radius and Kite prefilled. */
+    @Test
+    fun aKiteSessionPublishesASurfSpotAtItsMiddleWithKitePrefilled() = runTest {
+        ownSession()
+        val navigator = FakeNavigator(createScreen)
+        create(navigator) { r ->
+            val ready = awaitReady()
+            assertNull(ready.unavailable)
+            assertEquals(SiteKind.SURF, ready.kind)
+            assertEquals(SiteKind.boundsOf(SiteKind.SURF).default, ready.radius)
+            assertEquals(listOf(WaterSport.KITE), ready.sports)
+
+            ready.name.edit { replace(0, length, "Kanaha") }
+            awaitUntil { it.canPublish }.eventSink(CreateSiteEvent.Publish)
+            navigator.awaitPop()
+
+            val record = r.queuedSites().single()
+            assertEquals(SiteKind.SURF, record.kind)
+            assertEquals(209_090_000 to -1_564_300_000, record.lat to record.lng, "the median of the session's fixes")
+            assertEquals(listOf(WaterSport.KITE), record.water?.sports)
+        }
+    }
+
+    /** sites/water-spots: the break in front of home stays offerable when its middle is beyond the hidden distance of both ends. */
+    @Test
+    fun aBreakInFrontOfHomeIsOfferedWhenItsMiddleIsOutsideTheHiddenEnds() = runTest {
+        ownSession()
+        zones(hideEnds = 200)
+        create { _ -> assertNull(awaitReady().unavailable) }
+    }
+
+    /** sites/water-spots: a swim spot's centre is the swim's start, so any hidden distance refuses it. */
+    @Test
+    fun anOpenWaterSwimsStartInTheHiddenEndsIsRefused() = runTest {
+        ownSession("swim", "openWater")
+        zones(hideEnds = 200)
+        create { _ -> assertEquals(CreateSiteUnavailable.HiddenStart, awaitUnavailable()) }
     }
 
     @Test
