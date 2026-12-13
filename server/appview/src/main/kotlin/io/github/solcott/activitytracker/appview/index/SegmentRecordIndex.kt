@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SegmentTracks
 import io.github.solcott.activitytracker.lexicon.app.isKnown
 import io.github.solcott.activitytracker.lexicon.app.minMeters
 import io.github.solcott.activitytracker.lexicon.app.of
@@ -99,19 +100,29 @@ internal fun JdbcTransaction.upsertSegment(
 ) {
     val record = AtJson.decodeFromJsonElement(SegmentRecord.serializer(), json)
     val name = validName(record.name)
-    val line = validLine(record.sport, record.line)
-    val kind = validKind(record.sport, record.kind, fromImporter = importer.isImporter(author))
+    val kind = validKind(record.sport, record.kind, fromImporter = importer.isImporter(author), trackType = record.trackType)
+    val line = validLine(record.sport, record.line, kind)
+    val trackType = record.trackType.takeIf { kind == SegmentKind.TRACK }
     // Only a credit: an out-of-bounds one is dropped, not the segment.
     val attribution = runCatching { validAttribution(record.attribution) }.getOrNull()
 
     val old =
-        Segments.select(Segments.line, Segments.sport, Segments.kind, Segments.status, Segments.duplicateOf, Segments.firstIndexedAt)
+        Segments.select(
+                Segments.line,
+                Segments.sport,
+                Segments.kind,
+                Segments.trackType,
+                Segments.status,
+                Segments.duplicateOf,
+                Segments.firstIndexedAt,
+            )
             .where { Segments.uri eq uri.value }
             .firstOrNull()
     val relined = old == null || old[Segments.line] != record.line
     // A re-lined segment is matched afresh like a new one, so it counts the same; deleting one frees nothing (SegmentCreations).
     if (relined && !importer.isImporter(author)) countCreation(SegmentPlace, author, uri.value, now)
-    val changed = relined || old[Segments.sport] != record.sport || old[Segments.kind] != kind
+    val changed =
+        relined || old[Segments.sport] != record.sport || old[Segments.kind] != kind || old[Segments.trackType] != trackType
     val firstIndexed = old?.get(Segments.firstIndexedAt) ?: now
     val placed =
         if (changed) placeChanged(uri.value, author.value, record.sport, kind, line, IndexOrder(firstIndexed, uri.value), importer)
@@ -125,6 +136,7 @@ internal fun JdbcTransaction.upsertSegment(
         it[Segments.name] = name.take(MAX_NAME_LENGTH)
         it[sport] = record.sport
         it[Segments.kind] = kind
+        it[Segments.trackType] = trackType
         it[Segments.line] = record.line
         // Only the importer's trail attributes are ever served, so no one else's is kept (segments/trail-attributes).
         val trail = if (importer.isImporter(author)) TrailAttributesSanitizer.clean(record.trail) else null
@@ -210,25 +222,32 @@ internal fun validAttribution(attribution: String?): String? {
 }
 
 /**
- * [kind] as indexed ([SegmentKind.of]), if it's a valid kind for a segment of [sport]: a known one, and a lift only in
- * [SegmentSportGroup.ALPINE] and only [fromImporter], the segment importer's account (segments/segment-lifts). Throws
+ * [kind] as indexed ([SegmentKind.of]), if it's a valid kind for a segment of [sport]: a known one, a lift only in
+ * [SegmentSportGroup.ALPINE] and only [fromImporter], the segment importer's account (segments/segment-lifts), and a track only
+ * [fromImporter] with a [trackType] paired with [sport] (segments/lap-tracks); a [SegmentSportGroup.MOTOR] segment only a track. Throws
  * [IllegalArgumentException] naming what's wrong otherwise.
  */
-internal fun validKind(sport: String, kind: String?, fromImporter: Boolean): String {
+internal fun validKind(sport: String, kind: String?, fromImporter: Boolean, trackType: String? = null): String {
     require(SegmentKind.isKnown(kind)) { "unknown kind $kind" }
     val known = SegmentKind.of(kind)
     if (known == SegmentKind.LIFT) {
         require(sport == SegmentSportGroup.ALPINE) { "a lift outside the alpine group" }
         require(fromImporter) { "a lift not from the segment importer" }
     }
+    if (known == SegmentKind.TRACK) {
+        require(fromImporter) { "a track not from the segment importer" }
+        require(SegmentTracks.isPaired(trackType, sport)) { "a track of type $trackType in the $sport group" }
+    }
+    require(sport != SegmentSportGroup.MOTOR || known == SegmentKind.TRACK) { "a motor segment that isn't a track" }
     return known
 }
 
 /**
- * [encoded] decoded, if it's a valid line for a segment of [sport]: a known group, at least two positions in range, and a length from the
- * group's minimum to [SegmentSportGroup.MAX_METERS]. Throws [IllegalArgumentException] naming what's wrong otherwise.
+ * [encoded] decoded, if it's a valid line for a segment of [sport] and [kind]: a known group, at least two positions in range, and a length
+ * from the group's minimum (a track's own, [SegmentTracks.MIN_METERS]) to [SegmentSportGroup.MAX_METERS]; a track's must also end within
+ * [SegmentTracks.CLOSE_METERS] of where it starts. Throws [IllegalArgumentException] naming what's wrong otherwise.
  */
-internal fun validLine(sport: String, encoded: String): List<GeoPoint> {
+internal fun validLine(sport: String, encoded: String, kind: String = SegmentKind.RUN): List<GeoPoint> {
     require(sport in SegmentSportGroup.all) { "unknown sport group $sport" }
     // Bounded before decoding: every search and match resamples the whole line, and thousands of zero-length steps stay under 50 km.
     require(encoded.length <= SegmentRecord.MAX_LINE_LENGTH) { "a line over ${SegmentRecord.MAX_LINE_LENGTH} characters" }
@@ -236,9 +255,12 @@ internal fun validLine(sport: String, encoded: String): List<GeoPoint> {
     require(line.size >= 2) { "a line of ${line.size} positions" }
     require(line.all { it.lat in -MAX_LAT..MAX_LAT && it.lng in -MAX_LNG..MAX_LNG }) { "a position out of range" }
     val length = SegmentGeometry.lengthMeters(line)
-    val min = SegmentSportGroup.minMeters(sport)
+    val min = SegmentSportGroup.minMeters(sport, kind)
     require(length >= min && length <= SegmentSportGroup.MAX_METERS) {
         "a line of ${length.roundToLong()} m, outside $min to ${SegmentSportGroup.MAX_METERS} m"
+    }
+    if (kind == SegmentKind.TRACK) {
+        require(SegmentGeometry.distanceMeters(line.first(), line.last()) <= SegmentTracks.CLOSE_METERS) { "a track that doesn't close" }
     }
     return line
 }

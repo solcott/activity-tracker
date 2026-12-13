@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.SegmentTracks
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
@@ -80,6 +81,11 @@ data class AppViewConfig(
      * Null: every candidate call is refused.
      */
     val segmentImporter: Did? = null,
+    /**
+     * The shortest a running or cycling track may be round for its best laps to be ranked, in meters (`LAP_TRACK_RANKED_METERS`, at least
+     * 1; segments/lap-tracks). Read when boards are, so a change needs no rematch.
+     */
+    val lapTrackRankedMeters: Int = SegmentTracks.DEFAULT_RANKED_METERS,
     /** How many distinct athletes' passes make a staged candidate ridden (`SEGMENT_CANDIDATE_RIDERS`, at least 1). */
     val segmentCandidateRiders: Int = SegmentMatcher.DEFAULT_ACTIVE_ATHLETES,
     /**
@@ -347,6 +353,7 @@ data class AppViewConfig(
                 segmentActiveAthletes = athletes(env, "SEGMENT_ACTIVE_ATHLETES"),
                 segmentImporter = env["SEGMENT_IMPORTER_DID"]?.trim()?.takeIf { it.startsWith("did:") }?.let(::Did),
                 segmentCandidateRiders = athletes(env, "SEGMENT_CANDIDATE_RIDERS"),
+                lapTrackRankedMeters = positiveInt(env, "LAP_TRACK_RANKED_METERS") ?: SegmentTracks.DEFAULT_RANKED_METERS,
                 segmentJobParallelism = segmentJobParallelism(env),
                 segmentNames = SegmentNameRules.fromEnv(env),
                 trailDetails = TrailDetailRules.fromEnv(env),

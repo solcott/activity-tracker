@@ -91,6 +91,7 @@ import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.SegmentClaims
+import io.github.solcott.activitytracker.appview.segments.Tracks
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
@@ -490,6 +491,8 @@ fun Application.appView(
 ) {
     // Labels from these sources apply to what's served; with none configured, none do.
     LabelSources.trusted = config.trustedLabelers
+    // Which tracks rank their best laps, read when boards are (segments/lap-tracks).
+    Tracks.rankedMeters = config.lapTrackRankedMeters
     install(CallLogging)
     installNoIndex()
     metrics?.let { installRequestMetrics(it) }
