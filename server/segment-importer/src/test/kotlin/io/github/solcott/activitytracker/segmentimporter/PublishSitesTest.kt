@@ -13,6 +13,10 @@ import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteWater
+import io.github.solcott.activitytracker.lexicon.app.SurfBreak
+import io.github.solcott.activitytracker.lexicon.app.WaterBody
+import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.ktor.http.HttpStatusCode
 import java.io.StringWriter
 import kotlin.test.Test
@@ -117,6 +121,17 @@ class PublishSitesTest {
         val record = AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-way-8")))
         assertEquals(SiteKind.CRAG, record.kind)
         assertEquals(climbing, record.climbing)
+    }
+
+    @Test
+    fun aSurfSpotIsPublishedWithItsWater() = runTest {
+        appView()
+        val water = SiteWater(sports = listOf(WaterSport.SURF), `break` = SurfBreak.REEF, water = WaterBody.SEA)
+        val spot = site("osm-node-9", "Pipeline").copy(kind = SiteKind.SURF, radius = 300, water = water)
+        val crag = site("osm-node-10", "Left Flank").copy(kind = SiteKind.CRAG, radius = 75, water = water)
+        assertEquals(listOf("osm-node-9", "osm-node-10"), publishSites(clients, listOf(spot, crag), clock).published)
+        assertEquals(water, AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-9"))).water)
+        assertNull(AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-10"))).water)
     }
 
     @Test

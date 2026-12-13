@@ -44,10 +44,11 @@ internal object OsmReader {
         return if (saddles.isEmpty()) emptySet() else HighwayNodePass(saddles).also { pbf.process(it) }.found
     }
 
-    /** A relation that may be a dive site or a crag. */
-    private fun keepsRelation(tags: Map<String, String>): Boolean = DiveSiteTags.isDiveSite(tags) || ClimbingTags.mayBeClimbing(tags)
+    /** A relation that may be a dive site, a crag, a water spot or the water a spot lies in. */
+    private fun keepsRelation(tags: Map<String, String>): Boolean =
+        DiveSiteTags.isDiveSite(tags) || ClimbingTags.mayBeClimbing(tags) || WaterSpotTags.mayBeWater(tags)
 
-    /** A node that may be a dive site, a summit or pass, or a crag. */
+    /** A node that may be a dive site, a summit or pass, a crag or a water spot. */
     private fun keepsNode(tags: Map<String, String>): Boolean = keepsRelation(tags) || PeakTags.mayBePeak(tags)
 
     private val WAY = OsmMember.Type.WAY
@@ -186,7 +187,7 @@ internal object OsmReader {
         override fun parseWays(ways: List<Osmformat.Way>) {
             for (way in ways) {
                 val tags = tags(way.keysList, way.valsList)
-                if (!DiveSiteTags.isDiveSite(tags) && !ClimbingTags.mayBeClimbing(tags) && members.binarySearch(way.id) < 0) continue
+                if (!keepsRelation(tags) && members.binarySearch(way.id) < 0) continue
                 val refs = refs(way)
                 kept += OsmWay(way.id, tags, refs)
                 nodes.addAll(refs)

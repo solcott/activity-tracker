@@ -254,7 +254,7 @@ private fun OsmData.climbingElements(): List<ClimbingElement> {
 private const val MIN_RING_NODES = 4
 
 /** Whether [point] lies inside [ring] (closed, in degrees), by ray casting: rings here are small enough for plain degrees. */
-private fun inRing(point: GeoPoint, ring: List<GeoPoint>): Boolean {
+internal fun inRing(point: GeoPoint, ring: List<GeoPoint>): Boolean {
     var inside = false
     var j = ring.lastIndex
     for (i in ring.indices) {
