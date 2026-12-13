@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -23,7 +22,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -111,7 +109,7 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
                 state.viewLabels.map { it.string() }.toImmutableList(),
                 selected = state.view.ordinal,
                 onSelect = { state.eventSink(ClubsHomeEvent.ViewChosen(ClubsView.entries[it])) },
-                modifier = Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.readableWidth(inset = 16.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             )
             val below = PaddingValues(bottom = padding.calculateBottomPadding())
             when (state.view) {
@@ -130,8 +128,7 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
         val listState = rememberLazyListState()
         // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
         val footer = showsWebFooter()
-        val direction = LocalLayoutDirection.current
-        ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = 0.dp) { listPadding ->
+        ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = 0.dp, inset = 16.dp) { listPadding ->
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
@@ -142,7 +139,7 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
                 if (state.inviteTitle != null) item(key = "invites") { InviteRow(state) }
                 comingUp(state)
                 yours(state)
-                if (footer) webFooterItem(listState, 16.dp, listPadding.calculateStartPadding(direction))
+                if (footer) webFooterItem(listState, 16.dp, listPadding)
             }
         }
     }

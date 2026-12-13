@@ -4,23 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,7 +72,7 @@ fun ListScreen(
     }
 }
 
-/** The list, with a wide window's [sidePane] (DESIGN.md "Wide windows") 400dp beside it, scrolling on its own. */
+/** The list, with a wide window's [sidePane] (DESIGN.md "Wide windows") beside it ([WithSidePane]). */
 @Composable
 private fun ListWithPane(
     listState: LazyListState,
@@ -86,19 +82,8 @@ private fun ListWithPane(
     sidePane: (@Composable () -> Unit)?,
     items: LazyListScope.() -> Unit,
 ) {
-    if (sidePane == null) {
-        ListBody(listState, padding, edgeToEdge, verticalPadding, items)
-    } else {
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) { ListBody(listState, padding, edgeToEdge, verticalPadding, items) }
-            Column(Modifier.width(SIDE_PANE).fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp)) {
-                sidePane()
-            }
-        }
-    }
+    WithSidePane(padding, sidePane?.let { pane -> { pane() } }) { ListBody(listState, padding, edgeToEdge, verticalPadding, items) }
 }
-
-private val SIDE_PANE = 400.dp
 
 /**
  * A [ListScreen] whose items come from [content] (ui/content-loading): until it first loads, a spinner or why it failed ([errorKind]) with
@@ -180,8 +165,8 @@ private fun ListScaffold(
 /** How far the list must be under the bar before the header takes the bar's scrolled colour, as Material's bar does. */
 private const val SCROLLED_UNDER = 0.01f
 
-/** The web footer's item key, apart from any page's own. */
-private const val WEB_FOOTER = "web-shell-footer"
+/** The web footer's item key ([webFooterItem]), apart from any page's own, so a page can find where its footer is. */
+const val WEB_FOOTER_KEY = "web-shell-footer"
 
 @Composable
 private fun ListBody(
@@ -193,7 +178,6 @@ private fun ListBody(
 ) {
     val footer = showsWebFooter()
     ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = if (edgeToEdge) 0.dp else 16.dp) { listPadding ->
-        val direction = LocalLayoutDirection.current
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
@@ -201,17 +185,23 @@ private fun ListBody(
             contentPadding = listPadding + PaddingValues(top = verticalPadding, bottom = if (footer) 0.dp else verticalPadding),
         ) {
             items()
-            if (footer) webFooterItem(listState, verticalPadding, listPadding.calculateStartPadding(direction))
+            if (footer) {
+                webFooterItem(listState, verticalPadding, listPadding)
+            }
         }
     }
 }
 
 /**
  * Ends a lazy list with the web shell's site footer ([ListFooter]). Add it only where [showsWebFooter], and leave the list no bottom
- * padding under it. [sidePadding] is how far the list insets its items on each side, so the footer still spans the window.
+ * padding under it. [listPadding] is the list's content padding, whose sides the footer reaches across so it still spans the window (the
+ * two sides differ once the column stands under the heading).
  */
-fun LazyListScope.webFooterItem(listState: LazyListState, minGap: Dp, sidePadding: Dp) {
-    item(key = WEB_FOOTER) { ListFooter(listState, minGap, sidePadding) }
+fun LazyListScope.webFooterItem(listState: LazyListState, minGap: Dp, listPadding: PaddingValues) {
+    item(key = WEB_FOOTER_KEY) {
+        val direction = LocalLayoutDirection.current
+        ListFooter(listState, minGap, listPadding.calculateStartPadding(direction), listPadding.calculateEndPadding(direction))
+    }
 }
 
 /**
@@ -220,13 +210,13 @@ fun LazyListScope.webFooterItem(listState: LazyListState, minGap: Dp, sidePaddin
  * [minGap]; a list longer than the window keeps [minGap].
  */
 @Composable
-private fun ListFooter(listState: LazyListState, minGap: Dp, sidePadding: Dp) {
+private fun ListFooter(listState: LazyListState, minGap: Dp, startPadding: Dp, endPadding: Dp) {
     val density = LocalDensity.current
     var footerHeight by remember { mutableIntStateOf(0) }
     val gap by remember {
         computedStateOf {
             val info = listState.layoutInfo
-            val item = info.visibleItemsInfo.lastOrNull()?.takeIf { it.key == WEB_FOOTER }
+            val item = info.visibleItemsInfo.lastOrNull()?.takeIf { it.key == WEB_FOOTER_KEY }
             // Only while the list starts at its first row is the footer's offset the height of everything before it.
             if (item == null || footerHeight == 0 || listState.firstVisibleItemIndex != 0) {
                 0
@@ -239,6 +229,6 @@ private fun ListFooter(listState: LazyListState, minGap: Dp, sidePadding: Dp) {
     }
     Column {
         Spacer(Modifier.height(maxOf(minGap, with(density) { gap.toDp() })))
-        WebChromeFooter(Modifier.onSizeChanged { footerHeight = it.height }, sidePadding = sidePadding)
+        WebChromeFooter(Modifier.onSizeChanged { footerHeight = it.height }, startPadding = startPadding, endPadding = endPadding)
     }
 }

@@ -376,7 +376,7 @@ private fun ChoiceBar(compare: DuplicateCompare, eventSink: (ImportActivityEvent
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).testTag(DuplicateCompareTags.BAR)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            Modifier.fillMaxWidth().readableWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().readableWidth(inset = 16.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(line.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

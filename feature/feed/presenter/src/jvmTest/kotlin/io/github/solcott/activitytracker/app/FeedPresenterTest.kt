@@ -12,6 +12,8 @@ import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.feed.FeedEvent
 import io.github.solcott.activitytracker.app.feed.FeedPresenter
@@ -27,6 +29,7 @@ import io.github.solcott.activitytracker.app.posts.QuoteEvent
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
+import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
@@ -39,6 +42,10 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.testFormy
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -65,18 +72,28 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
+import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
+import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SportCount
+import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.LocationTracker
 import io.github.solcott.activitytracker.location.UnsupportedLocationTracker
@@ -125,10 +142,13 @@ class FeedPresenterTest {
         val clients: SessionClients,
         val goals: GoalRepository,
         val units: UnitsRepository,
+        val clubs: ClubRepository,
+        val clubEvents: ClubEventRepository,
     )
 
     private suspend fun repos(http: HttpClient = this.http): Repos {
-        val (db, _, clients) = signedInTestSession(http)
+        val session = signedInTestSession(http)
+        val (db, _, clients) = session
         val localLikes = LocalLikes()
         val feed = FeedRepository(db, clients, localLikes, Logger)
         val zones = TestZones(db, clients)
@@ -166,6 +186,8 @@ class FeedPresenterTest {
             clients,
             GoalRepository(clients, Clock.System, zones.goalSaves),
             UnitsRepository(zones.profiles(), Logger, UnitSystem.Metric),
+            testClubRepository(session, http),
+            testClubEventRepository(session, http),
         )
     }
 
@@ -204,11 +226,27 @@ class FeedPresenterTest {
                     r.goals,
                     r.units,
                     week,
+                    r.clubs,
+                    r.clubEvents,
+                    handoff,
                 )
             },
             block = block,
         )
     }
+
+    /** Where Find athletes hands its query (feed/feed-cards). */
+    private val handoff = FakeSearchHandoff()
+
+    /** How many times Coming up and the athlete's clubs were read (feed/feed-cards). */
+    private val upcomingReads = AtomicInteger()
+    private val clubsReads = AtomicInteger()
+
+    /** Whether Coming up's read fails with a server error. */
+    @Volatile private var upcomingFails = false
+
+    /** What Coming up's read answers. */
+    private var upcomingEvents = emptyList<ClubEventView>()
 
     /** Feed queries the AppView received: the method and its params. */
     private val queries: MutableList<Pair<String, Map<String, List<String>>>> = Collections.synchronizedList(mutableListOf())
@@ -238,6 +276,21 @@ class FeedPresenterTest {
                         zonesRead.complete(Unit)
                         zonesGate?.await()
                         respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
+                    }
+                    path.endsWith(GetUpcomingEvents.method.nsid) -> {
+                        upcomingReads.incrementAndGet()
+                        if (upcomingFails) return@MockEngine respond("", HttpStatusCode.InternalServerError)
+                        respond(
+                            AtJson.encodeToString(
+                                GetUpcomingEvents.Output.serializer(),
+                                GetUpcomingEvents.Output(upcomingEvents.map { UpcomingClubEvent(it, club = lonePeak) }),
+                            ),
+                            headers = json,
+                        )
+                    }
+                    path.endsWith(GetClubs.method.nsid) -> {
+                        clubsReads.incrementAndGet()
+                        respond(AtJson.encodeToString(GetClubs.Output.serializer(), GetClubs.Output(listOf(lonePeak))), headers = json)
                     }
                     path == "/xrpc/${Nsid.FEED_GET_AUTHOR_ACTIVITIES_BY_START}" -> {
                         weekReads.incrementAndGet()
@@ -312,6 +365,37 @@ class FeedPresenterTest {
             viewer = ActivityViewerState(),
         )
 
+    private val lonePeak =
+        ClubViewBasic(
+            did = Did("did:plc:lonepeak"),
+            handle = Handle("lonepeak.clubs.test"),
+            displayName = "Lone Peak Riders",
+            sports = listOf("ride"),
+            kind = ClubKind.CLUB,
+            joinPolicy = "approval",
+            visibility = ClubVisibility.PUBLIC,
+            memberCount = 37,
+            access = ClubAccess.FULL,
+        )
+
+    private fun clubEvent(rkey: String) =
+        ClubEventView(
+            uri = AtUri.of(Did("did:plc:lonepeak"), Nsid.CALENDAR_EVENT, rkey),
+            cid = Cid("bafyrei$rkey"),
+            club = Did("did:plc:lonepeak"),
+            name = "Ride $rkey",
+            startsAt = Clock.System.now() + 24.hours,
+            endsAt = Clock.System.now() + 26.hours,
+            status = CalendarEventStatus.SCHEDULED,
+            kind = ClubEventKind.WORKOUT,
+            timeZone = "America/Denver",
+            paceGroups = emptyList(),
+            goingCount = 3,
+            canRsvp = true,
+            canEdit = false,
+            indexedAt = Clock.System.now(),
+        )
+
     private val ride =
         ActivityView(
             uri = AtUri.of(Did("did:plc:alice"), Nsid.FEED_ACTIVITY, "3kride"),
@@ -334,9 +418,11 @@ class FeedPresenterTest {
         scope: String = OAuthClientConfig.DEFAULT_SCOPE,
         registry: RetainedStateRegistry = RetainedStateRegistry(),
         shown: () -> Boolean = { true },
+        navigator: FakeNavigator = FakeNavigator(FeedScreen),
         block: suspend ReceiveTurbine<FeedState>.() -> Unit,
     ) {
-        val (db, _, clients) = signedInTestSession(appView, scope = scope)
+        val session = signedInTestSession(appView, scope = scope)
+        val (db, _, clients) = session
         clients.resolveSpacesSupport()
         val localLikes = LocalLikes()
         val feed = FeedRepository(db, clients, localLikes, Logger)
@@ -367,6 +453,8 @@ class FeedPresenterTest {
         val profiles = zones.profiles()
         val rejected = RejectedChanges(db, clients, zones.outbox, setOf(FeedDiscards(feed, localLikes, db)))
         val uploads = UploadQueue(db, clients, rejected, Clock.System, testImportSaves(db))
+        val clubs = testClubRepository(session, appView)
+        val clubEvents = testClubEventRepository(session, appView)
         // The last state, marked [awayMark], stands in for the feed while another screen covers it (not [shown]).
         var last: FeedState? = null
         presenterTestOf(
@@ -374,7 +462,7 @@ class FeedPresenterTest {
                 withCompositionLocals(LocalRetainedStateRegistry provides registry) {
                     if (!shown()) return@withCompositionLocals checkNotNull(last).copy(error = awayMark)
                     FeedPresenter(
-                            FakeNavigator(FeedScreen),
+                            navigator,
                             feed,
                             activities,
                             profiles,
@@ -390,6 +478,9 @@ class FeedPresenterTest {
                             GoalRepository(clients, Clock.System, zones.goalSaves),
                             UnitsRepository(profiles, Logger, UnitSystem.Metric),
                             AthleteWeek(db, clients, feed, Clock.System, Logger),
+                            clubs,
+                            clubEvents,
+                            handoff,
                         )
                         .also { last = it }
                 }
@@ -426,6 +517,89 @@ class FeedPresenterTest {
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),
             visibility = Visibility.FOLLOWERS,
         )
+
+    @Test
+    fun theSideColumnReadsNothingUntilAUiShowsIt() = runTest {
+        upcomingEvents = listOf(clubEvent("3ke1"))
+        filterTest {
+            awaitUntil { !it.content.isLoading }
+            testScheduler.runCurrent()
+            // A phone never shows the column, so it never asks (feed/feed-cards).
+            assertEquals(0, upcomingReads.get())
+            assertEquals(0, clubsReads.get())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun shownTheColumnLoadsTheNextThreeEventsAndTheClubs() = runTest {
+        upcomingEvents = listOf(clubEvent("3ke1"), clubEvent("3ke2"), clubEvent("3ke3"), clubEvent("3ke4"))
+        filterTest {
+            awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.SideShown(true))
+            val loaded = awaitUntil { it.side.upcoming.hasLoaded && it.side.clubs.hasLoaded }
+            assertEquals(listOf("Ride 3ke1", "Ride 3ke2", "Ride 3ke3"), loaded.side.events.map { it.event.name })
+            assertEquals(listOf("Lone Peak Riders"), loaded.side.clubList.map { it.displayName })
+            assertTrue(loaded.side.showsComingUp)
+
+            // Hiding it again (a narrower window) reads nothing more, and keeps what it has.
+            loaded.eventSink(FeedEvent.SideShown(false))
+            testScheduler.runCurrent()
+            assertEquals(1, upcomingReads.get())
+            // Nothing need change, so no new state need arrive: the last one seen holds then.
+            val after = runCatching { expectMostRecentItem() }.getOrDefault(loaded)
+            assertEquals(listOf("Ride 3ke1", "Ride 3ke2", "Ride 3ke3"), after.side.events.map { it.event.name })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedComingUpRetriesOnItsRetry() = runTest {
+        upcomingFails = true
+        upcomingEvents = listOf(clubEvent("3ke1"))
+        filterTest {
+            awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.SideShown(true))
+            val failed = awaitUntil { it.side.upcoming.errorOrNull != null }
+            assertFalse(failed.side.upcoming.hasLoaded)
+
+            upcomingFails = false
+            failed.eventSink(FeedEvent.RetrySide)
+            val loaded = awaitUntil { it.side.upcoming.hasLoaded }
+            assertEquals(listOf("Ride 3ke1"), loaded.side.events.map { it.event.name })
+            assertEquals(2, upcomingReads.get())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun findOpensSearchWithTheQueryAndABlankOneDoesNothing() = runTest {
+        val navigator = FakeNavigator(FeedScreen)
+        filterTest(navigator = navigator) {
+            val state = awaitUntil { !it.content.isLoading }
+            state.side.find.setTextAndPlaceCursorAtEnd("   ")
+            state.eventSink(FeedEvent.Find)
+            assertNull(handoff.pending)
+
+            state.side.find.setTextAndPlaceCursorAtEnd(" sam ")
+            state.eventSink(FeedEvent.Find)
+            assertEquals("sam", handoff.pending)
+            assertEquals(AthleteSearchScreen, navigator.awaitResetRoot().newRoot)
+            assertEquals("", state.side.find.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun comingUpAndClubRowsOpenTheirPages() = runTest {
+        val navigator = FakeNavigator(FeedScreen)
+        filterTest(navigator = navigator) {
+            val state = awaitUntil { !it.content.isLoading }
+            state.eventSink(state.side.openEvent(UpcomingClubEvent(clubEvent("3ke1"), club = lonePeak)))
+            assertEquals(ClubEventScreen("did:plc:lonepeak", "3ke1"), navigator.awaitNextScreen())
+            state.eventSink(FeedEvent.OpenClub("did:plc:lonepeak"))
+            assertEquals(ClubScreen("did:plc:lonepeak"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun quotingAPostOpensTheSheetAtItsAudienceAndADoublePostQuotesOnce() = runTest {

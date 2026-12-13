@@ -30,6 +30,8 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
@@ -67,6 +69,26 @@ class WebFooterPlacementUiTest {
         val band = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot().bottom
         val foot = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot().bottom
         assertTrue(abs((band - foot).value) < 1f, "footer at the window's foot ($foot), was $band")
+    }
+
+    /** Under the heading the list's sides are unequal (ui/web-shell), and the footer still spans the window from edge to edge. */
+    @Test
+    fun underTheHeadingTheFooterStillSpansTheWindow() = runComposeUiTest {
+        setContent {
+            AppPreview(platform = UiPlatform.Web, width = null) {
+                CompositionLocalProvider(
+                    LocalWebChrome provides WebChrome(footer = { Text(FOOTER) }),
+                    LocalContentAlignment provides ContentAlignment.Start(32.dp),
+                ) {
+                    Box(Modifier.requiredSize(1280.dp, window).testTag(WINDOW)) {
+                        ListScreen(title = "Blocked accounts", onBack = {}) { item { Text("alice.test") } }
+                    }
+                }
+            }
+        }
+        val band = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot()
+        val page = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot()
+        assertTrue(abs((band.left - page.left).value) < 1f && abs((band.right - page.right).value) < 1f, "footer spans $page, was $band")
     }
 
     @Test

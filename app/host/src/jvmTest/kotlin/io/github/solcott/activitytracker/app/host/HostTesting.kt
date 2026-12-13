@@ -49,6 +49,8 @@ sealed interface TestEvent {
     data class GoTo(val screen: Screen) : TestEvent
 
     data object Pop : TestEvent
+
+    data class ResetRoot(val screen: Screen) : TestEvent
 }
 
 /** Presenters for any screen, which record which of them are running. */
@@ -79,6 +81,7 @@ class FakePresenters {
                     TestEvent.Bump -> bumps++
                     is TestEvent.GoTo -> navigator.goTo(event.screen)
                     TestEvent.Pop -> navigator.pop()
+                    is TestEvent.ResetRoot -> navigator.resetRoot(event.screen)
                 }
             }
         }

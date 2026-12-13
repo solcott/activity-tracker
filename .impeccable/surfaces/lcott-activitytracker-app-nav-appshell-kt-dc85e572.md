@@ -32,6 +32,14 @@ Sketch: `.impeccable/mocks/decision/feed-side-column-details.html` (not committe
 - **The scrolled web header shows one "All types · Any time" button (4A).**
 - **Find athletes is a search field (5A):** Return opens Search with the query. There's no suggestions query.
 
+Finish review (2026-12-12): **ship after fixes, fixed.** Seen in renders: web feed, Clubs and Edit profile at 1,280dp; Android Expanded at 900×500 and 900×1000; iPad at 1,032×800, light and dark.
+- A list or form page's cards now line up with the heading as the feed's do. `readableSpan` takes an `inset` that reaches out by the items' own padding, under the heading only.
+- A form's save bar stands in the same column on the web.
+- Beside the apps' side pane, Record stands over the list's corner instead of over the pane.
+- Coming up's failure says "Couldn't load upcoming events" (`LoadUpcomingEvents`).
+- Your clubs' names in the web column use the list row's title style, like Coming up's.
+Not seen live, since it needs sign-in: the scrolled web header's filter button (4A), the column rising with the sky, Leaderboards and Settings. UI tests cover 4A and the column's rise.
+
 ## Settings split round (settings-split-heading, 2026-12-12)
 
 Settings on a wide window, from 840dp, on the web, Android tablets and desktop. iOS is unchanged. Sketch: `.impeccable/mocks/decision/settings-split-heading-details.html`.

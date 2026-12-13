@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.feed
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexJustifyContent
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.subcircuit.SubCircuitContent
@@ -57,15 +57,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
-import io.github.solcott.activitytracker.app.ui.skyWeekOf
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
@@ -76,8 +74,6 @@ import io.github.solcott.activitytracker.composeApp.resources.feed_groups_anyone
 import io.github.solcott.activitytracker.composeApp.resources.feed_groups_body
 import io.github.solcott.activitytracker.composeApp.resources.feed_groups_connected
 import io.github.solcott.activitytracker.composeApp.resources.feed_groups_title
-import io.github.solcott.activitytracker.composeApp.resources.feed_record
-import io.github.solcott.activitytracker.composeApp.resources.feed_refresh
 import io.github.solcott.activitytracker.composeApp.resources.feed_segments_body
 import io.github.solcott.activitytracker.composeApp.resources.feed_segments_not_now
 import io.github.solcott.activitytracker.composeApp.resources.feed_segments_title
@@ -104,89 +100,75 @@ fun FeedUi(state: FeedState, modifier: Modifier = Modifier) {
     val platform = LocalUiPlatform.current
     // One scroll position per scope and filter, so a new one opens at its top rather than wherever the last list was.
     val listState = key(state.scope, state.filter) { rememberLazyListState() }
-    val scopeMenu =
-        FeedTexts.scopes(state)
-            .map { option ->
-                AppMenuItem(option.label.string(), checked = option.chosen) { state.eventSink(FeedEvent.SetScope(option.scope)) }
-            }
-            .toImmutableList()
     val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier,
-        topBar = {
-            AppTopBar(
-                title = FeedTexts.title(state).string(),
-                scrollBehavior = scrollBehavior,
-                titleMenu = scopeMenu,
-                // The web sky's ranges are the athlete's weeks (ui/web-shell).
-                skyWeek = skyWeekOf(state.week),
-                actions = {
-                    if (platform.hasPointer) {
-                        AppIconButton(AppIcon.Refresh, stringResource(Res.string.feed_refresh), { state.eventSink(FeedEvent.Refresh) })
-                    }
-                    // A shell that offers Add (the web's header, and each app shell once it places one) leaves the feed none of its own
-                    // (ui/app-shell).
-                    if (LocalShellAdd.current == null) AddActivityMenu(state)
-                },
-            )
-        },
-        floatingActionButton = {
-            if (state.canRecord && platform == UiPlatform.Android && LocalShellAdd.current == null) {
-                ExtendedFloatingActionButton(
-                    onClick = { state.eventSink(FeedEvent.Record) },
-                    icon = { PlatformIcon(AppIcon.Record, null) },
-                    text = { Text(stringResource(Res.string.feed_record)) },
-                )
-            }
-        },
-    ) { padding ->
-        // On the list, inside pull to refresh, so a pull at the top expands a collapsed title before it refreshes.
-        val timelineModifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-        val layoutDirection = LocalLayoutDirection.current
-        // The filter stays put above the list rather than scrolling in it: a lazy item that scrolls off is disposed, and the control's
-        // state with it.
-        val listPadding =
-            PaddingValues(
-                start = padding.calculateStartPadding(layoutDirection),
-                end = padding.calculateEndPadding(layoutDirection),
-                bottom = padding.calculateBottomPadding(),
-            )
-        Column(Modifier.fillMaxSize()) {
-            SubCircuitContent(
-                state.filterScreen,
-                outerEventSink = { event ->
-                    if (event is FeedFilterOuterEvent.Changed) state.eventSink(FeedEvent.FilterChanged(event.filter))
-                },
-                // Not the list's padding, whose bottom would open a gap under the control.
-                modifier =
-                    Modifier.padding(
-                            start = listPadding.calculateStartPadding(layoutDirection),
-                            top = padding.calculateTopPadding(),
-                            end = listPadding.calculateEndPadding(layoutDirection),
-                        )
-                        .readableWidth()
-                        // Nothing under it: the list's first gap (12) parts it from the first heading or card (feed/feed-cards).
-                        .padding(top = 8.dp),
-            )
-            val refresh = { state.eventSink(FeedEvent.Refresh) }
-            ContentStateLayout(state.content, UiError.Kind.LoadFeed, onRetry = refresh, contentPadding = listPadding) {
-                if (platform.isMobile) {
-                    AppPullToRefresh(
-                        isRefreshing = state.content.isLoading,
-                        onRefresh = refresh,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = listPadding,
-                    ) {
-                        Timeline(state, listState, listPadding, showRefreshProgress = false, timelineModifier)
-                    }
-                } else {
-                    Timeline(state, listState, listPadding, showRefreshProgress = true, timelineModifier)
-                }
-            }
+    val showsRecord = state.canRecord && platform == UiPlatform.Android && LocalShellAdd.current == null
+    // The window's width decides the apps' side pane before the scaffold lays out, so Record can stand over the list rather than the pane.
+    BoxWithConstraints(modifier) {
+        val appSide = LocalWebChrome.current == null && WindowWidth.of(maxWidth, maxHeight) == WindowWidth.Expanded
+        AppScaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = { FeedTopBar(state, scrollBehavior) },
+            floatingActionButton = { if (showsRecord && !appSide) RecordButton(state) },
+        ) { padding ->
+            FeedBody(state, listState, padding, scrollBehavior, appSide = appSide, showsRecord = showsRecord)
         }
     }
     ReportingHost(state.reporting)
     QuoteSheetHost(state.quote)
+}
+
+/**
+ * The filter, then the timeline. The filter stays put above the list rather than scrolling in it: a lazy item that scrolls off is disposed,
+ * and the control's state with it. [listModifier] goes on the list, inside pull to refresh, so a pull at the top expands a collapsed title
+ * before it refreshes.
+ */
+// Not the composable's own modifier: it goes on the list inside, never on the column.
+@Suppress("ModifierNaming", "ModifierWithoutDefault")
+@Composable
+internal fun FeedList(
+    state: FeedState,
+    listState: LazyListState,
+    padding: FeedListPadding,
+    filterWidth: Dp,
+    reserve: Dp,
+    listModifier: Modifier,
+) {
+    val layoutDirection = LocalLayoutDirection.current
+    val listPadding = padding.list
+    Column(Modifier.fillMaxSize()) {
+        SubCircuitContent(
+            state.filterScreen,
+            outerEventSink = { event ->
+                if (event is FeedFilterOuterEvent.Changed) state.eventSink(FeedEvent.FilterChanged(event.filter))
+            },
+            // Not the list's padding, whose bottom would open a gap under the control.
+            modifier =
+                Modifier.padding(
+                        start = listPadding.calculateStartPadding(layoutDirection),
+                        top = padding.scaffold.calculateTopPadding(),
+                        end = listPadding.calculateEndPadding(layoutDirection),
+                    )
+                    // As wide as the cards under it, beside the web's side column.
+                    .readableWidth(filterWidth)
+                    // Nothing under it: the list's first gap (12) parts it from the first heading or card (feed/feed-cards).
+                    .padding(top = 8.dp),
+        )
+        val refresh = { state.eventSink(FeedEvent.Refresh) }
+        ContentStateLayout(state.content, UiError.Kind.LoadFeed, onRetry = refresh, contentPadding = listPadding) {
+            if (LocalUiPlatform.current.isMobile) {
+                AppPullToRefresh(
+                    isRefreshing = state.content.isLoading,
+                    onRefresh = refresh,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = listPadding,
+                ) {
+                    Timeline(state, listState, listPadding, showRefreshProgress = false, listModifier, reserve)
+                }
+            } else {
+                Timeline(state, listState, listPadding, showRefreshProgress = true, listModifier, reserve)
+            }
+        }
+    }
 }
 
 @Composable
@@ -196,6 +178,7 @@ private fun Timeline(
     contentPadding: PaddingValues,
     showRefreshProgress: Boolean,
     modifier: Modifier = Modifier,
+    reserve: Dp = 0.dp,
 ) {
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
@@ -204,8 +187,7 @@ private fun Timeline(
     val week = state.week?.takeIf { LocalWebChrome.current == null }
     // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
     val footer = showsWebFooter()
-    val direction = LocalLayoutDirection.current
-    ReadableList(listState, modifier.fillMaxSize(), contentPadding) { listPadding ->
+    ReadableList(listState, modifier.fillMaxSize(), contentPadding, reserve = reserve) { listPadding ->
         LazyColumn(
             state = listState,
             // No top padding: the always-there refresh status row and its 12dp gap already part the list from the filter.
@@ -251,7 +233,7 @@ private fun Timeline(
                     }
                 }
             }
-            if (footer) webFooterItem(listState, 4.dp, listPadding.calculateStartPadding(direction))
+            if (footer) webFooterItem(listState, 4.dp, listPadding)
         }
     }
 }
@@ -306,7 +288,7 @@ private fun GroupsPrompt(state: FeedState, modifier: Modifier = Modifier) {
 
 /** "+": add an activity by hand, or import a file (Android records from its button, and desktop and web can't). */
 @Composable
-private fun AddActivityMenu(state: FeedState, modifier: Modifier = Modifier) {
+internal fun AddActivityMenu(state: FeedState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     val items =
         FeedTexts.addChoices(state, recordInMenu = false)

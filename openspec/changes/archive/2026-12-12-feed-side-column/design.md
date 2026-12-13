@@ -64,6 +64,22 @@ On the web feed the column stands in the 1040dp page right of the 720dp cards, 2
 
 It sends `SideShown` as `SidePane`'s answer changes.
 
+### As built
+
+Where the build departs from the decisions above:
+- **Clubs load everywhere.** The column reads the athlete's clubs on every platform, not only the web, so Coming up can step aside when they have none (`FeedSide.showsComingUp`); Your clubs still shows only on the web.
+- **A narrower wide web window.** Between 840dp and the full 1104dp row, the cards shrink to `min(720, page − 320)` (`readableSpan`'s `reserve`), so the 296dp column and its 24dp gap always fit beside them rather than overlapping.
+- **The header's extra is `WebChrome`'s.** There is no `WebPage` type: the extra is `WebChrome.headerExtra`, set by `WebHeaderExtra { }` from a screen and drawn by `WebChromeTitle` after the scrolled-in title, so `WebHeader.kt` is untouched.
+- **The web's week lives in the column.** On the web Your week shows only at the column's head (compact, opening Goals); a narrow web feed, with no column, has no week card, since the sky's ranges already show the week.
+- **Find on iOS.** `resetRoot(AthleteSearchScreen)` reaches the Search tab through the host: `TabStack.resetRoot` to another tab's root asks `SessionHost` to show that tab (`switchTab`) instead of replacing its own stack.
+- **iOS's pane.** `FeedSideView` is an inset grouped `List` of the two sections (Coming up's rows `AppItemRow`s, Find athletes a bare `AppTextField` with its line as the section's footer), on the trailing side of `SidePaneStack`; the page sends `SideShown(true)` once the pane shows and never sends false, since the loads, once started, stay.
+- **Coming up's line** is one Kotlin rule, `FeedSideTexts.summary` ("Wed, Jun 3 · Lone Peak Riders"), which both UIs draw.
+- From the finish review:
+  - `readableSpan` takes an `inset`, so a list or form whose items pad their cards in still has the cards' edges under the heading.
+  - A form's save bar stands in the same column on the web.
+  - Beside the apps' side pane, Record floats over the list's corner, not the window's.
+  - Coming up fails with its own `LoadUpcomingEvents`.
+
 ## Risks / Trade-offs
 
 - **Every web page moves left.** Pages built assuming centring (forms with side-by-side fields, a page's own side pane) could look off. **Mitigation:** the finish review checks every top page at 1,280dp, and pages beside another (Settings' split) keep their own layout, since `LocalWebChrome` is null there.

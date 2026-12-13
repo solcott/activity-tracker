@@ -25,6 +25,8 @@ internal constructor(
     private val root: Screen,
     private val presenters: Presenters,
     private val keys: RecordKeys,
+    /** Shows the tab whose first screen is the one given, as the host's tab switch does, and says whether it was one. */
+    private val switchTab: (Screen) -> Boolean = { false },
 ) : Navigator {
     /** The stack, first screen first. Never empty. */
     val records: StateFlow<List<HostRecord>>
@@ -135,10 +137,12 @@ internal constructor(
 
     /**
      * Replaces the whole stack with [newRoot]. [options] are ignored: tabs are switched by the host (`SessionHost.select`), not by saving
-     * and restoring one stack as the Compose shell does, and no presenter calls this.
+     * and restoring one stack as the Compose shell does. So a presenter resetting to another tab's first screen (the feed's Find athletes
+     * opening Search) shows that tab, its stack kept, and this one stays as it is.
      */
     override fun resetRoot(newRoot: Screen, options: Navigator.StateOptions): List<Screen> {
         val old = peekBackStack()
+        if (newRoot != root && switchTab(newRoot)) return old
         show(listOf(record(newRoot, isRoot = true)))
         return old
     }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
@@ -20,14 +21,20 @@ import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.isLoading
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
@@ -87,6 +94,8 @@ data class FeedState(
      * the scope or filter, since it describes the athlete. Null until it's first built.
      */
     val week: WeekSummary? = null,
+    /** The wide feed's side column (feed/feed-cards): loaded only once a UI says it shows one ([FeedEvent.SideShown]). */
+    val side: FeedSide = FeedSide(),
     val eventSink: (FeedEvent) -> Unit,
 ) : CircuitUiState {
     /** [content]'s items: the last loaded, or none yet. */
@@ -166,4 +175,60 @@ sealed interface FeedEvent {
      * Either way, they're not asked again.
      */
     data class AnswerGroups(val choice: GroupChoice) : FeedEvent
+
+    /** Whether a UI shows the side column now (a wide window): the column's loads start only once it does. */
+    data class SideShown(val shown: Boolean) : FeedEvent
+
+    /** Tries the side column's loads again, from Coming up's Retry. */
+    data object RetrySide : FeedEvent
+
+    /** Find athletes' Return: opens the Search tab with [FeedSide.find]'s text, if it isn't blank. */
+    data object Find : FeedEvent
+
+    /** A Coming up row: the event's page. */
+    data class OpenEvent(val uri: String) : FeedEvent
+
+    /** A row of the web column's Your clubs: the club's page. */
+    data class OpenClub(val did: String) : FeedEvent
+}
+
+/**
+ * The wide feed's side column (feed/feed-cards, ui/web-shell): Coming up, the next events across the athlete's clubs, Find athletes, and on
+ * the web the athlete's clubs. Its words are [FeedSideTexts]'.
+ */
+@Immutable
+data class FeedSide(
+    /** The next events across the athlete's clubs, at most [FeedSideTexts.COMING_UP] of them, soonest first. */
+    val upcoming: ContentState<ImmutableList<UpcomingClubEvent>> = ContentState(persistentListOf()),
+    /** The athlete's clubs: the web column lists them, and with none Coming up doesn't show. */
+    val clubs: ContentState<ImmutableList<ClubViewBasic>> = ContentState(persistentListOf()),
+    /** Find athletes' field, whose Return sends [FeedEvent.Find]. */
+    val find: TextFieldState = textFieldStateOf(),
+) {
+    /** Whether Coming up shows: unless the athlete's clubs have loaded and there are none. */
+    val showsComingUp: Boolean
+        get() = !(clubs.hasLoaded && clubs.data.isEmpty())
+
+    /** Whether the web column lists Your clubs: once the clubs have loaded and there are some. */
+    val showsClubs: Boolean
+        get() = clubs.data.isNotEmpty()
+
+    /** What Coming up shows: progress, the failure with Retry, or the events. */
+    val upcomingShown: ContentShown
+        get() = ContentShown.of(upcoming, UiError.Kind.LoadUpcomingEvents)
+
+    /** [upcoming]'s events, a copy Swift can read. */
+    val events: List<UpcomingClubEvent>
+        get() = upcoming.data.toList()
+
+    /** [clubs], a copy Swift can read. */
+    val clubList: List<ClubViewBasic>
+        get() = clubs.data.toList()
+
+    /** Whether Coming up says none are coming up: the events have loaded and there are none. */
+    val noneComingUp: Boolean
+        get() = upcoming.hasLoaded && upcoming.data.isEmpty()
+
+    /** What opening [upcoming]'s row sends; it also names `UpcomingClubEvent` for Swift. */
+    fun openEvent(upcoming: UpcomingClubEvent): FeedEvent = FeedEvent.OpenEvent(upcoming.event.uri.value)
 }

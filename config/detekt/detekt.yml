@@ -61,7 +61,8 @@ Compose:
     # are desktop's shell toolbar and its window (ui/app-shell, ui/desktop-window), which pages and menus deep in the window reach.
     # LocalPaneHeader, LocalSplitHeading, LocalPaneEdge and LocalShowLargeTitle tell a page's bar and scroll container that it's a
     # pane under one heading over Settings' split (ui/settings-layout, ui/web-shell).
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle
+    # LocalContentAlignment is the web shell's line-up (ui/web-shell): every readable column, however deep, starts under the heading.
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true

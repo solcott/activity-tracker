@@ -72,6 +72,8 @@ data class FeedFilterState(
     val typePicker: TypePickerState?,
     /** The custom range being picked, or null when no date picker is open. */
     val customRange: CustomRangeState?,
+    /** The athlete's recent types, then the common ones: the web header's filter button offers them ([FeedFilterEvent.PickType]). */
+    val quickTypes: ImmutableList<ActivityType> = persistentListOf(),
     val eventSink: (FeedFilterEvent) -> Unit,
 ) : SubCircuitUiState
 
@@ -143,6 +145,9 @@ sealed interface FeedFilterEvent {
     data class ToggleCategory(val category: SportCategory) : FeedFilterEvent
 
     data object ApplyTypes : FeedFilterEvent
+
+    /** Narrows the list to [type] alone, or to every type for null: the web header's filter button (ui/web-shell). */
+    data class PickType(val type: ActivityType?) : FeedFilterEvent
 
     data object DismissTypes : FeedFilterEvent
 

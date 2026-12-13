@@ -31,7 +31,7 @@ fun CommentComposerBar(
     Surface(modifier, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CommentComposer(state, Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp), focusRequester, hint)
+            CommentComposer(state, Modifier.readableWidth(inset = 16.dp).padding(horizontal = 16.dp, vertical = 8.dp), focusRequester, hint)
         }
     }
 }

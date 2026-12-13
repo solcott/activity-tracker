@@ -8,6 +8,9 @@ import SwiftUI
 /// title shows no menu, and a menu on the inline title would offer the scope twice); Add sits in the bar, unless the tab bar's accessory
 /// shows the feed's pill (iOS 26.1, `feedPillShows`), which holds it then; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
 ///
+/// Once a side pane fits (`SidePane`), `FeedSideView` stands beside the timeline: Coming up in the athlete's clubs and Find athletes,
+/// which load only once it shows (`FeedEvent.SideShown`).
+///
 /// The quote sheet is the posts' (`quoteSheet`), and the report sheet shows once a post's Report sends `ReportingEvent.Open`
 /// (`reporting(_:)`), which a post card's menu offers on someone else's post while reporting is available. The feed loads one page,
 /// on every platform, so it asks for no more.
@@ -19,10 +22,45 @@ struct FeedPage: View {
     @Environment(\.clock) private var clock
     /// Whether the tab bar's accessory shows the feed's pill (iOS 26.1), which then holds Add in place of the bar.
     @Environment(\.feedPillShows) private var pillShows
+    /// Whether the page has room for the side pane beside the timeline (`SidePane.fits`), as the shared feed's Expanded.
+    @State private var wide = false
 
     var body: some View {
+        Group {
+            if wide {
+                SidePaneStack(paneEdge: .trailing) {
+                    FeedSideView(side: state.side, send: send)
+                } main: {
+                    timeline
+                }
+            } else {
+                timeline
+            }
+        }
+        .onGeometryChange(for: Bool.self) {
+            SidePane.fits($0.size)
+        } action: {
+            wide = $0
+        }
+        // The pane's events and clubs load only once it shows, so a phone never asks for them (feed/feed-cards).
+        .onChange(of: wide, initial: true) { _, now in
+            if now {
+                send(FeedEvent.SideShown(shown: true))
+            }
+        }
+        .pageTitle(Text(FeedTexts.shared.title(state: state))) {
+            if !pillShows {
+                addMenu
+            }
+        }
+        .quoteSheet(state.quote)
+        .reporting(state.reporting)
+    }
+
+    /// The timeline's list: the bar, the rows about the load, and the feed once it has loaded.
+    private var timeline: some View {
         let shown = ContentShown.Companion.shared.of(state: state.content, errorKind: .LoadFeed)
-        List {
+        return List {
             // The bar and the rows about the load in a section of their own, with no section gap under it: the first day's heading,
             // which brings the header's own space above it, sits close under the filters (feed/feed-cards), as the shared feed's does.
             Section {
@@ -38,13 +76,6 @@ struct FeedPage: View {
         .listStyle(.insetGrouped)
         .cardSpacing()
         .pullToRefresh(refreshing: refreshing(shown)) { refresh() }
-        .pageTitle(Text(FeedTexts.shared.title(state: state))) {
-            if !pillShows {
-                addMenu
-            }
-        }
-        .quoteSheet(state.quote)
-        .reporting(state.reporting)
     }
 
     // MARK: The bar

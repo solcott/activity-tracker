@@ -94,4 +94,16 @@ class FeedFilterTextsTest {
         assertEquals(3, FeedFilterTexts.chosenRange(DateRange.ThisYear))
         assertEquals(4, FeedFilterTexts.chosenRange(DateRange.Custom(LocalDate(2026, 3, 1), LocalDate(2026, 3, 2))))
     }
+
+    @Test
+    fun theHeadersButtonNamesBothFilters() {
+        assertEquals(
+            AppText.dotted(AppText.named("feed_filter_all_types"), AppText.named("feed_filter_any_time")),
+            FeedFilterTexts.summary(FeedFilter.Default),
+        )
+        assertEquals(
+            AppText.dotted(LabelText.activityType(ride), AppText.named("feed_filter_any_time")),
+            FeedFilterTexts.summary(FeedFilter(persistentSetOf(ride))),
+        )
+    }
 }

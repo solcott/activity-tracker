@@ -44,7 +44,7 @@ class FeedFilterPresenter(private val screen: FeedFilterScreen, private val rece
         // once per change.
         SideEffect(filter) { outerEventSink(FeedFilterOuterEvent.Changed(filter)) }
 
-        return FeedFilterState(filter, typePicker, customRange) { event ->
+        return FeedFilterState(filter, typePicker, customRange, quickTypes) { event ->
             when (event) {
                 FeedFilterEvent.OpenTypes -> draft = filter.types
                 is FeedFilterEvent.ToggleType -> draft = draft?.toggle(event.type)
@@ -57,6 +57,7 @@ class FeedFilterPresenter(private val screen: FeedFilterScreen, private val rece
                     }
                 }
                 FeedFilterEvent.DismissTypes -> draft = null
+                is FeedFilterEvent.PickType -> filter = filter.copy(types = setOfNotNull(event.type).toImmutableSet())
                 is FeedFilterEvent.SetRange -> filter = filter.copy(range = event.range)
                 FeedFilterEvent.OpenCustomRange -> customRange = CustomRangeState(start = null)
                 is FeedFilterEvent.PickRangeDate -> {
