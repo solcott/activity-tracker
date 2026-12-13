@@ -77,6 +77,9 @@ open class ClubRepositoryFixture {
     /** Canned group host answers by NSID, as JSON, ahead of the fixture's own (club moderation's `org.atgrp.mod.*`). */
     protected val hostAnswers = mutableMapOf<String, String>()
 
+    /** Whether the PDS and the host answer `com.atproto.repo.putRecord` as one that wrote the record, rather than with `{}`. */
+    protected var answersRepoPuts = false
+
     /** The scope the host grants the club session from `provisionGroup`. */
     protected var provisionScope = OAuthClientConfig.CLUB_SCOPE
 
@@ -233,6 +236,7 @@ open class ClubRepositoryFixture {
                         """"avatar":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiavatar"},"mimeType":"image/jpeg","size":3}}""",
                 )
             method == "com.atproto.space.createSpace" -> json("""{"space":"at:space/${club.value}/${Nsid.SPACE_CLUB}/self"}""")
+            method == "com.atproto.repo.putRecord" && answersRepoPuts -> json("""{"uri":"at://${club.value}/c/r","cid":"bafy"}""")
             method == "com.atproto.space.putRecord" -> json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafy"}""")
             method == "com.atproto.repo.uploadBlob" ->
                 json("""{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiclubphoto"},"mimeType":"image/jpeg","size":3}}""")
