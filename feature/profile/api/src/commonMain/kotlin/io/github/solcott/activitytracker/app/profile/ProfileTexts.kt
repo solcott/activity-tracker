@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.HeightConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
@@ -350,11 +351,12 @@ object ProfileTexts {
     /**
      * The tabs a page offers by the account's [organizationKind] (null for an athlete): an athlete's Activities and Posts; an
      * organization's Updates, then, while its counted vouches cover any ([vouched], clubs/delegated-verification), its members named by
-     * their relation ("Teams · 48"), then Posts.
+     * their relation ("Teams · 48"), then Posts; a brand's Posts alone, which its page lays out with no tab row.
      */
     fun tabs(organizationKind: String?, vouched: VouchedCount? = null): ImmutableList<ProfileTabOption> =
         when (organizationKind) {
                 null -> listOf(ProfileTab.Activities, ProfileTab.Posts)
+                OrganizationKind.BRAND -> listOf(ProfileTab.Posts)
                 else -> listOfNotNull(ProfileTab.Updates, ProfileTab.Members.takeIf { (vouched?.count ?: 0) > 0 }, ProfileTab.Posts)
             }
             .map { ProfileTabOption(it, tab(it, vouched)) }

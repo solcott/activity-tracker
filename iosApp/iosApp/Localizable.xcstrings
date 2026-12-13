@@ -31285,6 +31285,72 @@
         }
       }
     },
+    "org_brand_declined_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You show as an ordinary account. Moving your handle to another domain of your own asks for a new review."
+          }
+        }
+      }
+    },
+    "org_brand_declined_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not approved as a brand"
+          }
+        }
+      }
+    },
+    "org_brand_waiting_domain_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set your handle to your brand's own domain, such as specialized.com. Until then you show as an ordinary account."
+          }
+        }
+      }
+    },
+    "org_brand_waiting_domain_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A brand needs its own domain"
+          }
+        }
+      }
+    },
+    "org_brand_waiting_review_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app's operators check every brand against its domain. Until they approve it, you show as an ordinary account."
+          }
+        }
+      }
+    },
+    "org_brand_waiting_review_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for review"
+          }
+        }
+      }
+    },
     "org_class_education" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31336,6 +31402,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your club doesn't list this organization yet"
+          }
+        }
+      }
+    },
+    "org_kind_brand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brand"
           }
         }
       }
@@ -31571,6 +31648,17 @@
         }
       }
     },
+    "org_settings_intro_brand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A brand posts as itself. Once the app's operators approve it for its domain, its page shows as a brand."
+          }
+        }
+      }
+    },
     "org_settings_kind" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31578,6 +31666,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kind"
+          }
+        }
+      }
+    },
+    "org_settings_kind_brand_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A maker of gear, such as bikes, shoes or skis."
           }
         }
       }
@@ -51444,6 +51543,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teams"
+          }
+        }
+      }
+    },
+    "vouch_kinds_brand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "brands"
           }
         }
       }

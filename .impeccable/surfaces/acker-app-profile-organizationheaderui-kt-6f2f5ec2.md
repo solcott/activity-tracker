@@ -58,3 +58,11 @@ Picks (recommended, taken 2026-12-12):
 8. Organization settings (A's notice): Brand in the kind choice ("A maker of gear, such as bikes, shoes or skis."), the club and Apply hidden for a brand, and an `AppBanner` review notice while it waits for a domain, waits for review, or was declined.
 Product: a. individual accounts only, never clubs; b. no club link and no grants; c. an operator approves the DID for the domain it had, counting only while that domain verifies, and a new domain needs review again; d. Approve reserves the name by default, and a name reserved for someone else can't be approved.
 iOS draws the same from the same states and texts (`OrganizationHeader`, `ProfilePage`, `OrganizationSettingsView`).
+
+### Brand accounts finish review (Dec 13, 2026)
+
+Verdict: pass with fixes (impeccable-finish-reviewer, against picks 1, 2 and 8, product a–d and DESIGN.md; no comp, since the sketch was never committed; Compose captures from the screenshot suite, iOS from the 26.0 snapshots, recorded after the review). Every element matched: the Brand chip and the classless domain badge, no grant or club strip, Posts alone with no tab row on both platforms, Brand in the kind choice with the club strip hidden, and the Info review notice for each waiting or declined status, none once approved. The material fixes, applied:
+1. The switching-to-Brand sample's save bar names the club it drops ("2 changes · Kind, Club"), as the presenter does, and its reference was recaptured.
+2. The iOS brand samples (the profile and the five Organization settings states) were recorded on the iOS 26.0 simulator and looked at: the notice is a plain section, as the iOS club notice is.
+
+DESIGN.md: the Brands bullet under "Organization page" and the Brand line in "Small badges".

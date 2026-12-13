@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.settings.OrganizationSettingsTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.app.BrandReview
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
 import io.github.solcott.uistate.hasLoaded
@@ -253,6 +254,100 @@ class OrganizationSettingsPresenterTest {
             val notice = ended.clubNotices.single()
             assertFalse(notice.linking)
             assertEquals(OrganizationClubNotice.Reason.NoSession, notice.reason)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val brandRecord =
+        """{"${'$'}type":"app.activitytracker.actor.organization","kind":"brand","createdAt":"2026-01-01T00:00:00Z","about":"Bikes"}"""
+
+    /** The account's own profile as the AppView serves it, its brand's review at [review]. */
+    private fun serveReview(review: String) {
+        fixture.servedProfiles[fixture.did.value] =
+            """{"did":"${fixture.did.value}","handle":"trek.test","organization":{"kind":"brand","brandReview":"$review"}}"""
+    }
+
+    /** A declared brand shows where its review stands, and no club strip or Link a club note (clubs/organization-accounts). */
+    @Test
+    fun aBrandShowsItsReviewAndNoClub() = runTest {
+        for (review in listOf(BrandReview.WAITING_FOR_DOMAIN, BrandReview.WAITING_FOR_REVIEW, BrandReview.DECLINED)) {
+            fixture.organizationRecord = brandRecord
+            serveReview(review)
+            presenterTestOf(presenter()) {
+                val loaded = awaitUntil { it.content.hasLoaded && it.declared && it.brandReview != null }
+                assertEquals(review, loaded.brandReview)
+                assertEquals(OrganizationTexts.brandNotice(review), loaded.brandNotice)
+                assertTrue(loaded.isBrand)
+                assertFalse(loaded.showsClub)
+                assertNull(loaded.linkNote)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    /** An approved brand shows no notice. */
+    @Test
+    fun anApprovedBrandShowsNoNotice() = runTest {
+        fixture.organizationRecord = brandRecord
+        serveReview(BrandReview.APPROVED)
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.content.hasLoaded && it.brandReview == BrandReview.APPROVED }
+            assertNull(loaded.brandNotice)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A review that can't be read shows no notice and no error: the form still works. */
+    @Test
+    fun aFailedReviewReadShowsNoNotice() = runTest {
+        fixture.organizationRecord = brandRecord
+        fixture.servedProfiles[fixture.did.value] = "not a profile"
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.content.hasLoaded && it.declared }
+            testScheduler.runCurrent()
+            assertNull(loaded.brandReview)
+            assertNull(loaded.brandNotice)
+            assertNull(loaded.error)
+            assertTrue(loaded.isBrand)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Declaring a brand writes no club, whatever the hidden club strip held. */
+    @Test
+    fun declaringABrandWritesNoClub() = runTest {
+        presenterTestOf(presenter()) {
+            awaitUntil { it.content.hasLoaded }.eventSink(OrganizationSettingsEvent.Declare)
+            awaitUntil { it.declared }.eventSink(OrganizationSettingsEvent.ClubChanged(SessionTestFixture.CLUB.value))
+            awaitUntil { it.club == SessionTestFixture.CLUB.value }.eventSink(OrganizationSettingsEvent.KindChanged(OrganizationKind.BRAND))
+            val brand = awaitUntil { it.isBrand }
+            assertFalse(brand.showsClub)
+            assertEquals(listOf(OrganizationSettingsTexts.kindLabel), brand.changes.toList(), "the hidden club isn't a change")
+            brand.eventSink(OrganizationSettingsEvent.Save)
+            awaitUntil { it.stored && !it.saving }
+            val record = assertNotNull(stored())
+            assertEquals(OrganizationKind.BRAND, record.kind)
+            assertNull(record.club)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A linked land manager switching to Brand drops its club in the saved record, and the form's club with it. */
+    @Test
+    fun switchingALinkedOrganizationToBrandDropsItsClub() = runTest {
+        fixture.organizationRecord =
+            """{"${'$'}type":"app.activitytracker.actor.organization","kind":"landManager","club":"${SessionTestFixture.CLUB.value}",""" +
+                """"createdAt":"2026-01-01T00:00:00Z"}"""
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.content.hasLoaded && it.stored }
+            assertTrue(loaded.showsClub)
+            loaded.eventSink(OrganizationSettingsEvent.KindChanged(OrganizationKind.BRAND))
+            val brand = awaitUntil { it.isBrand }
+            assertEquals(listOf(OrganizationSettingsTexts.kindLabel, OrganizationSettingsTexts.clubLabel), brand.changes.toList())
+            brand.eventSink(OrganizationSettingsEvent.Save)
+            val saved = awaitUntil { stored()?.kind == OrganizationKind.BRAND && !it.saving }
+            assertNull(stored()?.club)
+            assertNull(saved.club)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -401,6 +401,7 @@ typealias TextSource = TextPackage.TextSource
 typealias StatText = TextPackage.StatText
 typealias LabelText = TextPackage.LabelText
 typealias OrganizationTexts = TextPackage.OrganizationTexts
+typealias BrandNotice = TextPackage.BrandNotice
 typealias ErrorTexts = TextPackage.ErrorTexts
 typealias ChoiceOption = TextPackage.ChoiceOption
 typealias ExplanationText = TextPackage.ExplanationText

@@ -32,6 +32,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.BlockRecord
       - io.github.solcott.activitytracker.lexicon.app.BlockSource
       - io.github.solcott.activitytracker.lexicon.app.Boundary
+      - io.github.solcott.activitytracker.lexicon.app.BrandReview
       - io.github.solcott.activitytracker.lexicon.app.CardPreview
       - io.github.solcott.activitytracker.lexicon.app.CardRoute
       - io.github.solcott.activitytracker.lexicon.app.ChannelSource

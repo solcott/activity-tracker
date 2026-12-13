@@ -242,6 +242,10 @@ data class ProfileState(
     val tabs: ImmutableList<ProfileTabOption>
         get() = ProfileTexts.tabs(profile?.organization?.kind, profile?.organization?.vouched)
 
+    /** Whether the page draws its tab row: not for a single tab (a brand's Posts, listed directly under the header). */
+    val showsTabRow: Boolean
+        get() = tabs.size > 1
+
     /** The tab showing: the chosen one when the page offers it, else the page's first (an organization opens on Updates). */
     val shownTab: ProfileTab
         get() = tabs.firstOrNull { it.tab == tab }?.tab ?: tabs.first().tab

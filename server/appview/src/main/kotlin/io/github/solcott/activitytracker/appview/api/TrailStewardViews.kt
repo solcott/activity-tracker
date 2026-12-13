@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateBlobs
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.StewardNoticeRow
 import io.github.solcott.activitytracker.appview.segments.StewardOnTrail
 import io.github.solcott.activitytracker.appview.segments.aliasesOf
+import io.github.solcott.activitytracker.appview.segments.brandReviewOf
 import io.github.solcott.activitytracker.appview.segments.grantStanding
 import io.github.solcott.activitytracker.appview.segments.linksOf
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
@@ -36,6 +38,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.OrganizationGrant
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
 import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
@@ -84,6 +87,12 @@ class TrailStewardViews(
     internal fun JdbcTransaction.organizationProfileOf(did: String, viewer: Did?): OrganizationProfile? {
         val row = Organizations.selectAll().where { Organizations.did eq did }.singleOrNull() ?: return null
         val view = organizationViewsOf(listOf(did), domains, avatars, images)[did]
+        return if (row[Organizations.kind] == OrganizationKind.BRAND) brandProfileOf(did, row, view, viewer)
+        else trailProfileOf(did, row, view, viewer)
+    }
+
+    /** A non-brand organization's side: its kind and text, its domain and class, its linked club, its grant, its claimed club. */
+    private fun JdbcTransaction.trailProfileOf(did: String, row: ResultRow, view: OrganizationView?, viewer: Did?): OrganizationProfile {
         val club = linksOf(orgs = listOf(did)).singleOrNull()?.club
         val now = clock.now().toEpochMilliseconds()
         val grant =
@@ -104,6 +113,29 @@ class TrailStewardViews(
             club = club?.let { trailClubViews(listOf(it))[it] },
             clubClaimed = row[Organizations.clubDid]?.takeIf { club == null && viewer?.value == did }?.let(::Did),
             grant = grant,
+        )
+    }
+
+    /**
+     * Brand [did]'s organization side: as any organization's while it counts (its view is served, [orgIdentitiesOf]), with no club, grant
+     * or class; to anyone else none until then. To [viewer] alone when it is [did], always, with its review status ([brandReviewOf]).
+     */
+    private fun JdbcTransaction.brandProfileOf(did: String, row: ResultRow, view: OrganizationView?, viewer: Did?): OrganizationProfile? {
+        val own = viewer?.value == did
+        if (view == null && !own) return null
+        val review =
+            if (own) {
+                val handle = Actors.select(Actors.handle).where { Actors.did eq did }.singleOrNull()?.get(Actors.handle)
+                brandReviewOf(did, handle ?: Handle.INVALID.value, domains)
+            } else {
+                null
+            }
+        return OrganizationProfile(
+            OrganizationKind.BRAND,
+            about = row[Organizations.about],
+            contact = row[Organizations.contact],
+            domain = view?.domain,
+            brandReview = review,
         )
     }
 

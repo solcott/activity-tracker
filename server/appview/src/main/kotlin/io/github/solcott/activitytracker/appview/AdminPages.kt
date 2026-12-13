@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.appview.admin.VerifiersPage
 import io.github.solcott.activitytracker.appview.identity.IdentityOperations
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
+import io.github.solcott.activitytracker.appview.segments.BrandReviewDecisions
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.SegmentQueue
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecisions
@@ -39,9 +40,12 @@ internal fun adminPages(
         HealthPage(health),
         JobQueuesPage(SegmentQueue(db, indexer.segmentJobs)),
         SegmentsPage.of(config, db, indexer.segmentPins, indexer.segmentJobs),
-        StewardsPage(StewardshipDecisions(db, clubDomains), BoundaryCandidateStore(db, config.segmentImporter)) {
-            IdentityAdminQueries.organization(db, it)
-        },
+        StewardsPage(
+            StewardshipDecisions(db, clubDomains),
+            BoundaryCandidateStore(db, config.segmentImporter),
+            evidence = { IdentityAdminQueries.organization(db, it) },
+            brands = BrandReviewDecisions(db, clubDomains, identity),
+        ),
         accounts,
         VerifiersPage(db, identity, BoundaryCandidateStore(db, config.segmentImporter), resolveHandle),
         ReservedNamesPage(db, identity),

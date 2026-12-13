@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
 import io.github.solcott.activitytracker.lexicon.app.clampText
@@ -55,6 +56,13 @@ class OrganizationRepository(
         .getOrNull()
         ?.let { reservedName(it) }
 
+    /**
+     * Where the account's brand review stands (clubs/organization-accounts), from its own profile view, the one view that carries it: a
+     * `BrandReview` value, or null when it declares no brand or the AppView hasn't indexed it as one. A failed read throws.
+     */
+    suspend fun brandReview(): String? =
+        clients.appView.query(GetProfile.method, GetProfile.Params(clients.did.value)).organization?.brandReview
+
     /** The signed-in account's handle, as the session holds it. */
     val handle: String
         get() = clients.handle.value
@@ -83,8 +91,8 @@ class OrganizationRepository(
 
     /**
      * Declares the account an organization of [kind] (an unknown one saved as a trail organization), with [about] and [contact] trimmed and
-     * held to their limits (blank ones left out), naming [club] as the club that posts its trail updates. A rewrite keeps the first
-     * `createdAt`.
+     * held to their limits (blank ones left out), naming [club] as the club that posts its trail updates (never for a brand). A rewrite
+     * keeps the first `createdAt`.
      */
     suspend fun save(kind: String, about: String?, contact: String?, club: Did?) {
         val before = own()
@@ -94,7 +102,8 @@ class OrganizationRepository(
                 createdAt = before?.createdAt ?: clock.now(),
                 about = about?.trim()?.let { ActivityRecord.clampText(it, OrganizationRecord.MAX_ABOUT_GRAPHEMES) }?.ifEmpty { null },
                 contact = contact?.trim()?.let { ActivityRecord.clampText(it, OrganizationRecord.MAX_CONTACT_GRAPHEMES) }?.ifEmpty { null },
-                club = club?.takeIf { it != clients.did },
+                // A brand never links a club (clubs/organization-accounts).
+                club = club?.takeIf { it != clients.did && kind != OrganizationKind.BRAND },
             )
         change(Pending.Saved(record)) { writer.put(Nsid.ACTOR_ORGANIZATION, RKEY, OrganizationRecord.serializer(), record) }
     }

@@ -69,4 +69,16 @@ class ProfileOrganizationUiTest {
         onNodeWithText("Updates").assertDoesNotExist()
         onAllNodesWithText("Activities").onFirst().assertExists()
     }
+
+    /** A counted brand's page: the Brand chip and its plain domain badge, then its posts under the header with no tab row. */
+    @Test
+    fun aBrandListsItsPostsWithNoTabRow() = runComposeUiTest {
+        val brand = ProfileSamples.variants.getValue("brand")
+        setContent { AppPreview { ProfileUi(brand) } }
+        onNodeWithText("Brand", useUnmergedTree = true).assertExists()
+        onAllNodesWithText("trek.test", substring = true, useUnmergedTree = true).onFirst().assertExists()
+        onNodeWithText("Posts").assertDoesNotExist()
+        onNodeWithText("Activities").assertDoesNotExist()
+        onNodeWithText("Updates").assertDoesNotExist()
+    }
 }

@@ -79,6 +79,10 @@
           "constants": "OrganizationKind",
           "reason": "The kinds of organization, shared by the record and its views."
         },
+        "brandReview": {
+          "constants": "BrandReview",
+          "reason": "Where a brand's operator review stands, read by its Organization settings."
+        },
         "class": {
           "constants": "OrganizationClass",
           "property": "organizationClass",

@@ -13,8 +13,8 @@
           "kind": {
             "type": "string",
             "maxLength": 64,
-            "knownValues": ["trailOrganization", "landManager", "league", "team"],
-            "description": "What kind of organization it is: league is a governing body or league, team a team or chapter (clubs/delegated-verification). An unknown value reads as trailOrganization."
+            "knownValues": ["trailOrganization", "landManager", "league", "team", "brand"],
+            "description": "What kind of organization it is: league is a governing body or league, team a team or chapter (clubs/delegated-verification), brand a maker of gear, shown as one only once an operator has reviewed it (clubs/organization-accounts). A brand names no club. An unknown value reads as trailOrganization."
           },
           "about": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "Who the organization is." },
           "contact": { "type": "string", "maxLength": 2000, "maxGraphemes": 200, "description": "How people reach the organization: an address or a page of its own." },

@@ -445,6 +445,19 @@ object OrgClasses : Table("org_classes") {
 }
 
 /**
+ * An operator's decision on a brand (clubs/organization-accounts): [domain] is the verified handle, lowercased, it was decided for, and
+ * [decision] `approved` or `declined` (a revoke writes `declined`). Operator data; counted when read ([Brands]).
+ */
+object BrandReviews : Table("brand_reviews") {
+    val did = varchar("did", 255)
+    val domain = varchar("decided_domain", 255)
+    val decision = varchar("decision", 16)
+    val decidedBy = varchar("decided_by", 255)
+    val decidedAt = long("decided_at")
+    override val primaryKey = PrimaryKey(did)
+}
+
+/**
  * A club's trail update (segments/trail-updates), from its trails space, keyed by its repo-style URI. [expiresAt] is capped at 90 days
  * after it was created; [indexedAt], kept on a rewrite, dates it.
  */

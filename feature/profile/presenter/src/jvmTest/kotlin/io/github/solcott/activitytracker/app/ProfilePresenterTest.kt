@@ -70,7 +70,9 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.BrandReview
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
@@ -112,6 +114,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class ProfilePresenterTest {
     private val alice = Did("did:plc:alice")
     private var bob = """{"did":"did:plc:bob","handle":"bob.test","followersCount":3}"""
+    private var aliceProfile = """{"did":"$alice","handle":"alice.test","followPolicy":"approve"}"""
 
     /** Holds each `putRecord` until completed, so the test sees the follow in flight. */
     private val putGate = CompletableDeferred<Unit>()
@@ -164,7 +167,7 @@ class ProfilePresenterTest {
                     "/xrpc/${Nsid.ACTOR_GET_PROFILE}" -> {
                         if (failProfile) throw IOException("Connection refused")
                         if (request.url.parameters["actor"] == alice.value) {
-                            respond("""{"did":"$alice","handle":"alice.test","followPolicy":"approve"}""", headers = json)
+                            respond(aliceProfile, headers = json)
                         } else {
                             respond(bob, headers = json)
                         }
@@ -652,6 +655,45 @@ class ProfilePresenterTest {
             assertEquals(PathScreen(path), navigator.awaitNextScreen())
             state.eventSink(ProfileEvent.OpenClub(CLUB))
             assertEquals(ClubScreen(CLUB), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A counted brand's page offers Posts alone, with no tab row (clubs/organization-accounts). */
+    @Test
+    fun aBrandOffersPostsAloneWithNoTabRow() = runTest {
+        bob =
+            """{"did":"did:plc:bob","handle":"trek.test","displayName":"Trek Bicycle","organization":{"kind":"brand",""" +
+                """"domain":"trek.test"}}"""
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.profile != null }
+            assertEquals(listOf(ProfileTab.Posts), loaded.tabs.map { it.tab })
+            assertFalse(loaded.showsTabRow)
+            assertEquals(ProfileTab.Posts, loaded.shownTab)
+            assertEquals(OrganizationKind.BRAND, loaded.profile?.organization?.kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The account's own brand before approval shows as it does to everyone else: an ordinary account, with an athlete's tabs. */
+    @Test
+    fun anOwnBrandAwaitingReviewShowsAsAnOrdinaryAccount() = runTest {
+        for (review in listOf(BrandReview.WAITING_FOR_DOMAIN, BrandReview.WAITING_FOR_REVIEW, BrandReview.DECLINED)) {
+            aliceProfile = """{"did":"$alice","handle":"alice.test","organization":{"kind":"brand","brandReview":"$review"}}"""
+            presenterTestOf(presenter(actor = alice.value)) {
+                val loaded = awaitUntil { it.profile != null && it.isSelf }
+                assertNull(loaded.profile?.organization, review)
+                assertEquals(listOf(ProfileTab.Activities, ProfileTab.Posts), loaded.tabs.map { it.tab })
+                assertTrue(loaded.showsTabRow)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+        aliceProfile =
+            """{"did":"$alice","handle":"alice.test","organization":{"kind":"brand","brandReview":"approved","domain":"alice.test"}}"""
+        presenterTestOf(presenter(actor = alice.value)) {
+            val loaded = awaitUntil { it.profile != null && it.isSelf }
+            assertEquals(OrganizationKind.BRAND, loaded.profile?.organization?.kind)
+            assertEquals(listOf(ProfileTab.Posts), loaded.tabs.map { it.tab })
             cancelAndIgnoreRemainingEvents()
         }
     }

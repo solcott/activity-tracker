@@ -2,13 +2,18 @@ package io.github.solcott.activitytracker.app.text
 
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.BrandReview
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
 import io.github.solcott.activitytracker.lexicon.app.OrganizationGrant
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
 import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** What organizations' badges, kinds, grants and links say (clubs/organization-accounts). */
 class OrganizationTextsTest {
@@ -38,7 +43,35 @@ class OrganizationTextsTest {
     fun anUnknownKindReadsAsATrailOrganization() {
         assertEquals(AppText.named("org_kind_land_manager"), OrganizationTexts.kind(OrganizationKind.LAND_MANAGER))
         assertEquals(AppText.named("org_kind_trail_organization"), OrganizationTexts.kind(OrganizationKind.TRAIL_ORGANIZATION))
-        assertEquals(AppText.named("org_kind_trail_organization"), OrganizationTexts.kind("brand"))
+        assertEquals(AppText.named("org_kind_brand"), OrganizationTexts.kind(OrganizationKind.BRAND))
+        assertEquals(AppText.named("org_kind_trail_organization"), OrganizationTexts.kind("chainOfShops"))
+    }
+
+    @Test
+    fun aBrandShowsAsOneOnlyOnceApproved() {
+        val brand = OrganizationProfile(OrganizationKind.BRAND, domain = Handle("trek.test"))
+        assertTrue(OrganizationTexts.isShownAsBrand(brand))
+        assertTrue(OrganizationTexts.isShownAsBrand(brand.copy(brandReview = BrandReview.APPROVED)))
+        for (review in listOf(BrandReview.WAITING_FOR_DOMAIN, BrandReview.WAITING_FOR_REVIEW, BrandReview.DECLINED)) {
+            val own = brand.copy(brandReview = review)
+            assertFalse(OrganizationTexts.isShownAsBrand(own))
+            assertNull(OrganizationTexts.asOthersSeeIt(own))
+        }
+        assertEquals(brand, OrganizationTexts.asOthersSeeIt(brand))
+        val land = OrganizationProfile(OrganizationKind.LAND_MANAGER)
+        assertFalse(OrganizationTexts.isShownAsBrand(land))
+        assertEquals(land, OrganizationTexts.asOthersSeeIt(land))
+        assertNull(OrganizationTexts.asOthersSeeIt(null))
+    }
+
+    @Test
+    fun aBrandsNoticeSaysWhereItsReviewStands() {
+        assertEquals(AppText.named("org_brand_waiting_domain_title"), OrganizationTexts.brandNotice(BrandReview.WAITING_FOR_DOMAIN)?.title)
+        assertEquals(AppText.named("org_brand_waiting_review_body"), OrganizationTexts.brandNotice(BrandReview.WAITING_FOR_REVIEW)?.body)
+        assertEquals(AppText.named("org_brand_declined_title"), OrganizationTexts.brandNotice(BrandReview.DECLINED)?.title)
+        assertNull(OrganizationTexts.brandNotice(BrandReview.APPROVED))
+        assertNull(OrganizationTexts.brandNotice(null))
+        assertNull(OrganizationTexts.brandNotice("onHold"))
     }
 
     @Test

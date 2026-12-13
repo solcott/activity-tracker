@@ -53,7 +53,10 @@ private fun JdbcTransaction.orgClubsAmong(dids: Collection<String>): List<String
 /** Both sides of a counted link: the organization account and the club acting for it. */
 data class OrgLink(val org: String, val club: String)
 
-/** The counted links among [orgs] (as accounts naming a club) and [clubs] (as clubs naming an account): those whose two sides agree. */
+/**
+ * The counted links among [orgs] (as accounts naming a club) and [clubs] (as clubs naming an account): those whose two sides agree. A brand
+ * is never linked, whichever side names the other.
+ */
 internal fun JdbcTransaction.linksOf(orgs: Collection<String> = emptyList(), clubs: Collection<String> = emptyList()): List<OrgLink> {
     val claimed =
         orgs.distinct().inChunks { chunk ->
@@ -86,7 +89,8 @@ internal fun JdbcTransaction.linksOf(orgs: Collection<String> = emptyList(), clu
                     .map { it[Organizations.did] to it[Organizations.clubDid] }
             }
             .toMap()
-    return candidates.filter { clubSays[it.club] == it.org && orgSays[it.org] == it.club }
+    val brands = declaredBrandsAmong(candidates.map { it.org })
+    return candidates.filter { clubSays[it.club] == it.org && orgSays[it.org] == it.club && it.org !in brands }
 }
 
 /**
@@ -112,7 +116,10 @@ internal fun JdbcTransaction.orgsActedForBy(clubs: Collection<String>): Map<Stri
 /** What an organization is: its kind and its stored, verified handle (a club's or an account's). */
 data class OrgIdentity(val did: String, val kind: String, val handle: String)
 
-/** Each of [dids] that is an organization: an account with an `actor.organization`, or an organization club. */
+/**
+ * Each of [dids] that is an organization: an account with an `actor.organization`, or an organization club. A brand is one only while it
+ * counts ([countedBrands]); until then it is an ordinary account here, and so in every view built from this.
+ */
 internal fun JdbcTransaction.orgIdentitiesOf(dids: Collection<String>): Map<String, OrgIdentity> {
     if (dids.isEmpty()) return emptyMap()
     val accounts =
@@ -125,9 +132,15 @@ internal fun JdbcTransaction.orgIdentitiesOf(dids: Collection<String>): Map<Stri
                     .map { OrgIdentity(it[Organizations.did], it[Organizations.kind], it.getOrNull(Actors.handle) ?: Handle.INVALID.value) }
             }
             .associateBy { it.did }
+            .let { found ->
+                val brands = found.values.filter { it.kind == OrganizationKind.BRAND }.map { it.did }
+                val counted = countedBrands(brands)
+                found.filterValues { it.kind != OrganizationKind.BRAND || it.did in counted }
+            }
+    val declared = declaredBrandsAmong(dids)
     val clubs =
         dids
-            .filter { it !in accounts }
+            .filter { it !in accounts && it !in declared }
             .distinct()
             .inChunks { chunk ->
                 Clubs.select(Clubs.did, Clubs.kind, Clubs.handle)
@@ -142,10 +155,11 @@ internal fun JdbcTransaction.orgIdentitiesOf(dids: Collection<String>): Map<Stri
 
 /**
  * The class of each of [orgs] (DID to stored handle) whose handle is a domain of its own ([domains]): an operator's when it set one, else
- * the domain's own ([autoClassOf]). One whose domain doesn't verify has none.
+ * the domain's own ([autoClassOf]). One whose domain doesn't verify has none, and neither has a brand.
  */
 internal fun JdbcTransaction.orgClassesOf(orgs: Map<String, String>, domains: ClubDomains): Map<String, OrgClass> {
-    val verified = orgs.mapNotNull { (did, handle) -> domains.of(handle)?.let { did to it } }.toMap()
+    val brands = declaredBrandsAmong(orgs.keys)
+    val verified = orgs.filterKeys { it !in brands }.mapNotNull { (did, handle) -> domains.of(handle)?.let { did to it } }.toMap()
     if (verified.isEmpty()) return emptyMap()
     val set =
         verified.keys

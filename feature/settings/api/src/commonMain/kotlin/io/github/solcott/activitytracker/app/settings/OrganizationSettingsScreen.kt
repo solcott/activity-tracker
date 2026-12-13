@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.BrandNotice
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.VerificationTexts
@@ -153,6 +154,11 @@ data class OrganizationSettingsState(
     val signingInAsClub: Boolean = false,
     /** The scope this organization's vouches are judged by (clubs/delegated-verification); null while unknown and when it may not vouch. */
     val vouchScope: VouchScope? = null,
+    /**
+     * Where the account's brand review stands (`BrandReview`, clubs/organization-accounts), from its own profile; null while unknown, when
+     * it declares no brand, and when the read failed.
+     */
+    val brandReview: String? = null,
     val eventSink: (OrganizationSettingsEvent) -> Unit = {},
 ) : CircuitUiState, SavesChanges, DiscardsChanges {
     override fun back() = eventSink(OrganizationSettingsEvent.Back)
@@ -202,9 +208,30 @@ data class OrganizationSettingsState(
     val clubName: AppText
         get() = clubs.firstOrNull { it.did == club }?.let { AppText.written(it.name) } ?: AppText.named("org_settings_club_none")
 
-    /** "Link a club to post trail updates" while an organization names no club; it can't apply for trails until it does. */
+    /**
+     * "Link a club to post trail updates" while an organization names no club; it can't apply for trails until it does. Never a brand's.
+     */
     val linkNote: AppText?
-        get() = OrganizationTexts.linkClub.takeIf { declared && club == null }
+        get() = OrganizationTexts.linkClub.takeIf { declared && club == null && !isBrand }
+
+    /** Whether the form's kind is Brand, which names no club and applies for nothing: the club strip and its notes are hidden. */
+    val isBrand: Boolean
+        get() = kind == OrganizationKind.BRAND
+
+    /** What the page is for, over the form: a brand's own words while the kind is Brand, which posts through no club. */
+    val intro: AppText
+        get() = if (isBrand) OrganizationSettingsTexts.introBrand else OrganizationSettingsTexts.intro
+
+    /** Whether the club strip shows: for every kind but Brand. */
+    val showsClub: Boolean
+        get() = declared && !isBrand
+
+    /**
+     * The brand's review notice while it waits for a domain, waits for review, or was declined, with what comes next; null otherwise, and
+     * while the form's kind isn't Brand.
+     */
+    val brandNotice: BrandNotice?
+        get() = OrganizationTexts.brandNotice(brandReview).takeIf { isBrand }
 
     /** Whether Save can be pressed: the record has loaded, something changed, the texts fit, and nothing is saving. */
     override val canSave: Boolean
@@ -257,6 +284,7 @@ sealed interface OrganizationSettingsEvent {
 object OrganizationSettingsTexts {
     val title: AppText = AppText.named("org_settings_title")
     val intro: AppText = AppText.named("org_settings_intro")
+    val introBrand: AppText = AppText.named("org_settings_intro_brand")
     val declare: AppText = AppText.named("org_settings_declare")
     val kindLabel: AppText = AppText.named("org_settings_kind")
     val about: AppText = AppText.named("org_settings_about")
@@ -273,7 +301,13 @@ object OrganizationSettingsTexts {
     val publicNote: AppText = OrganizationTexts.publicNote
 
     val kinds: ImmutableList<String> =
-        persistentListOf(OrganizationKind.TRAIL_ORGANIZATION, OrganizationKind.LAND_MANAGER, OrganizationKind.LEAGUE, OrganizationKind.TEAM)
+        persistentListOf(
+            OrganizationKind.TRAIL_ORGANIZATION,
+            OrganizationKind.LAND_MANAGER,
+            OrganizationKind.LEAGUE,
+            OrganizationKind.TEAM,
+            OrganizationKind.BRAND,
+        )
 
     /** The kind strip's choices, each with what it means. */
     val kindOptions: ImmutableList<ChoiceOption>
@@ -294,6 +328,7 @@ object OrganizationSettingsTexts {
                 OrganizationKind.LAND_MANAGER -> "org_settings_kind_land_manager_help"
                 OrganizationKind.LEAGUE -> "org_settings_kind_league_help"
                 OrganizationKind.TEAM -> "org_settings_kind_team_help"
+                OrganizationKind.BRAND -> "org_settings_kind_brand_help"
                 else -> "org_settings_kind_trail_organization_help"
             },
         )
