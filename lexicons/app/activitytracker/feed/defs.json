@@ -499,6 +499,7 @@
         "creator": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
         "record": { "type": "ref", "ref": "app.activitytracker.feed.segment" },
         "distanceMeters": { "type": "integer", "minimum": 0, "description": "The line's length, computed by the AppView." },
+        "track": { "type": "ref", "ref": "#trackView", "description": "Its track type and whether it is ranked, on a segment of kind track only (segments/lap-tracks)." },
         "status": {
           "type": "ref",
           "ref": "#segmentStatus",
@@ -740,6 +741,7 @@
         "sport": { "type": "ref", "ref": "#segmentSport" },
         "kind": { "type": "ref", "ref": "#segmentKind", "description": "As feed.segment#kind. Absent means run." },
         "distanceMeters": { "type": "integer", "minimum": 0, "description": "The line's length, computed by the AppView." },
+        "track": { "type": "ref", "ref": "#trackView", "description": "As segmentView's track: on a segment of kind track only." },
         "status": {
           "type": "ref",
           "ref": "#segmentStatus",
@@ -755,10 +757,12 @@
         "segment": { "type": "ref", "ref": "#segmentViewBasic" },
         "activity": { "type": "string", "format": "at-uri" },
         "startOffset": { "type": "integer", "minimum": 0, "description": "Seconds from the activity's start to the effort's." },
-        "elapsed": { "type": "integer", "minimum": 0, "description": "Seconds from the segment's start to its end." },
+        "elapsed": { "type": "integer", "minimum": 0, "description": "Seconds from the segment's start to its end; on a track, the seconds spent on the track (segments/lap-tracks)." },
+        "lapCount": { "type": "integer", "minimum": 0, "description": "On a track other than a pump or BMX track, the laps counted (segments/lap-tracks). Absent on every other segment." },
+        "bestLapMs": { "type": "integer", "minimum": 0, "description": "The fastest counted lap, in milliseconds, served only on a ranked track or a circuit, to every viewer alike. Absent on every other segment and track." },
         "startedOn": { "type": "string", "description": "The activity's local date, as YYYY-MM-DD." },
         "eBike": { "type": "boolean", "description": "The activity is an e-bike ride. Absent means false." },
-        "best": { "type": "boolean", "description": "The athlete's fastest effort on the segment among those the viewer may see. Never set on a lift. Absent means false." },
+        "best": { "type": "boolean", "description": "The athlete's fastest effort on the segment among those the viewer may see; on a ranked track, by best lap. Never set on a lift or an unranked track. Absent means false." },
         "rank": {
           "type": "integer",
           "minimum": 1,
@@ -769,7 +773,7 @@
           "type": "string",
           "maxLength": 32,
           "knownValues": ["hidden", "excluded", "implausible"],
-          "description": "Why leaderboards don't rank this effort, served only to its own athlete and only on an active segment that isn't a lift: they hide from leaderboards, the activity is excluded, or it is faster than its sport group's cap. Never served to anyone else."
+          "description": "Why leaderboards don't rank this effort, served only to its own athlete and only on an active segment that isn't a lift or an unranked track: they hide from leaderboards, the activity is excluded, or it is faster than its sport group's cap. Never served to anyone else."
         }
       }
     },
@@ -1416,9 +1420,19 @@
       }
     },
     "trailSource": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"], "description": "Where a trail detail came from: osm (OpenStreetMap), usfs (Forest Service), nps (Park Service), blm (Bureau of Land Management) or local (a mapped city, county or state dataset, which the record's attribution names)." },
-    "segmentSport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "sled", "snowmobile", "paddle"], "description": "A sport group, whose activities can match a segment or travel a path: ski is backcountry skiing and splitboarding, touring off the lifts; alpine is lift-served skiing and snowboarding, its downhill runs and the lifts between them; nordic is cross-country skiing on groomed or tracked loops; sled is sledding and tobogganing runs, downhill only, which no activity type matches yet; snowmobile is snowmobile trails and corridors, whose efforts are never ranked." },
+    "segmentSport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "sled", "snowmobile", "paddle", "motor"], "description": "A sport group, whose activities can match a segment or travel a path: ski is backcountry skiing and splitboarding, touring off the lifts; alpine is lift-served skiing and snowboarding, its downhill runs and the lifts between them; nordic is cross-country skiing on groomed or tracked loops; sled is sledding and tobogganing runs, downhill only, which no activity type matches yet; snowmobile is snowmobile trails and corridors, whose efforts are never ranked; motor is race and kart circuits (segments of kind track only), matched by motorcycling, karting and car track days and never ranked." },
     "segmentSource": { "type": "string", "maxLength": 64, "knownValues": ["athlete", "osm", "agency"], "description": "Where a place's line or position came from: an athlete's activity, OpenStreetMap or a public agency's dataset." },
-    "segmentKind": { "type": "string", "maxLength": 16, "knownValues": ["run", "lift"], "description": "A segment's kind: run (the default when absent), a stretch athletes travel under their own power or by gravity, or lift, a ski lift from its bottom station to its top, matched like a run but never ranked, named or counted for Mayors." },
+    "segmentKind": { "type": "string", "maxLength": 16, "knownValues": ["run", "lift", "track"], "description": "A segment's kind: run (the default when absent), a stretch athletes travel under their own power or by gravity; lift, a ski lift from its bottom station to its top, matched like a run but never ranked, named or counted for Mayors; or track, a closed lap track whose start line is also its finish (segments/lap-tracks), from the segment importer only, giving an activity one effort of laps and time on the track, never named, and ranked by best lap only when trackView.ranked." },
+    "trackType": { "type": "string", "maxLength": 16, "knownValues": ["running", "cycling", "pump", "bmx", "circuit"], "description": "A lap track's type (segments/lap-tracks): a running track (run group), a cycling track or velodrome, a pump track or a BMX track (ride group), or a race or kart circuit (motor group). A track whose type the AppView doesn't know isn't indexed." },
+    "trackView": {
+      "type": "object",
+      "description": "What a segment of kind track is (segments/lap-tracks), derived by the AppView.",
+      "required": ["type", "ranked"],
+      "properties": {
+        "type": { "type": "ref", "ref": "#trackType" },
+        "ranked": { "type": "boolean", "description": "Whether its best laps are ranked: a running or cycling track at least the AppView's ranked-track length round. Every other track is recognised only, with no leaderboard, Mayors, fastest mark or rank, and a lap time only on a circuit." }
+      }
+    },
     "segmentStatus": { "type": "string", "maxLength": 16, "knownValues": ["proposed", "active", "duplicate", "archived"], "description": "A segment's or site's status, derived by the AppView: proposed until enough distinct athletes have been there, active, duplicate of an earlier one, or archived." },
     "officialTrailState": { "type": "string", "maxLength": 16, "knownValues": ["open", "closed", "advisory"], "description": "Whether a trail or site is open or closed, or under an advisory: a water spot's agency says to take care, such as for toxic algae (sites/water-spots)." },
     "segmentClimb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "Whether a line, travelled in the direction it is drawn, climbs (uphill) or descends (downhill)." },

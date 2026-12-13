@@ -322,6 +322,7 @@ fun ActivityDetailPresenter(
             cardsSettled = charts.settled && segments.settled,
             segments = segments.runs,
             lifts = segments.lifts,
+            tracks = segments.tracks,
             canCreateSegment = canCreateSegment(managesRecord, ownRoute, it.record),
             segmentCreated = uri in segmentsCreated,
             canCreateDiveSite = canCreateDiveSite(managesRecord, ownRoute, it.record, it.site),

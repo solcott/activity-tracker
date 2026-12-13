@@ -98,6 +98,8 @@ private val SPORTS: Map<String, String> =
         Sport.TABLE_TENNIS to "sports_tennis",
         Sport.PLATFORM_TENNIS to "sports_tennis",
         Sport.MOTORCYCLE to "two_wheeler",
+        Sport.KARTING to "sports_motorsports",
+        Sport.CAR_TRACK_DAY to "directions_car",
         Sport.MOTOCROSS to "sports_motorsports",
         Sport.ATV to "sports_motorsports",
         Sport.SNOWMOBILE to "snowmobile",

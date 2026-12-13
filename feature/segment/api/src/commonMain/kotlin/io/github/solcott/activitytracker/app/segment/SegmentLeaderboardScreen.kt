@@ -50,8 +50,19 @@ data class SegmentLeaderboardState(
         get() {
             val own = viewerEntry ?: return null
             val first = entries.items.firstOrNull()?.takeIf { RankBoards.showsGap(own.rank, it.rank) } ?: return null
-            return BoardGapTexts.behindFirst(own.effort.elapsed - first.effort.elapsed)
+            return BoardGapTexts.behindFirst(own, first)
         }
+
+    /** Whether the board ranks best laps (segments/lap-tracks): a ranked track's, whose entries carry a best lap. */
+    val bestLaps: Boolean
+        get() = entries.items.any { it.effort.bestLapMs != null } || viewerEntry?.effort?.bestLapMs != null
+
+    /** The screen's title: "Best laps" on a ranked track's board, else the segment's [name]. */
+    val title: AppText
+        get() = if (bestLaps) TrackTexts.bestLaps else AppText.written(name)
+
+    /** "of 18 laps" under [entry]'s best lap on a best-lap board; null on any other. */
+    fun laps(entry: LeaderboardEntry): AppText? = SegmentBoardTexts.laps(entry)
 }
 
 sealed interface SegmentLeaderboardEvent {

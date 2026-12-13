@@ -18,7 +18,8 @@ import kotlinx.collections.immutable.persistentListOf
  * Which sign heads a place page's sheet (ui/card-pages, DESIGN.md "Place sign"): park brown for a trail, asphalt with a centre line for a
  * paved one, navy with the diver-down flag for a dive site, granite with the elevation tile for a summit (its peak glyph) or a pass (its
  * saddle glyph), sandstone with the grade tile for a crag (sites/crags), or sea glass with the glyph tile for a surf or swim spot
- * (sites/water-spots).
+ * (sites/water-spots), and for a lap track tartan, asphalt with a kerb band, or a trail's or paved sign, each with the lap tile
+ * (segments/lap-tracks).
  */
 enum class PlaceSignLook {
     Trail,
@@ -27,7 +28,11 @@ enum class PlaceSignLook {
     Summit,
     Pass,
     Crag,
-    Water;
+    Water,
+    /** A running track's terracotta tartan, white lane lines in the centre line's row (segments/lap-tracks). */
+    Tartan,
+    /** A paved velodrome's or circuit's asphalt with a red-and-white kerb band in the centre line's row (segments/lap-tracks). */
+    Kerb;
 
     companion object {
         /**
@@ -83,7 +88,7 @@ data class PlaceSignWarning(val title: AppText, val line: AppText) {
  * the name when a community name replaced it ("originally Ridge Loop"), and a summit's or pass's [elevation] on its tile (the tile shows
  * its glyph alone when the elevation isn't known), and the overhead [warning] band at a cave or cavern dive site's foot. A crag's sign
  * holds its [grades] on the tile and its area as a muted [subtitle] under the name (sites/crags); a water spot's tile holds its [spot]
- * glyph and word (sites/water-spots).
+ * glyph and word (sites/water-spots), and a lap track's tile its [lap] under the lap oval (segments/lap-tracks).
  */
 @Immutable
 data class PlaceSign(
@@ -99,7 +104,20 @@ data class PlaceSign(
     val grades: SignGrades? = null,
     val subtitle: AppText? = null,
     val spot: SignSpot? = null,
+    val lap: SignLap? = null,
 ) {
+    /** Whether the sign leads with a lap track's tile: the lap oval over its [lap]. */
+    val showsLap: Boolean
+        get() = lap != null
+
+    /** Whether the sign draws a running track's lane lines in the centre line's row. */
+    val showsLaneLines: Boolean
+        get() = look == PlaceSignLook.Tartan
+
+    /** Whether the sign draws a velodrome's or circuit's red-and-white kerb band in the centre line's row. */
+    val showsKerb: Boolean
+        get() = look == PlaceSignLook.Kerb
+
     /** Whether the sign leads with a water spot's glyph tile ([spot]). */
     val showsSpot: Boolean
         get() = look == PlaceSignLook.Water
@@ -120,9 +138,9 @@ data class PlaceSign(
     val showsFlag: Boolean
         get() = look == PlaceSignLook.Dive
 
-    /** Whether the rating tile shows: a trail sign with a rating. */
+    /** Whether the rating tile shows: a trail sign with a rating and no lap tile. */
     val showsRatings: Boolean
-        get() = look == PlaceSignLook.Trail && ratings.isNotEmpty()
+        get() = look == PlaceSignLook.Trail && ratings.isNotEmpty() && lap == null
 
     /** What the rating tile reads as: its ratings' levels joined ("Easy and Intermediate"); null with none. */
     val ratingsLabel: AppText?

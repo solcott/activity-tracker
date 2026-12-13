@@ -22,6 +22,20 @@ data class SegmentPass(val start: Double, val end: Double) {
         get() = (end - start).roundToLong()
 }
 
+/** One lap of a track ([SegmentGeometry.laps]): the track times in seconds it crosses the track's start line, going forward, and next. */
+data class TrackLap(val start: Double, val end: Double) {
+    /** Its milliseconds from line to line, as a track effort's best lap is kept. */
+    val millis: Long
+        get() = ((end - start) * MILLIS_PER_SECOND).roundToLong()
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1000.0
+    }
+}
+
+/** The time a track spends within a line's corridor ([SegmentGeometry.timeWithin]): when it first entered, and the seconds inside. */
+data class TimeWithin(val firstEntry: Double, val seconds: Double)
+
 /**
  * A pass under way ([SegmentGeometry.openPass]): the track time it began, in seconds, and how far along the segment it has got, in meters.
  */
@@ -132,6 +146,45 @@ object SegmentGeometry {
             true
         }
         return passes
+    }
+
+    /**
+     * Each lap of [piece], one unbroken stretch of a track in time order, round the closed loop whose reference points ([resample]) are
+     * [ref] (segments/lap-tracks): from one forward crossing of its start line (through its start, square to its first stretch) to the
+     * next, while the track follows the loop in order within [corridor] all the way round, as a pass ([passes]) follows a line. Each
+     * crossing is interpolated as a pass's start is. A lap that cuts across or goes the wrong way isn't one, and the laps either side of it
+     * still count.
+     */
+    fun laps(
+        piece: List<TimedPoint>,
+        ref: List<GeoPoint>,
+        startRadius: Double = START_RADIUS_M,
+        corridor: Double = CORRIDOR_M,
+    ): List<TrackLap> {
+        if (piece.size < 2 || ref.size < 2) return emptyList()
+        val laps = mutableListOf<TrackLap>()
+        val across = direction(ref[0], ref[1])
+        forEachStartRun(piece, ref, startRadius, startRadius, corridor) { run, followed ->
+            if (followed is Followed) {
+                val start = startTime(piece, run.first, minOf(run.last, followed.leftStart - 1), run.closest, ref)
+                laps += TrackLap(start, endTime(piece, followed.arrived, followed.end, ref.first(), across, startRadius))
+            }
+            true
+        }
+        return laps
+    }
+
+    /**
+     * How long [piece] spends within [corridor] of [line], either way along it (segments/lap-tracks, pump and BMX tracks): the seconds
+     * between consecutive samples both within it, summed, and the time of the first sample within it. Null when no sample is.
+     */
+    fun timeWithin(piece: List<TimedPoint>, line: List<GeoPoint>, corridor: Double = CORRIDOR_M): TimeWithin? {
+        val inside = if (line.isEmpty()) emptyList() else piece.map { distanceToLineMeters(it.point, line) <= corridor }
+        val first = inside.indexOf(true)
+        if (first < 0) return null
+        var seconds = 0.0
+        for (k in first until piece.lastIndex) if (inside[k] && inside[k + 1]) seconds += piece[k + 1].t - piece[k].t
+        return TimeWithin(piece[first].t, seconds)
     }
 
     /**
@@ -404,9 +457,19 @@ object SegmentGeometry {
      * When a pass that finishes at sample [end] ends: the first time [piece] crosses the end line, from the stretch into sample [arrived],
      * the first near the end once the pass reached the last stretch, while samples stay near the end, else sample [end]'s time.
      */
-    private fun endTime(piece: List<TimedPoint>, arrived: Int, end: Int, ref: List<GeoPoint>, endRadius: Double): Double {
-        val point = ref.last()
-        val across = direction(ref[ref.lastIndex - 1], point)
+    private fun endTime(piece: List<TimedPoint>, arrived: Int, end: Int, ref: List<GeoPoint>, endRadius: Double): Double =
+        endTime(piece, arrived, end, ref.last(), direction(ref[ref.lastIndex - 1], ref.last()), endRadius)
+
+    /** [endTime] across the line through [point] at right angles to [across]: a loop's start line, for its laps. */
+    @Suppress("LongParameterList") // The track, the samples the pass reached and finished at, and the line.
+    private fun endTime(
+        piece: List<TimedPoint>,
+        arrived: Int,
+        end: Int,
+        point: GeoPoint,
+        across: Pair<Double, Double>,
+        endRadius: Double,
+    ): Double {
         var j = maxOf(arrived - 1, 0)
         while (j + 1 < piece.size) {
             crossing(piece[j], piece[j + 1], point, across, slowAtLater = false)?.let {

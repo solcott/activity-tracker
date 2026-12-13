@@ -15,8 +15,10 @@ import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color) {
     when (look) {
         PlaceSignLook.Trail -> routedGroove(color)
-        PlaceSignLook.Paved -> edgeLines(color)
-        PlaceSignLook.Dive -> Unit
+        PlaceSignLook.Paved,
+        PlaceSignLook.Kerb -> edgeLines(color)
+        PlaceSignLook.Dive,
+        PlaceSignLook.Tartan -> Unit
         PlaceSignLook.Summit,
         PlaceSignLook.Pass -> contourRings(color)
         PlaceSignLook.Crag -> crossBedding(color)

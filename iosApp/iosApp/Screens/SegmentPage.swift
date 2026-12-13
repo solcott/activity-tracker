@@ -86,8 +86,8 @@ struct SegmentPage: View {
                         EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
                             .leadUnless(state.showsBoards || effort != efforts.first)
                     }
-                    // A snowmobile segment's rides are listed but never ranked.
-                    if let note = state.unrankedNote {
+                    // A snowmobile segment's rides, or an unranked track's sessions, are listed but never ranked.
+                    if let note = state.unrankedNote(units: stats.units) {
                         Text(note).foregroundStyle(.secondary).leadUnless(state.showsBoards || !efforts.isEmpty)
                     }
                     // The athlete's time goal here, or Set a time goal, ending the efforts (goals/goal-marks).
@@ -220,8 +220,9 @@ private struct SegmentBoards: View {
         let board = state.leaderboard
         LeaderCardsRow(spacing: 16) {
             LeaderCardView(
-                title: texts.leaderboard, leader: board?.leader?.athlete, value: board?.leader.map { texts.leaderboardValue(entry: $0) },
-                none: board.map { _ in texts.leaderboardNone }, own: board?.viewer.map { texts.leaderboardYours(entry: $0) },
+                title: state.leaderboardTitle, leader: board?.leader?.athlete,
+                value: board?.leader.map { texts.leaderboardValue(entry: $0) }, none: board.map { _ in texts.leaderboardNone },
+                own: board?.viewer.map { texts.leaderboardYours(entry: $0) },
                 stacked: true
             ) { send(SegmentEvent.OpenLeaderboard.shared) }
             .leaderCardFrame()
@@ -276,7 +277,8 @@ struct EffortRowView: View {
 }
 
 /// An effort's line, as a segment's efforts and an activity's list it: `label` (its date, or the segment's name) with why leaderboards
-/// don't rank it and e-bike under it, its rank in the top 10, PR on the athlete's fastest, and its time. Its words are Kotlin's
+/// don't rank it and e-bike under it (a track session's laps and time on the track first), its rank in the top 10, PR on the athlete's
+/// fastest, and its time (on a lap track its best lap or time on the track, named under it). Its words are Kotlin's
 /// (`EffortTexts`), as the shared rows' are.
 struct EffortLine: View {
     let effort: EffortView
@@ -284,11 +286,16 @@ struct EffortLine: View {
 
     var body: some View {
         let texts = EffortTexts.shared
-        StatTableRow(value: Text(verbatim: texts.time(effort: effort)), alignment: .center) {
+        // On a lap track, its best lap or time on the track named under it (segments/lap-tracks).
+        let valueLabel = TrackTexts.shared.isTrack(effort: effort) ? Text(TrackTexts.shared.valueLabel(effort: effort)) : nil
+        StatTableRow(value: Text(verbatim: texts.time(effort: effort)), valueLabel: valueLabel, alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 label
-                ForEach(Array([texts.notRanked(effort: effort), texts.eBike(effort: effort)].compactMap { $0 }.enumerated()), id: \.offset)
-                {
+                ForEach(
+                    Array(
+                        [texts.track(effort: effort), texts.notRanked(effort: effort), texts.eBike(effort: effort)].compactMap { $0 }
+                            .enumerated()), id: \.offset
+                ) {
                     _, note in Text(note).font(.footnote).foregroundStyle(.secondary)
                 }
             }

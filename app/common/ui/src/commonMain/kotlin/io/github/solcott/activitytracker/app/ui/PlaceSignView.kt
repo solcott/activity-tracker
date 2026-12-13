@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.SignGrades
+import io.github.solcott.activitytracker.app.segment.SignLap
 import io.github.solcott.activitytracker.app.segment.SignRating
 import io.github.solcott.activitytracker.app.segment.SignSpot
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
@@ -69,12 +70,14 @@ import org.jetbrains.compose.resources.vectorResource
 fun PlaceSignLook.colors(): PlaceSignColors =
     when (this) {
         PlaceSignLook.Trail -> PlaceSignColors.Trail
-        PlaceSignLook.Paved -> PlaceSignColors.Paved
+        PlaceSignLook.Paved,
+        PlaceSignLook.Kerb -> PlaceSignColors.Paved
         PlaceSignLook.Dive -> PlaceSignColors.Dive
         PlaceSignLook.Summit,
         PlaceSignLook.Pass -> PlaceSignColors.Summit
         PlaceSignLook.Crag -> PlaceSignColors.Crag
         PlaceSignLook.Water -> PlaceSignColors.Water
+        PlaceSignLook.Tartan -> PlaceSignColors.Tartan
     }
 
 /**
@@ -83,11 +86,12 @@ fun PlaceSignLook.colors(): PlaceSignColors =
  * name and the figures, a dive sign in navy with the diver-down flag, or a summit or pass sign in granite with faint engraved contour rings
  * and a white tile holding the peak or saddle glyph over the elevation (sites/summits), or a crag sign in rust sandstone with faint
  * cross-bedding lines and a cream tile holding the carabiner (a boulder field's boulder) over the grade range (sites/crags), or a water
- * spot's sign in sea-glass teal with faint swell arcs and a light tile holding its glyph over its break or water (sites/water-spots). Then
- * its kicker, name (the page's heading) and status badge, its original name when renamed, and its figures as Stat Blocks, each with its
- * detail under it. [lines] are the page's own lines under those (the trails a segment lies on), drawn in the sign's ink. The top margin
- * leaves room for the sheet's grabber. It looks the same in a dark theme, where the paved and dive signs draw a hairline under them to part
- * them from the sheet.
+ * spot's sign in sea-glass teal with faint swell arcs and a light tile holding its glyph over its break or water (sites/water-spots), or a
+ * lap track's (segments/lap-tracks): a running track's terracotta tartan with white lane lines, or the asphalt with a red-and-white kerb
+ * band, in the centre line's row, and a tile holding the lap oval over the lap. Then its kicker, name (the page's heading) and status
+ * badge, its original name when renamed, and its figures as Stat Blocks, each with its detail under it. [lines] are the page's own lines
+ * under those (the trails a segment lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks the
+ * same in a dark theme, where the paved and dive signs draw a hairline under them to part them from the sheet.
  */
 @Composable
 fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Composable ColumnScope.() -> Unit = {}) {
@@ -122,9 +126,14 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
                 }
                 sign.original?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
                 Column(content = lines)
-                if (sign.showsCentreLine) CentreLine()
+                val band = sign.showsCentreLine || sign.showsLaneLines || sign.showsKerb
+                when {
+                    sign.showsCentreLine -> CentreLine()
+                    sign.showsLaneLines -> LaneLines()
+                    sign.showsKerb -> KerbBand()
+                }
                 if (sign.figures.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth().padding(top = if (sign.showsCentreLine) 0.dp else FIGURES_TOP)) {
+                    Row(Modifier.fillMaxWidth().padding(top = if (band) 0.dp else FIGURES_TOP)) {
                         sign.figures.forEach { figure ->
                             Column(Modifier.weight(1f)) {
                                 AppStat(figure.value.string(), figure.label.string(), labelColor = colors.muted)
@@ -140,12 +149,13 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
 }
 
 /**
- * The mark in the sign's leading slot: a trail's rating tile, a dive's flag, a summit's elevation tile, a crag's grade tile or a water
- * spot's glyph tile.
+ * The mark in the sign's leading slot: a lap track's lap tile, a trail's rating tile, a dive's flag, a summit's elevation tile, a crag's
+ * grade tile or a water spot's glyph tile.
  */
 @Composable
 private fun Mark(sign: PlaceSign, colors: PlaceSignColors) {
     when {
+        sign.showsLap -> sign.lap?.let { LapTile(it, colors) }
         sign.showsRatings -> RatingTile(sign.ratings, sign.ratingsLabel)
         sign.showsFlag -> DiveFlag()
         sign.showsTile -> ElevationTile(sign, colors)
@@ -157,8 +167,51 @@ private fun Mark(sign: PlaceSign, colors: PlaceSignColors) {
 /** The paved sign's dashed yellow centre line, edge to edge as its own row between the name and the figures, so no text runs over it. */
 @Composable
 private fun CentreLine() {
+    SignRow(TestTags.PLACE_SIGN_CENTRE_LINE, CENTRE_LINE_WIDTH) {
+        val dash = DASH.toPx()
+        val gap = DASH_GAP.toPx()
+        var x = 0f
+        while (x < size.width) {
+            drawRect(PlaceSignColors.CentreLine, Offset(x, 0f), Size(minOf(dash, size.width - x), size.height))
+            x += dash + gap
+        }
+    }
+}
+
+/** A running track's white lane lines, thin and parallel, edge to edge in the centre line's row (segments/lap-tracks). */
+@Composable
+private fun LaneLines() {
+    SignRow(TestTags.PLACE_SIGN_LANE_LINES, LANE_LINE * LANES + LANE_GAP * (LANES - 1)) {
+        val line = LANE_LINE.toPx()
+        val step = line + LANE_GAP.toPx()
+        repeat(LANES) { lane -> drawRect(PlaceSignColors.LaneLine, Offset(0f, lane * step), Size(size.width, line)) }
+    }
+}
+
+/** A velodrome's or circuit's kerb: red and white blocks edge to edge in the centre line's row (segments/lap-tracks). */
+@Composable
+private fun KerbBand() {
+    SignRow(TestTags.PLACE_SIGN_KERB, KERB_HEIGHT) {
+        val block = KERB_BLOCK.toPx()
+        var x = 0f
+        var red = true
+        while (x < size.width) {
+            drawRect(
+                if (red) PlaceSignColors.KerbRed else PlaceSignColors.KerbWhite,
+                Offset(x, 0f),
+                Size(minOf(block, size.width - x), size.height),
+            )
+            x += block
+            red = !red
+        }
+    }
+}
+
+/** A row of the sign between the name and the figures, [height] tall, drawn by [draw] out past the sign's side padding to its edges. */
+@Composable
+private fun SignRow(tag: String, height: Dp, draw: DrawScope.() -> Unit) {
     Box(
-        Modifier.testTag(TestTags.PLACE_SIGN_CENTRE_LINE)
+        Modifier.testTag(tag)
             .padding(top = LINE_ABOVE, bottom = LINE_BELOW)
             .layout { measurable, constraints ->
                 // Out past the sign's side padding to its edges.
@@ -168,17 +221,38 @@ private fun CentreLine() {
                 layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
             }
             .fillMaxWidth()
-            .height(CENTRE_LINE_WIDTH)
-            .drawBehind {
-                val dash = DASH.toPx()
-                val gap = DASH_GAP.toPx()
-                var x = 0f
-                while (x < size.width) {
-                    drawRect(PlaceSignColors.CentreLine, Offset(x, 0f), Size(minOf(dash, size.width - x), size.height))
-                    x += dash + gap
-                }
-            },
+            .height(height)
+            .drawBehind(draw),
     )
+}
+
+/**
+ * A lap track's tile (segments/lap-tracks): [colors]' ink holding the lap oval over the lap and its unit in the panel's colour, read as
+ * "Lap 400 m".
+ */
+@Composable
+private fun LapTile(lap: SignLap, colors: PlaceSignColors) {
+    val description = lap.spoken.string()
+    Column(
+        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
+            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
+            .padding(TILE_PADDING)
+            .testTag(TestTags.PLACE_SIGN_TILE)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Canvas(Modifier.size(LAP_OVAL_WIDTH, LAP_OVAL_HEIGHT)) { lapOval(colors.panel, LAP_OVAL_STROKE.toPx()) }
+        Text(
+            lap.value.string(),
+            Modifier.padding(top = GLYPH_GAP),
+            color = colors.panel,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+        Text(lap.unit.string(), color = colors.panel, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
 }
 
 /** The trail sign's tile: each of [ratings]' shapes on cream, as a trailhead's rating plate shows them, read as [label]. */
@@ -354,6 +428,14 @@ private val TILE_PADDING: Dp = 4.dp
 private val GLYPH: Dp = 10.dp
 private val GLYPH_ALONE: Dp = 18.dp
 private val GLYPH_GAP: Dp = 2.dp
+private val LANE_LINE: Dp = 2.dp
+private val LANE_GAP: Dp = 5.dp
+private const val LANES = 3
+private val KERB_HEIGHT: Dp = 8.dp
+private val KERB_BLOCK: Dp = 16.dp
+private val LAP_OVAL_WIDTH: Dp = 20.dp
+private val LAP_OVAL_HEIGHT: Dp = 11.dp
+private val LAP_OVAL_STROKE: Dp = 2.dp
 
 /**
  * A water spot's tile (sites/water-spots): [colors]' ink holding the spot's glyph over one word of what it is (the break or the water) in

@@ -388,6 +388,23 @@ class SegmentBrowsePresenterTest {
         }
     }
 
+    /** Motor browses only motor tracks (segments/lap-tracks, segments/segment-browse: Circuits). */
+    @Test
+    fun motorBrowsesOnlyTheCircuit() = runTest {
+        val kart = segment("3kk", "Thunder Kart Circuit", 300.0, sport = SegmentSportGroup.MOTOR, kind = SegmentKind.TRACK)
+        val oval = segment("3ko", "Highland High Track", 400.0, sport = SegmentSportGroup.RUN, kind = SegmentKind.TRACK)
+        area = listOf(near, kart, oval)
+        test {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            awaitUntil { it.areaLoaded }.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.MOTOR))
+            val motor = awaitUntil { it.sport == BrowseSport.MOTOR && it.areaLoaded }
+            assertEquals(BrowseSecondRow.NONE, motor.secondRow)
+            assertEquals(listOf("Thunder Kart Circuit"), names(motor))
+            assertEquals(listOf(SegmentSportGroup.MOTOR), requests.last().second["sport"])
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun aSurfaceHidesOtherRowsWithoutLoadingAgain() = runTest {
         fun surfaced(segment: SegmentView, vararg surfaces: Pair<String, Int>) =

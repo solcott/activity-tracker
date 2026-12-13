@@ -4,7 +4,7 @@ import SwiftUI
 /// sign in park brown with a routed groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed
 /// yellow centre line between the name and the figures, a dive sign in navy with the diver-down flag, or a summit or pass sign in granite
 /// with faint engraved contour rings and a tile holding the peak or saddle glyph over the elevation (sites/summits), or a crag sign in rust
-/// sandstone with faint cross-bedding and a cream tile holding the carabiner (a boulder field's boulder) over the grades (sites/crags). Then the kicker, the name (the
+/// sandstone with faint cross-bedding and a cream tile holding the carabiner (a boulder field's boulder) over the grades (sites/crags), or a lap track's sign (segments/lap-tracks): tartan with white lane lines, or asphalt with a red-and-white kerb band, in the centre line's row, and a tile holding the lap oval over the lap. Then the kicker, the name (the
 /// page's heading) and the status badge, "originally" its old name when renamed, and the figures as Stat Blocks, each with its detail
 /// under it. `lines` are the page's own lines under the name (the trails a segment lies on), in the sign's ink. What it says and which look is Kotlin's
 /// (`PlaceSign`).
@@ -30,7 +30,7 @@ struct PlaceSignView<Lines: View>: View {
                 switch sign.look {
                 case .Trail:
                     RoundedRectangle(cornerRadius: 16, style: .continuous).inset(by: 6).stroke(style.detail, lineWidth: 2)
-                case .Paved:
+                case .Paved, .Kerb:
                     VStack {
                         Rectangle().fill(style.detail).frame(height: 2).padding(.top, 4)
                         Spacer()
@@ -59,6 +59,7 @@ struct PlaceSignView<Lines: View>: View {
                 if sign.showsTile { ElevationTile(sign: sign, style: style) }
                 if sign.showsGrades { GradeTile(grades: sign.grades, style: style) }
                 if sign.showsSpot, let spot = sign.spot { SpotTile(spot: spot, style: style) }
+                if sign.showsLap, let lap = sign.lap { LapTile(lap: lap, style: style) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sign.kicker).font(.footnote).foregroundStyle(style.muted)
                     Text(verbatim: sign.name)
@@ -77,16 +78,26 @@ struct PlaceSignView<Lines: View>: View {
                 Text(original).font(.subheadline).foregroundStyle(style.muted).padding(.top, 4)
             }
             lines
-            if sign.showsCentreLine {
-                CentreLine()
-                    .padding(.horizontal, -PlaceSignStyle.side)
-                    .padding(.top, 12)
-                    .padding(.bottom, 10)
+            // The paved sign's centre line, or in its row a running track's lane lines or a velodrome's or circuit's kerb.
+            let band = sign.showsCentreLine || sign.showsLaneLines || sign.showsKerb
+            if band {
+                Group {
+                    if sign.showsLaneLines {
+                        LaneLines()
+                    } else if sign.showsKerb {
+                        KerbBand()
+                    } else {
+                        CentreLine()
+                    }
+                }
+                .padding(.horizontal, -PlaceSignStyle.side)
+                .padding(.top, 12)
+                .padding(.bottom, 10)
             }
             let figures = sign.shownFigures
             if !figures.isEmpty {
                 FigureRow(figures, spacing: 0, font: .headline, ink: style.ink, muted: style.muted, detailFont: .footnote)
-                    .padding(.top, sign.showsCentreLine ? 0 : 12)
+                    .padding(.top, band ? 0 : 12)
             }
         }
     }
@@ -136,6 +147,57 @@ private struct CentreLine: View {
         }
         .frame(height: 4)
         .accessibilityHidden(true)
+    }
+}
+
+/// A running track's lane lines (segments/lap-tracks): three thin white lines edge to edge in the centre line's row.
+private struct LaneLines: View {
+    var body: some View {
+        VStack(spacing: 5) {
+            ForEach(0..<3, id: \.self) { _ in Rectangle().fill(PlaceSignStyle.laneLine).frame(height: 2) }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A velodrome's or circuit's kerb (segments/lap-tracks): red and white blocks edge to edge in the centre line's row.
+private struct KerbBand: View {
+    var body: some View {
+        Canvas { context, size in
+            var x: CGFloat = 0
+            var red = true
+            while x < size.width {
+                context.fill(
+                    Path(CGRect(x: x, y: 0, width: min(16, size.width - x), height: size.height)),
+                    with: .color(red ? PlaceSignStyle.kerbRed : PlaceSignStyle.kerbWhite))
+                x += 16
+                red.toggle()
+            }
+        }
+        .frame(height: 8)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A lap track's tile (segments/lap-tracks): the sign's ink holding the lap oval over the lap and its unit in the panel's colour, read as
+/// one phrase ("Lap 400 m").
+private struct LapTile: View {
+    let lap: SignLap
+    let style: PlaceSignStyle
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LapOval().inset(by: 1).stroke(style.panel, lineWidth: 2).frame(width: 20, height: 11)
+            Text(lap.value).font(.subheadline.weight(.bold)).monospacedDigit().lineLimit(1).padding(.top, 2)
+            Text(lap.unit).font(.caption2).lineLimit(1)
+        }
+        .foregroundStyle(style.panel)
+        .padding(4)
+        // At least the tile's size, growing with large text rather than clipping the figure.
+        .frame(minWidth: 56, minHeight: 56)
+        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(lap.spoken))
     }
 }
 

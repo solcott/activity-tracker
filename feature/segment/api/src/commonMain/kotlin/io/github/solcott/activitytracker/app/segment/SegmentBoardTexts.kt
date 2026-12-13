@@ -52,8 +52,11 @@ object SegmentBoardTexts {
     /** The day of a leaderboard entry's effort. */
     fun effortDay(entry: LeaderboardEntry): AppText = DateText.isoDate(entry.effort.startedOn)
 
-    /** A leaderboard entry's time, in the clock form of a stat ("3:50"). */
-    fun time(entry: LeaderboardEntry): AppText = AppText.written(StatText.duration(entry.effort.elapsed))
+    /** A leaderboard entry's time, in the clock form of a stat ("3:50"), or its best lap to the tenth on a ranked track ("2:58.1"). */
+    fun time(entry: LeaderboardEntry): AppText = AppText.written(EffortTexts.time(entry.effort))
+
+    /** "of 18 laps" under a best lap on a ranked track's board (segments/lap-tracks); null on any other board. */
+    fun laps(entry: LeaderboardEntry): AppText? = entry.effort.lapCount?.takeIf { entry.effort.bestLapMs != null }?.let(TrackTexts::ofLaps)
 
     /** "Reached" the day a Mayors entry reached its count, led by "Mayor" for the board's first ("Mayor · Reached Nov 3"). */
     fun reached(entry: MayorEntry): AppText =
@@ -77,7 +80,20 @@ object BoardGapTexts {
      * How far a leaderboard time is behind the board's first, [seconds] apart: "51 s behind 1st" under a minute, else in a time's clock
      * form, "1:05 behind 1st".
      */
-    fun behindFirst(seconds: Long): AppText =
+    fun behindFirst(seconds: Long): AppText = behindFirstSeconds(seconds)
+
+    /** How far [own]'s time or best lap is behind [first]'s: [behindFirst], or to the tenth on a best-lap board ("3.4 s behind 1st"). */
+    fun behindFirst(own: LeaderboardEntry, first: LeaderboardEntry): AppText {
+        val ownLap = own.effort.bestLapMs
+        val firstLap = first.effort.bestLapMs
+        return if (ownLap != null && firstLap != null)
+            LapTimeFormat.behindFirst(ownLap.toLong() / TENTH * TENTH - firstLap.toLong() / TENTH * TENTH)
+        else behindFirstSeconds(own.effort.elapsed - first.effort.elapsed)
+    }
+
+    private const val TENTH = 100L
+
+    private fun behindFirstSeconds(seconds: Long): AppText =
         if (seconds < SECONDS_PER_MINUTE) AppText.named("leaderboard_behind_first_seconds", AppText.written(seconds.toString()))
         else AppText.named("leaderboard_behind_first", AppText.written(StatText.duration(seconds)))
 
@@ -163,6 +179,6 @@ object StarredSegmentsTexts {
     fun summary(segment: SegmentView, units: UnitSystem): AppText =
         AppText.dotted(
             StatText.distance(segment.distanceMeters.toDouble(), units),
-            SegmentTexts.type(segment.record.sport, segment.record.kind),
+            SegmentTexts.type(segment.record.sport, segment.record.kind, segment.track),
         )
 }

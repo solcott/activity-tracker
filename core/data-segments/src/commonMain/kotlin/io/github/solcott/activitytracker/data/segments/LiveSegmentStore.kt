@@ -115,7 +115,7 @@ class LiveSegmentStore(
     private fun matchable(view: SegmentView): Boolean =
         SegmentStatus.of(view.status) in LIVE_STATUSES &&
             SegmentKind.isKnown(view.record.kind) &&
-            SegmentKind.of(view.record.kind) != SegmentKind.LIFT &&
+            SegmentKind.of(view.record.kind) == SegmentKind.RUN &&
             SegmentGeometry.decodePolyline(view.record.line).orEmpty().size >= 2
 
     private fun SegmentView.toEntity(group: String, tile: Long) =

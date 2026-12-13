@@ -17,7 +17,7 @@ struct SegmentSnapshotTests {
     ]
     nonisolated private static let variants = [
         "openStreetMap", "boardsFailed", "duplicate", "group", "oneWay", "groupByClimb", "localDataset", "snowmobile",
-        "snowmobileNoRides", "sled",
+        "snowmobileNoRides", "sled", "runningTrack", "runningTrackNoSessions", "velodrome", "cycleCircuit", "kartCircuit", "pumpTrack",
     ]
     /// A phone's screen: the map filling it under the sheet headed by the sign, open halfway (ui/card-pages).
     private static let tall = CGSize(width: 393, height: 852)

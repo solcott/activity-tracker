@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.segment.SegmentSamples
@@ -73,6 +74,33 @@ class SegmentWinterStates :
     OtherSamples<SegmentState>(
         SegmentSamples.variants.filterKeys {
             it in setOf(SegmentSamples.SNOWMOBILE, SegmentSamples.SNOWMOBILE_NO_RIDES, SegmentSamples.SLED)
+        },
+    )
+
+/**
+ * Lap tracks (segments/lap-tracks): a ranked running track's tartan sign, Best laps and sessions' best laps, the same with no sessions, a
+ * velodrome's and a cycle circuit's kerb, a kart circuit's sessions never ranked, and a pump track's time on the track, tall enough to show
+ * the efforts part.
+ */
+@PreviewTest
+@Preview(name = "tall-phone", widthDp = 400, heightDp = 900, device = SCREENSHOT_DEVICE)
+@Composable
+private fun SegmentTracks(@PreviewParameter(SegmentTrackStates::class) state: SegmentState) {
+    ScreenPreview { SegmentUi(state) }
+}
+
+class SegmentTrackStates :
+    OtherSamples<SegmentState>(
+        SegmentSamples.variants.filterKeys {
+            it in
+                setOf(
+                    SegmentSamples.RUNNING_TRACK,
+                    SegmentSamples.RUNNING_TRACK_NO_SESSIONS,
+                    SegmentSamples.VELODROME,
+                    SegmentSamples.CYCLE_CIRCUIT,
+                    SegmentSamples.KART_CIRCUIT,
+                    SegmentSamples.PUMP_TRACK,
+                )
         },
     )
 

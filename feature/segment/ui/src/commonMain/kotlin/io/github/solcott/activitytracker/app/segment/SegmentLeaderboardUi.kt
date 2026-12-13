@@ -17,14 +17,15 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A segment's leaderboard: the period, then the scope, the e-bike board for a ride segment, and the age, weight and gender brackets as
  * chips above the entries, each with its rank, athlete, time and date, the viewer's own marked; the viewer's own place pinned under the
- * list, with their gap to first, when it isn't among those loaded. Tapping an entry opens its activity. What it offers and says is
- * `SegmentBoardTexts`' and the state's.
+ * list, with their gap to first, when it isn't among those loaded. A ranked lap track's is titled Best laps (segments/lap-tracks), each
+ * best lap over its laps ("of 24 laps"). Tapping an entry opens its activity. What it offers and says is `SegmentBoardTexts`' and the
+ * state's.
  */
 @CircuitInject(SegmentLeaderboardScreen::class, SessionScope::class)
 @Composable
 fun SegmentLeaderboardUi(state: SegmentLeaderboardState, modifier: Modifier = Modifier) {
     RankBoardScreen(
-        title = state.name,
+        title = state.title.string(),
         entries = state.entries,
         errorKind = UiError.Kind.LoadLeaderboard,
         emptyText = stringResource(Res.string.leaderboard_empty),
@@ -50,7 +51,7 @@ fun SegmentLeaderboardUi(state: SegmentLeaderboardState, modifier: Modifier = Mo
     }
 }
 
-/** One athlete's place: rank, avatar and name, their time and the day they rode it, and [note] under that. */
+/** One athlete's place: rank, avatar and name, their time (or best lap, over its laps) and the day they rode it, and [note] under that. */
 @Composable
 private fun EntryRow(state: SegmentLeaderboardState, entry: LeaderboardEntry, onClick: () -> Unit, note: String? = null) {
     RankRow(
@@ -62,5 +63,6 @@ private fun EntryRow(state: SegmentLeaderboardState, entry: LeaderboardEntry, on
         onClick = onClick,
         own = state.isOwn(entry),
         note = note,
+        valueLabel = state.laps(entry)?.string(),
     )
 }

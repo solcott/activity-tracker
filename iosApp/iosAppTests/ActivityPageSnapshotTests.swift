@@ -16,7 +16,7 @@ struct ActivityPageSnapshotTests {
         "metGoal", "crag", "cragHidden", "surfSession", "surfNoSpot",
     ]
     /// The mosaic in each shape it takes (feed/activity-page-layout).
-    nonisolated private static let mosaics = ["photos", "rideNoPower", "diveWithPhoto", "skiDay", "strength", "minimal"]
+    nonisolated private static let mosaics = ["photos", "rideNoPower", "diveWithPhoto", "skiDay", "trackDay", "strength", "minimal"]
     /// Tall enough for most of a page with cards; taller renders blank (past the snapshot renderer's limit).
     private static let tall = CGSize(width: 393, height: 2_600)
     /// An 11-inch iPad on its side: wide enough for the pane beside the cards.

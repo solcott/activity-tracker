@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
@@ -16,7 +17,8 @@ import io.github.solcott.activitytracker.app.ui.string
 
 /**
  * The viewer's efforts, fastest first, ending with their time goal here or Set a time goal (goals/goal-marks), or on a snowmobile segment
- * with the line saying its rides aren't ranked; nothing on a sled run.
+ * with the line saying its rides aren't ranked, or on an unranked lap track the line saying why (segments/lap-tracks); nothing on a sled
+ * run.
  */
 internal fun LazyListScope.efforts(state: SegmentState) {
     if (!state.showsEfforts) return
@@ -41,10 +43,10 @@ internal fun LazyListScope.efforts(state: SegmentState) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
-    state.unrankedNote?.let { note ->
+    if (state.endsUnranked) {
         item(key = "unranked") {
             Text(
-                note.string(),
+                state.unrankedNote(LocalUnitSystem.current)?.string().orEmpty(),
                 Modifier.mapSheetLead(state.efforts.isEmpty() && !state.showsBoards),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

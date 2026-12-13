@@ -46,7 +46,9 @@ import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearOption
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
+import io.github.solcott.activitytracker.app.segment.LapTimeFormat
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
+import io.github.solcott.activitytracker.app.segment.TrackTexts
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
 import io.github.solcott.activitytracker.app.sport.SportTypeGroups
@@ -111,6 +113,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TrackType
+import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
@@ -511,8 +515,10 @@ class SharedTextNamesTest {
                         SegmentSportGroup.SLED,
                         SegmentSportGroup.SNOWMOBILE,
                         SegmentSportGroup.PADDLE,
+                        SegmentSportGroup.MOTOR,
                     )
                     .map(SegmentTexts::sportGroup) +
+                trackTexts() +
                 RankBoardTexts.scope(LeaderboardScope.EVERYONE).options.map { it.label } +
                 RankBoardTexts.reached(DateText.isoDate("2026-10-26")) +
                 TrailRating.entries.map { it.label } +
@@ -589,6 +595,54 @@ class SharedTextNamesTest {
                 )
             },
         )
+    }
+
+    /** Every lap track word (segments/lap-tracks): each kind ranked and not, the unranked lines in both units, and a session's words. */
+    private fun trackTexts(): List<AppText> {
+        val tracks =
+            listOf(TrackType.RUNNING, TrackType.CYCLING, TrackType.PUMP, TrackType.BMX, TrackType.CIRCUIT, "other").flatMap {
+                listOf(TrackView(it, ranked = true), TrackView(it, ranked = false))
+            }
+        val session =
+            EffortView(
+                SegmentViewBasic(
+                    AtUri("at://did:plc:importer/app.activitytracker.feed.segment/oval"),
+                    name = "Oval",
+                    sport = "run",
+                    distanceMeters = 400,
+                    track = tracks[0],
+                ),
+                activity = AtUri("at://did:plc:alice/app.activitytracker.feed.activity/a"),
+                startOffset = 0,
+                elapsed = 1_920,
+                startedOn = "2026-05-01",
+                lapCount = 18,
+                bestLapMs = 82_340,
+            )
+        return tracks.flatMap { track ->
+            listOfNotNull(
+                TrackTexts.kind(track),
+                TrackTexts.kicker(track, SegmentSportGroup.RUN),
+                TrackTexts.unranked(track, UnitSystem.Metric),
+                TrackTexts.unranked(track, UnitSystem.Imperial),
+            )
+        } +
+            listOf(
+                TrackTexts.lap(400, UnitSystem.Metric).spoken,
+                TrackTexts.lap(400, UnitSystem.Metric).unit,
+                TrackTexts.lapFigure,
+                TrackTexts.laps(1),
+                TrackTexts.ofLaps(18),
+                TrackTexts.onTrack(1_920),
+                TrackTexts.bestLapLabel,
+                TrackTexts.onTrackLabel,
+                TrackTexts.bestLaps,
+                TrackTexts.yourSessions,
+                TrackTexts.tracksHeading,
+                TrackTexts.rowLine(session),
+                LapTimeFormat.behindFirst(3_400),
+                LapTimeFormat.behindFirst(65_200),
+            )
     }
 
     @Test

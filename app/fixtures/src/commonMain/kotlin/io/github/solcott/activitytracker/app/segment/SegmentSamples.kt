@@ -612,6 +612,12 @@ object SegmentSamples {
                 SNOWMOBILE to snowmobile,
                 SNOWMOBILE_NO_RIDES to snowmobileNoRides,
                 SLED to sled,
+                RUNNING_TRACK to LapTrackSamples.runningTrack,
+                RUNNING_TRACK_NO_SESSIONS to LapTrackSamples.runningTrackNoSessions,
+                VELODROME to LapTrackSamples.velodrome,
+                CYCLE_CIRCUIT to LapTrackSamples.cycleCircuit,
+                KART_CIRCUIT to LapTrackSamples.kartCircuit,
+                PUMP_TRACK to LapTrackSamples.pumpTrack,
                 // The athlete's time goal ending the efforts (goals/goal-marks).
                 TIME_GOAL to
                     loaded.copy(
@@ -632,6 +638,12 @@ object SegmentSamples {
     const val SNOWMOBILE = "snowmobile"
     const val SNOWMOBILE_NO_RIDES = "snowmobileNoRides"
     const val SLED = "sled"
+    const val RUNNING_TRACK = "runningTrack"
+    const val RUNNING_TRACK_NO_SESSIONS = "runningTrackNoSessions"
+    const val VELODROME = "velodrome"
+    const val CYCLE_CIRCUIT = "cycleCircuit"
+    const val KART_CIRCUIT = "kartCircuit"
+    const val PUMP_TRACK = "pumpTrack"
 }
 
 object SegmentMapSamples {
@@ -713,6 +725,7 @@ object SegmentLeaderboardSamples {
                 )
             val ownRow = SegmentLeaderboardState(name, entries = PagedStates.loaded(entries, BoardMeta(entries[1]), PagedStates.NEXT))
             return mapOf(
+                "bestLaps" to LapTrackSamples.bestLaps,
                 "filtered" to filtered,
                 "firstPage" to filtered.copy(entries = PagedStates.loading(), viewerEntry = null),
                 "ownRow" to ownRow,

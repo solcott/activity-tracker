@@ -43,6 +43,14 @@ Product picks in the same round (not in the sketch):
 - Pump and BMX tracks record time on the track only: no laps, no lap time, never ranked.
 - Short tracks are never ranked from recorded laps in this change.
 
+### Finish review (2026-12-13)
+
+Verdict: ship with fixes, all applied. Reviewed on the Compose screenshot references and the iOS snapshots, light and dark, against the sketch and the picks above.
+- Kept as built: the three track surfaces with their band in the centre-line row, the inverted lap-oval tile, the "Best laps" board with "of N laps" and the gap to the tenth, "Your sessions" ending in the unranked line, and a pump track's row naming its kind alone with its time trailing.
+- Fixed: the samples showed the 400 m Highland High Track ranked, with a board, a lap time and a rank, which picks 2 and 5 rule out. It is now unranked (laps and time on track, the short-track line), and the ranked examples (the page's Best laps card with its leader, the Best laps board, the Tracks card's ranked row) moved to the 3.6 km Riverside Cycle Circuit. The sample ride's Tracks card is the cycle circuit, the velodrome and the pump track.
+- Fixed: the tartan's name reached 6.3:1, short of DESIGN.md's 7:1 for a sign's name; the panel is now `#8F3522` (7.2:1 with `#FFF4EE`, muted `#F5D5C8` 5.6:1), on both platforms, and the 7:1 test covers it.
+- Checked: a kart circuit's sessions end with "Circuit laps aren't ranked." (UI tests on both platforms).
+
 ## Amenities round (nearby-amenities, 2026-12-13)
 
 Mode: Operate, inside the locked Trailhead Board. The round adds OpenStreetMap amenities (trailheads, parking, drinking water, toilets, shelters, huts, viewpoints, waterfalls, bike repair stations, slipways and boat launches, dive centres; later whitewater put-ins, take-outs and portages) beside places: the trail and segment pages, any site page (dive centres on a dive site), their maps and map browse. Amenities are reference data: no page, visits, boards or creation, and they never compete with the sign, which keeps every figure. Related targets added: `feature/site/ui/.../SiteUi.kt`, `iosApp/iosApp/Screens/SitePage.swift`, `PlaceRow` (Compose and iOS), `SegmentsMap.kt`, `ActivityMap.kt`, iOS `SegmentsMapView.swift` and `RouteMapView.swift`, `MapBrowseLayout.kt` and iOS `MapBrowse.swift`.

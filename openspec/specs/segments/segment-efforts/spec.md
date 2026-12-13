@@ -175,7 +175,7 @@ Leaderboards, Mayors boards, an activity's and an athlete's effort lists and a d
 - **THEN** the AppView answers `NotFound`
 
 ### Requirement: An athlete's efforts on a segment are listed
-`feed.getSegmentEfforts` SHALL list one athlete's efforts on a segment that the viewer may see, fastest first, with a cursor. Each SHALL name the activity it came from, its elapsed time, and the activity's date.
+`feed.getSegmentEfforts` SHALL list one athlete's efforts on a segment that the viewer may see, fastest first, with a cursor; on a ranked track by best lap, and on any other track newest first. Each SHALL name the activity it came from, its elapsed time, and the activity's date, and a track effort its laps and best lap as `segments/lap-tracks` serves them.
 
 #### Scenario: Own history
 - **WHEN** an athlete opens a segment they've run five times
@@ -184,6 +184,10 @@ Leaderboards, Mayors boards, an activity's and an athlete's effort lists and a d
 #### Scenario: Another athlete's efforts
 - **WHEN** a viewer asks for a stranger's efforts on a segment, and two of the stranger's three efforts are on Public activities
 - **THEN** they see those two only
+
+#### Scenario: Sessions on a short track
+- **WHEN** an athlete opens a 400 m running track they've run on three days
+- **THEN** they see the three sessions, newest first, each with its laps and time on the track
 
 ### Requirement: The app shows efforts on the activity page
 The activity page SHALL list the activity's efforts on run segments that the viewer is given, each with its segment's name and the effort's time, and mark the athlete's fastest with "PR". An effort on a segment that isn't `active` SHALL also show the segment's status. Tapping one SHALL open the segment screen. An activity with no efforts on run segments SHALL show no segments section. Efforts on lifts SHALL be shown only in the Lifts section (`segments/segment-lifts`).
@@ -389,3 +393,17 @@ The phone's live segment results while recording (`record/live-segments`) SHALL 
 #### Scenario: Live only
 - **WHEN** Record showed alice a segment done that the AppView doesn't match after upload
 - **THEN** she has no effort on it
+
+### Requirement: A track gives one effort per activity
+Unlike other segments, a `track` SHALL give an activity at most one effort, from its laps or its time on the track (`segments/lap-tracks`), however many times it goes round.
+
+#### Scenario: Laps of a track
+- **WHEN** a ride does 12 laps of a cycle circuit of kind `track`
+- **THEN** the ride gets one effort on it, with 12 laps
+
+### Requirement: Track efforts stay out of the segments section
+The activity page's segments section SHALL leave out efforts on tracks, which show only in the Tracks card (`segments/lap-tracks`).
+
+#### Scenario: Track session only
+- **WHEN** a viewer opens a run whose only effort is on a running track
+- **THEN** the page shows no segments section, and the track in its Tracks card

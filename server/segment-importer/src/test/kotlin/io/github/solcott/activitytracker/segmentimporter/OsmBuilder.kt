@@ -29,10 +29,23 @@ internal class OsmBuilder {
         relations += OsmRelation(id, tags, members)
     }
 
+    /**
+     * The data, with venues as the reader keeps them: each closed way [TrackTags.isVenue] accepts and each venue multipolygon's outer ways
+     * (relations kept only as venues are left out of the relations, as the reader leaves them).
+     */
     fun build(): OsmData {
         val coords = NodeCoords(nodes.keys.sorted().toLongArray())
         nodes.forEach { (id, at) -> coords.set(id, at.first, at.second) }
-        return OsmData(ways.toList(), relations.toList(), coords, nodes = tagged.toList())
+        val byId = ways.associateBy { it.id }
+        val (venueRelations, routes) = relations.partition { TrackTags.isVenueRelation(it.tags) }
+        val venues =
+            ways
+                .filter { TrackTags.isVenue(it.tags) && it.nodes.first() == it.nodes.last() }
+                .map { OsmVenue(it.name!!, listOf(it.nodes)) } +
+                venueRelations.map { r ->
+                    OsmVenue(r.name!!, r.members.filter { it.role != "inner" }.mapNotNull { byId[it.ref]?.nodes })
+                }
+        return OsmData(ways.toList(), routes, coords, nodes = tagged.toList(), venues = venues)
     }
 }
 

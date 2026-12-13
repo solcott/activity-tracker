@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
+import io.github.solcott.activitytracker.app.segment.LapTrackSamples
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -143,6 +144,8 @@ object ActivityDetailMosaicSamples {
                             partners = persistentListOf(),
                         ),
                     ),
+                // A track session (segments/lap-tracks): the Tracks card after the segments.
+                "trackDay" to state(ActivityDetailSamples.page.copy(tracks = LapTrackSamples.trackSessions)),
                 "strength" to
                     state(
                         noMedia.copy(

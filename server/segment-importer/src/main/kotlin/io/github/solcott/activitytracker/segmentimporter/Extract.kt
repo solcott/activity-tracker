@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The candidates file's format; bump it when what a line holds changes, so a reader can refuse a file it doesn't know. */
-internal const val IMPORTER_VERSION = 11
+internal const val IMPORTER_VERSION = 12
 
 /** The dataset of OSM lines (segments/trail-data-quality); an agency or mapped dataset is its [AgencyRules.kind]. */
 internal const val DATASET_OSM = "osm"
@@ -73,6 +73,8 @@ internal data class CandidateEntry(
     val trail: TrailAttributes? = null,
     /** The dataset its line came from (segments/trail-data-quality); null in files from before datasets. */
     val dataset: String? = null,
+    /** A lap track's `feed.defs#trackType` (segments/trail-candidates); null for every other kind. */
+    val trackType: String? = null,
 )
 
 private val json = Json { explicitNulls = false }
@@ -114,6 +116,7 @@ internal fun extract(
     for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
     writeQuality(QualityReport.of(data, agency, agencyData, tread), out)
     println(QualityReport.winterSummary(data))
+    println(QualityReport.trackSummary(data))
     paths?.let { file ->
         val media = agencyData?.media.orEmpty()
         val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence, media), matcher)
@@ -167,7 +170,9 @@ internal fun candidatesOf(
     val cutter = CandidateCutter(data, words, climbOf, tread)
     val built = ImportProgress.step("Building trails") { TrailBuilder.build(data, words, refBridgeM) }
     val trails = RouteClimbs.inherit(built.mapCounted("Cutting trails into candidates", cutter::cut).flatten())
-    return CandidateDedup.dedup((trails + LiftCandidates.of(data)).filter(closures::keep), precedence).sortedBy { it.id }
+    // A track is one way's own loop, so it is never deduplicated: a two-way circuit's two candidates follow one line.
+    val tracks = TrackCandidates.of(data).filter(closures::keep)
+    return (CandidateDedup.dedup((trails + LiftCandidates.of(data)).filter(closures::keep), precedence) + tracks).sortedBy { it.id }
 }
 
 /**
@@ -231,6 +236,7 @@ internal fun write(out: Writer, region: String, timestamp: Instant?, candidates:
                 c.climb?.word,
                 c.trail,
                 c.dataset,
+                c.trackType,
             )
         out.appendLine(json.encodeToString(CandidateEntry.serializer(), entry))
     }

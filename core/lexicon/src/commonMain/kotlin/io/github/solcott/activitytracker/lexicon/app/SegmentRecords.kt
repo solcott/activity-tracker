@@ -21,10 +21,15 @@ val SegmentSportGroup.MAX_METERS: Int
 /** The shortest a segment of [group] may be along its line, in meters; rides are longer so a short sprint isn't a segment. */
 fun SegmentSportGroup.minMeters(group: String): Int = if (group == SegmentSportGroup.RIDE) MIN_RIDE_METERS else MIN_OTHER_METERS
 
+/** The shortest a segment of [group] and [kind] may be along its line, in meters: a lap track's own minimum, else [minMeters]. */
+fun SegmentSportGroup.minMeters(group: String, kind: String?): Int =
+    if (SegmentKind.of(kind) == SegmentKind.TRACK) SegmentTracks.MIN_METERS else minMeters(group)
+
 /**
  * The fastest average speed over a segment of [group] that leaderboards rank, in mm/s (segments/segment-leaderboards): 100 km/h for rides,
- * 40 for runs, 30 for hikes, 120 for skiing, alpine and sledding included, 150 for snowmobiling and 25 for paddling. A faster effort stays
- * on its activity but off every board; snowmobile efforts are never ranked, so their cap only drops GPS spikes from the listed efforts.
+ * 40 for runs, 30 for hikes, 120 for skiing, alpine and sledding included, 150 for snowmobiling, 300 for motorsports and 25 for paddling. A
+ * faster effort stays on its activity but off every board; snowmobile and motor efforts are never ranked, so their caps only drop GPS
+ * spikes from the listed efforts and best laps.
  */
 fun SegmentSportGroup.maxSpeedMmPerS(group: String): Int =
     when (group) {
@@ -36,6 +41,7 @@ fun SegmentSportGroup.maxSpeedMmPerS(group: String): Int =
         SegmentSportGroup.ALPINE,
         SegmentSportGroup.SLED -> MAX_SKI_MM_PER_S
         SegmentSportGroup.SNOWMOBILE -> MAX_SNOWMOBILE_MM_PER_S
+        SegmentSportGroup.MOTOR -> MAX_MOTOR_MM_PER_S
         else -> MAX_PADDLE_MM_PER_S
     }
 
@@ -59,6 +65,7 @@ private const val MAX_RUN_MM_PER_S = 11_111
 private const val MAX_HIKE_MM_PER_S = 8_333
 private const val MAX_SKI_MM_PER_S = 33_333
 private const val MAX_SNOWMOBILE_MM_PER_S = 41_667
+private const val MAX_MOTOR_MM_PER_S = 83_333
 private const val MAX_PADDLE_MM_PER_S = 6_944
 private val DEFAULT_TOLERANCE = PassTolerance(startM = 25, endM = 25, corridorM = 30)
 private val ALPINE_RUN_TOLERANCE = PassTolerance(startM = 40, endM = 40, corridorM = 50)
@@ -74,7 +81,8 @@ fun SegmentKind.isKnown(kind: String?): Boolean = of(kind) in all
 
 /**
  * Whether segments of [kind] are ranked: on leaderboards and Mayors boards, marked as PRs and renamed by locals. Runs are; lifts never are
- * (segments/segment-lifts). The one rule every board, name and screen asks.
+ * (segments/segment-lifts), and tracks only by their type and length ([SegmentTracks.isRanked]), never renamed. The one rule every board,
+ * name and screen asks.
  */
 fun SegmentKind.isRanked(kind: String?): Boolean = of(kind) == SegmentKind.RUN
 
@@ -91,11 +99,57 @@ private val RANKED = SegmentKind.all.filter { SegmentKind.isRanked(it) }
  */
 fun SegmentSportGroup.isRanked(group: String, kind: String?): Boolean = SegmentKind.isRanked(kind) && group !in UNRANKED_GROUPS
 
+/**
+ * Whether efforts on a segment of [group] and [kind] are ranked, a track by the AppView's [track] view of it (segments/lap-tracks): what a
+ * screen asks of a served segment.
+ */
+fun SegmentSportGroup.isRanked(group: String, kind: String?, track: TrackView?): Boolean =
+    if (SegmentKind.of(kind) == SegmentKind.TRACK) track?.ranked == true && group !in UNRANKED_GROUPS else isRanked(group, kind)
+
 /** The groups whose efforts are never ranked, whatever their kind, for queries. */
 val SegmentSportGroup.unranked: List<String>
     get() = UNRANKED_GROUPS
 
-private val UNRANKED_GROUPS = listOf(SegmentSportGroup.SNOWMOBILE)
+private val UNRANKED_GROUPS = listOf(SegmentSportGroup.SNOWMOBILE, SegmentSportGroup.MOTOR)
+
+/** The rules of lap tracks, segments of kind [SegmentKind.TRACK] (segments/lap-tracks), which no lexicon states. */
+object SegmentTracks {
+    /** The shortest a track may be round, in meters. */
+    const val MIN_METERS = 50
+
+    /** How near a track's line must end to where it starts, in meters. */
+    const val CLOSE_METERS = 25
+
+    /** The ranked-track length the AppView uses unless configured otherwise, in meters. */
+    const val DEFAULT_RANKED_METERS = 800
+
+    /** The least time on a pump or BMX track, within one piece, that gives an effort, in seconds. */
+    const val MIN_TIME_WITHIN_S = 60
+
+    /** The sport group a track of [type] belongs to, or null for an unknown or missing type. */
+    fun groupOf(type: String?): String? =
+        when (type) {
+            TrackType.RUNNING -> SegmentSportGroup.RUN
+            TrackType.CYCLING,
+            TrackType.PUMP,
+            TrackType.BMX -> SegmentSportGroup.RIDE
+            TrackType.CIRCUIT -> SegmentSportGroup.MOTOR
+            else -> null
+        }
+
+    /** Whether a track of [type] may be in [group]: the one pairing the AppView indexes. */
+    fun isPaired(type: String?, group: String): Boolean = groupOf(type) == group
+
+    /** Whether a track of [type], [lengthM] round, is ranked when tracks of [rankedMeters] and more are. */
+    fun isRanked(type: String?, lengthM: Long, rankedMeters: Int): Boolean =
+        (type == TrackType.RUNNING || type == TrackType.CYCLING) && lengthM >= rankedMeters
+
+    /** Whether efforts on a track of [type] count laps; pump and BMX tracks count time on the track only. */
+    fun countsLaps(type: String?): Boolean = type != TrackType.PUMP && type != TrackType.BMX
+
+    /** Whether a track's best lap is served: on a ranked track or a circuit, never a short track's. */
+    fun showsBestLap(type: String?, ranked: Boolean): Boolean = ranked || type == TrackType.CIRCUIT
+}
 
 /** The radius range's lower end, in meters: the lexicon's `minimum` for [DiveSiteRecord.radius]. */
 val DiveSiteRecord.Companion.MIN_RADIUS: Int

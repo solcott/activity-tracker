@@ -58,6 +58,8 @@ internal data class ActivityEfforts(
     val lifts: ImmutableList<LiftRides> = persistentListOf(),
     /** The lift rides themselves, to name the laps they match ([namedLiftLaps]). */
     val liftEfforts: ImmutableList<EffortView> = persistentListOf(),
+    /** Its lap tracks, one row each (segments/lap-tracks), apart from its runs. */
+    val tracks: ImmutableList<TrackSession> = persistentListOf(),
     /** Whether their load has ended, answered or failed ([settled]). */
     val settled: Boolean = false,
 )
@@ -71,8 +73,9 @@ internal data class ActivityEfforts(
 internal fun rememberSegments(activity: AtUri, loadKey: Int, segments: SegmentRepository): ActivityEfforts =
     produceRetainedContentState(ActivityEfforts(), loadKey) {
             outcomeFlow {
-                val (lifts, runs) = segments.activitySegments(activity).partition(::isLiftRide)
-                ActivityEfforts(groupEfforts(runs), liftRidesOf(lifts), lifts.toImmutableList())
+                val (tracks, efforts) = segments.activitySegments(activity).partition(::isTrackEffort)
+                val (lifts, runs) = efforts.partition(::isLiftRide)
+                ActivityEfforts(groupEfforts(runs), liftRidesOf(lifts), lifts.toImmutableList(), trackSessionsOf(tracks))
             }
         }
         .let { it.data.copy(settled = it.settled) }

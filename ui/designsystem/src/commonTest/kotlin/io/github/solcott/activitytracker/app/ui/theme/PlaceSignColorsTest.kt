@@ -22,7 +22,14 @@ class PlaceSignColorsTest {
             "summit" to PlaceSignColors.Summit,
             "crag" to PlaceSignColors.Crag,
             "water" to PlaceSignColors.Water,
+            "tartan" to PlaceSignColors.Tartan,
         )
+
+    @Test
+    fun theTartansMutedLetteringReads() {
+        val muted = contrast(PlaceSignColors.Tartan.muted, PlaceSignColors.Tartan.panel)
+        assertTrue(muted >= 4.5f, "tartan muted: $muted")
+    }
 
     @Test
     fun theInkReaches7To1OnItsPanel() {

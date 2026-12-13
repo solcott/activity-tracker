@@ -43,7 +43,7 @@ internal data class Candidate(
     val agencyFeatures: List<String> = emptyList(),
     /** The mapped datasets' features it lies along, whatever its source, in its direction of travel ([FeatureMatcher]). */
     val features: List<String> = emptyList(),
-    /** A [SegmentKind] value: a trail's candidates are runs, a ski lift's a [SegmentKind.LIFT]. */
+    /** A [SegmentKind] value: a trail's candidates are runs, a ski lift's a [SegmentKind.LIFT], a lap track's a [SegmentKind.TRACK]. */
     val segmentKind: String = SegmentKind.RUN,
     /** Given in this direction only, by a one-way tag or because it is alpine (segments/segment-direction). */
     val oneWay: Boolean = false,
@@ -63,6 +63,8 @@ internal data class Candidate(
     val trail: TrailAttributes? = null,
     /** The dataset its line came from (segments/trail-data-quality): [DATASET_OSM], or an agency or mapped dataset's kind. */
     val dataset: String = DATASET_OSM,
+    /** A lap track's `feed.defs#trackType` ([TrackCandidates]); null for every other kind. */
+    val trackType: String? = null,
 )
 
 /**

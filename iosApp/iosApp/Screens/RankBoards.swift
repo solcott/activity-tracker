@@ -124,6 +124,8 @@ struct RankRow: View {
     let athlete: ProfileViewBasic
     let detail: any AppText
     let value: String
+    /// A muted line under the value (a best lap's "of 18 laps").
+    var valueNote: (any AppText)?
     var own = false
     var note: (any AppText)?
     var crowned = false
@@ -158,6 +160,7 @@ struct RankRow: View {
                 Avatar(url: athlete.avatar, name: name, size: 36)
             }
         }
+        .summaryNote(valueNote.map { Text($0) })
         .accessibilityValue(own ? Text(.rankBoardYou) : Text(verbatim: ""))
         .listRowBackground(own ? Color.accentColor.opacity(0.12) : nil)
     }

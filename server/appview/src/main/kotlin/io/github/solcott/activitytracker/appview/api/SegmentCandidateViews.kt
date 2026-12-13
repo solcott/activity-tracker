@@ -267,6 +267,7 @@ class SegmentCandidateViews(
             license = row[SegmentCandidateRows.license],
             attribution = row[SegmentCandidateRows.attribution],
             kind = row[SegmentCandidateRows.kind].takeIf { it != SegmentKind.RUN },
+            trackType = row[SegmentCandidateRows.trackType],
             oneWay = true.takeIf { row[SegmentCandidateRows.oneWay] },
             climb = SegmentClimbs.of(row[SegmentCandidateRows.climb]),
             trail = TrailAttributesSanitizer.decoded(row[SegmentCandidateRows.trail]),
@@ -282,7 +283,11 @@ class SegmentCandidateViews(
         val attribution: String?,
         /** Its dataset, when it names a valid one. */
         val dataset: String?,
-    )
+    ) {
+        /** Its track type, on a track only. */
+        val trackType: String?
+            get() = candidate.trackType.takeIf { kind == SegmentKind.TRACK }
+    }
 
     /**
      * Whether [report] keeps `importer.defs#qualityReport`'s limits: at most [MAX_REPORT_DATASETS] datasets with at most
@@ -328,8 +333,8 @@ class SegmentCandidateViews(
             "a source or licence over $MAX_TOKEN_LENGTH characters"
         }
         val name = validName(candidate.name)
-        val line = validLine(candidate.sport, candidate.line)
-        val kind = validKind(candidate.sport, candidate.kind, fromImporter = true)
+        val kind = validKind(candidate.sport, candidate.kind, fromImporter = true, trackType = candidate.trackType)
+        val line = validLine(candidate.sport, candidate.line, kind)
         val dataset = candidate.dataset?.takeIf(SegmentCandidates.ID_PATTERN::matches)
         return Staged(candidate, name, kind, line, validAttribution(candidate.attribution), dataset)
     }
@@ -342,6 +347,7 @@ class SegmentCandidateViews(
                     SegmentCandidateRows.line,
                     SegmentCandidateRows.sport,
                     SegmentCandidateRows.kind,
+                    SegmentCandidateRows.trackType,
                     SegmentCandidateRows.ridden,
                 )
                 .where { SegmentCandidateRows.id inList batch.map { it.candidate.id } }
@@ -351,7 +357,8 @@ class SegmentCandidateViews(
             row == null ||
                 row[SegmentCandidateRows.line] != staged.candidate.line ||
                 row[SegmentCandidateRows.sport] != staged.candidate.sport ||
-                row[SegmentCandidateRows.kind] != staged.kind
+                row[SegmentCandidateRows.kind] != staged.kind ||
+                row[SegmentCandidateRows.trackType] != staged.trackType
         }
         val changedIds = changed.mapTo(mutableSetOf()) { it.candidate.id }
         SegmentCandidateRows.batchUpsert(batch, shouldReturnGeneratedValues = false) { staged ->
@@ -362,6 +369,7 @@ class SegmentCandidateViews(
             this[SegmentCandidateRows.revision] = revision
             this[SegmentCandidateRows.sport] = candidate.sport
             this[SegmentCandidateRows.kind] = staged.kind
+            this[SegmentCandidateRows.trackType] = staged.trackType
             this[SegmentCandidateRows.name] = staged.name.take(MAX_NAME_LENGTH)
             this[SegmentCandidateRows.line] = candidate.line
             this[SegmentCandidateRows.distanceM] = SegmentGeometry.lengthMeters(line).roundToLong()

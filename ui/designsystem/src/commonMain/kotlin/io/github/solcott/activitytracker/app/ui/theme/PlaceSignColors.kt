@@ -81,6 +81,28 @@ class PlaceSignColors private constructor(val panel: Color, val ink: Color, val 
                 edge = Color(0x33FFFFFF),
             )
 
+        /**
+         * A running track's terracotta tartan with warm white lettering (segments/lap-tracks). Its lane lines are [LaneLine] in the paved
+         * sign's centre line's row, and its lap tile is [ink] holding the lap oval and the lap in [panel].
+         */
+        val Tartan: PlaceSignColors =
+            PlaceSignColors(
+                panel = Color(0xFF8F3522),
+                ink = Color(0xFFFFF4EE),
+                muted = Color(0xFFF5D5C8),
+                detail = Color(0x00000000),
+                edge = Color(0x33FFFFFF),
+            )
+
+        /** A running track's white lane lines. */
+        val LaneLine: Color = Color(0xFFFFFFFF)
+
+        /** The red of a velodrome's or circuit's kerb band, between [KerbWhite] blocks (segments/lap-tracks). */
+        val KerbRed: Color = Color(0xFFC8312A)
+
+        /** The white of a kerb band. */
+        val KerbWhite: Color = Color(0xFFFFFFFF)
+
         /** The paved sign's centre line. */
         val CentreLine: Color = Color(0xFFF2C200)
 

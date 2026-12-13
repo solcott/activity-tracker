@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allDrawableResources
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,7 +39,7 @@ class WinterTrailsTest {
         assertEquals(listOf(SegmentSportGroup.SLED), BrowseFilter(BrowseSport.SNOW, SnowKind.SLED).groups)
         assertEquals(BrowseSecondRow.NONE, BrowseSport.SNOWMOBILE.secondRow, "no surface on snowmobile trails")
         assertEquals(
-            listOf(BrowseSport.HIKE, BrowseSport.SNOW, BrowseSport.SNOWMOBILE, BrowseSport.PADDLE),
+            listOf(BrowseSport.HIKE, BrowseSport.SNOW, BrowseSport.SNOWMOBILE, BrowseSport.PADDLE, BrowseSport.MOTOR),
             BrowseSport.entries.drop(2),
             "Snowmobile sits between Snow and Paddle",
         )
@@ -95,14 +96,14 @@ class WinterTrailsTest {
         assertFalse(snowmobile.offersLeaderboard)
         assertTrue(snowmobile.showsEfforts)
         assertEquals(AppText.named("segment_your_rides"), snowmobile.effortsHeading)
-        assertEquals(AppText.named("segment_snowmobile_unranked"), snowmobile.unrankedNote)
+        assertEquals(AppText.named("segment_snowmobile_unranked"), snowmobile.unrankedNote(UnitSystem.Metric))
         assertFalse(SegmentSamples.snowmobileNoRides.saysNoEfforts, "the note says enough alone")
         val sled = SegmentSamples.sled
         assertFalse(sled.showsBoards)
         assertFalse(sled.showsEfforts)
-        assertNull(sled.unrankedNote)
+        assertNull(sled.unrankedNote(UnitSystem.Metric))
         assertTrue(SegmentSamples.loaded.offersLeaderboard)
-        assertNull(SegmentSamples.loaded.unrankedNote)
+        assertNull(SegmentSamples.loaded.unrankedNote(UnitSystem.Metric))
     }
 
     @Test

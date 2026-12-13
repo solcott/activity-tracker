@@ -19,7 +19,12 @@
           "kind": {
             "type": "ref",
             "ref": "app.activitytracker.feed.defs#segmentKind",
-            "description": "Run (the default when absent): a stretch athletes travel under their own power or by gravity. Lift: a ski lift, its line from the bottom station to the top, only in the alpine group and only from the segment importer; it is matched like a run but never ranked, named or counted for Mayors. A segment whose kind the AppView doesn't know isn't indexed."
+            "description": "Run (the default when absent): a stretch athletes travel under their own power or by gravity. Lift: a ski lift, its line from the bottom station to the top, only in the alpine group and only from the segment importer; it is matched like a run but never ranked, named or counted for Mayors. Track: a closed lap track (segments/lap-tracks), only from the segment importer and with trackType. A segment whose kind the AppView doesn't know isn't indexed."
+          },
+          "trackType": {
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#trackType",
+            "description": "On a segment of kind track, its type, paired with its sport group: running with run; cycling, pump and bmx with ride; circuit with motor. A track without a known type, or of another pairing, isn't indexed."
           },
           "line": {
             "type": "string",

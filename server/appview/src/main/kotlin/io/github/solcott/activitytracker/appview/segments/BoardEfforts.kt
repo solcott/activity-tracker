@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
+import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.rank
 import org.jetbrains.exposed.v1.core.Case
@@ -24,14 +25,17 @@ import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.div
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.intLiteral
+import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringLiteral
+import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.deleteAll
@@ -123,6 +127,7 @@ internal fun boardRowValues(now: Long): List<Expression<*>> =
         SegmentEfforts.startedAt,
         narrowestTier(SegmentEfforts.visibility, Activities.visibility),
         withheldUntil(now),
+        RANK_MS_OF_EFFORT,
     )
 
 /** Every column of `segment_board_efforts`, in the order [boardRowValues] gives them. */
@@ -138,6 +143,7 @@ internal val BOARD_COLUMNS =
         SegmentBoardEfforts.startedAt,
         SegmentBoardEfforts.tier,
         SegmentBoardEfforts.withheldUntil,
+        SegmentBoardEfforts.rankMs,
     )
 
 /**
@@ -174,6 +180,23 @@ internal fun boardRowsVisibleTo(viewer: Did?, now: Long = System.currentTimeMill
 /** An effort's board type: [SegmentBoard.E_BIKE] for an e-bike effort, else its activity's sport. */
 private val BOARD_OF_EFFORT: Expression<String> =
     Case().When(SegmentEfforts.eBike eq true, stringLiteral(SegmentBoard.E_BIKE)).Else(Activities.sport)
+
+/**
+ * What an effort's row ranks by, in milliseconds (segments/lap-tracks): a track's best lap down to the tenth, else its elapsed seconds ×
+ * 1000, so a run's order is its elapsed time's. A track effort with no best lap never ranks ([plausibleEffort]), so its value only fills
+ * the column.
+ */
+private val RANK_MS_OF_EFFORT: Expression<Long> = run {
+    val tenths = SegmentEfforts.bestLapMs.div(MS_PER_TENTH).times(MS_PER_TENTH)
+    // Exposed types a CASE by its branches' type, which doesn't admit a nullable one; the SQL is the same either way.
+    @Suppress("UNCHECKED_CAST")
+    Case()
+        .When((Segments.kind eq SegmentKind.TRACK) and SegmentEfforts.bestLapMs.isNotNull(), tenths as Expression<Long>)
+        .Else(SegmentEfforts.elapsedS.times(MS_PER_SECOND))
+}
+
+private const val MS_PER_TENTH = 100L
+private const val MS_PER_SECOND = 1000L
 
 /**
  * The narrower of tiers [a] and [b] as a level, its [Visibility.rank]: the first prefix of [Visibility.all] holding both, anything else

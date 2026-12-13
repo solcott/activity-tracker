@@ -295,6 +295,11 @@ object Segments : BoxedLineTable("segments") {
     val sport = varchar("sport", 64)
     /** A known [io.github.solcott.activitytracker.lexicon.app.SegmentKind] value: a record with none is a run. */
     val kind = varchar("kind", 16).default(SegmentKind.RUN)
+    /**
+     * A known [io.github.solcott.activitytracker.lexicon.app.TrackType] value on a segment of kind track (segments/lap-tracks), paired with
+     * its sport group; null for every other kind.
+     */
+    val trackType = varchar("track_type", 16).nullable()
     /** The record's precision-6 encoded polyline. */
     val line = text("line")
     /** The record as indexed: the shared `AtJson` model, re-encoded with only the fields it knows. */
@@ -854,7 +859,15 @@ object SegmentEfforts : Table("segment_efforts"), ActivityTierRow {
     val eBike = bool("e_bike")
     /** Seconds from the activity's start. */
     val startOffsetS = long("start_offset_s")
+    /** Seconds from the segment's start to its end; on a track, the seconds on the track (segments/lap-tracks). */
     val elapsedS = long("elapsed_s")
+    /** On a track that counts laps, the laps counted; null on every other segment and on pump and BMX tracks. */
+    val lapCount = integer("lap_count").nullable()
+    /**
+     * On a track that counts laps, the fastest lap within its group's speed cap, in milliseconds; null on every other segment, and when no
+     * lap was within it. Served only on a ranked track or a circuit.
+     */
+    val bestLapMs = long("best_lap_ms").nullable()
     override val visibility = varchar("visibility", 16)
     /** The activity's local date, `YYYY-MM-DD`; served only with the effort. */
     val startedOn = varchar("started_on", 10)
@@ -885,6 +898,8 @@ object SegmentBoardEfforts : Table("segment_board_efforts") {
     val activityUri = varchar("activity_uri", 512)
     val board = varchar("board", 64)
     val elapsedS = long("elapsed_s")
+    /** What boards rank by, in milliseconds: a run's [elapsedS] × 1000, a track's best lap down to the tenth (segments/lap-tracks). */
+    val rankMs = long("rank_ms")
     val startedOn = varchar("started_on", 10)
     val startedAt = long("started_at")
     val tier = short("tier")
@@ -914,6 +929,8 @@ object SegmentCandidateRows : BoxedLineTable("segment_candidates") {
     val sport = varchar("sport", 64)
     /** A known [io.github.solcott.activitytracker.lexicon.app.SegmentKind] value, as [Segments.kind]. */
     val kind = varchar("kind", 16).default(SegmentKind.RUN)
+    /** A track candidate's type, as [Segments.trackType]; null for every other kind. */
+    val trackType = varchar("track_type", 16).nullable()
     val name = varchar("candidate_name", 1000)
     /** A precision-6 encoded polyline. */
     val line = text("line")

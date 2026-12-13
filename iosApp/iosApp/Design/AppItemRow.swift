@@ -9,6 +9,7 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
     private let title: Text
     private let lines: [Text]
     private let summary: Text?
+    private var summaryNote: Text?
     private var figure: AppItemFigure?
     private var firstLine = false
     private var linesWarn = false
@@ -62,7 +63,15 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
                 leading
                 texts
                 HStack(spacing: 6) {
-                    summary?.foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                    if let summaryNote {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            summary?.foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                            summaryNote.font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                    } else {
+                        summary?.foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                    }
                     disclosureMark
                 }
             }
@@ -102,6 +111,13 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
     func disclosed() -> Self {
         var row = self
         row.markAfterTrailing = true
+        return row
+    }
+
+    /// This row with a muted `note` under its summary (a best lap's "of 18 laps"), or as it is when `note` is nil.
+    func summaryNote(_ note: Text?) -> Self {
+        var row = self
+        row.summaryNote = note
         return row
     }
 

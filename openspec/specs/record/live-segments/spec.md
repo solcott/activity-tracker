@@ -20,7 +20,7 @@ Record SHALL load and match segments only while the athlete's segment matching c
 - **THEN** segments near her are loaded and matched
 
 ### Requirement: Record loads the live segments near the athlete
-From Ready, once there's a fix and a sport that can match segments, Record SHALL load the segments the AppView would match for that sport's group: proposed or active, not lifts, the ones the athlete may find by searching. It SHALL cover at least 1 km around the athlete's position in every direction, loading more as the athlete moves.
+From Ready, once there's a fix and a sport that can match segments, Record SHALL load the segments the AppView would match for that sport's group: proposed or active, not lifts or tracks, the ones the athlete may find by searching. It SHALL cover at least 1 km around the athlete's position in every direction, loading more as the athlete moves.
 
 #### Scenario: Ride near home
 - **GIVEN** alice is on Ready with Ride chosen and a fix
@@ -34,6 +34,11 @@ From Ready, once there's a fix and a sport that can match segments, Record SHALL
 #### Scenario: Riding out of the area
 - **WHEN** alice rides 6 km from where she started
 - **THEN** the segments within 1 km of where she is now are loaded
+
+#### Scenario: Running track nearby
+- **GIVEN** alice is on Ready with Run chosen beside a running track
+- **WHEN** the track and a run segment are within 1 km of her
+- **THEN** only the run segment is loaded
 
 ### Requirement: Loaded segments carry the athlete's best
 Each loaded segment SHALL carry the athlete's own fastest effort on it as the AppView serves it to them when loaded, or none. Record SHALL NOT load anyone else's time.

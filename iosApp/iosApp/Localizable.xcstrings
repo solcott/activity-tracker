@@ -12981,6 +12981,17 @@
         }
       }
     },
+    "detail_section_tracks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracks"
+          }
+        }
+      }
+    },
     "detail_segment_created" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28073,6 +28084,17 @@
         }
       }
     },
+    "leaderboard_behind_first_lap_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ s behind 1st"
+          }
+        }
+      }
+    },
     "leaderboard_behind_first_seconds" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37874,6 +37896,17 @@
         }
       }
     },
+    "segment_sport_motor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motor"
+          }
+        }
+      }
+    },
     "segment_sport_nordic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40272,6 +40305,17 @@
         }
       }
     },
+    "sport_carTrackDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Car Track Day"
+          }
+        }
+      }
+    },
     "sport_cardio" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40807,6 +40851,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jump Rope"
+          }
+        }
+      }
+    },
+    "sport_karting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karting"
           }
         }
       }
@@ -45702,6 +45757,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PM"
+          }
+        }
+      }
+    },
+    "track_best_lap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "best lap"
+          }
+        }
+      }
+    },
+    "track_best_laps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best laps"
+          }
+        }
+      }
+    },
+    "track_figure_lap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lap"
+          }
+        }
+      }
+    },
+    "track_kind_bmx" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BMX track"
+          }
+        }
+      }
+    },
+    "track_kind_circuit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circuit"
+          }
+        }
+      }
+    },
+    "track_kind_cycle_circuit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cycle circuit"
+          }
+        }
+      }
+    },
+    "track_kind_pump" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pump track"
+          }
+        }
+      }
+    },
+    "track_kind_running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running track"
+          }
+        }
+      }
+    },
+    "track_kind_track" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Track"
+          }
+        }
+      }
+    },
+    "track_kind_velodrome" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velodrome"
+          }
+        }
+      }
+    },
+    "track_laps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ lap"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ laps"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "track_of_laps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "of %2$@ lap"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "of %2$@ laps"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "track_on_track" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on track"
+          }
+        }
+      }
+    },
+    "track_on_track_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ on track"
+          }
+        }
+      }
+    },
+    "track_sign_lap_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lap %1$@"
+          }
+        }
+      }
+    },
+    "track_unranked_bmx" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BMX track sessions aren't ranked."
+          }
+        }
+      }
+    },
+    "track_unranked_circuit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circuit laps aren't ranked."
+          }
+        }
+      }
+    },
+    "track_unranked_pump" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pump track sessions aren't ranked."
+          }
+        }
+      }
+    },
+    "track_unranked_short" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laps on tracks under %1$@ aren't ranked: GPS can't time them fairly."
+          }
+        }
+      }
+    },
+    "track_your_sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sessions"
           }
         }
       }

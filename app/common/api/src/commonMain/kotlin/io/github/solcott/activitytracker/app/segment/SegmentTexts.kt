@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.segment
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.of
 
 /**
@@ -14,10 +15,12 @@ object SegmentTexts {
     fun sportGroup(sport: String): AppText = AppText.Named("segment_sport_$sport", fallback = AppText.written(sport))
 
     /**
-     * What a segment of [sport] and [kind] is: a ski lift or a ski run for `alpine` ones (segments/segment-lifts), else its sport group.
+     * What a segment of [sport] and [kind] is: a ski lift or a ski run for `alpine` ones (segments/segment-lifts), a lap [track]'s kind
+     * (segments/lap-tracks), else its sport group.
      */
-    fun type(sport: String, kind: String?): AppText =
+    fun type(sport: String, kind: String?, track: TrackView? = null): AppText =
         when {
+            track != null -> TrackTexts.kind(track)
             SegmentKind.of(kind) == SegmentKind.LIFT -> AppText.named("segment_kind_ski_lift")
             sport == SegmentSportGroup.ALPINE -> AppText.named("segment_kind_ski_run")
             else -> sportGroup(sport)

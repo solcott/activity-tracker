@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.isRanked
 import io.github.solcott.activitytracker.lexicon.app.of
@@ -158,13 +159,14 @@ data class SegmentState(
      */
     fun sign(units: UnitSystem): PlaceSign? = segment?.let { s ->
         PlaceSign(
-            look = PlaceSignLook.of(s.trail, road = false),
+            look = s.track?.let { TrackTexts.look(it, s.trail) } ?: PlaceSignLook.of(s.trail, road = false),
             kicker = SegmentPageTexts.signKicker(s),
             name = s.currentName,
             status = PlaceSign.statusMark(s.status),
             ratings = listOfNotNull(TrailRating.of(s)).map(::SignRating).toImmutableList(),
             figures = figures(units).take(PlaceSign.MAX_FIGURES).toImmutableList(),
             original = originalName?.let(PlaceNameTexts::originally),
+            lap = s.track?.let { TrackTexts.lap(s.distanceMeters, units) },
         )
     }
 
@@ -181,7 +183,15 @@ data class SegmentState(
 
     /** A lift is matched but never ranked or renamed (segments/segment-lifts): no leaderboard, Mayor or names. */
     val isLift: Boolean
-        get() = segment?.let { !SegmentKind.isRanked(it.record.kind) } == true
+        get() = segment?.let { SegmentKind.of(it.record.kind) == SegmentKind.LIFT } == true
+
+    /** A lap track (segments/lap-tracks): ranked or not, the AppView says ([TrackView.ranked]); never renamed or given a time goal. */
+    val track: TrackView?
+        get() = segment?.track
+
+    /** The Leaderboard card's title: "Best laps" on a ranked track, else Leaderboard. */
+    val leaderboardTitle: AppText
+        get() = SegmentPageTexts.leaderboardTitle(segment)
 
     /** The Leaderboard button shows: an active segment whose efforts are ranked. */
     val offersLeaderboard: Boolean
@@ -191,17 +201,29 @@ data class SegmentState(
     val showsEfforts: Boolean
         get() = segment?.record?.sport != SegmentSportGroup.SLED
 
-    /** The efforts part's heading: Your rides on a lift or a snowmobile segment, else Your efforts. */
+    /**
+     * The efforts part's heading: Your sessions on an unranked track (segments/lap-tracks), Your rides on a lift or a snowmobile segment,
+     * else Your efforts.
+     */
     val effortsHeading: AppText
-        get() = SegmentPageTexts.efforts(lift = isLift || segment?.record?.sport == SegmentSportGroup.SNOWMOBILE)
+        get() =
+            if (track?.ranked == false) TrackTexts.yourSessions
+            else SegmentPageTexts.efforts(lift = isLift || segment?.record?.sport == SegmentSportGroup.SNOWMOBILE)
 
-    /** What ends the efforts part on a segment whose efforts are never ranked by its sport group: "Snowmobile rides aren't ranked." */
-    val unrankedNote: AppText?
-        get() = segment?.record?.sport?.let(SegmentPageTexts::unranked)
+    /**
+     * What ends the efforts part on a segment whose efforts are never ranked, in [units]: an unranked track's line ("Circuit laps aren't
+     * ranked.", or the short-track line with the ranked length), or its sport group's ("Snowmobile rides aren't ranked.").
+     */
+    fun unrankedNote(units: UnitSystem): AppText? =
+        track?.let { TrackTexts.unranked(it, units) } ?: segment?.record?.sport?.let(SegmentPageTexts::unranked)
+
+    /** Whether the efforts part ends with an [unrankedNote], which says enough alone when there are no efforts. */
+    val endsUnranked: Boolean
+        get() = unrankedNote(UnitSystem.Metric) != null
 
     /** Whether the efforts part says the viewer has none: no efforts and no [unrankedNote], which says enough alone. */
     val saysNoEfforts: Boolean
-        get() = efforts.isEmpty() && unrankedNote == null
+        get() = efforts.isEmpty() && !endsUnranked
 }
 
 /**
@@ -209,7 +231,7 @@ data class SegmentState(
  * snowmobile segment, whose rides are listed but never ranked, and not a sled run, which no activity type matches yet.
  */
 val SegmentView.ranksEfforts: Boolean
-    get() = SegmentSportGroup.isRanked(record.sport, record.kind) && record.sport != SegmentSportGroup.SLED
+    get() = SegmentSportGroup.isRanked(record.sport, record.kind, track) && record.sport != SegmentSportGroup.SLED
 
 /**
  * A segment's terrain profile as the screen draws it (segments/segment-elevation): [heightsM] in meters, evenly spaced along its

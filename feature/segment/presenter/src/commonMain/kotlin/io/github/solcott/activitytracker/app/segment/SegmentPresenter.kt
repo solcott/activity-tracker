@@ -228,7 +228,7 @@ private fun rememberTrails(segments: SegmentRepository, pathUris: ImmutableList<
  */
 @Composable
 private fun rememberTimeGoal(goals: GoalRepository, segment: SegmentView?, loadKey: Int): SegmentTimeGoal? {
-    val uri = segment?.uri?.value?.takeIf { segment.ranksEfforts }
+    val uri = segment?.uri?.value?.takeIf { segment.ranksEfforts && segment.track == null }
     val changes by goals.changes.collectAsState()
     val own by
         produceState<List<GoalView>?>(null, uri, loadKey, changes) {

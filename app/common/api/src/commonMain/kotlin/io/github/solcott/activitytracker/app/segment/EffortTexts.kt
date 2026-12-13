@@ -14,8 +14,14 @@ object EffortTexts {
     /** The effort's `YYYY-MM-DD` date written out, the label a segment page gives it ([DateText.isoDate]). */
     fun date(effort: EffortView): AppText = DateText.isoDate(effort.startedOn)
 
-    /** How long it took, `m:ss` or `h:mm:ss`. */
-    fun time(effort: EffortView): String = StatText.duration(effort.elapsed)
+    /**
+     * How long it took, `m:ss` or `h:mm:ss`; on a lap track (segments/lap-tracks) its best lap to the tenth when the AppView served one,
+     * else its time on the track ([TrackTexts.value]).
+     */
+    fun time(effort: EffortView): String = if (TrackTexts.isTrack(effort)) TrackTexts.value(effort) else StatText.duration(effort.elapsed)
+
+    /** A lap track effort's laps and time on the track beside [time] ("18 laps · 51:02 on track"); null for any other effort. */
+    fun track(effort: EffortView): AppText? = if (TrackTexts.isTrack(effort)) TrackTexts.detail(effort) else null
 
     /** Its place in the top 10 as an ordinal ("3rd"); null outside it. */
     fun rank(effort: EffortView): AppText? =

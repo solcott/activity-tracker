@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -371,7 +372,7 @@ class SegmentMatcher(
     }
 
     /** A segment or staged candidate a track is matched against: its [id], line, kind, and whether its fit is measured. */
-    private class MatchLine(val id: String, val line: String, val kind: String, val imported: Boolean)
+    private class MatchLine(val id: String, val line: String, val kind: String, val imported: Boolean, val trackType: String? = null)
 
     /** Does [job]'s work; [SegmentJobRunner] claims it first and records how it ended. */
     private suspend fun execute(job: QueuedJob) {
@@ -416,7 +417,19 @@ class SegmentMatcher(
      * A pass over [segment], starting [offset] whole seconds into the activity, its [elevation] by the track's altitude, and its [fit] to
      * the line when the segment is the importer's (segments/trail-data-quality).
      */
-    private data class Pass(val segment: String, val offset: Long, val pass: SegmentPass, val elevation: GainLoss?, val fit: Int? = null)
+    /**
+     * One effort to write: a pass over [segment] starting [offset] seconds in, or a track's one effort, whose [elapsed] is its time on the
+     * track, with its [lapCount] and [bestLapMs] (segments/lap-tracks).
+     */
+    private data class Pass(
+        val segment: String,
+        val offset: Long,
+        val elapsed: Long,
+        val elevation: GainLoss?,
+        val fit: Int? = null,
+        val lapCount: Int? = null,
+        val bestLapMs: Long? = null,
+    )
 
     private suspend fun matchTrack(trackUri: String) {
         val track = db.tx { trackToMatch(trackUri) } ?: return
@@ -514,7 +527,7 @@ class SegmentMatcher(
             if (cells.isEmpty()) emptyList()
             else
                 Segments.join(SegmentCellIndex, JoinType.INNER, Segments.uri, SegmentCellIndex.segmentUri)
-                    .select(Segments.uri, Segments.line, Segments.kind, Segments.authorDid)
+                    .select(Segments.uri, Segments.line, Segments.kind, Segments.authorDid, Segments.trackType)
                     .where {
                         (SegmentCellIndex.cell inList cells) and
                             (Segments.sport eq grouped.group) and
@@ -527,6 +540,7 @@ class SegmentMatcher(
                             it[Segments.line],
                             it[Segments.kind],
                             segmentImporter.isImporter(it[Segments.authorDid]),
+                            it[Segments.trackType],
                         )
                     }
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
@@ -538,11 +552,14 @@ class SegmentMatcher(
                 .flatMap { segment ->
                     val decoded = SegmentGeometry.decodePolyline(segment.line).orEmpty()
                     val ref = SegmentGeometry.resample(decoded)
+                    if (segment.kind == SegmentKind.TRACK) {
+                        return@flatMap listOfNotNull(trackPass(segment, decoded, ref, pieces, grouped.group))
+                    }
                     pieces.flatMap { piece ->
                         passes(piece, ref, grouped.group, segment.kind).map { pass ->
                             // Only the importer's lines are measured, so nothing new is derived from athletes' segments.
                             val fit = if (segment.imported) passFit(piece, listOf(pass), decoded) else null
-                            Pass(segment.id, pass.start.roundToLong(), pass, passElevation(piece, pass), fit)
+                            Pass(segment.id, pass.start.roundToLong(), pass.elapsedSeconds, passElevation(piece, pass), fit)
                         }
                     }
                 }
@@ -554,6 +571,26 @@ class SegmentMatcher(
         promoteSegments(efforts.map { it.segment }.toSet(), activeAthletes)
         // Efforts come in after the activity's own upsert, so a segment time goal's met mark is derived again here (goals/goal-marks).
         rederiveGoalMarks(track.author.value, clock)
+    }
+
+    /**
+     * The one effort [pieces] give on the track [segment] (segments/lap-tracks), with its elevation summed and its fit the median over the
+     * stretches its laps cover; null without one.
+     */
+    private fun trackPass(
+        segment: MatchLine,
+        decoded: List<GeoPoint>,
+        ref: List<GeoPoint>,
+        pieces: List<List<TimedPoint>>,
+        group: String,
+    ): Pass? {
+        val effort = trackEffortOf(pieces, decoded, ref, segment.trackType, group, SegmentGeometry.lengthMeters(decoded)) ?: return null
+        val elevations = effort.spans.mapNotNull { (piece, span) -> passElevation(piece, span) }
+        val elevation = elevations.takeIf { it.isNotEmpty() }?.let { all -> GainLoss(all.sumOf { it.gain }, all.sumOf { it.loss }) }
+        val fit =
+            if (!segment.imported) null
+            else medianOf(effort.spans.mapNotNull { (piece, span) -> passFit(piece, listOf(span), decoded)?.toDouble() })?.roundToInt()
+        return Pass(segment.id, effort.offsetS, effort.elapsedS, elevation, fit, effort.lapCount, effort.bestLapMs)
     }
 
     /** Writes [efforts] of [track]'s activity, which started at [activityStart] (epoch ms), returning the segments they're on. */
@@ -568,7 +605,7 @@ class SegmentMatcher(
         activityStart: Long,
     ): List<String> {
         SegmentEfforts.batchInsert(efforts) { effort ->
-            val (uri, offset, pass) = effort
+            val (uri, offset, elapsed) = effort
             this[SegmentEfforts.id] = "${track.activity} $uri $offset"
             this[SegmentEfforts.segmentUri] = uri
             this[SegmentEfforts.activityUri] = track.activity
@@ -577,7 +614,9 @@ class SegmentMatcher(
             this[SegmentEfforts.sport] = grouped.group
             this[SegmentEfforts.eBike] = grouped.eBike
             this[SegmentEfforts.startOffsetS] = offset
-            this[SegmentEfforts.elapsedS] = pass.elapsedSeconds
+            this[SegmentEfforts.elapsedS] = elapsed
+            this[SegmentEfforts.lapCount] = effort.lapCount
+            this[SegmentEfforts.bestLapMs] = effort.bestLapMs
             this[SegmentEfforts.visibility] = visibility
             this[SegmentEfforts.startedOn] = startedOn
             this[SegmentEfforts.startedAt] = activityStart + offset * MILLIS_PER_SECOND
