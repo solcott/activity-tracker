@@ -151,6 +151,7 @@ fi
 # The trimmed extract, made again when the extract is newer or the filter changed: a stamp beside it records the filter it was made with.
 trails="$dir/$region-trails.osm.pbf"
 # Lap tracks (segments/lap-tracks) need their track ways and the named venues around them (stadiums, schools, sports centres).
+# shellcheck disable=SC2054 # osmium tags-filter takes a key's values comma-separated in one expression.
 filter=(w/highway w/piste:type w/aerialway r/route "w/leisure=track,pumptrack,stadium,sports_centre" "wr/amenity=school,college,university"
   r/leisure=stadium,sports_centre)
 stamp="$trails.filter"
