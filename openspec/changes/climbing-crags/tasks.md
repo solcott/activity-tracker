@@ -70,12 +70,21 @@
 
   Move the change's row in `.impeccable/redesign-status.md` to done. Verify `impeccable context` shows the crag sign.
 - [x] 8.3 Run `./gradlew check`. Verify it passes.
-- [ ] 8.4 On the local stack (`scripts/dev.sh --seed alice`), extract and publish a small synthetic extract: a crag way, a boulder field with boulders, an area holding two crags, and a route node. Then:
+- [x] 8.4 On the local stack (`scripts/dev.sh --seed alice`), extract and publish a small synthetic extract: a crag way, a boulder field with boulders, an area holding two crags, and a route node. Then:
   - log a climb with a track at one crag and one with no GPS and a pick;
   - post a report;
   - mount a seasonal closure mapping.
 
   Check the page, the rows, the Crag strip and the band in a Compose app and on iOS, and record the result here.
+
+  Result (Dec 13, 2026). The branch's AppView ran on :8081 against a clone of the local database (`appview_crags`), dropped afterwards; the shared AppView was restored exactly and its database never saw V120.
+  - Extract: `extract-sites` made 3 crags from the synthetic OSM file: Shady Test Buttress (node, trad, 12 routes, 5.6–5.10c, granite), Sunset Test Wall (way, sport, 2 routes from route nodes, 5.8–5.11a, sandstone), both in the area Crags Test Canyon, and Test Boulder Garden (way, boulder, 3 problems, V0–V6, no site per boulder). `publish-sites` published all three, and name search finds them.
+  - Closure: a `siteClosures` mapping pointed at a local https stand-in for an ArcGIS layer (raptor nesting, Dec 1 to Mar 15, America/Denver). The poller read it, and Shady's `officialStatus` is closed until March 15, 2027; Sunset has none.
+  - Climbs: a tracked climb at Sunset got its visit from dwell time. A manual climb (no GPS) picked Shady in Edit activity's Crag strip, and its record carries `crag.site`. Manual entry has no Crag strip, by design.
+  - Report: Dry plus a note posted on Sunset; its card read Dry, "1 climber · latest today", with the note.
+  - Desktop (Compose) and iOS: each climb's Crag card (name, style, area, grade range, routes). Sunset's sign with figures, conditions, Top regular and Your place. Shady's Closed badge and the band "Closed by Test Open Space · Raptor nesting · Until March 15, 2027". The Crag strip's search and pick, with "1 change Crag". All as designed.
+  - Found and fixed: a picked crag with no track was served but left out of the crag's Visits and Climbers and its Regulars (an inner join on segment tracks); the report sheet's notice said photos stay "on the trail", and its photo hint said alt text "carries over from the ride", for a crag.
+  - Left on the local PDS: the three importer.test crags, alice's two climbs and her report.
 
 ## Workflow follow-up
 
