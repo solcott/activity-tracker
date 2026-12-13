@@ -166,7 +166,9 @@ private fun SkyContent(
                                     it,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.onSkyMuted,
-                                    maxLines = 1,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                    // A line saying what a page is (the front page's) wraps once on a phone.
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }

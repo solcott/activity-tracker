@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -19,9 +20,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -39,17 +45,23 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNumeral
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.app_name
 import io.github.solcott.activitytracker.composeApp.resources.login_handle_label
+import io.github.solcott.activitytracker.composeApp.resources.login_sign_in
 import io.github.solcott.activitytracker.composeApp.resources.login_waiting_for_browser
 import io.github.solcott.activitytracker.data.auth.AuthStatus
 import org.jetbrains.compose.resources.stringResource
@@ -63,6 +75,11 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(LoginScreen::class, AppScope::class)
 @Composable
 fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
+    if (LocalWebChrome.current != null) {
+        WebLogin(state, modifier)
+        state.createAccount?.let { CreateAccountSheet(it) }
+        return
+    }
     WithWindowWidth(modifier.fillMaxSize()) { width ->
         // At thumb height on a phone; a wider window has no thumb, so there the column sits centred with the controls under the card.
         val pinned = width == WindowWidth.Compact
@@ -88,15 +105,91 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                when (val notice = state.notice) {
-                    null -> Promises()
-                    else -> AppNotice(title = LoginTexts.noticeTitle(notice).string(), line = LoginTexts.noticeLine(notice).string())
-                }
+                NoticeOrPromises(state)
             }
             SignInControls(state)
         }
     }
     state.createAccount?.let { CreateAccountSheet(it) }
+}
+
+/**
+ * Sign-in as the web's front page (ui/web-shell), under the shell's header: the headline and what the app is as the page's heading in the
+ * sky (what a waiting shared link opens, when one does: [LoginTexts.heading]), then the promises or the notice beside a sign-in card from
+ * 840dp, above it narrower (on a phone, above the bare field and buttons), and the site footer. The header's Sign in and Create an account
+ * reach the card through [LoginShellActions].
+ */
+@Composable
+private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
+    val actions = LocalLoginShellActions.current
+    val current by rememberUpdatedState(state)
+    val scrollBehavior = rememberAppTopBarScrollBehavior()
+    if (actions != null) {
+        DisposableEffect(actions, scrollBehavior) {
+            actions.onCreateAccount = { if (current.offersCreateAccount) current.eventSink(LoginEvent.CreateAccount) }
+            actions.barState = scrollBehavior.state
+            actions.fieldShown = true
+            onDispose {
+                actions.onCreateAccount = null
+                actions.barState = null
+                actions.fieldShown = false
+            }
+        }
+    }
+    AppScaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            AppTopBar(LoginTexts.heading(state).string(), subtitle = LoginTexts.lede(state)?.string(), scrollBehavior = scrollBehavior)
+        },
+    ) { padding ->
+        WithWindowWidth(Modifier.fillMaxSize()) { width ->
+            ReadableScrollColumn(padding, state = actions?.scroll ?: rememberScrollState()) {
+                when (width) {
+                    WindowWidth.Expanded ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            Box(Modifier.weight(WEB_PROMISES_WEIGHT)) { NoticeOrPromises(state) }
+                            SignInCard(state, actions, Modifier.weight(1f))
+                        }
+                    WindowWidth.Medium ->
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            NoticeOrPromises(state)
+                            SignInCard(state, actions, Modifier.fillMaxWidth())
+                        }
+                    // A phone: the field, Sign in and Create an account bare under the promises, as sign-in is on a phone.
+                    WindowWidth.Compact ->
+                        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                            NoticeOrPromises(state)
+                            SignInControls(state, actions)
+                        }
+                }
+            }
+        }
+    }
+}
+
+/** The promises, or the one notice in their place. */
+@Composable
+private fun NoticeOrPromises(state: LoginState) {
+    when (val notice = state.notice) {
+        null -> Promises()
+        else -> AppNotice(title = LoginTexts.noticeTitle(notice).string(), line = LoginTexts.noticeLine(notice).string())
+    }
+}
+
+/** The web's sign-in card: Sign in, then the field, Sign in and Create an account, which the header's Sign in brings into view. */
+@Composable
+private fun SignInCard(state: LoginState, actions: LoginShellActions?, modifier: Modifier = Modifier) {
+    AppCard(modifier) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                stringResource(Res.string.login_sign_in),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            SignInControls(state, actions)
+        }
+    }
 }
 
 /** The three numbered promises, one card of rows: a grey numeral disc, a semibold title and a muted line, with More where it has more. */
@@ -121,9 +214,14 @@ private fun Promises() {
     }
 }
 
-/** The bottom of sign-in: the field, its failure, Sign in or the waiting line with Cancel, then Create an account. */
+/**
+ * The bottom of sign-in: the field, its failure, Sign in or the waiting line with Cancel, then Create an account. Under the web shell
+ * ([actions]) the header's Sign in focuses the field and brings it into view.
+ */
 @Composable
-private fun SignInControls(state: LoginState) {
+private fun SignInControls(state: LoginState, actions: LoginShellActions? = null) {
+    val fieldModifier =
+        if (actions != null) Modifier.focusRequester(actions.field).bringIntoViewRequester(actions.fieldInView) else Modifier
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppTextField(
             state = state.handle,
@@ -138,7 +236,7 @@ private fun SignInControls(state: LoginState) {
                     imeAction = ImeAction.Go,
                 ),
             onKeyboardAction = { state.eventSink(LoginEvent.Submit) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = fieldModifier.fillMaxWidth(),
         )
         (state.status as? AuthStatus.Failed)?.let {
             Text(LoginTexts.failure(it).string(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -186,3 +284,6 @@ private fun SignInControls(state: LoginState) {
 
 /** A phone-width form, centred, on desktop and web. */
 private val LOGIN_MAX_WIDTH = 420.dp
+
+/** The web's promises card beside the sign-in card, a little the wider. */
+private const val WEB_PROMISES_WEIGHT = 1.25f

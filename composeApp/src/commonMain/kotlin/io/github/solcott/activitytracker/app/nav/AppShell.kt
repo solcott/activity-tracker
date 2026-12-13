@@ -147,21 +147,22 @@ fun AppShell(
         WebChrome(
             footer = {
                 WebFooter(
-                    footerSelect,
-                    openSettings = {
-                        footerSelect(TopLevelDestination.You)
-                        footerNavigator.goTo(SettingsScreen)
-                    },
-                    // The export is on Account, under Settings.
-                    openExport = {
-                        footerSelect(TopLevelDestination.You)
-                        footerNavigator.goTo(SettingsScreen)
-                        footerNavigator.goTo(AccountScreen)
-                    },
-                    handle = footerHandle,
-                    // The AppView's privacy page (ui/privacy-page): in release builds while its text is approved, always in debug ones.
-                    privacyUrl = "${NetworkConfigs.APPVIEW_URL}/privacy".takeIf { BuildInfo.linksPrivacyPage },
-                    sourceUrl = SOURCE_URL.takeIf { BuildInfo.isDebug },
+                    WebFooterLinks(
+                        footerSelect,
+                        openSettings = {
+                            footerSelect(TopLevelDestination.You)
+                            footerNavigator.goTo(SettingsScreen)
+                        },
+                        // The export is on Account, under Settings.
+                        openExport = {
+                            footerSelect(TopLevelDestination.You)
+                            footerNavigator.goTo(SettingsScreen)
+                            footerNavigator.goTo(AccountScreen)
+                        },
+                        handle = footerHandle,
+                    ),
+                    privacyUrl = webPrivacyUrl(),
+                    sourceUrl = webSourceUrl(),
                 )
             },
         )
@@ -245,7 +246,12 @@ fun AppShell(
             NavigationStyle.Website ->
                 Column(Modifier.fillMaxSize()) {
                     // Over the page, so its shadow falls on the content passing under it.
-                    WebHeader(current, select, navigator, chrome, shellAdd, compact = compact, Modifier.zIndex(1f))
+                    WebHeader(
+                        WebHeaderMode.SignedIn(current, select, navigator, shellAdd),
+                        chrome,
+                        compact = compact,
+                        Modifier.zIndex(1f),
+                    )
                     // The header offers Add, so the pages don't (ui/app-shell).
                     CompositionLocalProvider(LocalWebChrome provides chrome, LocalShellAdd provides shellAdd) {
                         screens(
@@ -479,6 +485,14 @@ internal const val SHELL_RAIL_TAG = "shellRail"
 
 /** The app's repository, which the web footer links in debug builds. */
 private const val SOURCE_URL = "https://github.com/solcott/activity-tracker"
+
+/**
+ * The AppView's privacy page for the web footer's About (ui/privacy-page): in release builds while its text is approved, always in debug.
+ */
+internal fun webPrivacyUrl(): String? = "${NetworkConfigs.APPVIEW_URL}/privacy".takeIf { BuildInfo.linksPrivacyPage }
+
+/** The repository, for the web footer's About in debug builds only. */
+internal fun webSourceUrl(): String? = SOURCE_URL.takeIf { BuildInfo.isDebug }
 
 /** Whether the page on top shows the shell's navigation: not in a full-screen flow. */
 private fun showsNavigation(backStack: SaveableBackStack): Boolean =

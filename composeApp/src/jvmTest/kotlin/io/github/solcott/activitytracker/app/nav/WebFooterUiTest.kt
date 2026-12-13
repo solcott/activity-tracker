@@ -27,15 +27,14 @@ class WebFooterUiTest {
     private val selected = mutableListOf<TopLevelDestination>()
 
     // Wide footers stay within the test's 1024dp window: a wider one is centred and clips About, the last column, off its end.
-    private fun ComposeUiTest.footer(width: Dp, sourceUrl: String?) {
+    private fun ComposeUiTest.footer(width: Dp, sourceUrl: String?, signedIn: Boolean = true) {
         setContent {
             AppPreview(platform = UiPlatform.Web, uriHandler = uris) {
                 Box(Modifier.requiredWidth(width)) {
                     WebFooter(
-                        select = { selected += it },
-                        openSettings = {},
-                        openExport = {},
-                        handle = "alice.test",
+                        WebFooterLinks(select = { selected += it }, openSettings = {}, openExport = {}, handle = "alice.test").takeIf {
+                            signedIn
+                        },
                         privacyUrl = PRIVACY,
                         sourceUrl = sourceUrl,
                     )
@@ -64,6 +63,27 @@ class WebFooterUiTest {
         footer(1000.dp, sourceUrl = SOURCE)
         onNodeWithText("Source code").performClick()
         assertEquals(listOf(SOURCE), uris.opened)
+    }
+
+    @Test
+    fun signedOutItHoldsTheNameAndAboutAlone() = runComposeUiTest {
+        footer(1000.dp, sourceUrl = SOURCE, signedIn = false)
+        onNodeWithText("Activity Tracker").assertExists()
+        val about = hasAnyAncestor(hasTestTag(WebFooterTags.ABOUT_COLUMN))
+        onNode(hasText("Privacy") and about).assertExists()
+        onNode(hasText("Source code") and about).assertExists()
+        onNode(hasText("Explore")).assertDoesNotExist()
+        onNode(hasText("Settings")).assertDoesNotExist()
+        onNode(hasText("Signed in as", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun signedOutANarrowWindowFoldsAboutIntoItsLine() = runComposeUiTest {
+        footer(390.dp, sourceUrl = null, signedIn = false)
+        val line = hasAnyAncestor(hasTestTag(WebFooterTags.ABOUT_LINE))
+        onNode(hasText("Privacy") and line).assertExists()
+        onNode(hasText("Explore")).assertDoesNotExist()
+        onNode(hasText("@alice.test")).assertDoesNotExist()
     }
 
     @Test
