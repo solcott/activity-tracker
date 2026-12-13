@@ -46,26 +46,29 @@ data class PyramidChart(val bars: ImmutableList<PyramidBar>, val description: Ap
          */
         fun of(pyramid: Pyramid): PyramidChart {
             val grades = pyramid.grades.filter { it.routes.isNotEmpty() }.sortedByDescending { it.index }
+            val graded = grades.map { Shown(AppText.written(it.grade), it.routes.size, it.grade) }
             val shown =
-                if (grades.size <= MAX_BARS) {
-                    grades.map { Triple(AppText.written(it.grade) as AppText, it.routes.size, it.grade as String?) }
+                if (graded.size <= MAX_BARS) {
+                    graded
                 } else {
-                    grades.take(MAX_BARS - 1).map { Triple(AppText.written(it.grade) as AppText, it.routes.size, it.grade as String?) } +
-                        Triple(AppText.named("pyramid_easier"), grades.drop(MAX_BARS - 1).sumOf { it.routes.size }, null)
+                    graded.take(MAX_BARS - 1) + Shown(AppText.named("pyramid_easier"), graded.drop(MAX_BARS - 1).sumOf { it.count }, null)
                 }
-            val widest = shown.maxOfOrNull { it.second }?.takeIf { it > 0 } ?: 1
-            val bars = shown.map { (label, count, grade) -> PyramidBar(label, count, count.toDouble() / widest, grade) }
-            return PyramidChart(bars.toImmutableList(), describe(pyramid, grades.map { it.grade to it.routes.size }))
+            val widest = shown.maxOfOrNull { it.count }?.takeIf { it > 0 } ?: 1
+            val bars = shown.map { PyramidBar(it.label, it.count, it.count.toDouble() / widest, it.grade) }
+            return PyramidChart(bars.toImmutableList(), describe(pyramid, graded))
         }
 
-        private fun describe(pyramid: Pyramid, grades: List<Pair<String, Int>>): AppText {
-            val most = grades.maxByOrNull { it.second }?.first ?: return AppText.named("pyramid_none")
+        private fun describe(pyramid: Pyramid, grades: List<Shown>): AppText {
+            val most = grades.maxByOrNull { it.count }?.grade ?: return AppText.named("pyramid_none")
             return AppText.named(
                 "pyramid_description",
                 AppText.whole(pyramid.sends),
-                AppText.written(pyramid.hardest ?: grades.first().first),
+                AppText.written(pyramid.hardest ?: grades.first().grade ?: most),
                 AppText.written(most),
             )
         }
     }
 }
+
+/** A bar before its width: its label, its route count and the grade a tap lists (null for Easier). */
+private data class Shown(val label: AppText, val count: Int, val grade: String?)
