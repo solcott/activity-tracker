@@ -17,10 +17,14 @@ struct FeedSnapshotTests {
     ]
     nonisolated private static let variants = [
         "mine", "emptyFiltered", "emptyManualOnly", "askingSegments", "actionFailed", "pausedTomorrow", "goals", "goalMarks", "goalsMet",
-        "goalClub",
+        "goalClub", "sideNoEvents", "sideNoClubs", "sideFailed",
     ]
+    /// The side pane's samples, drawn where it shows.
+    nonisolated private static let wideSamples = ["loaded", "sideNoEvents", "sideNoClubs", "sideFailed"]
+    /// A 13-inch iPad's width, upright: wide enough for the side pane beside the timeline.
+    private let wide = CGSize(width: 1_032, height: 800)
 
-    @Test(arguments: samples + variants)
+    @Test(arguments: samples + variants.filter { !wideSamples.contains($0) })
     func feed(sample: String) throws {
         let state = try #require(Samples.feed[sample] ?? Samples.feedVariants[sample])
         assertAppSnapshot(
@@ -29,6 +33,19 @@ struct FeedSnapshotTests {
             }
             .environment(\.clock, Samples.clock),
             named: sample)
+    }
+
+    /// On an iPad the side pane stands beside the timeline (feed/feed-cards): Coming up with the next events, with none, gone with no
+    /// clubs, or its failure with Retry, over Find athletes.
+    @Test(arguments: wideSamples)
+    func wide(sample: String) throws {
+        let state = try #require(Samples.feed[sample] ?? Samples.feedVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack {
+                FeedPage(state: state, filterSample: Samples.feedFilterBar(for: state))
+            }
+            .environment(\.clock, Samples.clock),
+            size: wide, named: "wide-\(sample)", pad: true)
     }
 
     /// From iOS 26.1 the tab bar's accessory holds Add, and the feed's bar leaves it out.
