@@ -11,6 +11,7 @@ import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
 import java.lang.invoke.MethodType
 import java.util.concurrent.ConcurrentLinkedQueue
+import javax.swing.SwingUtilities
 
 /**
  * Moves macOS's traffic lights into the shell's toolbar row, inside the dusk panel (ui/desktop-window), and back to the title bar's row for
@@ -29,6 +30,23 @@ object MacTrafficLights {
         val appKit = appKit ?: return
         pending.add { runCatching { appKit.place(title, inset) } }
         runCatching { appKit.dispatchMain() }
+    }
+
+    /**
+     * Takes the toolbar off the window titled [title], then runs [then] on AWT's event thread. Closing the window with the toolbar on
+     * crashes Skiko's Metal renderer as it tears down, so the window closes only after this.
+     */
+    fun beforeClose(title: String, then: () -> Unit) {
+        val appKit = if (isMac) appKit else null
+        if (appKit == null) {
+            then()
+            return
+        }
+        pending.add {
+            runCatching { appKit.place(title, inset = false) }
+            SwingUtilities.invokeLater(then)
+        }
+        if (runCatching { appKit.dispatchMain() }.isFailure) then()
     }
 
     private val pending = ConcurrentLinkedQueue<() -> Unit>()

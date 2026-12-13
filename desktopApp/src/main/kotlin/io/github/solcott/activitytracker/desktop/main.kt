@@ -86,7 +86,7 @@ fun main() {
                 if (close) {
                     awtWindow?.let { prefs.save(placeOf(it, desktop, saved)) }
                     redirects.stop()
-                    exitApplication()
+                    MacTrafficLights.beforeClose(appName) { exitApplication() }
                 }
             },
         ) {
@@ -128,7 +128,9 @@ private fun FrameWindowScope.SetUpWindow(state: WindowState, desktop: DesktopWin
         }
     }
     if (isMac) {
-        val inset = desktop.toolbarShown
+        // Not in full screen, where macOS would draw the toolbar as an opaque bar over the content, and the lights only show with the
+        // menu bar anyway.
+        val inset = desktop.toolbarShown && !desktop.fullScreen
         SideEffect(inset) { MacTrafficLights.place(appName, inset) }
     }
     desktop.fullScreen = state.placement == WindowPlacement.Fullscreen
