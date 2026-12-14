@@ -81,14 +81,20 @@ object CragTexts {
     /**
      * A crag row's trailing value: its grade range over its route or problem count ("5.10a–5.13d" over "64 routes"); null without grades.
      */
-    fun value(climbing: SiteClimbing?): ValueParts? {
+    fun value(climbing: SiteClimbing?, activeRoutes: Int? = null): ValueParts? {
         val range = range(climbing) ?: return null
-        return ValueParts(range, routeCount(climbing) ?: AppText.written(""))
+        return ValueParts(range, routeCount(climbing, activeRoutes) ?: AppText.written(""))
     }
 
-    /** "64 routes", or "214 problems" at a boulder field; null when unknown or none. */
-    fun routeCount(climbing: SiteClimbing?): AppText? {
-        val routes = climbing?.routes?.takeIf { it > 0 } ?: return null
+    /**
+     * How many routes a crag shows everywhere, its sign included: its [activeRoutes] once it has any, else OSM's count; null when unknown
+     * or none.
+     */
+    fun routes(climbing: SiteClimbing?, activeRoutes: Int?): Int? = (activeRoutes?.takeIf { it > 0 } ?: climbing?.routes)?.takeIf { it > 0 }
+
+    /** "64 routes", or "214 problems" at a boulder field, counted as [routes] does; null when unknown or none. */
+    fun routeCount(climbing: SiteClimbing?, activeRoutes: Int? = null): AppText? {
+        val routes = routes(climbing, activeRoutes) ?: return null
         return AppText.count(if (isBoulderField(climbing)) "crag_problem_count" else "crag_route_count", routes)
     }
 

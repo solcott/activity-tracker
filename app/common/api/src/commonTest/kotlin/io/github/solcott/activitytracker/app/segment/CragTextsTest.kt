@@ -43,6 +43,9 @@ class CragTextsTest {
         assertEquals(SignGrades(boulder = false, low = "5.10a", high = "5.13d"), CragTexts.grades(leftFlank))
         assertEquals(AppText.written("5.10a–5.13d"), CragTexts.range(leftFlank))
         assertEquals(AppText.count("crag_route_count", 142), CragTexts.routeCount(leftFlank))
+        // Its route records count once it has any active, as on the sign; none falls back to OSM's count.
+        assertEquals(AppText.count("crag_route_count", 8), CragTexts.routeCount(leftFlank, activeRoutes = 8))
+        assertEquals(AppText.count("crag_route_count", 142), CragTexts.routeCount(leftFlank, activeRoutes = 0))
         assertEquals(AppText.named("crag_figure_routes"), CragTexts.routesLabel(leftFlank))
         assertEquals(AppText.named("crag_about_rock", AppText.written("sandstone")), CragTexts.rock(leftFlank))
         assertFalse(CragTexts.isBoulderField(leftFlank))
