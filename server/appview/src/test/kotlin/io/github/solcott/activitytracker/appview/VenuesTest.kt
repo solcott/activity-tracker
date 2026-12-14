@@ -163,6 +163,33 @@ class VenuesTest : SiteTestBase() {
     }
 
     @Test
+    fun rewritingTheSettingWithMatchingStillOnQueuesNoPlacementAgain() {
+        venues()
+        session("3s1", extra = pick(northwest))
+        match()
+        assertEquals(emptyList(), jobs())
+        spaceWrite(
+            self(alice),
+            Nsid.ACTOR_SEGMENT_PREFS,
+            "self",
+            """{"matching":true,"hideFromLeaderboards":true,"updatedAt":"2026-10-16T12:00:00Z"}""",
+        )
+        assertEquals(emptyList(), jobs(), "only turning matching on queues the athlete's activities")
+        assertEquals(listOf(northwest), visits().map { it.site })
+    }
+
+    @Test
+    fun aVenueNoLongerHoldingThePoolLosesItsSwimVisits() {
+        venues()
+        session("3s1", extra = pick(county))
+        match()
+        assertEquals(listOf(county), visits().map { it.site })
+        venue("osm-way-2", 0.0, 1000.0, "County Ice & Aquatic Center", listOf("iceRink"))
+        match()
+        assertEquals(emptyList(), visits())
+    }
+
+    @Test
     fun aPickUnderANarrowerMapIsShownOnlyToTheAthlete() = testApplication {
         application { appView(config, db, verifier) }
         venues()

@@ -166,6 +166,12 @@ internal fun JdbcTransaction.upsertSite(
             republished = isHandoffRecord(uri, author, importer),
         )
     val venue = validVenue(record)
+    val facilitiesBefore =
+        SiteVenueFacilities.select(SiteVenueFacilities.facility)
+            .where { SiteVenueFacilities.siteUri eq uri.value }
+            .map {
+                it[SiteVenueFacilities.facility]
+            }
     Sites.upsert {
         it[Sites.uri] = uri.value
         it[Sites.cid] = cid
@@ -203,7 +209,18 @@ internal fun JdbcTransaction.upsertSite(
     replaceVenueFacilities(uri.value, venue)
     recomputeCurrentName(uri.value)
     handoffOnIndex(uri, author, importer, duplicate.takeIf { status == SegmentStatus.DUPLICATE })
-    if (!resized) return
+    if (!resized) {
+        // A venue whose facilities changed may no longer admit a visit's sport: place each visiting activity again (sites/venues).
+        if (facilitiesBefore.toSet() != venue?.facilities.orEmpty().toSet()) {
+            SiteVisits.select(SiteVisits.activityUri)
+                .where { SiteVisits.siteUri eq uri.value }
+                .withDistinct()
+                .forEach {
+                    jobs.enqueueVenue(it[SiteVisits.activityUri], now)
+                }
+        }
+        return
+    }
     replaceSiteCells(uri.value, centre, record.radius)
     rematchVisitsOf(listOf(uri.value), jobs, now)
     if (original == null) jobs.enqueueSite(uri.value, now)

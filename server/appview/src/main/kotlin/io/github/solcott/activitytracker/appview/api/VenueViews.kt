@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.segments.venueFacilitiesOf
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityVenueView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
@@ -47,7 +48,10 @@ internal fun venueFacilitiesFilter(kinds: List<String>, facilities: List<String>
         Op.TRUE
     } else {
         Sites.uri inSubQuery
-            SiteVenueFacilities.select(SiteVenueFacilities.siteUri).where { SiteVenueFacilities.facility inList facilities.distinct() }
+            SiteVenueFacilities.select(SiteVenueFacilities.siteUri).where {
+                // Untrusted: held to the lexicon's count.
+                SiteVenueFacilities.facility inList facilities.distinct().take(SearchSites.MAX_FACILITIES)
+            }
     }
 
 /** A venue's site row with the athlete's sessions there. */

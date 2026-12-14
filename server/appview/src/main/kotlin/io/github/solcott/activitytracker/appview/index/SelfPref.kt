@@ -22,6 +22,7 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
 
 /**
  * A singleton record in an athlete's `self` space (rkey [rkey]): one of their choices, indexed from `self` only into a table of one row per
@@ -53,9 +54,14 @@ internal val SELF_PREFS: List<SelfPref> =
             SegmentPrefs.did,
             upsert = { json, author, uri, jobs, now ->
                 val record = AtJson.decodeFromJsonElement(SegmentPrefsRecord.serializer(), json)
+                val wasMatching =
+                    SegmentPrefs.select(SegmentPrefs.matching)
+                        .where { SegmentPrefs.did eq author.value }
+                        .firstOrNull()
+                        ?.get(SegmentPrefs.matching) == true
                 upsertSegmentPrefs(record, author, uri)
-                // Tracks stored while matching was off are matched once it's on.
-                if (record.matching) {
+                // Tracks and picks stored while matching was off are matched once it's turned on; a rewrite leaving it on queues nothing.
+                if (record.matching && !wasMatching) {
                     trackUrisOf(author).forEach { jobs.enqueueTrack(it, now) }
                     enqueueSitePicksOf(author, jobs, now)
                 }
