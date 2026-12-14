@@ -298,7 +298,12 @@ struct ActivityFormVenueStrip: View {
                 ChoiceList(Text(texts.search), options: results, selected: selected, enabled: enabled, onSelect: pick)
             }
         } label: {
-            StripLabel(Text(texts.title), summary: Text(texts.summary(field: field)))
+            StripLabel(Text(texts.title), summary: Text(texts.summary(field: field))) {
+                // Map's audience, as every detail row marks it; nothing while it is unknown.
+                if let audience = texts.audience(field: field), let icon = texts.audienceIcon(field: field) {
+                    AudienceMark(audience: audience, description: texts.audienceDescription(field: field), icon: icon)
+                }
+            }
         }
         // Core Location asks while in use, which offers Allow Once; the answer goes back to the strip's holder.
         .task(id: field.askPermission) {
