@@ -15,6 +15,7 @@ struct SiteSnapshotTests {
         "renamed", "votingUnavailable", "duplicate", "namesOpen", "aboutOpen", "noViewerDives", "noConditions", "noPhotos",
         "proposedAbout", "duplicateAbout", "summit", "pass", "passCrossed", "cave", "cavern", "crag",
         "cragClosed", "boulderField", "cragNoConditions", "surfSpot", "kiteSpot", "swimSpot", "swimAdvisory", "spotNoReports",
+        "venueGym", "venueRecCentre", "venueNoSessions",
     ]
     /// A phone's screen: the map filling it under the sheet headed by the sign, open halfway (ui/card-pages).
     private static let tall = CGSize(width: 393, height: 852)

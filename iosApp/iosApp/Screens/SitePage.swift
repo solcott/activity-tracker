@@ -51,7 +51,8 @@ struct SitePage: View {
                 if let card = state.reports.card {
                     TrailConditionsSection(fields: state.reports, card: card, lead: true)
                 }
-            } else if state.isSummitOrPass {
+            } else if state.isSummitOrPass || state.isVenue {
+                // A summit's or pass's log, or Your sessions here at a venue (sites/venues).
                 if let visits = state.yourVisits { SiteYourVisitsSection(state: state, visits: visits) }
             } else {
                 SiteConditionsSection(state: state)
@@ -66,7 +67,10 @@ struct SitePage: View {
                 }
                 .listRowBackground(Color.clear)
             }
-            if let regulars = state.regulars {
+            // A venue's Sports here, its sport choice, then one Regulars card for the chosen sport (sites/venues).
+            if state.isVenue {
+                VenueSportsSection(state: state, send: send)
+            } else if let regulars = state.regulars {
                 Section {
                     SiteLeaders(regulars: regulars, kind: state.kind) { send(SiteEvent.OpenRegulars.shared) }
                 }
@@ -165,7 +169,58 @@ private struct SiteYourVisitsSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .mapSheetLead()
         } header: {
-            SectionHeader(Text(texts.yourVisitsTitle(kind: state.kind)))
+            SectionHeader(Text(state.yourVisitsTitle))
+        }
+    }
+}
+
+/// A venue's Sports here, the sport choice and its Regulars (sites/venues), as the shared page: each sport's icon, its name over the
+/// facility it is done on and its visits trailing; then All and each sport, segmented for two to four sports, a menu for more and nothing
+/// for one; then one Regulars card for the chosen sport, its top regular and the viewer's place, opening the whole board.
+private struct VenueSportsSection: View {
+    let state: SiteState
+    let send: (any SiteEvent) -> Void
+
+    var body: some View {
+        let texts = VenuePageTexts.shared
+        let rows = state.shownSportRows
+        if !rows.isEmpty {
+            Section {
+                ForEach(rows.indices, id: \.self) { index in
+                    let row = rows[index]
+                    HStack(spacing: 12) {
+                        SportIcon(row.icon).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.title)
+                            if let line = row.line { Text(line).font(.footnote).foregroundStyle(.secondary) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(row.visits).monospacedDigit().lineLimit(1).fixedSize()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } header: {
+                SectionHeader(Text(texts.sportsTitle))
+            }
+        }
+        if let choice = state.sportChoice {
+            BoardFilters {
+                if state.sportSegmented { BoardSegments(choice) { send(SiteEvent.SportChosen(sport: $0)) } }
+            } menus: {
+                if !state.sportSegmented { BoardMenu(choice) { send(SiteEvent.SportChosen(sport: $0)) } }
+            }
+        }
+        if let regulars = state.regulars {
+            Section {
+                LeaderCardView(
+                    title: texts.regularsTitle(sport: state.sport), leader: regulars.leader?.athlete,
+                    value: SitePageTexts.shared.regularValue(entry: regulars.leader, kind: state.kind),
+                    none: texts.regularsNone, own: SitePageTexts.shared.yourRank(viewer: regulars.viewer)
+                ) { send(SiteEvent.OpenRegulars.shared) }
+                .leaderCardFrame(card: true)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
         }
     }
 }
