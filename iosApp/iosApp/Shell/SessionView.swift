@@ -281,10 +281,12 @@ private struct StackEntry: Hashable {
 }
 
 /// A club's row in the iPad sidebar's Your clubs: its logo, or its initial on its colour until the logo loads or with none, and its name.
-/// A tab's label takes only an image, so the logo is drawn into a `UIImage` first (`YouTabImage`'s way).
+/// A tab's label takes only an image, so the logo is drawn into a `UIImage` first (`YouTabImage`'s way), once per logo, look and scale
+/// rather than on every pass of the body (a badge's count changing redraws it).
 private struct SidebarClubLabel: View {
     let club: SidebarClub
     @State private var logo: UIImage?
+    @State private var drawn: UIImage?
     @Environment(\.displayScale) private var scale
     @Environment(\.colorScheme) private var scheme
 
@@ -292,13 +294,22 @@ private struct SidebarClubLabel: View {
         Label {
             Text(verbatim: club.name)
         } icon: {
-            if let image = render() {
-                Image(uiImage: image).id(scheme)
+            if let drawn {
+                Image(uiImage: drawn).id(scheme)
             } else {
                 Image(AppIcon.clubs)
             }
         }
         .task(id: club.avatar) { logo = await YouTabImage.load(club.avatar, scale: scale) }
+        .onChange(of: DrawKey(logo: logo, scheme: scheme, scale: scale, name: club.name), initial: true) { drawn = render() }
+    }
+
+    /// What the drawn image depends on.
+    private struct DrawKey: Equatable {
+        let logo: UIImage?
+        let scheme: ColorScheme
+        let scale: CGFloat
+        let name: String
     }
 
     private func render() -> UIImage? {
