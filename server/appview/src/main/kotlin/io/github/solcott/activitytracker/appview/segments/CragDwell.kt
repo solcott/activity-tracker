@@ -29,8 +29,11 @@ internal object CragDwell {
     /** A crag near a track: its [crag], and whole metres from its centre to the nearest point of the track. */
     class Near(val crag: Crag, val distance: Int)
 
-    /** The crags near a track, nearest first, and the one its time picks, if any, with the whole seconds spent [inside] it. */
-    class Placement(val near: List<Near>, val chosen: Crag?, val inside: Long? = null)
+    /**
+     * The crags near a track, nearest first (at most [MAX_NEAR]), and the one its time picks among all within reach, if any, with the whole
+     * seconds spent [inside] it; [within] is every crag within reach, listed or not, which a pick is checked against.
+     */
+    class Placement(val near: List<Near>, val chosen: Crag?, val inside: Long? = null, val within: Set<String> = emptySet())
 
     /**
      * The box around [pieces], widened by [reach] metres ([NEAR_M], or a kind's largest radius when wider), as south, west, north and east
@@ -48,23 +51,23 @@ internal object CragDwell {
     }
 
     /**
-     * Where [pieces] place among [crags]: those within [NEAR_M] (or their own radius, when wider), and the rule's choice, with the seconds
-     * it spent inside the chosen one's radius.
+     * Where [pieces] place among [crags]: those within [NEAR_M] (or their own radius, when wider), the nearest [MAX_NEAR] listed, and the
+     * rule's choice among all of them, with the seconds it spent inside the chosen one's radius.
      */
     fun place(pieces: List<List<TimedPoint>>, crags: List<Crag>): Placement {
         val lines = pieces.filter { it.isNotEmpty() }.map { piece -> piece.map { GeoPoint(it.lat, it.lng) } }
         if (lines.isEmpty()) return Placement(emptyList(), null)
-        val near =
+        val within =
             crags
                 .map { crag -> crag to lines.minOf { SegmentGeometry.distanceToLineMeters(crag.centre, it) } }
                 .filter { (crag, distance) -> distance <= maxOf(NEAR_M, crag.radius) }
                 .sortedWith(compareBy({ it.second }, { it.first.order }, { it.first.uri }))
-                .take(MAX_NEAR)
-        val distances = near.associate { (crag, distance) -> crag.uri to distance }
+        val near = within.take(MAX_NEAR)
+        val distances = within.associate { (crag, distance) -> crag.uri to distance }
         val nearer = compareBy<Crag>({ distances.getValue(it.uri) }, { it.order }, { it.uri })
         val points = pieces.flatten()
         val duration = points.maxOf { it.t } - points.minOf { it.t }
-        val candidates = near.map { it.first }
+        val candidates = within.map { it.first }
         val chosen =
             if (duration < FLOOR_S) {
                 val start = lines.first().first()
@@ -83,6 +86,7 @@ internal object CragDwell {
             near.map { (crag, distance) -> Near(crag, distance.roundToInt()) },
             chosen,
             chosen?.let { dwellSeconds(pieces, it).roundToLong() },
+            within.map { it.first.uri }.toSet(),
         )
     }
 

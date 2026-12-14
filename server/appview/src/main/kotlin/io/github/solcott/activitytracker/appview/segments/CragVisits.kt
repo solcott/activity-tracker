@@ -48,12 +48,11 @@ internal fun JdbcTransaction.placeCrag(
         this[ActivityCrags.distanceM] = near.distance
         this[ActivityCrags.chosen] = near.crag == placement.chosen
     }
-    val near = placement.near.map { it.crag.uri }.toSet()
     val chosen =
         when {
             pick == null -> placement.chosen?.uri
             pick.site == null -> null
-            pick.site?.value in near -> pick.site?.value
+            pick.site?.value in placement.within -> pick.site?.value
             else -> placement.chosen?.uri
         }
     return chosen?.let(rows::get)
