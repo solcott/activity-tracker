@@ -44,29 +44,33 @@ object SiteBrowseTexts {
         )
 
     /**
-     * A site's line in its row or card, without the distance: a cave's or cavern's type ("Cave · Dive site", as its sign's kicker), else
-     * its radius ("Within 150 m of its centre").
+     * A site's line in its row or card, without the distance: a cave's or cavern's type ("Cave · Dive site", as its sign's kicker), else a
+     * summit's or pass's kind ("Summit", "Pass", as its sign's kicker), else its radius ("Within 150 m of its centre").
      */
     fun line(site: SiteView, units: UnitSystem): AppText =
         when {
             site.kind == SiteKind.CRAG -> CragTexts.rowLine(site.record.climbing)
             SiteKind.isWater(site.kind) -> SpotTexts.rowLine(site.kind, site.record.water)
             site.kind == SiteKind.VENUE -> VenueTexts.rowLine(site.record.venue)
-            SiteTexts.isOverhead(site) -> SiteTexts.kicker(site)
+            SiteTexts.isOverhead(site) || isSummit(site) -> SiteTexts.kicker(site)
             else -> SiteTexts.radius(site, units)
         }
 
     /**
      * A site's mark in its row: the ring, holding the line arrow for a cave or cavern; a crag's sandstone swatch (sites/crags); a spot's
-     * sea-glass swatch with its glyph (sites/water-spots); a venue's steel swatch with its lead facility's glyph (sites/venues).
+     * sea-glass swatch with its glyph (sites/water-spots); a venue's steel swatch with its lead facility's glyph (sites/venues); a summit's
+     * or pass's granite mark (sites/summits).
      */
     fun mark(site: SiteView): BrowseMark =
         when {
             site.kind == SiteKind.CRAG -> BrowseMark.Crag(boulder = CragTexts.isBoulderField(site.record.climbing))
             SiteKind.isWater(site.kind) -> BrowseMark.Water(SpotTexts.glyph(site.kind, site.record.water))
             site.kind == SiteKind.VENUE -> BrowseMark.Venue(VenueTexts.leadGlyph(site.record.venue))
+            isSummit(site) -> BrowseMark.Summit(pass = site.kind == SiteKind.PASS)
             else -> BrowseMark.Site(overhead = SiteTexts.isOverhead(site))
         }
+
+    private fun isSummit(site: SiteView): Boolean = site.kind == SiteKind.SUMMIT || site.kind == SiteKind.PASS
 
     /** A crag's trailing value: its grade range over its route or problem count ("5.10a–5.13d" over "64 routes"); null without grades. */
     fun cragValue(site: SiteView): ValueParts? = CragTexts.value(site.record.climbing.takeIf { site.kind == SiteKind.CRAG })

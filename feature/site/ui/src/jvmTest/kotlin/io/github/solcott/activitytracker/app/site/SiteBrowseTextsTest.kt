@@ -4,10 +4,13 @@ import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeSummit
+import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +49,17 @@ class SiteBrowseTextsTest {
         assertEquals(ValueParts(AppText.written("0.12"), AppText.named("map_browse_km_away")), SiteBrowseTexts.awayParts(120, units))
         assertEquals(AppText.named("map_browse_heading_area", AppText.whole(3)), SiteBrowseSamples.loaded.heading)
         assertEquals(AppText.named("map_browse_heading_results"), SiteBrowseSamples.nameResults.heading)
+    }
+
+    /** A summit or pass in a mixed list reads its kind and takes the granite mark, never a dive site's ring and radius (sites/summits). */
+    @Test
+    fun aSummitOrPassRowReadsItsKindUnderTheGraniteMark() {
+        val summit = fakeSummit()
+        assertEquals(AppText.named("summit_site_kind"), SiteBrowseTexts.line(summit, units))
+        assertEquals(BrowseMark.Summit(pass = false), SiteBrowseTexts.mark(summit))
+        val pass = fakeSummit(record = fakeSummitRecord(name = "Guardsman Pass", kind = SiteKind.PASS))
+        assertEquals(AppText.named("pass_site_kind"), SiteBrowseTexts.line(pass, units))
+        assertEquals(BrowseMark.Summit(pass = true), SiteBrowseTexts.mark(pass))
     }
 
     @Test
