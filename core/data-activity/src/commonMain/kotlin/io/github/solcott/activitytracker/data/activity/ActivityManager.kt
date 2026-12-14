@@ -137,13 +137,13 @@ class ActivityManager(
     }
 
     /**
-     * Queues [uri]'s record at [visibility] as [change] makes it from its last queued put (else as the PDS has it), lists it in the upload
-     * queue as an edit (data/upload-queue) and shows it at once; nothing when [change] gives null. For the athlete's own changes only:
-     * route re-trims and migrations aren't logged.
+     * Queues [uri]'s record at [visibility] as [change] makes it from its last queued put (else as the PDS has it), with the last queued
+     * visibility change laid over it ([ActivityMoves.laidOver]), lists it in the upload queue as an edit (data/upload-queue) and shows it
+     * at once; nothing when [change] gives null. For the athlete's own changes only: route re-trims and migrations aren't logged.
      */
     private suspend fun queueRewrite(uri: AtUri, visibility: String, change: suspend (ActivityRecord) -> ActivityRecord?) {
         val rkey = requireNotNull(uri.rkey)
-        val current = db.queuedActivityRecord(clients, rkey) ?: clients.ownActivityRecord(rkey, visibility)
+        val current = moves.laidOver(uri, db.queuedActivityRecord(clients, rkey) ?: clients.ownActivityRecord(rkey, visibility))
         val record = change(current) ?: return
         UploadLog.queued(db, clients.did.value, rkey, UploadItemEntity.KIND_EDIT, record, batchId = null, clock.now())
         writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))

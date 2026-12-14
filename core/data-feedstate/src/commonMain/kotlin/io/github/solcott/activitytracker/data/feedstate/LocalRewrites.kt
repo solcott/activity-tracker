@@ -47,21 +47,24 @@ class LocalRewrites(private val held: HeldPhotos, private val ownBlobUrl: (cid: 
         if (moved != null && view.visibility == moved) visibilities.update { it - view.uri.value }
         val shown = if (moved == null || view.visibility == moved) view else view.copy(visibility = moved)
         val mine = records.value[view.uri.value]
-        val caughtUp = mine != null && shown.record == mine
+        val caughtUp = mine != null && shown.record == mine.withServedRouteCids(shown.record)
         if (caughtUp) records.update { it - view.uri.value }
         val withRecord = if (mine == null || caughtUp) shown else rewritten(shown, mine)
         return withTicks(withRecord)
     }
 
     /**
-     * [view] with the ticks the athlete's edit gave it, until the AppView serves the same routes and results in the same order. Its first
-     * sends and summary then replace the ones guessed here, which only the AppView can tell from the athlete's other activities.
+     * [view] with the ticks the athlete's edit gave it, until the AppView serves the same routes and results in the same order (a tick of a
+     * route it doesn't serve counted but not viewed). Its first sends and summary then replace the ones guessed here, which only the
+     * AppView can tell from the athlete's other activities.
      */
     private fun withTicks(view: ActivityView): ActivityView {
         val edited = ticks.value[view.uri.value] ?: return view
         val served = view.tickSummary
         val sameCounts = (served?.count ?: 0) == edited.summary.count && (served?.sends ?: 0) == edited.summary.sends
-        val caughtUp = sameCounts && view.ticks.orEmpty().map(::tickKey) == edited.views.map(::tickKey)
+        // The AppView views only the ticks whose route it serves, in order, so those must be the edit's, less any it can't resolve.
+        val servedKeys = view.ticks.orEmpty().map(::tickKey)
+        val caughtUp = sameCounts && servedKeys == edited.views.map(::tickKey).filter { it in servedKeys }
         if (caughtUp) ticks.update { it - view.uri.value }
         return if (caughtUp) view
         else view.copy(ticks = edited.views.ifEmpty { null }, tickSummary = edited.summary.takeIf { it.count > 0 })
@@ -75,4 +78,20 @@ class LocalRewrites(private val held: HeldPhotos, private val ownBlobUrl: (cid: 
             record = record,
             media = mediaViews(record, view.media, view.visibilityOrPublic, held, ownBlobUrl),
         )
+}
+
+/**
+ * This record with each tick of a route added in the same edit, whose CID wasn't known when it was queued (blank), naming the CID [served]
+ * gives the same route at the same place, so the record compares equal to what the AppView serves once it was sent.
+ */
+private fun ActivityRecord.withServedRouteCids(served: ActivityRecord): ActivityRecord {
+    val mine = ticks?.takeIf { list -> list.any { it.route.cid.value.isEmpty() } } ?: return this
+    val theirs = served.ticks.orEmpty()
+    return copy(
+        ticks =
+            mine.mapIndexed { i, tick ->
+                val match = theirs.getOrNull(i)?.takeIf { tick.route.cid.value.isEmpty() && it.route.uri == tick.route.uri }
+                match?.let { tick.copy(route = tick.route.copy(cid = it.route.cid)) } ?: tick
+            },
+    )
 }

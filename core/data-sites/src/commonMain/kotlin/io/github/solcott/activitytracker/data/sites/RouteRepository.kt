@@ -140,6 +140,11 @@ class RouteRepository(
         return added
     }
 
+    /** Forgets the route at [uri] as published this session: its refused write was discarded, so adding it again writes it again. */
+    suspend fun discarded(uri: AtUri) {
+        publishing.withLock { published.values.removeAll { it.ref.uri == uri } }
+    }
+
     /** A page of [route]'s ascents the viewer may see, newest first. */
     suspend fun ascentsPage(route: AtUri, cursor: String?): Outcome<Page<AscentView, Unit>> = outcomeOf {
         val output =
