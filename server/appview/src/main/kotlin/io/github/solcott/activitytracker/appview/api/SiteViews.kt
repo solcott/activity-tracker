@@ -704,7 +704,8 @@ internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Ma
             val entry = rows.filter { rule(it) == VisitRule.ENTRY || rule(it) == VisitRule.DWELL || rule(it) == VisitRule.PICK }
             val first = entry.minWithOrNull(compareBy({ rule(it) != VisitRule.PICK }, { it[Sites.uri] }))
             VisitedSites(
-                entry = first?.let { it.siteViewBasic(climbingOf(it), waterOf(it), venue = venueOf(it), activeRoutes = routes[it[Sites.uri]]) },
+                entry =
+                    first?.let { it.siteViewBasic(climbingOf(it), waterOf(it), venue = venueOf(it), activeRoutes = routes[it[Sites.uri]]) },
                 inside = first?.get(SiteVisits.insideS),
                 reached =
                     reached.sortedWith(compareBy({ it[SiteVisits.reachedS] ?: 0 }, { it[Sites.uri] })).take(MAX_SITES_REACHED).map {

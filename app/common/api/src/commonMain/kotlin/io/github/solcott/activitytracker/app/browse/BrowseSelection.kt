@@ -31,6 +31,7 @@ sealed interface BrowseMark {
 
     /** An indoor venue's lead facility [glyph], light on a steel swatch (sites/venues). */
     @Immutable data class Venue(val glyph: VenueGlyph) : BrowseMark
+
     /** An amenity's [glyph] in ink on a 26px neutral tile, never a sign's colours (places/amenities). */
     @Immutable data class Amenity(val glyph: AmenityGlyph) : BrowseMark
 }
