@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
+import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -199,7 +200,7 @@ private fun ConfirmSheet(draft: VouchDraft, state: VerifiedOrganizationsState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Fact(VouchTexts.confirmName, draft.name)
-            Fact(VouchTexts.confirmHandle, "@${draft.handle}")
+            Fact(VouchTexts.confirmHandle, handleLabel(draft.handle))
             Fact(VouchTexts.confirmKind, draft.kindText.string())
             Text(VouchTexts.confirmRelation.string(), style = MaterialTheme.typography.titleSmall)
             val relations = draft.relations
