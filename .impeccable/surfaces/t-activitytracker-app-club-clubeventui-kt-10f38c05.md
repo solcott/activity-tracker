@@ -31,3 +31,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: the state band changing from upcoming to live to results as the window opens and closes, with nothing else on the page moving. Motion grammar: none beyond the platform's; the band's words change, it does not animate.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/add-race-organizers-directions.html`.
+
+## Course grants (add-race-course-grants)
+
+Planned 2026-12-14 on choice 4A, with no new round: the Race card in Edit event gains a Course closures row (state badge: Not asked, Waiting, Approved, Declined, Revoked, Changed · waiting) opening a sheet that names the land managers and stewards the course crosses, the grant window with its 6-hour grace, Contact and About, and Ask for a course grant or Withdraw; and a "Count on everyday leaderboards" switch, on by default. Closures are posted from Our trails' status sheet with Schedule on and the race's window filled in; any steward gets Schedule (Starts, Ends). Trail pages show the race organizer's line between the land manager's and the steward's. The operators' review of course grants is on the admin site's Stewards page, built from its view kit (badge, table, map, action forms) like the stewardship review: the admin site has no surface brief, so it took no Impeccable round. The change's finish review is recorded here.
