@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.GetActivityCrags
+import io.github.solcott.activitytracker.lexicon.app.GetActivityVenues
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteRegulars
@@ -71,12 +72,14 @@ import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
+import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 import io.github.solcott.activitytracker.lexicon.app.SiteWater
+import io.github.solcott.activitytracker.lexicon.app.VenueSport
 import io.github.solcott.activitytracker.lexicon.app.asDiveSite
 import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
@@ -125,6 +128,7 @@ class SiteViews(
     private val stewards: TrailStewardViews? = null,
 ) {
     /** A site whatever its status, with its names and the viewer's naming flags. `NotFound` when it isn't served or of an unknown kind. */
+    @Suppress("CyclomaticComplexMethod") // What each kind adds, read in line.
     suspend fun site(viewer: Did?, params: GetSite.Params): GetSite.Output = db.tx {
         // A moved dive site's old URI finds its feed.site (sites/site-moves), a handed-off site's its successor (sites/site-handoffs).
         val asked = movedSiteUri(params.uri.value)
@@ -135,7 +139,10 @@ class SiteViews(
         val crag = row[Sites.kind] == SiteKind.CRAG
         // Water spots keep the same log, counts and reports (sites/water-spots).
         val spot = SiteKind.isWater(row[Sites.kind])
-        val logged = SiteKind.showsElevation(row[Sites.kind]) || crag || spot
+        // Venues too, with their sports (sites/venues).
+        val venue = row[Sites.kind] == SiteKind.VENUE
+        val logged = SiteKind.showsElevation(row[Sites.kind]) || crag || spot || venue
+        val active = row[Sites.status] == SegmentStatus.ACTIVE
         val state = viewer?.let { viewerState(uri, it, logged = logged, reported = crag || spot) }
         GetSite.Output(
             siteViews(listOf(row), avatars)
@@ -144,7 +151,8 @@ class SiteViews(
                     nameHistory = nameHistory(viewer, uri, avatars),
                     nameProposals = nameProposals(viewer, uri, avatars),
                     viewer = state,
-                    visitCounts = if (logged && row[Sites.status] == SegmentStatus.ACTIVE) visitCounts(viewer, uri) else null,
+                    visitCounts = if (logged && active) visitCounts(viewer, uri) else null,
+                    venueSports = if (venue && active) venueSports(viewer, uri) else null,
                 )
                 .let { if (crag) withCrag(it, row, viewer) else it }
                 .let { if (spot) withSpot(it, row, viewer) else it },
@@ -201,6 +209,23 @@ class SiteViews(
     }
 
     /**
+     * The venues [params]' activity's athlete may pick in its Venue strip (sites/venues): the live venues they have a visit at, at any
+     * tier, that admit its sport, most sessions first, and the venue its usable track starts in. To the activity's athlete alone:
+     * `NotFound` for anyone else or an activity not indexed.
+     */
+    suspend fun activityVenues(viewer: Did?, params: GetActivityVenues.Params): GetActivityVenues.Output = db.tx {
+        val caller = viewer ?: throw AuthException("Sign in to see an activity's venues")
+        val activity = params.activity
+        val row = Activities.selectAll().where { Activities.uri eq activity.value }.firstOrNull()
+        if (activity.authority != caller.value || row == null) throw notFound("Activity not found")
+        val start = trackStartVenue(activity.value, caller)
+        GetActivityVenues.Output(
+            yours = activityVenueViews(yourVenues(row, caller), avatars),
+            trackStart = start?.let { siteViews(listOf(it), avatars).single() },
+        )
+    }
+
+    /**
      * The live crags within 2 km of [params]' activity's usable segment track, nearest first, each with its distance and whether the dwell
      * rule chose it (sites/crags): to the activity's athlete alone, empty with no track. `NotFound` for anyone else or an activity not
      * indexed.
@@ -242,6 +267,22 @@ class SiteViews(
             regularsRows().select(SiteVisits.activityUri).where { extra?.let { counted and it } ?: counted }.count().toInt()
         val athletes = regularsRows().select(SiteVisits.authorDid).where { counted }.withDistinct().count().toInt()
         return SiteVisitCounts(visits = count(), thisYear = count(SiteVisits.startedOn greaterEq year), athletes = athletes)
+    }
+
+    /**
+     * A venue's sports with the visits [viewer] may see, counted as its Regulars board counts them, most first, then by sport
+     * (sites/venues, `siteView.venueSports`).
+     */
+    private fun JdbcTransaction.venueSports(viewer: Did?, site: String): List<VenueSport> {
+        val counted = regularVisits(viewer, site, since = null, until = null, following = false)
+        val visits = SiteVisits.activityUri.count()
+        return regularsRows()
+            .select(Activities.sport, visits)
+            .where { counted }
+            .groupBy(Activities.sport)
+            .map { VenueSport(sport = it[Activities.sport], visits = it[visits].toInt()) }
+            .sortedWith(compareByDescending<VenueSport> { it.visits }.thenBy { it.sport })
+            .take(MAX_VENUE_SPORTS)
     }
 
     /** [viewer]'s own summit log at [site]: every visit of theirs, which they may always see; null without one. */
@@ -286,6 +327,7 @@ class SiteViews(
                                 Sites.lngE7,
                                 SearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng),
                             ) and
+                            venueFacilitiesFilter(kinds, params.facilities) and
                             keysetAfter(Sites.indexedAt, Sites.uri, params.cursor)
                     }
                     .orderBy(Sites.indexedAt to SortOrder.ASC, Sites.uri to SortOrder.ASC)
@@ -337,7 +379,13 @@ class SiteViews(
                 near?.let { (lat, lng) -> BoxDistance(lat, lng, Sites.latE7, Sites.latE7, Sites.lngE7, Sites.lngE7) } ?: name
             val rows =
                 Sites.selectAll()
-                    .where { SitePlace.shownInSearch(viewer) and (Sites.kind inList kinds) and (name like match.anywhere) and inBox }
+                    .where {
+                        SitePlace.shownInSearch(viewer) and
+                            (Sites.kind inList kinds) and
+                            (name like match.anywhere) and
+                            inBox and
+                            venueFacilitiesFilter(kinds, params.facilities)
+                    }
                     .orderBy(rank to SortOrder.ASC, within to SortOrder.ASC, Sites.uri to SortOrder.ASC)
                     .limit(limit)
                     .offset(offset.toLong())
@@ -467,7 +515,7 @@ class SiteViews(
         return db.tx {
             val site = movedSiteUri(params.site.value)
             if (requireServedPlace(SitePlace, viewer, site) != SegmentStatus.ACTIVE) return@tx GetSiteRegulars.Output(emptyList())
-            val board = regularVisits(viewer, site, since, until, following)
+            val board = regularVisits(viewer, site, since, until, following, params.sport)
             val page = regularsBoard.page(board, params.cursor, Paging.clamp(params.limit))
             val own = viewer?.let { regularsBoard.entryOf(board, it.value) }
             GetSiteRegulars.Output(
@@ -507,11 +555,21 @@ class SiteViews(
     }
 
     /**
-     * The visits a Regulars board counts: those of athletes who don't hide from boards, off excluded tracks. A crag picked on a climb with
-     * no track (sites/crags) has no track to exclude it, so it counts.
+     * The visits a Regulars board counts: those of athletes who don't hide from boards, off excluded tracks, and of [sport] only when one
+     * is given (sites/site-regulars; an unknown sport matches nothing). A crag or venue picked on an activity with no track (sites/crags,
+     * sites/venues) has no track to exclude it, so it counts.
      */
-    private fun regularVisits(viewer: Did?, site: String, since: String?, until: String?, following: Boolean): Op<Boolean> {
+    @Suppress("LongParameterList") // The board's site, window and scope, as the Regulars query takes them.
+    private fun regularVisits(
+        viewer: Did?,
+        site: String,
+        since: String?,
+        until: String?,
+        following: Boolean,
+        sport: String? = null,
+    ): Op<Boolean> {
         return (SiteVisits.siteUri eq site) and
+            (sport?.let { Activities.sport eq it } ?: Op.TRUE) and
             visitsVisibleTo(viewer) and
             not(hidesFromLeaderboards(SiteVisits.authorDid)) and
             (SegmentTracks.uri.isNull() or not(excludedFromLeaderboards())) and
@@ -519,7 +577,7 @@ class SiteViews(
             followedOrOwn(SiteVisits.authorDid, viewer, following)
     }
 
-    /** The rows a Regulars board counts over: visits with their activity and segment track, when it has one (a picked crag may not). */
+    /** The rows a Regulars board counts over: visits with their activity and segment track, when it has one (a picked site may not). */
     private fun regularsRows() = visitsWithActivities().join(SegmentTracks, JoinType.LEFT, SiteVisits.trackUri, SegmentTracks.uri)
 
     /** The Regulars board: each athlete's [VISITS] on a segment track, reached on their [REACHED] date. */
@@ -638,11 +696,11 @@ internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Ma
             // A visit to a site of a kind this build doesn't know is served as neither.
             val rule = { row: ResultRow -> SiteKinds.of(row[Sites.kind])?.rule }
             val reached = rows.filter { rule(it) == VisitRule.APPROACH }
-            // At most one of a dive's entry and a climb's crag (sites/crags).
-            val entry = rows.filter { rule(it) == VisitRule.ENTRY || rule(it) == VisitRule.DWELL }
-            val first = entry.minByOrNull { it[Sites.uri] }
+            // At most one of a dive's entry and a climb's crag (sites/crags); a venue picked (sites/venues) comes first.
+            val entry = rows.filter { rule(it) == VisitRule.ENTRY || rule(it) == VisitRule.DWELL || rule(it) == VisitRule.PICK }
+            val first = entry.minWithOrNull(compareBy({ rule(it) != VisitRule.PICK }, { it[Sites.uri] }))
             VisitedSites(
-                entry = first?.let { it.siteViewBasic(climbingOf(it), waterOf(it)) },
+                entry = first?.let { it.siteViewBasic(climbingOf(it), waterOf(it), venueOf(it)) },
                 inside = first?.get(SiteVisits.insideS),
                 reached =
                     reached.sortedWith(compareBy({ it[SiteVisits.reachedS] ?: 0 }, { it[Sites.uri] })).take(MAX_SITES_REACHED).map {
@@ -656,14 +714,20 @@ internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Ma
         }
 }
 
+/** The most sports `siteView.venueSports` lists: its lexicon's maxLength. */
+private const val MAX_VENUE_SPORTS = 32
+
 /** The most crags `getActivityCrags` lists: its lexicon's maxLength. */
 private const val MAX_ACTIVITY_CRAGS = 50
 
 /** The most summits and passes an activity view lists, the first reached: the lexicon's `activityView.sitesReached` maxLength. */
 private const val MAX_SITES_REACHED = 50
 
-/** A site row as a brief view, with a crag's [climbing] (sites/crags) or a water spot's [water] (sites/water-spots). */
-internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null, water: SiteWater? = null): SiteViewBasic =
+/**
+ * A site row as a brief view, with a crag's [climbing] (sites/crags), a water spot's [water] (sites/water-spots) or a venue's [venue]
+ * (sites/venues).
+ */
+internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null, water: SiteWater? = null, venue: SiteVenue? = null): SiteViewBasic =
     SiteViewBasic(
         uri = AtUri(this[Sites.uri]),
         kind = this[Sites.kind],
@@ -671,6 +735,7 @@ internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null, water: Site
         status = this[Sites.status],
         climbing = climbing,
         water = water,
+        venue = venue,
     )
 
 /** A site row's water details, read from its [Sites.record], only for a surf or swim spot (sites/water-spots). */
@@ -697,12 +762,24 @@ internal fun ActivityView.withSite(sites: VisitedSites?): ActivityView =
         sitesReached = sites?.reached?.takeIf { it.isNotEmpty() },
     )
 
-/** A page of the activity rows of [site]'s visits [viewer] may see, newest first, keyed on (started_at, uri). */
-internal fun JdbcTransaction.siteVisitRows(viewer: Did?, site: String, limit: Int, cursor: String?): List<ResultRow> =
+/**
+ * A page of the activity rows of [site]'s visits [viewer] may see, of [sport] only when one is given (sites/site-regulars; an unknown sport
+ * matches nothing), newest first, keyed on (started_at, uri).
+ */
+internal fun JdbcTransaction.siteVisitRows(
+    viewer: Did?,
+    site: String,
+    limit: Int,
+    cursor: String?,
+    sport: String? = null,
+): List<ResultRow> =
     visitsWithActivities()
         .selectAll()
         .where {
-            (SiteVisits.siteUri eq site) and visitsVisibleTo(viewer) and keysetBefore(Activities.startedAt, Activities.uri, cursor)
+            (SiteVisits.siteUri eq site) and
+                (sport?.let { Activities.sport eq it } ?: Op.TRUE) and
+                visitsVisibleTo(viewer) and
+                keysetBefore(Activities.startedAt, Activities.uri, cursor)
         }
         .orderBy(Activities.startedAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
         .limit(limit)
