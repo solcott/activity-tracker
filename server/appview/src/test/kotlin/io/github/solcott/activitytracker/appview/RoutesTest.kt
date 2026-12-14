@@ -97,6 +97,8 @@ class RoutesTest : RouteTestBase() {
         application { appView(config, db, verifier) }
         crag("3lf", "Left Flank")
         route("3r1", "Return of Chris Snyder")
+        // Indexed a moment later: in the same millisecond the tie goes to URI order, which puts alice's first.
+        Thread.sleep(SAME_MILLISECOND_GAP)
         route("3ra", "return of chris  snyder!", did = alice)
         assertEquals(SegmentStatus.DUPLICATE, routeStatus(routeUri("3ra", alice)))
         assertEquals(routeUri("3r1"), routeDuplicateOf(routeUri("3ra", alice)))
@@ -298,5 +300,10 @@ class RoutesTest : RouteTestBase() {
                 alice,
             )
         assertEquals(HttpStatusCode.Forbidden, refused.status)
+    }
+
+    private companion object {
+        /** Milliseconds between two routes' indexing, so the first is first by time and not by URI. */
+        const val SAME_MILLISECOND_GAP = 2L
     }
 }

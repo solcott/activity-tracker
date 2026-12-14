@@ -66,6 +66,9 @@ object RouteTexts {
     /** The fewest climbers a consensus is served with. */
     const val CONSENSUS_CLIMBERS = 3
 
+    /** The goes [go] names by ordinal, as many as `segment_rank_ordinals` holds. */
+    private const val ORDINAL_GOES = 10
+
     /** Whether [route] is a boulder problem: bouldering style or a boulder grade system. */
     fun isBoulder(route: RouteViewBasic): Boolean = route.style == ClimbingStyle.BOULDER || GradeSystem.isBoulder(route.gradeSystem)
 
@@ -277,11 +280,26 @@ object RouteTexts {
             listOfNotNull(route.grade?.let(AppText::written), style(route.style), length(route.length), AppText.written(route.crag.name)),
         ) ?: AppText.written(route.crag.name)
 
-    /** An activity Routes card row's line: the felt grade and the note ("felt 5.11b · “Clipped the chains at last”"); null with neither. */
+    /**
+     * Which go a send took, from its second on ("2nd go", "Go 14"); null for a first go, any other result or a count the AppView didn't
+     * serve.
+     */
+    fun go(go: Int?): AppText? =
+        when {
+            go == null || go < 2 -> null
+            go <= ORDINAL_GOES -> AppText.named("ticks_go_ordinal", AppText.named("segment_rank_ordinals_${go - 1}"))
+            else -> AppText.named("ticks_go_number", AppText.whole(go))
+        }
+
+    /**
+     * An activity Routes card row's line: the go, the felt grade and the note ("2nd go · felt 5.11b · “Clipped the chains at last”"); null
+     * with none.
+     */
     fun cardLine(tick: TickView): AppText? {
+        val go = go(tick.go)
         val felt = feltOrNull(tick.route, tick.tick)?.let { AppText.named("activity_routes_felt", AppText.written(it)) }
         val note = tick.tick.note?.trim()?.takeIf { it.isNotEmpty() }?.let { AppText.named("activity_routes_quoted", AppText.written(it)) }
-        return AppText.dotted(listOfNotNull(felt, note))
+        return AppText.dotted(listOfNotNull(go, felt, note))
     }
 
     /** An activity's ticks for its Routes card: hardest first (by grade index in each system, sends before others), then as climbed. */

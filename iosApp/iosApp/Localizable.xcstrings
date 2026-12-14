@@ -47158,6 +47158,28 @@
         }
       }
     },
+    "ticks_go_number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go %1$@"
+          }
+        }
+      }
+    },
+    "ticks_go_ordinal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ go"
+          }
+        }
+      }
+    },
     "ticks_route_unlisted" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -189,6 +189,7 @@ class RouteViews(
         val offset = offsetOf(params.cursor)
         val page = rows.drop(offset).take(limit)
         val athletes = basicProfiles(page.map { it.author }, avatars)
+        val goes = goesOf(page.filter { it.send }, page.associate { it.route to route }, viewer)
         GetRouteAscents.Output(
             page.map {
                 AscentView(
@@ -197,6 +198,7 @@ class RouteViews(
                     startedOn = it.dayText(),
                     tick = it.tick(),
                     send = it.send,
+                    go = goes[it],
                 )
             },
             cursor = (offset + limit).takeIf { it < rows.size }?.toString(),
@@ -429,12 +431,18 @@ internal fun JdbcTransaction.ticksOf(activities: List<String>, viewer: Did?): Ma
     if (rows.isEmpty()) return emptyMap()
     val routes = resolvedRoutes(rows.map { it.route }, viewer)
     val first = firstSendsAmong(rows, routes, viewer)
+    val goes =
+        goesOf(
+            rows.filter { it.send && it.route in routes },
+            rows.filter { it.route in routes }.associate { it.route to routes.getValue(it.route)[Routes.uri] },
+            viewer,
+        )
     return rows
         .groupBy { it.activity }
         .mapValues { (_, ticks) ->
             val ordered = ticks.sortedBy { it.index }
             val views = ordered.mapNotNull { tick ->
-                routes[tick.route]?.let { TickView(tick.tick(), route = it.routeViewBasic(), firstSend = tick in first) }
+                routes[tick.route]?.let { TickView(tick.tick(), route = it.routeViewBasic(), firstSend = tick in first, go = goes[tick]) }
             }
             val hardest =
                 ordered
@@ -489,6 +497,36 @@ private fun JdbcTransaction.firstSendsAmong(rows: List<TickRow>, routes: Map<Str
 }
 
 private val SEND_ORDER = compareBy<TickRow> { it.startedAt }.thenBy { it.activity }.thenBy { it.index }
+
+/**
+ * Which go each of [sends] took: 1 plus its athlete's ticks of the route since their previous send of it, the route being the one
+ * [canonical] names for the tick's (the route it duplicates, if any), counting every route that resolves to it and only the ticks [viewer]
+ * may see, in [SEND_ORDER].
+ */
+private fun JdbcTransaction.goesOf(sends: List<TickRow>, canonical: Map<String, String>, viewer: Did?): Map<TickRow, Int> {
+    if (sends.isEmpty()) return emptyMap()
+    val resolving = duplicatesResolving(sends.mapNotNull { canonical[it.route] }.distinct())
+    val authors = sends.map { it.author }.distinct()
+    val goes = mutableMapOf<TickRow, Int>()
+    resolving.keys
+        .inChunks { chunk ->
+            tickRows((RouteTicks.routeUri inList chunk) and (RouteTicks.authorDid inList authors) and ticksVisibleTo(viewer))
+        }
+        .groupBy { it.author to resolving.getValue(it.route) }
+        .values
+        .forEach { ticks ->
+            var since = 0
+            for (tick in ticks.sortedWith(SEND_ORDER)) {
+                if (tick.send) {
+                    goes[tick] = since + 1
+                    since = 0
+                } else {
+                    since++
+                }
+            }
+        }
+    return sends.mapNotNull { send -> goes[send]?.let { send to it } }.toMap()
+}
 
 /** A tick row with its activity's day and start, as the derived views read it. */
 internal data class TickRow(
