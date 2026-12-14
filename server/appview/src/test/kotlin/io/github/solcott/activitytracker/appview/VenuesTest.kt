@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.VenueSport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -68,7 +69,15 @@ class VenuesTest : SiteTestBase() {
         matchingOn: Boolean = true,
     ) {
         matching(matchingOn, did)
-        activity(rkey, tier, sport = sport, subSport = subSport, did = did, extra = extra, startedAt = "2026-10-%02dT08:00:00Z".format(day))
+        activity(
+            rkey,
+            tier,
+            sport = sport,
+            subSport = subSport,
+            did = did,
+            extra = extra,
+            startedAt = "2026-10-%02dT08:00:00Z".format(Locale.ROOT, day),
+        )
     }
 
     @Test

@@ -130,6 +130,7 @@ internal object VenueRadius {
 }
 
 /** An element the venue pass reads: its tags, points, centre, outline rings and, for a relation, its members. */
+@Suppress("LongParameterList") // What one OSM element brings, read once by the pass.
 private class VenueElement(
     val type: OsmMember.Type,
     val id: Long,

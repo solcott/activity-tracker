@@ -194,6 +194,7 @@ class ExtractVenuesTest {
      * A closed way [id] with [tags], [widthM] east to west and [heightM] north to south around [lat], [lng], its corner nodes numbered from
      * `id * 10`.
      */
+    @Suppress("LongParameterList") // Where and how big, and its tags.
     private fun OsmBuilder.rectangle(id: Long, lat: Double, lng: Double, widthM: Double, heightM: Double, tags: Map<String, String>) {
         val dLat = heightM / 2 / METERS_PER_DEGREE_LAT
         val dLng = widthM / 2 / (METERS_PER_DEGREE_LAT * cos(Math.toRadians(lat)))
