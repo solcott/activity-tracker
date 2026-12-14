@@ -61,7 +61,7 @@
   - the sidecar.
 
   Move the change's row in `.impeccable/redesign-status.md` to done. Verify `impeccable context` shows the venue sign. (Done in 83f61e63. `impeccable context` loads DESIGN.md and the sidecar cleanly, but it prints only the frontmatter summary and the do's and don'ts, never signature components, so it can't show the venue sign, nor the crag or water ones. The sidecar's "Venue Sign and Swatch" entry is there.)
-- [ ] 7.3 Run `./gradlew check`. Verify it passes.
+- [x] 7.3 Run `./gradlew check`. Verify it passes.
 - [ ] 7.4 On the local stack (`scripts/dev.sh --seed alice`, plus bob as a follower and carol as neither), extract and publish a small synthetic extract: a climbing gym, a rec centre holding an unnamed pool and rink, a standalone named pool, a backyard pool tagged private, and a named indoor track. Then:
   - as alice, log a pool swim with no GPS at Followers with Map at Followers and pick the rec centre from Nearby (allow once) and from Your venues on a second swim;
   - log an indoor-track run whose track starts in the track's venue and check the suggestion;
