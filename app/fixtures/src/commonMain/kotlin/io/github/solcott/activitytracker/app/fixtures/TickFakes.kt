@@ -46,6 +46,7 @@ fun fakeTickedRoute(
 fun fakeRouteUri(rkey: String): AtUri = Fixed.uri(Did("did:plc:importer"), Nsid.FEED_ROUTE, rkey)
 
 /** A tick of [route] as `getActivity` serves it: a send its athlete's first go at the route unless [go] says otherwise. */
+@Suppress("LongParameterList") // Each sample sets only what it shows.
 fun fakeTickView(
     route: RouteViewBasic,
     result: String,

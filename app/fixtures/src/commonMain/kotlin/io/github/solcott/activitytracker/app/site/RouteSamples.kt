@@ -156,6 +156,7 @@ object RouteSamples {
      * [athlete]'s ascent of [route] on [day], on their climb `3kclimb<name>` (3kclimbbob for did:plc:bob): a send their first go unless
      * [go].
      */
+    @Suppress("LongParameterList") // Each sample sets only what it shows.
     private fun ascent(route: RouteView, athlete: Did, day: String, result: String, note: String?, go: Int = 1) =
         AscentView(
             athlete = fakeProfileBasic(athlete),
