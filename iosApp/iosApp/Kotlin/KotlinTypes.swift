@@ -824,6 +824,13 @@ typealias SignFigure = SegmentPackage.SignFigure
 typealias SignRating = SegmentPackage.SignRating
 typealias MapViewport = AppPackage.MapViewport
 typealias MapCameraRequest = AppPackage.MapCameraRequest
+// Amenities beside places (places/amenities, `:app-common-api`, `app.amenity`): a page's card and map marks, and their events.
+typealias AmenityList = AppPackage.amenity.AmenityList
+typealias AmenityRow = AppPackage.amenity.AmenityRow
+typealias AmenityDetailLine = AppPackage.amenity.AmenityDetailLine
+typealias AmenityMark = AppPackage.amenity.AmenityMark
+typealias AmenityGlyph = AppPackage.amenity.AmenityGlyph
+typealias AmenityEvent = AppPackage.amenity.AmenityEvent
 typealias AcceptInviteScreen = InvitesPackage.AcceptInviteScreen
 typealias AcceptInviteState = InvitesPackage.AcceptInviteState
 typealias AcceptInviteEvent = InvitesPackage.AcceptInviteEvent

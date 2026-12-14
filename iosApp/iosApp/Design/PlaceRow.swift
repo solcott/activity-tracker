@@ -10,11 +10,15 @@ enum PlaceMark {
     case crag(boulder: Bool)
     /// A surf or swim spot's sea-glass swatch holding its wave, kite or swimmer (sites/water-spots).
     case water(glyph: String)
+    /// An amenity's glyph in ink on its neutral tile (places/amenities).
+    case amenity(AmenityGlyph)
     case none
 
     /// The mark a Kotlin selection names (`BrowseMark`): its summit's or pass's swatch, its site ring, or its line's rating.
     init(_ selection: BrowseSelection) {
-        if let summit = selection.mark as? BrowseMark.Summit {
+        if let glyph = selection.amenityGlyph {
+            self = .amenity(glyph)
+        } else if let summit = selection.mark as? BrowseMark.Summit {
             self = .summit(pass: summit.pass)
         } else if let crag = selection.mark as? BrowseMark.Crag {
             self = .crag(boulder: crag.boulder)
@@ -81,6 +85,7 @@ enum PlaceMark {
                 .frame(width: 22, height: 22)
                 .background(PlaceSignStyle.water.panel, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .accessibilityHidden(true)
+        case .amenity(let glyph): AmenityTile(glyph: glyph)
         case .none: EmptyView()
         }
     }

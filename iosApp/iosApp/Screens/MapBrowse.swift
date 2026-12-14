@@ -146,7 +146,7 @@ extension MapBrowseHeader where Extra == EmptyView {
 }
 
 /// A browse page's map: the lines Kotlin chose on the native map, the viewport and taps sent back to it, with no legend: each row's
-/// swatch carries the level.
+/// swatch carries the level. The area's amenities show as discs at street level, a tap on one pinning the card's amenity form.
 struct MapBrowseMap: View {
     let browse: MapBrowseState
     let memory: SegmentsMapMemory
@@ -157,7 +157,8 @@ struct MapBrowseMap: View {
             onViewport: { browse.eventSink(MapBrowseEvent.ViewportChanged(viewport: $0)) },
             onSelect: { browse.eventSink(browse.selectEvent(uri: $0)) }, legend: false, selectionHalo: true,
             onRecenter: browse.offersRecenter ? { browse.eventSink(MapBrowseEvent.Recenter.shared) } : nil,
-            recenterLabel: MapBrowseTexts.shared.recenter)
+            recenterLabel: MapBrowseTexts.shared.recenter, amenityMarks: browse.shownAmenityMarks,
+            onAmenity: { browse.eventSink(browse.selectAmenityEvent(id: $0)) })
     }
 }
 

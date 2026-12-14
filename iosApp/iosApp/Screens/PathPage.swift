@@ -14,7 +14,8 @@ import SwiftUI
 /// profile (segments/path-profile) draws it at the top of the list (under the map beside the list when wide) with its rows' stretches
 /// marked and the selected one shaded (`PathProfile`), and scrubbing it marks the spot on the map. Its conditions (segments/trail-reports)
 /// head the list (`PathConditionsSection`), a closed segment's row says so under its name, and the map labels a closed line Closed. What it
-/// says is Kotlin's (`PathTexts`, `TrailReportTexts`). Named so because `PathView` is the lexicon's.
+/// says is Kotlin's (`PathTexts`, `TrailReportTexts`). What's along the trail (places/amenities) is a card after the description
+/// (`AmenitySection`) and discs on the map, sharing the page's selection. Named so because `PathView` is the lexicon's.
 struct PathPage: View {
     let state: PathState
     @State private var memory = SegmentsMapMemory()
@@ -34,7 +35,7 @@ struct PathPage: View {
             if let sign = state.sign(units: stats.units) {
                 // Beside the map the profile docks under it; on a phone it is the list's first row, so everything under the map scrolls
                 // together.
-                PlacePageLayout(sign: sign, raisesSheet: state.selected?.value) { top, bottom in
+                PlacePageLayout(sign: sign, raisesSheet: state.selected?.value ?? state.amenities?.selected) { top, bottom in
                     map(coveredTop: top, coveredBottom: bottom)
                 } list: { wide in
                     list(wide: wide)
@@ -134,7 +135,8 @@ struct PathPage: View {
             onViewport: { send(PathEvent.ViewportChanged(viewport: $0)) },
             onSelect: { send(state.selectEvent(uri: $0)) },
             marker: state.profilePoint(x: scrubbed), closed: closedLines, coveredTop: coveredTop,
-            coveredBottom: coveredBottom)
+            coveredBottom: coveredBottom, amenityMarks: state.amenities?.shownMarks ?? [],
+            onAmenity: { id in if let amenities = state.amenities { amenities.eventSink(amenities.markEvent(id: id)) } })
     }
 
     /// The lines the map marks Closed (segments/trail-reports).
@@ -183,6 +185,10 @@ struct PathPage: View {
                 }
                 header
                 RefreshStatusView(state: state.content, errorKind: .LoadPath, retry: retry).listStatusRow()
+                // What's along the way (places/amenities), after the description and before Trail details.
+                if let amenities = state.amenities {
+                    AmenitySection(list: amenities, plain: true)
+                }
                 if state.offersDetails {
                     detailsFold
                     if state.detailsExpanded {
@@ -223,6 +229,10 @@ struct PathPage: View {
             .onChange(of: state.selected?.value) { _, selected in
                 guard let selected else { return }
                 // The layout raises the sheet from its lowest for it (`raisesSheet`), so its row shows.
+                withAnimation { proxy.scrollTo(selected, anchor: .center) }
+            }
+            .onChange(of: state.amenities?.selected) { _, selected in
+                guard let selected else { return }
                 withAnimation { proxy.scrollTo(selected, anchor: .center) }
             }
         }

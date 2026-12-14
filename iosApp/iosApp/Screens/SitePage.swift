@@ -6,7 +6,7 @@ import SwiftUI
 /// site", its name and status, Deepest, Dives and Water, and "originally" its old name), on a wider window the sign and the list in a
 /// 380-point column beside the map. The sheet's list: the Conditions card (water, visibility and typical depth, and the months or ranges
 /// under them), photos from the dives here (the last saying how many more, each opening full screen in its dive's photos), Top regular
-/// and Your dives side by side for an active site, one grouped section of strips (Names with `PlaceNamesSection` inside, About with the
+/// and Your dives side by side for an active site, what's nearby (`AmenitySection`, places/amenities), one grouped section of strips (Names with `PlaceNamesSection` inside, About with the
 /// credit and status) opening in place one at a time from `state.openStrip`, then the dives the viewer may see as native activity cards,
 /// page by page. The bar shows no title, since the sign names the page; the title stays for VoiceOver. Every word and condition is
 /// Kotlin's (`SitePageTexts`, `SiteTexts`, `PlaceNameTexts`, `SiteState` and its `sign`), shared with the Compose page. The
@@ -22,7 +22,9 @@ struct SitePage: View {
         ContentStateView(state.content, errorKind: .LoadDiveSite, retry: retry) {
             // The site is read from the typed getter, never from the content's erased value.
             if let site = state.site, let sign = state.sign(units: stats.units) {
-                PlacePageLayout(sign: sign, routeMap: state.routeMap, lineArrowAt: state.lineArrowAt) { list(site) }
+                PlacePageLayout(
+                    sign: sign, routeMap: state.routeMap, lineArrowAt: state.lineArrowAt, amenities: state.amenities
+                ) { list(site) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -76,6 +78,10 @@ struct SitePage: View {
             // A crag's routes, after Top regular and Your visits (sites/crags, climbing/route-records).
             if let routes = state.routes {
                 CragRoutesSection(card: routes, send: send)
+            }
+            // Dive centres nearby, or a summit's, pass's or crag's trailheads and parking (places/amenities), before the strips.
+            if let amenities = state.amenities {
+                AmenitySection(list: amenities)
             }
             SiteStrips(state: state, site: site, send: send)
             // The dives' heading, over their cards.

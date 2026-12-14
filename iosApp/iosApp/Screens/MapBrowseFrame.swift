@@ -17,13 +17,27 @@ struct MapBrowseFrame<Heading: View, Names: View, Area: View>: View {
     @ViewBuilder let names: Names
     @ViewBuilder let area: Area
 
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
         MapBrowseLayout {
             MapBrowseHeader(browse: browse, query: query, searchLabel: searchLabel)
         } heading: {
             heading
         } selection: {
-            MapBrowseSelection(selection: selection, clear: { browse.eventSink(browse.clearSelectionEvent) }, open: openSelected)
+            // In its amenity form the card unpins the amenity and its action opens directions (places/amenities).
+            MapBrowseSelection(
+                selection: selection,
+                clear: {
+                    browse.eventSink(selection?.amenity != nil ? browse.selectAmenityEvent(id: nil) : browse.clearSelectionEvent)
+                },
+                open: {
+                    if let amenity = selection?.amenity {
+                        if let url = URL(string: amenity.directionsUrl) { openURL(url) }
+                    } else {
+                        openSelected()
+                    }
+                })
         } map: {
             MapBrowseMap(browse: browse, memory: memory)
         } list: {

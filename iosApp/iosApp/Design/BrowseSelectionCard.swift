@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The card a map browse selection pins between the heading and the rows (DESIGN.md "Map browse", the shared `BrowseSelectionCard`'s
 /// counterpart): the place's mark and name with a clear button, the muted line of what it is, its figures in thirds as `StatBlock`s,
-/// and the one filled Open. It is a list `Section` of its own above the rows', so it stays while they scroll.
+/// and the one filled Open. In its amenity form (places/amenities) it shows the amenity's open lines and source, and an outlined
+/// Directions in place of Open, since an amenity has no page. It is a list `Section` of its own above the rows', so it stays while they scroll.
 struct BrowseSelectionCard: View {
     let selection: BrowseSelection
     let clear: () -> Void
@@ -24,7 +25,11 @@ struct BrowseSelectionCard: View {
             if !figures.isEmpty {
                 FigureRow(figures, columns: BrowseSelectionCard.columns, font: .headline)
             }
-            AppButton(selection.openLabel, wide: true, action: open)
+            if let amenity = selection.amenity {
+                AmenityRowDetails(row: amenity, wide: true, directions: open)
+            } else {
+                AppButton(selection.openLabel, wide: true, action: open)
+            }
         }
         .padding(.vertical, 4)
     }
