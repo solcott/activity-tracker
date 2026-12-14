@@ -483,6 +483,8 @@ class EditActivityPresenterTest {
     private var permission: Boolean? = true
     private var fix: GeoPoint? = GeoPoint(47.61234, -122.33456)
     private var fixReads = 0
+    /** Holds the fix until completed, for a screen that leaves while it's finding. */
+    private var fixGate = CompletableDeferred(Unit)
     private val locator =
         object : PlaceLocator {
             override val hold: Duration = 2.seconds
@@ -491,6 +493,7 @@ class EditActivityPresenterTest {
 
             override suspend fun here(): GeoPoint? {
                 fixReads++
+                fixGate.await()
                 return fix
             }
         }
@@ -1122,6 +1125,39 @@ class EditActivityPresenterTest {
             assertEquals(listOf("Ballard Pool"), found.near.map { it.name })
             assertEquals("Northwest Aquatics", found.trackStart?.name)
             assertEquals(listOf("Eastside Pool"), found.yours.map { it.name })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A screen recreated while the fix is still coming offers Use my location again, rather than finding forever. */
+    @Test
+    fun aScreenRecreatedWhileFindingOffersTheAskAgain() = runTest {
+        record = poolSwim
+        venuesInBox = listOf(venueView("northwest", "Northwest Aquatics"))
+        fixGate = CompletableDeferred()
+        val retained = RetainedStateRegistry()
+        var saveable by mutableStateOf(SaveableStateRegistry(null) { true })
+        var shown by mutableStateOf(true)
+        val present = presenter(FakeNavigator(EditActivityScreen(uri)))
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides retained, LocalSaveableStateRegistry provides saveable) {
+                if (shown) present() else hidden
+            }
+        }) {
+            awaitUntil { it.venue?.loading == false }.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            awaitUntil { it.venue?.nearby == VenueNearby.Finding }
+
+            val saved = saveable.performSave()
+            retained.saveAll()
+            shown = false
+            awaitUntil { it === hidden }
+            saveable = SaveableStateRegistry(saved) { true }
+            shown = true
+
+            val back = awaitUntil { it.venue?.nearby == VenueNearby.Offer }
+            fixGate.complete(Unit)
+            back.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            awaitUntil { it.venue?.nearby == VenueNearby.Found }
             cancelAndIgnoreRemainingEvents()
         }
     }
