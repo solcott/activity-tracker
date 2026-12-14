@@ -118,7 +118,7 @@ class RouteTextNamesTest {
                 PyramidChart.of(pyramid).description,
                 PyramidChart.of(empty).description,
             ) +
-                listOfNotNull(RouteTexts.feltGiven(route), RouteTexts.cardLine(tickView)) +
+                listOfNotNull(RouteTexts.feltGiven(route), RouteTexts.cardLine(tickView), RouteTexts.go(2), RouteTexts.go(14)) +
                 (RouteTexts.cardFigures(listOf(tickView)) +
                         RouteTexts.pyramidFigures(pyramid) +
                         RouteTexts.climbingFigures(listOf(pyramid)))
@@ -134,7 +134,10 @@ class RouteTextNamesTest {
     }
 
     private fun assertAllExist(texts: List<AppText>) {
-        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
+        val missing =
+            texts.flatMap(::names).distinct().filterNot {
+                it in Res.allStringResources || it in Res.allPluralStringResources || isStringArrayItem(it)
+            }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
 

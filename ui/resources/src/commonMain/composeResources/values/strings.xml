@@ -3585,6 +3585,8 @@
     <string name="activity_routes_note">%1$s · “%2$s”</string>
     <string name="activity_routes_quoted">“%1$s”</string>
     <string name="activity_routes_felt">felt %1$s</string>
+    <string name="ticks_go_ordinal">%1$s go</string>
+    <string name="ticks_go_number">Go %1$s</string>
     <string name="card_figure_hardest">Hardest</string>
     <string name="card_figure_routes">Routes</string>
     <string name="pyramid_title">Climbing</string>

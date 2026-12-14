@@ -118,11 +118,15 @@ A result SHALL show as an outlined chip in ink: dark outline for a send, light o
 - **THEN** its chip reads Attempt with the light outline
 
 ### Requirement: A route's ascents
-`feed.getRouteAscents` SHALL list a route's ticks that the viewer may see, newest first with sends before other results on the same day, each with its athlete, its activity's date, its result and its note, and a cursor. It SHALL leave out athletes who hide from leaderboards, except the viewer's own ticks. The route page's Ascents card SHALL show them as rank rows without ranks, the viewer's own pinned first in the "you" tint, each opening its activity.
+`feed.getRouteAscents` SHALL list a route's ticks that the viewer may see, newest first with sends before other results on the same day, each with its athlete, its activity's date, its result and its note, a send with which go it took (1 plus the athlete's ticks of the route, or a route duplicating it, since their previous send of it, among the ticks the viewer may see), and a cursor. An activity's ticks SHALL carry the same go. From a second go on, the ascent's line and the Routes card row SHALL name it ("2nd go"). It SHALL leave out athletes who hide from leaderboards, except the viewer's own ticks. The route page's Ascents card SHALL show them as rank rows without ranks, the viewer's own pinned first in the "you" tint, each opening its activity.
 
 #### Scenario: Own ascent pinned
 - **WHEN** alice opens Return of Chris Snyder
 - **THEN** her redpoint is first, tinted, and the follows' ascents she may see follow it, newest first
+
+#### Scenario: Which go a send took
+- **WHEN** alice redpoints Return of Chris Snyder after two attempts, one of them Followers
+- **THEN** bob, who follows her, sees "3rd go" on her ascent, and carol sees "2nd go"
 
 #### Scenario: Hidden from leaderboards
 - **WHEN** an athlete has chosen to hide from leaderboards

@@ -84,8 +84,11 @@ data class RouteState(
     val boulder: Boolean
         get() = route?.let { RouteTexts.isBoulder(RouteTexts.basic(it)) } == true
 
-    /** An ascent's line under the name: its activity's day ("Oct 12, 2026"). */
-    fun ascentDetail(ascent: AscentView): AppText = DateText.isoDate(ascent.startedOn)
+    /** An ascent's line under the name: its activity's day, and which go a send took ("Dec 6, 2026 · 2nd go"). */
+    fun ascentDetail(ascent: AscentView): AppText {
+        val day = DateText.isoDate(ascent.startedOn)
+        return AppText.dotted(listOfNotNull(day, RouteTexts.go(ascent.go))) ?: day
+    }
 
     /** An ascent's note, quoted; null without one. */
     fun ascentNote(ascent: AscentView): AppText? =

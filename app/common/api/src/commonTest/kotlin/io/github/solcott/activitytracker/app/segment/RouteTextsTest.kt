@@ -74,6 +74,15 @@ class RouteTextsTest {
     }
 
     @Test
+    fun aSendsGoIsNamedFromTheSecondOn() {
+        assertEquals(null, RouteTexts.go(null))
+        assertEquals(null, RouteTexts.go(1))
+        assertEquals(AppText.named("ticks_go_ordinal", AppText.named("segment_rank_ordinals_1")), RouteTexts.go(2))
+        assertEquals(AppText.named("ticks_go_ordinal", AppText.named("segment_rank_ordinals_9")), RouteTexts.go(10))
+        assertEquals(AppText.named("ticks_go_number", AppText.whole(11)), RouteTexts.go(11))
+    }
+
+    @Test
     fun anUngradedRoutesChipIsADash() {
         assertEquals(AppText.named("route_grade_none"), RouteTexts.gradeChip(null))
         assertEquals(AppText.written("5.11c"), RouteTexts.gradeChip("5.11c"))
