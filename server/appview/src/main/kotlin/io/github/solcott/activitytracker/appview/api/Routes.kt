@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
 import io.github.solcott.activitytracker.appview.net.FormyClients
 import io.github.solcott.activitytracker.appview.ops.Readiness
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
+import io.github.solcott.activitytracker.appview.segments.AmenityStore
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
@@ -32,6 +33,7 @@ import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
 import io.github.solcott.activitytracker.lexicon.app.CheckSites
+import io.github.solcott.activitytracker.lexicon.app.FinishAmenities
 import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
@@ -85,6 +87,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
+import io.github.solcott.activitytracker.lexicon.app.GetPlaceAmenities
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetPyramid
@@ -114,10 +117,12 @@ import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.PutAmenities
 import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchAmenities
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
@@ -334,6 +339,18 @@ fun Route.segmentCandidateRoutes(candidates: SegmentCandidateViews, verifier: Se
 fun Route.boundaryCandidateRoutes(boundaries: BoundaryCandidateStore, verifier: ServiceAuthVerifier) {
     xrpcProcedure(PutBoundaries.method, verifier) { input, caller -> boundaries.put(caller, input) }
     xrpcProcedure(FinishBoundaries.method, verifier) { input, caller -> boundaries.finish(caller, input) }
+}
+
+/**
+ * OpenStreetMap amenities (places/amenities): the segment importer's `putAmenities`/`finishAmenities` ([AmenityStore]; service auth from
+ * the configured importer only, writing the AppView's own reference table), and the two queries ([AmenityViews]), open signed out like
+ * `getPath`: a place's amenities to whoever may see the place, and a small box's for map browse.
+ */
+fun Route.amenityRoutes(store: AmenityStore, views: AmenityViews, verifier: ServiceAuthVerifier) {
+    xrpcProcedure(PutAmenities.method, verifier) { input, caller -> store.put(caller, input) }
+    xrpcProcedure(FinishAmenities.method, verifier) { input, caller -> store.finish(caller, input) }
+    xrpcQuery(GetPlaceAmenities.method, verifier) { params, viewer -> views.placeAmenities(viewer, params) }
+    xrpcQuery(SearchAmenities.method, verifier) { params, _ -> views.search(params) }
 }
 
 /**

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.segments.CragDwell
+import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRadius
@@ -36,7 +37,8 @@ internal enum class VisitRule {
  * [SiteKind.radiusOf]), the [duplicateMeters] within which a new centre duplicates a live site of the same kind, how many distinct visiting
  * athletes make a proposed site active ([activeAthletes]; null for the matcher's configured count), how long one stays proposed before it
  * is archived ([archiveAfter]), which activities may visit it (of [sports], but not [excludedSubSports]) and by which [rule], and whether
- * athletes may create sites of it ([athletesCreate]).
+ * athletes may create sites of it ([athletesCreate]), and which amenities its page lists within how many metres of its centre
+ * ([amenityReach], places/amenities; none when empty).
  */
 internal data class SiteKindSettings(
     val kind: String,
@@ -48,6 +50,7 @@ internal data class SiteKindSettings(
     val excludedSubSports: Set<String>,
     val rule: VisitRule,
     val athletesCreate: Boolean,
+    val amenityReach: Map<String, Int> = emptyMap(),
 ) {
     /** Whether an activity of [sport] and [subSport] may visit a site of this kind. */
     fun visitedBy(sport: String, subSport: String?): Boolean = sport in sports && subSport !in excludedSubSports
@@ -60,7 +63,8 @@ internal data class SiteKindSettings(
 internal object SiteKinds {
     /**
      * A dive site: 25 to 500 m (100 by default), a 50 m duplicate distance, the matcher's count of divers (3 by default) to become active,
-     * 180 days to archive, dives but not pool sessions, by entry position, and athletes may create them.
+     * 180 days to archive, dives but not pool sessions, by entry position, and athletes may create them; its page lists dive centres and
+     * slipways within 20 km and parking within 500 m.
      */
     val DIVE =
         SiteKindSettings(
@@ -73,7 +77,20 @@ internal object SiteKinds {
             excludedSubSports = setOf(SubSport.POOL_APNEA, SubSport.POOL),
             rule = VisitRule.ENTRY,
             athletesCreate = true,
+            amenityReach = mapOf(AmenityKind.DIVE_CENTRE to 20_000, AmenityKind.SLIPWAY to 20_000, AmenityKind.PARKING to 500),
         )
+
+    /** The trail kinds a summit, pass or crag lists within 3 km (places/amenities). */
+    private val TRAIL_AMENITIES =
+        listOf(
+                AmenityKind.TRAILHEAD,
+                AmenityKind.PARKING,
+                AmenityKind.DRINKING_WATER,
+                AmenityKind.TOILETS,
+                AmenityKind.SHELTER,
+                AmenityKind.HUT,
+            )
+            .associateWith { 3_000 }
 
     /** The outdoor travel that may reach a summit or pass (sites/summits). */
     private val SUMMIT_SPORTS =
@@ -110,6 +127,7 @@ internal object SiteKinds {
             excludedSubSports = SegmentSport.INDOOR,
             rule = VisitRule.APPROACH,
             athletesCreate = false,
+            amenityReach = TRAIL_AMENITIES,
         )
 
     /** A pass: as [SUMMIT], with a 50 m duplicate distance. */
@@ -130,6 +148,7 @@ internal object SiteKinds {
             excludedSubSports = SegmentSport.INDOOR,
             rule = VisitRule.DWELL,
             athletesCreate = false,
+            amenityReach = TRAIL_AMENITIES,
         )
 
     /**
