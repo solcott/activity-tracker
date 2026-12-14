@@ -45,9 +45,9 @@ import io.github.solcott.uistate.ContentState
  * A screen that is one list: an [AppTopBar] with [title], [subtitle], a back button ([onBack]) and [actions], which follows [listState]'s
  * list as it scrolls under it, over [items] in a [ReadableList] column padded [verticalPadding] above and below. [edgeToEdge] rows (people,
  * gear) reach the window's sides on a phone; others keep a 16dp margin. A [sidePane] (a month grid on a wide window) stands 400dp beside
- * the list. [bottomBar] stays fixed under the list, which leaves room for it, and a [header] (a board's choices) stays fixed under the bar,
- * taking the bar's colour while the list is scrolled under them. A paged list asks [onLoadMore] once its end is on screen while
- * [canLoadMore] ([LoadMoreAtEnd]).
+ * the list. A [bottomBar], when given, stays fixed under the list, which leaves room for it, and covers the shell's floating Add; a
+ * [header] (a board's choices) stays fixed under the bar, taking the bar's colour while the list is scrolled under them. A paged list asks
+ * [onLoadMore] once its end is on screen while [canLoadMore] ([LoadMoreAtEnd]).
  */
 @Composable
 fun ListScreen(
@@ -59,7 +59,7 @@ fun ListScreen(
     edgeToEdge: Boolean = false,
     verticalPadding: Dp = 8.dp,
     actions: @Composable RowScope.() -> Unit = {},
-    bottomBar: @Composable () -> Unit = {},
+    bottomBar: (@Composable () -> Unit)? = null,
     header: (@Composable () -> Unit)? = null,
     sidePane: (@Composable () -> Unit)? = null,
     canLoadMore: Boolean = false,
@@ -106,7 +106,7 @@ fun <T> ListScreen(
     verticalPadding: Dp = 8.dp,
     actions: @Composable RowScope.() -> Unit = {},
     notFound: String? = null,
-    bottomBar: @Composable () -> Unit = {},
+    bottomBar: (@Composable () -> Unit)? = null,
     header: (@Composable () -> Unit)? = null,
     canLoadMore: Boolean = false,
     onLoadMore: () -> Unit = {},
@@ -138,7 +138,7 @@ private fun ListScaffold(
     onBack: () -> Unit,
     subtitle: String?,
     actions: @Composable RowScope.() -> Unit,
-    bottomBar: @Composable () -> Unit,
+    bottomBar: (@Composable () -> Unit)?,
     header: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
