@@ -82,6 +82,9 @@ class VouchRepository(
         Page(output.vouches, output.scope, output.cursor)
     }
 
+    /** Whether the account can vouch for [subject]: its vouch is keyed by the DID, which must be a valid record key. */
+    fun canVouch(subject: Did): Boolean = RKEY.matches(subject.value)
+
     /**
      * Vouches for [subject] as it is now ([handle], [displayName], [kind]) as [relation] (an unknown one written as member), letting it
      * vouch in turn for [mayVouch] (at most four kinds). Written by [author], the account itself when null or the account, else a club it
@@ -97,6 +100,7 @@ class VouchRepository(
         mayVouch: List<String> = emptyList(),
         author: Did? = null,
     ) {
+        require(canVouch(subject)) { "A vouch is keyed by its subject's DID, which isn't a record key: $subject" }
         val record =
             VouchRecord(
                 subject = subject,
@@ -119,6 +123,7 @@ class VouchRepository(
 
     /** Takes back [author]'s vouch for [subject]: deletes its record, so the subject stops showing it. */
     suspend fun revoke(subject: Did, author: Did? = null) {
+        require(canVouch(subject)) { "A vouch is keyed by its subject's DID, which isn't a record key: $subject" }
         val club = author.notSelf()
         if (club != null) {
             asClub(club) { it.procedure(DeleteRecord.method, DeleteRecord.Input(club, Nsid.ACTOR_VOUCH, subject.value)) }
@@ -134,3 +139,6 @@ class VouchRepository(
 
     private fun Did?.notSelf(): Did? = this?.takeIf { it != clients.did }
 }
+
+/** atproto's record key syntax. */
+private val RKEY = Regex("^[A-Za-z0-9._:~-]{1,512}$")

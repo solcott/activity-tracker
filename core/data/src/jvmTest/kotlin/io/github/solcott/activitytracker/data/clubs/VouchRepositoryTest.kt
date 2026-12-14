@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.VouchRecord
 import io.github.solcott.activitytracker.lexicon.app.VouchRelation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -108,6 +109,22 @@ class VouchRepositoryTest : ClubRepositoryFixture() {
         vouches.revoke(team, author = club)
         assertEquals(club.value, bodies("host.test", "com.atproto.repo.deleteRecord").single().str("repo"))
         assertTrue(calls.none { it.first == "pds.test" && it.second.startsWith("com.atproto.repo.") }, "nothing in the athlete's repo")
+    }
+
+    @Test
+    fun aSubjectWhoseDidIsNoRecordKeyIsRefusedBeforeAnythingIsQueued() = runTest {
+        val vouches = vouches()
+        val unkeyable = Did("did:web:localhost%3A8081")
+        assertFalse(vouches.canVouch(unkeyable))
+        assertTrue(vouches.canVouch(team))
+        assertFailsWith<IllegalArgumentException> {
+            vouches.vouch(unkeyable, Handle("local.test"), "Local", OrganizationKind.TEAM, VouchRelation.TEAM)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            vouches.vouch(unkeyable, Handle("local.test"), "Local", OrganizationKind.TEAM, VouchRelation.TEAM, author = club)
+        }
+        assertTrue(calls.none { it.second.startsWith("com.atproto.repo.") }, "no put the PDS would refuse for good")
+        assertTrue(test.db.outbox().pending(alice.value).isEmpty())
     }
 
     @Test
