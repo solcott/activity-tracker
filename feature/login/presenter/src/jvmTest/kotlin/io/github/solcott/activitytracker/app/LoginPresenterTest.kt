@@ -232,6 +232,24 @@ class LoginPresenterTest {
     }
 
     @Test
+    fun theSharedPagesCreateAnAccountOpensItOnlyOnce() = runTest {
+        waiting.shared = SharedPage.Post
+        asks.ask = SignInAsk(SignInReason.MoreFrom("Alice"), createAccount = true)
+        presenter().test {
+            awaitUntil { it.createAccount != null }
+            cancelAndIgnoreRemainingEvents()
+        }
+        // The ask is used: the reason still heads the notice, but a later front page opens on sign-in itself.
+        assertEquals(SignInAsk(SignInReason.MoreFrom("Alice")), asks.ask)
+        presenter().test {
+            val state = awaitItem()
+            assertNull(state.createAccount)
+            assertEquals(LoginNotice.Shared(SharedPage.Post, SignInReason.MoreFrom("Alice")), state.notice)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun anExpiryWinsOverAWaitingLink() = runTest {
         val presenter = presenter()
         aliceExpired()

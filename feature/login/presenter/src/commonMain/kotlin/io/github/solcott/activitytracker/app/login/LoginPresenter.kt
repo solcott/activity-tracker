@@ -60,7 +60,13 @@ class LoginPresenter(
         // What the viewer tried on the shared page under this one, which the notice names (feed/signed-out-pages); its Create an account
         // opens that page here at once.
         val ask = asks.ask
-        SideEffect(ask) { if (ask?.createAccount == true && status !is AuthStatus.WaitingForBrowser) creatingAccount = true }
+        // Used once: a later front page keeps the reason but opens on sign-in itself.
+        SideEffect(ask) {
+            if (ask?.createAccount == true && status !is AuthStatus.WaitingForBrowser) {
+                creatingAccount = true
+                asks.ask = ask.copy(createAccount = false)
+            }
+        }
         return LoginState(
             handle,
             status,
