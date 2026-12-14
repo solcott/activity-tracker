@@ -191,15 +191,28 @@ object EditActivitySamples {
                 audience = Visibility.FOLLOWERS,
             )
 
-    /** The strip after Use my location: the pools within 25 km, nearest first, under Near you, with matching off. */
+    /**
+     * The strip after Use my location: the pools within 25 km that aren't already listed above, nearest first, under Near you, with
+     * matching off.
+     */
     val venueFieldNearby: VenueField
         get() =
             venueField.copy(
                 nearby = VenueNearby.Found,
                 near =
                     persistentListOf(
-                        northwest.copy(distance = 950),
-                        eastside.copy(distance = 4_300),
+                        VenueOption(
+                            "at://did:plc:importer/app.activitytracker.feed.site/ballard",
+                            "Ballard Pool",
+                            persistentListOf("pool"),
+                            distance = 1_800,
+                        ),
+                        VenueOption(
+                            "at://did:plc:importer/app.activitytracker.feed.site/queenanne",
+                            "Queen Anne Pool",
+                            persistentListOf("pool"),
+                            distance = 4_300,
+                        ),
                     ),
                 matchingOff = true,
             )

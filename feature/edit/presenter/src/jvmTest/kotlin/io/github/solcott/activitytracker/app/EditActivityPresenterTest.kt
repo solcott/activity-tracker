@@ -1105,6 +1105,28 @@ class EditActivityPresenterTest {
         }
     }
 
+    /** Near you leaves out the venues already listed above it, the track's suggestion and the athlete's own, so none shows twice. */
+    @Test
+    fun nearYouLeavesOutVenuesListedAbove() = runTest {
+        record = poolSwim
+        yourVenues = listOf("""{"site":${venueView("eastside", "Eastside Pool")},"sessions":14}""")
+        trackStartVenue = venueView("northwest", "Northwest Aquatics")
+        venuesInBox =
+            listOf(
+                venueView("northwest", "Northwest Aquatics", lat = 476130000, lng = -1223350000),
+                venueView("ballard", "Ballard Pool", lat = 476700000, lng = -1223800000),
+                venueView("eastside", "Eastside Pool", lat = 476500000, lng = -1222000000),
+            )
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitUntil { it.venue?.loading == false }.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            val found = assertNotNull(awaitUntil { it.venue?.nearby == VenueNearby.Found }.venue)
+            assertEquals(listOf("Ballard Pool"), found.near.map { it.name })
+            assertEquals("Northwest Aquatics", found.trackStart?.name)
+            assertEquals(listOf("Eastside Pool"), found.yours.map { it.name })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** Asking: the platform's permission first; a refusal turns the row off, and tapping again asks nothing. */
     @Test
     fun aRefusalIsNeverAskedAgain() = runTest {

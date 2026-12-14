@@ -22,13 +22,21 @@ internal class VenueOptions(
         get() = yours + near + results + listOfNotNull(trackStart?.copy(trackStart = false))
 
     companion object {
-        fun of(listed: GetActivityVenues.Output?, near: List<NearVenue>, results: List<SiteView>): VenueOptions =
-            VenueOptions(
-                trackStart = listed?.trackStart?.venueOption(trackStart = true),
-                yours = listed?.yours.orEmpty().map { it.venueOption() }.toImmutableList(),
-                near = near.map { it.site.venueOption(distance = it.distance) }.toImmutableList(),
+        /**
+         * The strip's lists from what was read: Near you leaves out the venues already listed above it (the track's suggestion and the
+         * athlete's own), so no venue is offered, or shows chosen, twice.
+         */
+        fun of(listed: GetActivityVenues.Output?, near: List<NearVenue>, results: List<SiteView>): VenueOptions {
+            val trackStart = listed?.trackStart?.venueOption(trackStart = true)
+            val yours = listed?.yours.orEmpty().map { it.venueOption() }
+            val above = (yours.map { it.uri } + listOfNotNull(trackStart?.uri)).toSet()
+            return VenueOptions(
+                trackStart = trackStart,
+                yours = yours.toImmutableList(),
+                near = near.filter { it.site.uri.value !in above }.map { it.site.venueOption(distance = it.distance) }.toImmutableList(),
                 results = results.map { it.venueOption() }.toImmutableList(),
             )
+        }
     }
 }
 
