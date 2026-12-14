@@ -140,9 +140,10 @@ class ModuleBoundariesTest {
     }
 
     @Test
-    fun `the top-layer domains sit on the rest, units beneath the other eight`() {
+    fun `the top-layer domains sit on the rest, units beneath the other nine`() {
         val top =
             listOf(
+                ":core-data-amenities",
                 ":core-data-clubs",
                 ":core-data-sites",
                 ":core-data-export",
