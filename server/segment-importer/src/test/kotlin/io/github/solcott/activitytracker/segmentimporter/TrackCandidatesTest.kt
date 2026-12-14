@@ -247,6 +247,17 @@ class TrackCandidatesTest {
     }
 
     @Test
+    fun noTrailCrossesATrackWayAsSharedTread() {
+        val running = mapOf("leisure" to "track", "sport" to "running", "highway" to "footway")
+        val raceway = mapOf("highway" to "raceway", "sport" to "karting")
+        for (group in listOf(RUN, RIDE)) {
+            assertFalse(TrailTags.crossable(running, group), "a running track, $group")
+            assertFalse(TrailTags.crossable(raceway, group), "a raceway, $group")
+        }
+        assertTrue(TrailTags.crossable(mapOf("highway" to "footway"), RUN))
+    }
+
+    @Test
     fun aTrackCarriesItsSurface() {
         val data = osm {
             track(10, loop(1, lat, 140.0), "leisure" to "pumptrack", "surface" to "asphalt", "name" to "Paved Pump Track")
