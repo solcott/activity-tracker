@@ -392,6 +392,25 @@ class ExtractSitesTest {
         assertEquals(setOf("gnis-1437404", "gnis-1445000"), newer.map { it.id }.toSet())
     }
 
+    @Test
+    fun anElementOfTwoKindsKeepsItsKeyForTheFirstAndSuffixesTheOther() {
+        val data = osm {
+            node(1, 40.39, -111.646, mapOf("natural" to "peak", "name" to "Castle Rock", "climbing" to "crag"))
+            node(2, 27.0, 33.0, scuba("Blue Lagoon", "natural" to "beach", "sport" to "scuba_diving;surfing"))
+        }
+        val sites =
+            data.diveSites().map(::entryOf) + data.peaks().map(::entryOf) + data.crags().map(::entryOf) + data.waterSpots().map(::entryOf)
+        assertEquals(
+            listOf(
+                "osm-node-2" to SiteKind.DIVE,
+                "osm-node-1" to SiteKind.SUMMIT,
+                "osm-node-1-crag" to SiteKind.CRAG,
+                "osm-node-2-surf" to SiteKind.SURF,
+            ),
+            withDistinctIds(sites).map { it.id to it.kind },
+        )
+    }
+
     private fun scuba(name: String, vararg more: Pair<String, String>): Map<String, String> =
         mapOf("name" to name, "sport" to "scuba_diving", *more)
 

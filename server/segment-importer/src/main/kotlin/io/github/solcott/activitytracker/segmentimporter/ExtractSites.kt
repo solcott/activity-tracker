@@ -105,7 +105,7 @@ internal fun extractSites(
         noaaWrecksBesides(sites, dives, names)
     }
     out.bufferedWriter().use {
-        writeSites(it, region, data.timestamp, dives + peaks + crags + spots + venues + agency + noaa?.kept.orEmpty())
+        writeSites(it, region, data.timestamp, withDistinctIds(dives + peaks + crags + spots + venues + agency + noaa?.kept.orEmpty()))
     }
     if (noaa != null) wreckReviewOf(out).bufferedWriter().use { writeWreckReview(it, noaa.review) }
     println(
@@ -200,6 +200,16 @@ internal fun entryOf(venue: OsmIndoorVenue): SiteEntry =
 
 /** What a swim spot's id adds to its element's, so an element that is a surf spot too gives two records. */
 internal const val SWIM_ID_SUFFIX = "-swim"
+
+/**
+ * [sites] with one key each: an element that makes sites of two kinds (a peak tagged a crag, a dive site that's also a surf spot or a dive
+ * pool) keeps its id for the first in [sites]' order, the kind it was published under before (dive sites, then summits and passes, crags,
+ * water spots and venues, as each kind arrived), and the later ones take `-<kind>`, as a swim spot takes [SWIM_ID_SUFFIX].
+ */
+internal fun withDistinctIds(sites: List<SiteEntry>): List<SiteEntry> {
+    val seen = mutableSetOf<String>()
+    return sites.map { site -> if (seen.add(site.id)) site else site.copy(id = "${site.id}-${site.kind}").also { seen += it.id } }
+}
 
 /** A site's id: `osm-node-<id>`, `osm-way-<id>` or `osm-relation-<id>`, which are valid record keys. */
 internal fun siteIdOf(type: OsmMember.Type, id: Long): String = "osm-${type.name.lowercase()}-$id"
