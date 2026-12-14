@@ -21,6 +21,7 @@ object SiteKindTexts {
             SiteKind.CRAG -> PlaceSignLook.Crag
             SiteKind.SURF,
             SiteKind.SWIM -> PlaceSignLook.Water
+            SiteKind.VENUE -> PlaceSignLook.Venue
             else -> PlaceSignLook.Dive
         }
 
@@ -33,6 +34,7 @@ object SiteKindTexts {
             SiteKind.CRAG -> AppText.named("crag_site_kind")
             SiteKind.SURF -> AppText.named("surf_site_kind")
             SiteKind.SWIM -> AppText.named("swim_site_kind")
+            SiteKind.VENUE -> VenueTexts.kicker
             else -> AppText.named("site_kind_place")
         }
 
@@ -45,6 +47,7 @@ object SiteKindTexts {
             SiteKind.CRAG -> AppText.named("post_card_crag", AppText.written(name))
             SiteKind.SURF -> AppText.named("post_card_surf_spot", AppText.written(name))
             SiteKind.SWIM -> AppText.named("post_card_swim_spot", AppText.written(name))
+            SiteKind.VENUE -> AppText.named("post_card_venue", AppText.written(name))
             else -> AppText.named("post_card_site", AppText.written(name))
         }
 

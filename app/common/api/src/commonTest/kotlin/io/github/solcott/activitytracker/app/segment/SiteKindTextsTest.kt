@@ -47,6 +47,18 @@ class SiteKindTextsTest {
         assertEquals(PlaceSignLook.Water, SiteKindTexts.look(SiteKind.SWIM))
     }
 
+    /** sites/venues: a venue takes the steel look, "Indoor venue" and no sport icon, since its sports follow its facilities. */
+    @Test
+    fun aVenueShowsAsAVenue() {
+        assertEquals(PlaceSignLook.Venue, SiteKindTexts.look(SiteKind.VENUE))
+        assertEquals(AppText.named("venue_site_kind"), SiteKindTexts.kind(SiteKind.VENUE))
+        assertEquals(
+            AppText.named("post_card_venue", AppText.written("Momentum Millcreek")),
+            SiteKindTexts.proposalPlace(SiteKind.VENUE, "Momentum Millcreek"),
+        )
+        assertNull(SiteKindTexts.icon(SiteKind.VENUE))
+    }
+
     @Test
     fun anUnknownKindShowsAsAPlainPlace() {
         assertEquals(AppText.named("site_kind_place"), SiteKindTexts.kind("hutRoof"))

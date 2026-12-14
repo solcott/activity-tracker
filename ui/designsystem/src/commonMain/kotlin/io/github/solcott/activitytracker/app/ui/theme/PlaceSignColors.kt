@@ -82,6 +82,19 @@ class PlaceSignColors private constructor(val panel: Color, val ink: Color, val 
             )
 
         /**
+         * Steel blue-grey with light lettering and faint horizontal lines: an indoor venue (sites/venues). Its roof tile and facility chips
+         * are [ink] holding their glyphs and words in [panel].
+         */
+        val Venue: PlaceSignColors =
+            PlaceSignColors(
+                panel = Color(0xFF2C4757),
+                ink = Color(0xFFEAF1F5),
+                muted = Color(0xFFB4C8D3),
+                detail = Color(0x0BFFFFFF),
+                edge = Color(0x33FFFFFF),
+            )
+
+        /**
          * A running track's terracotta tartan with warm white lettering (segments/lap-tracks). Its lane lines are [LaneLine] in the paved
          * sign's centre line's row, and its lap tile is [ink] holding the lap oval and the lap in [panel].
          */

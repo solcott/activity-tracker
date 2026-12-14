@@ -23,6 +23,7 @@ internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color) {
         PlaceSignLook.Pass -> contourRings(color)
         PlaceSignLook.Crag -> crossBedding(color)
         PlaceSignLook.Water -> swellArcs(color)
+        PlaceSignLook.Venue -> steelLines(color)
     }
 }
 
@@ -54,6 +55,17 @@ private fun DrawScope.contourRings(color: Color) {
             drawOval(color, Offset(centre.x - radius, centre.y - ry), Size(radius * 2, ry * 2), style = stroke)
             radius += step
         }
+    }
+}
+
+/** The venue sign's faint horizontal lines, a hairline every [STEEL_STEP] down the board, as ribbed steel cladding reads. */
+private fun DrawScope.steelLines(color: Color) {
+    val step = STEEL_STEP.toPx()
+    val line = STEEL_LINE.toPx()
+    var y = step - line
+    while (y < size.height) {
+        drawRect(color, Offset(0f, y), Size(size.width, line))
+        y += step
     }
 }
 
@@ -115,3 +127,6 @@ private const val BED_SET = 4
 private const val SWELL_CENTRE_Y = 1.6f
 private const val SWELL_WIDEN = 2.3f
 private val SWELL_STEP: Dp = 12.dp
+
+private val STEEL_STEP: Dp = 16.dp
+private val STEEL_LINE: Dp = 1.dp

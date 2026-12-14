@@ -22,6 +22,7 @@ class PlaceSignColorsTest {
             "summit" to PlaceSignColors.Summit,
             "crag" to PlaceSignColors.Crag,
             "water" to PlaceSignColors.Water,
+            "venue" to PlaceSignColors.Venue,
             "tartan" to PlaceSignColors.Tartan,
         )
 
