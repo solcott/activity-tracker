@@ -27,6 +27,7 @@ import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
@@ -47,10 +48,15 @@ class VouchViews(
     private val avatars: AvatarUrls,
     private val clubImages: ClubImageUrls,
 ) {
-    /** [GetVouched]: the organizations [GetVouched.Params.actor]'s counted vouches cover, by relation then name, blocks applied. */
+    /**
+     * [GetVouched]: the organizations [GetVouched.Params.actor]'s counted vouches cover, by relation then name, blocks applied.
+     * `ActorNotFound` for an account not served to [viewer] ([isAccountServed]) or a club not shown to them ([shownClubRow]).
+     */
     suspend fun vouched(viewer: Did?, params: GetVouched.Params): GetVouched.Output = db.tx {
         val actor = params.actor.value
         if (viewer != null && isBlocked(viewer.value, actor)) actorNotFound(actor)
+        val isClub = !Clubs.select(Clubs.did).where { Clubs.did eq actor }.empty()
+        if (if (isClub) shownClubRow(actor, viewer) == null else !isAccountServed(actor, viewer)) actorNotFound(actor)
         val pageSize = Paging.clamp(params.limit)
         val offset = offsetOf(params.cursor)
         val graph = vouchGraphBy(listOf(actor)) ?: return@tx GetVouched.Output(emptyList())
