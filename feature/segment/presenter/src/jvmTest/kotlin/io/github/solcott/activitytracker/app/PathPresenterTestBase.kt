@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.PathState
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
@@ -112,6 +113,9 @@ open class PathPresenterTestBase {
     /** What `getPathConditions` answers (segments/trail-reports); null answers not found, which the page shows without. */
     protected var rollUp: GetPathConditions.Output? = null
 
+    /** What the trail's amenities are (places/amenities). */
+    protected val amenities = TestAmenities()
+
     /** How many times the page asked for the path. */
     protected val pathLoads = AtomicInteger()
 
@@ -131,6 +135,9 @@ open class PathPresenterTestBase {
                     Nsid.FEED_GET_PATH_CONDITIONS ->
                         rollUp?.let { respond(AtJson.encodeToString(GetPathConditions.Output.serializer(), it), headers = json) }
                             ?: respond("", HttpStatusCode.NotFound)
+                    Nsid.FEED_GET_PLACE_AMENITIES ->
+                        amenities.placeBody()?.let { respond(it, headers = json) }
+                            ?: respond("""{"error":"MethodNotImplemented"}""", HttpStatusCode.NotImplemented, json)
                     else -> respond("", HttpStatusCode.NotFound)
                 }
             },
@@ -144,6 +151,9 @@ open class PathPresenterTestBase {
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         val reports =
             TrailReports(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, feed.state)
-        presenterTestOf({ PathPresenter(screen, navigator, SegmentRepository(clients), units, reports, Clock.System) }, block = block)
+        presenterTestOf(
+            { PathPresenter(screen, navigator, SegmentRepository(clients), units, reports, AmenityRepository(clients), Clock.System) },
+            block = block,
+        )
     }
 }

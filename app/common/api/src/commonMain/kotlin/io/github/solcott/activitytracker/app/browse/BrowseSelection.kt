@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.browse
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.amenity.AmenityGlyph
+import io.github.solcott.activitytracker.app.amenity.AmenityRow
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.text.AppText
@@ -25,12 +27,17 @@ sealed interface BrowseMark {
 
     /** A surf or swim spot's [glyph], light on a sea-glass swatch (sites/water-spots). */
     @Immutable data class Water(val glyph: SpotGlyph) : BrowseMark
+
+    /** An amenity's [glyph] in ink on a 26px neutral tile, never a sign's colours (places/amenities). */
+    @Immutable data class Amenity(val glyph: AmenityGlyph) : BrowseMark
 }
 
 /**
  * The card a map browse screen pins over its list while a row is selected (segments/segment-browse, sites/site-browse): its [mark] and
  * [name], a [line] saying what it is, up to three [figures] (value over label), and the filled action's [openLabel], which opens it as a
- * second tap on its row does.
+ * second tap on its row does. In its amenity form ([amenity], places/amenities) it pins an amenity tapped on the map: its row's lines and
+ * source under the line and an outlined Directions ([openLabel]) opening [AmenityRow.directionsUrl], and no Open, since an amenity has no
+ * page.
  */
 @Immutable
 data class BrowseSelection(
@@ -39,7 +46,17 @@ data class BrowseSelection(
     val line: AppText,
     val figures: ImmutableList<LabeledText> = persistentListOf(),
     val openLabel: AppText,
+    /** The amenity pinned, in the card's amenity form; null for a place's row. */
+    val amenity: AmenityRow? = null,
 ) {
+    /** Whether the card offers Open: a place's row, never an amenity. */
+    val offersOpen: Boolean
+        get() = amenity == null
+
+    /** The amenity's glyph when the card is in its amenity form, for a native view that can't switch over a sealed type cheaply. */
+    val amenityGlyph: AmenityGlyph?
+        get() = (mark as? BrowseMark.Amenity)?.glyph
+
     /** [figures] as a list Swift reads, a copy so an empty one never reaches Swift as the library's shared instance. */
     val shownFigures: List<LabeledText>
         get() = figures.toList()

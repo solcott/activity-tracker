@@ -13,12 +13,19 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.MapSegmentLine
+import io.github.solcott.activitytracker.app.amenity.AmenityCard
+import io.github.solcott.activitytracker.app.amenity.AmenityMark
+import io.github.solcott.activitytracker.app.amenity.AmenityPlace
+import io.github.solcott.activitytracker.app.amenity.rememberAmenityPicks
+import io.github.solcott.activitytracker.app.amenity.rememberAmenityRows
+import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.browse.MapSelection
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.TrailReports
@@ -54,6 +61,7 @@ fun PathPresenter(
     segments: SegmentRepository,
     units: UnitsRepository,
     reports: TrailReports,
+    amenities: AmenityRepository,
     clock: Clock,
 ): PathState {
     val choices = rememberRetained { PathChoices(screen.sport) }
@@ -131,6 +139,19 @@ fun PathPresenter(
         if (content.data.path != null && pruned != filter) choices.filter = pruned
     }
 
+    // What's along the trail is extra too (places/amenities): no card, and no error, until it loads or when it fails.
+    val alongFound = rememberPlaceAmenities(amenities, AtUri(screen.uri), reload.key)
+    val amenityRows = rememberAmenityRows(alongFound, AmenityPlace.Trail, unitSystem, path?.lengthMeters?.toDouble())
+    val picks = rememberAmenityPicks()
+    // One selection with the segment rows: opening an amenity clears a selected row, and the page's own camera frames its mark.
+    val amenityList =
+        picks.list(amenityRows, AmenityCard.AlongTheWay, cardFocus = false) { row ->
+            if (row != null) {
+                selection.selected = null
+                selection.reveal(row.point, AmenityMark.FOCUS_ZOOM)
+            }
+        }
+
     fun open(uri: AtUri) = navigator.goTo(SegmentScreen(uri.value))
 
     /** Shows the row of [uri]: its section, when collapsed, expands. */
@@ -157,8 +178,11 @@ fun PathPresenter(
         profileBase = profileBase,
         profileChart = profileChart,
         conditions = conditions,
+        amenities = amenityList,
     ) { event ->
         if (choices.on(event)) return@PathState
+        // Selecting a segment row closes an open amenity (places/amenities).
+        if ((event is PathEvent.Select && event.uri != null) || event is PathEvent.TapRow) picks.clear()
         when (event) {
             PathEvent.Back -> navigator.pop()
             PathEvent.Retry -> reload.retry()

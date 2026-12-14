@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.amenity.AmenityList
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
@@ -85,6 +86,12 @@ data class SegmentState(
      * loads, or while their goals can't be read.
      */
     val timeGoal: SegmentTimeGoal? = null,
+    /**
+     * What's along the segment in its direction (places/amenities): the Along the way card after the profile and before Trail details, and
+     * the map's amenity marks, whose camera follows [AmenityList.focus]. Null with none, and while they load or when they failed. The
+     * sheet's lead card is unchanged by it.
+     */
+    val amenities: AmenityList? = null,
     val eventSink: (SegmentEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s segment: the last loaded, or null before the first. */

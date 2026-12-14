@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.site
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -9,6 +10,11 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.amenity.AmenityPlace
+import io.github.solcott.activitytracker.app.amenity.AmenityTexts
+import io.github.solcott.activitytracker.app.amenity.rememberAmenityPicks
+import io.github.solcott.activitytracker.app.amenity.rememberAmenityRows
+import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
@@ -20,6 +26,7 @@ import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
@@ -28,6 +35,7 @@ import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SiteReports
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
@@ -60,6 +68,8 @@ fun SitePresenter(
     clubTrails: ClubTrailRepository,
     clubSignIn: ClubSignIn,
     routes: RouteRepository,
+    units: UnitsRepository,
+    amenities: AmenityRepository,
     clock: Clock,
 ): SiteState {
     val uri = AtUri(screen.uri)
@@ -128,6 +138,13 @@ fun SitePresenter(
     @Suppress("UnnecessaryLaunchedEffect") // Once per new failure: a SideEffect would reopen Names on every state after it.
     LaunchedEffect(placeNames.error) { if (placeNames.error != null) openStrip = SiteStrip.Names }
 
+    // What's near the site, nearest first (places/amenities): extra, so no card and no error until it loads or when it fails. Asked by
+    // the URI the AppView answered with, once the site has loaded. Its map has no camera of its own, so the card's focus frames a mark.
+    val unitSystem by units.units.collectAsState()
+    val nearFound = rememberPlaceAmenities(amenities, site?.uri, reload.key)
+    val amenityRows = rememberAmenityRows(nearFound, AmenityPlace.Site, unitSystem)
+    val amenityList = rememberAmenityPicks().list(amenityRows, AmenityTexts.siteCard(site?.kind))
+
     return SiteState(
         content = content,
         outline = outline,
@@ -142,6 +159,7 @@ fun SitePresenter(
         status = cragStatus.sheet,
         routes = routesCard?.takeIf { it.summary.all > 0 || it.routes.isNotEmpty() },
         closed = remember(site) { site?.let { it.kind == SiteKind.CRAG && CragPageTexts.closed(it, clock.now()) } == true },
+        amenities = amenityList,
     ) { event ->
         when (event) {
             SiteEvent.Back -> navigator.pop()

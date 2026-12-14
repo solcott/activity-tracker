@@ -46,6 +46,16 @@ open class MapSelection {
         if (points.isNotEmpty()) camera = MapCameraRequest.fit(nextCameraId(), MapBounds.of(points))
     }
 
+    /**
+     * Sends the map to [at] at [zoom] when it lies outside the map's view, as a selected amenity's mark is framed (places/amenities); a
+     * mark in view stays where it is.
+     */
+    fun reveal(at: GeoPoint, zoom: Double) {
+        val shown = viewport
+        if (shown != null && shown.holds(at)) return
+        camera = MapCameraRequest(id = nextCameraId(), lat = at.lat, lng = at.lng, zoom = zoom)
+    }
+
     /** Sends the map to centre on [at]. */
     protected fun centreOn(at: GeoPoint) {
         camera = MapCameraRequest(id = nextCameraId(), lat = at.lat, lng = at.lng)

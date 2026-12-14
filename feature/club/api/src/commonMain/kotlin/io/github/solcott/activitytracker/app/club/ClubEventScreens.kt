@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.MapBounds
 import io.github.solcott.activitytracker.app.MapCircle
+import io.github.solcott.activitytracker.app.MapDirections
 import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.SignInAgainNotice
@@ -255,10 +256,7 @@ data class ClubEventState(
 
     /** A link that opens directions to the meeting point in the platform's maps; null without one. */
     val directionsUrl: String?
-        get() =
-            event?.meetingPoint?.let { point ->
-                "https://www.google.com/maps/dir/?api=1&destination=${point.lat.e7ToDegrees()},${point.lng.e7ToDegrees()}"
-            }
+        get() = meetingPoint?.let(MapDirections::to)
 
     /** The event as an iCalendar file for Add to calendar, stamped [now]; null until loaded. */
     fun calendarFile(now: Instant): ExportedFile? = event?.let {

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.MapSegmentLine
+import io.github.solcott.activitytracker.app.amenity.AmenitySamples
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
@@ -496,6 +497,17 @@ object PathSamples {
                 ),
             )
 
+    /**
+     * [loaded] with what's along the trail (places/amenities): "Along the way · 8" after the description, folded to five rows with Show all
+     * 8, and their discs on the map.
+     */
+    val trailWithAmenities: PathState
+        get() = loaded.copy(amenities = AmenitySamples.trailList())
+
+    /** [trailWithAmenities] with the seasonal drinking water open: its Water and Season lines, its source and Directions. */
+    val trailAmenitySelected: PathState
+        get() = loaded.copy(amenities = AmenitySamples.trailList(selected = AmenitySamples.WATER_ID))
+
     val noMatches: PathState
         get() = page(ContentStates.loaded(corner), sport = SegmentSportGroup.RIDE, query = "zzz")
 
@@ -531,6 +543,8 @@ object PathSamples {
                     SECTION_MEDIA_EXPANDED to sectionMediaExpanded,
                     SNOWSHOE to snowshoe,
                     SNOWSHOE_EXPANDED to snowshoeExpanded,
+                    TRAIL_WITH_AMENITIES to trailWithAmenities,
+                    TRAIL_AMENITY_SELECTED to trailAmenitySelected,
                 )
 
     const val ONE_WAY = "oneWay"
@@ -558,6 +572,8 @@ object PathSamples {
     const val PROFILE_SELECTED = "profileSelected"
     const val PAVED_ROAD = "pavedRoad"
     const val PAVED_LONG_NAME = "pavedLongName"
+    const val TRAIL_WITH_AMENITIES = "trailWithAmenities"
+    const val TRAIL_AMENITY_SELECTED = "trailAmenitySelected"
 }
 
 private const val BURLINGTON_LAT = 44.4759

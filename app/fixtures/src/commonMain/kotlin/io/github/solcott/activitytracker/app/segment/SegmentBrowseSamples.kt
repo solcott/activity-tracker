@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.MapSegmentLine
+import io.github.solcott.activitytracker.app.amenity.AmenitySamples
 import io.github.solcott.activitytracker.app.browse.BrowseStart
 import io.github.solcott.activitytracker.app.browse.MapBrowseState
 import io.github.solcott.activitytracker.app.browse.NameScope
@@ -323,6 +324,13 @@ object SegmentBrowseSamples {
         get() = browsing(ContentStates.loading(AreaRuns())).withBrowse { copy(start = BrowseStart.Nowhere, hasArea = false, camera = null) }
 
     /** Finding where the athlete is. */
+    /**
+     * The trailhead's car park tapped on the map at street zoom (places/amenities): the card pinned in its amenity form, with its line,
+     * source and Directions and no Open, and the area's amenities as discs, none of them in the list or its count.
+     */
+    val browseAmenityPinned: SegmentBrowseState
+        get() = loaded.withBrowse { copy(amenities = AmenitySamples.browse(), selectedAmenity = AmenitySamples.PARKING_ID) }
+
     val locating: SegmentBrowseState
         get() = nowhere.withBrowse { copy(start = BrowseStart.Locating) }
 
@@ -347,7 +355,10 @@ object SegmentBrowseSamples {
                     "nothingHere" to nothingHere,
                     "nowhere" to nowhere,
                     "locating" to locating,
+                    BROWSE_AMENITY_PINNED to browseAmenityPinned,
                 )
+
+    const val BROWSE_AMENITY_PINNED = "browseAmenityPinned"
 }
 
 private fun SegmentBrowseState.withBrowse(change: MapBrowseState.() -> MapBrowseState) = copy(browse = browse.change())

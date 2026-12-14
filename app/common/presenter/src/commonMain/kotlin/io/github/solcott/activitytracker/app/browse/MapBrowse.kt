@@ -6,26 +6,40 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
+import io.github.solcott.activitytracker.app.amenity.AmenityPlace
+import io.github.solcott.activitytracker.app.amenity.AmenityRow
+import io.github.solcott.activitytracker.app.amenity.AmenityTexts
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSearchPaging
+import io.github.solcott.activitytracker.data.amenities.AmenityBox
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PlaceLocator
+import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.dataresult.Outcome
+import io.github.solcott.dataresult.dataOrNull
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.circuit.Paging
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterNotNull
@@ -66,6 +80,9 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
 
     private var recentered = 0
 
+    /** The amenity pinned from the map ([AmenityRow.id], places/amenities); never at once with [selected]. */
+    var selectedAmenity by mutableStateOf<String?>(null)
+
     /** The map's area when the current name search's first page loaded, which its later pages search too. */
     var nameViewport: MapViewport? = null
 
@@ -81,7 +98,11 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
     private var locatingView: MapViewport? = null
 
     /** What the screen's state shows of the map and search: [query] and the [mapLines] the presenter derived, and this holder's own. */
-    fun state(query: TextFieldState, mapLines: ImmutableList<MapSegmentLine>): MapBrowseState =
+    fun state(
+        query: TextFieldState,
+        mapLines: ImmutableList<MapSegmentLine>,
+        amenities: ImmutableList<AmenityRow> = persistentListOf(),
+    ): MapBrowseState =
         MapBrowseState(
             query = query,
             scope = scope,
@@ -93,6 +114,8 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
             camera = camera,
             askLocation = permission == null,
             offersRecenter = permission == true,
+            amenities = amenities,
+            selectedAmenity = selectedAmenity?.takeIf { id -> amenities.any { it.id == id } },
             eventSink = ::onEvent,
         )
 
@@ -100,7 +123,14 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
         when (event) {
             is MapBrowseEvent.ViewportChanged -> viewportChanged(event.viewport)
             is MapBrowseEvent.PermissionResult -> permission = event.granted
-            is MapBrowseEvent.Select -> selected = event.uri
+            is MapBrowseEvent.Select -> {
+                selected = event.uri
+                selectedAmenity = null
+            }
+            is MapBrowseEvent.SelectAmenity -> {
+                selectedAmenity = event.id?.takeIf { it != selectedAmenity }
+                if (selectedAmenity != null) selected = null
+            }
             is MapBrowseEvent.ScopeChanged -> scope = event.scope
             MapBrowseEvent.SearchEverywhere -> scope = NameScope.Everywhere
             MapBrowseEvent.Recenter -> if (permission == true) recenterRequests++
@@ -112,7 +142,12 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
      * [points], when it can lie off the map.
      */
     fun tapRow(uri: AtUri, points: () -> List<GeoPoint>?, open: () -> Unit) {
-        if (uri == selected) open() else selectRow(uri, points())
+        if (uri == selected) {
+            open()
+        } else {
+            selectedAmenity = null
+            selectRow(uri, points())
+        }
     }
 
     /** The map stopped and shows [shown]. */
@@ -235,6 +270,36 @@ fun rememberMapBrowse(locator: PlaceLocator, fallback: suspend () -> GeoPoint?):
     LaunchedEffect(browse.permission) { browse.locate(locator) { latestFallback() } }
     LaunchedEffect(browse.recenterRequests) { browse.recenter(locator) }
     return browse
+}
+
+/** The amenity kinds each browse screen draws at street zoom (places/amenities). */
+object BrowseAmenityKinds {
+    /** Trails & roads: every kind but dive centres and slipways (segments/segment-browse). */
+    val trailsAndRoads: ImmutableList<String> = (AmenityKind.all - setOf(AmenityKind.DIVE_CENTRE, AmenityKind.SLIPWAY)).toImmutableList()
+
+    /** Dive sites: dive centres and slipways (sites/site-browse). */
+    val diveSites: ImmutableList<String> = persistentListOf(AmenityKind.DIVE_CENTRE, AmenityKind.SLIPWAY)
+}
+
+/**
+ * The amenities of [kinds] in the map's box while it shows at most 0.05 degrees a side (places/amenities), as rows in [units] trailing how
+ * far each is from the map's centre, for the map's marks and the pinned card: never listed or counted. Extra to the screen: a new box keeps
+ * the last answer until it answers, a failed read keeps it too, and zooming out clears them.
+ */
+@Composable
+fun MapBrowse.areaAmenities(amenities: AmenityRepository, kinds: ImmutableList<String>, units: UnitSystem): ImmutableList<AmenityRow> {
+    val box = viewport?.let { AmenityBox(it.minLat, it.minLng, it.maxLat, it.maxLng) }?.takeIf { it.fits }
+    val centre = viewport?.let { GeoPoint(it.centerLat.e7ToDegrees(), it.centerLng.e7ToDegrees()) }
+    val found = rememberRetainedExtra(box, kinds, enabled = box != null) { box?.let { amenities.inBox(it, kinds).dataOrNull() } }
+    return remember(found, centre, units) {
+        found
+            .orEmpty()
+            .map { amenity ->
+                centre?.let { amenity.copy(away = SegmentGeometry.distanceMeters(it, amenity.point).roundToInt()) } ?: amenity
+            }
+            .let { AmenityTexts.rows(it, AmenityPlace.Area, units) }
+            .toImmutableList()
+    }
 }
 
 /** Retry on a browse screen: the name search when one is typed ([searching]), else the area. */

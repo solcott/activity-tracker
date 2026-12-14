@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.app.site
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.amenity.AmenityCard
+import io.github.solcott.activitytracker.app.amenity.AmenityPlace
+import io.github.solcott.activitytracker.app.amenity.AmenitySamples
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
@@ -401,6 +404,31 @@ object SiteSamples {
                 ),
             )
 
+    /**
+     * [loaded] with "Dive centres nearby · 4" (places/amenities): two dive centres, a boat launch and parking near the entry, nearest
+     * first, before the Names and About strips, and their discs round the site.
+     */
+    val diveSiteNearby: SiteState
+        get() = withAmenities(loaded, AmenityCard.DiveCentresNearby, selected = null)
+
+    /** [diveSiteNearby] with its nearest dive centre open: its hours, phone and website, its source and Directions, the map framing it. */
+    val diveSiteAmenitySelected: SiteState
+        get() = withAmenities(loaded, AmenityCard.DiveCentresNearby, selected = AmenitySamples.DIVE_CENTRE_ID)
+
+    /** [crag] with "Nearby · 2": its trailhead and the lot beside it. */
+    val cragNearby: SiteState
+        get() = withAmenities(crag, AmenityCard.Nearby, selected = null)
+
+    private fun withAmenities(state: SiteState, card: AmenityCard, selected: String?): SiteState {
+        val record = checkNotNull(state.site).record
+        val amenities =
+            if (card == AmenityCard.DiveCentresNearby) AmenitySamples.diveSite(record.lat, record.lng)
+            else AmenitySamples.crag(record.lat, record.lng)
+        return state.copy(
+            amenities = AmenitySamples.list(card, AmenitySamples.rows(amenities, AmenityPlace.Site), selected, focus = true),
+        )
+    }
+
     /** Kept apart from [all], whose keys are the content-loading set. */
     val variants: Map<String, SiteState>
         get() =
@@ -430,7 +458,14 @@ object SiteSamples {
                 "swimSpot" to swimSpot,
                 "swimAdvisory" to swimAdvisory,
                 "spotNoReports" to spotNoReports,
+                DIVE_SITE_NEARBY to diveSiteNearby,
+                DIVE_SITE_AMENITY_SELECTED to diveSiteAmenitySelected,
+                CRAG_NEARBY to cragNearby,
             )
+
+    const val DIVE_SITE_NEARBY = "diveSiteNearby"
+    const val DIVE_SITE_AMENITY_SELECTED = "diveSiteAmenitySelected"
+    const val CRAG_NEARBY = "cragNearby"
 }
 
 object SiteRegularsSamples {

@@ -51,8 +51,11 @@ data class SiteBrowseState(
     val heading: AppText?
         get() = MapBrowseTexts.heading(browse.listShows(), area.data.sites.size)
 
-    /** The card pinned over the list while a loaded site is selected; null with none. */
-    fun selection(units: UnitSystem): BrowseSelection? {
+    /** The card pinned over the list while a loaded site or an amenity is selected; null with none. */
+    // An amenity tapped on the map pins the card's amenity form (places/amenities).
+    fun selection(units: UnitSystem): BrowseSelection? = browse.amenitySelection ?: rowSelection(units)
+
+    private fun rowSelection(units: UnitSystem): BrowseSelection? {
         val selected = browse.selected ?: return null
         return if (browse.searchingNames) {
             results.items.firstOrNull { it.uri == selected }?.let { SiteBrowseTexts.selection(it, null, units) }

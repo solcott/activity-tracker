@@ -1,6 +1,10 @@
 package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.amenity.AmenityCard
+import io.github.solcott.activitytracker.app.amenity.AmenityList
+import io.github.solcott.activitytracker.app.amenity.AmenityPlace
+import io.github.solcott.activitytracker.app.amenity.AmenitySamples
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
@@ -598,6 +602,25 @@ object SegmentSamples {
             return loaded.copy(content = ContentStates.loaded(climbing), group = GroupSwitcher.of(climbing, groupMembers))
         }
 
+    /**
+     * [loaded] with "Along the way · 2" after the profile (places/amenities): water partway and Eagle Point at the end, measured along the
+     * segment, and their discs on its map.
+     */
+    val segmentWithAmenities: SegmentState
+        get() = loaded.copy(amenities = segmentAmenities(selected = null))
+
+    /** [segmentWithAmenities] with the water open, the map framing its disc. */
+    val segmentAmenitySelected: SegmentState
+        get() = loaded.copy(amenities = segmentAmenities(selected = AmenitySamples.WATER_ID))
+
+    private fun segmentAmenities(selected: String?): AmenityList =
+        AmenitySamples.list(
+            AmenityCard.AlongTheWay,
+            AmenitySamples.rows(AmenitySamples.segment(segment.record.line), AmenityPlace.Segment, AmenitySamples.SEGMENT_METERS),
+            selected,
+            focus = true,
+        )
+
     /** Kept apart from [all], whose keys are the content-loading set. */
     val variants: Map<String, SegmentState>
         get() =
@@ -623,6 +646,8 @@ object SegmentSamples {
                     loaded.copy(
                         timeGoal = SegmentTimeGoal(GoalFixtures.ridgeMark.uri.value, MarkTexts.segmentGoalLine(GoalFixtures.ridgeMark)),
                     ),
+                SEGMENT_WITH_AMENITIES to segmentWithAmenities,
+                SEGMENT_AMENITY_SELECTED to segmentAmenitySelected,
             )
 
     const val RENAMED = "renamed"
@@ -644,6 +669,8 @@ object SegmentSamples {
     const val CYCLE_CIRCUIT = "cycleCircuit"
     const val KART_CIRCUIT = "kartCircuit"
     const val PUMP_TRACK = "pumpTrack"
+    const val SEGMENT_WITH_AMENITIES = "segmentWithAmenities"
+    const val SEGMENT_AMENITY_SELECTED = "segmentAmenitySelected"
 }
 
 object SegmentMapSamples {
@@ -674,9 +701,37 @@ object SegmentMapSamples {
     val all: Map<String, SegmentMapState>
         get() = contentSamples(null, content) { SegmentMapState(it) }
 
+    /**
+     * [credited] with the segment's amenities as discs (places/amenities), the water tapped: the card shows its row, open lines and
+     * Directions in place of the figures, then the credit.
+     */
+    val amenityPinned: SegmentMapState
+        get() =
+            credited.copy(
+                amenities =
+                    AmenitySamples.list(
+                        AmenityCard.AlongTheWay,
+                        AmenitySamples.rows(
+                            AmenitySamples.segment(SegmentSamples.segment.record.line),
+                            AmenityPlace.Segment,
+                            AmenitySamples.SEGMENT_METERS,
+                        ),
+                        selected = AmenitySamples.WATER_ID,
+                    ),
+            )
+
     /** Every shared sample and the credited ones, for the native page's previews and snapshots. */
     val variants: Map<String, SegmentMapState>
-        get() = all + mapOf("credited" to credited, "agency" to agency, "attributionLicence" to attributionLicence)
+        get() =
+            all +
+                mapOf(
+                    "credited" to credited,
+                    "agency" to agency,
+                    "attributionLicence" to attributionLicence,
+                    AMENITY_PINNED to amenityPinned,
+                )
+
+    const val AMENITY_PINNED = "amenityPinned"
 }
 
 object SegmentLeaderboardSamples {

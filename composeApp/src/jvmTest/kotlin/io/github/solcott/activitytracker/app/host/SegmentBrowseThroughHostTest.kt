@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.WeekSummary
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -52,7 +53,16 @@ class SegmentBrowseThroughHostTest {
                         Presenter.Factory { screen, navigator, _ ->
                             when (screen) {
                                 SegmentBrowseScreen ->
-                                    presenterOf { SegmentBrowsePresenter(navigator, segments, repos.feed, TrackerPlaceLocator(tracker)) }
+                                    presenterOf {
+                                        SegmentBrowsePresenter(
+                                            navigator,
+                                            segments,
+                                            repos.feed,
+                                            TrackerPlaceLocator(tracker),
+                                            repos.units,
+                                            AmenityRepository(repos.clients),
+                                        )
+                                    }
                                 else -> IdlePresenter
                             }
                         },

@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.amenity.AmenityList
 import io.github.solcott.activitytracker.app.club.TrailStatusSheet
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.mediaItems
@@ -84,6 +85,12 @@ data class SiteState(
      * A crag's Routes card (sites/crags, climbing/route-records); null for any other site, until it loads, and for a crag without routes.
      */
     val routes: CragRoutesCard? = null,
+    /**
+     * What's near the site, nearest first (places/amenities): "Dive centres nearby" on a dive site, else "Nearby", before the Names and
+     * About strips, and the map's amenity marks, whose camera follows [AmenityList.focus]. Null with none, and while they load or when they
+     * failed; the sheet's lead card is unchanged by it.
+     */
+    val amenities: AmenityList? = null,
     val eventSink: (SiteEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s site: the last loaded, or null before the first. */
