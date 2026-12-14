@@ -57,7 +57,7 @@ internal val SELF_PREFS: List<SelfPref> =
                 // Tracks stored while matching was off are matched once it's on.
                 if (record.matching) {
                     trackUrisOf(author).forEach { jobs.enqueueTrack(it, now) }
-                    enqueueCragPicksOf(author, jobs, now)
+                    enqueueSitePicksOf(author, jobs, now)
                 }
             },
             delete = { deleteSegmentPrefs(it) },
