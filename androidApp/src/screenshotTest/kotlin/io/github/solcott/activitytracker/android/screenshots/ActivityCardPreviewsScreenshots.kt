@@ -92,3 +92,13 @@ private fun ActivityCardOwn() {
 private fun ActivityCardClimb() {
     PreviewCard(ActivityCardSamples.climb)
 }
+
+/**
+ * A pool swim at a venue whose visit the viewer may see (sites/venues): the venue's name with its 16dp steel pool swatch under the title.
+ */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPoolSwimAtVenue() {
+    PreviewCard(ActivityCardSamples.poolSwim)
+}

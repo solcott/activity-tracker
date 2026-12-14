@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
 import io.github.solcott.activitytracker.lexicon.app.GetActivitySegments
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
+import io.github.solcott.activitytracker.lexicon.app.GetActivityVenues
 import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
@@ -365,6 +366,8 @@ object Nsid {
     const val FEED_SITE_REPORT = SiteReportRecord.TYPE
     const val FEED_GET_SITE_REPORTS = GetSiteReports.NSID
     const val FEED_GET_ACTIVITY_CRAGS = GetActivityCrags.NSID
+    /** The venues an activity's owner may pick in its Venue strip (sites/venues), served to the owner alone. */
+    const val FEED_GET_ACTIVITY_VENUES = GetActivityVenues.NSID
     /**
      * A climbing route under its crag (climbing/route-records), kept only in its creator's repo and indexed from the firehose; a copy in a
      * space is ignored.

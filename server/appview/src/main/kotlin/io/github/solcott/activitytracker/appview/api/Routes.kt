@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
 import io.github.solcott.activitytracker.lexicon.app.GetActivitySegments
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
+import io.github.solcott.activitytracker.lexicon.app.GetActivityVenues
 import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
@@ -288,6 +289,7 @@ fun Route.siteRoutes(sites: SiteViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(GetSiteConditions.method, verifier) { params, viewer -> sites.conditions(viewer, params) }
     xrpcQuery(GetSiteRegulars.method, verifier) { params, viewer -> sites.regulars(viewer, params) }
     xrpcQuery(GetActivityCrags.method, verifier) { params, viewer -> sites.activityCrags(viewer, params) }
+    xrpcQuery(GetActivityVenues.method, verifier) { params, viewer -> sites.activityVenues(viewer, params) }
     xrpcQuery(GetSiteReports.method, verifier) { params, viewer -> sites.siteReports(viewer, params) }
     xrpcProcedure(CheckSite.method, verifier) { input, caller -> sites.check(caller, input) }
     xrpcProcedure(CheckSites.method, verifier) { input, caller -> sites.checkImported(caller, input) }

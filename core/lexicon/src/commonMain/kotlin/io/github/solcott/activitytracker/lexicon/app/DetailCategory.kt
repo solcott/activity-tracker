@@ -91,6 +91,15 @@ object DetailCategory {
                 { it.crag != null },
             ),
             SummaryField(
+                "venue",
+                MAP,
+                { it.venue != null },
+                { it.copy(venue = null) },
+                { d, r -> d.copy(venue = r.venue) },
+                { r, d -> d.venue?.let { r.copy(venue = it) } ?: r },
+                { it.venue != null },
+            ),
+            SummaryField(
                 "avgSpeed",
                 SPEED,
                 { it.avgSpeed != null },
@@ -483,6 +492,12 @@ object DetailCategory {
 /** [record] with each of [details] laid over it, in order (widest first, so a narrower tier's value wins). */
 fun effectiveRecord(record: ActivityRecord, details: List<ActivityDetailsRecord>): ActivityRecord =
     details.fold(record) { r, d -> DetailCategory.SUMMARY_FIELDS.fold(r) { acc, f -> f.overlay(acc, d) } }
+
+/**
+ * Whether [record] has data in [DetailCategory.MAP], so that the category is offered: a track, or a venue pick naming a venue
+ * (feed/detail-visibility), as gear counts for Gear.
+ */
+fun DetailCategory.hasMapData(record: ActivityRecord): Boolean = record.polyline != null || record.venue?.site != null
 
 /** The activity as this viewer may see it: [ActivityView.record] with [ActivityView.details] laid over it. */
 fun ActivityView.effectiveRecord(): ActivityRecord = effectiveRecord(record, details.orEmpty().map { it.record })

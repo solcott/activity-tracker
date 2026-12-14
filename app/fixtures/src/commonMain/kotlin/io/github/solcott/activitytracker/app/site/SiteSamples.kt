@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
+import io.github.solcott.activitytracker.app.fixtures.fakeRecCentre
 import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
 import io.github.solcott.activitytracker.app.fixtures.fakeSpot
 import io.github.solcott.activitytracker.app.fixtures.fakeSpotConditionsStale
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSummit
 import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeSurfWater
 import io.github.solcott.activitytracker.app.fixtures.fakeSwimSpot
+import io.github.solcott.activitytracker.app.fixtures.fakeVenue
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.segment.ReportFields
@@ -61,6 +63,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
 object SiteSamples {
@@ -401,6 +404,57 @@ object SiteSamples {
                 ),
             )
 
+    /** [site] as a venue page shows it (sites/venues): no Conditions, its Regulars for the chosen [sport], visits worded as sessions. */
+    private fun venueState(site: SiteView, sport: String? = null): SiteState =
+        state(ContentStates.loaded(site)).copy(conditions = null, dives = PagedStates.end(persistentListOf(), Unit), sport = sport)
+
+    /**
+     * Momentum Millcreek, a climbing gym (sites/venues): the steel sign with the roof tile, Climbing walls and Bouldering chips, Visits,
+     * This year and Athletes, Your sessions here leading the sheet, and Sports here with climbing alone, so no sport choice.
+     */
+    val venueGym: SiteState
+        get() =
+            venueState(fakeVenue())
+                .copy(
+                    dives =
+                        PagedStates.end(
+                            venueSessions(Sport.CLIMB, "3kgym", "Evening bouldering", "Lead laps", "Hangboard and projects"),
+                            Unit,
+                        ),
+                )
+
+    /** Millcreek Rec Center: Pool 50 m, Ice rink and Indoor track chips, five sports here and the menu choosing among them, Swim chosen. */
+    val venueRecCentre: SiteState
+        get() =
+            venueState(fakeRecCentre(), sport = Sport.SWIM)
+                .copy(dives = PagedStates.end(venueSessions(Sport.SWIM, "3krec", "Morning laps", "Masters workout", "Easy 2k"), Unit))
+
+    /**
+     * A venue's Sessions here: one session per title, Bob's first and then the viewer's, a day apart, newest first, with no track (indoor
+     * sessions have none), so the list agrees with the sign's Your sessions here.
+     */
+    private fun venueSessions(sport: String, rkey: String, vararg titles: String): ImmutableList<ActivityView> =
+        titles
+            .mapIndexed { index, title ->
+                fakeActivity(
+                    "$rkey$index",
+                    if (index == 0) fakeProfileBasic(Fixed.BOB) else fakeProfileBasic(),
+                    fakeActivityRecord(
+                        sport,
+                        title,
+                        startedAt = Fixed.STARTED_AT - index.days,
+                        distance = if (sport == Sport.SWIM) 2_000L + index * 500L else null,
+                        elevationGain = null,
+                        polyline = null,
+                    ),
+                )
+            }
+            .toImmutableList()
+
+    /** A rec centre the viewer has never been to: no Your sessions here card. */
+    val venueNoSessions: SiteState
+        get() = venueState(fakeRecCentre(visits = 0)).copy(regulars = RegularsSummary(null, null))
+
     /** Kept apart from [all], whose keys are the content-loading set. */
     val variants: Map<String, SiteState>
         get() =
@@ -430,6 +484,9 @@ object SiteSamples {
                 "swimSpot" to swimSpot,
                 "swimAdvisory" to swimAdvisory,
                 "spotNoReports" to spotNoReports,
+                "venueGym" to venueGym,
+                "venueRecCentre" to venueRecCentre,
+                "venueNoSessions" to venueNoSessions,
             )
 }
 

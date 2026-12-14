@@ -128,6 +128,10 @@ object TestTags {
     const val PYRAMID_BAR = "pyramidBar"
     const val GRADE_BAR = "gradeBar"
     const val PLACE_MARK_WATER = "placeMarkWater"
+    const val PLACE_MARK_VENUE = "placeMarkVenue"
+
+    /** A venue sign's row of facility chips (sites/venues). */
+    const val PLACE_SIGN_CHIPS = "placeSignChips"
 
     /** The line arrow inside a cave's or cavern's ring. */
     const val PLACE_MARK_LINE_ARROW = "placeMarkLineArrow"

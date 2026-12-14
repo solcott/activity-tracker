@@ -34,6 +34,8 @@ internal fun LazyListScope.sitesReached(state: ActivityDetailPage) {
     if (SitesReachedTexts.crag(state.activity) != null) item(key = CRAG_KEY) { CragCard(state) }
     // The routes ticked on it, under the crag, or alone when the viewer may see the ticks but not the map (climbing/route-ticks).
     if (!state.activity.ticks.isNullOrEmpty()) item(key = ROUTES_KEY) { RoutesCard(state) }
+    // The indoor venue a session was at, in the same place (sites/venues).
+    if (SitesReachedTexts.venue(state.activity) != null) item(key = VENUE_KEY) { VenueCard(state) }
     // The surf or swim spot a session visited, in the same place (sites/water-spots).
     if (SitesReachedTexts.spot(state.activity) != null) item(key = SPOT_KEY) { SpotCard(state) }
     // Its owner's spotless session or swim asks for one instead.
@@ -141,6 +143,34 @@ internal fun SpotPromptCard(state: ActivityDetailPage, modifier: Modifier = Modi
 
 /** Where the prompt sits in the page's list, and where tests find it. */
 internal const val SPOT_PROMPT_KEY = "spot-prompt"
+
+/**
+ * The Venue card (sites/venues): the venue's place row with its steel mark and lead facility's glyph, its name, its facilities, and for its
+ * owner which of their sessions there it is trailing ("14th" over "your session"); it opens the venue.
+ */
+@Composable
+internal fun VenueCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
+    val row = remember(state.activity.site, state.activity.siteSession) { SitesReachedTexts.venue(state.activity) } ?: return
+    Column(modifier.fillMaxWidth().testTag(VENUE_KEY)) {
+        AppSectionHeader(SitesReachedTexts.venueTitle.string())
+        AppCard {
+            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
+                PlaceRow(
+                    row.name,
+                    row.line,
+                    Modifier.highlight(placement = HighlightPlacement.Fill)
+                        .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = BrowseMark.Venue(SitesReachedTexts.venueGlyph(state.activity)),
+                    value = row.elevation,
+                )
+            }
+        }
+    }
+}
+
+/** Where the Venue card sits in the page's list, and where tests find it. */
+internal const val VENUE_KEY = "venue"
 
 /** Where the Spot card sits in the page's list, and where tests find it. */
 internal const val SPOT_KEY = "spot"

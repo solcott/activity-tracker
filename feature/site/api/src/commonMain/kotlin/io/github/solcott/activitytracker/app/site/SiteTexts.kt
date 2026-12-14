@@ -176,6 +176,7 @@ object SiteTexts {
             SiteKind.CRAG -> AppText.named("crag_visits_heading")
             SiteKind.SURF -> AppText.named("spot_visits_surf")
             SiteKind.SWIM -> AppText.named("spot_visits_swim")
+            SiteKind.VENUE -> AppText.named("venue_visits_heading")
             else -> AppText.named("summit_visits_heading")
         }
 
@@ -186,9 +187,15 @@ object SiteTexts {
             SiteKind.CRAG -> AppText.named("crag_no_visits")
             SiteKind.SURF -> AppText.named("spot_no_visits_surf")
             SiteKind.SWIM -> AppText.named("spot_no_visits_swim")
+            SiteKind.VENUE -> AppText.named("venue_no_visits")
             else -> AppText.named("summit_no_visits")
         }
 
     /** The Regulars card with no regulars yet at a site of [kind]. */
-    fun regularsNone(kind: String): AppText = if (kind == SiteKind.DIVE) regularsNone else AppText.named("summit_regulars_none")
+    fun regularsNone(kind: String): AppText =
+        when (kind) {
+            SiteKind.DIVE -> regularsNone
+            SiteKind.VENUE -> AppText.named("venue_regulars_none")
+            else -> AppText.named("summit_regulars_none")
+        }
 }

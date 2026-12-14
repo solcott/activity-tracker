@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +42,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -50,12 +53,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
+import io.github.solcott.activitytracker.app.segment.SignChip
 import io.github.solcott.activitytracker.app.segment.SignGrades
 import io.github.solcott.activitytracker.app.segment.SignLap
 import io.github.solcott.activitytracker.app.segment.SignRating
 import io.github.solcott.activitytracker.app.segment.SignSpot
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.TrailRating
+import io.github.solcott.activitytracker.app.segment.VenueGlyph
+import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
@@ -81,6 +87,7 @@ fun PlaceSignLook.colors(): PlaceSignColors =
         PlaceSignLook.Pass -> PlaceSignColors.Summit
         PlaceSignLook.Crag -> PlaceSignColors.Crag
         PlaceSignLook.Water -> PlaceSignColors.Water
+        PlaceSignLook.Venue -> PlaceSignColors.Venue
         PlaceSignLook.Tartan -> PlaceSignColors.Tartan
     }
 
@@ -134,6 +141,8 @@ fun PlaceSignView(
                     }
                     sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
                 }
+                // A venue's facilities, under its name (sites/venues).
+                if (sign.chips.isNotEmpty()) Chips(sign.chips, colors)
                 sign.original?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
                 Column(content = lines)
                 val band = sign.showsCentreLine || sign.showsLaneLines || sign.showsKerb
@@ -183,6 +192,7 @@ private fun Mark(sign: PlaceSign, colors: PlaceSignColors) {
         sign.showsTile -> ElevationTile(sign, colors)
         sign.showsGrades -> GradeTile(sign.grades, colors)
         sign.showsSpot -> sign.spot?.let { SpotTile(it, colors) }
+        sign.showsRoof -> RoofTile(colors)
     }
 }
 
@@ -492,6 +502,65 @@ private fun SpotTile(spot: SignSpot, colors: PlaceSignColors) {
         }
     }
 }
+
+/** A venue's tile, the same on every venue (sites/venues): [colors]' ink holding the roof over "Venue"; unread, as the kicker names it. */
+@Composable
+private fun RoofTile(colors: PlaceSignColors) {
+    Column(
+        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
+            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
+            .padding(TILE_PADDING)
+            .testTag(TestTags.PLACE_SIGN_TILE)
+            .clearAndSetSemantics {},
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(venueGlyph(VenueGlyph.Roof), contentDescription = null, Modifier.size(ROOF_GLYPH), tint = colors.panel)
+        Text(
+            VenueTexts.tileWord.string(),
+            color = colors.panel,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+    }
+}
+
+/** A venue's facility chips (sites/venues): each its glyph and word in the panel's colour on the ink, wrapping onto more lines. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Chips(chips: ImmutableList<SignChip>, colors: PlaceSignColors) {
+    FlowRow(
+        Modifier.padding(top = CHIPS_TOP).testTag(TestTags.PLACE_SIGN_CHIPS),
+        horizontalArrangement = Arrangement.spacedBy(CHIP_GAP),
+        verticalArrangement = Arrangement.spacedBy(CHIP_GAP),
+    ) {
+        chips.forEach { chip ->
+            Row(
+                Modifier.background(colors.ink, RoundedCornerShape(CHIP_CORNER)).padding(horizontal = CHIP_SIDE, vertical = CHIP_END),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CHIP_GLYPH_GAP),
+            ) {
+                Icon(venueGlyph(chip.glyph), contentDescription = null, Modifier.size(CHIP_GLYPH), tint = colors.panel)
+                Text(
+                    chip.word.string(),
+                    color = colors.panel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+private val ROOF_GLYPH: Dp = 22.dp
+private val CHIPS_TOP: Dp = 10.dp
+private val CHIP_GAP: Dp = 6.dp
+private val CHIP_CORNER: Dp = 5.dp
+private val CHIP_SIDE: Dp = 8.dp
+private val CHIP_END: Dp = 4.dp
+private val CHIP_GLYPH: Dp = 14.dp
+private val CHIP_GLYPH_GAP: Dp = 4.dp
 
 /** A water spot's glyph as a vector: the wave, the kite or the swimmer. */
 @Composable

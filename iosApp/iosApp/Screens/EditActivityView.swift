@@ -10,7 +10,7 @@ import SwiftUI
 /// narrow a Public activity or widen its core charts, as the shared form does. What follows a rule is Kotlin's (`EditActivityTexts`).
 struct EditActivityView: View {
     let state: EditActivityState
-    /// The strip open when the form first shows ("crag" for the Crag strip, "routes" for Routes), for previews and snapshots; nil, as the app opens it.
+    /// The strip open when the form first shows ("crag" for the Crag strip, "venue" for Venue, "routes" for Routes), for previews and snapshots; nil, as the app opens it.
     var openStrip: String?
 
     var body: some View {
@@ -75,6 +75,7 @@ private struct EditActivityForm: View {
     private static let photosStrip = "photos"
     private static let diveSiteStrip = "diveSite"
     private static let cragStrip = "crag"
+    private static let venueStrip = "venue"
     private static let routesStrip = "routes"
     private static let activityStrip = "activity"
 
@@ -97,6 +98,10 @@ private struct EditActivityForm: View {
                 // A climb's crag, after its title (sites/crags).
                 if let crag = state.crag {
                     ActivityFormCragStrip(field: crag, isOpen: .strip(Self.cragStrip, of: $open), enabled: enabled)
+                }
+                // An indoor session's venue, after its title (sites/venues).
+                if let venue = state.venue {
+                    ActivityFormVenueStrip(field: venue, isOpen: .strip(Self.venueStrip, of: $open), enabled: enabled)
                 }
                 // An outdoor climb's ticks, under Crag (climbing/route-ticks).
                 if let ticks = state.ticks {

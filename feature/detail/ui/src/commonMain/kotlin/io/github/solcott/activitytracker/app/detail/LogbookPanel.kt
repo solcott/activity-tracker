@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.em
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
+import io.github.solcott.activitytracker.app.ui.VenueSwatch
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -232,6 +233,7 @@ private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) 
                     }
                 val icon =
                     when (item.kind) {
+                        LogbookStoryKind.Venue -> null
                         LogbookStoryKind.Prs -> AppIcon.Trophy
                         LogbookStoryKind.Segments -> AppIcon.Segment
                         LogbookStoryKind.With -> AppIcon.People
@@ -243,7 +245,8 @@ private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) 
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PlatformIcon(icon, null, size = 16.dp, tint = tint)
+                    if (icon != null) PlatformIcon(icon, null, size = 16.dp, tint = tint)
+                    item.venueGlyph?.let { VenueSwatch(it, size = 16.dp) }
                     Text(item.text.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
             }

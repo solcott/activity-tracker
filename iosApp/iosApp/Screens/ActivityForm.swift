@@ -250,6 +250,104 @@ struct ActivityFormCragStrip: View {
     }
 }
 
+/// An indoor session's venue as a strip of the form (sites/venues; the shared `ActivityFormVenueStrip`): the choice on its line
+/// ("Northwest Aquatics · your pick"), opening inline to where the track starts and the athlete's own venues, the Nearby row (our words
+/// first, then the system's prompt, which offers Allow Once, only on Use my location; one quiet line after a refusal, never a second ask),
+/// the venues near the fix, None, and a search over every venue by name. Closing it sends `Closed`, which drops the fix. What each says is
+/// Kotlin's `VenueStripTexts`.
+struct ActivityFormVenueStrip: View {
+    let field: VenueField
+    @Binding var isOpen: Bool
+    var enabled = true
+    @State private var query: TextFieldModel
+    @State private var location = LocationAuthorization()
+    @Environment(\.stats) private var stats
+
+    init(field: VenueField, isOpen: Binding<Bool>, enabled: Bool = true) {
+        self.field = field
+        _isOpen = isOpen
+        self.enabled = enabled
+        _query = State(initialValue: TextFieldModel(field.query))
+    }
+
+    var body: some View {
+        let texts = VenueStripTexts.shared
+        let selected = texts.selected(field: field)
+        DisclosureGroup(isExpanded: $isOpen) {
+            let yours = texts.yours(field: field, units: stats.units)
+            if !yours.isEmpty {
+                ChoiceList(
+                    Text(texts.yoursTitle), groups: [ChoiceGroup(title: Text(texts.yoursTitle), options: yours)], selected: selected,
+                    enabled: enabled, onSelect: pick)
+            }
+            if field.offersNearby && field.nearby != .Found { VenueNearbyRow(field: field, enabled: enabled) }
+            let near = texts.near(field: field, units: stats.units)
+            if field.nearby == .Found && !near.isEmpty {
+                ChoiceList(
+                    Text(texts.nearTitle), groups: [ChoiceGroup(title: Text(texts.nearTitle), options: near)], selected: selected,
+                    enabled: enabled, onSelect: pick)
+            }
+            ChoiceList(Text(texts.title), options: [texts.noneChoice], selected: selected, enabled: enabled, onSelect: pick)
+            AppTextField(label: texts.search, model: query, state: field.query, layout: .row, hint: Text(texts.searchHint))
+                .disabled(!enabled)
+            if field.noResults {
+                Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
+            }
+            let results = texts.results(field: field, units: stats.units)
+            if !results.isEmpty {
+                ChoiceList(Text(texts.search), options: results, selected: selected, enabled: enabled, onSelect: pick)
+            }
+        } label: {
+            StripLabel(Text(texts.title), summary: Text(texts.summary(field: field))) {
+                // Map's audience, as every detail row marks it; nothing while it is unknown.
+                if let audience = texts.audience(field: field), let icon = texts.audienceIcon(field: field) {
+                    AudienceMark(audience: audience, description: texts.audienceDescription(field: field), icon: icon)
+                }
+            }
+        }
+        // Core Location asks while in use, which offers Allow Once; the answer goes back to the strip's holder.
+        .task(id: field.askPermission) {
+            guard field.askPermission else { return }
+            let granted = await location.request()
+            field.eventSink(VenueEvent.PermissionResult(granted: granted))
+        }
+        .onChange(of: isOpen) { _, open in
+            if !open { field.eventSink(VenueEvent.Closed.shared) }
+        }
+    }
+
+    private func pick(_ key: String) {
+        field.eventSink(VenueStripTexts.shared.pick(key: key))
+    }
+}
+
+/// The Venue strip's Nearby row (sites/venues): "Find pools near you" over what the ask does, with Use my location; while finding, its
+/// words and a spinner; after a refusal or with nothing mapped near, why there's no list.
+private struct VenueNearbyRow: View {
+    let field: VenueField
+    let enabled: Bool
+
+    var body: some View {
+        let texts = VenueStripTexts.shared
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(texts.nearbyTitle(field: field))
+                if let line = texts.nearbyLine(field: field) {
+                    Text(line).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if field.nearby == .Finding {
+                AppProgress()
+            } else if field.offersAsk {
+                AppSecondaryButton(texts.useLocation) { field.eventSink(VenueEvent.UseLocation.shared) }
+                    .fixedSize()
+                    .disabled(!enabled)
+            }
+        }
+    }
+}
+
 /// The form's Who sees it strip (the shared `ActivityFormVisibilityStrip`): the activity's audience, then each detail category's, and
 /// the cap's note.
 struct ActivityFormVisibilityStrip: View {

@@ -22,6 +22,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
       - io.github.solcott.activitytracker.lexicon.app.ActivityStreamsRecord
       - io.github.solcott.activitytracker.lexicon.app.ActivityTrackRecord
+      - io.github.solcott.activitytracker.lexicon.app.ActivityVenueView
       - io.github.solcott.activitytracker.lexicon.app.ActivityView
       - io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
       - io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
@@ -162,6 +163,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
       - io.github.solcott.activitytracker.lexicon.app.GetActivitySegments
       - io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
+      - io.github.solcott.activitytracker.lexicon.app.GetActivityVenues
       - io.github.solcott.activitytracker.lexicon.app.GetActorGear
       - io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
       - io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
@@ -403,6 +405,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
       - io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
       - io.github.solcott.activitytracker.lexicon.app.SiteReportView
+      - io.github.solcott.activitytracker.lexicon.app.SiteVenue
       - io.github.solcott.activitytracker.lexicon.app.SiteView
       - io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
       - io.github.solcott.activitytracker.lexicon.app.SiteViewerState
@@ -472,6 +475,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.TrainingLoad
       - io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
       - io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+      - io.github.solcott.activitytracker.lexicon.app.VenueFacility
+      - io.github.solcott.activitytracker.lexicon.app.VenuePick
+      - io.github.solcott.activitytracker.lexicon.app.VenueSport
       - io.github.solcott.activitytracker.lexicon.app.VerificationSource
       - io.github.solcott.activitytracker.lexicon.app.Visibility
       - io.github.solcott.activitytracker.lexicon.app.VouchRecord

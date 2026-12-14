@@ -60,6 +60,12 @@ data class VisibilityFields(
     val offersMatchActivity: Boolean
         get() = canChoose && categories.any { Visibility.known(it.visibility) != Visibility.known(activity) }
 
+    /**
+     * Who sees [category] (a `DetailCategory` token) as edited: its own tier when listed, else the activity's, which an unlisted one
+     * follows.
+     */
+    fun audienceOf(category: String): String = categories.firstOrNull { it.category == category }?.visibility ?: activity
+
     /** Whether "Use my defaults" ([VisibilityEvent.UseDefaults]) would change anything: some category isn't at its default, capped. */
     val offersDefaults: Boolean
         get() {

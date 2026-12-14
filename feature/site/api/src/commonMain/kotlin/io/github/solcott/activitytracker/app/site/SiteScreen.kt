@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.club.TrailStatusSheet
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.mediaItems
@@ -19,6 +20,7 @@ import io.github.solcott.activitytracker.app.segment.SignElevation
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.SiteKindTexts
 import io.github.solcott.activitytracker.app.segment.SpotTexts
+import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
@@ -84,6 +86,11 @@ data class SiteState(
      * A crag's Routes card (sites/crags, climbing/route-records); null for any other site, until it loads, and for a crag without routes.
      */
     val routes: CragRoutesCard? = null,
+    /**
+     * The sport narrowing a venue's Regulars and Activities (sites/venues), an activity sport; null for All, and on every other kind of
+     * site.
+     */
+    val sport: String? = null,
     val eventSink: (SiteEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s site: the last loaded, or null before the first. */
@@ -101,6 +108,26 @@ data class SiteState(
     /** Whether the site is a crag (sites/crags): its sign carries the grade tile and its page climbers' conditions. */
     val isCrag: Boolean
         get() = site?.kind == SiteKind.CRAG
+
+    /** Whether the site is an indoor venue (sites/venues): its steel sign carries its facility chips, its page Sports here. */
+    val isVenue: Boolean
+        get() = site?.kind == SiteKind.VENUE
+
+    /** A venue's Sports here rows, most visits first; empty for any other site and a venue with no counted visits. */
+    val sportRows: ImmutableList<VenueSportRow>
+        get() = site?.takeIf { isVenue }?.let(VenuePageTexts::sportRows).orEmpty().toImmutableList()
+
+    /** [sportRows] as a plain list, a copy, for Swift. */
+    val shownSportRows: List<VenueSportRow>
+        get() = sportRows.toList()
+
+    /** The sport choice narrowing Regulars and Activities: All and each sport in Sports here; null with fewer than two sports. */
+    val sportChoice: BoardChoice?
+        get() = VenuePageTexts.sportChoice(sportRows.map { it.sport }, sport)
+
+    /** Whether [sportChoice] is a segmented control (two to four sports) rather than a menu. */
+    val sportSegmented: Boolean
+        get() = VenuePageTexts.segmented(sportRows.size)
 
     /** Whether the site is a surf or swim spot (sites/water-spots): its sign carries the glyph tile and its page people's conditions. */
     val isSpot: Boolean
@@ -127,9 +154,16 @@ data class SiteState(
     val isSummitOrPass: Boolean
         get() = SiteKind.showsElevation(site?.kind)
 
-    /** The viewer's own visits to a summit or pass, for the Your summits card; null for a dive site or without a visit. */
+    /**
+     * The viewer's own visits to a summit or pass, for the Your summits card, or to a venue, for Your sessions here (sites/venues); null
+     * for any other site or without a visit.
+     */
     val yourVisits: SiteViewerVisits?
-        get() = site?.viewer?.visits?.takeIf { isSummitOrPass }
+        get() = site?.viewer?.visits?.takeIf { isSummitOrPass || isVenue }
+
+    /** The viewer's own log card's title: Your sessions here at a venue, else Your summits or Your crossings. */
+    val yourVisitsTitle: AppText
+        get() = if (isVenue) VenuePageTexts.yourSessionsTitle else SitePageTexts.yourVisitsTitle(kind)
 
     /** Propose a name is offered: the AppView says the viewer may propose now. */
     val canPropose: Boolean
@@ -159,6 +193,7 @@ data class SiteState(
     fun sign(units: UnitSystem): PlaceSign? = site?.let {
         if (isCrag) return@let cragSign(it)
         if (isSpot) return@let spotSign(it)
+        if (isVenue) return@let venueSign(it)
         val summit = isSummitOrPass
         PlaceSign(
             look = SiteKindTexts.look(it.kind),
@@ -207,9 +242,31 @@ data class SiteState(
             spot = SpotTexts.tile(site.kind, site.record.water),
         )
 
-    /** The Your summits card's figures (sites/summits): times, first and latest; empty without [yourVisits]. */
+    /**
+     * An indoor venue's steel sign (sites/venues): "Indoor venue", its name, the roof tile, its facility chips, and Visits, This year and
+     * Athletes.
+     */
+    private fun venueSign(site: SiteView): PlaceSign =
+        PlaceSign(
+            look = SiteKindTexts.look(site.kind),
+            kicker = VenueTexts.kicker,
+            name = site.currentName,
+            status = PlaceSign.statusMark(site.status),
+            figures = VenuePageTexts.figures(site).toImmutableList(),
+            original = originalName?.let(PlaceNameTexts::originally),
+            chips = VenueTexts.chips(site.record.venue).toImmutableList(),
+        )
+
+    /**
+     * The Your summits card's figures (sites/summits), or Your sessions here's at a venue: times, first and latest; empty without
+     * [yourVisits].
+     */
     val yourVisitFigures: ImmutableList<SignFigure>
-        get() = yourVisits?.let(SitePageTexts::yourVisitFigures).orEmpty().toImmutableList()
+        get() =
+            yourVisits
+                ?.let { if (isVenue) VenuePageTexts.yourSessionFigures(it) else SitePageTexts.yourVisitFigures(it) }
+                .orEmpty()
+                .toImmutableList()
 
     /** [yourVisitFigures] as a plain list, a copy, for Swift. */
     val shownYourVisitFigures: List<SignFigure>
@@ -297,4 +354,7 @@ sealed interface SiteEvent {
 
     /** Shows [style]'s routes in the Routes card, or every style's for null. */
     data class RouteStyleChosen(val style: String?) : SiteEvent
+
+    /** Narrows a venue's Regulars and Activities to [sport], an activity sport, or shows every sport's for null (sites/venues). */
+    data class SportChosen(val sport: String?) : SiteEvent
 }

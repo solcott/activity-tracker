@@ -63,6 +63,34 @@ class SiteUiTest {
         onNodeWithTag(TestTags.PLACE_SIGN_WARNING).assertDoesNotExist()
     }
 
+    /** sites/venues: the steel sign's chips, Your sessions here, Sports here, the sport choice and one Regulars card, no Conditions. */
+    @Test
+    fun aVenueShowsItsChipsSportsAndRegulars() = runComposeUiTest {
+        val events = mutableListOf<SiteEvent>()
+        setContent { AppPreview { SiteUi(SiteSamples.venueRecCentre.copy(eventSink = { events += it })) } }
+        onNodeWithTag(TestTags.PLACE_SIGN_CHIPS, useUnmergedTree = true).assertExists()
+        onNode(hasText("Pool 50 m") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+        expandSheet()
+        onNodeWithText("Your sessions here").assertExists()
+        onNodeWithTag(SiteTags.CONDITIONS).assertDoesNotExist()
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag(SiteTags.SPORTS_HERE))
+        onNodeWithText("Sports here").assertExists()
+        onNodeWithText("3,880 visits").assertExists()
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag(SiteTags.VENUE_REGULARS))
+        onNodeWithTag(SiteTags.SPORT_CHOICE).assertExists()
+        onNodeWithTag(SiteTags.VENUE_REGULARS).performClick()
+        assertEquals(SiteEvent.OpenRegulars, events.last())
+    }
+
+    /** sites/venues: a gym with climbing alone lists it in Sports here and offers no sport choice. */
+    @Test
+    fun aGymOffersNoSportChoice() = runComposeUiTest {
+        setContent { AppPreview { SiteUi(SiteSamples.venueGym) } }
+        expandSheet()
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag(SiteTags.SPORTS_HERE))
+        onNodeWithTag(SiteTags.SPORT_CHOICE).assertDoesNotExist()
+    }
+
     @Test
     fun aSiteOpensWithItsSignAndLeaderCards() = runComposeUiTest {
         val events = mutableListOf<SiteEvent>()
@@ -76,7 +104,7 @@ class SiteUiTest {
         onNodeWithText("Top regular").assertExists()
         onNodeWithText("Your dives").assertExists()
         onNodeWithText("6 dives").assertExists()
-        onNodeWithText("#4 on the board").assertExists()
+        onNodeWithText("You: #4 on the board").assertExists()
         onNodeWithText("31 dives").performClick()
         assertEquals(SiteEvent.OpenRegulars, events.single())
         val list = onAllNodes(hasScrollAction()).onFirst()

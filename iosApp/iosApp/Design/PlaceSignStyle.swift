@@ -19,6 +19,7 @@ struct PlaceSignStyle {
         case .Summit, .Pass: summit
         case .Crag: crag
         case .Water: water
+        case .Venue: venue
         default: dive
         }
     }
@@ -53,6 +54,12 @@ struct PlaceSignStyle {
     static let water = PlaceSignStyle(
         panel: Color(.placeSignWaterPanel), ink: Color(.placeSignWaterInk), muted: Color(.placeSignWaterMuted),
         detail: .white.opacity(0.06), edge: .white.opacity(0.2))
+
+    /// Steel blue-grey with pale lettering and faint horizontal lines, as ribbed steel cladding: an indoor venue (sites/venues). Its tile
+    /// is `ink` holding the roof over "Venue" in `panel`, and its facility chips are the tile's colours.
+    static let venue = PlaceSignStyle(
+        panel: Color(.placeSignVenuePanel), ink: Color(.placeSignVenueInk), muted: Color(.placeSignVenueMuted),
+        detail: .white.opacity(0.045), edge: .white.opacity(0.2))
 
     /// Terracotta tartan with warm white lettering: a running track (segments/lap-tracks). Its lane lines are white in the centre line's
     /// row, and its lap tile is `ink` holding the lap oval and the lap in `panel`.

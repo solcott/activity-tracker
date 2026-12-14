@@ -3,7 +3,9 @@ package io.github.solcott.activitytracker.segmentimporter
 import crosby.binary.BinaryParser
 import crosby.binary.Osmformat
 import crosby.binary.file.BlockInputStream
+import io.github.solcott.activitytracker.location.GeoPoint
 import java.io.File
+import kotlin.math.floor
 import kotlin.time.Instant
 
 /**
@@ -46,7 +48,85 @@ internal object OsmReader {
         members.forEach { if (it.type == OsmMember.Type.NODE) ways.nodes.add(it.ref) }
         val nodes = SiteNodePass(NodeCoords(ways.nodes.build())).also { pbf.process(it) }
         val onHighway = saddlesOnHighways(pbf, nodes.kept)
-        return OsmData(ways.kept, relations.kept, nodes.coords, relations.timestamp, nodes = nodes.kept, onHighway = onHighway)
+        val data = OsmData(ways.kept, relations.kept, nodes.coords, relations.timestamp, nodes = nodes.kept, onHighway = onHighway)
+        return data.withAreasAround(pbf, data.poolsToPlace())
+    }
+
+    /**
+     * [this] with the residential areas and house, apartment and hotel buildings ([VenueTags.isPrivateArea]) that have a node near one of
+     * [pools], so the venue pass can tell a backyard pool (sites/site-import) without reading a whole region's buildings: their
+     * multipolygons' outer ways, then those ways and the area ways near a pool, then their nodes' coordinates. Nothing is read with no pool
+     * to place.
+     */
+    private fun OsmData.withAreasAround(pbf: File, pools: List<GeoPoint>): OsmData {
+        if (pools.isEmpty()) return this
+        val areaRelations = RelationPass { it["type"] == "multipolygon" && VenueTags.isPrivateArea(it) }.also { pbf.process(it) }
+        val outer = LongSetBuilder().apply { areaRelations.kept.forEach { r -> outerWays(r).forEach(::add) } }.build()
+        val near = NearPoolNodePass(PoolCells(pools)).also { pbf.process(it) }.found.build()
+        val areaWays = AreaWayPass(near, outer).also { pbf.process(it) }
+        val coords = NodeCoords(areaWays.nodes.build()).also { pbf.process(NodePass(it)) }
+        val known = areaWays.kept.flatMap { it.nodes.asIterable() }.distinct().mapNotNull { id -> coords[id]?.let { id to it } }.toMap()
+        val keptWays = areaWays.kept.mapTo(mutableSetOf()) { it.id }
+        val relations = areaRelations.kept.filter { r -> outerWays(r).any { it in keptWays } }
+        return OsmData(
+            ways + areaWays.kept,
+            this.relations + relations,
+            this.coords + known,
+            timestamp,
+            agencyLines,
+            nodes,
+            onHighway,
+            venues,
+        )
+    }
+
+    /** The grid cells, about [CELL_DEGREES] on a side, holding [pools]: a node in one of them or a neighbour lies near a pool. */
+    private class PoolCells(pools: List<GeoPoint>) {
+        private val cells = pools.mapTo(HashSet()) { cellOf(it.lat) to cellOf(it.lng) }
+
+        fun isNear(lat: Double, lng: Double): Boolean {
+            val row = cellOf(lat)
+            val column = cellOf(lng)
+            return (-1..1).any { dr -> (-1..1).any { dc -> ((row + dr) to (column + dc)) in cells } }
+        }
+
+        private fun cellOf(degrees: Double): Long = floor(degrees / CELL_DEGREES).toLong()
+
+        companion object {
+            /** About 550 m of latitude: a pool's building or residential block reaches it with a node within a cell or two. */
+            const val CELL_DEGREES = 0.005
+        }
+    }
+
+    /** Finds the nodes near a pool ([PoolCells]). */
+    private class NearPoolNodePass(private val cells: PoolCells) : Pass() {
+        val found = LongSetBuilder()
+
+        override fun parseNodes(nodes: List<Osmformat.Node>) {
+            for (node in nodes) if (cells.isNear(parseLat(node.lat), parseLon(node.lon))) found.add(node.id)
+        }
+
+        override fun parseDense(nodes: Osmformat.DenseNodes) =
+            forEachDense(nodes, tagged = false) { id, lat, lng, _ -> if (cells.isNear(lat, lng)) found.add(id) }
+    }
+
+    /** Keeps the private-area ways ([VenueTags.isPrivateArea]) and area multipolygons' [outer] ways that have a node [near] a pool. */
+    private class AreaWayPass(private val near: LongArray, private val outer: LongArray) : Pass() {
+        val kept = mutableListOf<OsmWay>()
+        val nodes = LongSetBuilder()
+
+        override fun parseWays(ways: List<Osmformat.Way>) = ways.forEach(::visit)
+
+        private fun visit(way: Osmformat.Way) {
+            val isOuter = outer.binarySearch(way.id) >= 0
+            val tags = tags(way.keysList, way.valsList).takeIf(VenueTags::isPrivateArea)
+            if (!isOuter && tags == null) return
+            val refs = refs(way)
+            if (refs.any { near.binarySearch(it) >= 0 }) {
+                kept += OsmWay(way.id, tags.orEmpty(), refs)
+                nodes.addAll(refs)
+            }
+        }
     }
 
     /** Which of [kept]'s named saddles lie on a `highway` way, read in a pass of its own only when there are any. */
@@ -55,11 +135,11 @@ internal object OsmReader {
         return if (saddles.isEmpty()) emptySet() else HighwayNodePass(saddles).also { pbf.process(it) }.found
     }
 
-    /** A relation that may be a dive site, a crag, a water spot or the water a spot lies in. */
+    /** A relation that may be a dive site, a crag, a water spot or the water a spot lies in, or a venue or one of its facilities. */
     private fun keepsRelation(tags: Map<String, String>): Boolean =
-        DiveSiteTags.isDiveSite(tags) || ClimbingTags.mayBeClimbing(tags) || WaterSpotTags.mayBeWater(tags)
+        DiveSiteTags.isDiveSite(tags) || ClimbingTags.mayBeClimbing(tags) || WaterSpotTags.mayBeWater(tags) || VenueTags.mayBeVenue(tags)
 
-    /** A node that may be a dive site, a summit or pass, a crag or a water spot. */
+    /** A node that may be a dive site, a summit or pass, a crag, a water spot, or a venue or one of its facilities. */
     private fun keepsNode(tags: Map<String, String>): Boolean = keepsRelation(tags) || PeakTags.mayBePeak(tags)
 
     private val WAY = OsmMember.Type.WAY

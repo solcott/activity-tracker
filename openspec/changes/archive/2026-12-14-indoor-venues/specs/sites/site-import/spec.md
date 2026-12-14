@@ -27,7 +27,7 @@ A venue's facilities SHALL be: `climbing` for `sport=climbing` on a centre, plus
 - **THEN** it gives one venue with `pool` and `iceRink`, and the pool and rink give none of their own
 
 ### Requirement: Private pools are never imported
-A `leisure=swimming_pool` tagged `access=private`, `access=no` or `access=customers`, or, unless tagged `access=yes` or `access=public`, lying in a residential landuse or a house, apartment or hotel building, or tagged `swimming_pool` as `wading`, `plunge`, `hot_tub` or `reflecting`, SHALL give no venue and add no facility to a centre.
+A `leisure=swimming_pool` tagged `access=private`, `access=no` or `access=customers`, or, unless tagged `access=yes` or `access=public`, lying in a house, apartment or hotel building, or in a residential landuse outside any named centre, or tagged `swimming_pool` as `wading`, `plunge`, `hot_tub` or `reflecting`, SHALL give no venue and add no facility to a centre.
 
 #### Scenario: Backyard pool
 - **WHEN** a named pool is tagged `access=private` inside `landuse=residential`

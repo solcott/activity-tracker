@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityFormTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormTicksStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormTicksTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormTitleStrip
+import io.github.solcott.activitytracker.app.ui.ActivityFormVenueStrip
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
@@ -148,21 +149,7 @@ private fun ColumnScope.Cards(state: EditActivityState) {
                 onToggle = { toggle(ActivityFormTags.TITLE) },
                 withDiveSite = false,
             )
-            // A climb's crag, after Title (sites/crags).
-            state.crag?.let {
-                AppStripDivider()
-                ActivityFormCragStrip(it, open == ActivityFormTags.CRAG, enabled, onToggle = { toggle(ActivityFormTags.CRAG) })
-            }
-            // An outdoor climb's ticks, under Crag (climbing/route-ticks).
-            state.ticks?.let {
-                AppStripDivider()
-                ActivityFormTicksStrip(
-                    it,
-                    open == ActivityFormTicksTags.STRIP,
-                    enabled,
-                    onToggle = { toggle(ActivityFormTicksTags.STRIP) },
-                )
-            }
+            PlaceStrips(state, open, enabled, toggle)
             AppStripDivider()
             ActivityFormPhotosStrip(details, open == ActivityFormTags.PHOTOS, enabled, onToggle = { toggle(ActivityFormTags.PHOTOS) })
             state.gear?.let {
@@ -184,6 +171,31 @@ private fun ColumnScope.Cards(state: EditActivityState) {
     state.recording?.let { Recording(it, state.leaderboardExclusion, enabled, state.eventSink) }
         ?: state.leaderboardExclusion?.let { Recording(null, it, enabled, state.eventSink) }
     state.error?.let { ErrorText(it) }
+}
+
+/** Where it was, after Title: a climb's crag and ticks (sites/crags, climbing/route-ticks), an indoor session's venue (sites/venues). */
+@Composable
+private fun PlaceStrips(state: EditActivityState, open: String?, enabled: Boolean, toggle: (String) -> Unit) {
+    // A climb's crag, after Title (sites/crags).
+    state.crag?.let {
+        AppStripDivider()
+        ActivityFormCragStrip(it, open == ActivityFormTags.CRAG, enabled, onToggle = { toggle(ActivityFormTags.CRAG) })
+    }
+    // An outdoor climb's ticks, under Crag (climbing/route-ticks).
+    state.ticks?.let {
+        AppStripDivider()
+        ActivityFormTicksStrip(
+            it,
+            open == ActivityFormTicksTags.STRIP,
+            enabled,
+            onToggle = { toggle(ActivityFormTicksTags.STRIP) },
+        )
+    }
+    // An indoor session's venue, after Title and a climb's crag (sites/venues).
+    state.venue?.let {
+        AppStripDivider()
+        ActivityFormVenueStrip(it, open == ActivityFormTags.VENUE, enabled, onToggle = { toggle(ActivityFormTags.VENUE) })
+    }
 }
 
 /**

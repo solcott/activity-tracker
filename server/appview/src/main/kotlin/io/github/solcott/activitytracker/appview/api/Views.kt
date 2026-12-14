@@ -356,7 +356,7 @@ class Views(
         val site = movedSiteUri(params.site.value)
         requireServedPlace(SitePlace, viewer, site)
         val pageSize = Paging.clamp(params.limit, max = GetSiteVisits.MAX_LIMIT, default = Paging.DEFAULT_LIMIT)
-        val rows = siteVisitRows(viewer, site, pageSize, params.cursor)
+        val rows = siteVisitRows(viewer, site, pageSize, params.cursor, params.sport)
         val next = nextCursor(rows, pageSize) { cursorOf(it[Activities.startedAt], it[Activities.uri]) }
         GetSiteVisits.Output(hydrate(rows, viewer), cursor = next)
     }
@@ -698,6 +698,7 @@ class Views(
                 )
                 .withGearOnly(gear[uri])
                 .withSite(sites[uri])
+                .let { withSiteSession(it, row, viewer, withTicks) }
         }
     }
 

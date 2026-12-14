@@ -197,6 +197,7 @@ fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
         is BrowseMark.Summit -> SummitSwatch(pass = mark.pass, modifier)
         is BrowseMark.Crag -> CragSwatch(boulder = mark.boulder, modifier)
         is BrowseMark.Water -> WaterSwatch(mark.glyph, modifier)
+        is BrowseMark.Venue -> VenueSwatch(mark.glyph, modifier)
     }
 }
 

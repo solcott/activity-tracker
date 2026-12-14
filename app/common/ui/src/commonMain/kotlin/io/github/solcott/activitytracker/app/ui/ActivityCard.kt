@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardHead
 import io.github.solcott.activitytracker.app.activitylist.CardRunRow
+import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -102,6 +103,7 @@ fun ActivityCard(
                     Text(content.title().string(), style = MaterialTheme.typography.titleMedium)
                 }
                 content.diveSite()?.let { DiveSite(it) }
+                content.venue()?.let { VenueLine(it, content.venueGlyph()) }
                 content.descriptionText()?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -231,6 +233,15 @@ private val STAT_GAP = 12.dp
 fun DiveSite(name: String, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         PlatformIcon(AppIcon.Place, contentDescription = null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The indoor venue an activity was at (sites/venues), by name, with its 16dp steel swatch, in a dive site's place. */
+@Composable
+fun VenueLine(name: String, glyph: VenueGlyph, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        VenueSwatch(glyph, size = 16.dp)
         Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.browse
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.TrailRating
+import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import kotlinx.collections.immutable.ImmutableList
@@ -25,6 +26,9 @@ sealed interface BrowseMark {
 
     /** A surf or swim spot's [glyph], light on a sea-glass swatch (sites/water-spots). */
     @Immutable data class Water(val glyph: SpotGlyph) : BrowseMark
+
+    /** An indoor venue's lead facility [glyph], light on a steel swatch (sites/venues). */
+    @Immutable data class Venue(val glyph: VenueGlyph) : BrowseMark
 }
 
 /**

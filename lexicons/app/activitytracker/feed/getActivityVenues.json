@@ -1,0 +1,29 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getActivityVenues",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "The venues an activity's owner may pick in its Venue strip (sites/venues): up to 10 live venues the athlete has a venue visit at, at any visibility, whose facilities admit the activity's sport, most sessions first; and the live venue whose radius holds the first position of the activity's usable segment track, when it admits the sport. Served only to the activity's athlete.",
+      "parameters": {
+        "type": "params",
+        "required": ["activity"],
+        "properties": {
+          "activity": { "type": "string", "format": "at-uri" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["yours"],
+          "properties": {
+            "yours": { "type": "array", "maxLength": 10, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#activityVenueView" } },
+            "trackStart": { "type": "ref", "ref": "app.activitytracker.feed.defs#siteView", "description": "The venue the activity's usable track starts in. A start inside one of the athlete's privacy zones is cut from the track, so it suggests nothing. Never a visit until picked." }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The activity isn't indexed, or the viewer isn't its athlete." }]
+    }
+  }
+}

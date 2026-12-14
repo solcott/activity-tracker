@@ -168,3 +168,15 @@ Decisions taken while recording (not in the sketch):
 - The sport choice is a segmented control for two to four sports and a menu button ("Sport: All") for more (DESIGN.md: don't squeeze many choices into a segmented control); with one sport there is no choice and Sports here is one row.
 - Steel sits nearer the summit granite and the dive navy than the other signs do; the finish review checks the swatches apart in a mixed browse list in both themes.
 - Venues come only from OpenStreetMap in this change; athletes can't create one.
+- "Use my location" is the design system's secondary button (outlined in Compose, the grey fill on iOS), not tonal: it is still the strip's one acting element, and the forms have no tonal button.
+
+### Finish review (Dec 13, 2026)
+
+Verdict: ship with fixes, fixed. The steel board with its faint ribbing, the roof tile, the "Indoor venue" kicker, the facility chips and the lead facility's glyph in the steel swatch match the sketch on both platforms; so do Your sessions here, the Sports here card, the strip's order and the Venue card. Fixed:
+1. A summit or pass in the mixed browse list drew the dive ring: it now reads its kind ("Summit", "Pass") under the granite mark (`SiteBrowseTexts.mark`, `line`). In the dark browse list the grey summit tile reads clearly apart from the steel venue tiles, so steel and granite hold apart in both themes.
+2. Near you repeated a venue already under Your venues or as the track-start suggestion: it now leaves those out (`VenueOptions.of`).
+3. The venue page samples counted sessions under Your sessions here but listed none under Sessions here: they list them now (`SiteSamples.venueGym`, `venueRecCentre`).
+4. Captures: the open strip is captured whole at a taller frame, the venue card and picker have dark captures, and iOS has a tall venue page snapshot that reaches Sports here, the sport choice, Regulars and Sessions here.
+5. The viewer's line under the Regulars leader read as the leader's rank: it now reads "You: #4 on the board", as the Mayor and Leaderboard cards' "You: …" lines do (shared with Your dives).
+
+Kept: Regulars as one leader card; "Use my location" as the secondary button; no swatches in the strip's rows; the Venue card's place; iOS's Sports here title as a section header; the strip on every Run and Climb, as the spec asks ("an activity of a sport some facility admits"), though the review would narrow it. Outside this round: the "Indoor venue" kicker repeats what the roof tile says, as every sign's kicker repeats its tile.

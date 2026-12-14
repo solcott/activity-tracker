@@ -69,8 +69,9 @@
         "site": {
           "type": "ref",
           "ref": "#siteViewBasic",
-          "description": "The dive site, crag or water spot this activity visited (sites/site-visits, sites/crags, sites/water-spots), when the viewer may see the visit: at the narrowest of the activity's visibility and its Map category's. Absent otherwise; show the record's own dive.site text then, for a dive."
+          "description": "The dive site, crag, water spot or venue this activity visited (sites/site-visits, sites/crags, sites/water-spots, sites/venues), when the viewer may see the visit: at the narrowest of the activity's visibility and its Map category's. Absent otherwise; show the record's own dive.site text then, for a dive."
         },
+        "siteSession": { "type": "integer", "minimum": 1, "description": "Which of the athlete's own visits to site this is, by start time, 1 for their first, for a venue (sites/venues). Served by app.activitytracker.feed.getActivity to the activity's athlete alone; absent otherwise." },
         "siteInside": { "type": "integer", "minimum": 0, "description": "Seconds the activity's track spent inside site's radius, for a surf spot visited by dwell (sites/water-spots). Served with site, at its tier; absent otherwise." },
         "diveSite": {
           "type": "ref",
@@ -911,7 +912,7 @@
     "siteKind": {
       "type": "string",
       "maxLength": 32,
-      "knownValues": ["dive", "summit", "pass", "crag", "surf", "swim"],
+      "knownValues": ["dive", "summit", "pass", "crag", "surf", "swim", "venue"],
       "description": "What kind of place a site is (sites/site-kinds), which decides its radius bounds, visits, rules and look. An open enum: the AppView neither indexes nor serves a site of a kind it doesn't know, and a client shows an unknown kind as a plain place."
     },
     "diveType": {
@@ -959,6 +960,45 @@
         },
         "break": { "type": "ref", "ref": "#surfBreak", "description": "What the waves break over." },
         "water": { "type": "ref", "ref": "#waterBody", "description": "The body of water the spot is on." }
+      }
+    },
+    "siteVenue": {
+      "type": "object",
+      "description": "What OpenStreetMap says an indoor venue holds (sites/venues). Public like the rest of the record; read only on a site of kind venue.",
+      "required": ["facilities"],
+      "properties": {
+        "facilities": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 5,
+          "items": { "type": "ref", "ref": "#venueFacility" },
+          "description": "What the venue holds, in the importer's order. Unknown values are ignored."
+        },
+        "poolLength": { "type": "integer", "minimum": 1000, "maximum": 10000, "description": "The pool's length in whole centimetres, from the source. Absent when unknown." }
+      }
+    },
+    "venueFacility": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["climbing", "bouldering", "pool", "iceRink", "indoorTrack"],
+      "description": "What an indoor venue holds: climbing walls, bouldering, a pool, an ice rink or an indoor track. Each admits its sports (sites/venues). An open enum."
+    },
+    "venueSport": {
+      "type": "object",
+      "description": "One sport a venue's counted visits come in (sites/venues), for its Sports here card.",
+      "required": ["sport", "visits"],
+      "properties": {
+        "sport": { "type": "string", "maxLength": 64, "description": "An activity sport (app.activitytracker.feed.activity's sport)." },
+        "visits": { "type": "integer", "minimum": 1, "description": "Visits of this sport, counted as the Regulars board counts them." }
+      }
+    },
+    "activityVenueView": {
+      "type": "object",
+      "description": "A venue offered in an activity's owner's Venue strip (app.activitytracker.feed.getActivityVenues).",
+      "required": ["site", "sessions"],
+      "properties": {
+        "site": { "type": "ref", "ref": "#siteView" },
+        "sessions": { "type": "integer", "minimum": 0, "description": "How many of the athlete's activities, at any visibility, visit the venue." }
       }
     },
     "waterSport": {
@@ -1267,13 +1307,19 @@
           "description": "Open name proposals the viewer may see. Served by app.activitytracker.feed.getSite only."
         },
         "viewer": { "type": "ref", "ref": "#siteViewerState" },
-        "visitCounts": { "type": "ref", "ref": "#siteVisitCounts", "description": "How often the site was reached, for a summit, pass or crag (sites/summits, sites/crags). Served by app.activitytracker.feed.getSite only, and only while the site is active." },
+        "visitCounts": { "type": "ref", "ref": "#siteVisitCounts", "description": "How often the site was reached, for a summit, pass, crag or venue (sites/summits, sites/crags, sites/venues). Served by app.activitytracker.feed.getSite only, and only while the site is active." },
         "cragConditions": { "type": "ref", "ref": "#cragConditions", "description": "A crag's conditions from climbers' reports (sites/crags). Served by app.activitytracker.feed.getSite only, for a crag." },
         "spotConditions": { "type": "ref", "ref": "#spotConditions", "description": "A surf or swim spot's conditions from reports (sites/water-spots). Served by app.activitytracker.feed.getSite only, for a spot." },
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What an agency's closure layer says about an imported crag right now (sites/crags). Absent when no mapped layer holds it, or when the layer's feed has gone quiet." },
         "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved steward says about a crag now (sites/crags), as on a segment. Absent when none covers it or it has said nothing." },
         "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved land manager says about a crag now, as on a segment. Absent when none covers it or it has said nothing." },
-        "activeRoutes": { "type": "integer", "minimum": 0, "description": "How many active feed.route records name this crag (climbing/route-records). Absent on other kinds and on a crag with none." }
+        "activeRoutes": { "type": "integer", "minimum": 0, "description": "How many active feed.route records name this crag (climbing/route-records). Absent on other kinds and on a crag with none." },
+        "venueSports": {
+          "type": "array",
+          "maxLength": 32,
+          "items": { "type": "ref", "ref": "#venueSport" },
+          "description": "A venue's sports with their visits the viewer may see, counted as its Regulars board counts them, most first (sites/venues). Served by app.activitytracker.feed.getSite only, for a venue; absent on other kinds."
+        }
       }
     },
     "siteViewerState": {
@@ -1281,7 +1327,7 @@
       "properties": {
         "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (sites/site-names). Served by getSite only; absent means false." },
         "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getSite only; absent means false." },
-        "visits": { "type": "ref", "ref": "#siteViewerVisits", "description": "The viewer's own visits to a summit, pass or crag (sites/summits, sites/crags). Served by getSite only, to a signed-in viewer with at least one visit there; absent otherwise." },
+        "visits": { "type": "ref", "ref": "#siteViewerVisits", "description": "The viewer's own visits to a summit, pass, crag or venue (sites/summits, sites/crags, sites/venues). Served by getSite only, to a signed-in viewer with at least one visit there; absent otherwise." },
         "canReport": { "type": "boolean", "default": false, "description": "The viewer may post a report now (sites/crags, sites/water-spots): a visit to the crag from an activity that started in the last 30 days, or to the surf or swim spot from one that started in the last 24 hours, and fewer than 5 reports on it today. Served by getSite only; absent means false." }
       }
     },
@@ -1330,7 +1376,8 @@
         },
         "climbing": { "type": "ref", "ref": "#siteClimbing", "description": "A crag's climbing details, from its record, for its place row (sites/crags). Absent on other kinds." },
         "activeRoutes": { "type": "integer", "minimum": 0, "description": "As siteView's activeRoutes, wherever climbing is served: a crag's place row counts the routes its sign does." },
-        "water": { "type": "ref", "ref": "#siteWater", "description": "A surf or swim spot's water details, from its record, for its place row (sites/water-spots). Absent on other kinds." }
+        "water": { "type": "ref", "ref": "#siteWater", "description": "A surf or swim spot's water details, from its record, for its place row (sites/water-spots). Absent on other kinds." },
+        "venue": { "type": "ref", "ref": "#siteVenue", "description": "A venue's facilities, from its record, for its place row (sites/venues). Absent on other kinds." }
       }
     },
     "siteRegularEntry": {

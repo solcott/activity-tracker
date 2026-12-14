@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.combinedIntoOf
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityCrags
+import io.github.solcott.activitytracker.appview.db.ActivityVenueStarts
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateCells
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
@@ -387,7 +388,8 @@ class SegmentMatcher(
             SegmentJobs.GROUP -> pairing.match(job.subject)
             SegmentJobs.EVENT -> events.link(job.subject)
             SegmentJobs.SITE -> matchSite(job.subject)
-            SegmentJobs.CRAG -> matchCragPick(job.subject)
+            SegmentJobs.CRAG,
+            SegmentJobs.VENUE -> matchSitePicks(job.subject)
             SegmentJobs.ELEVATION -> sampleTerrain(job.subject)
             SegmentJobs.PATH_ELEVATION -> pathTerrain?.sample(job.subject)
             SegmentJobs.QUALITY -> quality.computeQuality()
@@ -487,8 +489,8 @@ class SegmentMatcher(
             dropSegmentUseOfTracks(listOf(trackUri))
             val pairsOf = activity ?: activityOfTrack(trackUri)
             if (pairsOf != null) dropPairsOfActivities(listOf(pairsOf))
-            // With no track held, a crag pick alone may still place the activity (sites/crags).
-            if (heldSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.empty()) enqueueCragPickOf(activityOfTrackUri(trackUri))
+            // With no track held, a crag or venue pick alone may still place the activity (sites/crags, sites/venues).
+            if (heldSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.empty()) enqueueSitePicksOf(activityOfTrackUri(trackUri))
             return null
         }
         val track = heldSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.firstOrNull() ?: return none()
@@ -697,21 +699,25 @@ class SegmentMatcher(
      * those whose radius contains it; by [VisitRule.APPROACH] (sites/summits), one to each live site in [cells] whose centre the track
      * comes within its radius of, at the first time it did, kept in whole seconds from the track's start; by [VisitRule.DWELL]
      * (sites/crags), one to the crag [cragVisit] gives, and one to the surf spot [spotDwellVisit] gives with the time spent inside it
-     * (sites/water-spots). None when its activity may visit no kind. Each visit keeps the activity's local date and its tiers
-     * ([visitTiers]).
+     * (sites/water-spots); and by [VisitRule.PICK] (sites/venues) only the venue the athlete picked, when [pickedVenue] gives it, while the
+     * track only records the venue it starts in as a suggestion ([recordVenueStart]). None when its activity may visit no kind. Each visit
+     * keeps the activity's local date and its tiers ([visitTiers]).
      */
     private fun JdbcTransaction.replaceVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>) {
         SiteVisits.deleteWhere { activityUri eq track.activity }
         ActivityCrags.deleteWhere { activityUri eq track.activity }
+        ActivityVenueStarts.deleteWhere { activityUri eq track.activity }
         if (track.siteKinds.isEmpty()) return
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
         val tiers = activityTiers(activity)
+        val venue = trackVenue(track.activity, trackUri, track.author, activity, tiers.exactRecord, pieces, track.siteKinds)
         val visited =
             listOfNotNull(entryVisit(track.siteKinds.filter { it in ENTRY_KINDS }, pieces)?.let { SiteReach(it, null) }) +
                 approachVisits(track.siteKinds.filter { it in APPROACH_KINDS }, pieces, cells) +
                 listOfNotNull(cragVisit(trackUri, track, pieces, tiers)?.let { SiteReach(it, null) }) +
                 listOfNotNull(
                     spotDwellVisit(track.siteKinds.filter { it in SPOT_DWELL_KINDS }, pieces, SPOT_REACH),
+                    venue?.let { SiteReach(it, null) },
                 )
         if (visited.isEmpty()) return
         insertVisits(track.activity, trackUri, track.author, startedOn(activity), tiers, visited)
@@ -749,12 +755,12 @@ class SegmentMatcher(
         placeCrag(track.activity, trackUri, track.author, track.siteKinds.filter { it in PICK_KINDS }, pieces, tiers.exactRecord.crag)
 
     /**
-     * Places [activity] at the crag it picked when it has no usable track (sites/crags), or queues its held track instead, which places it
-     * with the pick. A pick alone gives a visit only while the athlete's segment matching is on, to a live crag of a kind the activity may
-     * visit, for an activity that isn't a valid member of a combined one; it's kept under the track's URI the activity would have, so the
-     * track's own matching later replaces it.
+     * Places [activity] at the crag and the venue it picked when it has no usable track (sites/crags, sites/venues), or queues its held
+     * track instead, which places it with the picks. A pick alone gives a visit only while the athlete's segment matching is on, to a live
+     * crag of a kind the activity may visit or a live venue whose facilities admit it ([pickedVenue]), for an activity that isn't a valid
+     * member of a combined one; it's kept under the track's URI the activity would have, so the track's own matching later replaces it.
      */
-    private suspend fun matchCragPick(activity: String) {
+    private suspend fun matchSitePicks(activity: String) {
         val now = clock.now().toEpochMilliseconds()
         db.tx {
             val trackUri = trackOf(activity)
@@ -764,28 +770,23 @@ class SegmentMatcher(
             }
             SiteVisits.deleteWhere { activityUri eq activity }
             ActivityCrags.deleteWhere { activityUri eq activity }
+            ActivityVenueStarts.deleteWhere { activityUri eq activity }
             // A track held for grouping alone means matching is off: no visit.
             if (heldSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.any()) return@tx
             val row = unclaimedActivityRow(activity) ?: return@tx
             val author = Did(AtUri(activity).authority)
             if (SegmentPrefs.select(SegmentPrefs.did).where { matchingOn(stringLiteral(author.value)) }.empty()) return@tx
-            val kinds = SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).filter { it in PICK_KINDS }
-            if (kinds.isEmpty()) return@tx
             val tiers = activityTiers(row)
-            val pick = tiers.exactRecord.crag?.site?.value ?: return@tx
-            val site =
-                Sites.select(Sites.uri, Sites.kind)
-                    .where { (Sites.uri eq pick) and (Sites.status inList LIVE_STATUSES) and (Sites.kind inList kinds) }
-                    .firstOrNull() ?: return@tx
-            insertVisits(activity, trackUri, author, startedOn(row), tiers, listOf(SiteReach(site, null)))
+            val sites = tracklessPicks(row, tiers.exactRecord, PICK_KINDS).map { SiteReach(it, null) }
+            if (sites.isNotEmpty()) insertVisits(activity, trackUri, author, startedOn(row), tiers, sites)
         }
     }
 
-    /** Queues a `crag` job for the activity at [activity], when it's indexed and its sport may visit a crag. */
-    private fun JdbcTransaction.enqueueCragPickOf(activity: String?) {
+    /** Queues a `crag` job, which places both picks, for the activity at [activity], when it's indexed and may visit a crag or venue. */
+    private fun JdbcTransaction.enqueueSitePicksOf(activity: String?) {
         if (activity == null) return
         val row = Activities.select(Activities.sport, Activities.subSport).where { Activities.uri eq activity }.firstOrNull() ?: return
-        if (SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).any { it in PICK_KINDS }) {
+        if (SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport]).any { it in PICK_KINDS || it == SiteKind.VENUE }) {
             jobs.enqueueCrag(activity, clock.now().toEpochMilliseconds())
         }
     }

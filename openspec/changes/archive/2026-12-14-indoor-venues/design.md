@@ -63,8 +63,8 @@ The AppView serves the record whole in `siteView`, so it needs no column for the
 ### Extraction (`OsmVenues.kt`)
 A pass over nodes, ways and relations in `OsmData`:
 - **Containers:** a named `leisure=sports_centre` or `leisure=fitness_centre` is a venue when it holds, or is tagged as, a facility below. It takes the facilities of everything inside it.
-- **Climbing:** `sport=climbing` (or `climbing` in a `;` list) on a sports or fitness centre gives `climbing`; `climbing:boulder=yes` adds `bouldering`; a centre whose only climbing is bouldering (`climbing:toprope` and `climbing:sport` absent or `no`) gives `bouldering` alone.
-- **Pool:** `leisure=swimming_pool`, or `sport=swimming` on a sports centre, gives `pool`. A pool with `access=private`, `access=no` or `access=customers` on a residential, hotel or apartment landuse or building, or tagged `swimming_pool=wading|plunge|hot_tub|reflecting`, gives nothing. `length` in metres becomes `poolLength`.
+- **Climbing:** `sport=climbing` (or `climbing` in a `;` list) on a sports or fitness centre gives `climbing`; `climbing:boulder=yes` adds `bouldering`; a centre whose only climbing is bouldering (`climbing:boulder=yes` with `climbing:toprope` or `climbing:sport` tagged `no` and neither tagged yes) gives `bouldering` alone; with neither tagged, it gives both.
+- **Pool:** `leisure=swimming_pool`, or `sport=swimming` on a sports centre, gives `pool`. A pool tagged `access=private`, `access=no` or `access=customers`; or, unless tagged `access=yes` or `access=public`, in a house, apartment or hotel building, or in a residential landuse when it lies in no named centre (a rec centre in a neighbourhood's residential area keeps its pool); or tagged `swimming_pool=wading|plunge|hot_tub|reflecting`, gives nothing. `length` in metres becomes `poolLength`.
 - **Rink:** `leisure=ice_rink` gives `iceRink`.
 - **Indoor track:** `leisure=track` with `indoor=yes` gives `indoorTrack`.
 - **Standalone:** a named pool, rink or indoor track outside any named centre is its own venue. An unnamed one outside a centre gives nothing.
@@ -132,6 +132,6 @@ Strings in `:ui-resources` (kicker, facility words, the strip's lines, the ask's
 
 ## Migration Plan
 
-1. The migration: the next free Flyway version after V126 (climbing-route-ticks' claim), so **V127**, renumbered at merge if another branch takes it: `site_venue_facilities (site_uri, facility)`. `site_visits` needs no change.
+1. The migration: the next free Flyway version after V126 (climbing-route-ticks' claim), so **V127**, renumbered at merge if another branch takes it: `site_venue_facilities (site_uri, facility)`, and `activity_venue_starts` (an activity's track-start venue, which only the track job can read from the blob, for `getActivityVenues`; dropped with segment use). `site_visits` needs no change. The `crag` and `venue` jobs share one handler that places both picks, since each clears its activity's pick visits.
 2. Ship the lexicons, then the AppView (it ignores `venue` sites until it knows the kind), then the apps, then `publish-sites` for the region.
 3. Rollback: the apps hide the strip with the kind unknown; the importer's records stay public and harmless.

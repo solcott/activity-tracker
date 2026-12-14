@@ -192,6 +192,7 @@ internal fun invitedRecord(full: ActivityRecord): ActivityRecord =
         polyline = full.polyline,
         polylineGaps = full.polylineGaps,
         crag = full.crag,
+        venue = full.venue,
         title = full.title,
         createdAt = full.createdAt,
     )

@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CragChange
 import io.github.solcott.activitytracker.data.activity.TicksChange
+import io.github.solcott.activitytracker.data.activity.VenueChange
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
@@ -47,14 +48,17 @@ import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentTrackStore
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.sites.VenuePicks
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -79,6 +83,8 @@ fun EditActivityPresenter(
     sites: SiteRepository,
     routes: RouteRepository,
     routePicks: RoutePicks,
+    venuePicks: VenuePicks,
+    locator: PlaceLocator,
 ): EditActivityState {
     val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
@@ -110,6 +116,8 @@ fun EditActivityPresenter(
     val approvesFollowers by rememberUpdatedState(rememberApprovesFollowers(profiles))
     // Whether the Routes strip lists a tick, which offers Ticks under Who sees it; filled below, once the strip is.
     val listsTicks = remember { mutableStateOf(false) }
+    // Whether the Venue strip names a venue, which offers Map under Who sees it (feed/detail-visibility); filled below, once the strip is.
+    val namesVenue = remember { mutableStateOf(false) }
     val loadedType = loaded.data?.view?.record?.activityType ?: ActivityType(Sport.OTHER)
     val type = typeChoices.produce(loadedType, dives = EditSport.dives(loadedType))
     // The activity's own gear is seeded below, so the type only orders the picker.
@@ -120,6 +128,7 @@ fun EditActivityPresenter(
             { approvesFollowers },
             listsGear = { gear.selected.isNotEmpty() },
             listsTicks = { listsTicks.value },
+            namesVenue = { namesVenue.value },
         )
     val exclusion = rememberLeaderboardExclusion(uri, segmentPrefs, segmentTracks)
 
@@ -138,6 +147,9 @@ fun EditActivityPresenter(
             navigator.goTo(CreateRouteScreen(cragUri, cragName, name))
         }
     SideEffect { listsTicks.value = ticks.listsTicks }
+    // An indoor session's venue (sites/venues): a Map category field, saved with the visibility move like the crag.
+    val venue = rememberEditVenue(shown, type.selected, venuePicks, sites, locator, segmentPrefs)
+    SideEffect { namesVenue.value = venue.namesVenue }
     val changes =
         EditChange.of(
             if (shown == null) {
@@ -147,6 +159,7 @@ fun EditActivityPresenter(
                     if (type.selected != shown.record.activityType) add(EditPart.Sport)
                     if (title.text.toString() != seededTitle || form.descriptionChanged) add(EditPart.Title)
                     if (crag.change != null) add(EditPart.Crag)
+                    if (venue.change != null) add(EditPart.Venue)
                     if (ticks.change != null) add(EditPart.Routes)
                     if (form.photosChanged) add(EditPart.Photos)
                     if (gearEdit != null) add(EditPart.Gear)
@@ -177,7 +190,7 @@ fun EditActivityPresenter(
             // Rewriting the record reads it from the PDS first, so a save that leaves it as it is (only who sees it, gear or
             // leaderboards changed) doesn't, and saves offline.
             if (changes.any { it.part in RECORD_PARTS } || edit.clubsHidden != null) manager.edit(current, edit)
-            saveVisibility(manager, current, visibility, PlacedEdits(gearEdit, crag.change, ticks.change))
+            saveVisibility(manager, current, visibility, PlacedEdits(gearEdit, crag.change, ticks.change, venue.change))
             exclusion.save()
             navigator.pop()
         }
@@ -207,6 +220,7 @@ fun EditActivityPresenter(
         gear = gear.field.takeIf { shown != null },
         crag = crag.field,
         ticks = ticks.field,
+        venue = venue.field?.copy(audience = visibility.fields?.audienceOf(DetailCategory.MAP)),
         textsFit = textsFit,
         changes = changes,
         recording =
@@ -267,14 +281,14 @@ fun EditActivityPresenter(
 private val RECORD_PARTS = setOf(EditPart.Sport, EditPart.Title, EditPart.Photos, EditPart.DiveSite)
 
 /** The edits to fields placed by their category, each null when unchanged: the gear, the crag pick and the ticks. */
-private class PlacedEdits(val gear: List<AtUri>?, val crag: CragChange?, val ticks: TicksChange?) {
+private class PlacedEdits(val gear: List<AtUri>?, val crag: CragChange?, val ticks: TicksChange?, val venue: VenueChange?) {
     val any: Boolean
-        get() = gear != null || crag != null || ticks != null
+        get() = gear != null || crag != null || ticks != null || venue != null
 }
 
 /**
- * Saves who sees [activity] when the athlete changed it, or its gear, crag pick or ticks ([edits]) changed: each moves with its category,
- * so a change to any rewrites every place the activity is stored.
+ * Saves who sees [activity] when the athlete changed it, or its gear, crag pick, ticks or venue pick ([edits]) changed: each moves with its
+ * category, so a change to any rewrites every place the activity is stored.
  */
 private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityView, visibility: EditVisibility, edits: PlacedEdits) {
     val choice = visibility.changed ?: visibility.current?.takeIf { edits.any } ?: return
@@ -285,6 +299,7 @@ private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityV
         widenCoreCharts = visibility.mayWidenCoreCharts,
         crag = edits.crag,
         ticks = edits.ticks,
+        venue = edits.venue,
     )
 }
 

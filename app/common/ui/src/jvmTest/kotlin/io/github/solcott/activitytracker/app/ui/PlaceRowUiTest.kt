@@ -15,9 +15,13 @@ import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
+import io.github.solcott.activitytracker.app.segment.VenueGlyph
+import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.SiteVenue
+import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
@@ -78,6 +82,31 @@ class PlaceRowUiTest {
         onAllNodesWithTag(TestTags.PLACE_MARK_CRAG, useUnmergedTree = true).assertCountEquals(2)
         onAllNodesWithTag(TestTags.PLACE_MARK_SITE, useUnmergedTree = true).assertCountEquals(0)
         onNodeWithText("Sport · Trad · Crag · Red River Gorge").assertIsDisplayed()
+    }
+
+    /** sites/venues: a venue's row takes the steel swatch with its lead facility's glyph, its line its facilities. */
+    @Test
+    fun aVenuesRowTakesTheSteelSwatch() = runComposeUiTest {
+        setContent {
+            AppPreview(width = null) {
+                Column {
+                    PlaceRow(
+                        AppText.written("Momentum Millcreek"),
+                        VenueTexts.rowLine(SiteVenue(facilities = listOf(VenueFacility.CLIMBING, VenueFacility.BOULDERING))),
+                        mark = BrowseMark.Venue(VenueGlyph.Hold),
+                    )
+                    PlaceRow(
+                        AppText.written("Momentum Ice Arena"),
+                        VenueTexts.rowLine(SiteVenue(facilities = listOf(VenueFacility.ICE_RINK))),
+                        mark = BrowseMark.Venue(VenueGlyph.Skate),
+                    )
+                }
+            }
+        }
+        onAllNodesWithTag(TestTags.PLACE_MARK_VENUE, useUnmergedTree = true).assertCountEquals(2)
+        onAllNodesWithTag(TestTags.PLACE_MARK_SITE, useUnmergedTree = true).assertCountEquals(0)
+        onNodeWithText("Climbing walls · Bouldering").assertIsDisplayed()
+        onNodeWithText("Ice rink").assertIsDisplayed()
     }
 
     /** sites/water-spots: a surf or swim spot's row takes the sea-glass swatch with its glyph, its line the kicker and break or water. */

@@ -16,6 +16,7 @@
             "default": "allTime",
             "description": "By the visit's local date, against the AppView's current date in UTC."
           },
+          "sport": { "type": "string", "maxLength": 64, "description": "Only visits from activities of this sport (sites/site-regulars). An unknown sport matches nothing; absent counts every sport." },
           "scope": {
             "type": "string",
             "knownValues": ["everyone", "following"],

@@ -19,10 +19,16 @@
             "items": {
               "type": "string",
               "maxLength": 32,
-              "knownValues": ["dive", "summit", "pass", "crag"],
+              "knownValues": ["dive", "summit", "pass", "crag", "surf", "swim", "venue"],
               "description": "A site kind (app.activitytracker.feed.defs#siteKind)."
             },
             "description": "Only sites of these kinds; every known kind when absent. Unknown kinds match nothing."
+          },
+          "facilities": {
+            "type": "array",
+            "maxLength": 5,
+            "items": { "type": "string", "maxLength": 32, "knownValues": ["climbing", "bouldering", "pool", "iceRink", "indoorTrack"], "description": "A venue facility (app.activitytracker.feed.defs#venueFacility)." },
+            "description": "Only venues holding any of these facilities. Read only when kinds is exactly venue; ignored otherwise. Unknown facilities match nothing."
           },
           "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
           "cursor": { "type": "string" }

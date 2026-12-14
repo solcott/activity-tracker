@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.BestEffort
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Tick
+import io.github.solcott.activitytracker.lexicon.app.VenuePick
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,6 +76,7 @@ class InviteGrantTest {
             gear = listOf(AtUri("at://did:plc:alice/app.activitytracker.gear.item/3kg")),
             depthProfile = listOf(0, 1000),
             crag = CragPick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/3kc")),
+            venue = VenuePick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/3kv")),
             ticks =
                 listOf(
                     Tick(

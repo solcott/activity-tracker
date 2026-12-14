@@ -18,6 +18,10 @@ import io.github.solcott.activitytracker.app.record.FormSamples
 import io.github.solcott.activitytracker.app.record.TickRow
 import io.github.solcott.activitytracker.app.record.TickSheet
 import io.github.solcott.activitytracker.app.record.TicksField
+import io.github.solcott.activitytracker.app.record.VenueField
+import io.github.solcott.activitytracker.app.record.VenueNearby
+import io.github.solcott.activitytracker.app.record.VenueNoun
+import io.github.solcott.activitytracker.app.record.VenueOption
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
@@ -156,6 +160,67 @@ object EditActivitySamples {
                 recording = recording(locked = true),
             )
 
+    /**
+     * Morning laps at Northwest Aquatics (sites/venues): the Venue strip offers the pool the track starts in, the athlete's other pools by
+     * sessions, the Nearby ask, None and the search; the athlete picked Northwest Aquatics.
+     */
+    private val venuePicker: EditActivityState
+        get() =
+            full.copy(
+                sport = sport(ActivityType(Sport.SWIM, SubSport.POOL)),
+                title = textFieldStateOf("Morning laps"),
+                venue = venueField,
+                changes = EditChange.of(setOf(EditPart.Venue)),
+                recording = recording(locked = true),
+            )
+
+    private val northwest =
+        VenueOption("at://did:plc:importer/app.activitytracker.feed.site/northwest", "Northwest Aquatics", persistentListOf("pool"))
+    private val eastside =
+        VenueOption("at://did:plc:importer/app.activitytracker.feed.site/eastside", "Eastside Pool", persistentListOf("pool"))
+
+    /** A pool swim's Venue strip: its track starts at Northwest Aquatics, picked; two pools of the athlete's; the Nearby ask. */
+    val venueField: VenueField
+        get() =
+            VenueField(
+                chosen = northwest,
+                trackStart = northwest.copy(trackStart = true),
+                yours = persistentListOf(northwest.copy(sessions = 14), eastside.copy(sessions = 3)),
+                nearby = VenueNearby.Offer,
+                noun = VenueNoun.Pools,
+                audience = Visibility.FOLLOWERS,
+            )
+
+    /**
+     * The strip after Use my location: the pools within 25 km that aren't already listed above, nearest first, under Near you, with
+     * matching off.
+     */
+    val venueFieldNearby: VenueField
+        get() =
+            venueField.copy(
+                nearby = VenueNearby.Found,
+                near =
+                    persistentListOf(
+                        VenueOption(
+                            "at://did:plc:importer/app.activitytracker.feed.site/ballard",
+                            "Ballard Pool",
+                            persistentListOf("pool"),
+                            distance = 1_800,
+                        ),
+                        VenueOption(
+                            "at://did:plc:importer/app.activitytracker.feed.site/queenanne",
+                            "Queen Anne Pool",
+                            persistentListOf("pool"),
+                            distance = 4_300,
+                        ),
+                    ),
+                matchingOff = true,
+            )
+
+    /** The strip after a refusal: location is off, search by name, never asked again; nothing picked. */
+    val venueFieldDenied: VenueField
+        get() = venueField.copy(chosen = null, nearby = VenueNearby.Off)
+
     /** The crags near a climb's track, the athlete's pick of the second. */
     val cragField: CragField
         get() {
@@ -254,6 +319,9 @@ object EditActivitySamples {
                 "noRecording" to noRecording,
                 "pastLimit" to pastLimit,
                 "cragPicker" to cragPicker,
+                "venuePicker" to venuePicker,
+                "venuePickerNearby" to venuePicker.copy(venue = venueFieldNearby),
+                "venuePickerDenied" to venuePicker.copy(venue = venueFieldDenied, changes = EditChange.of(emptySet())),
                 "ticked" to ticked,
                 "saving" to twoChanges.copy(saving = true),
                 "saveFailed" to twoChanges.copy(error = UiError(UiError.Kind.SaveActivity)),

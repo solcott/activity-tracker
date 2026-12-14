@@ -45,6 +45,7 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.club.TrailStatusSheetUi
 import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
@@ -59,6 +60,8 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityMap
+import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
+import io.github.solcott.activitytracker.app.ui.BoardSegments
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LeaderCard
@@ -70,6 +73,8 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RouteRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
@@ -186,20 +191,28 @@ private fun SheetList(
             state.reports.card?.let { card ->
                 item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = {}, modifier = Modifier.mapSheetLead()) }
             }
-        } else if (state.isSummitOrPass) {
+        } else if (state.isSummitOrPass || state.isVenue) {
             state.yourVisits?.let { visits -> item { YourVisitsCard(state, visits, Modifier.mapSheetLead()) } }
         } else {
             item { ConditionsCard(state, Modifier.mapSheetLead()) }
         }
+        // A venue's Sports here, its sport choice, then one Regulars card for the chosen sport (sites/venues).
+        if (state.isVenue) {
+            if (state.sportRows.isNotEmpty()) item { SportsHereCard(state) }
+            state.sportChoice?.let { choice -> item { SportChoice(choice, state.sportSegmented, state.eventSink) } }
+            state.regulars?.let { regulars -> item { VenueRegularsCard(regulars, state) } }
+        }
         if (state.photos.isNotEmpty()) item { Photos(state) }
-        state.regulars?.let { regulars ->
-            item {
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TopRegularCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
-                    YourDivesCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
+        state.regulars
+            ?.takeUnless { state.isVenue }
+            ?.let { regulars ->
+                item {
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TopRegularCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
+                        YourDivesCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
+                    }
                 }
             }
-        }
         // A crag's routes, after Top regular and Your visits (sites/crags).
         state.routes?.let { routes -> item { RoutesCard(routes, state.eventSink) } }
         item { Strips(state, site) }
@@ -239,7 +252,7 @@ private fun ConditionsCard(state: SiteState, modifier: Modifier = Modifier) {
 private fun YourVisitsCard(state: SiteState, visits: SiteViewerVisits, modifier: Modifier = Modifier) {
     AppCard(modifier.fillMaxWidth().testTag(SiteTags.YOUR_VISITS)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(SitePageTexts.yourVisitsTitle(state.kind).string(), style = MaterialTheme.typography.titleSmall)
+            Text(state.yourVisitsTitle.string(), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.fillMaxWidth()) {
                 state.yourVisitFigures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
             }
@@ -248,6 +261,63 @@ private fun YourVisitsCard(state: SiteState, visits: SiteViewerVisits, modifier:
             }
         }
     }
+}
+
+/** A venue's Sports here (sites/venues): each sport's icon, its name over the facility it is done on, and its visits trailing. */
+@Composable
+private fun SportsHereCard(state: SiteState, modifier: Modifier = Modifier) {
+    AppCard(modifier.fillMaxWidth().testTag(SiteTags.SPORTS_HERE)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(VenuePageTexts.sportsTitle.string(), style = MaterialTheme.typography.titleSmall)
+            state.sportRows.forEach { row ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ActivityTypeIcon(row.icon, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.weight(1f)) {
+                        Text(row.title.string(), style = MaterialTheme.typography.bodyLarge)
+                        row.line?.let {
+                            Text(
+                                it.string(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Text(row.visits.string(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+    }
+}
+
+/** The sport narrowing a venue's Regulars and Activities: segments for two to four sports and All, else a menu chip naming the choice. */
+@Composable
+private fun SportChoice(choice: BoardChoice, segmented: Boolean, eventSink: (SiteEvent) -> Unit) {
+    val choose = { sport: String? -> eventSink(SiteEvent.SportChosen(sport)) }
+    if (segmented) {
+        BoardSegments(choice, choose, Modifier.testTag(SiteTags.SPORT_CHOICE))
+    } else {
+        AppMenuChip(
+            label = AppText.named("venue_sport_menu", choice.label).string(),
+            selected = choice.narrows,
+            items =
+                choice.options.map { AppMenuItem(it.label.string(), checked = choice.isChosen(it)) { choose(it.value) } }.toImmutableList(),
+            modifier = Modifier.testTag(SiteTags.SPORT_CHOICE),
+        )
+    }
+}
+
+/** A venue's Regulars for the chosen sport, in one card: its top regular and the viewer's place; tapping it opens the whole board. */
+@Composable
+private fun VenueRegularsCard(regulars: RegularsSummary, state: SiteState) {
+    LeaderCard(
+        title = VenuePageTexts.regularsTitle(state.sport).string(),
+        leader = regulars.leader?.athlete,
+        leaderValue = SitePageTexts.regularValue(regulars.leader, state.kind)?.string().orEmpty(),
+        noneText = VenuePageTexts.regularsNone.string(),
+        viewerText = SitePageTexts.yourRank(regulars.viewer)?.string(),
+        onClick = { state.eventSink(SiteEvent.OpenRegulars) },
+        modifier = Modifier.fillMaxWidth().testTag(SiteTags.VENUE_REGULARS),
+    )
 }
 
 /**
@@ -475,6 +545,9 @@ private fun LazyListScope.dives(state: SiteState) {
 internal object SiteTags {
     const val CONDITIONS = "dive-site-conditions"
     const val YOUR_VISITS = "site-your-visits"
+    const val SPORTS_HERE = "venue-sports-here"
+    const val SPORT_CHOICE = "venue-sport-choice"
+    const val VENUE_REGULARS = "venue-regulars"
     const val NAMES = "dive-site-names"
     const val ABOUT = "dive-site-about"
     const val ACCESS = "dive-site-access"

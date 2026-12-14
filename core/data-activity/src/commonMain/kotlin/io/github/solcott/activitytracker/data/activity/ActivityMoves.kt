@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Tick
+import io.github.solcott.activitytracker.lexicon.app.VenuePick
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.known
@@ -49,10 +50,15 @@ internal data class MovePayload(
     val crag: CragChange? = null,
     /** The ticks the edit chose (climbing/route-ticks), a Ticks category field; null when it didn't change them. */
     val ticks: TicksChange? = null,
+    /** The venue pick the edit chose (sites/venues), a Map category field; null when it didn't change it. */
+    val venue: VenueChange? = null,
 )
 
 /** A crag pick as a move carries it: the crag's [site] URI, or null for None. */
 @Serializable data class CragChange(val site: String?)
+
+/** A venue pick as a move carries it (sites/venues): the venue's [site] URI, or null for None. Never a location: only the pick. */
+@Serializable data class VenueChange(val site: String?)
 
 /**
  * An activity's ticks as a move carries them, in the order climbed (climbing/route-ticks); empty for none. A tick of a route the athlete
@@ -130,16 +136,17 @@ class ActivityMoves(
         widenCoreCharts: Boolean = true,
         crag: CragChange? = null,
         ticks: TicksChange? = null,
+        venue: VenueChange? = null,
     ) {
         val capped = choice.capped()
         val to = Visibility.known(capped.activity)
-        val full = activity.effectiveRecord().withGear(gear).withCrag(crag).withTicks(ticks)
+        val full = activity.effectiveRecord().withGear(gear).withCrag(crag).withTicks(ticks).withVenue(venue)
         clients.requireSpacesFor(to)
         clients.requireDetailsGrant(full, capped.tiers, to)
         zones.requireCanWrite(zonesTier(capped.tiers))
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(
-            MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag, ticks),
+            MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag, ticks, venue),
             label = activity.record.title,
         )
         for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = activity.record.title)
@@ -212,10 +219,10 @@ class ActivityMoves(
             )
     }
 
-    /** [record] with the move's gear, crag and ticks in place of its own; a ticked route published since names its served CID. */
+    /** [record] with the move's gear, crag, ticks and venue in place of its own; a ticked route published since names its served CID. */
     private suspend fun moved(record: ActivityRecord, payload: MovePayload): ActivityRecord {
         val ticks = payload.ticks?.let { TicksChange(clients.withRouteCids(it.ticks)) }
-        return record.withGear(payload.gear?.map(::AtUri)).withCrag(payload.crag).withTicks(ticks)
+        return record.withGear(payload.gear?.map(::AtUri)).withCrag(payload.crag).withTicks(ticks).withVenue(payload.venue)
     }
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */
@@ -259,6 +266,10 @@ internal suspend fun AppDatabase.queueRepair(did: String, stored: StoredActivity
     val to = stored.recordTiers.lastOrNull() ?: return
     movePayloads(did, clock).queueMove(MovePayload(stored.uri.value, to), stored.full?.title)
 }
+
+/** This record with [venue]'s pick in place of its own (sites/venues), or as it is when [venue] is null. */
+internal fun ActivityRecord.withVenue(venue: VenueChange?): ActivityRecord =
+    if (venue == null) this else copy(venue = VenuePick(site = venue.site?.let(::AtUri)))
 
 /** This record with [crag]'s pick in place of its own (sites/crags), or as it is when [crag] is null. */
 internal fun ActivityRecord.withCrag(crag: CragChange?): ActivityRecord =

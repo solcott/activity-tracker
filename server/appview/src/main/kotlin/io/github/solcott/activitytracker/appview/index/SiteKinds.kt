@@ -29,6 +29,13 @@ internal enum class VisitRule {
      * the visit keeps the time spent inside.
      */
     DWELL,
+
+    /**
+     * By the athlete's pick alone (sites/venues): nothing is derived from the track. A pick naming a live site whose facilities admit the
+     * activity gives one visit, while the athlete's segment matching is on and, with a usable track, the site's centre lies within
+     * [CragDwell.NEAR_M] of it.
+     */
+    PICK,
 }
 
 /**
@@ -166,7 +173,35 @@ internal object SiteKinds {
             athletesCreate = true,
         )
 
-    private val settings = listOf(DIVE, SUMMIT, PASS, CRAG, SURF, SWIM).associateBy { it.kind }
+    /**
+     * An indoor venue (sites/venues): 15 to 500 m (60 by default), a 40 m duplicate distance, the matcher's count of athletes to become
+     * active, 180 days to archive, the sports some venue facility admits (which of them a venue admits is its facilities', through
+     * `VenueFacility.admitsAny`), visited only by the athlete's pick, and only the importer publishes them.
+     */
+    val VENUE =
+        SiteKindSettings(
+            kind = SiteKind.VENUE,
+            radius = requireNotNull(SiteKind.radiusOf(SiteKind.VENUE)),
+            duplicateMeters = 40,
+            activeAthletes = null,
+            archiveAfter = 180.days,
+            sports =
+                setOf(
+                    Sport.CLIMB,
+                    Sport.SWIM,
+                    Sport.WATER_FITNESS,
+                    Sport.DIVE,
+                    Sport.ICE_SKATE,
+                    Sport.CURLING,
+                    Sport.ICE_HOCKEY,
+                    Sport.RUN,
+                ),
+            excludedSubSports = setOf(SubSport.OPEN_WATER, SubSport.TREADMILL),
+            rule = VisitRule.PICK,
+            athletesCreate = false,
+        )
+
+    private val settings = listOf(DIVE, SUMMIT, PASS, CRAG, SURF, SWIM, VENUE).associateBy { it.kind }
 
     val all: List<SiteKindSettings> = SiteKind.known.map { requireNotNull(settings[it]) { "no settings for the site kind $it" } }
 

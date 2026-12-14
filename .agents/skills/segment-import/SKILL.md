@@ -1,6 +1,6 @@
 ---
 name: segment-import
-description: Import trails, roads, ski pistes, dive sites, summits, passes, climbing crags and surf and swim spots from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
+description: Import trails, roads, ski pistes, dive sites, summits, passes, climbing crags, surf and swim spots and indoor venues from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
 ---
 
 # Segment and dive-site import
@@ -22,7 +22,7 @@ licences only.
 ./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
 scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
-./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres, OSM climbing crags and boulder fields (crag) with their routes, and surf and swim spots (surf, swim) -> sites file; prints the routes kept and the orphans under no crag
+./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres, OSM climbing crags and boulder fields (crag) with their routes, surf and swim spots (surf, swim) and indoor venues (venue) with their facilities -> sites file; prints the routes kept and the orphans under no crag
 ./gradlew :server-segment-importer:run --args="extract-sites utah.osm.pbf --region us-utah --out build/us-utah-sites.ndjson --gnis build/segment-import/us-utah/gnis.txt"   # plus USGS GNIS Domestic Names summits no OSM summit is within 100 m of (gnis-<feature id>, agency, CC0-1.0, USGS credit; the file has no elevation)
 ./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site of their kind is within 50 m of as feed.site records (a feed.diveSite not yet moved counts as published), then the published crags' routes as feed.route records
 ./gradlew :server-segment-importer:run --args="move-sites"   # once, after the AppView that reads feed.site is deployed: move every feed.diveSite to a feed.site of kind dive under the same key (safe to re-run)
@@ -119,6 +119,31 @@ their `water`:
   the rest from their sessions and swims (Add spot). Count the `surf` and `swim` lines before publishing, and fix gaps in OpenStreetMap.
 - **Beach advisories** (water quality, algae, closures) are agency layers mapped as site closures (`siteClosures` in a dataset mapping)
   of kind `swim` or `surf`; only a water kind may map a status to `advisory`, which shows as an Advisory band rather than Closed.
+
+## Indoor venues
+
+`extract-sites` also reads climbing gyms, pools, rinks and indoor tracks (sites/site-import, indoor-venues) into `venue` sites, with
+`publish-sites` writing their `venue` (facilities and pool length; sites file version 8):
+- **Containers:** a named `leisure=sports_centre|fitness_centre` is a venue when it holds (inside its outline, or as a relation member) or is
+  tagged as a facility; a facility belongs to the smallest named container holding it. A fitness centre with none is no venue.
+- **Climbing:** `sport=climbing` (in a `;` list) on a container gives `climbing`, plus `bouldering` with `climbing:boulder=yes`; with
+  `climbing:boulder=yes` and a `no` on `climbing:toprope` or `climbing:sport` (and yes on neither) it gives `bouldering` alone.
+- **Pool:** a `leisure=swimming_pool` inside or as the venue, or `sport=swimming` on a container, gives `pool`; a pool's `length` in metres
+  becomes `poolLength` in centimetres (10 to 100 m kept), the longest when a centre holds several. **Rink:** `leisure=ice_rink` gives
+  `iceRink`. **Indoor track:** `leisure=track` with `indoor=yes` gives `indoorTrack`; an outdoor track gives nothing (lap tracks leave
+  indoor ones out, so the two never overlap).
+- **Standalone:** a named pool, rink or indoor track in no named container is its own venue; an unnamed one there gives nothing.
+- **Private pools never count:** `access=private|no|customers`, `swimming_pool=wading|plunge|hot_tub|reflecting`, or, unless tagged
+  `access=yes|public`, one in a house, apartment or hotel building, or (outside a named container) in `landuse=residential`. The site
+  read reads residential areas and those buildings only near the pools it must place, in four extra passes over the extract.
+- **Placement:** a way or relation at its centroid with half its outline's bounding-box diagonal, within 15 to 500 m; a node 60 m. Ids are
+  the container's (or standalone facility's) `osm-<type>-<id>`.
+- **No filter change.** `extract-sites` reads the full region extract (clipped to `SITES_BBOX` when set), not the osmium trails filter
+  `segment-fetch.sh` builds, so that filter needn't list `leisure=swimming_pool|ice_rink|fitness_centre`.
+- **Per-region check.** Before publishing a region's venues, count its `venue` lines, then sample the pools for private ones: list them
+  with `jq -c 'select(.kind=="venue" and (.venue.facilities|index("pool"))) | [.id,.name]'` over the sites file, open a dozen standalone
+  ones (no other facility) on openstreetmap.org, and look for backyard, hotel, apartment or club pools; fix their `access` or landuse in
+  OpenStreetMap, not here. Also check a few known climbing gyms and rinks are there and say the right facilities.
 
 ## Boundary datasets (land managers' jurisdictions)
 

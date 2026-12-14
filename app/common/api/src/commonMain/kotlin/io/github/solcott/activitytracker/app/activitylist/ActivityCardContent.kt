@@ -11,6 +11,8 @@ import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.segment.SignFigure
+import io.github.solcott.activitytracker.app.segment.VenueGlyph
+import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
@@ -31,6 +33,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.GroupPartner
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
@@ -240,6 +243,15 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
 
     /** A dive's site, by name. */
     fun diveSite(): String? = record.dive?.site
+
+    /**
+     * The indoor venue it was at, by name, in a dive site's place (sites/venues); null unless the viewer may see the visit, which the
+     * AppView serves only at the narrowest of the activity's tier and its Map category.
+     */
+    fun venue(): String? = activity.site?.takeIf { it.kind == SiteKind.VENUE }?.name
+
+    /** The glyph of [venue]'s 16dp steel swatch: its lead facility's. */
+    fun venueGlyph(): VenueGlyph = VenueTexts.leadGlyph(activity.site?.venue)
 
     /** What the athlete wrote about it, shown to two lines. Not `description`, which Swift export leaves out (dev/ios-swift-interop). */
     fun descriptionText(): String? = record.description
