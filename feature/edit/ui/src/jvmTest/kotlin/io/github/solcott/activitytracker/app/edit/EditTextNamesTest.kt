@@ -6,6 +6,11 @@ import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.CragStripTexts
 import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.TicksTexts
+import io.github.solcott.activitytracker.app.record.VenueField
+import io.github.solcott.activitytracker.app.record.VenueNearby
+import io.github.solcott.activitytracker.app.record.VenueNoun
+import io.github.solcott.activitytracker.app.record.VenueOption
+import io.github.solcott.activitytracker.app.record.VenueStripTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -55,12 +60,42 @@ class EditTextNamesTest {
                     EditActivityTexts.peopleTitle,
                 ) +
                 cragTexts() +
+                venueTexts() +
                 tickTexts() +
                 EditActivityTexts.categoryOptions(VisibilityFields(activity = Visibility.SELF)).flatMap {
                     listOfNotNull(it.title, it.line, it.unavailable)
                 }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    /** The Venue strip's lines (sites/venues): the summary, each Nearby state for each noun, each option line, its headings. */
+    private fun venueTexts(): List<AppText> {
+        val option = VenueOption("at://venue/nw", "Northwest Aquatics", persistentListOf("pool", "ice_rink"))
+        val field = VenueField(chosen = option)
+        return VenueNoun.entries.flatMap { noun ->
+            VenueNearby.entries.flatMap { nearby ->
+                val shown = field.copy(noun = noun, nearby = nearby)
+                listOfNotNull(VenueStripTexts.nearbyTitle(shown), VenueStripTexts.nearbyLine(shown))
+            }
+        } +
+            listOf(
+                VenueStripTexts.summary(field),
+                VenueStripTexts.summary(field.copy(matchingOff = true)),
+                VenueStripTexts.summary(VenueField()),
+                VenueStripTexts.line(option.copy(trackStart = true), UnitSystem.Metric),
+                VenueStripTexts.line(option.copy(sessions = 14), UnitSystem.Metric),
+                VenueStripTexts.line(option.copy(distance = 950), UnitSystem.Imperial),
+                VenueStripTexts.line(option.copy(facilities = persistentListOf()), UnitSystem.Metric),
+                VenueStripTexts.title,
+                VenueStripTexts.none,
+                VenueStripTexts.search,
+                VenueStripTexts.searchHint,
+                VenueStripTexts.yoursTitle,
+                VenueStripTexts.nearTitle,
+                VenueStripTexts.noResults,
+                VenueStripTexts.useLocation,
+            )
     }
 
     /** The Crag strip's lines (sites/crags): each source, each option line, its headings. */

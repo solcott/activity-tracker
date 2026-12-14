@@ -57,6 +57,9 @@ object ActivityFormTags {
     const val VISIBILITY = "activity_form_visibility"
     const val DIVE_SITE = "activity_form_dive_site"
     const val CRAG = "activity_form_crag"
+    const val VENUE = "activity_form_venue"
+    const val VENUE_NEARBY = "activity_form_venue_nearby"
+    const val VENUE_USE_LOCATION = "activity_form_venue_use_location"
 }
 
 /**

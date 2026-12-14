@@ -23,7 +23,10 @@ private fun EditActivityStates(@PreviewParameter(EditActivityStates::class) stat
     ScreenPreview { EditActivityUi(state) }
 }
 
-class EditActivityStates : OtherSamples<EditActivityState>(EditActivitySamples.all + (EditActivitySamples.variants - "full" - "keptPublic"))
+class EditActivityStates :
+    OtherSamples<EditActivityState>(
+        EditActivitySamples.all + (EditActivitySamples.variants - "full" - "keptPublic" - "venuePickerNearby" - "venuePickerDenied"),
+    )
 
 /** Brought in from another app (feed/formy-adoption): the ink line under Who sees it, a tall phone to reach the card. */
 @PreviewTest

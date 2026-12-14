@@ -1,5 +1,8 @@
 package io.github.solcott.activitytracker.app.edit
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
@@ -13,6 +16,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.TicksEvent
+import io.github.solcott.activitytracker.app.record.VenueEvent
+import io.github.solcott.activitytracker.app.record.VenueNearby
 import io.github.solcott.activitytracker.app.ui.ActivityFormTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormTicksTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
@@ -58,6 +63,38 @@ class EditActivityUiTest {
         onNodeWithText("None").performClick()
         onNodeWithText("Search crags").assertExists()
         assertEquals(listOf<CragEvent>(CragEvent.Pick(null)), picks)
+    }
+
+    /** sites/venues: a pool swim's Venue strip reads its pick, and opened lists the track's venue first, then theirs, Nearby, None. */
+    @Test
+    fun aPoolSwimsVenueStripListsItsVenuesAndAsks() = runComposeUiTest {
+        val events = mutableListOf<VenueEvent>()
+        val state = EditActivitySamples.variants.getValue("venuePicker")
+        setContent { AppPreview { EditActivityUi(state.copy(venue = state.venue?.copy(eventSink = { events += it }))) } }
+        onNodeWithText("Northwest Aquatics · your pick").assertExists()
+        onNodeWithTag(ActivityFormTags.VENUE).performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Your track starts here").assertExists()
+        onNodeWithText("Pool · 3 sessions").assertExists()
+        onNodeWithText("Find pools near you").assertExists()
+        onNodeWithTag(ActivityFormTags.VENUE_USE_LOCATION).performScrollTo().performClick()
+        onNodeWithText("Search venues").assertExists()
+        assertTrue(VenueEvent.UseLocation in events)
+    }
+
+    /** Where there's no location (the web), the strip has no Nearby row; a ride has no Venue strip at all. */
+    @Test
+    fun noLocationNoNearbyRowAndARideHasNoStrip() = runComposeUiTest {
+        var shown by mutableStateOf(EditActivitySamples.variants.getValue("venuePicker"))
+        shown = shown.copy(venue = shown.venue?.copy(nearby = VenueNearby.Unavailable))
+        setContent { AppPreview { EditActivityUi(shown) } }
+        onNodeWithTag(ActivityFormTags.VENUE).performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Your track starts here").assertExists()
+        onNodeWithTag(ActivityFormTags.VENUE_NEARBY).assertDoesNotExist()
+        shown = EditActivitySamples.variants.getValue("full")
+        waitForIdle()
+        onNodeWithTag(ActivityFormTags.VENUE).assertDoesNotExist()
     }
 
     /** climbing/route-ticks: a climb's Routes strip reads its ticks, the Save bar names Routes, and a tick opens its sheet. */
