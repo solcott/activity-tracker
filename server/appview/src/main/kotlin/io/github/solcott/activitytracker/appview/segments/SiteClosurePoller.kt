@@ -123,6 +123,8 @@ class SiteClosurePoller(
     private suspend fun fetch(dataset: ClosureDataset): List<Feature> =
         withTimeout(FETCH_TIMEOUT) {
             val features = linkedMapOf<String, Feature>()
+            // Every key read, kept or not, so a page of unusable features still counts as a new page.
+            val keys = mutableSetOf<String>()
             var offset = 0
             repeat(MAX_PAGES) { _ ->
                 val response =
@@ -140,8 +142,8 @@ class SiteClosurePoller(
                 val body = json.parseToJsonElement(response.bodyAsText()) as? JsonObject ?: error("not a JSON object")
                 (body["error"] as? JsonObject)?.let { arcGisError -> error("ArcGIS error ${arcGisError["code"]}") }
                 val page = body["features"] as? JsonArray ?: error("no features")
-                val read = page.mapNotNull { element -> featureOf(element as? JsonObject, dataset) }
-                val added = read.count { feature -> features.put(feature.key, feature) == null }
+                val added = page.count { element -> keyOf(element as? JsonObject, dataset)?.let(keys::add) == true }
+                page.mapNotNull { element -> featureOf(element as? JsonObject, dataset) }.forEach { features[it.key] = it }
                 val more = (body["exceededTransferLimit"] as? JsonPrimitive)?.booleanOrNull == true
                 if (!more || page.isEmpty()) return@withTimeout features.values.toList()
                 check(added > 0) { "the layer served a page again: it may not support resultOffset paging" }
@@ -152,13 +154,20 @@ class SiteClosurePoller(
 
     /** A feature of [dataset]'s layer as read; null without a usable key or shape. */
     private fun featureOf(feature: JsonObject?, dataset: ClosureDataset): Feature? {
-        val attributes = (feature?.get("attributes") as? JsonObject).orEmpty().mapKeys { (name, _) -> name.lowercase() }
-        val key = attributes[dataset.key.lowercase()].text()?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_KEY }
+        val attributes = attributesOf(feature)
+        val key = keyOf(feature, dataset)
         val shape = ClosureShape.ofEsri(feature?.get("geometry") as? JsonObject)
         if (key == null || shape == null) return null
         val status = dataset.closures.status
         return Feature(key, shape, status?.stateOf(attributes[status.field.lowercase()].text()))
     }
+
+    private fun attributesOf(feature: JsonObject?): Map<String, JsonElement> =
+        (feature?.get("attributes") as? JsonObject).orEmpty().mapKeys { (name, _) -> name.lowercase() }
+
+    /** A feature's usable key, whatever its shape; null without one. */
+    private fun keyOf(feature: JsonObject?, dataset: ClosureDataset): String? =
+        attributesOf(feature)[dataset.key.lowercase()].text()?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_KEY }
 
     /**
      * Replaces the dataset's features with a complete read's at [now], keeping each unchanged state's start, and schedules the next read.
