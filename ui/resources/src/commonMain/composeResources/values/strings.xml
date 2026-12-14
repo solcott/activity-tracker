@@ -3711,7 +3711,7 @@
     <string name="dive_site_water_label">Water</string>
     <string name="dive_site_visibility_label">Visibility</string>
     <string name="dive_site_your_dives_none">None yet</string>
-    <string name="dive_site_your_rank">#%1$s on the board</string>
+    <string name="dive_site_your_rank">You: #%1$s on the board</string>
     <plurals name="place_names_open">
         <item quantity="one">%1$d proposal to vote on</item>
         <item quantity="other">%1$d proposals to vote on</item>

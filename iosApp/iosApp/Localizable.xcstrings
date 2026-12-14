@@ -14593,7 +14593,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "#%1$@ on the board"
+            "value" : "You: #%1$@ on the board"
           }
         }
       }

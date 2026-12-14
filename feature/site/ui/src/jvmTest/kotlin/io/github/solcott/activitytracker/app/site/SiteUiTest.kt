@@ -104,7 +104,7 @@ class SiteUiTest {
         onNodeWithText("Top regular").assertExists()
         onNodeWithText("Your dives").assertExists()
         onNodeWithText("6 dives").assertExists()
-        onNodeWithText("#4 on the board").assertExists()
+        onNodeWithText("You: #4 on the board").assertExists()
         onNodeWithText("31 dives").performClick()
         assertEquals(SiteEvent.OpenRegulars, events.single())
         val list = onAllNodes(hasScrollAction()).onFirst()

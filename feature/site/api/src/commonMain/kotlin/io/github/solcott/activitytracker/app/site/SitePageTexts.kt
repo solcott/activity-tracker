@@ -171,7 +171,10 @@ object SitePageTexts {
      */
     fun regularValue(entry: SiteRegularEntry?, kind: String): AppText? = entry?.let { SiteRegularsTexts.visits(it.visits, kind) }
 
-    /** The Your dives card's place on the board ("#4 on the board"); null when the viewer isn't on it. */
+    /**
+     * The viewer's own place on the board, under a Regulars or Your dives card's leader ("You: #4 on the board"), so it never reads as the
+     * leader's; null when the viewer isn't on it.
+     */
     fun yourRank(viewer: SiteRegularEntry?): AppText? = viewer?.let { AppText.named("dive_site_your_rank", AppText.whole(it.rank)) }
 
     /** The Your dives card when the viewer has none. */
