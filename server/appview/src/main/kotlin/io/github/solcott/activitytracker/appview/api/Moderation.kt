@@ -163,9 +163,6 @@ internal fun unhiddenTo(viewer: Expression<String>?, author: Column<String>, rec
 internal fun listed(viewer: Did?, account: Column<String>): Op<Boolean> = served(viewer, account) and unhidden(viewer, account)
 
 /**
- * Whether [did]'s account is served to [viewer]: [accountServed] (and not [signedOutHidden] when signed out), or the viewer is the account.
- */
-/**
  * Whether [did]'s account is served whoever asks, for a route that carries no viewer but serves signed-in clients too (avatars, the
  * managing-app callout): [accountServed], with no signed-out opt-out.
  */
@@ -173,6 +170,9 @@ internal fun JdbcTransaction.isAccountServedToAll(did: String): Boolean =
     Actors.select(Actors.status).where { Actors.did eq did }.firstOrNull()?.get(Actors.status) == null &&
         !labelledOnly(did, LabelValues.TAKEDOWN)
 
+/**
+ * Whether [did]'s account is served to [viewer]: [accountServed] (and not [signedOutHidden] when signed out), or the viewer is the account.
+ */
 internal fun JdbcTransaction.isAccountServed(did: String, viewer: Did?): Boolean {
     if (viewer?.value == did) return true
     val actor = Actors.select(Actors.status, Actors.signedOutHidden, Actors.bskyNoUnauthenticated).where { Actors.did eq did }.firstOrNull()
