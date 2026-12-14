@@ -87,6 +87,10 @@ internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInpu
     if (matchable(activity)) {
         val moved = before == null || before.sport != after.sport || before.subSport != after.subSport || before.start != after.start
         if (moved) jobs.enqueueTrack(trackOf(activity), now) else jobs.enqueueTiers(activity, now)
+    } else if (hasVisits(activity)) {
+        // A visit from a pick alone (sites/crags, sites/venues) has no track to match again, and a tier change can leave the merged pick
+        // unchanged (moved into the Map tier's details record), so only re-tiering keeps it at the narrowest of the activity and Map.
+        jobs.enqueueTiers(activity, now)
     }
     enqueueCragIfChanged(activity, before, after, jobs, now)
     enqueueVenueIfChanged(activity, before, after, jobs, now)
