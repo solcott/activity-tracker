@@ -52,6 +52,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -431,15 +432,15 @@ class RepoReindexer(
 
     /**
      * Whether [entry] must be written: it isn't held, or is held at another CID. A collection whose index keeps no CID (likes, follows,
-     * reposts, blocks…) can't say, so a held record of one counts as unchanged, except the profile and the organization declaration, single
-     * records edited in place, which are always written.
+     * reposts, blocks…) can't say, so a held record of one counts as unchanged, except the profile, the organization declaration and
+     * Bluesky's profile, single records edited in place, and vouches, edited in place under their subject's DID, which are always written.
      */
     private fun changedSince(held: Map<String, Map<String, String?>>, entry: RepoEntry): Boolean {
         val collection = held[entry.collection].orEmpty()
         val cid = collection[entry.rkey]
         return when {
             entry.rkey !in collection -> true
-            cid == null -> entry.collection == Nsid.ACTOR_PROFILE || entry.collection == Nsid.ACTOR_ORGANIZATION
+            cid == null -> entry.collection in ALWAYS_WRITTEN
             else -> cid != entry.cid
         }
     }
@@ -492,6 +493,9 @@ class RepoReindexer(
     }
 }
 
+/** Collections whose index keeps no CID but whose held records are edited in place, so a reindex always writes them. */
+private val ALWAYS_WRITTEN = setOf(Nsid.ACTOR_PROFILE, Nsid.ACTOR_ORGANIZATION, Nsid.BSKY_ACTOR_PROFILE, Nsid.ACTOR_VOUCH)
+
 /** Whether a run limited to [collections] (null: every indexed collection) reads every one of [nsids]. */
 private fun covers(collections: Set<String>?, vararg nsids: String): Boolean = collections == null || nsids.all { it in collections }
 
@@ -499,17 +503,32 @@ private fun covers(collections: Set<String>?, vararg nsids: String): Boolean = c
 internal class RepoUnavailableException(val code: String, message: String) : Exception(message)
 
 /**
- * Queues a reindex of [did] in this transaction and returns its id, or the id of a queued or running one (one per account). The reindexer's
- * loop starts it within its poll interval. Indexing calls it for a run of its own (an organization's earlier vouches,
- * clubs/delegated-verification), naming the account as its requester since no operator asked.
+ * Queues a reindex of [did] in this transaction and returns its id, or the id of a queued or running one that reads every one of
+ * [collections] (one active run per account, and at most one queued behind it). A queued run that doesn't is widened to read them too; a
+ * running one gets a run queued behind it. The reindexer's loop starts it within its poll interval. Indexing calls it for a run of its own
+ * (an organization's earlier vouches, clubs/delegated-verification), naming the account as its requester since no operator asked.
  */
 internal fun JdbcTransaction.queueReindex(did: Did, requestedBy: Did, resyncSpaces: Boolean, collections: Set<String>?, now: Long): Long {
     val active =
-        RepoReindexes.select(RepoReindexes.id)
+        RepoReindexes.select(RepoReindexes.id, RepoReindexes.state, RepoReindexes.collections)
             .where { (RepoReindexes.did eq did.value) and (RepoReindexes.state inList ACTIVE_STATES) }
             .orderBy(RepoReindexes.id)
-            .firstOrNull()
-    if (active != null) return active[RepoReindexes.id]
+            .toList()
+    fun ResultRow.reads(): Set<String>? = this[RepoReindexes.collections]?.split(',')?.filter { it.isNotEmpty() }?.toSet()
+    val covering = active.firstOrNull {
+        collections == null && it.reads() == null || collections != null && covers(it.reads(), *collections.toTypedArray())
+    }
+    val queued = active.firstOrNull { it[RepoReindexes.state] == ReindexState.QUEUED.code }
+    if (covering == null && queued != null) {
+        val widened = queued.reads()?.let { reads -> collections?.let { reads + it } }
+        RepoReindexes.update({ RepoReindexes.id eq queued[RepoReindexes.id] }) {
+            it[RepoReindexes.collections] = widened?.sorted()?.joinToString(",")
+            if (resyncSpaces) it[RepoReindexes.resyncSpaces] = true
+        }
+    }
+    (covering ?: queued)?.let {
+        return it[RepoReindexes.id]
+    }
     return RepoReindexes.insert {
             it[RepoReindexes.did] = did.value
             it[RepoReindexes.requestedBy] = requestedBy.value

@@ -64,11 +64,30 @@ class VouchesTest : VouchFixture() {
     }
 
     @Test
+    fun anEditByAnAuthorNoLongerAnOrganizationDropsTheKeptVersion() {
+        nicaAccount()
+        orgClub(league, "Utah League", "utahmtb.org", OrganizationKind.LEAGUE)
+        vouch(nica, league, "utahmtb.org", "Utah League", kind = OrganizationKind.LEAGUE)
+        assertEquals(1, stored().size)
+        commit(nica, Nsid.ACTOR_ORGANIZATION, "self", null)
+        vouch(nica, league, "utahmtb.org", "Utah League", kind = OrganizationKind.LEAGUE, relation = VouchRelation.MEMBER)
+        assertEquals(emptyList(), stored())
+    }
+
+    @Test
     fun aVouchKeyedByAnythingButItsSubjectOrOfItselfIsIgnored() {
         nicaAccount()
         orgClub(league, "Utah League", "utahmtb.org", OrganizationKind.LEAGUE)
         vouch(nica, league, "utahmtb.org", "Utah League", rkey = "3kvouch1")
         vouch(nica, nica, "nica.org", "NICA")
+        assertEquals(emptyList(), stored())
+    }
+
+    @Test
+    fun aVouchOfASubjectTooLongToKeepIsDropped() {
+        nicaAccount()
+        val long = "did:plc:" + "a".repeat(300)
+        vouch(nica, long, "long.example", "Long")
         assertEquals(emptyList(), stored())
     }
 

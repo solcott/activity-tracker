@@ -340,6 +340,20 @@ class RepoReindexerTest {
     }
 
     @Test
+    fun `a missed edit of the Bluesky profile dropping its label is read again`() {
+        seed()
+        val labelled = """{"labels":{"${'$'}type":"com.atproto.label.defs#selfLabels","values":[{"val":"!no-unauthenticated"}]}}"""
+        live(Nsid.BSKY_ACTOR_PROFILE, "self", labelled, "3a4")
+        fun hidden() = runBlocking {
+            db.tx { Actors.select(Actors.bskyNoUnauthenticated).where { Actors.did eq alice.value }.single()[Actors.bskyNoUnauthenticated] }
+        }
+        assertTrue(hidden())
+        car = repo.repo(current + ("${Nsid.BSKY_ACTOR_PROFILE}/self" to record("""{"displayName":"Alice"}""")), rev = "3b0")
+        assertEquals(ReindexState.SUCCEEDED, reindex().state)
+        assertFalse(hidden(), "the label is gone from her repo")
+    }
+
+    @Test
     fun `a record created live during the fetch isn't removed`() {
         seed()
         car = repo.repo(current, rev = "3b0")
@@ -358,6 +372,30 @@ class RepoReindexerTest {
             assertEquals(ReindexState.QUEUED, second.state)
             assertEquals(listOf(first.id), reindexer.runs(alice).map { it.id })
         }
+
+    @Test
+    fun `asking for collections a queued run doesn't read queues another, and one it reads returns it`() =
+        runBlocking<Unit> {
+            val formy = reindexer.request(alice, alice, resyncSpaces = false, collections = setOf(Nsid.FORMY_ACTIVITY, Nsid.ACTOR_PROFILE))
+            val widened = reindexer.request(alice, alice, resyncSpaces = false, collections = setOf(Nsid.ACTOR_VOUCH))
+            assertEquals(formy.id, widened.id, "a queued run is widened")
+            assertEquals(setOf(Nsid.FORMY_ACTIVITY, Nsid.ACTOR_PROFILE, Nsid.ACTOR_VOUCH), collectionsOf(formy.id))
+            // Once it runs it can't be widened: what it doesn't read gets a run of its own, which later asks reuse.
+            db.tx { RepoReindexes.update({ RepoReindexes.id eq formy.id }) { it[state] = ReindexState.RUNNING.code } }
+            val follow = reindexer.request(alice, operator)
+            assertTrue(follow.id != formy.id, "a limited running run doesn't read everything")
+            assertNull(collectionsOf(follow.id))
+            assertEquals(formy.id, reindexer.request(alice, alice, resyncSpaces = false, collections = setOf(Nsid.ACTOR_VOUCH)).id)
+            assertEquals(follow.id, reindexer.request(alice, alice, resyncSpaces = false, collections = setOf(Nsid.GRAPH_FOLLOW)).id)
+        }
+
+    private suspend fun collectionsOf(id: Long): Set<String>? = db.tx {
+        RepoReindexes.select(RepoReindexes.collections)
+            .where { RepoReindexes.id eq id }
+            .single()[RepoReindexes.collections]
+            ?.split(',')
+            ?.toSet()
+    }
 
     @Test
     fun `a commit signed by another key changes nothing`() {

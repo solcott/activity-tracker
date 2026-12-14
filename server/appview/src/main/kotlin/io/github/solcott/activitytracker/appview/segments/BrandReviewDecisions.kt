@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.appview.identity.IdentityOperations
 import io.github.solcott.activitytracker.appview.identity.NameHolder
 import io.github.solcott.activitytracker.appview.identity.ReservationOwner
 import io.github.solcott.activitytracker.appview.identity.ReservedNames.Companion.reservedNames
+import io.github.solcott.activitytracker.appview.index.backfillVouchesOf
+import io.github.solcott.activitytracker.appview.index.isOrganization
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
@@ -181,13 +183,17 @@ class BrandReviewDecisions(
 
     private suspend fun decide(did: String, domain: String, decision: String, by: Did) = db.tx { write(did, domain, decision, by) }
 
+    /** Writes the decision; a brand it makes count is newly an organization, so its earlier vouches are read again. */
     private fun JdbcTransaction.write(did: String, domain: String, decision: String, by: Did) {
+        val now = clock.now().toEpochMilliseconds()
+        val wasOrganization = isOrganization(did)
         BrandReviews.upsert {
             it[BrandReviews.did] = did
             it[BrandReviews.domain] = domain
             it[BrandReviews.decision] = decision
             it[decidedBy] = by.value
-            it[decidedAt] = clock.now().toEpochMilliseconds()
+            it[decidedAt] = now
         }
+        if (!wasOrganization && isOrganization(did)) backfillVouchesOf(did, now)
     }
 }
