@@ -2,7 +2,7 @@
 version: 1
 slug: "olcott-activitytracker-app-site-siteui-kt-d7aca435"
 primary_target: "feature/site/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/site/SiteUi.kt"
-related_targets: ["iosApp/iosApp/Screens/SitePage.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/PlaceSignView.kt","iosApp/iosApp/Design/PlaceSignView.swift","iosApp/iosApp/Design/PlaceSignStyle.swift","ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/theme/PlaceSignColors.kt","feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/ActivityDetailUi.kt","iosApp/iosApp/Screens/ActivityPage.swift","iosApp/iosApp/Screens/ActivityPageCards.swift","feature/edit/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/edit/EditActivityUi.kt","iosApp/iosApp/Screens/EditActivityView.swift","feature/site/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/site/CreateSiteUi.kt","iosApp/iosApp/Screens/CreateSiteView.swift"]
+related_targets: ["iosApp/iosApp/Screens/SitePage.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/PlaceSignView.kt","iosApp/iosApp/Design/PlaceSignView.swift","iosApp/iosApp/Design/PlaceSignStyle.swift","ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/theme/PlaceSignColors.kt","feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/ActivityDetailUi.kt","iosApp/iosApp/Screens/ActivityPage.swift","iosApp/iosApp/Screens/ActivityPageCards.swift","feature/edit/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/edit/EditActivityUi.kt","iosApp/iosApp/Screens/EditActivityView.swift","feature/site/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/site/CreateSiteUi.kt","iosApp/iosApp/Screens/CreateSiteView.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/ActivityCard.kt","iosApp/iosApp/Screens/ActivityCardView.swift"]
 ---
 
 # Places: the summit and pass page, and an activity's Summits and passes card
@@ -142,3 +142,29 @@ Verdict: fix. The sea-glass board with its faint swell arcs and the cream glyph-
 6. The iOS cell strip lost its own top hairline, which doubled the list's separator.
 
 Kept: Algae as both the Hazards cell and a chip, as the sketch shows, so one swimmer's warning is never hidden behind the majority; "1 h 48 min in" from the shared duration format.
+
+## Venue round (indoor-venues, 2026-12-13)
+
+Mode: Operate. Audience: a lap swimmer, gym climber, skater, curler or indoor-track runner logging a session that has no GPS track, often at home that evening, and anyone looking at who comes to a pool, gym or rink. Job: say where the session was in one or two taps, and on the venue's page see what it holds, how often they've been, who comes most for their sport, and the sessions they may see. Constraints as above, plus Edit activity's About card (`EditActivityUi.kt`, iOS `EditActivityView`) for the Venue strip, and the activity card (`ActivityCard.kt`, iOS `ActivityCardView`) and the activity page's story for the venue line; OpenSpec change `indoor-venues`.
+
+Picks from `.impeccable/mocks/decision/indoor-venues-details.html`:
+1. **B · Steel board with a row of facility chips.** The sixth sign look, `PlaceSignLook.Venue`, one board for every venue:
+   - steel blue-grey `#2C4757`, ink `#EAF1F5` (about 9:1), muted `#B4C8D3` (above 4.5:1), with faint horizontal lines drawn behind (as granite has contour rings);
+   - the light tile in the mark's slot holds the roof glyph over "Venue", the same on every venue;
+   - under the name, one light chip per facility, in the tile's colours, each its glyph and word: "Climbing walls", "Bouldering", "Pool" (or "Pool 50 m", "Pool 25 yd" when OSM gives its length), "Ice rink", "Indoor track"; the chips wrap;
+   - the kicker reads "Indoor venue";
+   - figures Visits, This year and Athletes, each left out when zero or unknown.
+2. **B · A Sports card that narrows the page, under A's Your sessions here.** The sheet's lead (`mapSheetLead()`) is Your sessions here (sessions, first, latest as Stat Blocks in thirds, the first-this-year line under them), absent when the viewer has none. Then Sports here: one row per sport the venue's visible visits come in, with its icon, its facility as the line and its visit count trailing, most visits first. Under it a sport choice (All plus each sport) narrows Regulars and Activities to that sport. Then Regulars and Activities.
+3. **A · Your venues first, Nearby on request, then search.** A Venue strip in Edit activity's About card after Title, for sports that admit venues. Open, its choices are inline as the Crag strip's: Your venues (venues the athlete picked before that fit the sport, most sessions first, each with "Pool · 14 sessions"), then the Nearby row, then None, then Search venues. Closed: "Northwest Aquatics · your pick" or "None". On iOS a DisclosureGroup row with an inline picker. Save names the change ("Save · Venue").
+4. **A · Our row first, then the system prompt; denial is one quiet line.** The Nearby row reads "Find pools near you" (the sport's noun: pools, climbing gyms, rinks, tracks) over "Uses your location once to list venues. It isn't saved or shared." with a tonal "Use my location" button. Tapping it shows the system prompt; while finding, "Finding pools near you…"; the results replace the row in place under "Near you", nearest first with the distance in the viewer's units. Denied or unavailable: "Location is off. Search by name below." with "Turn it on in Settings to see nearby venues." as its line, never a second ask that session. None within 25 km: "No pools mapped near you. Search by name below." Web has no location and shows no row.
+5. **B · A Venue card, and the venue's name on the story and the feed card.** A session with a visible venue visit shows a Venue card of one place row above Summits and passes, the row trailing the owner's session count there ("14th" over "your session"), others nothing. The feed card and the activity page's story show the venue's name in the place a dive's site already shows (feed card item 4, under the title), with the steel swatch at 16px, only where the viewer may see the visit.
+
+Settled with the user: a track that starts inside a venue's radius only suggests it ("Your track starts here", first in the open strip), never visits it until picked; no gym routes in this change or in `climbing-route-ticks`.
+
+Refuses: a colour per facility (C: it spends four colours and collides with the dive navy and the sea-glass), a picker page of its own, asking for the location when the strip opens, a nag after a refusal, leaderboards, and any line or card that shows a venue where the viewer couldn't see the activity's map.
+
+Decisions taken while recording (not in the sketch):
+- The row swatch is steel with the lead facility's glyph (hold, waves, skate, oval), not the roof: rows of venues must tell a gym from a pool at a glance, and the line under the name names the facilities.
+- The sport choice is a segmented control for two to four sports and a menu button ("Sport: All") for more (DESIGN.md: don't squeeze many choices into a segmented control); with one sport there is no choice and Sports here is one row.
+- Steel sits nearer the summit granite and the dive navy than the other signs do; the finish review checks the swatches apart in a mixed browse list in both themes.
+- Venues come only from OpenStreetMap in this change; athletes can't create one.
