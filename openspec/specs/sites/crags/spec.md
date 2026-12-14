@@ -125,14 +125,19 @@ The tile SHALL hold a carabiner over the grade range as the record writes it, th
 Under its sign, a crag's page SHALL show, in order:
 1. the Conditions card, first in the sheet;
 2. for an active crag, Top regular and Your visits;
-3. Names and About, whose About adds the crag's rock and styles;
-4. the visits the viewer may see, titled Climbs.
+3. the Routes card, when the crag has routes (`climbing/route-records`);
+4. Names and About, whose About adds the crag's rock and styles;
+5. the visits the viewer may see, titled Climbs.
 
 It SHALL show no dive photos.
 
 #### Scenario: Sheet at rest
 - **WHEN** a viewer opens Left Flank on a phone
 - **THEN** the resting sheet shows the sign and the Conditions card
+
+#### Scenario: Crag with routes
+- **WHEN** a viewer scrolls Left Flank's page past Top regular and Your visits
+- **THEN** the Routes card comes next, before Names and About
 
 ### Requirement: Crags in place rows
 A crag in a place row SHALL show the sandstone swatch with the carabiner, or the boulder glyph for a boulder field. Its line SHALL hold the kicker's words and the area, and the grade range SHALL trail as a value over the route or problem count.
@@ -263,3 +268,10 @@ The iOS app SHALL draw the crag sign, the Conditions card with its band, the cra
 #### Scenario: Crag on iPhone
 - **WHEN** a viewer opens Left Flank in the iOS app
 - **THEN** it shows the sandstone sign with its tile, kicker, area line and figures, and the Conditions card under it, as the Compose page does
+
+### Requirement: The crag sign counts its route records
+A crag's Routes figure SHALL be its record's route count while the crag has no active route records (`climbing/route-records`), and the count of its active routes once it has any.
+
+#### Scenario: Routes counted from records
+- **WHEN** Left Flank's record says 64 routes and 70 of its route records are active
+- **THEN** its sign shows 70 Routes
