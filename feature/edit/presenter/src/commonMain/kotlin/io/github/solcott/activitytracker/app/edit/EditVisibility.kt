@@ -24,7 +24,8 @@ import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 
 /**
  * Who may see an activity being edited: as saved ([saved], once [seed]ed) and as the athlete has it now ([choice]), each category capped at
- * the activity. Only the categories it has data in are offered, and Gear while the form lists gear ([listsGear]). Show in club feeds
+ * the activity. Only the categories it has data in are offered, Gear while the form lists gear ([listsGear]), and Map while it names a
+ * venue ([namesVenue], feed/detail-visibility), starting at the athlete's Map default when the activity had no map data. Show in club feeds
  * (clubs/club-feed) is offered to an athlete in a club and saved with the activity's other fields ([clubsHiddenChanged]).
  */
 @Stable
@@ -35,9 +36,12 @@ internal constructor(
     private val listsGear: () -> Boolean = { false },
     private val listsTicks: () -> Boolean = { false },
     private val spacesUnsupported: Boolean = false,
+    private val namesVenue: () -> Boolean = { false },
 ) {
     private var saved by mutableStateOf<VisibilityChoice?>(null)
     private var choice by mutableStateOf<VisibilityChoice?>(null)
+    // Whether the athlete set Map themselves (or matched or defaulted every category), after which a venue's Map isn't prefilled.
+    private var mapChosen by mutableStateOf(false)
     private var offered by mutableStateOf(emptyList<String>())
     private var runningForm by mutableStateOf(false)
     private var keptPublicBy by mutableStateOf<String?>(null)
@@ -64,6 +68,7 @@ internal constructor(
         val tiers = DetailCategory.currentTiers(visibility, view, streams)
         saved = VisibilityChoice(visibility, tiers)
         choice = saved
+        mapChosen = false
         savedClubsHidden = view.record.clubsHidden == true
         clubsHidden = savedClubsHidden
         offered = DetailCategory.all.filter { it in tiers }
@@ -72,19 +77,35 @@ internal constructor(
         keptPublicBy = view.viewer?.sharedCore?.takeIf { it.public }?.let { it.name.orEmpty() }
     }
 
-    // Gear picked and ticks added on the form are data too: their categories are offered from the first one.
+    // Gear picked, ticks added and a venue named on the form are data too: their categories are offered from the first one.
     private val offeredNow: List<String>
         get() {
             val gear = listsGear()
             val ticks = listsTicks()
+            val venue = namesVenue()
             return DetailCategory.all.filter {
-                it in offered || (gear && it == DetailCategory.GEAR) || (ticks && it == DetailCategory.TICKS)
+                it in offered ||
+                    (gear && it == DetailCategory.GEAR) ||
+                    (ticks && it == DetailCategory.TICKS) ||
+                    (venue && it == DetailCategory.MAP)
             }
+        }
+
+    /**
+     * [choice] as the form has it now: Map, newly offered by a venue named on an activity with no map data and not yet chosen, starts at the
+     * athlete's Map default (capped at the activity), as a new activity's would.
+     */
+    private val shown: VisibilityChoice?
+        get() {
+            val now = choice ?: return null
+            val mapDefault = defaults?.tiers?.get(DetailCategory.MAP)
+            val prefill = namesVenue() && DetailCategory.MAP !in offered && !mapChosen && mapDefault != null
+            return if (prefill) now.withCategory(DetailCategory.MAP, checkNotNull(mapDefault)) else now
         }
 
     /** What the form shows; null until loaded. */
     val fields: VisibilityFields?
-        get() = choice?.let {
+        get() = shown?.let {
             fieldsOf(it, canChoose, ::onEvent, approvesFollowers(), offeredNow)
                 .copy(
                     runningForm = runningForm,
@@ -98,18 +119,18 @@ internal constructor(
 
     /** The choice as the athlete has it now; null until loaded. */
     val current: VisibilityChoice?
-        get() = choice
+        get() = shown
 
     /** The choice to save, if the athlete changed it. */
     val changed: VisibilityChoice?
-        get() = choice?.takeIf { it != saved }
+        get() = shown?.takeIf { it != saved }
 
     /** Saving would make a Public activity less visible, which can't recall copies already published: the athlete is asked first. */
     var confirmingNarrowing by mutableStateOf(false)
         private set
 
     private val narrowsPublic: Boolean
-        get() = saved?.activity == Visibility.PUBLIC && choice?.activity != Visibility.PUBLIC
+        get() = saved?.activity == Visibility.PUBLIC && shown?.activity != Visibility.PUBLIC
 
     /** Runs [save], unless it would narrow a Public activity: then asks first ([confirmingNarrowing]). */
     fun save(save: () -> Unit) {
@@ -162,7 +183,16 @@ internal constructor(
             event is VisibilityEvent.ClubsShownChanged -> clubsHidden = !event.shown
             !canChoose -> Unit
             event is VisibilityEvent.CategoryChanged && event.category !in offeredNow -> Unit
-            else -> choice = choice?.after(event, offeredNow, defaults)
+            else -> {
+                if (
+                    (event is VisibilityEvent.CategoryChanged && event.category == DetailCategory.MAP) ||
+                        event == VisibilityEvent.MatchActivity ||
+                        event == VisibilityEvent.UseDefaults
+                ) {
+                    mapChosen = DetailCategory.MAP in offeredNow
+                }
+                choice = shown?.after(event, offeredNow, defaults)
+            }
         }
     }
 }
@@ -174,8 +204,11 @@ internal fun rememberEditVisibility(
     approvesFollowers: () -> Boolean,
     listsGear: () -> Boolean = { false },
     listsTicks: () -> Boolean = { false },
+    namesVenue: () -> Boolean = { false },
 ): EditVisibility {
-    val state = remember { EditVisibility(defaults.canChoose, approvesFollowers, listsGear, listsTicks, defaults.spacesUnsupported) }
+    val state = remember {
+        EditVisibility(defaults.canChoose, approvesFollowers, listsGear, listsTicks, defaults.spacesUnsupported, namesVenue)
+    }
     LaunchedEffect(state) {
         state.defaults = runSuspendCatching { defaults.load() }.getOrNull()
         state.clubsOffered = defaults.clubFeed().offered

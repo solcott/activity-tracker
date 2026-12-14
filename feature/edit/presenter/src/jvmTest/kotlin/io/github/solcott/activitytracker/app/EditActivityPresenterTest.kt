@@ -30,6 +30,8 @@ import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
 import io.github.solcott.activitytracker.app.record.TicksEvent
+import io.github.solcott.activitytracker.app.record.VenueEvent
+import io.github.solcott.activitytracker.app.record.VenueNearby
 import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.site.CreateRouteScreen
 import io.github.solcott.activitytracker.app.site.PickedRoute
@@ -53,6 +55,11 @@ import io.github.solcott.activitytracker.data.gear.GearRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.sites.VenuePicks
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.PlaceLocator
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -193,6 +200,24 @@ class EditActivityPresenterTest {
         return if (distance == null) site else """{"site":$site,"distance":$distance${if (chosen) ""","chosen":true""" else ""}}"""
     }
 
+    /** The athlete's venues and the track-start venue `getActivityVenues` serves (sites/venues). */
+    private var yourVenues = emptyList<String>()
+    private var trackStartVenue: String? = null
+
+    /** The venues `searchSites` finds in a box, and how many times it was asked. */
+    private var venuesInBox = emptyList<String>()
+    private val boxQueries = mutableListOf<String>()
+
+    /** The venues `searchSiteNames` finds by name. */
+    private var foundVenues = emptyList<String>()
+
+    private fun venueView(rkey: String, name: String, lat: Int = 476120000, lng: Int = -1223350000): String =
+        """{"uri":"at://did:plc:importer/${Nsid.FEED_SITE}/$rkey","cid":"bafyvenue","kind":"venue",""" +
+            """"creator":{"did":"did:plc:importer","handle":"importer.test"},""" +
+            """"record":{"${'$'}type":"${Nsid.FEED_SITE}","kind":"venue","name":"$name",""" +
+            """"lat":$lat,"lng":$lng,"radius":60,"source":"osm","license":"ODbL-1.0",""" +
+            """"venue":{"facilities":["pool"]},"createdAt":"2026-01-01T00:00:00Z"},"status":"active","indexedAt":"2026-01-01T00:00:00Z"}"""
+
     /** The ticks `getActivity` serves with the activity, as a JSON array, when set (climbing/route-ticks). */
     private var viewTicks: String? = null
 
@@ -233,7 +258,21 @@ class EditActivityPresenterTest {
 
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY_CRAGS}" -> respond("""{"crags":$activityCrags}""", headers = json)
 
-                    "/xrpc/${Nsid.FEED_SEARCH_SITE_NAMES}" -> respond("""{"sites":$foundCrags}""", headers = json)
+                    "/xrpc/${Nsid.FEED_SEARCH_SITE_NAMES}" -> {
+                        val venues = request.url.parameters.getAll("kinds").orEmpty().contains("venue")
+                        respond("""{"sites":${if (venues) foundVenues else foundCrags}}""", headers = json)
+                    }
+
+                    "/xrpc/${Nsid.FEED_GET_ACTIVITY_VENUES}" -> {
+                        val yours = yourVenues.joinToString(",", "[", "]")
+                        val start = trackStartVenue?.let { ""","trackStart":$it""" }.orEmpty()
+                        respond("""{"yours":$yours$start}""", headers = json)
+                    }
+
+                    "/xrpc/${Nsid.FEED_SEARCH_SITES}" -> {
+                        boxQueries += request.url.encodedQuery
+                        respond("""{"sites":${venuesInBox.joinToString(",", "[", "]")}}""", headers = json)
+                    }
 
                     "/xrpc/${Nsid.FEED_GET_CRAG_ROUTES}" ->
                         respond("""{"routes":$cragRoutes,"styleCounts":[],"total":${cragRoutes.size}}""", headers = json)
@@ -434,9 +473,27 @@ class EditActivityPresenterTest {
                 SiteRepository(clients),
                 RouteRepository(clients, zones.writer, zones.outbox, Clock.System),
                 routePicks,
+                VenuePicks(clients),
+                locator,
             )
         }
     }
+
+    /** Where the Venue strip's Nearby row reads the athlete's location: [fix] once [permission] allows. */
+    private var permission: Boolean? = true
+    private var fix: GeoPoint? = GeoPoint(47.61234, -122.33456)
+    private var fixReads = 0
+    private val locator =
+        object : PlaceLocator {
+            override val hold: Duration = 2.seconds
+
+            override fun permission(): Boolean? = permission
+
+            override suspend fun here(): GeoPoint? {
+                fixReads++
+                return fix
+            }
+        }
 
     /** A stand-in for the screen while it's being recreated. */
     private val hidden =
@@ -918,6 +975,205 @@ class EditActivityPresenterTest {
             assertEquals(listOf("Left Flank"), found.crag?.results?.map { it.name })
             found.crag?.eventSink?.invoke(CragEvent.Pick(leftFlank))
             assertEquals("Left Flank", awaitUntil { it.crag?.chosen != null }.crag?.chosen?.name)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun EditActivityState.offersMap() = visibility?.categories?.any { it.category == DetailCategory.MAP } == true
+
+    private val poolSwim =
+        """{"sport":"swim","subSport":"pool","startedAt":"2026-09-30T10:00:00Z","elapsedTime":1800,""" +
+            """"createdAt":"2026-09-30T10:31:00Z","title":"Morning laps"}"""
+    private val northwest = "at://did:plc:importer/${Nsid.FEED_SITE}/northwest"
+    private val eastside = "at://did:plc:importer/${Nsid.FEED_SITE}/eastside"
+
+    /**
+     * sites/venues: a pool swim's strip lists the venue its track starts in first, then the athlete's venues; a pick saves once, under
+     * Map, and offers Map from the athlete's default.
+     */
+    @Test
+    fun aPoolSwimsVenueStripListsTrackStartFirstAndSavesAPickOnce() = runTest {
+        record = poolSwim
+        yourVenues = listOf("""{"site":${venueView("eastside", "Eastside Pool")},"sessions":14}""")
+        trackStartVenue = venueView("northwest", "Northwest Aquatics")
+        gate = CompletableDeferred()
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.venue?.loading == false }
+            val venue = assertNotNull(loaded.venue)
+            assertEquals("Northwest Aquatics", venue.trackStart?.name)
+            assertEquals(listOf(14), venue.yours.map { it.sessions })
+            assertTrue(venue.noneChosen, "the track's venue is a suggestion only")
+            assertTrue(venue.offersAsk)
+            assertTrue(loaded.changes.isEmpty())
+            assertFalse(loaded.offersMap(), "no map data yet")
+
+            venue.eventSink(VenueEvent.Pick(northwest))
+            // Map joins Who sees it once the pick is composed, a frame after the pick itself.
+            val picked = awaitUntil { it.venue?.chosen?.uri == northwest && it.offersMap() }
+            assertEquals("Northwest Aquatics", picked.venue?.chosen?.name)
+            assertEquals(listOf(EditPart.Venue), picked.changes.map { it.part })
+            assertTrue(picked.offersMap(), "a venue is map data")
+            picked.eventSink(EditActivityEvent.Save)
+            awaitUntil { it.saving }
+            picked.eventSink(EditActivityEvent.Save)
+            gate.complete(Unit)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        assertEquals(northwest, putRecords.single().venue?.site?.value, "the pick in the public record, written once")
+    }
+
+    /** None over a stored pick saves an empty pick; None with nothing stored changes nothing. */
+    @Test
+    fun choosingNoneOverAPickSavesAnEmptyPick() = runTest {
+        record = poolSwim.dropLast(1) + ""","venue":{"site":"$northwest"}}"""
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.venue?.loading == false }
+            assertEquals(northwest, loaded.venue?.chosen?.uri)
+            loaded.venue?.eventSink?.invoke(VenueEvent.Pick(null))
+            val none = awaitUntil { it.venue?.noneChosen == true }
+            assertEquals(listOf(EditPart.Venue), none.changes.map { it.part })
+            none.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        assertNull(assertNotNull(putRecords.single().venue).site)
+    }
+
+    /**
+     * Use my location reads one fix, rounds it, lists the venues around it nearest first with their distances, and keeps it out of what's
+     * saved: the box names only the rounded point, and neither the outbox nor the record holds it. Closing the strip drops it.
+     */
+    @Test
+    fun useMyLocationListsVenuesNearestFirstAndNeverSavesTheFix() = runTest {
+        record = poolSwim
+        venuesInBox =
+            listOf(
+                venueView("eastside", "Eastside Pool", lat = 476500000, lng = -1222000000),
+                venueView("northwest", "Northwest Aquatics", lat = 476130000, lng = -1223350000),
+            )
+        gate = CompletableDeferred()
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.venue?.loading == false }
+            loaded.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            val found = awaitUntil { it.venue?.nearby == VenueNearby.Found }
+            val near = assertNotNull(found.venue).near
+            assertEquals(listOf("Northwest Aquatics", "Eastside Pool"), near.map { it.name })
+            assertTrue(near.first().distance!! < near.last().distance!!)
+            assertEquals(1, fixReads)
+            assertTrue(boxQueries.single().contains("kinds=venue"))
+            assertTrue(boxQueries.single().contains("facilities=pool"))
+            assertFalse(boxQueries.single().contains("476123"), "the box is built around the rounded fix")
+
+            found.venue?.eventSink?.invoke(VenueEvent.Pick(northwest))
+            val picked = awaitUntil { it.venue?.chosen?.uri == northwest }
+            picked.eventSink(EditActivityEvent.Save)
+            awaitUntil { it.saving }
+            val rows = db.outbox().pending(alice.value)
+            assertTrue(rows.isNotEmpty())
+            rows.forEach { row ->
+                val stored = "${row.payload} ${row.recordJson}"
+                assertFalse(stored.contains("47.61") || stored.contains("4761") || stored.contains("-122.33"), stored)
+            }
+            gate.complete(Unit)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        val saved = AtJson.encodeToString(ActivityRecord.serializer(), putRecords.single())
+        assertFalse(saved.contains("47.61") || saved.contains("4761"), saved)
+    }
+
+    /** Closing the strip drops the fix and what it found; the row offers the ask again. */
+    @Test
+    fun closingTheStripDropsTheFix() = runTest {
+        record = poolSwim
+        venuesInBox = listOf(venueView("northwest", "Northwest Aquatics"))
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitUntil { it.venue?.loading == false }.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            awaitUntil { it.venue?.nearby == VenueNearby.Found }.venue?.eventSink?.invoke(VenueEvent.Closed)
+            val closed = awaitUntil { it.venue?.nearby == VenueNearby.Offer }
+            assertTrue(closed.venue?.near?.isEmpty() == true)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Asking: the platform's permission first; a refusal turns the row off, and tapping again asks nothing. */
+    @Test
+    fun aRefusalIsNeverAskedAgain() = runTest {
+        record = poolSwim
+        permission = null
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitUntil { it.venue?.loading == false }.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            val asking = awaitUntil { it.venue?.askPermission == true }
+            asking.venue?.eventSink?.invoke(VenueEvent.PermissionResult(granted = false))
+            val off = awaitUntil { it.venue?.nearby == VenueNearby.Off }
+            assertFalse(off.venue?.askPermission == true)
+            off.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            off.venue?.eventSink?.invoke(VenueEvent.Closed)
+            testScheduler.runCurrent()
+            for (later in cancelAndConsumeRemainingEvents().filterIsInstance<app.cash.turbine.Event.Item<EditActivityState>>()) {
+                assertEquals(VenueNearby.Off, later.value.venue?.nearby)
+                assertFalse(later.value.venue?.askPermission == true, "no second ask")
+            }
+            assertEquals(0, fixReads)
+        }
+    }
+
+    /** A granted ask reads the fix; an empty box says no venues are mapped near. */
+    @Test
+    fun noVenuesNearby() = runTest {
+        record = poolSwim
+        permission = null
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitUntil { it.venue?.loading == false }.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            awaitUntil { it.venue?.askPermission == true }.venue?.eventSink?.invoke(VenueEvent.PermissionResult(granted = true))
+            val none = awaitUntil { it.venue?.nearby == VenueNearby.NoneNearby }
+            assertTrue(none.venue?.near?.isEmpty() == true)
+            assertEquals(1, fixReads)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** No fix from the platform reads as location off. */
+    @Test
+    fun noFixIsLocationOff() = runTest {
+        record = poolSwim
+        fix = null
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitUntil { it.venue?.loading == false }.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            awaitUntil { it.venue?.nearby == VenueNearby.Off }
+            assertTrue(boxQueries.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Where the platform has no location (the web), there is no Nearby row; the search still finds venues by name. */
+    @Test
+    fun noLocationNoNearbyRowButSearch() = runTest {
+        record = poolSwim
+        permission = false
+        foundVenues = listOf(venueView("eastside", "Eastside Pool"))
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val venue = assertNotNull(awaitUntil { it.venue?.loading == false }.venue)
+            assertFalse(venue.offersNearby)
+            venue.query.setTextAndPlaceCursorAtEnd("east")
+            val found = awaitUntil { it.venue?.results?.isNotEmpty() == true }
+            assertEquals(listOf("Eastside Pool"), found.venue?.results?.map { it.name })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** No venue admits a ride or an open-water dive: no strip. */
+    @Test
+    fun aDiveHasNoVenueStrip() = runTest {
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().venue)
             cancelAndIgnoreRemainingEvents()
         }
     }
