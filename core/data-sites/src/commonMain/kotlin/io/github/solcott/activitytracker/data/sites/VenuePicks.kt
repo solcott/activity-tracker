@@ -28,21 +28,26 @@ class VenuePicks(private val clients: SessionClients) {
     suspend fun activityVenues(activity: AtUri): GetActivityVenues.Output =
         clients.appView.query(GetActivityVenues.method, GetActivityVenues.Params(activity))
 
-    /** Up to [limit] venues holding any of [facilities] whose name contains [query], best match first, nearest [near] within a match. */
-    suspend fun search(query: String, facilities: List<String>, near: GeoPoint? = null, limit: Int = SEARCH_LIMIT): List<SiteView> =
-        clients.appView
+    /**
+     * Up to [limit] venues holding any of [facilities] whose name contains [query], best match first, nearest [near] within a match. [near]
+     * is sent rounded to 0.01° ([rounded]), like the Nearby box.
+     */
+    suspend fun search(query: String, facilities: List<String>, near: GeoPoint? = null, limit: Int = SEARCH_LIMIT): List<SiteView> {
+        val at = near?.let(::rounded)
+        return clients.appView
             .query(
                 SearchSiteNames.method,
                 SearchSiteNames.Params(
                     query,
-                    nearLat = near?.let { e7(it.lat) },
-                    nearLng = near?.let { e7(it.lng) },
+                    nearLat = at?.let { e7(it.lat) },
+                    nearLng = at?.let { e7(it.lng) },
                     kinds = listOf(SiteKind.VENUE),
                     facilities = facilities,
                     limit = limit,
                 ),
             )
             .sites
+    }
 
     /**
      * The venues holding any of [facilities] within [NEARBY_RADIUS_M] each way of [fix], up to [NEARBY_CAP], nearest first, each with its
