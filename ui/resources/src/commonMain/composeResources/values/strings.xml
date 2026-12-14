@@ -5463,4 +5463,74 @@
     <string name="name_reserved_field_account">“%1$s” is a reserved name. Unless this account belongs to %1$s, it will show as @%2$s.</string>
     <string name="name_reserved_notice_title">Your name is reserved</string>
     <string name="name_reserved_notice_body">“%1$s” is reserved. Unless this account belongs to %1$s, it shows as @%2$s.</string>
+    <!-- Amenities beside places (places/amenities): AmenityTexts. -->
+    <string name="amenity_kind_trailhead">Trailhead</string>
+    <string name="amenity_kind_parking">Parking</string>
+    <string name="amenity_kind_drinking_water">Drinking water</string>
+    <string name="amenity_kind_toilets">Toilets</string>
+    <string name="amenity_kind_shelter">Shelter</string>
+    <string name="amenity_kind_hut">Hut</string>
+    <string name="amenity_kind_viewpoint">Viewpoint</string>
+    <string name="amenity_kind_waterfall">Waterfall</string>
+    <string name="amenity_kind_bike_repair">Bike repair station</string>
+    <string name="amenity_kind_slipway">Boat launch</string>
+    <string name="amenity_kind_dive_centre">Dive centre</string>
+    <string name="amenity_title_along">Along the way</string>
+    <string name="amenity_title_dive_centres">Dive centres nearby</string>
+    <string name="amenity_title_nearby">Nearby</string>
+    <string name="amenity_show_all">Show all %1$s</string>
+    <string name="amenity_directions">Directions</string>
+    <string name="amenity_start">Start</string>
+    <string name="amenity_end">End</string>
+    <string name="amenity_mi_in">mi in</string>
+    <string name="amenity_km_in">km in</string>
+    <string name="amenity_off_trail">%1$s off trail</string>
+    <string name="amenity_off_segment">%1$s off segment</string>
+    <string name="amenity_seasonal">Seasonal</string>
+    <string name="amenity_fee">Fee</string>
+    <string name="amenity_no_fee">No fee</string>
+    <plurals name="amenity_spaces">
+        <item quantity="one">%1$s space</item>
+        <item quantity="other">%1$s spaces</item>
+    </plurals>
+    <string name="amenity_hut_alpine">Alpine hut</string>
+    <string name="amenity_hut_wilderness">Wilderness hut</string>
+    <string name="amenity_water_yes">Drinkable</string>
+    <string name="amenity_water_treated">Treated</string>
+    <string name="amenity_water_untreated">Untreated</string>
+    <string name="amenity_water_conditional">Drinkable with care</string>
+    <string name="amenity_water_yes_long">Drinkable</string>
+    <string name="amenity_water_treated_long">Treated, safe to drink</string>
+    <string name="amenity_water_untreated_long">Untreated, treat before drinking</string>
+    <string name="amenity_water_conditional_long">Drinkable only at times; check before drinking</string>
+    <string name="amenity_detail_water">Water</string>
+    <string name="amenity_detail_season">Season</string>
+    <string name="amenity_detail_hours">Hours</string>
+    <string name="amenity_detail_fee">Fee</string>
+    <string name="amenity_detail_spaces">Spaces</string>
+    <string name="amenity_detail_type">Type</string>
+    <string name="amenity_detail_phone">Phone</string>
+    <string name="amenity_detail_website">Website</string>
+    <string name="amenity_fee_yes">Charges a fee</string>
+    <string name="amenity_fee_no">Free</string>
+    <string name="amenity_source">From OpenStreetMap, updated %1$s</string>
+    <string name="amenity_spoken_pair">%1$s, %2$s</string>
+    <string name="amenity_spoken_start">at the start</string>
+    <string name="amenity_spoken_end">at the end</string>
+    <plurals name="amenity_spoken_mi_in">
+        <item quantity="one">%1$s mile in</item>
+        <item quantity="other">%1$s miles in</item>
+    </plurals>
+    <plurals name="amenity_spoken_km_in">
+        <item quantity="one">%1$s kilometer in</item>
+        <item quantity="other">%1$s kilometers in</item>
+    </plurals>
+    <plurals name="amenity_spoken_mi_away">
+        <item quantity="one">%1$s mile away</item>
+        <item quantity="other">%1$s miles away</item>
+    </plurals>
+    <plurals name="amenity_spoken_km_away">
+        <item quantity="one">%1$s kilometer away</item>
+        <item quantity="other">%1$s kilometers away</item>
+    </plurals>
 </resources>

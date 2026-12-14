@@ -3,10 +3,12 @@ import SwiftUI
 /// A segment's enlarged map (segments/segment-map-viewer), drawn from the states `SegmentMapPresenter` publishes: the segment's line on the
 /// native route map, panned and zoomed north-up with Recenter, titled with the segment's name, over a card of its first three figures and
 /// then its data credit, so nothing lies over the line. What the figures and credit say is Kotlin's (`SegmentPageTexts`,
-/// `SegmentCreditTexts`), shared with the Compose page and the segment page.
+/// `SegmentCreditTexts`), shared with the Compose page and the segment page. Its amenities (places/amenities) are discs from street level:
+/// a tap on one shows its row, lines and Directions in the card in place of the figures, until the map is tapped elsewhere.
 struct SegmentMapView: View {
     let state: SegmentMapState
     @Environment(\.stats) private var stats
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ContentStateView(state.content, as: SegmentMapContent.self, errorKind: .LoadSegment, retry: retry) { content in
@@ -20,11 +22,18 @@ struct SegmentMapView: View {
         return VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 if let map = content.routeMap {
-                    RouteMapView(map: map, height: nil, interactive: true)
+                    RouteMapView(map: map, height: nil, interactive: true, amenities: state.amenities, tapClosesAmenity: true)
                 }
                 RefreshStatusView(state: state.content, errorKind: .LoadSegment, retry: retry).padding(SegmentMapLayout.margin)
             }
-            if !figures.isEmpty || content.credit != nil {
+            if let amenity = state.pinnedAmenity {
+                EnlargedMapCard {
+                    AmenityRowLabel(row: amenity)
+                    AmenityRowDetails(row: amenity, wide: true) {
+                        if let url = URL(string: amenity.directionsUrl) { openURL(url) }
+                    }
+                }
+            } else if !figures.isEmpty || content.credit != nil {
                 EnlargedMapCard {
                     if !figures.isEmpty {
                         FigureRow(figures, columns: EnlargedMapCard<EmptyView>.columns, font: .headline)

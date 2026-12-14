@@ -61,6 +61,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
+import io.github.solcott.activitytracker.app.ui.AmenityCard
 import io.github.solcott.activitytracker.app.ui.BoardSegments
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
@@ -94,6 +95,7 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -165,6 +167,10 @@ private fun SiteMap(state: SiteState, coveredBottom: Dp, modifier: Modifier = Mo
             interactive = true,
             coveredBottom = coveredBottom,
             lineArrowAt = state.lineArrowAt,
+            // What's near it (places/amenities): a disc opens its row, and opening a row frames its disc.
+            marks = state.amenities?.marks ?: persistentListOf(),
+            onMark = { id -> state.amenities?.let { it.eventSink(it.markEvent(id)) } },
+            focus = state.amenities?.focus,
         )
     }
 }
@@ -215,6 +221,8 @@ private fun SheetList(
             }
         // A crag's routes, after Top regular and Your visits (sites/crags).
         state.routes?.let { routes -> item { RoutesCard(routes, state.eventSink) } }
+        // Dive centres nearby, or a summit's, pass's or crag's trailheads and parking (places/amenities), before the strips.
+        state.amenities?.let { amenities -> item(key = "amenities") { AmenityCard(amenities) } }
         item { Strips(state, site) }
         dives(state)
     }

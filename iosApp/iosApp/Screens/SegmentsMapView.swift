@@ -30,6 +30,10 @@ struct SegmentsMapView: View {
     /// Recenter on the map's bottom trailing corner, labelled `recenterLabel`, or none.
     var onRecenter: (() -> Void)?
     var recenterLabel: (any AppText)?
+    /// Amenity discs (places/amenities), drawn under a street-level span and the selected one always; a tap within a disc's reach sends
+    /// `onAmenity` with its id rather than selecting a line.
+    var amenityMarks: [AmenityMark] = []
+    var onAmenity: ((String) -> Void)?
 
     @Environment(\.liveMaps) private var liveMaps
 
@@ -38,10 +42,12 @@ struct SegmentsMapView: View {
             if liveMaps {
                 LiveSegmentsMap(
                     map: map, camera: camera, memory: memory, onViewport: onViewport, onSelect: onSelect, marker: marker,
-                    closed: closed, coveredTop: coveredTop, coveredBottom: coveredBottom, selectionHalo: selectionHalo)
+                    closed: closed, coveredTop: coveredTop, coveredBottom: coveredBottom, selectionHalo: selectionHalo,
+                    amenityMarks: amenityMarks, onAmenity: onAmenity)
             } else {
                 SegmentsSketch(
-                    map: map, closed: closed, coveredTop: coveredTop, coveredBottom: coveredBottom, selectionHalo: selectionHalo)
+                    map: map, closed: closed, coveredTop: coveredTop, coveredBottom: coveredBottom, selectionHalo: selectionHalo,
+                    amenityMarks: amenityMarks)
             }
         }
         .overlay(alignment: .topLeading) {
@@ -76,13 +82,18 @@ private struct LiveSegmentsMap: View {
     let coveredTop: CGFloat
     let coveredBottom: CGFloat
     let selectionHalo: Bool
+    let amenityMarks: [AmenityMark]
+    let onAmenity: ((String) -> Void)?
 
     @State private var position: MapCameraPosition = .automatic
     @State private var size: CGSize = .zero
     @State private var shown: MapKit.MapCamera?
+    /// The region the map last stopped on, which says which amenity discs it draws.
+    @State private var region: MKCoordinateRegion?
 
     var body: some View {
         let lines = map.drawn.elements(as: MapSegment.self)
+        let drawnMarks = AmenityMarks.drawn(amenityMarks, span: region?.span.latitudeDelta ?? .infinity, centre: region?.center)
         MapReader { proxy in
             Map(position: $position, interactionModes: [.pan, .zoom]) {
                 // By URI and role: MapKit keeps an overlay whose identity is unchanged as it was drawn, so a run selected or hovered
@@ -122,11 +133,18 @@ private struct LiveSegmentsMap: View {
                     }
                     .annotationTitles(.hidden)
                 }
+                ForEach(drawnMarks, id: \.id) { mark in
+                    Annotation("", coordinate: mark.point.coordinate, anchor: .center) {
+                        AmenityMapMark(glyph: mark.glyph, selected: mark.selected)
+                    }
+                    .annotationTitles(.hidden)
+                }
             }
             .mapStyle(.standard(pointsOfInterest: .excludingAll))
             .mapControlVisibility(.hidden)
             .onMapCameraChange(frequency: .onEnd) { context in
                 shown = context.camera
+                region = context.region
                 memory.position = .camera(context.camera)
                 onViewport(SegmentsMapGeometry.viewport(context.region))
             }
@@ -135,6 +153,12 @@ private struct LiveSegmentsMap: View {
             .highPriorityGesture(
                 SpatialTapGesture().onEnded { tapped in
                     let point = tapped.location
+                    if let onAmenity,
+                        let mark = AmenityMarks.hit(drawnMarks, at: point, place: { proxy.convert($0, to: .local) })
+                    {
+                        onAmenity(mark.id)
+                        return
+                    }
                     guard let tap = proxy.convert(point, from: .local),
                         let edge = proxy.convert(CGPoint(x: point.x + SegmentsMapStyle.tapSlop, y: point.y), from: .local)
                     else { return }
@@ -161,14 +185,7 @@ private struct LiveSegmentsMap: View {
             memory.applied = camera.id
             // A selected row's line is framed at the map's size, less what lies over its top and bottom; a place to open at keeps its
             // zoom.
-            let open = CGSize(width: size.width, height: max(size.height - coveredTop - coveredBottom, size.height / 4))
-            let frame = camera.frame(width: Double(open.width), height: Double(open.height), bottom: 0)
-            var rect = MapCamera.rect(frame, size: open)
-            // The same scale on over the covered parts, so the framed place sits in the open part between them.
-            let perPoint = rect.size.height / open.height
-            rect.origin.y -= coveredTop * perPoint
-            rect.size.height = size.height * perPoint
-            position = .rect(rect)
+            position = .rect(MapCamera.rect(camera, size: size, top: coveredTop, bottom: coveredBottom))
         } else if let left = memory.position, position == .automatic {
             position = left
         }
@@ -251,6 +268,9 @@ private struct SegmentsSketch: View {
     var coveredTop: CGFloat = 0
     var coveredBottom: CGFloat = 0
     var selectionHalo = false
+    /// Amenity discs, placed by the lines' fit: the selected one always, the rest only when the tile shows a street-level span, as the
+    /// live map draws them.
+    var amenityMarks: [AmenityMark] = []
 
     var body: some View {
         Canvas { context, size in
@@ -284,7 +304,47 @@ private struct SegmentsSketch: View {
                 }
             }
         }
+        .overlay {
+            if !amenityMarks.isEmpty {
+                GeometryReader { geometry in
+                    let placed = SegmentsSketchMarks.placed(amenityMarks, map: map, size: geometry.size, pad: 16)
+                    ForEach(placed, id: \.mark.id) { item in
+                        AmenityMapMark(glyph: item.mark.glyph, selected: item.mark.selected).position(item.at)
+                    }
+                }
+            }
+        }
         .accessibilityHidden(true)
+    }
+}
+
+/// Where a segments sketch puts amenity discs: by the lines' own fit (`TileFit`, as `SegmentsMap.sketch` places the lines), keeping the
+/// ones the street-zoom rule draws at the latitude span the tile shows (`AmenityMarks.drawn`), the selected one last so it lies on top.
+enum SegmentsSketchMarks {
+    struct Placed {
+        let mark: AmenityMark
+        let at: CGPoint
+    }
+
+    static func placed(_ marks: [AmenityMark], map: SegmentsMap, size: CGSize, pad: Double) -> [Placed] {
+        let points = map.allPoints
+        guard
+            let fit = AppPackage.TileFit.Companion.shared.of(
+                points: points, width: size.width, height: size.height, pad: pad)
+        else { return [] }
+        let drawn = AmenityMarks.drawn(marks, span: span(points, fit: fit, height: size.height), centre: nil)
+        return (drawn.filter { !$0.selected } + drawn.filter(\.selected))
+            .map { Placed(mark: $0, at: fit.place(point: $0.point).cgPoint) }
+    }
+
+    /// The degrees of latitude the tile's height shows under `fit`; unbounded when the lines have no height to measure by.
+    private static func span(_ points: [GeoPoint], fit: AppPackage.TileFit, height: Double) -> Double {
+        guard let north = points.max(by: { $0.lat < $1.lat }), let south = points.min(by: { $0.lat < $1.lat }),
+            north.lat > south.lat
+        else { return .infinity }
+        let drawnHeight = fit.place(point: south).y - fit.place(point: north).y
+        guard drawnHeight > 0 else { return .infinity }
+        return (north.lat - south.lat) * height / drawnHeight
     }
 }
 

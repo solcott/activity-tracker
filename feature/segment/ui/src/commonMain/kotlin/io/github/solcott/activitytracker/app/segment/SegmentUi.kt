@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNames
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityMap
+import io.github.solcott.activitytracker.app.ui.AmenityCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.LeaderCard
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -39,14 +40,15 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
  * A segment (segments/segment-page, ui/card-pages): its line on a map with a sheet over it, headed by its sign (kind, rating, name, status
  * and figures), then its choices, boards, the viewer's own efforts on it fastest first, what it's like now (segments/trail-reports), its
- * profile, trail details, community names (segments/segment-names) and credit. On a phone the sheet drags between three heights; on a wide
- * window it is a pane beside the map. The bar holds back and a star to keep it in the viewer's starred list, with no title: the sign names
- * it.
+ * profile, what's along it (places/amenities), trail details, community names (segments/segment-names) and credit. On a phone the sheet
+ * drags between three heights; on a wide window it is a pane beside the map. The bar holds back and a star to keep it in the viewer's
+ * starred list, with no title: the sign names it.
  */
 @CircuitInject(SegmentScreen::class, SessionScope::class)
 @Composable
@@ -155,7 +157,18 @@ private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingVa
 private fun SegmentMap(state: SegmentState, coveredBottom: Dp, modifier: Modifier = Modifier) {
     val line = state.polyline ?: return
     BoxWithConstraints(modifier) {
-        ActivityMap(line, Modifier.fillMaxSize(), height = maxHeight, interactive = true, coveredBottom = coveredBottom)
+        val amenities = state.amenities
+        ActivityMap(
+            line,
+            Modifier.fillMaxSize(),
+            height = maxHeight,
+            interactive = true,
+            coveredBottom = coveredBottom,
+            // What's along the segment (places/amenities): a disc opens its row, and opening a row frames its disc.
+            marks = amenities?.marks ?: persistentListOf(),
+            onMark = { id -> amenities?.let { it.eventSink(it.markEvent(id)) } },
+            focus = amenities?.focus,
+        )
     }
 }
 
@@ -182,6 +195,8 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
             item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = { state.eventSink(SegmentEvent.OpenWorkday(it)) }) }
         }
         state.profile?.let { profile -> item { ProfileCard(profile) } }
+        // What's along it (places/amenities), after the profile.
+        state.amenities?.let { amenities -> item(key = "amenities") { AmenityCard(amenities) } }
         // After a recent ride, the details riders check (segments/trail-detail-suggestions).
         state.trail.quickCheck?.let { check -> item { QuickCheckCard(check, state.trail.eventSink) } }
         state

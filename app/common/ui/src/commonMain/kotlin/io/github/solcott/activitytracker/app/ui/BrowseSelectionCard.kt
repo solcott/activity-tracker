@@ -30,7 +30,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 /**
  * The card a map browse selection pins between the heading and the rows (DESIGN.md "Map browse"): the place's mark and name with a clear
  * button ([onClear]), the muted line of what it is, its figures in thirds, and the one filled action ([onOpen]). It enters and leaves with
- * the strip spring, keeping the last selection's content while it folds away.
+ * the strip spring, keeping the last selection's content while it folds away. In its amenity form (places/amenities) it shows the amenity's
+ * open lines, source and outlined Directions in place of the figures and Open.
  */
 @Composable
 fun BrowseSelectionCard(selection: BrowseSelection?, onClear: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
@@ -65,7 +66,13 @@ private fun SelectionCard(selection: BrowseSelection, onClear: () -> Unit, onOpe
                         repeat(MAX_FIGURES - selection.figures.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-                AppButton(onOpen, Modifier.fillMaxWidth()) { Text(selection.openLabel.string()) }
+                val amenity = selection.amenity
+                if (amenity != null) {
+                    // An amenity has no page (places/amenities): its open lines and Directions, and no Open.
+                    AmenityOpenLines(amenity)
+                } else {
+                    AppButton(onOpen, Modifier.fillMaxWidth()) { Text(selection.openLabel.string()) }
+                }
             }
         }
     }

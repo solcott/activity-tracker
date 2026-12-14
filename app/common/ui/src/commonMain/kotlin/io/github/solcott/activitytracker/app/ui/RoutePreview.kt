@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.RouteCurve
 import io.github.solcott.activitytracker.location.TrackMath
@@ -31,7 +32,8 @@ import kotlinx.collections.immutable.toImmutableList
  * Draws an encoded polyline scaled to fit, broken at [gaps] (`feed.activity#polylineGaps`), with its [RouteMarkers] (the start and end at
  * [ends] when given), and a [highlight] polyline over it in the accent colour, as `ActivityMap` draws one; an [area]'s outline is dashed in
  * ink. A [second] route (DESIGN.md "Two routes on one map") is drawn dashed in ink under it, and the first gets a white casing. The maps'
- * stand-in: under a feed card's map image until it's drawn or when it can't be (`RouteMapTile`), and in previews and tests.
+ * stand-in: under a feed card's map image until it's drawn or when it can't be (`RouteMapTile`), and in previews and tests, where it also
+ * draws a page's amenity [marks] (a tap on one calls [onMark]).
  */
 @Composable
 @Suppress(
@@ -51,6 +53,8 @@ fun RoutePreview(
     second: String? = null,
     secondGaps: ImmutableList<Int>? = null,
     lineArrowAt: GeoPoint? = null,
+    marks: ImmutableList<AmenityMark> = persistentListOf(),
+    onMark: (String) -> Unit = {},
 ) {
     val map =
         remember(polyline, gaps, ends, second, secondGaps) { RouteMap.of(polyline, gaps, ends, second = second, secondGaps = secondGaps) }
@@ -145,7 +149,12 @@ fun RoutePreview(
         // A cave's or cavern's line arrow at its centre, placed by the canvas's fit (sites/cave-dive-sites).
         lineArrowAt?.let { arrow ->
             val fitted = remember(points) { points.toImmutableList() }
-            PlacedMarks(persistentListOf(arrow), fitted, ROUTE_PAD, Modifier.matchParentSize()) { LineArrowMapMark() }
+            PlacedMarks(persistentListOf(arrow), fitted, ROUTE_PAD, Modifier.matchParentSize()) { _ -> LineArrowMapMark() }
+        }
+        // Amenities' discs (places/amenities), every one: a preview has no zoom.
+        if (marks.isNotEmpty()) {
+            val fitted = remember(points) { points.toImmutableList() }
+            PreviewAmenityMarks(marks, fitted, ROUTE_PAD, onMark, Modifier.matchParentSize())
         }
     }
 }

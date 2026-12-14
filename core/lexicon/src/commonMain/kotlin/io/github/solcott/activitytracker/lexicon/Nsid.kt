@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubTrailsSpaceType
 import io.github.solcott.activitytracker.lexicon.app.CommentHideRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
+import io.github.solcott.activitytracker.lexicon.app.FinishAmenities
 import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
@@ -95,6 +96,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
+import io.github.solcott.activitytracker.lexicon.app.GetPlaceAmenities
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetPyramid
@@ -136,6 +138,7 @@ import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.PutAmenities
 import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
@@ -143,6 +146,7 @@ import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteRecord
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchAmenities
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
@@ -359,6 +363,10 @@ object Nsid {
     const val FEED_GET_SITE_VISITS = GetSiteVisits.NSID
     const val FEED_GET_SITE_CONDITIONS = GetSiteConditions.NSID
     const val FEED_GET_SITE_REGULARS = GetSiteRegulars.NSID
+    /** The OpenStreetMap amenities along a path or segment, or near a site (places/amenities). */
+    const val FEED_GET_PLACE_AMENITIES = GetPlaceAmenities.NSID
+    /** The OpenStreetMap amenities of given kinds in a street-level box (places/amenities). */
+    const val FEED_SEARCH_AMENITIES = SearchAmenities.NSID
     /**
      * A climber's report of a crag's conditions, with photos (sites/crags), kept only in the author's repo and indexed from the firehose; a
      * copy in a space is ignored.
@@ -421,6 +429,12 @@ object Nsid {
 
     /** Ends a boundary dataset's import run, removing its boundaries of other runs. */
     const val IMPORTER_FINISH_BOUNDARIES = FinishBoundaries.NSID
+
+    /** The importer's staging of a region's OpenStreetMap amenities, AppView reference data in no repo (places/amenities). */
+    const val IMPORTER_PUT_AMENITIES = PutAmenities.NSID
+
+    /** Ends a region's amenity import run, removing its amenities of other runs. */
+    const val IMPORTER_FINISH_AMENITIES = FinishAmenities.NSID
     /** Query: the segment importer lists a region's ridden candidates. */
     const val IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES = GetRiddenSegmentCandidates.NSID
     /** Procedure: the segment importer checks staged candidates for duplicates of live segments, writing nothing. */

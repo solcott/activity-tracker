@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import co.touchlab.kermit.Logger
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.amenity.AmenityCard
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
@@ -21,6 +22,7 @@ import io.github.solcott.activitytracker.app.site.SiteStrip
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
@@ -37,8 +39,11 @@ import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SiteReports
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
@@ -135,6 +140,9 @@ class SitePresenterTest {
                             headers = json,
                         )
                     }
+                    "/xrpc/${Nsid.FEED_GET_PLACE_AMENITIES}" ->
+                        places.placeBody()?.let { respond(it, headers = json) }
+                            ?: respond("""{"error":"MethodNotImplemented"}""", HttpStatusCode.NotImplemented, json)
                     else -> respond("", HttpStatusCode.NotFound)
                 }
             },
@@ -148,6 +156,11 @@ class SitePresenterTest {
     private lateinit var clubTrails: ClubTrailRepository
     private lateinit var clubSignIn: ClubSignIn
     private lateinit var routes: RouteRepository
+    private lateinit var units: UnitsRepository
+    private lateinit var amenities: AmenityRepository
+
+    /** What's near the site (places/amenities). */
+    private val places = TestAmenities()
 
     private suspend fun sites(): SiteRepository {
         val session = signedInTestSession(http, did = alice)
@@ -156,6 +169,8 @@ class SitePresenterTest {
         val outbox = OutboxProcessor(db, clients, Logger)
         names = SegmentNames(clients, writer, outbox, Clock.System)
         routes = RouteRepository(clients, writer, outbox, Clock.System)
+        units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Imperial)
+        amenities = AmenityRepository(clients)
         reports = SiteReports(clients, writer, outbox, Clock.System, FeedRepository(db, clients, LocalLikes(), Logger).state)
         val clubSessions = testClubSessions(db)
         clubs = testClubRepository(session, http, sessions = clubSessions)
@@ -171,7 +186,7 @@ class SitePresenterTest {
 
     @Composable
     private fun present(sites: SiteRepository, navigator: Navigator = FakeNavigator(screen)) =
-        SitePresenter(screen, navigator, sites, names, reports, clubs, clubTrails, clubSignIn, routes, Clock.System)
+        SitePresenter(screen, navigator, sites, names, reports, clubs, clubTrails, clubSignIn, routes, units, amenities, Clock.System)
 
     @Test
     fun aCragOffersItsClimbersAReportAndPostsIt() = runTest {
@@ -564,6 +579,64 @@ class SitePresenterTest {
 
             first.eventSink(SiteRegularsEvent.OpenAthlete(Did("did:plc:bob")))
             assertEquals(ProfileScreen("did:plc:bob"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** places/amenities, sites/site-records: a dive site's dive centres and slipway, nearest first, in "mi away". */
+    @Test
+    fun aDiveSitesCardListsItsDiveCentresNearestFirst() = runTest {
+        kind = "dive"
+        places.along =
+            listOf(
+                TestAmenities.view("n1", AmenityKind.DIVE_CENTRE, name = "Blue Water", away = 9_978),
+                TestAmenities.view("w2", AmenityKind.SLIPWAY, away = 10_944),
+                TestAmenities.view("n3", AmenityKind.DIVE_CENTRE, name = "Reef Divers", away = 11_265),
+            )
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val card = assertNotNull(awaitUntil { it.amenities != null }.amenities)
+            assertEquals(AmenityCard.DiveCentresNearby, card.card)
+            assertEquals(listOf("n1", "w2", "n3"), card.shownRows.map { it.id.substringBefore(':') })
+            assertEquals(AppText.named("map_browse_mi_away"), card.rows.first().value?.unit)
+            assertEquals(AppText.written("6.2"), card.rows.first().value?.value)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** sites/site-records: a crag's trailhead and car park make a Nearby card, and its Conditions card still leads. */
+    @Test
+    fun cragWithATrailhead() = runTest {
+        kind = "crag"
+        cragView =
+            ""","viewer":{"canReport":true},"cragConditions":{"climbers":1,"tags":[],"photoCount":0,"lead":"dry",""" +
+                """"leadClimbers":1,"latestAt":"2026-09-30T10:00:00Z"}"""
+        places.along =
+            listOf(
+                TestAmenities.view("n1", AmenityKind.TRAILHEAD, away = 1_200),
+                TestAmenities.view("w2", AmenityKind.PARKING, away = 1_350),
+            )
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val state = awaitUntil { it.amenities != null && it.site != null }
+            assertEquals(AmenityCard.Nearby, state.amenities!!.card)
+            assertEquals(2, state.amenities!!.total)
+            assertNotNull(state.site?.cragConditions, "the Conditions card still leads")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** sites/site-records: a site with none has no card. */
+    @Test
+    fun aRemoteSiteHasNoNearbyCard() = runTest {
+        kind = "dive"
+        places.along = emptyList()
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            awaitUntil { it.site != null }
+            places.answered.await()
+            testScheduler.runCurrent()
+            assertNull(expectMostRecentItem().amenities)
             cancelAndIgnoreRemainingEvents()
         }
     }

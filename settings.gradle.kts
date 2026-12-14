@@ -59,6 +59,7 @@ listOf(
         "core/model",
         "core/data",
         "core/data-activity",
+        "core/data-amenities",
         "core/data-auth",
         "core/data-base",
         "core/data-clubs",

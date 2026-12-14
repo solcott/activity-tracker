@@ -7,6 +7,8 @@ kotlin {
             api(projects.coreAtproto)
             // The activity domain: recording, publishing, editing, trimming, combining and the upload queue.
             api(projects.coreDataActivity)
+            // OpenStreetMap amenities beside places, read only (places/amenities).
+            api(projects.coreDataAmenities)
             // Sign-in, the stored session and its cipher, and the account runner.
             api(projects.coreDataAuth)
             // Clubs: members, feeds, stats, discussions, events and moderation.

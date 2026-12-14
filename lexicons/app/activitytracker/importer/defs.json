@@ -134,6 +134,19 @@
         "sharedMeters": { "type": "integer", "minimum": 0, "description": "Metres of shared tread where both give the detail." },
         "agreedMeters": { "type": "integer", "minimum": 0, "description": "Metres of that where their values are equal." }
       }
+    },
+    "amenity": {
+      "type": "object",
+      "description": "An OpenStreetMap amenity near what a region imports (places/amenities), staged by the segment importer as AppView reference data.",
+      "required": ["key", "kind", "lat", "lng"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 32, "description": "Its OpenStreetMap element: n, w or r then its id, such as n123." },
+        "kind": { "type": "ref", "ref": "app.activitytracker.feed.defs#amenityKind" },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Its OpenStreetMap name, when tagged." },
+        "lat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees; a way's or relation's centroid." },
+        "lng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." },
+        "details": { "type": "ref", "ref": "app.activitytracker.feed.defs#amenityDetails" }
+      }
     }
   }
 }

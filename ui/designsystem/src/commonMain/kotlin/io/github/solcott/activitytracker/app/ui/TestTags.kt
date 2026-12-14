@@ -145,6 +145,21 @@ object TestTags {
     /** The card of figures (and any credit) under an enlarged map. */
     const val MAP_FIGURES = "mapFigures"
 
+    /** An amenity's neutral tile holding its glyph (places/amenities). */
+    const val PLACE_MARK_AMENITY = "placeMarkAmenity"
+
+    /** A page's card of amenities ("Along the way", "Dive centres nearby", "Nearby"). */
+    const val AMENITY_CARD = "amenityCard"
+
+    /** An amenity row in a page's card; its open lines and Directions follow it while it is open. */
+    const val AMENITY_ROW = "amenityRow"
+
+    /** An open amenity row's outlined Directions. */
+    const val AMENITY_DIRECTIONS = "amenityDirections"
+
+    /** An amenity's disc on a map's preview stand-in, which a test taps; the live map draws a symbol layer, with no node. */
+    const val AMENITY_MAP_MARK = "amenityMapMark"
+
     /** The web sky's ranges when they draw the athlete's weeks (ui/web-shell). */
     const val SKY_WEEK = "skyWeek"
 

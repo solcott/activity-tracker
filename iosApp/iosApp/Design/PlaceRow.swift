@@ -12,11 +12,15 @@ enum PlaceMark {
     case water(glyph: String)
     /// An indoor venue's steel swatch holding its lead facility's glyph (sites/venues).
     case venue(glyph: String)
+    /// An amenity's glyph in ink on its neutral tile (places/amenities).
+    case amenity(AmenityGlyph)
     case none
 
     /// The mark a Kotlin selection names (`BrowseMark`): its summit's or pass's swatch, its site ring, or its line's rating.
     init(_ selection: BrowseSelection) {
-        if let summit = selection.mark as? BrowseMark.Summit {
+        if let glyph = selection.amenityGlyph {
+            self = .amenity(glyph)
+        } else if let summit = selection.mark as? BrowseMark.Summit {
             self = .summit(pass: summit.pass)
         } else if let crag = selection.mark as? BrowseMark.Crag {
             self = .crag(boulder: crag.boulder)
@@ -90,6 +94,7 @@ enum PlaceMark {
         // Steel holding the lead facility's glyph in pale ink (sites/venues; the crag swatch's rule).
         case .venue(let glyph):
             VenueSwatch(glyph: glyph)
+        case .amenity(let glyph): AmenityTile(glyph: glyph)
         case .none: EmptyView()
         }
     }

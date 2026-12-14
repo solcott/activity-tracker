@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app
 import co.touchlab.kermit.Logger
 import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.amenity.AmenityGlyph
+import io.github.solcott.activitytracker.app.browse.BrowseAmenityKinds
 import io.github.solcott.activitytracker.app.browse.BrowseStart
 import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
 import io.github.solcott.activitytracker.app.browse.NameScope
@@ -19,10 +21,14 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.SnowKind
 import io.github.solcott.activitytracker.app.segment.SurfaceClass
 import io.github.solcott.activitytracker.app.segment.TrailRating
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -31,6 +37,8 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AmenityDetails
+import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
 import io.github.solcott.activitytracker.lexicon.app.PathKind
@@ -70,6 +78,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -172,6 +181,7 @@ class SegmentBrowsePresenterTest {
                             headers = json,
                         )
                     }
+                    Nsid.FEED_SEARCH_AMENITIES -> respond(places.boxBody(request.url.encodedQuery), headers = json)
                     Nsid.FEED_GET_PATHS -> {
                         val asked = params["uris"].orEmpty()
                         val output = GetPaths.Output(trails.filter { it.uri.value in asked })
@@ -190,6 +200,9 @@ class SegmentBrowsePresenterTest {
         }
 
     private val navigator = FakeNavigator(SegmentBrowseScreen)
+
+    /** The area's amenities (places/amenities). */
+    private val places = TestAmenities()
 
     /** A box of [halfSpan] degrees either side of the centre, as the map reports it. */
     private fun viewport(halfSpan: Double = 0.02) =
@@ -230,7 +243,8 @@ class SegmentBrowsePresenterTest {
         val (db, _, clients) = signedInTestSession(http, did = alice)
         val segments = SegmentRepository(clients)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
-        presenterTestOf({ SegmentBrowsePresenter(navigator, segments, feed, locator) }, block = block)
+        val units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Metric)
+        presenterTestOf({ SegmentBrowsePresenter(navigator, segments, feed, locator, units, AmenityRepository(clients)) }, block = block)
     }
 
     private fun sample(lat: Double = centre.lat, lng: Double = centre.lng) =
@@ -687,6 +701,65 @@ class SegmentBrowsePresenterTest {
             val runs = awaitUntil { it.sport == BrowseSport.RUN && it.areaLoaded }
             assertEquals(TrailRating.DIFFICULT, ratings(runs)[loop.uri.value], "run reads the SAC scale")
             assertEquals(TrailRating.DIFFICULT, runs.area.data.rows.first().row.rating)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/segment-browse, places/amenities: at street zoom the area's amenities are marks, never rows or counted. */
+    @Test
+    fun zoomedInNearATrailhead() = runTest {
+        places.inBox =
+            listOf(
+                TestAmenities.view(
+                    "w1",
+                    AmenityKind.PARKING,
+                    lat = centre.lat + 0.002,
+                    lng = centre.lng,
+                    details = AmenityDetails(capacity = 40, fee = true),
+                ),
+                TestAmenities.view("n2", AmenityKind.TOILETS, lat = centre.lat + 0.003, lng = centre.lng),
+            )
+        test {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport(halfSpan = 0.01)))
+            val zoomed = awaitUntil { it.areaLoaded && it.browse.amenities.size == 2 }
+            assertEquals(2, zoomed.browse.shownAmenityMarks.size)
+            assertEquals(listOf("Near Loop", "Far Climb"), names(zoomed), "the list holds only trails and roads")
+            assertEquals(AppText.named("map_browse_heading_area", AppText.whole(2)), zoomed.heading)
+            val kinds = places.boxes.single().split('&').filter { it.startsWith("kinds=") }.map { it.removePrefix("kinds=") }
+            assertEquals(BrowseAmenityKinds.trailsAndRoads.sorted(), kinds.sorted(), "every kind but dive centres and slipways")
+
+            // Tapping the parking mark pins its card: its row, capacity and fee, Directions, and no Open.
+            zoomed.browse.eventSink(MapBrowseEvent.Select(near.uri))
+            val parking = awaitUntil { it.browse.selected != null }.browse.amenities.first { it.glyph == AmenityGlyph.Parking }
+            zoomed.browse.eventSink(zoomed.browse.selectAmenityEvent(parking.id))
+            val pinned = awaitUntil { it.browse.selectedAmenity != null }
+            assertNull(pinned.browse.selected, "pinning an amenity drops the selected row")
+            val card = assertNotNull(pinned.selection(UnitSystem.Metric))
+            assertFalse(card.offersOpen)
+            assertEquals(parking, card.amenity)
+            assertEquals(AppText.named("amenity_directions"), card.openLabel)
+            assertTrue(pinned.browse.shownAmenityMarks.single { it.selected }.id == parking.id)
+
+            pinned.browse.eventSink(pinned.browse.clearSelectionEvent)
+            assertNull(awaitUntil { it.browse.selectedAmenity == null }.selection(UnitSystem.Metric))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/segment-browse: zoomed out past 0.05 degrees, no amenity is asked for or drawn. */
+    @Test
+    fun zoomedOutDrawsNoAmenities() = runTest {
+        places.inBox = listOf(TestAmenities.view("w1", AmenityKind.PARKING, lat = centre.lat, lng = centre.lng))
+        test {
+            val placed = awaitUntil { it.browse.start == BrowseStart.Placed }
+            placed.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport(halfSpan = 0.01)))
+            awaitUntil { it.browse.amenities.isNotEmpty() }
+            val asked = places.boxes.size
+            placed.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport(halfSpan = 0.15)))
+            val out = awaitUntil { it.browse.amenities.isEmpty() }
+            assertTrue(out.browse.shownAmenityMarks.isEmpty())
+            testScheduler.advanceUntilIdle()
+            assertEquals(asked, places.boxes.size, "a box 0.3 degrees a side asks nothing")
             cancelAndIgnoreRemainingEvents()
         }
     }

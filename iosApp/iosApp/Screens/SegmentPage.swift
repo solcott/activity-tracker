@@ -7,7 +7,7 @@ import SwiftUI
 /// wider window the sign and the list in a 380-point column beside the map. The sheet's list, in the shared page's order: who looks after
 /// it, the segment group's choices, the Leaderboard and Mayor cards for an active run, the viewer's efforts, its Conditions
 /// (`TrailConditionsSection`, segments/trail-reports, with the report sheet over the page), the native elevation chart (`LineChartView`)
-/// headed by its high and low points, its Trail details in their cards (`TrailDetailsSection`), the names (`PlaceNamesSection`, not for a
+/// headed by its high and low points, what's along it (`AmenitySection`, places/amenities, its discs on the map), its Trail details in their cards (`TrailDetailsSection`), the names (`PlaceNamesSection`, not for a
 /// lift), then who created it, its data's credit and licence, and the status of a segment that isn't active with Open the original. The
 /// bar shows Star and no title, since the sign names the page; the title stays for VoiceOver. Every word and condition is Kotlin's
 /// (`SegmentPageTexts`, `TrailReportTexts`, `EffortTexts`, `PlaceTexts`, `SegmentState`'s getters and `sign`), shared with the Compose
@@ -22,7 +22,7 @@ struct SegmentPage: View {
         ContentStateView(state.content, errorKind: .LoadSegment, retry: retry) {
             // The segment is read from the typed getter, never from the content's erased value.
             if let segment = state.segment, let sign = state.sign(units: stats.units) {
-                PlacePageLayout(sign: sign, routeMap: state.routeMap) {
+                PlacePageLayout(sign: sign, routeMap: state.routeMap, amenities: state.amenities) {
                     SegmentSignLines(state: state, style: PlaceSignStyle.of(sign.look)) { send(SegmentEvent.OpenTrail(uri: $0)) }
                 } list: {
                     list(segment)
@@ -49,83 +49,94 @@ struct SegmentPage: View {
         let texts = SegmentPageTexts.shared
         let lift = state.isLift
         // The parts in the order segments/segment-page gives them, as the shared page lays them out.
-        return List {
-            RefreshStatusView(state: state.content, errorKind: .LoadSegment, showsProgress: state.showsRefreshProgress, retry: retry)
-                .listStatusRow()
-            // Who manages and looks after it (clubs/organization-accounts, segments/trail-updates).
-            if let landManager = state.landManager {
-                Section {
-                    StewardLineView(line: landManager) { send(SegmentEvent.OpenClub(did: $0)) }
-                }
-            }
-            if let steward = state.steward {
-                Section {
-                    StewardLineView(line: steward) { send(SegmentEvent.OpenClub(did: $0)) }
-                }
-            }
-            if let group = state.group, group.offered {
-                Section {
-                    GroupChoices(group: group, send: send)
-                }
-            }
-            if state.showsBoards {
-                Section {
-                    SegmentBoards(state: state, send: send)
-                }
-                // The middle detent shows the sign and the boards, or the first effort without them (ui/card-pages).
-                .mapSheetLead()
-            }
-            // No efforts part on a sled run, which no activity type matches yet (segments/segment-page).
-            if state.showsEfforts {
-                Section {
-                    let efforts = state.efforts.elements(as: EffortView.self)
-                    if state.saysNoEfforts {
-                        Text(texts.noEfforts).foregroundStyle(.secondary).leadUnless(state.showsBoards)
+        return ScrollViewReader { proxy in
+            List {
+                RefreshStatusView(state: state.content, errorKind: .LoadSegment, showsProgress: state.showsRefreshProgress, retry: retry)
+                    .listStatusRow()
+                // Who manages and looks after it (clubs/organization-accounts, segments/trail-updates).
+                if let landManager = state.landManager {
+                    Section {
+                        StewardLineView(line: landManager) { send(SegmentEvent.OpenClub(did: $0)) }
                     }
-                    ForEach(efforts, id: \.self) { effort in
-                        EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
-                            .leadUnless(state.showsBoards || effort != efforts.first)
-                    }
-                    // A snowmobile segment's rides, or an unranked track's sessions, are listed but never ranked.
-                    if let note = state.unrankedNote(units: stats.units) {
-                        Text(note).foregroundStyle(.secondary).leadUnless(state.showsBoards || !efforts.isEmpty)
-                    }
-                    // The athlete's time goal here, or Set a time goal, ending the efforts (goals/goal-marks).
-                    if let goal = state.timeGoal {
-                        AppListRow(Text(goal.line)) { send(SegmentEvent.TimeGoal.shared) }
-                    }
-                } header: {
-                    SectionHeader(Text(state.effortsHeading))
                 }
-            }
-            // What riders say it's like now (segments/trail-reports).
-            if let card = state.reports.card {
-                TrailConditionsSection(fields: state.reports, card: card) { send(SegmentEvent.OpenWorkday(uri: $0)) }
-            }
-            if let profile = state.profile, let chart = state.chart(units: stats.units) {
+                if let steward = state.steward {
+                    Section {
+                        StewardLineView(line: steward) { send(SegmentEvent.OpenClub(did: $0)) }
+                    }
+                }
+                if let group = state.group, group.offered {
+                    Section {
+                        GroupChoices(group: group, send: send)
+                    }
+                }
+                if state.showsBoards {
+                    Section {
+                        SegmentBoards(state: state, send: send)
+                    }
+                    // The middle detent shows the sign and the boards, or the first effort without them (ui/card-pages).
+                    .mapSheetLead()
+                }
+                // No efforts part on a sled run, which no activity type matches yet (segments/segment-page).
+                if state.showsEfforts {
+                    Section {
+                        let efforts = state.efforts.elements(as: EffortView.self)
+                        if state.saysNoEfforts {
+                            Text(texts.noEfforts).foregroundStyle(.secondary).leadUnless(state.showsBoards)
+                        }
+                        ForEach(efforts, id: \.self) { effort in
+                            EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
+                                .leadUnless(state.showsBoards || effort != efforts.first)
+                        }
+                        // A snowmobile segment's rides, or an unranked track's sessions, are listed but never ranked.
+                        if let note = state.unrankedNote(units: stats.units) {
+                            Text(note).foregroundStyle(.secondary).leadUnless(state.showsBoards || !efforts.isEmpty)
+                        }
+                        // The athlete's time goal here, or Set a time goal, ending the efforts (goals/goal-marks).
+                        if let goal = state.timeGoal {
+                            AppListRow(Text(goal.line)) { send(SegmentEvent.TimeGoal.shared) }
+                        }
+                    } header: {
+                        SectionHeader(Text(state.effortsHeading))
+                    }
+                }
+                // What riders say it's like now (segments/trail-reports).
+                if let card = state.reports.card {
+                    TrailConditionsSection(fields: state.reports, card: card) { send(SegmentEvent.OpenWorkday(uri: $0)) }
+                }
+                if let profile = state.profile, let chart = state.chart(units: stats.units) {
+                    Section {
+                        LineChartView(chart: chart).padding(.vertical, 4)
+                    } header: {
+                        SectionHeader(Text(texts.extremes(profile: profile, units: stats.units)))
+                    }
+                }
+                // What's along the segment in its direction (places/amenities), after the profile.
+                if let amenities = state.amenities {
+                    AmenitySection(list: amenities)
+                }
+                // After a recent ride, the details riders check (segments/trail-detail-suggestions).
+                if let check = state.trail.quickCheck {
+                    QuickCheckSection(check: check, send: state.trail.eventSink)
+                }
+                TrailDetailsSection(
+                    groups: state.trailGroups(), lastConfirmed: state.trailLastConfirmed,
+                    open: { state.trail.eventSink(TrailEvent.Open(key: $0)) })
+                if state.invitesTrailDetails || state.offersMissingDetail {
+                    MissingDetailsSection(fields: state.trail, invite: state.invitesTrailDetails)
+                }
+                if !lift {
+                    PlaceNamesSection(
+                        fields: state.names, proposals: segment.nameProposals, history: segment.nameHistory,
+                        canPropose: state.canPropose, canVote: state.canVote)
+                }
                 Section {
-                    LineChartView(chart: chart).padding(.vertical, 4)
-                } header: {
-                    SectionHeader(Text(texts.extremes(profile: profile, units: stats.units)))
+                    SegmentFooter(state: state, segment: segment, openOriginal: { send(SegmentEvent.OpenOriginal.shared) })
                 }
             }
-            // After a recent ride, the details riders check (segments/trail-detail-suggestions).
-            if let check = state.trail.quickCheck {
-                QuickCheckSection(check: check, send: state.trail.eventSink)
-            }
-            TrailDetailsSection(
-                groups: state.trailGroups(), lastConfirmed: state.trailLastConfirmed,
-                open: { state.trail.eventSink(TrailEvent.Open(key: $0)) })
-            if state.invitesTrailDetails || state.offersMissingDetail {
-                MissingDetailsSection(fields: state.trail, invite: state.invitesTrailDetails)
-            }
-            if !lift {
-                PlaceNamesSection(
-                    fields: state.names, proposals: segment.nameProposals, history: segment.nameHistory,
-                    canPropose: state.canPropose, canVote: state.canVote)
-            }
-            Section {
-                SegmentFooter(state: state, segment: segment, openOriginal: { send(SegmentEvent.OpenOriginal.shared) })
+            // An amenity selected on the map scrolls its open row into view.
+            .onChange(of: state.amenities?.selected) { _, selected in
+                guard let selected else { return }
+                withAnimation { proxy.scrollTo(selected, anchor: .center) }
             }
         }
     }

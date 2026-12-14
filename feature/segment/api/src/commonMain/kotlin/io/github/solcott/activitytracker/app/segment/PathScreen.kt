@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.SegmentsMap
+import io.github.solcott.activitytracker.app.amenity.AmenityList
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.StatusMark
@@ -157,6 +158,12 @@ data class PathState(
     val descriptionExpanded: Boolean = false,
     /** The names of the sections whose description shows whole rather than folded to 3 lines; every visit starts folded. */
     val sectionTextsExpanded: ImmutableSet<String> = persistentSetOf(),
+    /**
+     * What's along the path (places/amenities), in order from its start: the Along the way card after the description and before Trail
+     * details, and the map's amenity marks, sharing the page's selection with the segment rows (selecting one clears [selected]). Null with
+     * none, and while they load or when they failed, which shows no card and no error. The page's [camera] frames a selected mark.
+     */
+    val amenities: AmenityList? = null,
     val eventSink: (PathEvent) -> Unit = {},
 ) : CircuitUiState {
     /** What the list and map show: [filtered], or all of [content] while nothing narrows it. */

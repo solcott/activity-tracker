@@ -20,10 +20,10 @@ internal fun PlacedMarks(
     fitted: ImmutableList<GeoPoint>,
     pad: Dp,
     modifier: Modifier = Modifier,
-    mark: @Composable () -> Unit,
+    mark: @Composable (index: Int) -> Unit,
 ) {
     if (at.isEmpty()) return
-    Layout(content = { at.forEach { _ -> mark() } }, modifier = modifier) { measurables, constraints ->
+    Layout(content = { at.indices.forEach { mark(it) } }, modifier = modifier) { measurables, constraints ->
         val place = canvasFit(fitted, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()), pad = pad.toPx())
         val placeables = measurables.map { it.measure(Constraints()) }
         layout(constraints.maxWidth, constraints.maxHeight) {

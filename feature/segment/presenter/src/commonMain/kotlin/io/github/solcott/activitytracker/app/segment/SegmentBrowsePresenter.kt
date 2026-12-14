@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -12,14 +13,18 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
+import io.github.solcott.activitytracker.app.browse.BrowseAmenityKinds
+import io.github.solcott.activitytracker.app.browse.areaAmenities
 import io.github.solcott.activitytracker.app.browse.areaContent
 import io.github.solcott.activitytracker.app.browse.nameResults
 import io.github.solcott.activitytracker.app.browse.rememberMapBrowse
 import io.github.solcott.activitytracker.app.browse.retry
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.PathView
@@ -47,6 +52,8 @@ fun SegmentBrowsePresenter(
     segments: SegmentRepository,
     feed: FeedRepository,
     locator: PlaceLocator,
+    units: UnitsRepository,
+    amenities: AmenityRepository,
 ): SegmentBrowseState {
     // Saveable, so the query (and with it the results) is still there on coming back from a segment.
     val query = rememberTextFieldState()
@@ -112,8 +119,12 @@ fun SegmentBrowsePresenter(
                 row?.path?.sports?.firstOrNull { it in browsed }
             }
 
+    // The area's amenities at street zoom (places/amenities): marks only, never rows or counted in the heading.
+    val unitSystem by units.units.collectAsState()
+    val amenityRows = browse.areaAmenities(amenities, BrowseAmenityKinds.trailsAndRoads, unitSystem)
+
     return SegmentBrowseState(
-        browse = browse.state(query, mapLines),
+        browse = browse.state(query, mapLines, amenityRows),
         sport = filter.sport,
         snow = filter.snow,
         surface = surface,

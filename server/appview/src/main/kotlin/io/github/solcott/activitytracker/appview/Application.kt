@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.admin.DatabaseSizes
 import io.github.solcott.activitytracker.appview.admin.HealthSources
 import io.github.solcott.activitytracker.appview.api.ActivityStreamsViews
 import io.github.solcott.activitytracker.appview.api.ActorSearch
+import io.github.solcott.activitytracker.appview.api.AmenityViews
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.CalendarFeedTokens
 import io.github.solcott.activitytracker.appview.api.ClubDiscussionViews
@@ -28,6 +29,7 @@ import io.github.solcott.activitytracker.appview.api.MemberSpaceBlobs
 import io.github.solcott.activitytracker.appview.api.ModerationAccessLog
 import io.github.solcott.activitytracker.appview.api.PdsBlobStreamSource
 import io.github.solcott.activitytracker.appview.api.PdsLookup
+import io.github.solcott.activitytracker.appview.api.PlaceAmenityCache
 import io.github.solcott.activitytracker.appview.api.PrivateMediaTokens
 import io.github.solcott.activitytracker.appview.api.ResolvingPdsLookup
 import io.github.solcott.activitytracker.appview.api.RouteViews
@@ -39,6 +41,7 @@ import io.github.solcott.activitytracker.appview.api.StreamSource
 import io.github.solcott.activitytracker.appview.api.TrailStewardViews
 import io.github.solcott.activitytracker.appview.api.Views
 import io.github.solcott.activitytracker.appview.api.VouchViews
+import io.github.solcott.activitytracker.appview.api.amenityRoutes
 import io.github.solcott.activitytracker.appview.api.avatarRoutes
 import io.github.solcott.activitytracker.appview.api.boundaryCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.clubImageRoutes
@@ -90,6 +93,7 @@ import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
+import io.github.solcott.activitytracker.appview.segments.AmenityStore
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.SegmentClaims
@@ -601,6 +605,8 @@ private fun Route.publicRoutes(
     )
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
+    val amenityCache = PlaceAmenityCache(clock)
+    amenityRoutes(AmenityStore(db, config.segmentImporter, amenityCache, clock), AmenityViews(db, amenityCache), verifier)
     siteRoutes(siteViewsOf(db, avatars, config, stewards), verifier)
     routeRoutes(RouteViews(db, avatars, clock, config.segmentImporter), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)

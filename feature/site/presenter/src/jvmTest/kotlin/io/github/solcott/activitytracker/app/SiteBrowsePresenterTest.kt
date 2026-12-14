@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app
 import co.touchlab.kermit.Logger
 import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.browse.BrowseAmenityKinds
 import io.github.solcott.activitytracker.app.browse.BrowseStart
 import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
 import io.github.solcott.activitytracker.app.browse.NameScope
@@ -11,16 +12,20 @@ import io.github.solcott.activitytracker.app.site.SiteBrowsePresenter
 import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
 import io.github.solcott.activitytracker.app.site.SiteBrowseState
 import io.github.solcott.activitytracker.app.site.SiteScreen
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
@@ -108,6 +113,7 @@ class SiteBrowsePresenterTest {
                         val output = SearchSiteNames.Output(pool.filter { q in it.record.name.lowercase() })
                         respond(AtJson.encodeToString(SearchSiteNames.Output.serializer(), output), headers = json)
                     }
+                    Nsid.FEED_SEARCH_AMENITIES -> respond(places.boxBody(request.url.encodedQuery), headers = json)
                     Nsid.FEED_GET_AUTHOR_ACTIVITIES ->
                         respond(
                             AtJson.encodeToString(GetAuthorActivities.Output.serializer(), GetAuthorActivities.Output(emptyList())),
@@ -121,6 +127,9 @@ class SiteBrowsePresenterTest {
         }
 
     private val navigator = FakeNavigator(SiteBrowseScreen)
+
+    /** The area's amenities (places/amenities). */
+    private val places = TestAmenities()
 
     /** A box of [halfSpan] degrees either side of the centre, as the map reports it. */
     private fun viewport(halfSpan: Double = 0.05) =
@@ -150,7 +159,11 @@ class SiteBrowsePresenterTest {
         val (db, _, clients) = signedInTestSession(http, did = alice)
         val sites = SiteRepository(clients)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
-        presenterTestOf({ SiteBrowsePresenter(navigator, sites, feed, TrackerPlaceLocator(tracker)) }, block = block)
+        val units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Metric)
+        presenterTestOf(
+            { SiteBrowsePresenter(navigator, sites, feed, TrackerPlaceLocator(tracker), units, AmenityRepository(clients)) },
+            block = block,
+        )
     }
 
     private fun sample() =
@@ -251,6 +264,25 @@ class SiteBrowsePresenterTest {
                 awaitUntil { it.resultsAnswered && it.results.items.isNotEmpty() }.results.items.map { it.record.name },
             )
             assertEquals(setOf("q", "kinds"), requests.single { it.first == Nsid.FEED_SEARCH_SITE_NAMES }.second.keys)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** sites/site-browse, places/amenities: Dive sites asks for dive centres and slipways at street zoom, as marks only. */
+    @Test
+    fun diveSitesBrowseDrawsDiveCentresAndSlipwaysAtStreetZoom() = runTest {
+        places.inBox =
+            listOf(TestAmenities.view("n1", AmenityKind.DIVE_CENTRE, lat = centre.lat, lng = centre.lng + 0.005, name = "Blue Water"))
+        test {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport(halfSpan = 0.02)))
+            val zoomed = awaitUntil { it.areaLoaded && it.browse.amenities.isNotEmpty() }
+            assertEquals(listOf("SS Thistlegorm", "Shag Rock"), names(zoomed), "never listed")
+            val kinds = places.boxes.last().split('&').filter { it.startsWith("kinds=") }.map { it.removePrefix("kinds=") }
+            assertEquals(BrowseAmenityKinds.diveSites.sorted(), kinds.sorted())
+            val centreRow = zoomed.browse.amenities.single()
+            zoomed.browse.eventSink(zoomed.browse.selectAmenityEvent(centreRow.id))
+            val card = awaitUntil { it.browse.selectedAmenity != null }.selection(UnitSystem.Metric)
+            assertEquals(centreRow, card?.amenity)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -6,7 +6,7 @@ The Segment page as a whole: what it shows and in what order, so a visitor reads
 ## Requirements
 
 ### Requirement: The Segment page shows its parts in one order
-The Segment page's sheet (`ui/card-pages`) SHALL show, top to bottom: the sign, the sport and direction choices, the boards row, the viewer's efforts, Conditions (`segments/trail-reports`), the profile, Trail details, the names, and a footer with the creator and data credit. A part with nothing to show SHALL be left out without a placeholder. The bar SHALL hold back and Star with no title.
+The Segment page's sheet (`ui/card-pages`) SHALL show, top to bottom: the sign, the sport and direction choices, the boards row, the viewer's efforts, Conditions (`segments/trail-reports`), the profile, Along the way (`places/amenities`), Trail details, the names, and a footer with the creator and data credit. A part with nothing to show SHALL be left out without a placeholder. The bar SHALL hold back and Star with no title.
 
 #### Scenario: Active ride segment
 - **WHEN** a viewer opens an active ride segment with a profile, current conditions, a Mayor and trail details
@@ -19,6 +19,10 @@ The Segment page's sheet (`ui/card-pages`) SHALL show, top to bottom: the sign, 
 #### Scenario: Ski lift
 - **WHEN** a viewer opens a ski lift segment with current conditions
 - **THEN** the sheet shows the sign, then the Conditions card, with no boards row
+
+#### Scenario: Segment with amenities
+- **WHEN** a viewer opens a segment with a profile and two amenities along it
+- **THEN** the Along the way card follows the profile and comes before Trail details
 
 ### Requirement: The heading names the segment and its trails
 The segment's sign SHALL show its kind and its trail rating's level in the kicker line, such as "Ride · Intermediate" or "Ski lift", its status as a status badge unless it is active, its current name, and its original name under it when a community name replaced it. Under the name it SHALL show "on" and the name of each trail or road the segment lies on, each opening that trail's page. A trail whose name hasn't loaded or failed to SHALL be left out.
@@ -146,3 +150,14 @@ On a `sled` segment the page SHALL leave out the viewer's efforts part and Set a
 #### Scenario: Sled run page
 - **WHEN** the athlete opens an active `sled` segment
 - **THEN** the sheet shows the sign, then its other parts, with no efforts part and no Set a time goal
+
+### Requirement: The Segment page lists what's along the way
+When a segment has amenities along it (`places/amenities`), the Segment page SHALL show the Along the way card as the Trail page does, its distances measured from the segment's start in its direction, and its map SHALL draw their marks and share the card's selection. A segment with none SHALL have no card, and the sheet's lead card SHALL be unchanged. iOS SHALL draw it natively.
+
+#### Scenario: Water partway up a climb
+- **WHEN** a viewer using miles opens a 2.1 mi climb with a water point 0.8 mi from its start and a viewpoint at its top
+- **THEN** the card lists the water with "0.8" over "mi in" and the viewpoint with End
+
+#### Scenario: Sheet still rests on the boards
+- **WHEN** a viewer opens a segment with a leaderboard and amenities
+- **THEN** the sheet opens on the boards, as it does without amenities

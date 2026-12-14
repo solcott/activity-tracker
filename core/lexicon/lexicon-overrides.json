@@ -55,6 +55,14 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#amenityDetails": {
+      "fields": {
+        "hut": {
+          "constants": "AmenityHut",
+          "reason": "Its known values, the hut types."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#pyramid": {
       "fields": {
         "kind": {
@@ -2244,6 +2252,10 @@
       },
       "kotlin": "DatasetAgreement",
       "reason": "Named for what agrees, two datasets."
+    },
+    "app.activitytracker.importer.defs#amenity": {
+      "kotlin": "StagedAmenity",
+      "reason": "Named for what it is, an amenity the importer stages, apart from the client's Amenity model."
     },
     "app.activitytracker.importer.defs#candidate": {
       "kotlin": "SegmentCandidate",

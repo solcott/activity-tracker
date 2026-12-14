@@ -88,9 +88,14 @@ fun PlaceRow(
             if (mark != null && mark.draws) {
                 {
                     // Centred on the name's first line, so a wrapped name and the line under it start under the name; as wide as a
-                    // swatch, so a ring's or an unrated row's name lines up with a trail's.
+                    // swatch, so a ring's or an unrated row's name lines up with a trail's. An amenity's tile is larger, and its rows
+                    // are only ever beside other amenities', so its slot is the tile's.
+                    val amenity = mark is BrowseMark.Amenity
+                    val nameLine = with(LocalDensity.current) { nameStyle.lineHeight.toDp() }
                     Box(
-                        Modifier.align(Alignment.Top).width(MARK_SLOT).height(with(LocalDensity.current) { nameStyle.lineHeight.toDp() }),
+                        Modifier.align(Alignment.Top)
+                            .width(if (amenity) AMENITY_TILE else MARK_SLOT)
+                            .height(if (amenity) maxOf(nameLine, AMENITY_TILE) else nameLine),
                         contentAlignment = Alignment.Center,
                     ) {
                         PlaceMark(mark)
@@ -187,7 +192,8 @@ private val BrowseMark.draws: Boolean
 
 /**
  * A place's mark: a trail's rating swatch (nothing when unrated), a dive site's violet ring, holding cave diving's line arrow at a cave or
- * cavern (cave-dive-sites; decorative, since the row's line names the type), or a summit's or pass's granite swatch.
+ * cavern (cave-dive-sites; decorative, since the row's line names the type), a summit's or pass's granite swatch, or an amenity's neutral
+ * tile holding its glyph (places/amenities).
  */
 @Composable
 fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
@@ -198,6 +204,7 @@ fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
         is BrowseMark.Crag -> CragSwatch(boulder = mark.boulder, modifier)
         is BrowseMark.Water -> WaterSwatch(mark.glyph, modifier)
         is BrowseMark.Venue -> VenueSwatch(mark.glyph, modifier)
+        is BrowseMark.Amenity -> AmenityTile(mark.glyph, modifier)
     }
 }
 

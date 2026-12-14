@@ -27,6 +27,11 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
       - io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
       - io.github.solcott.activitytracker.lexicon.app.ActorGearItem
+      - io.github.solcott.activitytracker.lexicon.app.AmenityDetails
+      - io.github.solcott.activitytracker.lexicon.app.AmenityHut
+      - io.github.solcott.activitytracker.lexicon.app.AmenityKind
+      - io.github.solcott.activitytracker.lexicon.app.AmenityView
+      - io.github.solcott.activitytracker.lexicon.app.AmenityWater
       - io.github.solcott.activitytracker.lexicon.app.AscentView
       - io.github.solcott.activitytracker.lexicon.app.AspectRatio
       - io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
@@ -132,6 +137,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.DiveType
       - io.github.solcott.activitytracker.lexicon.app.EffortView
       - io.github.solcott.activitytracker.lexicon.app.ElevationProfile
+      - io.github.solcott.activitytracker.lexicon.app.FinishAmenities
       - io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
       - io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
       - io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
@@ -208,6 +214,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetPath
       - io.github.solcott.activitytracker.lexicon.app.GetPathConditions
       - io.github.solcott.activitytracker.lexicon.app.GetPaths
+      - io.github.solcott.activitytracker.lexicon.app.GetPlaceAmenities
       - io.github.solcott.activitytracker.lexicon.app.GetPost
       - io.github.solcott.activitytracker.lexicon.app.GetProfile
       - io.github.solcott.activitytracker.lexicon.app.GetPyramid
@@ -327,6 +334,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
       - io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
       - io.github.solcott.activitytracker.lexicon.app.PublishedRoute
+      - io.github.solcott.activitytracker.lexicon.app.PutAmenities
       - io.github.solcott.activitytracker.lexicon.app.PutBoundaries
       - io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
       - io.github.solcott.activitytracker.lexicon.app.Pyramid
@@ -352,6 +360,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
       - io.github.solcott.activitytracker.lexicon.app.RouteViewerState
       - io.github.solcott.activitytracker.lexicon.app.SearchActors
+      - io.github.solcott.activitytracker.lexicon.app.SearchAmenities
       - io.github.solcott.activitytracker.lexicon.app.SearchClubs
       - io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
       - io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
@@ -420,6 +429,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SpotConditionLead
       - io.github.solcott.activitytracker.lexicon.app.SpotConditionTag
       - io.github.solcott.activitytracker.lexicon.app.SpotConditions
+      - io.github.solcott.activitytracker.lexicon.app.StagedAmenity
       - io.github.solcott.activitytracker.lexicon.app.StewardStatus
       - io.github.solcott.activitytracker.lexicon.app.StreamChannel
       - io.github.solcott.activitytracker.lexicon.app.SubSport

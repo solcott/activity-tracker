@@ -1,19 +1,24 @@
 package io.github.solcott.activitytracker.app.site
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
+import io.github.solcott.activitytracker.app.browse.BrowseAmenityKinds
+import io.github.solcott.activitytracker.app.browse.areaAmenities
 import io.github.solcott.activitytracker.app.browse.areaContent
 import io.github.solcott.activitytracker.app.browse.nameResults
 import io.github.solcott.activitytracker.app.browse.rememberMapBrowse
 import io.github.solcott.activitytracker.app.browse.retry
+import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SiteView
@@ -34,6 +39,8 @@ fun SiteBrowsePresenter(
     sites: SiteRepository,
     feed: FeedRepository,
     locator: PlaceLocator,
+    units: UnitsRepository,
+    amenities: AmenityRepository,
 ): SiteBrowseState {
     // Saveable, so the query (and with it the results) is still there on coming back from a site.
     val query = rememberTextFieldState()
@@ -60,7 +67,11 @@ fun SiteBrowsePresenter(
             shown.map { it.mapOutline() }.toImmutableList()
         }
 
-    return SiteBrowseState(browse = browse.state(query, mapLines), area = area, results = results.state) { event ->
+    // The area's dive centres and slipways at street zoom (places/amenities): marks only, never rows or counted in the heading.
+    val unitSystem by units.units.collectAsState()
+    val amenityRows = browse.areaAmenities(amenities, BrowseAmenityKinds.diveSites, unitSystem)
+
+    return SiteBrowseState(browse = browse.state(query, mapLines, amenityRows), area = area, results = results.state) { event ->
         when (event) {
             SiteBrowseEvent.Back -> navigator.pop()
             is SiteBrowseEvent.Open -> navigator.goTo(SiteScreen(event.uri.value))

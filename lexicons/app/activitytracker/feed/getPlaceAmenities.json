@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getPlaceAmenities",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "The OpenStreetMap amenities of a place (places/amenities). For a path or segment: those within 150 m of its line, and trailheads and parking within 300 m of either end, each with along and off, ordered along the line in its direction, at most 200. For a site: those within its kind's reach, each with away, nearest first, at most 20. Served to whoever may see the place.",
+      "parameters": {
+        "type": "params",
+        "required": ["subject"],
+        "properties": {
+          "subject": { "type": "string", "format": "at-uri", "description": "A feed.path, feed.segment or feed.site (or a feed.diveSite)." }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["amenities"],
+          "properties": {
+            "amenities": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#amenityView" } }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The place isn't indexed, or the caller may not see it." }]
+    }
+  }
+}

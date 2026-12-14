@@ -56,6 +56,30 @@ The rules (tags to kind):
 - `leisure=slipway` → slipway;
 - `amenity=dive_centre` and `shop=scuba_diving` → diveCentre.
 
+Checked against the OSM wiki and Geofabrik's extracts of Utah (mountain) and Hawaii (coastal) on 2026-12-13 (`osmium tags-filter`, nodes, ways and relations; before the import's nearness rules). Every kind has hits in both:
+
+| Rule | Utah | Hawaii |
+|---|---|---|
+| `highway=trailhead` | 844 | 30 |
+| `amenity=parking` | 23,641 | 6,678 |
+| `amenity=drinking_water` | 621 | 158 |
+| `amenity=water_point` | 24 | 2 |
+| `natural=spring` (tagged `drinking_water`) | 4,461 (50) | 117 (0) |
+| `amenity=toilets` | 2,887 | 896 |
+| `amenity=shelter` (`public_transport`) | 3,752 (474) | 574 (137) |
+| `tourism=alpine_hut` / `wilderness_hut` | 3 / 89 | 9 / 9 |
+| `tourism=viewpoint` | 910 | 286 |
+| `waterway=waterfall` (`natural=waterfall`: 0) | 561 | 327 |
+| `amenity=bicycle_repair_station` | 124 | 5 |
+| `leisure=slipway` (`leisure`/`amenity=boat_launch`: 0) | 301 | 58 |
+| `amenity=dive_centre` / `shop=scuba_diving` | 3 / 5 | 8 / 20 |
+
+Two rules changed from the list above after the counts:
+- A spring is drinking water only when its `drinking_water` is `yes`, `treated`, `untreated` or `conditional`: almost no spring carries the tag (50 of 4,461 in Utah, 32 of those `no`), and an untagged spring isn't known to be water anyone should drink.
+- A shelter also leaves out the `shelter_type`s that are structures rather than shelters: `parking`, `parking_canopy`, `bicycle_parking`, `drive`, `drive_through`, `fuel_station`, `mail` and `roller_coaster`.
+
+Also from the OSM wiki: `amenity=drinking_water` and `water_point` tagged `drinking_water=no` aren't drinking water; parking and toilets leave out `access=no` as well as `private`; a fee given as an amount above zero counts as a fee (the sites' rule); a website without a scheme gets `https://`. The commands take files, as the importer's others do: `extract-amenities <file.osm.pbf> --region <id>` and `stage-amenities <region>-amenities.ndjson`.
+
 It writes `<region>-amenities.ndjson`; `stage-amenities <region>` sends it in batches and finishes the run. `scripts/segment-import.sh --all` runs both after `extract-sites`. The rule table is data the whitewater change extends (`whitewater=put_in`, `egress`, `put_in;egress`, `portage`).
 - *Alternative:* keep every amenity in the extract and filter at query time. Rejected: parking and toilets would swamp the table with city data no place page shows.
 - *Trade-off:* an athlete-created segment far from any imported line finds no amenities until a region import covers it. Most segments lie on imported trails and roads.

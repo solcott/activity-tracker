@@ -31,6 +31,11 @@ struct RouteMapView: View {
     var area = false
     /// Where a cave's or cavern's line arrow stands (sites/cave-dive-sites): its centre, on the live map and the sketch alike.
     var lineArrowAt: GeoPoint?
+    /// The place's amenities (places/amenities): their discs under a street-level span, the selected one always, a tap on one selecting
+    /// its row, and the map moving to `AmenityList.focus` once per request. The sketch draws the selected one alone.
+    var amenities: AmenityList?
+    /// Whether a tap away from every disc closes the open amenity (the enlarged segment map, whose card shows it).
+    var tapClosesAmenity = false
 
     @Environment(\.liveMaps) private var liveMaps
 
@@ -39,7 +44,7 @@ struct RouteMapView: View {
             if liveMaps {
                 LiveRouteMap(
                     map: map, interactive: interactive, overlayTop: overlayTop, overlayBottom: overlayBottom, cut: cut, area: area,
-                    lineArrowAt: lineArrowAt)
+                    lineArrowAt: lineArrowAt, amenities: amenities, tapClosesAmenity: tapClosesAmenity)
             } else {
                 RouteSketch(area: area) { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
                     .overlay {
@@ -51,6 +56,19 @@ struct RouteMapView: View {
                                     pad: RouteMarkerStyle.sketchPad)
                                 {
                                     LineArrowMapMark().position(at.cgPoint)
+                                }
+                            }
+                        }
+                    }
+                    .overlay {
+                        // The selected amenity's disc where the sketch's fit puts it, as a live map at any span draws it.
+                        if let selected = amenities?.shownMarks.first(where: \.selected) {
+                            GeometryReader { geometry in
+                                if let at = map.sketchPlace(
+                                    point: selected.point, width: geometry.size.width, height: geometry.size.height,
+                                    pad: RouteMarkerStyle.sketchPad)
+                                {
+                                    AmenityMapMark(glyph: selected.glyph, selected: true).position(at.cgPoint)
                                 }
                             }
                         }
@@ -85,16 +103,40 @@ private struct LiveRouteMap: View {
     let cut: Bool
     let area: Bool
     let lineArrowAt: GeoPoint?
+    let amenities: AmenityList?
+    let tapClosesAmenity: Bool
 
     @State private var position: MapCameraPosition = .automatic
     @State private var size: CGSize = .zero
     @State private var shown: MapKit.MapCamera?
+    /// The region the map last stopped on, which says which amenity discs it draws.
+    @State private var region: MKCoordinateRegion?
+    /// The last amenity focus request the map took.
+    @State private var focused: Int32?
 
     var body: some View {
+        let drawnMarks = AmenityMarks.drawn(
+            amenities?.shownMarks ?? [], span: region?.span.latitudeDelta ?? .infinity, centre: region?.center)
+        MapReader { proxy in
+            mapContent(drawnMarks)
+                .highPriorityGesture(
+                    SpatialTapGesture().onEnded { tapped in
+                        guard let amenities else { return }
+                        if let mark = AmenityMarks.hit(drawnMarks, at: tapped.location, place: { proxy.convert($0, to: .local) }) {
+                            amenities.eventSink(amenities.markEvent(id: mark.id))
+                        } else if tapClosesAmenity, amenities.selected != nil {
+                            amenities.eventSink(amenities.closeEvent)
+                        }
+                    }, including: amenities == nil ? .subviews : .all)
+        }
+        .onChange(of: amenities?.focus?.id) { focus() }
+    }
+
+    private func mapContent(_ drawnMarks: [AmenityMark]) -> some View {
         let lines = map.pieces.elements(as: MapLine.self).map(\.coordinates)
         let breaks = map.breaks.elements(as: MapBreak.self)
         let second = map.second.elements(as: MapLine.self).map(\.coordinates)
-        Map(position: $position, interactionModes: interactive ? [.pan, .zoom] : []) {
+        return Map(position: $position, interactionModes: interactive ? [.pan, .zoom] : []) {
             // A second route (feed/duplicate-compare: the file beside what it repeats): dashed in ink under the first, which gets a
             // white casing so the two read apart where they run together.
             ForEach(Array(second.enumerated()), id: \.offset) { _, line in
@@ -154,6 +196,12 @@ private struct LiveRouteMap: View {
                 Annotation("", coordinate: lineArrowAt.coordinate, anchor: .center) { LineArrowMapMark() }
                     .annotationTitles(.hidden)
             }
+            ForEach(drawnMarks, id: \.id) { mark in
+                Annotation("", coordinate: mark.point.coordinate, anchor: .center) {
+                    AmenityMapMark(glyph: mark.glyph, selected: mark.selected)
+                }
+                .annotationTitles(.hidden)
+            }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .mapControlVisibility(.hidden)
@@ -164,7 +212,10 @@ private struct LiveRouteMap: View {
             frame()
         }
         .onChange(of: map.key) { frame() }
-        .onMapCameraChange(frequency: .onEnd) { shown = $0.camera }
+        .onMapCameraChange(frequency: .onEnd) {
+            shown = $0.camera
+            region = $0.region
+        }
         .overlay(alignment: .topTrailing) {
             if interactive {
                 VStack(spacing: 0) {
@@ -184,6 +235,13 @@ private struct LiveRouteMap: View {
         let camera = map.frame(width: size.width, height: size.height, top: overlayTop, bottom: overlayBottom)
         position = .rect(MapCamera.rect(camera, size: size))
     }
+
+    /// Moves to the selected amenity's mark on a new focus request (`AmenityList.focus`), in the part the overlays leave open.
+    private func focus() {
+        guard let request = amenities?.focus, request.id != focused, size.width > 0, size.height > 0 else { return }
+        focused = request.id
+        withAnimation { position = .rect(MapCamera.rect(request, size: size, top: overlayTop, bottom: overlayBottom)) }
+    }
 }
 
 /// Kotlin's camera as MapKit's: Kotlin's zoom draws the world `MapFrame.WORLD` points wide at zoom 0 and twice as wide each step, and
@@ -195,6 +253,17 @@ enum MapCamera {
         let width = size.width * perPoint
         let height = size.height * perPoint
         return MKMapRect(x: centre.x - width / 2, y: centre.y - height / 2, width: width, height: height)
+    }
+
+    /// The rect a camera request frames on a map `size` points across, its place in the part `top` and `bottom` leave open, at the same
+    /// scale over the covered parts.
+    static func rect(_ request: MapCameraRequest, size: CGSize, top: CGFloat, bottom: CGFloat) -> MKMapRect {
+        let open = CGSize(width: size.width, height: max(size.height - top - bottom, size.height / 4))
+        var rect = MapCamera.rect(request.frame(width: Double(open.width), height: Double(open.height), bottom: 0), size: open)
+        let perPoint = rect.size.height / open.height
+        rect.origin.y -= top * perPoint
+        rect.size.height = size.height * perPoint
+        return rect
     }
 }
 

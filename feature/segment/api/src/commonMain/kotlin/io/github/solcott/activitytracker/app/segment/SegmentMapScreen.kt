@@ -5,6 +5,9 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.amenity.AmenityList
+import io.github.solcott.activitytracker.app.amenity.AmenityMark
+import io.github.solcott.activitytracker.app.amenity.AmenityRow
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
@@ -19,8 +22,17 @@ import io.github.solcott.uistate.ContentState
 data class SegmentMapState(
     /** The segment's map, name and credit, loaded (ui/content-loading); null until it first loads. */
     val content: ContentState<SegmentMapContent?> = ContentState(null),
+    /**
+     * The segment's amenities (places/amenities), drawn as marks from street zoom in ([AmenityMark.drawnAtZoom]): a tap on one sends
+     * [AmenityList.markEvent], and a tap on the map elsewhere [AmenityList.closeEvent]. Null with none, or while they load or failed.
+     */
+    val amenities: AmenityList? = null,
     val eventSink: (SegmentMapEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** The amenity tapped, which the map's card shows in place of the segment's figures (its row and Directions); null with none. */
+    val pinnedAmenity: AmenityRow?
+        get() = amenities?.selectedRow
+
     /** The card's figures once the segment loads; none before. A copy, for Swift. */
     fun figures(units: UnitSystem): List<SignFigure> = content.data?.figures(units).orEmpty().toList()
 }

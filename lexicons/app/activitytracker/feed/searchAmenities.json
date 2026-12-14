@@ -1,0 +1,38 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.searchAmenities",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "OpenStreetMap amenities of the given kinds in a bounding box (places/amenities), at most 300. A box wider than 0.05 degrees on either side returns none, with tooWide.",
+      "parameters": {
+        "type": "params",
+        "required": ["minLat", "minLng", "maxLat", "maxLng"],
+        "properties": {
+          "minLat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees." },
+          "minLng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." },
+          "maxLat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees." },
+          "maxLng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." },
+          "kinds": {
+            "type": "array",
+            "maxLength": 32,
+            "items": { "type": "string", "maxLength": 32, "knownValues": ["trailhead", "parking", "drinkingWater", "toilets", "shelter", "hut", "viewpoint", "waterfall", "bikeRepair", "slipway", "diveCentre"], "description": "An amenity kind (app.activitytracker.feed.defs#amenityKind)." },
+            "description": "Only amenities of these kinds; every known kind when absent. Unknown kinds match nothing."
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["amenities"],
+          "properties": {
+            "amenities": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#amenityView" } },
+            "tooWide": { "type": "boolean", "description": "The box was wider than 0.05 degrees on a side, so none were returned." }
+          }
+        }
+      },
+      "errors": [{ "name": "InvalidRequest", "description": "A box with min above max." }]
+    }
+  }
+}

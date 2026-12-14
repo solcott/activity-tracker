@@ -57,6 +57,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.amenityCardItems
+import io.github.solcott.activitytracker.app.ui.amenityItemKeys
+import io.github.solcott.activitytracker.app.ui.amenityRowKey
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.mapBrowseHover
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
@@ -68,6 +71,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.location.GeoPoint
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -94,7 +98,15 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
         val index = visibleKeys(state).indexOf(selected)
         // A selection made on the map raises a phone's lowered sheet so its row shows.
         if (sheet.detent == MapSheetDetent.Peek) sheet.moveTo(MapSheetDetent.Middle)
-        // The header and refresh rows come first.
+        // The profile and header rows come first.
+        if (index >= 0) listState.animateScrollToItem(index + HEADER_ROWS)
+    }
+    // An amenity opened on the map raises the sheet and scrolls its row into view, as a segment row does (places/amenities).
+    val amenity = state.amenities?.selectedRow
+    LaunchedEffect(amenity?.id) {
+        val row = amenity ?: return@LaunchedEffect
+        val index = visibleKeys(state).indexOf(amenityRowKey(row))
+        if (sheet.detent == MapSheetDetent.Peek) sheet.moveTo(MapSheetDetent.Middle)
         if (index >= 0) listState.animateScrollToItem(index + HEADER_ROWS)
     }
     AppScaffold(
@@ -166,17 +178,26 @@ private fun PathMap(state: PathState, hover: MapBrowseHover, marker: GeoPoint?, 
         hoveredLines = state.sections.find { it.key == hover.uri }?.lineUris?.toImmutableSet() ?: persistentSetOf(),
         marker = marker,
         coveredBottom = coveredBottom,
+        // What's along the trail (places/amenities): a tap on a disc opens its row.
+        marks = state.amenities?.marks ?: persistentListOf(),
+        onMark = { id -> state.amenities?.let { it.eventSink(it.markEvent(id)) } },
     )
 }
 
-/** The keys of the list's items below its header, in order, as [PathList] lays them out: a collapsed section's rows left out. */
+/**
+ * The keys of the list's items below its header, in order, as [PathList] lays them out: the amenities' card, the details, the refresh
+ * status, then the rows, a collapsed section's rows left out.
+ */
 private fun visibleKeys(state: PathState): List<String> =
-    state.items.flatMap { item ->
-        when (item) {
-            is PathListItem.Group -> listOf(item.key)
-            is PathListItem.Section -> listOf(item.key) + if (state.isExpanded(item)) item.rows.map { it.shown.uri.value } else emptyList()
+    amenityItemKeys(state.amenities) +
+        listOf(DETAILS_KEY, REFRESH_KEY) +
+        state.items.flatMap { item ->
+            when (item) {
+                is PathListItem.Group -> listOf(item.key)
+                is PathListItem.Section ->
+                    listOf(item.key) + if (state.isExpanded(item)) item.rows.map { it.shown.uri.value } else emptyList()
+            }
         }
-    }
 
 @Composable
 private fun PathList(
@@ -192,7 +213,7 @@ private fun PathList(
         // The middle sheet shows the sign and the conditions card, or the profile without one (ui/card-pages).
         item(key = "profile") { Box(if (state.conditions == null) Modifier.mapSheetLead() else Modifier) { profile() } }
         item(key = "header") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
                 // Who looks after it (segments/trail-updates), under the sign.
                 listOfNotNull(state.landManager, state.steward).forEach { line ->
                     StewardLineRow(line, onOpen = { state.eventSink(PathEvent.OpenClub(it)) }, Modifier.padding(bottom = 8.dp))
@@ -202,6 +223,12 @@ private fun PathList(
                 // The land manager's photo and description (segments/path-media); its numbers are on the sign.
                 OfficialPhoto(state, Modifier.padding(top = 12.dp))
                 OfficialDescription(state, Modifier.padding(top = 12.dp, bottom = 4.dp))
+            }
+        }
+        // What's along the way (places/amenities), after the description and before Trail details, a row at a time on its card.
+        amenityCardItems(state.amenities, top = 8.dp)
+        item(key = DETAILS_KEY) {
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
                 if (state.offersDetails) DetailsFold(state)
                 PathFilterBar(state, Modifier.padding(vertical = 8.dp))
                 if (state.offersAllSections) {
@@ -211,7 +238,7 @@ private fun PathList(
                 }
             }
         }
-        item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadPath, { state.eventSink(PathEvent.Retry) }) }
+        item(key = REFRESH_KEY) { RefreshStatus(state.content, UiError.Kind.LoadPath, { state.eventSink(PathEvent.Retry) }) }
         for (entry in state.shown.items) {
             when (entry) {
                 is PathListItem.Group -> item(key = entry.key) { GroupRow(state, entry.group, hover, units) }
@@ -366,8 +393,11 @@ private fun SectionRow(
 /** How far a section's rows sit in from its own. */
 private val SECTION_INDENT = 24.dp
 
-/** The rows above the first segment group: the profile, the header and the refresh status. */
-private const val HEADER_ROWS = 3
+/** The rows above [visibleKeys]' first: the profile and the header. */
+private const val HEADER_ROWS = 2
+
+private const val DETAILS_KEY = "details"
+private const val REFRESH_KEY = "refresh"
 
 /** The profile chart's height, short enough to leave a phone room for the map and the list. */
 private val PROFILE_HEIGHT = 110.dp

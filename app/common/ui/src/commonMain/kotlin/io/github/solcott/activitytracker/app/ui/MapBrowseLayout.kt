@@ -145,7 +145,10 @@ class MapBrowseHover {
 
 @Composable fun rememberMapBrowseHover(): MapBrowseHover = remember { MapBrowseHover() }
 
-/** The map of [browse]'s lines, with the selected and [hover]ed ones highlighted, and no legend: each row's swatch carries the level. */
+/**
+ * The map of [browse]'s lines, with the selected and [hover]ed ones highlighted, and no legend: each row's swatch carries the level; and
+ * its amenities' discs from street zoom (places/amenities).
+ */
 @Composable
 fun MapBrowseMap(browse: MapBrowseState, hover: MapBrowseHover, modifier: Modifier = Modifier) {
     SegmentsMap(
@@ -161,6 +164,9 @@ fun MapBrowseMap(browse: MapBrowseState, hover: MapBrowseHover, modifier: Modifi
         selectionHalo = true,
         onRecenter = if (browse.offersRecenter) ({ browse.eventSink(MapBrowseEvent.Recenter) }) else null,
         recenterLabel = MapBrowseTexts.recenter.string(),
+        // The area's amenities at street zoom (places/amenities), never listed: a tap pins the card's amenity form.
+        marks = browse.amenityMarks,
+        onMark = { browse.eventSink(browse.selectAmenityEvent(it)) },
     )
 }
 

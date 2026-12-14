@@ -11,6 +11,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.amenity.AmenityGlyph
+import io.github.solcott.activitytracker.app.amenity.AmenitySamples
+import io.github.solcott.activitytracker.app.amenity.AmenityTexts
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
@@ -19,6 +22,7 @@ import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.app.ui.preview.RecordingUriHandler
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
@@ -131,6 +135,41 @@ class PlaceRowUiTest {
         onAllNodesWithTag(TestTags.PLACE_MARK_WATER, useUnmergedTree = true).assertCountEquals(2)
         onAllNodesWithTag(TestTags.PLACE_MARK_SITE, useUnmergedTree = true).assertCountEquals(0)
         onNodeWithText("Swim spot · Lake").assertIsDisplayed()
+    }
+
+    /** places/amenities: an amenity's row takes the neutral tile holding its kind's glyph, one per kind. */
+    @Test
+    fun anAmenitysRowTakesTheNeutralTile() = runComposeUiTest {
+        setContent {
+            AppPreview(width = null) {
+                Column {
+                    AmenityGlyph.entries.forEach { glyph ->
+                        PlaceRow(AppText.written(glyph.name), AppText.written("Seasonal"), mark = BrowseMark.Amenity(glyph))
+                    }
+                }
+            }
+        }
+        onAllNodesWithTag(TestTags.PLACE_MARK_AMENITY, useUnmergedTree = true).assertCountEquals(AmenityGlyph.entries.size)
+        onAllNodesWithTag(TestTags.PLACE_MARK_SITE, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /** places/amenities: the pinned card's amenity form shows the lines and Directions, which opens the maps, and no Open. */
+    @Test
+    fun theAmenityCardOffersDirectionsAndNoOpen() = runComposeUiTest {
+        val links = RecordingUriHandler()
+        val row = AmenitySamples.browse().first()
+        val calls = mutableListOf<String>()
+        setContent {
+            AppPreview(width = null, uriHandler = links) {
+                BrowseSelectionCard(AmenityTexts.selection(row), onClear = { calls += "clear" }, onOpen = { calls += "open" })
+            }
+        }
+        onNodeWithText("Rim Trailhead parking").assertIsDisplayed()
+        onNodeWithText("Charges a fee").assertIsDisplayed()
+        onNodeWithTag(TestTags.AMENITY_DIRECTIONS).performClick()
+        onNodeWithContentDescription("Clear selection").performClick()
+        assertEquals(listOf(row.directionsUrl), links.opened)
+        assertEquals(listOf("clear"), calls)
     }
 
     @Test

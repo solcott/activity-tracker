@@ -5,6 +5,10 @@ import io.github.solcott.activitytracker.app.FailureReason
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.CardPreviewCharts
 import io.github.solcott.activitytracker.app.activitylist.CardPreviews
+import io.github.solcott.activitytracker.app.amenity.AmenityCard
+import io.github.solcott.activitytracker.app.amenity.AmenityGlyph
+import io.github.solcott.activitytracker.app.amenity.AmenityPlace
+import io.github.solcott.activitytracker.app.amenity.AmenityTexts
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
@@ -80,6 +84,7 @@ import io.github.solcott.activitytracker.composeApp.resources.allPluralStringRes
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.activity.WeekDay
 import io.github.solcott.activitytracker.data.activity.WeekSummary
+import io.github.solcott.activitytracker.data.amenities.Amenity
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.WarnReason
@@ -92,6 +97,10 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.AmenityDetails
+import io.github.solcott.activitytracker.lexicon.app.AmenityHut
+import io.github.solcott.activitytracker.lexicon.app.AmenityKind
+import io.github.solcott.activitytracker.lexicon.app.AmenityWater
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -144,6 +153,7 @@ import kotlinx.datetime.plus
  * compiler no longer says when one is missing; this does, for every kind of error and reason, every unit formatter in both unit systems,
  * every closed label and every sport's image. Labels from open sets are left out: a missing one is their fallback's case.
  */
+@Suppress("LargeClass") // One test per closed set of shared names.
 class SharedTextNamesTest {
     @Test
     fun everyKindOfErrorHasItsString() {
@@ -528,6 +538,72 @@ class SharedTextNamesTest {
     }
 
     @Test
+    fun everyAmenityWordNamesAString() {
+        val units = UnitSystem.entries
+        val texts =
+            AmenityTexts.kinds +
+                AmenityCard.entries.map(AmenityTexts::title) +
+                listOf(
+                    AmenityTexts.start,
+                    AmenityTexts.end,
+                    AmenityTexts.directions,
+                    AmenityTexts.credit,
+                    AmenityTexts.showAll(8),
+                    AmenityTexts.seasonal("yes"),
+                    AmenityTexts.hut(AmenityHut.ALPINE),
+                    AmenityTexts.hut(AmenityHut.WILDERNESS),
+                ) +
+                AmenityWater.all.flatMap {
+                    listOf(
+                        AmenityTexts.waterShort(it),
+                        AmenityTexts.waterLong(it),
+                    )
+                } +
+                amenitySamples().flatMap { amenity ->
+                    AmenityPlace.entries.flatMap { place ->
+                        units
+                            .mapNotNull { AmenityTexts.row(amenity, place, it, 20_000.0) }
+                            .flatMap { row ->
+                                listOfNotNull(row.title, row.line, row.end, row.value?.unit, row.source, row.spoken) +
+                                    row.shownDetails.flatMap { listOf(it.label, it.value) }
+                            }
+                    }
+                }
+        assertAllExist(texts)
+    }
+
+    /** One of each amenity with every detail it can carry, at the start, partway and off its line. */
+    private fun amenitySamples(): List<Amenity> {
+        val details =
+            AmenityDetails(
+                water = AmenityWater.UNTREATED,
+                seasonal = "May-Oct",
+                openingHours = "24/7",
+                fee = true,
+                capacity = 1,
+                hut = AmenityHut.ALPINE,
+                phone = "+1 555 0100",
+                website = "https://example.com",
+            )
+        return AmenityKind.all.flatMap { kind ->
+            listOf(60, 19_900, 5_000).map { along ->
+                Amenity(
+                    "n$along",
+                    kind,
+                    "Named",
+                    0,
+                    0,
+                    details,
+                    Instant.fromEpochSeconds(0),
+                    along = along,
+                    off = 200,
+                    away = 1_609,
+                )
+            }
+        }
+    }
+
+    @Test
     fun everyZoneNameNamesAString() {
         assertAllExist(ZoneName.entries.map(ZoneNameText::of))
     }
@@ -664,7 +740,9 @@ class SharedTextNamesTest {
                 SegmentTexts.kindIcon(SegmentSportGroup.ALPINE, SegmentKind.LIFT),
                 SegmentTexts.kindIcon(SegmentSportGroup.ALPINE, null),
             ) + SegmentSportGroup.all.map { assertNotNull(ClubEventTexts.sportIcon(it), it) }
-        val missing = (SportIconNames.all + kinds).filterNot { it in Res.allDrawableResources }
+        // An amenity's glyph by the name the iOS resources are generated under (places/amenities).
+        val amenities = AmenityGlyph.entries.map { it.drawable }
+        val missing = (SportIconNames.all + kinds + amenities).filterNot { it in Res.allDrawableResources }
         assertTrue(missing.isEmpty(), "No drawable for $missing")
     }
 

@@ -26,7 +26,14 @@ fun MapBrowseFrame(
         header = { MapBrowseHeader(browse, searchLabel) },
         heading = heading,
         selection = {
-            BrowseSelectionCard(selection, onClear = { browse.eventSink(browse.clearSelectionEvent) }, onOpen = onOpenSelection)
+            BrowseSelectionCard(
+                selection,
+                // An amenity's card unpins it; a place's clears the selection.
+                onClear = {
+                    browse.eventSink(if (selection?.amenity != null) browse.selectAmenityEvent(null) else browse.clearSelectionEvent)
+                },
+                onOpen = onOpenSelection,
+            )
         },
         map = { MapBrowseMap(browse, hover, it) },
         rows = rows,

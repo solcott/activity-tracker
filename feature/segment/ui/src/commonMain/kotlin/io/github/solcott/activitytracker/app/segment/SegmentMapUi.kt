@@ -15,13 +15,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.amenity.AmenityRow
+import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.ui.ActivityMap
+import io.github.solcott.activitytracker.app.ui.AmenityOpenLines
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.PlaceRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -31,11 +37,14 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShowsFooter
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The segment's line on a map the viewer pans, zooms and recenters, left with back, over a card of its first three figures and then its
- * data credit (segments/segment-map-viewer), so nothing is laid over the line.
+ * data credit (segments/segment-map-viewer), so nothing is laid over the line. Its amenities' discs show from street zoom
+ * (places/amenities); a tapped one takes the figures' place, the card holding only its row with its open lines and Directions and the
+ * credit moving under the card.
  */
 @CircuitInject(SegmentMapScreen::class, SessionScope::class)
 @Composable
@@ -56,7 +65,17 @@ fun SegmentMapUi(state: SegmentMapState, modifier: Modifier = Modifier) {
                     Box(Modifier.fillMaxWidth().weight(1f)) {
                         content?.polyline?.let { line ->
                             // A height clamps to the box it is in, so this fills it.
-                            ActivityMap(line, Modifier.fillMaxSize(), height = Dp.Infinity, interactive = true)
+                            val amenities = state.amenities
+                            ActivityMap(
+                                line,
+                                Modifier.fillMaxSize(),
+                                height = Dp.Infinity,
+                                interactive = true,
+                                // The segment's amenities (places/amenities): a disc pins it in the card, a tap elsewhere unpins it.
+                                marks = amenities?.marks ?: persistentListOf(),
+                                onMark = { id -> amenities?.let { it.eventSink(it.markEvent(id)) } },
+                                onMapTap = amenities?.let { { it.eventSink(it.closeEvent) } },
+                            )
                         }
                         RefreshStatus(
                             state.content,
@@ -65,7 +84,16 @@ fun SegmentMapUi(state: SegmentMapState, modifier: Modifier = Modifier) {
                             Modifier.align(Alignment.TopCenter).padding(8.dp),
                         )
                     }
-                    if (figures.isNotEmpty() || credit != null) {
+                    val pinned = state.pinnedAmenity
+                    val creditLines = credit?.let { SegmentCreditTexts.lines(it).toImmutableList() }
+                    if (pinned != null) {
+                        // The amenity tapped, in place of the figures (places/amenities): the card holds its row, open lines and
+                        // Directions alone, and the page's credit goes under it.
+                        AppCard(Modifier.padding(16.dp).testTag(TestTags.MAP_FIGURES)) { PinnedAmenity(pinned, Modifier.padding(16.dp)) }
+                        creditLines?.let { lines ->
+                            Column(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 16.dp)) { CreditLines(lines) }
+                        }
+                    } else if (figures.isNotEmpty() || creditLines != null) {
                         AppCard(Modifier.padding(16.dp).testTag(TestTags.MAP_FIGURES)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (figures.isNotEmpty()) {
@@ -85,13 +113,30 @@ fun SegmentMapUi(state: SegmentMapState, modifier: Modifier = Modifier) {
                                         repeat(MAP_FIGURES - figures.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
-                                credit?.let { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
+                                creditLines?.let { CreditLines(it) }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** An amenity pinned on the enlarged map: its place row, then its open lines, source and Directions. */
+@Composable
+private fun PinnedAmenity(row: AmenityRow, modifier: Modifier = Modifier) {
+    val spoken = row.spoken.string()
+    Column(modifier) {
+        PlaceRow(
+            row.title,
+            row.line,
+            Modifier.clearAndSetSemantics { contentDescription = spoken },
+            mark = BrowseMark.Amenity(row.glyph),
+            value = row.value,
+            control = row.end?.let { end -> { Text(end.string(), style = MaterialTheme.typography.titleSmall) } },
+        )
+        AmenityOpenLines(row, Modifier.padding(top = 4.dp))
     }
 }
 
