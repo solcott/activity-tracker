@@ -132,6 +132,7 @@ sealed interface VenueEvent {
 }
 
 /** What the Venue strip says (sites/venues), for the shared and the native strip. */
+@Suppress("TooManyFunctions") // One per line of the strip: its summary, audience, rows, the Nearby row's states, search and the pick.
 object VenueStripTexts {
     val title: AppText = AppText.named("venue_strip_title")
     val none: AppText = AppText.named("venue_strip_none")

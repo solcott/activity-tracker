@@ -40,7 +40,9 @@ import kotlinx.collections.immutable.toImmutableList
 fun ActivityFormVenueStrip(field: VenueField, isOpen: Boolean, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val sink by rememberUpdatedState(field.eventSink)
     val requestPermission = rememberLocationPermissionRequest { sink(VenueEvent.PermissionResult(it)) }
+    @Suppress("UnnecessaryLaunchedEffect") // Asks once when the presenter asks; a SideEffect would ask again on every composition.
     LaunchedEffect(field.askPermission) { if (field.askPermission) requestPermission() }
+    @Suppress("UnnecessaryLaunchedEffect") // Drops the fix once when the strip closes, not on every composition while closed.
     LaunchedEffect(isOpen) { if (!isOpen) sink(VenueEvent.Closed) }
     AppSummaryStrip(
         VenueStripTexts.title.string(),

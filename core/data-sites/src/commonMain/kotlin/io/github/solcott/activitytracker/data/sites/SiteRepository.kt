@@ -76,6 +76,7 @@ class SiteRepository(private val clients: SessionClients) {
      * One page of [site]'s Regulars board for [period] (a `RegularsPeriod` value) and [scope], with the viewer's own entry as its meta; a
      * venue's counting only [sport]'s visits when given (sites/venues).
      */
+    @Suppress("LongParameterList") // The query's own parameters, each optional but the site and the board.
     suspend fun regularsPage(
         site: AtUri,
         period: String,

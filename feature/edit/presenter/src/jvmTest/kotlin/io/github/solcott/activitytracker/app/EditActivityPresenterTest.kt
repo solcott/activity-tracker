@@ -985,7 +985,6 @@ class EditActivityPresenterTest {
         """{"sport":"swim","subSport":"pool","startedAt":"2026-09-30T10:00:00Z","elapsedTime":1800,""" +
             """"createdAt":"2026-09-30T10:31:00Z","title":"Morning laps"}"""
     private val northwest = "at://did:plc:importer/${Nsid.FEED_SITE}/northwest"
-    private val eastside = "at://did:plc:importer/${Nsid.FEED_SITE}/eastside"
 
     /**
      * sites/venues: a pool swim's strip lists the venue its track starts in first, then the athlete's venues; a pick saves once, under Map,
