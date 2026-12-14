@@ -34,7 +34,7 @@ class ActivityDetailRoutesUiTest {
         val first = onNodeWithText("Return of Chris Snyder").fetchSemanticsNode().boundsInRoot.top
         val last = onNodeWithText("Bathtub Mary").fetchSemanticsNode().boundsInRoot.top
         assertTrue(first < last, "hardest first")
-        onNodeWithText("felt 5.11b · “Clipped the chains at last”").assertExists()
+        onNodeWithText("2nd go · felt 5.11b · “Clipped the chains at last”").assertExists()
     }
 
     @Test
