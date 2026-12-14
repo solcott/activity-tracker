@@ -35,7 +35,25 @@ private fun DiveSiteStrips(@PreviewParameter(DiveSiteStripStates::class) state: 
 }
 
 class DiveSiteStripStates :
-    OtherSamples<SiteState>(SiteSamples.variants.filterKeys { it !in setOf("renamed", "votingUnavailable", "duplicate", "cavernAbout") })
+    OtherSamples<SiteState>(
+        SiteSamples.variants.filterKeys { it !in setOf("renamed", "votingUnavailable", "duplicate", "cavernAbout") && it !in VENUES },
+    )
+
+private val VENUES = setOf("venueGym", "venueRecCentre", "venueNoSessions")
+
+/**
+ * A venue's page with the sheet up, light and dark (sites/venues): the steel sign with its roof tile and facility chips, Your sessions
+ * here, Sports here, the sport choice and Regulars.
+ */
+@PreviewTest
+@PreviewTallPhoneSize
+@PreviewScreenVariants
+@Composable
+private fun VenuePage(@PreviewParameter(VenueStates::class) state: SiteState) {
+    ScreenPreview { SiteLayout(state, sheet = MapSheetDetent.Full) }
+}
+
+class VenueStates : OtherSamples<SiteState>(SiteSamples.variants.filterKeys { it in VENUES })
 
 /** A cave's sign at the sheet's lowest height, its overhead band still showing over the map (sites/cave-dive-sites). */
 @PreviewTest

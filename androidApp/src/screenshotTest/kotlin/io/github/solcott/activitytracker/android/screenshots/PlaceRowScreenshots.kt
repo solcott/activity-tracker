@@ -11,10 +11,14 @@ import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCrag
 import io.github.solcott.activitytracker.app.fixtures.fakeCragClimbing
 import io.github.solcott.activitytracker.app.fixtures.fakeCragRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeSpot
 import io.github.solcott.activitytracker.app.fixtures.fakeSpotRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeSummit
 import io.github.solcott.activitytracker.app.fixtures.fakeSurfWater
 import io.github.solcott.activitytracker.app.fixtures.fakeSwimSpot
+import io.github.solcott.activitytracker.app.fixtures.fakeVenue
+import io.github.solcott.activitytracker.app.fixtures.fakeVenueRecord
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseTexts
 import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
@@ -28,7 +32,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
+import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.SurfBreak
+import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.github.solcott.activitytracker.lexicon.app.currentName
 
@@ -144,6 +150,35 @@ private fun SpotPlaceRows() {
                         .highlightInset(placement = HighlightPlacement.Fill),
                     mark = SiteBrowseTexts.mark(spot),
                     value = SiteBrowseTexts.awayParts(600 + index * 1_400, UnitSystem.Metric),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Indoor venues' rows among other places (sites/venues): a gym's hold, a pool's waves and a rink's skate on the steel swatch, each line its
+ * facilities, beside a summit's granite, a dive site's ring and a crag's sandstone.
+ */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun VenuePlaceRows() {
+    ComponentPreview {
+        Column {
+            val pool =
+                fakeVenue("3kvenue3", fakeVenueRecord("Steiner Aquatic Center", SiteVenue(listOf(VenueFacility.POOL), poolLength = 2_286)))
+            val rink = fakeVenue("3kvenue4", fakeVenueRecord("County Ice Center", SiteVenue(listOf(VenueFacility.ICE_RINK))))
+            val places = listOf(fakeVenue(), pool, rink, fakeSummit(), fakeDiveSite(), fakeCrag())
+            places.forEachIndexed { index, place ->
+                PlaceRow(
+                    AppText.written(place.currentName),
+                    SiteBrowseTexts.line(place, UnitSystem.Imperial),
+                    Modifier.lazyCardRow(first = index == 0, last = index == places.lastIndex)
+                        .highlight(selected = false, placement = HighlightPlacement.Fill)
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = SiteBrowseTexts.mark(place),
+                    value = SiteBrowseTexts.awayParts(800 + index * 1_200, UnitSystem.Imperial),
                 )
             }
         }
