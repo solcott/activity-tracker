@@ -670,7 +670,7 @@ internal constructor(
 
 /**
  * [built] with [line] as its polyline, and what the athlete gave the combined activity so far ([kept], when it's rebuilt): its title,
- * description, photos and type.
+ * description, photos, type, ticks and crag and venue picks.
  */
 private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: SegmentedPolyline?): ActivityRecord =
     built.copy(
@@ -681,6 +681,10 @@ private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: Segment
         media = kept?.media ?: built.media,
         sport = kept?.sport ?: built.sport,
         subSport = kept?.subSport ?: built.subSport,
+        // Its own, which the athlete may have cleared, never the members' again (climbing/route-ticks, sites/crags, sites/venues).
+        ticks = if (kept != null) kept.ticks else built.ticks,
+        crag = if (kept != null) kept.crag else built.crag,
+        venue = if (kept != null) kept.venue else built.venue,
         // Kept off club feeds when the rebuilt activity was or a member is (clubs/club-feed).
         clubsHidden = true.takeIf { kept?.clubsHidden == true || built.clubsHidden == true },
     )
