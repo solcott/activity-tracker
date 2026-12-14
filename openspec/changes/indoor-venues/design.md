@@ -132,6 +132,6 @@ Strings in `:ui-resources` (kicker, facility words, the strip's lines, the ask's
 
 ## Migration Plan
 
-1. The migration: the next free Flyway version after V126 (climbing-route-ticks' claim), so **V127**, renumbered at merge if another branch takes it: `site_venue_facilities (site_uri, facility)`. `site_visits` needs no change.
+1. The migration: the next free Flyway version after V126 (climbing-route-ticks' claim), so **V127**, renumbered at merge if another branch takes it: `site_venue_facilities (site_uri, facility)`, and `activity_venue_starts` (an activity's track-start venue, which only the track job can read from the blob, for `getActivityVenues`; dropped with segment use). `site_visits` needs no change. The `crag` and `venue` jobs share one handler that places both picks, since each clears its activity's pick visits.
 2. Ship the lexicons, then the AppView (it ignores `venue` sites until it knows the kind), then the apps, then `publish-sites` for the region.
 3. Rollback: the apps hide the strip with the kind unknown; the importer's records stay public and harmless.
