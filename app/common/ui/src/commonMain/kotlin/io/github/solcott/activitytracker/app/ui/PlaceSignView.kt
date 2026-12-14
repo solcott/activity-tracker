@@ -5,6 +5,7 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,10 +39,12 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,7 @@ import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -91,10 +95,16 @@ fun PlaceSignLook.colors(): PlaceSignColors =
  * band, in the centre line's row, and a tile holding the lap oval over the lap. Then its kicker, name (the page's heading) and status
  * badge, its original name when renamed, and its figures as Stat Blocks, each with its detail under it. [lines] are the page's own lines
  * under those (the trails a segment lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks the
- * same in a dark theme, where the paved and dive signs draw a hairline under them to part them from the sheet.
+ * same in a dark theme, where the paved and dive signs draw a hairline under them to part them from the sheet. With [onSubtitleClick] the
+ * line under the name is a link (a route's crag, climbing/route-records).
  */
 @Composable
-fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Composable ColumnScope.() -> Unit = {}) {
+fun PlaceSignView(
+    sign: PlaceSign,
+    modifier: Modifier = Modifier,
+    onSubtitleClick: (() -> Unit)? = null,
+    lines: @Composable ColumnScope.() -> Unit = {},
+) {
     val colors = sign.look.colors()
     val dark = MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE
     val edge = colors.edge?.takeIf { dark }
@@ -120,7 +130,19 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
                             overflow = TextOverflow.Ellipsis,
                         )
                         // A crag's area, as part of its name (sites/crags).
-                        sign.subtitle?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
+                        sign.subtitle?.let {
+                            Text(
+                                it.string(),
+                                if (onSubtitleClick != null) {
+                                    Modifier.clickable(role = Role.Button, onClick = onSubtitleClick).handCursor()
+                                } else {
+                                    Modifier
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.muted,
+                                textDecoration = if (onSubtitleClick != null) TextDecoration.Underline else null,
+                            )
+                        }
                     }
                     sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
                 }

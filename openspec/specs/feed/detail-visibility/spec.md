@@ -7,7 +7,7 @@ Lets an athlete choose, for each category of an activity's data (start time, hea
 ## Requirements
 
 ### Requirement: Every piece of activity data has one category
-Every summary field, stream channel, and lap or leg field of an activity SHALL belong to exactly one detail category (Start time, Heart rate, Power, Pace/Speed, Calories, Map, Physiology, Cadence & running form, Dive, or Gear) or be core. Core data SHALL always be at the activity's visibility. Data in no category SHALL be core.
+Every summary field, stream channel, and lap or leg field of an activity SHALL belong to exactly one detail category (Start time, Heart rate, Power, Pace/Speed, Calories, Map, Physiology, Cadence & running form, Dive, Gear or Ticks) or be core. Core data SHALL always be at the activity's visibility. Data in no category SHALL be core.
 
 #### Scenario: Heart rate everywhere it appears
 - **WHEN** an activity has average and max heart rate, a heart rate channel, and laps with heart rate
@@ -40,6 +40,10 @@ Every summary field, stream channel, and lap or leg field of an activity SHALL b
 #### Scenario: Uncategorized data is core
 - **WHEN** an activity has gears, e-bike, jumps, grit or flow data
 - **THEN** it is stored and served at the activity's visibility
+
+#### Scenario: Ticks
+- **WHEN** a climb lists the routes the athlete ticked (`climbing/route-ticks`)
+- **THEN** those ticks are in the Ticks category
 
 ### Requirement: Each category has its own visibility
 Each detail category of an activity SHALL have one visibility: Public, Followers, Mutuals or Only me. It SHALL be the activity's visibility or narrower, in the order Public, Followers, Mutuals, Only me. Narrowing the activity SHALL narrow every wider category to match. Widening the activity SHALL leave the categories as they are.

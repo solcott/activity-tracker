@@ -64,6 +64,9 @@ import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
+import io.github.solcott.activitytracker.appview.db.RouteCreations
+import io.github.solcott.activitytracker.appview.db.RouteTicks
+import io.github.solcott.activitytracker.appview.db.Routes
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCreations
@@ -656,6 +659,11 @@ class Indexer(
                 if (placement.origin == Origins.REPO) upsertSite(json, author, uri, cid, segmentJobs, now, segmentImporter)
             }
 
+            // Public: from the repo only (climbing/route-records); a copy in a space is ignored.
+            Nsid.FEED_ROUTE -> {
+                if (placement.origin == Origins.REPO) upsertRoute(json, author, uri, cid, now, segmentImporter)
+            }
+
             // Public, and only the segment importer's: from its repo only (segments/segment-paths).
             Nsid.FEED_PATH -> {
                 if (placement.origin == Origins.REPO) upsertPath(json, author, uri, cid, segmentJobs, now, segmentImporter)
@@ -778,6 +786,7 @@ class Indexer(
                         ActivityBestEfforts.deleteWhere {
                             (activityUri eq uri.value) and (listedIn eq ActivityBestEfforts.SOURCE_RECORD)
                         }
+                        RouteTicks.deleteWhere { (activityUri eq uri.value) and (listedIn eq RouteTicks.SOURCE_RECORD) }
                     }
                     Nsid.GEAR_ITEM -> deleteHeldGear(uri)
                     Nsid.GOAL_GOAL -> deleteHeldGoal(uri)
@@ -802,6 +811,7 @@ class Indexer(
                     (activityUri eq activity.value) and (listedIn eq ActivityGear.SOURCE_DETAILS) and (origin eq placement.origin)
                 }
                 deleteDetailsBestEfforts(activity, placement.origin)
+                deleteDetailsTicks(activity, placement.origin)
             }
 
             in BLOCKS_AND_MUTES -> deleteBlockOrMute(collection, uri, placement)
@@ -842,6 +852,10 @@ class Indexer(
 
             Nsid.FEED_PATH -> {
                 if (placement.origin == Origins.REPO) deletePath(uri)
+            }
+
+            Nsid.FEED_ROUTE -> {
+                if (placement.origin == Origins.REPO) deleteRoute(uri, segmentImporter)
             }
 
             Nsid.FEED_SITE,
@@ -966,6 +980,7 @@ class Indexer(
         deleteSegmentsBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deleteSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deletePathsBy(did)
+        deleteRoutesBy(did, segmentImporter)
         deleteClubRowsOf(did)
         // A DID may hold LIKE's wildcards (a did:web's percent-encoded port), so the prefix is matched literally.
         val records = likeStartsWith("at://${did.value}/")
@@ -1017,6 +1032,8 @@ class Indexer(
                 HeldRows(Mutes, Mutes.authorDid, Mutes.origin),
                 HeldRows(ActivityGear, ActivityGear.authorDid, ActivityGear.origin),
                 HeldRows(ActivityBestEfforts, ActivityBestEfforts.authorDid, ActivityBestEfforts.origin),
+                // Ticks by origin (climbing/route-ticks), deleted by record through deleteRecord's activity and details branches.
+                HeldRows(RouteTicks, RouteTicks.authorDid, RouteTicks.origin),
                 HeldRows(AthleteFtp, AthleteFtp.authorDid, AthleteFtp.origin),
                 // Placed by origin like activities, so deleted by record through deleteRecord's placed branch.
                 HeldRows(Posts, Posts.authorDid, Posts.origin),
@@ -1070,6 +1087,7 @@ class Indexer(
                 listOf(
                     AccountRows(SegmentCreations, SegmentCreations.authorDid),
                     AccountRows(SiteCreations, SiteCreations.authorDid),
+                    AccountRows(RouteCreations, RouteCreations.authorDid),
                     // Its block backfill's failures (dev/worker-telemetry).
                     AccountRows(BskyBlockBackfillFailures, BskyBlockBackfillFailures.did),
                     // Organization accounts (clubs/organization-accounts): the declaration and an operator's class on it.
@@ -1090,6 +1108,7 @@ class Indexer(
                 SegmentTracks to "dropSegmentTracks",
                 SegmentEfforts to "dropSegmentTracks (dropSegmentUseOf)",
                 SiteVisits to "dropSegmentTracks (dropSegmentUseOf)",
+                Routes to "deleteRoutesBy",
                 ActivityCrags to "dropSegmentTracks (dropSegmentUseOf)",
                 SegmentCandidateRiders to "dropSegmentTracks (dropSegmentUseOf)",
                 ActivityGroupPairs to "dropSegmentTracks (dropPairsOf)",

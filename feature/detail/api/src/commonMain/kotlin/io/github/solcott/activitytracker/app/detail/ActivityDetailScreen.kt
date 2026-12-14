@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GroupPartner
 import io.github.solcott.activitytracker.lexicon.app.MemberView
 import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
@@ -225,6 +226,13 @@ data class ActivityDetailPage(
     val panesCards: Boolean
         get() =
             !cardsSettled || charts != null && page.cards.isNotEmpty() || segments.isNotEmpty() || lifts.isNotEmpty() || tracks.isNotEmpty()
+
+    /**
+     * On the owner's own activity, the Ticks tier when it is narrower than the activity, so the Routes card shows its audience mark
+     * (climbing/route-ticks); null otherwise.
+     */
+    val ticksMark: String?
+        get() = narrowerCategories.firstOrNull { it.category == DetailCategory.TICKS }?.visibility
 
     /** Whether [card] shows open rather than as a strip; a table always shows open. */
     fun isOpen(card: MetricCard): Boolean = card.section.isTable || (openCards?.contains(card.section) ?: (card.section == lead))
@@ -457,6 +465,9 @@ sealed interface ActivityDetailEvent {
 
     /** Opens the summit or pass at [uri] the activity reached (`activityView.sitesReached`, sites/summits). */
     data class OpenSite(val uri: AtUri) : ActivityDetailEvent
+
+    /** Opens the route at [uri] one of the activity's ticks names, from its Routes card (climbing/route-ticks). */
+    data class OpenRoute(val uri: AtUri) : ActivityDetailEvent
 
     /** Opens the club event the activity is linked to (clubs/club-events). */
     data object OpenClubEvent : ActivityDetailEvent

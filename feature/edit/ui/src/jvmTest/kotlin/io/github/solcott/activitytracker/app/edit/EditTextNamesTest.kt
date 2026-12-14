@@ -4,6 +4,8 @@ import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.CragOption
 import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.CragStripTexts
+import io.github.solcott.activitytracker.app.record.TicksField
+import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -53,6 +55,7 @@ class EditTextNamesTest {
                     EditActivityTexts.peopleTitle,
                 ) +
                 cragTexts() +
+                tickTexts() +
                 EditActivityTexts.categoryOptions(VisibilityFields(activity = Visibility.SELF)).flatMap {
                     listOfNotNull(it.title, it.line, it.unavailable)
                 }
@@ -76,6 +79,38 @@ class EditTextNamesTest {
                 CragStripTexts.nearbyTitle,
                 CragStripTexts.noResults,
             )
+    }
+
+    /** The Routes strip's and tick sheet's texts (climbing/route-ticks). */
+    private fun tickTexts(): List<AppText> {
+        val sheets = listOf(EditActivitySamples.tickSheetNew, EditActivitySamples.tickSheetExisting, EditActivitySamples.tickSheetBoulder)
+        val add = EditActivitySamples.ticksAdding
+        return sheets.flatMap { sheet ->
+            listOfNotNull(sheet.title, sheet.line, sheet.confirmLabel, sheet.feltGiven) +
+                sheet.choices.flatMap { listOf(it.label, it.meaning) }
+        } +
+            EditActivitySamples.ticksField.ticks.flatMap { listOf(it.name, it.line) } +
+            listOfNotNull(
+                TicksTexts.summary(EditActivitySamples.ticksField),
+                TicksTexts.summary(TicksField()),
+                TicksTexts.noteCount("Clipped"),
+                add.add?.cragTitle,
+                TicksTexts.title,
+                TicksTexts.add,
+                TicksTexts.addTitle,
+                TicksTexts.search,
+                TicksTexts.searchHint,
+                TicksTexts.noResults,
+                TicksTexts.missing,
+                TicksTexts.result,
+                TicksTexts.felt,
+                TicksTexts.feltEasier,
+                TicksTexts.feltHarder,
+                TicksTexts.note,
+                TicksTexts.remove,
+                TicksTexts.unlisted,
+            ) +
+            add.add?.bands.orEmpty().map { it.heading }
     }
 
     private fun names(text: AppText): List<String> =

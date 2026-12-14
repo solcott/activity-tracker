@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityBestEfforts
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.Origins
+import io.github.solcott.activitytracker.appview.db.RouteTicks
 import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -38,6 +39,7 @@ internal fun JdbcTransaction.upsertDetails(
             polyline = record.polyline?.takeIf { it.length <= MAX_POLYLINE_LENGTH },
             lapSpeeds = boundedPreview(record.lapSpeeds),
             depthProfile = boundedPreview(record.depthProfile),
+            ticks = boundedTicks(record.ticks),
         )
     ActivityDetails.upsert {
         it[ActivityDetails.uri] = uri.value
@@ -48,6 +50,7 @@ internal fun JdbcTransaction.upsertDetails(
     }
     replaceActivityGear(activity, author, placement, ActivityGear.SOURCE_DETAILS, record.gear)
     replaceBestEfforts(activity, author, placement, ActivityBestEfforts.SOURCE_DETAILS, record.bestEfforts)
+    replaceTicks(activity, author, placement, RouteTicks.SOURCE_DETAILS, record.ticks)
 }
 
 // The lexicon's maxLength for polyline.

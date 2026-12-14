@@ -226,6 +226,14 @@ object ActivityPageTexts {
             }
         }
 
+    /** The Routes card's Ticks mark on the owner's page, when Ticks is narrower than the activity (climbing/route-ticks); else null. */
+    fun ticksLock(page: ActivityDetailPage): LockLine? =
+        page.ticksMark?.let { mark ->
+            VisibilityTexts.lock(DetailCategory.TICKS, mark)?.let {
+                LockLine(it, VisibilityTexts.lockDescription(DetailCategory.TICKS, mark) ?: it)
+            }
+        }
+
     /** [section]'s card's caption on a combined activity: the devices its data came from, in time order; null otherwise. */
     fun sourceCaption(page: ActivityDetailPage, section: DetailSection): AppText? =
         page.chartSources.firstOrNull { it.section == section }?.members?.let(RecordingTexts::sourceCaption)

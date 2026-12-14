@@ -376,7 +376,7 @@ class Views(
                 val row =
                     Activities.selectAll().where { (Activities.uri eq params.uri.value) and visibleTo(viewer) }.singleOrNull()
                         ?: throw notFound()
-                GetActivity.Output(hydrate(listOf(row), viewer).single())
+                GetActivity.Output(hydrate(listOf(row), viewer, withTicks = true).single())
             }
             .let { GetActivity.Output(named(listOf(it.activity)).single(), comments = it.comments) }
     }
@@ -620,8 +620,17 @@ class Views(
         (hydrate(page.mapNotNull { it.row as? ResultRow }, viewer) + formyViews(page.mapNotNull { (it.row as? SharedRow)?.row }, avatars))
             .associateBy { it.uri.value }
 
-    /** Views of activity [rows] as [viewer] sees them, photo links signed for [mediaViewer] (a moderator reading as the athlete). */
-    internal fun JdbcTransaction.hydrate(rows: List<ResultRow>, viewer: Did?, mediaViewer: Did? = viewer): List<ActivityView> {
+    /**
+     * Views of activity [rows] as [viewer] sees them, photo links signed for [mediaViewer] (a moderator reading as the athlete), with the
+     * ticks the viewer may see summarised ([ticksOf]) and, [withTicks] (`getActivity` alone, climbing/route-ticks), listed.
+     */
+    @Suppress("LongMethod") // One view's fields, each read for the whole page and judged for the viewer.
+    internal fun JdbcTransaction.hydrate(
+        rows: List<ResultRow>,
+        viewer: Did?,
+        mediaViewer: Did? = viewer,
+        withTicks: Boolean = false,
+    ): List<ActivityView> {
         if (rows.isEmpty()) return emptyList()
         val uris = rows.map { it[Activities.uri] }
         val authors = basicProfiles(rows.map { it[Activities.authorDid] }, avatars)
@@ -645,6 +654,7 @@ class Views(
         val labels = labelViews(rows.associate { it[Activities.uri] to it[Activities.cid] })
         val partners = partnersOf(uris, viewer, avatars)
         val sites = sitesOf(uris, viewer)
+        val ticks = ticksOf(uris, viewer)
         val clubEvents = viewer?.let { clubEventsOf(uris, it) }.orEmpty()
         // Served wherever its activity is, whatever its goal's tier: these rows are already ones the viewer may see.
         val goalsMet = goalMetMarksOf(uris)
@@ -683,6 +693,8 @@ class Views(
                     group = partners[uri],
                     clubEvent = clubEvents[uri],
                     goalsMet = goalsMet[uri],
+                    ticks = ticks[uri]?.views?.takeIf { withTicks && it.isNotEmpty() },
+                    tickSummary = ticks[uri]?.summary,
                 )
                 .withGearOnly(gear[uri])
                 .withSite(sites[uri])

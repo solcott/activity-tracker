@@ -59,6 +59,13 @@
           "description": "Other athletes' activities this one was done together with (feed/group-activities) that the viewer may see: each partner's activity at the narrowest of its visibility and its Start time and Map categories, no block either way, and no mute by the viewer. Most recently paired first. Absent when there are none."
         },
         "clubEvent": { "type": "ref", "ref": "#activityClubEvent", "description": "The club event this activity is linked to (clubs/club-events), when the viewer is a confirmed member of its club who may see the link in its Who went: no block either way, and the activity at the narrowest of its visibility and its Start time and Map categories. Absent otherwise." },
+        "ticks": {
+          "type": "array",
+          "maxLength": 100,
+          "items": { "type": "ref", "ref": "#tickView" },
+          "description": "The activity's ticks (climbing/route-ticks), in the order climbed, when the viewer is admitted to its Ticks tier: the narrowest of the activity's visibility and its Ticks category's. Served by app.activitytracker.feed.getActivity only; absent otherwise or when it has none."
+        },
+        "tickSummary": { "type": "ref", "ref": "#tickSummary", "description": "The tick count and hardest send, as ticks are served. Absent when the viewer isn't admitted to the Ticks tier or the activity has no ticks." },
         "site": {
           "type": "ref",
           "ref": "#siteViewBasic",
@@ -1007,11 +1014,144 @@
         "reporters": { "type": "integer", "minimum": 1, "description": "How many reporters' counted reports name it." }
       }
     },
+    "tickResult": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["onsight", "flash", "redpoint", "pinkpoint", "repeat", "attempt", "topRope", "follow"],
+      "description": "How a route was climbed (climbing/route-ticks). Onsight, flash, redpoint, pinkpoint and repeat are sends; attempt, topRope and follow aren't. A boulder problem's Send is redpoint. An open enum: an unknown result shows as written and is no send."
+    },
+    "routeStyleCount": {
+      "type": "object",
+      "required": ["style", "count"],
+      "properties": {
+        "style": { "type": "ref", "ref": "#climbingStyle" },
+        "count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "routeViewBasic": {
+      "type": "object",
+      "description": "A route as rows and ticks name it.",
+      "required": ["uri", "crag", "name", "style"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri", "description": "The route, or the route it duplicates when it is a duplicate." },
+        "crag": { "type": "ref", "ref": "#siteViewBasic" },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+        "style": { "type": "ref", "ref": "#climbingStyle" },
+        "grade": { "type": "string", "maxLength": 16 },
+        "gradeSystem": { "type": "ref", "ref": "#gradeSystem" },
+        "length": { "type": "integer", "minimum": 1, "maximum": 2000, "description": "Whole metres." },
+        "pitches": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "status": { "type": "ref", "ref": "#segmentStatus", "description": "Derived by the AppView. Absent or unknown means active." }
+      }
+    },
+    "routeView": {
+      "type": "object",
+      "required": ["uri", "cid", "creator", "record", "crag", "ascents", "climbers"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "cid": { "type": "string", "format": "cid" },
+        "creator": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "record": { "type": "ref", "ref": "app.activitytracker.feed.route" },
+        "crag": { "type": "ref", "ref": "#siteViewBasic" },
+        "status": { "type": "ref", "ref": "#segmentStatus", "description": "Derived by the AppView, never read from the record. Absent or unknown means active." },
+        "duplicateOf": { "type": "string", "format": "at-uri", "description": "The route a duplicate duplicates. Absent otherwise." },
+        "ascents": { "type": "integer", "minimum": 0, "description": "The sends of the route (and of routes duplicating it) the viewer may see under the ascents rules." },
+        "climbers": { "type": "integer", "minimum": 0, "description": "The distinct athletes among ascents." },
+        "consensus": { "type": "ref", "ref": "#routeConsensus", "description": "Served by getRoute only, and only when at least 3 climbers count." },
+        "viewer": { "type": "ref", "ref": "#routeViewerState" }
+      }
+    },
+    "routeViewerState": {
+      "type": "object",
+      "properties": {
+        "best": { "type": "ref", "ref": "#tickResult", "description": "The signed-in viewer's best result on the route: their best send, else their latest other result. Absent when they haven't ticked it." }
+      }
+    },
+    "routeConsensus": {
+      "type": "object",
+      "description": "What grade climbers said a route felt like: per distinct climber, their latest tick the viewer may see (its felt grade, else the route's grade), counted per grade.",
+      "required": ["climbers", "grades"],
+      "properties": {
+        "climbers": { "type": "integer", "minimum": 3 },
+        "gradeSystem": { "type": "ref", "ref": "#gradeSystem" },
+        "grades": { "type": "array", "maxLength": 64, "items": { "type": "ref", "ref": "#consensusGrade" }, "description": "Easiest first in the system's order; grades without a sort index last." }
+      }
+    },
+    "consensusGrade": {
+      "type": "object",
+      "required": ["grade", "climbers"],
+      "properties": {
+        "grade": { "type": "string", "maxLength": 16 },
+        "climbers": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "tickView": {
+      "type": "object",
+      "description": "A tick as getActivity serves it.",
+      "required": ["tick", "route", "firstSend"],
+      "properties": {
+        "tick": { "type": "ref", "ref": "app.activitytracker.feed.activity#tick" },
+        "route": { "type": "ref", "ref": "#routeViewBasic", "description": "The route, resolved to the route it duplicates. A tick whose route isn't indexed or served is left out of the activity's ticks (and still counted in its tickSummary)." },
+        "firstSend": { "type": "boolean", "description": "A send with no earlier send of the route among the athlete's ticks the viewer may see." }
+      }
+    },
+    "tickSummary": {
+      "type": "object",
+      "required": ["count", "sends", "firstSends"],
+      "properties": {
+        "count": { "type": "integer", "minimum": 0, "description": "Ticks on the activity." },
+        "sends": { "type": "integer", "minimum": 0 },
+        "firstSends": { "type": "integer", "minimum": 0 },
+        "hardestGrade": { "type": "string", "maxLength": 16, "description": "The hardest send's grade: the highest sort index, routes' systems before boulders'. Absent with no graded send." },
+        "hardestSystem": { "type": "ref", "ref": "#gradeSystem" }
+      }
+    },
+    "ascentView": {
+      "type": "object",
+      "required": ["athlete", "activity", "startedOn", "tick"],
+      "properties": {
+        "athlete": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "activity": { "type": "string", "format": "at-uri" },
+        "startedOn": { "type": "string", "maxLength": 10, "description": "The activity's local date, as YYYY-MM-DD." },
+        "tick": { "type": "ref", "ref": "app.activitytracker.feed.activity#tick" },
+        "send": { "type": "boolean", "default": false }
+      }
+    },
+    "pyramid": {
+      "type": "object",
+      "required": ["kind", "gradeSystem", "sends", "grades"],
+      "properties": {
+        "kind": { "type": "string", "maxLength": 16, "knownValues": ["routes", "boulders"], "description": "Boulders for vScale and font, routes otherwise." },
+        "gradeSystem": { "type": "ref", "ref": "#gradeSystem" },
+        "sends": { "type": "integer", "minimum": 0, "description": "Distinct routes first sent in the period." },
+        "hardest": { "type": "string", "maxLength": 16 },
+        "grades": { "type": "array", "maxLength": 64, "items": { "type": "ref", "ref": "#pyramidGrade" }, "description": "Hardest first." }
+      }
+    },
+    "pyramidGrade": {
+      "type": "object",
+      "required": ["grade", "index", "routes"],
+      "properties": {
+        "grade": { "type": "string", "maxLength": 16 },
+        "index": { "type": "integer", "minimum": 0, "description": "The grade's sort index in its system." },
+        "routes": { "type": "array", "maxLength": 1000, "items": { "type": "ref", "ref": "#pyramidRoute" } }
+      }
+    },
+    "pyramidRoute": {
+      "type": "object",
+      "required": ["route", "result", "startedOn", "activity"],
+      "properties": {
+        "route": { "type": "ref", "ref": "#routeViewBasic" },
+        "result": { "type": "ref", "ref": "#tickResult" },
+        "startedOn": { "type": "string", "maxLength": 10, "description": "The first send's activity's local date, as YYYY-MM-DD." },
+        "activity": { "type": "string", "format": "at-uri" }
+      }
+    },
     "climbingStyle": {
       "type": "string",
       "maxLength": 32,
-      "knownValues": ["sport", "trad", "topRope", "boulder"],
-      "description": "A climbing style: bolted sport routes, trad (gear placed by the climber), top-rope, or bouldering. An open enum."
+      "knownValues": ["sport", "trad", "topRope", "boulder", "aid", "ice", "mixed"],
+      "description": "A climbing style: bolted sport routes, trad (gear placed by the climber), top-rope, bouldering, aid, ice or mixed. An open enum."
     },
     "gradeSystem": {
       "type": "string",
@@ -1130,7 +1270,8 @@
         "spotConditions": { "type": "ref", "ref": "#spotConditions", "description": "A surf or swim spot's conditions from reports (sites/water-spots). Served by app.activitytracker.feed.getSite only, for a spot." },
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What an agency's closure layer says about an imported crag right now (sites/crags). Absent when no mapped layer holds it, or when the layer's feed has gone quiet." },
         "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved steward says about a crag now (sites/crags), as on a segment. Absent when none covers it or it has said nothing." },
-        "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved land manager says about a crag now, as on a segment. Absent when none covers it or it has said nothing." }
+        "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved land manager says about a crag now, as on a segment. Absent when none covers it or it has said nothing." },
+        "activeRoutes": { "type": "integer", "minimum": 0, "description": "How many active feed.route records name this crag (climbing/route-records). Absent on other kinds and on a crag with none." }
       }
     },
     "siteViewerState": {

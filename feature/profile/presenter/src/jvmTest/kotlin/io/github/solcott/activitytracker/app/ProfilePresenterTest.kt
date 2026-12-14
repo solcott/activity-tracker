@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withCompositionLocals
+import app.cash.turbine.Event
 import co.touchlab.kermit.Logger
 import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
@@ -17,6 +18,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteEvent
+import io.github.solcott.activitytracker.app.profile.ClimbingPyramidScreen
 import io.github.solcott.activitytracker.app.profile.ProfileEvent
 import io.github.solcott.activitytracker.app.profile.ProfilePresenter
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
@@ -58,6 +60,7 @@ import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
+import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
@@ -144,6 +147,10 @@ class ProfilePresenterTest {
     private var clubTrails = """{"trails":[]}"""
     private val clubTrailRequests = mutableListOf<String?>()
 
+    /** What `getPyramid` serves for Bob's last 12 months (climbing/route-ticks), and completes once it has. */
+    private var pyramids = """{"pyramids":[]}"""
+    private val pyramidsServed = CompletableDeferred<Unit>()
+
     /** Whether a club has left one live invite in Alice's inbox. */
     private var clubInvite = false
 
@@ -162,6 +169,10 @@ class ProfilePresenterTest {
                 when (request.url.encodedPath) {
                     "/xrpc/com.atproto.server.getServiceAuth" -> {
                         respond("""{"token":"service-jwt"}""", headers = json)
+                    }
+
+                    "/xrpc/${Nsid.FEED_GET_PYRAMID}" -> {
+                        respond(pyramids, headers = json).also { pyramidsServed.complete(Unit) }
                     }
 
                     "/xrpc/${Nsid.ACTOR_GET_PROFILE}" -> {
@@ -358,6 +369,7 @@ class ProfilePresenterTest {
                 clubs,
                 clubModeration,
                 goals = GoalRepository(clients, Clock.System, zones.goalSaves),
+                routes = RouteRepository(clients, zones.writer, zones.outbox, Clock.System),
                 unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
                 clubTrails = trails,
                 vouches = vouches,
@@ -438,6 +450,33 @@ class ProfilePresenterTest {
             spacePut.await()
             assertEquals(listOf("mutuals ${Nsid.FEED_POST}"), spacePuts.filter { it.endsWith(Nsid.FEED_POST) })
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun visibleSendsShowTheClimbingCardWhichOpensThePyramid() = runTest {
+        pyramids =
+            """{"pyramids":[{"kind":"routes","gradeSystem":"yds","sends":1,"hardest":"5.12a","grades":[{"grade":"5.12a","index":30,""" +
+                """"routes":[{"route":{"uri":"at://did:plc:importer/${Nsid.FEED_ROUTE}/k","crag":{"uri":"at://did:plc:importer/""" +
+                """${Nsid.FEED_SITE}/lf","kind":"crag","name":"Left Flank"},"name":"Kaleidoscope","style":"sport","grade":"5.12a",""" +
+                """"gradeSystem":"yds"},"result":"redpoint","startedOn":"2026-11-01","activity":"at://did:plc:bob/${Nsid.FEED_ACTIVITY}/c"}]}]}]}"""
+        presenterTestOf(presenter()) {
+            val shown = awaitUntil { it.showsClimbing }
+            assertEquals(1, shown.climbingFigures.size, "a hardest route, and no boulder")
+            shown.eventSink(ProfileEvent.OpenClimbing)
+            assertEquals(ClimbingPyramidScreen("did:plc:bob", "bob.test"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun noVisibleSendsShowNoClimbingCard() = runTest {
+        presenterTestOf(presenter()) {
+            val first = awaitUntil { it.content.data != null }
+            pyramidsServed.await()
+            testScheduler.runCurrent()
+            val rest = cancelAndConsumeRemainingEvents().filterIsInstance<Event.Item<ProfileState>>().map { it.value }
+            assertFalse((listOf(first) + rest).any { it.showsClimbing })
         }
     }
 

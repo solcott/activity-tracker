@@ -18,12 +18,15 @@ import io.github.solcott.activitytracker.app.rememberBoardSummary
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.segment.RouteTexts
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SiteReports
+import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -56,6 +59,7 @@ fun SitePresenter(
     clubs: ClubRepository,
     clubTrails: ClubTrailRepository,
     clubSignIn: ClubSignIn,
+    routes: RouteRepository,
     clock: Clock,
 ): SiteState {
     val uri = AtUri(screen.uri)
@@ -99,6 +103,25 @@ fun SitePresenter(
     val cragStatus = rememberCragStatus(site, clubs, clubTrails, clubSignIn, flights, clock)
     val cragReports = rememberCragReportFields(site, reports, clock, offersStatus = cragStatus.club != null, openStatus = cragStatus.open)
 
+    // A crag's Routes card (sites/crags): its first routes of the chosen style; none at a crag without routes, and never an error.
+    var routeStyle by rememberRetained { mutableStateOf<String?>(null) }
+    val isCrag = site?.kind == SiteKind.CRAG
+    val routesCard =
+        rememberRetainedExtra(reload.key, site?.uri, routeStyle, enabled = isCrag) {
+            val crag = site ?: return@rememberRetainedExtra null
+            runSuspendCatching { routes.cragRoutes(crag.uri, routeStyle, limit = RouteTexts.CARD_ROUTES) }
+                .getOrNull()
+                ?.let { page ->
+                    CragRoutesCard(
+                        crag = crag.uri,
+                        routes = page.routes.toImmutableList(),
+                        summary = CragRoutesSummary(page.styleCounts.toImmutableList(), page.total),
+                        climbing = crag.record.climbing,
+                        style = routeStyle,
+                    )
+                }
+        }
+
     // Retained but not saved: a return from a dive keeps what was open, and a new visit starts with every strip closed.
     var openStrip by rememberRetained { mutableStateOf<SiteStrip?>(null) }
     // A failed vote or proposal opens Names, where the failure shows.
@@ -117,6 +140,7 @@ fun SitePresenter(
         openStrip = openStrip,
         reports = cragReports,
         status = cragStatus.sheet,
+        routes = routesCard?.takeIf { it.summary.all > 0 || it.routes.isNotEmpty() },
         closed = remember(site) { site?.let { it.kind == SiteKind.CRAG && CragPageTexts.closed(it, clock.now()) } == true },
     ) { event ->
         when (event) {
@@ -133,6 +157,9 @@ fun SitePresenter(
                 site?.takeIf { active }?.let { navigator.goTo(SiteRegularsScreen(it.uri.value, it.currentName, it.kind)) }
             is SiteEvent.OpenPhoto -> navigator.goTo(MediaGalleryScreen(event.photo.dive.value, event.photo.index))
             is SiteEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
+            is SiteEvent.OpenRoute -> navigator.goTo(RouteScreen(event.route.uri.value, event.route.crag.name))
+            SiteEvent.OpenCragRoutes -> site?.let { navigator.goTo(CragRoutesScreen(it.uri.value, it.currentName)) }
+            is SiteEvent.RouteStyleChosen -> routeStyle = event.style
         }
     }
 }

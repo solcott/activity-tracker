@@ -222,6 +222,7 @@ class FormyProjectionTest {
             DetailCategory.PHYSIOLOGY to { false },
             DetailCategory.DIVE to { false },
             DetailCategory.GEAR to { false },
+            DetailCategory.TICKS to { false },
         )
 
     @Test
@@ -233,7 +234,7 @@ class FormyProjectionTest {
     fun noCategoryNarrowerThanPublicIsShared() {
         for (category in DetailCategory.all) {
             val holds = sharedFields.getValue(category)
-            if (category !in listOf(DetailCategory.PHYSIOLOGY, DetailCategory.DIVE, DetailCategory.GEAR)) {
+            if (category !in listOf(DetailCategory.PHYSIOLOGY, DetailCategory.DIVE, DetailCategory.GEAR, DetailCategory.TICKS)) {
                 assertTrue(holds(publicForm(track = route)), "$category is shared when Public")
             }
             for (tier in Visibility.all - Visibility.PUBLIC) {

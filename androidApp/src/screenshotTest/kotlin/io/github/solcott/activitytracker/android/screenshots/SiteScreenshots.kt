@@ -52,3 +52,12 @@ private fun CaveSiteLowest() {
 private fun CavernAccess() {
     ScreenPreview { SiteLayout(SiteSamples.variants.getValue("cavernAbout"), sheet = MapSheetDetent.Full) }
 }
+
+/** Left Flank with the sheet up: its Routes card after Your visits, grade bands, the style chips and All 64 routes (sites/crags). */
+@PreviewTest
+@PreviewTallPhoneSize
+@PreviewScreenVariants
+@Composable
+private fun CragRoutesCard() {
+    ScreenPreview { SiteLayout(SiteSamples.variants.getValue("crag"), sheet = MapSheetDetent.Full) }
+}

@@ -15,6 +15,8 @@ import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckName
+import io.github.solcott.activitytracker.lexicon.app.CheckRoute
+import io.github.solcott.activitytracker.lexicon.app.CheckRoutes
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
@@ -66,6 +68,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetComments
+import io.github.solcott.activitytracker.lexicon.app.GetCragRoutes
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
@@ -93,9 +96,12 @@ import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
+import io.github.solcott.activitytracker.lexicon.app.GetPyramid
 import io.github.solcott.activitytracker.lexicon.app.GetQuotes
 import io.github.solcott.activitytracker.lexicon.app.GetReposts
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.GetRoute
+import io.github.solcott.activitytracker.lexicon.app.GetRouteAscents
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
@@ -133,6 +139,7 @@ import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
+import io.github.solcott.activitytracker.lexicon.app.RouteRecord
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
@@ -140,6 +147,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SearchRoutes
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
@@ -358,6 +366,17 @@ object Nsid {
     const val FEED_GET_SITE_REPORTS = GetSiteReports.NSID
     const val FEED_GET_ACTIVITY_CRAGS = GetActivityCrags.NSID
     /**
+     * A climbing route under its crag (climbing/route-records), kept only in its creator's repo and indexed from the firehose; a copy in a
+     * space is ignored.
+     */
+    const val FEED_ROUTE = RouteRecord.TYPE
+    const val FEED_GET_ROUTE = GetRoute.NSID
+    const val FEED_GET_CRAG_ROUTES = GetCragRoutes.NSID
+    const val FEED_SEARCH_ROUTES = SearchRoutes.NSID
+    const val FEED_CHECK_ROUTE = CheckRoute.NSID
+    const val FEED_GET_ROUTE_ASCENTS = GetRouteAscents.NSID
+    const val FEED_GET_PYRAMID = GetPyramid.NSID
+    /**
      * A dive site written before sites had kinds: still indexed as a [FEED_SITE] of kind dive until its creator moves it to one under the
      * same rkey (sites/site-moves). The dive-named queries below answer for kind dive only, kept for released apps.
      */
@@ -405,6 +424,8 @@ object Nsid {
     const val IMPORTER_CHECK_SEGMENT_CANDIDATES = CheckSegmentCandidates.NSID
     /** Procedure: checks extracted sites of one kind for duplicates of live ones before the segment importer publishes them. */
     const val IMPORTER_CHECK_SITES = CheckSites.NSID
+    /** Procedure: the segment importer lists which of its routes are already published, with their CIDs and their crags'. */
+    const val IMPORTER_CHECK_ROUTES = CheckRoutes.NSID
     /** Procedure: [IMPORTER_CHECK_SITES] for kind dive, kept for older importers. */
     const val IMPORTER_CHECK_DIVE_SITES = CheckDiveSites.NSID
     /** Query: the segment importer lists removed active segments and sites to republish (segments/segment-handoffs). */
@@ -684,6 +705,7 @@ object Nsid {
             FEED_TRAIL_REPORT,
             FEED_SITE_REPORT,
             FEED_SITE,
+            FEED_ROUTE,
             FEED_DIVE_SITE,
             FEED_PATH,
             GEAR_ITEM,

@@ -36,7 +36,8 @@
         "physiology": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "Respiration rate, core temperature, SmO2 and total hemoglobin charts." },
         "cadence": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "Cadence and running form: summary, charts, and lap and leg values." },
         "dive": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "A dive's depth, ppO2, CNS, N2 load, NDL, deco, TTS, gas switch, dive alert and tank pressure data. The dive summary is core." },
-        "gear": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "The list of gear used. Starts at self when left out." }
+        "gear": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "The list of gear used. Starts at self when left out." },
+        "ticks": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "A climb's ticks: the routes climbed and how." }
       }
     }
   }

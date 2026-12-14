@@ -17,9 +17,9 @@ import kotlinx.serialization.json.Json
 /**
  * The sites file's format, apart from the candidates file's; bump it when what a line holds changes. 2 added [SiteEntry.kind], 3
  * [SiteEntry.elevation] and [SiteEntry.attribution] (sites/summits), 4 [SiteEntry.diveType] and [SiteEntry.access] (cave-dive-sites), 5
- * [SiteEntry.climbing] (climbing-crags), 6 [SiteEntry.water] (water-spots).
+ * [SiteEntry.climbing] (climbing-crags), 6 [SiteEntry.water] (water-spots), 7 [SiteEntry.routes] (climbing-route-ticks).
  */
-internal const val SITES_VERSION = 6
+internal const val SITES_VERSION = 7
 
 /** The oldest sites file format this importer still reads: version 1's lines have no kind, and are dive sites. */
 private const val OLDEST_SITES_VERSION = 1
@@ -65,6 +65,8 @@ internal data class SiteEntry(
     val climbing: SiteClimbing? = null,
     /** A surf or swim spot's water details (sports, break, water), when its tags give any; none for other kinds. */
     val water: SiteWater? = null,
+    /** A crag's routes (climbing/route-records), published after it; none for other kinds. */
+    val routes: List<RouteEntry>? = null,
 )
 
 private val json = Json { explicitNulls = false }
@@ -87,7 +89,9 @@ internal fun extractSites(
     val data = OsmReader.readDiveSites(pbf)
     val dives = data.diveSites().map(::entryOf)
     val peaks = data.peaks().map(::entryOf)
-    val crags = data.crags().map(::entryOf)
+    val osmCrags = data.crags()
+    val routes = data.routes(osmCrags)
+    val crags = entriesOf(osmCrags, routes)
     val spots = data.waterSpots().map(::entryOf)
     val agency = gnis?.let { file -> file.bufferedReader().useLines { gnisSummitsBesides(readGnisSummits(it), peaks) } }.orEmpty()
     val names = NameAgreement(GenericWords.WRECKS)
@@ -104,6 +108,7 @@ internal fun extractSites(
             (if (noaa != null) " and ${noaa.kept.size} NOAA wrecks" else "") +
             " for $region to $out",
     )
+    println("Kept ${routes.count} routes under ${routes.routes.size} crags; left out ${routes.orphans} routes under no crag")
     if (noaa != null) {
         println("Left ${noaa.duplicates} NOAA wrecks to OSM dive sites within 50 m")
         println("Left out ${noaa.review.size} NOAA wrecks near an OSM dive site of the same name, for review in ${wreckReviewOf(out)}")

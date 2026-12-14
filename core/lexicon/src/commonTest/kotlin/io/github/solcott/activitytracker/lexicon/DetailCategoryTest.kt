@@ -16,11 +16,14 @@ import io.github.solcott.activitytracker.lexicon.app.Leg
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
+import io.github.solcott.activitytracker.lexicon.app.Tick
+import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.TierStreams
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -164,6 +167,27 @@ class DetailCategoryTest {
         // An admitted viewer gets it back; a stranger doesn't.
         assertEquals(ride, effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS))))
         assertNull(effectiveRecord(stored, emptyList()).gear)
+    }
+
+    @Test
+    fun followersTicksOnAPublicClimbMoveToTheFollowersDetailsAndMergeBack() {
+        val tick =
+            Tick(
+                route = StrongRef(AtUri("at://did:plc:importer/${Nsid.FEED_ROUTE}/osm-node-1"), Cid("bafyroute")),
+                result = TickResult.REDPOINT,
+            )
+        val climb = RIDE.copy(sport = Sport.CLIMB, ticks = listOf(tick))
+        val categories = mapOf(DetailCategory.TICKS to Visibility.FOLLOWERS)
+        assertEquals(Visibility.PUBLIC, DetailCategory.tiers(Visibility.PUBLIC, emptyMap())[DetailCategory.TICKS])
+        val stored = DetailCategory.recordFor(climb, Visibility.PUBLIC, categories)
+        assertNull(stored.ticks)
+        val details = DetailCategory.detailsFor(climb, URI, Visibility.PUBLIC, categories)
+        assertEquals(setOf(Visibility.FOLLOWERS), details.keys)
+        assertEquals(listOf(tick), details.getValue(Visibility.FOLLOWERS).ticks)
+        assertEquals(climb, effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS))))
+        assertNull(effectiveRecord(stored, emptyList()).ticks)
+        // At the activity's tier when unset, so they stay on the record.
+        assertEquals(listOf(tick), DetailCategory.recordFor(climb, Visibility.PUBLIC, emptyMap()).ticks)
     }
 
     @Test

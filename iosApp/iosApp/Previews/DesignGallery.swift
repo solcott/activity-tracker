@@ -334,6 +334,43 @@
             }
         }
 
+        /// The route chips (climbing/route-records, climbing/route-ticks): grade chips in each system and with no grade, and the result
+        /// chips, a send outlined in the label colour and a fall or attempt quieter.
+        static var routeChips: some View {
+            List {
+                Section {
+                    FlowRow {
+                        ForEach(["5.9", "5.11c", "5.13a", "V5", "7a+", "6b"], id: \.self) { GradeChip(grade: $0) }
+                        GradeChip(grade: nil)
+                    }
+                    FlowRow {
+                        ForEach(["onsight", "flash", "redpoint", "pinkpoint", "repeat", "attempt", "topRope", "follow"], id: \.self) {
+                            ResultChip(result: $0)
+                        }
+                    }
+                    FlowRow {
+                        ForEach(["flash", "redpoint", "attempt"], id: \.self) { ResultChip(result: $0, boulder: true) }
+                    }
+                }
+            }
+        }
+
+        /// The pyramid (climbing/route-ticks): the page's, with a grade chosen, then the Climbing card's mini-pyramid; and a route's
+        /// Grade card bars.
+        static var pyramids: some View {
+            List {
+                if let state = Samples.climbingPyramid["grade"], let chart = state.chart {
+                    Section { PyramidChartView(chart: chart, selected: state.grade) { _ in } }
+                }
+                if let chart = Samples.profileVariants["climbing"]?.climbingChart {
+                    Section { PyramidChartView(chart: chart, compact: true).frame(width: 96) }
+                }
+                if let card = Samples.route["loaded"]?.gradeCard {
+                    Section { GradeBarsView(card: card) }
+                }
+            }
+        }
+
         /// A map browse selection's pinned card (DESIGN.md "Map browse"): a trail's, with Length, Segments and Away, and a dive site's.
         static var selectionCards: some View {
             List {

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.android.screenshots
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -88,3 +89,15 @@ class ProfileIdentityVariants :
                 )
         },
     )
+
+/**
+ * A follower's view of the Climbing card after the Goals card (climbing/route-ticks): hardest route and boulder, the mini-pyramid, 47
+ * sends.
+ */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Preview(name = "tallPhoneDark", widthDp = 400, heightDp = 1_400, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ProfileClimbing() {
+    ScreenPreview { ProfileUi(ProfileSamples.variants.getValue("climbing")) }
+}

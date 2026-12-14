@@ -129,6 +129,10 @@ struct RankRow: View {
     var own = false
     var note: (any AppText)?
     var crowned = false
+    /// Without a rank cell the avatar leads (a route's ascents, climbing/route-ticks).
+    var showsRank = true
+    /// A view in the value's place (an ascent's result chip, climbing/route-ticks); nil shows `value`.
+    var trailing: AnyView?
     let opens: () -> Void
 
     @ScaledMetric(relativeTo: .headline) private var rankWidth: CGFloat = 26
@@ -136,33 +140,50 @@ struct RankRow: View {
 
     var body: some View {
         let name = AppPackage.getShownName(athlete)
-        AppItemRow(
-            // The day in the footnote's size, as the shared row's small line; it wraps beside a long count rather than shrinking.
-            Text(verbatim: name).fontWeight(own ? .semibold : nil), lines: [Text(detail).font(.footnote)] + noteLine,
-            summary: Text(verbatim: value).font(.headline.monospacedDigit()).foregroundStyle(.primary), opens: opens
-        ) {
-            HStack(spacing: 10) {
-                // The list insets a separator to a row's first text, which a centred rank moves and the crown lacks, so every
-                // row's separator starts at the rank column instead.
-                if crowned {
-                    crown
-                } else {
-                    Text(rank)
-                        .font(.headline.monospacedDigit())
-                        .foregroundStyle(accented ? Color(.like) : Color.primary)
-                        // Centred, so every rank and the Mayor's crown share one centre line.
-                        .frame(minWidth: rankWidth, alignment: .center)
-                        // A long rank ("140") widens its column rather than wrapping.
-                        .fixedSize()
-                        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+        let title = Text(verbatim: name).fontWeight(own ? .semibold : nil)
+        // The day in the footnote's size, as the shared row's small line; it wraps beside a long count rather than shrinking.
+        let lines = [Text(detail).font(.footnote)] + noteLine
+        Group {
+            if let trailing {
+                AppItemRow(title, lines: lines, opens: opens) {
+                    leading(name)
+                } trailing: {
+                    trailing
                 }
-                // The shared row's size, leaving the day line room beside a count.
-                Avatar(url: athlete.avatar, name: name, size: 36)
+            } else {
+                AppItemRow(
+                    title, lines: lines, summary: Text(verbatim: value).font(.headline.monospacedDigit()).foregroundStyle(.primary),
+                    opens: opens
+                ) { leading(name) }
             }
         }
         .summaryNote(valueNote.map { Text($0) })
         .accessibilityValue(own ? Text(.rankBoardYou) : Text(verbatim: ""))
         .listRowBackground(own ? Color.accentColor.opacity(0.12) : nil)
+    }
+
+    /// The rank (or the Mayor's crown, or nothing) and the avatar.
+    private func leading(_ name: String) -> some View {
+        HStack(spacing: 10) {
+            // The list insets a separator to a row's first text, which a centred rank moves and the crown lacks, so every
+            // row's separator starts at the rank column instead.
+            if !showsRank {
+                EmptyView()
+            } else if crowned {
+                crown
+            } else {
+                Text(rank)
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(accented ? Color(.like) : Color.primary)
+                    // Centred, so every rank and the Mayor's crown share one centre line.
+                    .frame(minWidth: rankWidth, alignment: .center)
+                    // A long rank ("140") widens its column rather than wrapping.
+                    .fixedSize()
+                    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            }
+            // The shared row's size, leaving the day line room beside a count.
+            Avatar(url: athlete.avatar, name: name, size: 36)
+        }
     }
 
     /// The Mayor's mark in the rank's place (segments/segment-mayors): a crown in the accent on its tint, said as "Mayor".

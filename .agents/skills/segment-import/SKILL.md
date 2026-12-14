@@ -22,9 +22,9 @@ licences only.
 ./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
 scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
-./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres, OSM climbing crags and boulder fields (crag), and surf and swim spots (surf, swim) -> sites file
+./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres, OSM climbing crags and boulder fields (crag) with their routes, and surf and swim spots (surf, swim) -> sites file; prints the routes kept and the orphans under no crag
 ./gradlew :server-segment-importer:run --args="extract-sites utah.osm.pbf --region us-utah --out build/us-utah-sites.ndjson --gnis build/segment-import/us-utah/gnis.txt"   # plus USGS GNIS Domestic Names summits no OSM summit is within 100 m of (gnis-<feature id>, agency, CC0-1.0, USGS credit; the file has no elevation)
-./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site of their kind is within 50 m of as feed.site records (a feed.diveSite not yet moved counts as published)
+./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site of their kind is within 50 m of as feed.site records (a feed.diveSite not yet moved counts as published), then the published crags' routes as feed.route records
 ./gradlew :server-segment-importer:run --args="move-sites"   # once, after the AppView that reads feed.site is deployed: move every feed.diveSite to a feed.site of kind dive under the same key (safe to re-run)
 scripts/segment-import.sh us-florida --sites      # also extract and publish the region's OSM dive sites, summits and passes (from the whole extract), with a US preset's GNIS_STATE summits; segment-fetch.sh downloads the state's GNIS file
 scripts/segment-import.sh eg-red-sea --sites-only   # only the dive sites, cut to the preset's SITES_BBOX
@@ -76,11 +76,29 @@ is `scuba_diving:type` `cave` or `cavern`, else `cave` for a cave entrance or a 
 - **Details:** styles from `climbing:sport|trad|toprope|boulder` (`yes` or a count); routes from `climbing:routes`, else the sum of the style
   counts, else the routes inside; grades from the first of `climbing:grade:<system>:min|max` for `yds_class`, `hueco`, `font`, `french`,
   `uiaa`, `british_adjectival`, `ewbank`, `saxon`, `norwegian` (a grade over 16 characters is dropped); rock from `climbing:rock`.
+- **Route records** (climbing/route-records): each named `climbing=route|route_bottom` node, way (at its first node) or relation (at its
+  first member's) is a route of the crag relation or boulder field holding it as a member or inside its outline (the smallest first), else
+  of the nearest crag whose radius holds its foot. A route under no crag is an orphan: left out, and counted in `extract-sites`' "left out
+  N routes under no crag" line. Each one rides on its crag's sites file line (`routes`, sites file version 7) with id `osm-<type>-<id>`:
+  - **Grade:** `climbing:grade:<system>` (no `:min|max`), the crag's grade system first, else the first tagged in the crags' order above.
+  - **Style:** the first of `climbing:sport|trad|toprope|boulder|aid|ice|mixed=yes`; else boulder for a V-scale or Font grade; else the
+    crag's first style; else sport.
+  - **Length and pitches:** `climbing:length` (else `climbing:length:max`) in whole metres (`ft` converted), 1 to 2,000; `climbing:pitches`,
+    1 to 100. The foot is the position; the credit is © OpenStreetMap contributors under ODbL-1.0.
+- **Publishing routes:** `publish-sites` publishes a region's routes after its sites, as `feed.route` naming the crag by its current CID,
+  only for crags the importer's repo holds (a crag left out as a duplicate leaves its routes out, counted as "left out with their crag
+  unpublished"). `importer.checkRoutes` says which routes are indexed: a new one is created; one whose crag's CID changed is rewritten; any
+  other is read back and rewritten in place (keeping its `createdAt`) only when its grade, style or other data changed in OSM. Re-running a
+  region is safe, and is how OSM's route edits reach the app.
 - **Open sources only.** OpenBeta is left out (its bulk files are unavailable, its API names no terms, and its 2020 US routes came from
   Mountain Project); Mountain Project and theCrag aren't openly licensed. Never read them. An agency's climbing-management layer comes in
   only through a dataset mapping whose licence allows republishing.
 - **Per-region check.** Before publishing a region's crags, count the `crag` lines in its sites file against the crags you know are there,
   and look for areas with no crags (mapped as nodes, which name nothing) and crags with no grades; fix gaps in OpenStreetMap, not here.
+  Then check its routes: compare the kept routes against the region's best-known crags (`jq 'select(.kind=="crag") | [.name,
+  (.routes|length)]'` over the sites file), and look into a high orphan count, which usually means routes mapped as nodes beside a crag
+  mapped as a node (75 m) or a cliff line whose routes lie past its radius: map the crag as an outline or a relation holding its routes.
+  Spot-check a few routes' grades and styles against their OSM tags, and after publishing, that each crag's routes list on its page.
 
 ## Surf and swim spots
 

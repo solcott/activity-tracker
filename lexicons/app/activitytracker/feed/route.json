@@ -1,0 +1,30 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.route",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A climbing route or boulder problem under its crag (climbing/route-records). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when its crag is an indexed feed.site of kind crag, its name is valid, its grade, length and pitches are in range and its source is known, and derives its status (proposed, active, duplicate or archived), never reading one from the record. The segment importer's routes are keyed osm-<type>-<id>; athletes' by TID.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": ["crag", "name", "style", "source", "license", "createdAt"],
+        "properties": {
+          "crag": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The crag's app.activitytracker.feed.site. The AppView resolves it by URI; the CID is informational." },
+          "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Not empty once trimmed." },
+          "style": { "type": "ref", "ref": "app.activitytracker.feed.defs#climbingStyle", "description": "Sport, trad, top-rope, boulder, aid, ice or mixed. Clients show an unknown style as written." },
+          "grade": { "type": "string", "maxLength": 16, "description": "The grade as the source writes it, such as 5.11c, V4 or 7a+. Absent when ungraded." },
+          "gradeSystem": { "type": "ref", "ref": "app.activitytracker.feed.defs#gradeSystem", "description": "The system grade is written in. A grade with no known system is shown as written and never ordered." },
+          "length": { "type": "integer", "minimum": 1, "maximum": 2000, "description": "Whole metres." },
+          "pitches": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "lat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "The route's foot: latitude in 1e-7 degrees. Absent when unknown." },
+          "lng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "The route's foot: longitude in 1e-7 degrees. Absent when unknown." },
+          "source": { "type": "string", "maxLength": 32, "knownValues": ["athlete", "osm"], "description": "Where the route came from. A route whose source the AppView doesn't know isn't indexed." },
+          "license": { "type": "string", "maxLength": 64, "description": "The licence of the route's data, as an SPDX identifier such as CC0-1.0 or ODbL-1.0." },
+          "credit": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for the route's data. The AppView drops a blank or over-long one." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

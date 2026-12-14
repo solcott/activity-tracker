@@ -4,10 +4,13 @@ import io.github.solcott.activitytracker.appview.api.InviteViews
 import io.github.solcott.activitytracker.appview.api.invitedRecord
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.BestEffort
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.Tick
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -72,6 +75,13 @@ class InviteGrantTest {
             gear = listOf(AtUri("at://did:plc:alice/app.activitytracker.gear.item/3kg")),
             depthProfile = listOf(0, 1000),
             crag = CragPick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/3kc")),
+            ticks =
+                listOf(
+                    Tick(
+                        StrongRef(AtUri("at://did:plc:importer/app.activitytracker.feed.route/3kr"), Cid("bafyroute")),
+                        result = "redpoint",
+                    ),
+                ),
         )
 
     @Test

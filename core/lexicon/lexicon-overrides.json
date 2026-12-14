@@ -39,6 +39,30 @@
     "space.for-my"
   ],
   "defs": {
+    "app.activitytracker.feed.route": {
+      "fields": {
+        "source": {
+          "constants": "RouteSource",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPyramid": {
+      "fields": {
+        "params.period": {
+          "constants": "PyramidPeriod",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#pyramid": {
+      "fields": {
+        "kind": {
+          "constants": "PyramidKind",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
     "app.activitytracker.actor.activityDefaults#details": {
       "kotlin": "DetailVisibilities",
       "reason": "Named for what it holds; the convention's Details is defs#details' too."

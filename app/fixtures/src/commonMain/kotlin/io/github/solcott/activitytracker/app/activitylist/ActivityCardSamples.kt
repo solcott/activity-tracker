@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeGroupPartner
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
+import io.github.solcott.activitytracker.app.fixtures.fakeTickSummary
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -251,6 +252,15 @@ object ActivityCardSamples {
     /** Another app's activity shared through for-my.space (feed/formy-activities): its app named, given by day, with no action row. */
     val shared: ActivityView = fakeSharedActivity(rkey = "3kcardshared", author = bob, dateOnly = true)
 
+    /** Bob's day at Left Flank whose ticks the viewer may see, three sends, the hardest 5.11c (climbing/route-ticks, feed/feed-cards). */
+    val climb: ActivityView =
+        fakeActivity(
+                rkey = "3kcardclimb",
+                author = bob,
+                record = fakeActivityRecord(sport = Sport.CLIMB, title = "Red River weekend", distance = null, polyline = null),
+            )
+            .copy(tickSummary = fakeTickSummary())
+
     /** Every card, by name. */
     val all: Map<String, ActivityView>
         get() =
@@ -276,5 +286,6 @@ object ActivityCardSamples {
                 "depth" to depth,
                 "runs" to runs,
                 "shared" to shared,
+                "climb" to climb,
             )
 }

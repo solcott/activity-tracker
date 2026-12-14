@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeAdoptedPost
 import io.github.solcott.activitytracker.app.fixtures.fakePost
 import io.github.solcott.activitytracker.app.fixtures.fakeProfile
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
+import io.github.solcott.activitytracker.app.fixtures.fakePyramids
 import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
@@ -227,6 +228,8 @@ object ProfileSamples {
                 // The Goals card (goals/goals-page): someone else's goals they may see, and the athlete's own with this week's line.
                 "goals" to loaded.copy(goals = goalGlance(isOwn = false)),
                 "ownGoals" to loaded.copy(isSelf = true, viewerDid = Fixed.ALICE.value, goals = goalGlance()),
+                // The Climbing card (climbing/route-ticks): 5.12a Hardest route, V5 Hardest boulder, the mini-pyramid and 47 sends.
+                "climbing" to loaded.copy(goals = goalGlance(isOwn = false), climbing = fakePyramids().toImmutableList()),
                 "requested" to state(ContentStates.loaded(withViewer(ProfileViewerState(following = follow, followRequested = true)))),
                 "followPending" to loaded.copy(followPending = true),
                 "muted" to loaded.copy(muting = true),

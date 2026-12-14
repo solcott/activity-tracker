@@ -87,7 +87,8 @@ fun BoardChoiceChip(choice: BoardChoice, onSelect: (String?) -> Unit, modifier: 
  * Mayor), avatar and name, [detail] under it and [note] under that, and [value] at the end in figures of equal width, kept whole while the
  * name wraps, with a muted [valueLabel] under it ("of 24 laps"). The viewer's [own] row is tinted, its name heavier, and it says "You" to
  * accessibility services. A row in a card of rows takes [HighlightPlacement.Fill] as its [placement], so its tint and highlight fill the
- * card's width.
+ * card's width. Without [showsRank] the rank cell is left out (a route's ascents, climbing/route-ticks). [trailing], when given, is drawn
+ * at the end in [value]'s place (an ascent's result chip).
  */
 @Composable
 @Suppress("LongParameterList") // A board row's parts.
@@ -104,6 +105,8 @@ fun RankRow(
     crowned: Boolean = false,
     placement: HighlightPlacement = HighlightPlacement.Bleed,
     valueLabel: String? = null,
+    showsRank: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val name = athlete.shownName
     val you = stringResource(Res.string.rank_board_you)
@@ -119,9 +122,10 @@ fun RankRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (crowned) {
+        // Without a rank cell the avatar leads.
+        if (showsRank && crowned) {
             CrownMedallion(Modifier.width(RANK_WIDTH))
-        } else {
+        } else if (showsRank) {
             Text(
                 rank,
                 Modifier.width(RANK_WIDTH),
@@ -138,23 +142,27 @@ fun RankRow(
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                value,
-                Modifier.testTag(RankRowValueTag),
-                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-            )
-            valueLabel?.let {
+        if (trailing != null) {
+            trailing()
+        } else {
+            Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    value,
+                    Modifier.testTag(RankRowValueTag),
+                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
                 )
+                valueLabel?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }

@@ -84,3 +84,11 @@ private fun ActivityCardStrength() {
 private fun ActivityCardOwn() {
     PreviewCard(ActivityCardSamples.own, likeable = false)
 }
+
+/** A climb whose ticks the viewer may see: 5.11c Hardest in place of distance, 3 Routes and the time (climbing/route-ticks). */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun ActivityCardClimb() {
+    PreviewCard(ActivityCardSamples.climb)
+}

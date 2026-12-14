@@ -5,21 +5,31 @@ import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeAliceTicks
+import io.github.solcott.activitytracker.app.fixtures.fakeTickedRoute
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
+import io.github.solcott.activitytracker.app.record.AddRouteList
 import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.CragOption
 import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.record.FormSamples
+import io.github.solcott.activitytracker.app.record.TickRow
+import io.github.solcott.activitytracker.app.record.TickSheet
+import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
+import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 object EditActivitySamples {
     private val ride = ActivityType(Sport.RIDE)
@@ -160,6 +170,66 @@ object EditActivitySamples {
             )
         }
 
+    /**
+     * A day at Left Flank with three ticks (climbing/route-ticks): the Routes strip under Crag reads "3 routes · hardest 5.11c", and the
+     * Save bar names Routes.
+     */
+    private val ticked: EditActivityState
+        get() =
+            cragPicker.copy(
+                crag = cragField.copy(chosen = cragField.nearby.first(), source = CragSource.Track),
+                ticks = ticksField,
+                changes = EditChange.of(setOf(EditPart.Routes)),
+            )
+
+    /** Alice's three ticks at Left Flank, in the order climbed. */
+    val ticksField: TicksField
+        get() = TicksField(fakeAliceTicks().map { TickRow(it.tick, it.route) }.toImmutableList())
+
+    /** Add route open at Left Flank: its routes by grade under the search, Add a missing route at the foot. */
+    val ticksAdding: TicksField
+        get() =
+            ticksField.copy(
+                add =
+                    AddRouteList(
+                        cragName = "Left Flank",
+                        cragRoutes =
+                            persistentListOf(
+                                fakeTickedRoute("Bathtub Mary", "5.10a", length = 18),
+                                fakeTickedRoute("Breakfast Burrito", "5.10d"),
+                                fakeTickedRoute("Return of Chris Snyder", "5.11c", length = 25),
+                                fakeTickedRoute("Kaleidoscope", "5.12a", length = 22),
+                            ),
+                        cragSystem = GradeSystem.YDS,
+                        offersMissing = true,
+                    ),
+            )
+
+    /** The tick sheet for a new tick of Return of Chris Snyder: Redpoint chosen, felt a grade soft, a note. */
+    val tickSheetNew: TickSheet
+        get() =
+            TickSheet(
+                route = fakeTickedRoute("Return of Chris Snyder", "5.11c", length = 25),
+                existing = false,
+                result = TickResult.REDPOINT,
+                felt = "5.11b",
+                note = textFieldStateOf("Clipped the chains at last"),
+            )
+
+    /** The tick sheet over a tick already in the strip, a pinkpoint, so More… is open; it offers Remove. */
+    val tickSheetExisting: TickSheet
+        get() =
+            tickSheetNew.copy(existing = true, result = TickResult.PINKPOINT, moreOpen = true, felt = "5.11c", note = textFieldStateOf())
+
+    /** The tick sheet for a V4 boulder problem: Flash, Send, Repeat and Attempt, Felt like in V grades. */
+    val tickSheetBoulder: TickSheet
+        get() =
+            TickSheet(
+                route = fakeTickedRoute("Mercy the Huff", "V4", style = ClimbingStyle.BOULDER, system = GradeSystem.V_SCALE, length = null),
+                existing = false,
+                felt = "V4",
+            )
+
     /** A manual entry with nothing to trim, combine, add people to or rank: no The recording card. */
     private val noRecording: EditActivityState
         get() = full.copy(recording = null, leaderboardExclusion = null, preview = null)
@@ -184,6 +254,7 @@ object EditActivitySamples {
                 "noRecording" to noRecording,
                 "pastLimit" to pastLimit,
                 "cragPicker" to cragPicker,
+                "ticked" to ticked,
                 "saving" to twoChanges.copy(saving = true),
                 "saveFailed" to twoChanges.copy(error = UiError(UiError.Kind.SaveActivity)),
                 "confirmDiscard" to twoChanges.copy(confirmDiscard = true),

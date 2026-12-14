@@ -34,6 +34,7 @@ fun PlacePageLayout(
     besideFrom: WindowWidth = WindowWidth.Expanded,
     sheetState: MapSheetState = rememberMapSheetState(),
     docked: (@Composable () -> Unit)? = null,
+    onSubtitleClick: (() -> Unit)? = null,
     lines: @Composable ColumnScope.() -> Unit = {},
 ) {
     // A full-window map: no site footer under it (ui/web-shell).
@@ -44,7 +45,7 @@ fun PlacePageLayout(
             if (width >= besideFrom) {
                 Row(Modifier.fillMaxSize()) {
                     Column(Modifier.width(PlacePaneWidth).fillMaxHeight()) {
-                        sign?.let { PlaceSignView(it, lines = lines) }
+                        sign?.let { PlaceSignView(it, onSubtitleClick = onSubtitleClick, lines = lines) }
                         movableList(Modifier.fillMaxWidth().weight(1f), false)
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -57,7 +58,7 @@ fun PlacePageLayout(
                     map = { covered -> movableMap(Modifier.fillMaxSize(), covered) },
                     sheet = { movableList(Modifier.fillMaxSize(), true) },
                     state = sheetState,
-                    head = sign?.let { { PlaceSignView(it, lines = lines) } },
+                    head = sign?.let { { PlaceSignView(it, onSubtitleClick = onSubtitleClick, lines = lines) } },
                     grabberColor = sign?.look?.colors()?.muted,
                 )
             }

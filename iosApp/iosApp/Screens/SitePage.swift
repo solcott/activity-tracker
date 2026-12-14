@@ -30,6 +30,8 @@ struct SitePage: View {
         .pageTitle(
             Text(verbatim: state.site.map { PlaceNameTexts.shared.currentName(site: $0) } ?? ""), titleShown: state.site == nil
         )
+        // A route opened from a crag's Routes card goes back to the crag by name, even while the sign hides the bar's title.
+        .backButtonTitle(state.site.map { PlaceNameTexts.shared.currentName(site: $0) })
         .placeNames(state.names)
         // A crag's report sheet and its steward's status sheet (sites/crags).
         .trailReportSheet(state.reports)
@@ -70,6 +72,10 @@ struct SitePage: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+            }
+            // A crag's routes, after Top regular and Your visits (sites/crags, climbing/route-records).
+            if let routes = state.routes {
+                CragRoutesSection(card: routes, send: send)
             }
             SiteStrips(state: state, site: site, send: send)
             // The dives' heading, over their cards.
@@ -218,6 +224,36 @@ private struct SiteLeaders: View {
                 none: texts.yourDivesNone, own: texts.yourRank(viewer: regulars.viewer), stacked: true, open: open
             )
             .leaderCardFrame(card: true)
+        }
+    }
+}
+
+/// A crag's Routes card (climbing/route-records), as the shared `RoutesCard`: style chips at a crag of two or more styles, its first
+/// routes easiest first under a heading per grade band, each opening the route, then "All 64 routes" opening the Crag routes page.
+struct CragRoutesSection: View {
+    let card: CragRoutesCard
+    let send: (any SiteEvent) -> Void
+
+    var body: some View {
+        Section {
+            CragRouteStyleChips(chips: card.summary.chips.elements(as: StyleChip.self), isChosen: { card.isChosen(chip: $0) }) {
+                send(SiteEvent.RouteStyleChosen(style: $0))
+            }
+            ForEach(Array(card.bands.elements(as: RouteBand.self).enumerated()), id: \.offset) { _, band in
+                Text(band.heading)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(band.routes.elements(as: RouteViewBasic.self), id: \.uri.value) { route in
+                    let view = card.viewOf(route: route)
+                    RouteRow(route: route, best: view?.viewer?.best, ascents: view?.ascents) {
+                        send(SiteEvent.OpenRoute(route: route))
+                    }
+                }
+            }
+            AppListRow(Text(card.allText)) { send(SiteEvent.OpenCragRoutes.shared) }
+        } header: {
+            SectionHeader(Text(.routeCragRoutes))
         }
     }
 }

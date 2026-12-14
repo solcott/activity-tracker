@@ -124,9 +124,12 @@ internal object CragRadius {
         }
 }
 
+/** An OSM element's type and id. */
+internal data class ElementKey(val type: OsmMember.Type, val id: Long)
+
 /** One element of the climbing scheme, placed: its points, centre, outline rings and relation members. */
 @Suppress("LongParameterList") // A holder of what the element's OSM data says, built in one place.
-private class ClimbingElement(
+internal class ClimbingElement(
     val type: OsmMember.Type,
     val id: Long,
     val tags: Map<String, String>,
@@ -134,14 +137,15 @@ private class ClimbingElement(
     val points: List<GeoPoint>,
     val centre: GeoPoint,
     val rings: List<List<GeoPoint>>,
-    val members: Set<Pair<OsmMember.Type, Long>>,
+    val members: Set<ElementKey>,
 ) {
+    val key: ElementKey = ElementKey(type, id)
+
     /** How far its points reach from its centre, which orders areas from the smallest. */
     val extent: Double = points.maxOfOrNull { SegmentGeometry.distanceMeters(centre, it) } ?: 0.0
 
     /** Whether [other] is inside it: a member of it, or centred inside one of its rings. */
-    fun holds(other: ClimbingElement): Boolean =
-        other !== this && ((other.type to other.id) in members || rings.any { inRing(other.centre, it) })
+    fun holds(other: ClimbingElement): Boolean = other !== this && (other.key in members || rings.any { inRing(other.centre, it) })
 }
 
 /**
@@ -205,7 +209,7 @@ private fun ClimbingElement.toCrag(climbing: SiteClimbing): OsmCrag =
     )
 
 /** Every element of the climbing scheme with a known position, with its outline rings (closed ways) and relation members. */
-private fun OsmData.climbingElements(): List<ClimbingElement> {
+internal fun OsmData.climbingElements(): List<ClimbingElement> {
     val waysById = ways.associateBy { it.id }
     val nodesById = nodes.associateBy { it.id }
     fun pointOf(id: Long): GeoPoint? = coords[id] ?: nodesById[id]?.let { GeoPoint(it.lat, it.lng) }
@@ -228,7 +232,7 @@ private fun OsmData.climbingElements(): List<ClimbingElement> {
         tags: Map<String, String>,
         points: List<GeoPoint>,
         rings: List<List<GeoPoint>> = emptyList(),
-        members: Set<Pair<OsmMember.Type, Long>> = emptySet(),
+        members: Set<ElementKey> = emptySet(),
     ): ClimbingElement? {
         val centre = siteCentroid(points)?.takeIf { ClimbingTags.mayBeClimbing(tags) } ?: return null
         val name =
@@ -246,7 +250,7 @@ private fun OsmData.climbingElements(): List<ClimbingElement> {
                 rel.tags,
                 rel.members.flatMap(::memberPoints).distinct(),
                 rings,
-                rel.members.mapTo(mutableSetOf()) { it.type to it.ref },
+                rel.members.mapTo(mutableSetOf()) { ElementKey(it.type, it.ref) },
             )
         }
 }

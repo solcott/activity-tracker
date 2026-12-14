@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.chart.PyramidChart
 import io.github.solcott.activitytracker.app.club.ClubTrailRow
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.identity.IdentityMarks
@@ -16,6 +17,8 @@ import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteFields
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.report.ReportingEvent
+import io.github.solcott.activitytracker.app.segment.RouteTexts
+import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
@@ -31,6 +34,7 @@ import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.app.Pyramid
 import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
 import io.github.solcott.uistate.ContentState
@@ -105,6 +109,11 @@ data class ProfileState(
     /** The athlete's goals in progress this viewer may see, as the Goals card under the counts (goals/goals-page). */
     val goals: GoalGlance = GoalGlance(),
     /**
+     * The athlete's pyramids of the last 12 months this viewer may see (climbing/route-ticks), for the Climbing card after the Goals card;
+     * empty when they have no sends the viewer may see, and until (or unless) they're read.
+     */
+    val climbing: ImmutableList<Pyramid> = persistentListOf(),
+    /**
      * The signed-in athlete's week (goals/athlete-week), which the web sky's ranges draw (ui/web-shell): only on their own profile, so
      * another athlete's profile never shows the viewer's week; null elsewhere and until the session first builds it.
      */
@@ -124,6 +133,26 @@ data class ProfileState(
 
     val profile: ProfileView?
         get() = content.data
+
+    /** Whether the Climbing card shows: the viewer may see at least one send of the last 12 months. */
+    val showsClimbing: Boolean
+        get() = climbing.any { it.sends > 0 }
+
+    /** The Climbing card's figures: Hardest route and Hardest boulder, each left out without one. */
+    val climbingFigures: List<SignFigure>
+        get() = RouteTexts.climbingFigures(climbing)
+
+    /** The Climbing card's still mini-pyramid: the system with the most sends; null without sends. */
+    val climbingChart: PyramidChart?
+        get() = climbing.filter { it.sends > 0 }.maxByOrNull { it.sends }?.let(PyramidChart::of)
+
+    /** The Climbing card's line: "47 sends in 12 months". */
+    val climbingSends: AppText
+        get() = RouteTexts.climbingSends(climbing)
+
+    /** The Climbing card's title. */
+    val climbingTitle: AppText
+        get() = AppText.named("profile_climbing_card")
 
     /** The athlete's bio. `ProfileView.description` under another name, since Swift export drops a member named `description`. */
     val bio: String?
@@ -355,6 +384,9 @@ sealed interface ProfileEvent {
 
     /** A goal in the Goals card: its page. */
     data class OpenGoal(val uri: String) : ProfileEvent
+
+    /** The Climbing card: the athlete's pyramid page (climbing/route-ticks). */
+    data object OpenClimbing : ProfileEvent
 
     data class SelectTab(val tab: ProfileTab) : ProfileEvent
 

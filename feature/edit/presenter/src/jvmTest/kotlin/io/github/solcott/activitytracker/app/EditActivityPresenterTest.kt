@@ -29,6 +29,11 @@ import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
+import io.github.solcott.activitytracker.app.record.TicksEvent
+import io.github.solcott.activitytracker.app.record.TicksTexts
+import io.github.solcott.activitytracker.app.site.CreateRouteScreen
+import io.github.solcott.activitytracker.app.site.PickedRoute
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityManager
@@ -36,6 +41,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
+import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.cid
 import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
@@ -45,18 +51,25 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
+import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.errorOrNull
@@ -111,7 +124,9 @@ class EditActivityPresenterTest {
         get() =
             """{"uri":"$uri","cid":"bafyact","author":{"did":"${alice.value}","handle":"alice.test"},"record":$record,""" +
                 """"visibility":"$visibility",""" +
-                """"likeCount":0,"commentCount":0,"indexedAt":"2026-09-30T10:31:01Z","viewer":$viewer,"media":[""" +
+                """"likeCount":0,"commentCount":0,"indexedAt":"2026-09-30T10:31:01Z","viewer":$viewer,""" +
+                (viewTicks?.let { """"ticks":$it,""" }.orEmpty()) +
+                """"media":[""" +
                 listOf("bafkone", "bafktwo").joinToString(",") {
                     """{"${'$'}type":"app.activitytracker.feed.defs#imageView",""" +
                         """"fullsize":"https://appview/img/media/${alice.value}/$it$photoQuery"}"""
@@ -178,6 +193,16 @@ class EditActivityPresenterTest {
         return if (distance == null) site else """{"site":$site,"distance":$distance${if (chosen) ""","chosen":true""" else ""}}"""
     }
 
+    /** The ticks `getActivity` serves with the activity, as a JSON array, when set (climbing/route-ticks). */
+    private var viewTicks: String? = null
+
+    /** The routes `getCragRoutes` and `searchRoutes` serve, as JSON array items. */
+    private var cragRoutes = emptyList<String>()
+    private val foundRoutes = emptyList<String>()
+
+    /** The hand-back from Add a missing route. */
+    private val routePicks = FakeRoutePicks()
+
     /** `getActivity` fails as a dropped connection would, while set. */
     private var activityOffline = false
 
@@ -209,6 +234,11 @@ class EditActivityPresenterTest {
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY_CRAGS}" -> respond("""{"crags":$activityCrags}""", headers = json)
 
                     "/xrpc/${Nsid.FEED_SEARCH_SITE_NAMES}" -> respond("""{"sites":$foundCrags}""", headers = json)
+
+                    "/xrpc/${Nsid.FEED_GET_CRAG_ROUTES}" ->
+                        respond("""{"routes":$cragRoutes,"styleCounts":[],"total":${cragRoutes.size}}""", headers = json)
+
+                    "/xrpc/${Nsid.FEED_SEARCH_ROUTES}" -> respond("""{"routes":$foundRoutes}""", headers = json)
 
                     "/xrpc/com.atproto.repo.uploadBlob" ->
                         if (failUpload) {
@@ -402,6 +432,8 @@ class EditActivityPresenterTest {
                 ActivityTypeChoices(RecentActivityTypes(db, clients, feed)),
                 ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger),
                 SiteRepository(clients),
+                RouteRepository(clients, zones.writer, zones.outbox, Clock.System),
+                routePicks,
             )
         }
     }
@@ -1022,6 +1054,247 @@ class EditActivityPresenterTest {
             awaitUntil { it.visibility?.clubsShown == true }.eventSink(EditActivityEvent.Save)
             navigator.awaitPop()
             assertNull(putRecords.single().clubsHidden, "back on leaves the field out")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // climbing/route-ticks: the Routes strip.
+
+    private fun routeAt(rkey: String) = "at://did:plc:importer/${Nsid.FEED_ROUTE}/$rkey"
+
+    private fun routeView(rkey: String, name: String, grade: String?, system: String? = "yds", style: String = "sport"): String {
+        val graded = grade?.let { """"grade":"$it","gradeSystem":"$system",""" }.orEmpty()
+        return """{"uri":"${routeAt(rkey)}","cid":"bafy$rkey","creator":{"did":"did:plc:importer","handle":"importer.test"},""" +
+            """"record":{"${'$'}type":"${Nsid.FEED_ROUTE}","crag":{"uri":"$leftFlank","cid":"bafycrag"},"name":"$name",""" +
+            """"style":"$style",$graded"length":25,"source":"osm","license":"ODbL-1.0","createdAt":"2026-01-01T00:00:00Z"},""" +
+            """"crag":{"uri":"$leftFlank","kind":"crag","name":"Left Flank"},"ascents":3,"climbers":2}"""
+    }
+
+    private val snyder = routeView("snyder", "Return of Chris Snyder", "5.11c")
+    private val bathtub = routeView("bathtub", "Bathtub Mary", "5.10a")
+
+    /** A climb at Left Flank (its track's crag) whose routes are Bathtub Mary and Return of Chris Snyder. */
+    private fun climbAtLeftFlank() {
+        record = climb
+        activityCrags = listOf(cragView("leftflank", "Left Flank", 40, chosen = true))
+        cragRoutes = listOf(bathtub, snyder)
+    }
+
+    private suspend fun ReceiveTurbine<EditActivityState>.openSheetOn(uri: String): EditActivityState {
+        val shown = awaitUntil { it.ticks != null && it.crag?.chosen != null }
+        assertNotNull(shown.ticks).eventSink(TicksEvent.OpenAdd)
+        val listed = awaitUntil { it.ticks?.add?.cragRoutes?.size == 2 }
+        assertNotNull(listed.ticks).eventSink(TicksEvent.PickRoute(uri))
+        return awaitUntil { it.ticks?.sheet != null }
+    }
+
+    /** Add route lists the crag's routes; the sheet adds a tick, edits it and removes it, and the Save bar names Routes. */
+    @Test
+    fun aTickIsAddedEditedAndRemoved() = runTest {
+        climbAtLeftFlank()
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val open = openSheetOn(routeAt("snyder"))
+            assertEquals("Left Flank", open.ticks?.add?.cragName)
+            assertEquals(listOf("Bathtub Mary", "Return of Chris Snyder"), open.ticks?.add?.cragRoutes?.map { it.name })
+            val sheet = assertNotNull(open.ticks?.sheet)
+            assertFalse(sheet.existing)
+            assertNull(sheet.result)
+            assertFalse(sheet.canConfirm, "a result first")
+            assertEquals("5.11c", sheet.felt)
+            assertTrue(sheet.offersFelt)
+            assertEquals(
+                listOf(TickResult.ONSIGHT, TickResult.FLASH, TickResult.REDPOINT, ""),
+                sheet.choices.map { it.result },
+                "More… last",
+            )
+
+            val sink = assertNotNull(open.ticks).eventSink
+            sink(TicksEvent.ChooseResult(TickResult.REDPOINT))
+            sink(TicksEvent.StepFelt(-1))
+            sheet.note.setTextAndPlaceCursorAtEnd("Clipped the chains at last")
+            val ready = awaitUntil { it.ticks?.sheet?.felt == "5.11b" && it.ticks?.sheet?.canConfirm == true }
+            assertNotNull(ready.ticks).eventSink(TicksEvent.Confirm)
+            val added = awaitUntil { it.ticks?.tickCount == 1 && it.ticks?.sheet == null }
+            assertNull(added.ticks?.add, "Add route closes with the tick added")
+            val tick = assertNotNull(added.ticks).tickAt(0).tick
+            assertEquals(TickResult.REDPOINT, tick.result)
+            assertEquals("5.11b", tick.feltGrade)
+            assertEquals("Clipped the chains at last", tick.note)
+            assertEquals(listOf(EditPart.Routes), added.changes.map { it.part })
+            // Ticks is offered once the strip lists a tick.
+            awaitUntil { state -> state.visibility?.categories.orEmpty().any { it.category == DetailCategory.TICKS } }
+
+            assertNotNull(added.ticks).eventSink(TicksEvent.OpenTick(0))
+            val editing = awaitUntil { it.ticks?.sheet?.existing == true }
+            assertEquals(TickResult.REDPOINT, editing.ticks?.sheet?.result)
+            assertEquals("5.11b", editing.ticks?.sheet?.felt)
+            assertEquals("Clipped the chains at last", editing.ticks?.sheet?.note?.text.toString())
+            assertNotNull(editing.ticks).eventSink(TicksEvent.ChooseResult(TickResult.FLASH))
+            assertNotNull(editing.ticks).eventSink(TicksEvent.Confirm)
+            val edited = awaitUntil { it.ticks?.sheet == null && it.ticks?.ticks?.firstOrNull()?.tick?.result == TickResult.FLASH }
+            assertEquals(1, edited.ticks?.tickCount)
+
+            assertNotNull(edited.ticks).eventSink(TicksEvent.OpenTick(0))
+            assertNotNull(awaitUntil { it.ticks?.sheet?.existing == true }.ticks).eventSink(TicksEvent.Remove)
+            val removed = awaitUntil { it.ticks?.tickCount == 0 }
+            assertTrue(removed.changes.isEmpty(), "back to none, as saved")
+            awaitUntil { state -> state.visibility?.categories.orEmpty().none { it.category == DetailCategory.TICKS } }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Save names Routes and writes the ticks with the activity, by their Ticks tier (the activity's here: on the record). */
+    @Test
+    fun savingWritesTheTicks() = runTest {
+        climbAtLeftFlank()
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val open = openSheetOn(routeAt("bathtub"))
+            assertNotNull(open.ticks).eventSink(TicksEvent.ChooseResult(TickResult.ONSIGHT))
+            awaitUntil { it.ticks?.sheet?.canConfirm == true }.ticks?.eventSink?.invoke(TicksEvent.Confirm)
+            val changed = awaitUntil { it.changes.isNotEmpty() }
+            assertEquals(listOf(EditPart.Routes), changed.changes.map { it.part })
+            changed.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        val saved = assertNotNull(putRecords.last().ticks).single()
+        assertEquals(StrongRef(AtUri(routeAt("bathtub")), Cid("bafybathtub")), saved.route)
+        assertEquals(TickResult.ONSIGHT, saved.result)
+        assertNull(saved.feltGrade, "felt as given says nothing more")
+        assertNull(saved.note)
+    }
+
+    /** More… opens the rarer route results. */
+    @Test
+    fun moreOpensTheOtherResults() = runTest {
+        climbAtLeftFlank()
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val open = openSheetOn(routeAt("snyder"))
+            assertNotNull(open.ticks).eventSink(TicksEvent.ChooseResult(""))
+            val more = awaitUntil { it.ticks?.sheet?.moreOpen == true }
+            assertEquals(
+                listOf(
+                    TickResult.ONSIGHT,
+                    TickResult.FLASH,
+                    TickResult.REDPOINT,
+                    TickResult.PINKPOINT,
+                    TickResult.REPEAT,
+                    TickResult.ATTEMPT,
+                    TickResult.TOP_ROPE,
+                    TickResult.FOLLOW,
+                ),
+                more.ticks?.sheet?.choices?.map { it.result },
+            )
+            assertNull(more.ticks?.sheet?.result, "More… chooses nothing")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A boulder problem offers Flash, Send, Repeat and Attempt, no More…, and Felt like steps a V grade at a time. */
+    @Test
+    fun aBoulderProblemOffersBoulderResults() = runTest {
+        climbAtLeftFlank()
+        cragRoutes = listOf(routeView("mercy", "Mercy the Huff", "V4", system = "vScale", style = "boulder"), bathtub)
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val open = openSheetOn(routeAt("mercy"))
+            val sheet = assertNotNull(open.ticks?.sheet)
+            assertTrue(sheet.boulder)
+            assertEquals(
+                listOf(TickResult.FLASH, TickResult.REDPOINT, TickResult.REPEAT, TickResult.ATTEMPT),
+                sheet.choices.map { it.result },
+            )
+            assertEquals("V4", sheet.felt)
+            assertNotNull(open.ticks).eventSink(TicksEvent.StepFelt(-1))
+            awaitUntil { it.ticks?.sheet?.felt == "V3" }.ticks?.eventSink?.invoke(TicksEvent.StepFelt(2))
+            awaitUntil { it.ticks?.sheet?.felt == "V5" }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A route without a grade in a known system has no Felt like stepper. */
+    @Test
+    fun anUngradedRouteHasNoFeltLike() = runTest {
+        climbAtLeftFlank()
+        cragRoutes = listOf(routeView("project", "The Project", null), bathtub)
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val sheet = assertNotNull(openSheetOn(routeAt("project")).ticks?.sheet)
+            assertFalse(sheet.offersFelt)
+            assertNull(sheet.felt)
+            assertNull(sheet.feltGiven)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A climb's saved ticks fill the strip, each with its served route, one whose route isn't indexed kept unlisted; Ticks is offered. */
+    @Test
+    fun savedTicksFillTheStrip() = runTest {
+        val tick = """{"route":{"uri":"${routeAt("snyder")}","cid":"bafysnyder"},"result":"redpoint","feltGrade":"5.11b"}"""
+        val unlisted = """{"route":{"uri":"at://${alice.value}/${Nsid.FEED_ROUTE}/3knew","cid":"bafynew"},"result":"flash"}"""
+        record = climb.dropLast(1) + ""","ticks":[$tick,$unlisted]}"""
+        val routeBasic =
+            """{"uri":"${routeAt("snyder")}","crag":{"uri":"$leftFlank","kind":"crag","name":"Left Flank"},""" +
+                """"name":"Return of Chris Snyder","style":"sport","grade":"5.11c","gradeSystem":"yds"}"""
+        viewTicks = """[{"tick":$tick,"route":$routeBasic,"firstSend":true}]"""
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.ticks?.tickCount == 2 }
+            val ticks = assertNotNull(loaded.ticks)
+            assertEquals("Return of Chris Snyder", ticks.tickAt(0).route.name)
+            assertTrue(ticks.tickAt(0).listed)
+            assertFalse(ticks.tickAt(1).listed)
+            assertEquals(
+                AppText.Plural("ticks_strip_summary", 2, persistentListOf(AppText.whole(2), AppText.written("5.11c"))),
+                TicksTexts.summary(ticks),
+                "2 routes · hardest 5.11c",
+            )
+            assertTrue(loaded.changes.isEmpty())
+            assertTrue(loaded.visibility?.categories.orEmpty().any { it.category == DetailCategory.TICKS })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Only an outdoor climb takes ticks: an indoor climb and a dive have no Routes strip. */
+    @Test
+    fun anIndoorClimbHasNoRoutesStrip() = runTest {
+        record = climb.dropLast(1) + ""","subSport":"indoor"}"""
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitLoaded()
+            assertNull(loaded.ticks)
+            assertFalse(loaded.visibility?.categories.orEmpty().any { it.category == DetailCategory.TICKS })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Add a missing route opens the form at the crag with the typed name; the route it hands back opens the sheet, ticked by its ref. */
+    @Test
+    fun aMissingRouteIsAddedAndTicked() = runTest {
+        climbAtLeftFlank()
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            awaitUntil { it.ticks != null && it.crag?.chosen != null }.ticks?.eventSink?.invoke(TicksEvent.OpenAdd)
+            val adding = awaitUntil { it.ticks?.add?.offersMissing == true }
+            assertNotNull(adding.ticks?.add).query.setTextAndPlaceCursorAtEnd("Crack Attack")
+            awaitUntil { it.ticks?.add?.query?.text?.toString() == "Crack Attack" }.ticks?.eventSink?.invoke(TicksEvent.AddMissing)
+            assertEquals(CreateRouteScreen(leftFlank, "Left Flank", "Crack Attack"), navigator.awaitNextScreen())
+
+            val ref = StrongRef(AtUri("at://${alice.value}/${Nsid.FEED_ROUTE}/3kcrack"), TicksChange.PENDING_ROUTE_CID)
+            val view =
+                RouteViewBasic(
+                    uri = ref.uri,
+                    crag = SiteViewBasic(AtUri(leftFlank), kind = SiteKind.CRAG, name = "Left Flank"),
+                    name = "Crack Attack",
+                    style = "trad",
+                    grade = "5.9",
+                    gradeSystem = "yds",
+                )
+            routePicks.pick(PickedRoute(leftFlank, ref, view, added = true))
+            val sheet = awaitUntil { it.ticks?.sheet?.route?.name == "Crack Attack" }
+            assertNull(routePicks.pending, "taken")
+            assertNotNull(sheet.ticks).eventSink(TicksEvent.ChooseResult(TickResult.ONSIGHT))
+            awaitUntil { it.ticks?.sheet?.canConfirm == true }.ticks?.eventSink?.invoke(TicksEvent.Confirm)
+            val added = awaitUntil { it.ticks?.tickCount == 1 }
+            assertEquals(ref, added.ticks?.tickAt(0)?.tick?.route)
             cancelAndIgnoreRemainingEvents()
         }
     }

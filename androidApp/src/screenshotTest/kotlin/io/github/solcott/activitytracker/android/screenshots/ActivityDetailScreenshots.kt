@@ -2,6 +2,7 @@
 
 package io.github.solcott.activitytracker.android.screenshots
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -106,6 +107,31 @@ private fun ActivityDetailSurfSession() {
 @Composable
 private fun ActivityDetailSurfNoSpot() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("surfNoSpot")) }
+}
+
+/** A climb with its ticks (climbing/route-ticks): the Crag card, then the Routes card, hardest first, results as ink chips. */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Preview(name = "tallPhoneDark", widthDp = 400, heightDp = 1_400, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailRoutes() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("routes")) }
+}
+
+/** Map narrower than Ticks: the Routes card without the Crag card (feed/activity-page-layout). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailRoutesNoCrag() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("routesNoCrag")) }
+}
+
+/** The owner's climb with Ticks at Followers: the Routes card's Ticks audience mark. */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailOwnRoutes() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("ownRoutes")) }
 }
 
 /** A climb whose crag the viewer may not see (Map hidden): no Crag card (sites/crags). */

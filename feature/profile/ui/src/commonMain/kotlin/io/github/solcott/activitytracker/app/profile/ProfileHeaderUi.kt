@@ -101,6 +101,7 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
                 onGoal = { state.eventSink(ProfileEvent.OpenGoal(it)) },
             )
         }
+        if (state.showsClimbing) ProfileClimbingCard(state, onOpen = { state.eventSink(ProfileEvent.OpenClimbing) })
         ProfileActionsRow(state)
         About(state)
     }

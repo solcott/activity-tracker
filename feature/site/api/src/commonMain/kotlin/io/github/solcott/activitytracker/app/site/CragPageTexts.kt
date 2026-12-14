@@ -54,8 +54,10 @@ object CragPageTexts {
      */
     fun figures(site: SiteView, counts: SiteVisitCounts?): List<SignFigure> {
         val climbing = site.record.climbing
+        // Its active route records once it has any, else OSM's count (sites/crags).
+        val routes = site.activeRoutes?.takeIf { it > 0 } ?: climbing?.routes
         return listOfNotNull(
-            climbing?.routes?.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), CragTexts.routesLabel(climbing)) },
+            routes?.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), CragTexts.routesLabel(climbing)) },
             counts?.visits?.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), AppText.named("summit_figure_visits")) },
             counts?.athletes?.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), AppText.named("crag_figure_climbers")) },
         )

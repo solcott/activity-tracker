@@ -650,6 +650,8 @@ private struct ActivitySections {
             }
         }
         CragSection(page: page)
+        // The routes ticked on it, under the crag, or alone when the viewer may see the ticks but not the map (climbing/route-ticks).
+        ActivityRoutesSection(page: page)
         SpotSection(page: page)
         SitesReachedSection(page: page)
         let lifts = page.lifts.elements(as: LiftRides.self)

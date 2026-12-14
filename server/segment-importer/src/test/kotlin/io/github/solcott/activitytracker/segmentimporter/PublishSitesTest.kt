@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.DiveType
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
+import io.github.solcott.activitytracker.lexicon.app.RouteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
@@ -253,6 +254,28 @@ class PublishSitesTest {
         assertFailsWith<IllegalArgumentException> {
             readSites(sequenceOf("""{"region":"eg-red-sea","sitesVersion":${SITES_VERSION + 1}}"""))
         }
+    }
+
+    @Test
+    fun aCragsRoutesArePublishedAfterItAndReadBackFromTheFile() = runTest {
+        appView()
+        fake.on(Nsid.IMPORTER_CHECK_ROUTES) { json("""{"routes":[]}""") }
+        val route =
+            RouteEntry("osm-node-2", "Bathtub Mary", ClimbingStyle.SPORT, 377_800_000, -836_900_000, "osm", "ODbL-1.0", OSM_CREDIT, "5.10a")
+        val crag = site("osm-way-8", "Left Flank").copy(kind = SiteKind.CRAG, radius = 120, routes = listOf(route))
+        val out = StringWriter()
+        writeSites(out, "us-kentucky", null, listOf(crag))
+        val sites = readSites(out.toString().lineSequence()).sites
+        assertEquals(listOf(crag), sites)
+        assertEquals(listOf("osm-way-8"), publishSites(clients, sites, clock).published)
+        assertEquals(listOf("osm-node-2"), publishRoutes(clients, sites, clock).created)
+        assertEquals(
+            listOf(listOf(Triple("create", Nsid.FEED_SITE, "osm-way-8")), listOf(Triple("create", Nsid.FEED_ROUTE, "osm-node-2"))),
+            fake.commits(),
+        )
+        val record = AtJson.decodeFromJsonElement(RouteRecord.serializer(), repo.getValue(Nsid.FEED_ROUTE to "osm-node-2"))
+        assertEquals(AtUri.of(Did(FakeServices.DID), Nsid.FEED_SITE, "osm-way-8"), record.crag.uri)
+        assertEquals("5.10a", record.grade)
     }
 
     @Test

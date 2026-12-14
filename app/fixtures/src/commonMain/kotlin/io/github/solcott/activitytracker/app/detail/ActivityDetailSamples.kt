@@ -600,7 +600,7 @@ object ActivityDetailSamples {
     val combinedPage: ActivityDetailPage
         get() = combined
 
-    private val ownManage = ActivityManage(otherRecordings = 1, canUngroup = true, canCombine = true, busy = false, error = null)
+    internal val ownManage = ActivityManage(otherRecordings = 1, canUngroup = true, canCombine = true, busy = false, error = null)
 
     /**
      * States beyond content loading, each on its own: the owner's ride with every card, a run's pace card, the owner missing zones, likes
@@ -701,7 +701,7 @@ object ActivityDetailSamples {
                             cardsSettled = true,
                         ),
                     ),
-            )
+            ) + routesVariants
         }
 
     /** A day of sport climbing, with no route the viewer sees. */

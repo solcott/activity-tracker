@@ -55,6 +55,10 @@ struct DesignSnapshotTests {
     @Test func cragRows() {
         assertAppSnapshot(of: DesignGallery.cragRows, size: CGSize(width: 393, height: 260), named: "cragRows")
     }
+    @Test func routeChips() {
+        assertAppSnapshot(of: DesignGallery.routeChips, size: CGSize(width: 393, height: 300), named: "routeChips")
+    }
+    @Test func pyramids() { assertAppSnapshot(of: DesignGallery.pyramids, size: CGSize(width: 393, height: 560), named: "pyramids") }
     @Test func selectionCards() { assertAppSnapshot(of: DesignGallery.selectionCards, size: panel, named: "selectionCards") }
     @Test func personRows() {
         assertAppSnapshot(of: DesignGallery.personRows, size: CGSize(width: 393, height: 560), named: "personRows")

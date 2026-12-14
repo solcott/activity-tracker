@@ -1,0 +1,29 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getPyramid",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "An athlete's sends the viewer may see (climbing/route-ticks), as one pyramid per grade system: the distinct routes first sent in the period, by grade, hardest first. Routes whose grade has no sort index are left out. Route systems and boulder systems (vScale, font) are kept apart by their pyramid's kind.",
+      "parameters": {
+        "type": "params",
+        "required": ["actor"],
+        "properties": {
+          "actor": { "type": "string", "format": "at-identifier" },
+          "period": { "type": "string", "maxLength": 16, "knownValues": ["year", "all"], "default": "year", "description": "The last 12 months, or all time." }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["pyramids"],
+          "properties": {
+            "pyramids": { "type": "array", "maxLength": 16, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#pyramid" }, "description": "One per grade system with sends, most sends first." }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The actor isn't indexed or isn't served." }]
+    }
+  }
+}
