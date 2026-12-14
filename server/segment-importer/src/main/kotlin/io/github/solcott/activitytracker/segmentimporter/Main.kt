@@ -54,6 +54,17 @@ Commands:
       isn't an obstruction, always dry or charted deeper than --wrecks-max-depth meters (60 unless given), as a dive site credited to NOAA,
       with a radius from its chart's scale (100 m harbour to 500 m general); a wreck within 50 m of an OSM dive site is left to OSM, and
       one within 2 km of an OSM dive site of the same name is left out and listed in <sites>-wreck-review.tsv for review.
+  extract-amenities <file.osm.pbf> --region <id> [--dir <dir>]
+      Reads a region's whole OpenStreetMap extract for amenities (trailheads, parking, drinking water, toilets, shelters, huts,
+      viewpoints, waterfalls, bike repair stations, slipways and dive centres) and writes those near what the region imports to
+      <dir>/<id>-amenities.ndjson, one JSON object per line. What it imports is read from <dir>/<id>.ndjson, <id>-paths.ndjson and
+      <id>-sites.ndjson, those that exist (<dir> is build/segment-import unless given): an amenity is kept within 500 m of a candidate's
+      or path's line, but parking only within 300 m of a line's end or a kept trailhead; and any within a site's reach for its kind
+      (a dive site: dive centres and slipways 20 km, parking 500 m; a summit, pass or crag: trailheads, parking, water, toilets,
+      shelters and huts 3 km).
+  stage-amenities <amenities.ndjson>
+      Uploads an amenities file to the AppView as one import run of the dataset osm-<region>, in batches of 500, then finishes it,
+      removing the region's amenities from earlier runs. Rejected amenities are listed; after a failed batch nothing is removed.
   publish-sites <sites.ndjson>
       Publishes a sites file's sites that have no live site of their kind within 50 m as feed.site records of their kind, keyed by their
       ids. A site already published, as a feed.site or a feed.diveSite not yet moved, is never written again.
@@ -83,13 +94,16 @@ Commands:
       Gives segments already published from the file's candidates their candidate's line when it's the same path drawn finer, within 6 m
       of the published line all along; a trail that moved further keeps its line. Each also takes its candidate's name.
 
-stage, stage-boundaries, publish, publish-sites, move-sites, publish-paths, handoff and refine act as the importer's service account: set SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD (an app password)
+stage, stage-boundaries, stage-amenities, publish, publish-sites, move-sites, publish-paths, handoff and refine act as the importer's service account: set SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD (an app password)
 and SEGMENT_IMPORTER_PDS_URL, and APPVIEW_URL and APPVIEW_DID unless the AppView is the local one (Gradle's run task gives the local
 one its DID, device mode included). Their repo writes go out in commits of up to 100 records, at most 2,400 commits an hour (under a
 relay's limits for a PDS it doesn't trust) unless SEGMENT_IMPORTER_COMMITS_PER_HOUR says otherwise.
 
 Long steps log their progress to stderr: each step's start and how long it took, and every 30 s how many of its items are done and about
 how long is left. SEGMENT_IMPORTER_LOG=debug logs every 5 s with per-step detail; SEGMENT_IMPORTER_LOG=warn turns progress off."""
+
+/** Where `scripts/segment-import.sh` writes a region's files, from the repository's root. */
+internal const val DEFAULT_IMPORT_DIR = "build/segment-import"
 
 private val REGION_ID = Regex("[a-z0-9-]{1,64}")
 
@@ -124,7 +138,9 @@ fun main(args: Array<String>) {
             )
         is Command.ExtractSites ->
             extractSites(command.pbf, command.region, command.out, command.gnis, command.wrecks, command.wrecksMaxDepthM)
+        is Command.ExtractAmenities -> extractAmenities(command.pbf, RegionFiles(command.dir, command.region))
         is Command.Stage -> asServiceAccount { stageFile(it, command.file) }
+        is Command.StageAmenities -> asServiceAccount { stageAmenitiesFile(it, command.file) }
         is Command.StageBoundaries -> asServiceAccount { stageBoundaryFiles(it, command.datasets) }
         is Command.Publish -> asServiceAccount { publishRegion(it, command.region, command.all) }
         is Command.Refine -> asServiceAccount { refineFile(it, command.file) }
@@ -190,7 +206,12 @@ internal sealed interface Command {
         val wrecksMaxDepthM: Int = NOAA_DEFAULT_MAX_DEPTH_M,
     ) : Command
 
+    /** [dir]: where the region's candidates, paths and sites files are, and its amenities file goes. */
+    data class ExtractAmenities(val pbf: File, val region: String, val dir: File = File(DEFAULT_IMPORT_DIR)) : Command
+
     data class Stage(val file: File) : Command
+
+    data class StageAmenities(val file: File) : Command
 
     data class StageBoundaries(val datasets: List<BoundaryDataset>) : Command
 
@@ -224,7 +245,9 @@ private fun parseOrFail(args: List<String>): Command {
         .subcommands(
             ExtractCommand(found),
             ExtractSitesCommand(found),
+            ExtractAmenitiesCommand(found),
             FileCommand("stage", found, Command::Stage),
+            FileCommand("stage-amenities", found, Command::StageAmenities),
             StageBoundariesCommand(found),
             PublishCommand(found),
             FileCommand("refine", found, Command::Refine),
@@ -266,7 +289,7 @@ private fun RawOption.requiredOnce() =
 private fun RawOption.region() =
     requiredOnce().validate { require(REGION_ID.matches(it)) { "a region id is lower-case letters, digits and dashes" } }
 
-/** `stage`, `refine` and `publish-sites`: one file and nothing else. */
+/** `stage`, `stage-amenities`, `refine` and `publish-sites`: one file and nothing else. */
 private class FileCommand(name: String, found: (Command) -> Unit, private val make: (File) -> Command) : ParsedCommand(name, found) {
     private val file by argument().file()
 
@@ -340,6 +363,14 @@ private class ExtractSitesCommand(found: (Command) -> Unit) : ParsedCommand("ext
             wrecksMaxDepth ?: NOAA_DEFAULT_MAX_DEPTH_M,
         )
     }
+}
+
+private class ExtractAmenitiesCommand(found: (Command) -> Unit) : ParsedCommand("extract-amenities", found) {
+    private val pbf by argument().file()
+    private val region by option("--region").region()
+    private val dir by option("--dir").once()
+
+    override fun command() = Command.ExtractAmenities(pbf, region, File(dir ?: DEFAULT_IMPORT_DIR))
 }
 
 private class PublishCommand(found: (Command) -> Unit) : ParsedCommand("publish", found) {

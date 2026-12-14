@@ -49,6 +49,20 @@ internal object OsmReader {
         return OsmData(ways.kept, relations.kept, nodes.coords, relations.timestamp, nodes = nodes.kept, onHighway = onHighway)
     }
 
+    /**
+     * Reads [pbf] for the amenity pass ([amenities]): relations [AmenityTags] accepts, then those ways and the relations' member ways, then
+     * the nodes it accepts and the coordinates of the kept ways' nodes and the relations' member nodes. It keeps nothing else.
+     */
+    fun readAmenities(pbf: File): OsmData {
+        val relations = RelationPass(AmenityTags::isAmenity).also { pbf.process(it) }
+        val members = relations.kept.flatMap { it.members }
+        val memberWays = LongSetBuilder().apply { members.forEach { if (it.type == WAY) add(it.ref) } }.build()
+        val ways = SiteWayPass(memberWays, AmenityTags::isAmenity).also { pbf.process(it) }
+        members.forEach { if (it.type == OsmMember.Type.NODE) ways.nodes.add(it.ref) }
+        val nodes = SiteNodePass(NodeCoords(ways.nodes.build()), AmenityTags::isAmenity).also { pbf.process(it) }
+        return OsmData(ways.kept, relations.kept, nodes.coords, relations.timestamp, nodes = nodes.kept)
+    }
+
     /** Which of [kept]'s named saddles lie on a `highway` way, read in a pass of its own only when there are any. */
     private fun saddlesOnHighways(pbf: File, kept: List<OsmNode>): Set<Long> {
         val saddles = LongSetBuilder().apply { kept.forEach { if (PeakTags.needsHighway(it.tags)) add(it.id) } }.build()
@@ -208,15 +222,16 @@ internal object OsmReader {
             forEachDense(nodes, tagged = false) { id, lat, lng, _ -> if (id in coords) coords.set(id, lat, lng) }
     }
 
-    /** Keeps dive-site ways and dive-site relations' [members], collecting their nodes. */
-    private class SiteWayPass(private val members: LongArray) : Pass() {
+    /** Keeps the ways [keep] accepts (dive sites, crags and water spots by default) and relations' [members], collecting their nodes. */
+    private class SiteWayPass(private val members: LongArray, private val keep: (Map<String, String>) -> Boolean = ::keepsRelation) :
+        Pass() {
         val kept = mutableListOf<OsmWay>()
         val nodes = LongSetBuilder()
 
         override fun parseWays(ways: List<Osmformat.Way>) {
             for (way in ways) {
                 val tags = tags(way.keysList, way.valsList)
-                if (!keepsRelation(tags) && members.binarySearch(way.id) < 0) continue
+                if (!keep(tags) && members.binarySearch(way.id) < 0) continue
                 val refs = refs(way)
                 kept += OsmWay(way.id, tags, refs)
                 nodes.addAll(refs)
@@ -224,8 +239,8 @@ internal object OsmReader {
         }
     }
 
-    /** Keeps dive-site, peak and climbing nodes with their positions, and fills in [coords]. */
-    private class SiteNodePass(val coords: NodeCoords) : Pass() {
+    /** Keeps the nodes [keep] accepts (dive sites, peaks, crags and water spots by default) with their positions; fills in [coords]. */
+    private class SiteNodePass(val coords: NodeCoords, private val keep: (Map<String, String>) -> Boolean = ::keepsNode) : Pass() {
         val kept = mutableListOf<OsmNode>()
 
         override fun parseNodes(nodes: List<Osmformat.Node>) {
@@ -236,7 +251,7 @@ internal object OsmReader {
 
         private fun visit(id: Long, lat: Double, lng: Double, tags: Map<String, String>) {
             if (id in coords) coords.set(id, lat, lng)
-            if (tags.isNotEmpty() && keepsNode(tags)) kept += OsmNode(id, tags, lat, lng)
+            if (tags.isNotEmpty() && keep(tags)) kept += OsmNode(id, tags, lat, lng)
         }
     }
 

@@ -1,16 +1,24 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.AmenityDetails
+import io.github.solcott.activitytracker.lexicon.app.AmenityHut
+import io.github.solcott.activitytracker.lexicon.app.AmenityKind
+import io.github.solcott.activitytracker.lexicon.app.AmenityWater
 import io.github.solcott.activitytracker.lexicon.app.DiveType
 import io.github.solcott.activitytracker.lexicon.app.ELEVATIONS
 import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.StagedAmenity
 import io.github.solcott.activitytracker.lexicon.textFits
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.location.pointE7
+import java.net.URI
+import java.net.URISyntaxException
+import java.text.BreakIterator
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 
@@ -107,23 +115,39 @@ internal object DiveSiteTags {
  * out.
  */
 internal fun OsmData.diveSites(): List<OsmDiveSite> {
-    val waysById = ways.associateBy { it.id }
-    val nodesById = nodes.associateBy { it.id }
-    fun pointOf(id: Long): GeoPoint? = coords[id] ?: nodesById[id]?.let { GeoPoint(it.lat, it.lng) }
-    fun wayPoints(way: OsmWay): List<GeoPoint> = way.nodes.distinct().mapNotNull(::pointOf)
-    fun memberPoints(member: OsmMember): List<GeoPoint> =
-        when (member.type) {
-            OsmMember.Type.WAY -> waysById[member.ref]?.let(::wayPoints).orEmpty()
-            OsmMember.Type.NODE -> listOfNotNull(pointOf(member.ref))
-            OsmMember.Type.RELATION -> emptyList()
-        }
+    val points = ElementPoints(this)
     val sites =
-        nodes.mapNotNull { siteOf(OsmMember.Type.NODE, it.id, it.tags) { listOf(GeoPoint(it.lat, it.lng)) } } +
-            ways.mapNotNull { way -> siteOf(OsmMember.Type.WAY, way.id, way.tags) { wayPoints(way) } } +
-            relations.mapNotNull { rel ->
-                siteOf(OsmMember.Type.RELATION, rel.id, rel.tags) { rel.members.flatMap(::memberPoints).distinct() }
-            }
+        nodes.mapNotNull { siteOf(OsmMember.Type.NODE, it.id, it.tags) { points.of(it) } } +
+            ways.mapNotNull { way -> siteOf(OsmMember.Type.WAY, way.id, way.tags) { points.of(way) } } +
+            relations.mapNotNull { rel -> siteOf(OsmMember.Type.RELATION, rel.id, rel.tags) { points.of(rel) } }
     return sites.sortedWith(compareBy({ it.type }, { it.id }))
+}
+
+/**
+ * The known positions of [data]'s elements, for a centroid ([siteCentroid]): a node's own, a way's distinct nodes', and a relation's member
+ * ways' and nodes', one level deep. A node without a known coordinate is left out.
+ */
+internal class ElementPoints(data: OsmData) {
+    private val coords = data.coords
+    private val waysById = data.ways.associateBy { it.id }
+    private val nodesById = data.nodes.associateBy { it.id }
+
+    fun of(node: OsmNode): List<GeoPoint> = listOf(GeoPoint(node.lat, node.lng))
+
+    fun of(way: OsmWay): List<GeoPoint> = way.nodes.distinct().mapNotNull(::pointOf)
+
+    fun of(relation: OsmRelation): List<GeoPoint> =
+        relation.members
+            .flatMap { member ->
+                when (member.type) {
+                    OsmMember.Type.WAY -> waysById[member.ref]?.let(::of).orEmpty()
+                    OsmMember.Type.NODE -> listOfNotNull(pointOf(member.ref))
+                    OsmMember.Type.RELATION -> emptyList()
+                }
+            }
+            .distinct()
+
+    private fun pointOf(id: Long): GeoPoint? = coords[id] ?: nodesById[id]?.let { GeoPoint(it.lat, it.lng) }
 }
 
 /**
@@ -193,7 +217,7 @@ internal object SiteAccessTags {
     }
 
     /** Whether a `fee` value names an amount above zero: "USD 15" does, "0" and "0.00 USD" don't. */
-    private fun charges(value: String): Boolean =
+    fun charges(value: String): Boolean =
         AMOUNT.findAll(value).any { amount -> amount.value.replace(',', '.').toDoubleOrNull()?.let { it > 0.0 } == true }
 }
 
@@ -248,6 +272,194 @@ internal fun OsmData.peaks(): List<OsmPeak> {
             OsmPeak(node.id, name, kind, GeoPoint(node.lat, node.lng), PeakTags.elevationOf(node.tags))
         }
         .sortedBy { it.id }
+}
+
+/**
+ * One row of [AmenityTags.RULES]: an element whose [key] holds [value] (alone or among `;`-separated values) is an amenity of [kind],
+ * unless one of [unless]'s keys holds one of its values, and only when each of [needs]' keys holds one of its values. A hut's rule gives
+ * its [hut] type.
+ */
+internal data class AmenityRule(
+    val key: String,
+    val value: String,
+    val kind: String,
+    val unless: Map<String, Set<String>> = emptyMap(),
+    val needs: Map<String, Set<String>> = emptyMap(),
+    val hut: String? = null,
+) {
+    fun matches(tags: Map<String, String>): Boolean =
+        holds(tags, key, value) &&
+            needs.all { (k, values) -> values.any { holds(tags, k, it) } } &&
+            unless.none { (k, values) -> values.any { holds(tags, k, it) } }
+
+    private fun holds(tags: Map<String, String>, key: String, value: String): Boolean =
+        tags[key]?.split(';')?.any { it.trim() == value } == true
+}
+
+/**
+ * Which OSM elements are amenities (places/amenities), and what of their tags each keeps. [RULES] is data, so a later kind (whitewater
+ * put-ins, egresses and portages) adds rows rather than code. An element matching rules of several kinds (a trailhead that is also a car
+ * park) is one amenity of each kind, under the same key.
+ */
+internal object AmenityTags {
+    private val PRIVATE = mapOf("access" to setOf("private", "no"))
+
+    /** Water OSM says isn't fit to drink. */
+    private val NOT_DRINKABLE = mapOf("drinking_water" to setOf("no"))
+
+    /** `shelter_type`s that are transport stops or structures over vehicles, goods or rides, not a shelter for people out on a trail. */
+    private val NOT_SHELTERS =
+        setOf(
+            "public_transport",
+            "parking",
+            "parking_canopy",
+            "bicycle_parking",
+            "drive",
+            "drive_through",
+            "fuel_station",
+            "mail",
+            "roller_coaster",
+        )
+
+    val RULES: List<AmenityRule> =
+        listOf(
+            AmenityRule("highway", "trailhead", AmenityKind.TRAILHEAD),
+            AmenityRule("amenity", "parking", AmenityKind.PARKING, unless = PRIVATE + ("parking" to setOf("underground"))),
+            AmenityRule("amenity", "drinking_water", AmenityKind.DRINKING_WATER, unless = NOT_DRINKABLE),
+            AmenityRule("amenity", "water_point", AmenityKind.DRINKING_WATER, unless = NOT_DRINKABLE),
+            // Most springs carry no drinking_water tag (Utah: 50 of 4,461), and one untagged says nothing about drinking it.
+            AmenityRule("natural", "spring", AmenityKind.DRINKING_WATER, needs = mapOf("drinking_water" to AmenityWater.all.toSet())),
+            AmenityRule("amenity", "toilets", AmenityKind.TOILETS, unless = PRIVATE),
+            AmenityRule("amenity", "shelter", AmenityKind.SHELTER, unless = mapOf("shelter_type" to NOT_SHELTERS)),
+            AmenityRule("tourism", "alpine_hut", AmenityKind.HUT, hut = AmenityHut.ALPINE),
+            AmenityRule("tourism", "wilderness_hut", AmenityKind.HUT, hut = AmenityHut.WILDERNESS),
+            AmenityRule("tourism", "viewpoint", AmenityKind.VIEWPOINT),
+            AmenityRule("waterway", "waterfall", AmenityKind.WATERFALL),
+            AmenityRule("amenity", "bicycle_repair_station", AmenityKind.BIKE_REPAIR),
+            AmenityRule("leisure", "slipway", AmenityKind.SLIPWAY),
+            AmenityRule("amenity", "dive_centre", AmenityKind.DIVE_CENTRE),
+            AmenityRule("shop", "scuba_diving", AmenityKind.DIVE_CENTRE),
+        )
+
+    /** Whether [tags] make any amenity: the reader keeps these elements. */
+    fun isAmenity(tags: Map<String, String>): Boolean = RULES.any { it.matches(tags) }
+
+    /** The first matching rule of each kind [tags] make, in [RULES]' order. */
+    fun rulesOf(tags: Map<String, String>): List<AmenityRule> = RULES.filter { it.matches(tags) }.distinctBy { it.kind }
+
+    /** The element's name, trimmed and cut to the lexicon's length; null when untagged. */
+    fun nameOf(tags: Map<String, String>): String? =
+        tags["name"]
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { clampText(it, StagedAmenity.MAX_NAME_LENGTH, StagedAmenity.MAX_NAME_GRAPHEMES) }
+
+    /**
+     * What [rule]'s amenity keeps of [tags]: the hut type; `seasonal` (`yes` when only marked seasonal, else as written, none for `no`);
+     * `opening_hours` as written; `fee` (`yes` or an amount above zero, or `no`); for drinking water, `drinking_water`'s quality when it's
+     * a known one; for parking, `capacity`; `website` (else `contact:website`) when it's an http(s) address that fits, `https://` added
+     * when it has no scheme; `phone` (else `contact:phone`), its first number when it fits. Texts are cut to the lexicon's lengths. Null
+     * when it keeps nothing.
+     */
+    fun detailsOf(rule: AmenityRule, tags: Map<String, String>): AmenityDetails? {
+        val details =
+            AmenityDetails(
+                hut = rule.hut,
+                seasonal =
+                    tagged(tags, "seasonal")
+                        ?.takeIf { it != "no" }
+                        ?.let { clampText(it, AmenityDetails.MAX_SEASONAL_LENGTH, AmenityDetails.MAX_SEASONAL_GRAPHEMES) },
+                openingHours =
+                    tagged(tags, "opening_hours")?.let {
+                        clampText(it, AmenityDetails.MAX_OPENING_HOURS_LENGTH, AmenityDetails.MAX_OPENING_HOURS_GRAPHEMES)
+                    },
+                fee =
+                    tagged(tags, "fee")?.lowercase()?.let {
+                        when {
+                            it == "yes" || SiteAccessTags.charges(it) -> true
+                            it == "no" -> false
+                            else -> null
+                        }
+                    },
+                water = tagged(tags, "drinking_water")?.takeIf { rule.kind == AmenityKind.DRINKING_WATER && it in AmenityWater.all },
+                capacity =
+                    tagged(tags, "capacity")?.toIntOrNull()?.takeIf {
+                        rule.kind == AmenityKind.PARKING && it in 0..AmenityDetails.MAX_CAPACITY
+                    },
+                website = (tagged(tags, "website") ?: tagged(tags, "contact:website"))?.let(::webAddressOf),
+                phone =
+                    (tagged(tags, "phone") ?: tagged(tags, "contact:phone"))?.substringBefore(';')?.trim()?.takeIf {
+                        it.isNotEmpty() && it.encodeToByteArray().size <= AmenityDetails.MAX_PHONE_LENGTH
+                    },
+            )
+        return details.takeIf { it != AmenityDetails() }
+    }
+
+    /**
+     * [value] as an http(s) address within the lexicon's length, `https://` put before one written without a scheme (`example.org`); null
+     * when it doesn't parse as one with a host.
+     */
+    private fun webAddressOf(value: String): String? {
+        val address = if ("://" in value) value else "https://$value"
+        val uri =
+            try {
+                URI(address)
+            } catch (_: URISyntaxException) {
+                return null
+            }
+        val web = uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrEmpty()
+        return address.takeIf { web && it.encodeToByteArray().size <= AmenityDetails.MAX_WEBSITE_LENGTH }
+    }
+
+    private fun tagged(tags: Map<String, String>, key: String): String? = tags[key]?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/** An OSM element that is an amenity of [kind] (places/amenities), at [at] (a way's or relation's centroid). */
+internal data class OsmAmenity(
+    val type: OsmMember.Type,
+    val id: Long,
+    val kind: String,
+    val name: String?,
+    val at: GeoPoint,
+    val details: AmenityDetails? = null,
+) {
+    /** Its OSM element as the AppView keys it: `n123`, `w456` or `r789`. */
+    val key: String
+        get() = "${type.name.first().lowercaseChar()}$id"
+}
+
+/**
+ * The amenity pass: one amenity per kind of every node, way and relation [AmenityTags] accepts, a way or relation at the centroid of its
+ * known points ([ElementPoints]), sorted by type, id and kind. One with no known coordinate is left out.
+ */
+internal fun OsmData.amenities(): List<OsmAmenity> {
+    val points = ElementPoints(this)
+    fun amenitiesOf(type: OsmMember.Type, id: Long, tags: Map<String, String>, known: () -> List<GeoPoint>): List<OsmAmenity> {
+        val rules = AmenityTags.rulesOf(tags)
+        val at = (if (rules.isEmpty()) null else siteCentroid(known())) ?: return emptyList()
+        val name = AmenityTags.nameOf(tags)
+        return rules.map { OsmAmenity(type, id, it.kind, name, at, AmenityTags.detailsOf(it, tags)) }
+    }
+    val all =
+        nodes.flatMap { amenitiesOf(OsmMember.Type.NODE, it.id, it.tags) { points.of(it) } } +
+            ways.flatMap { amenitiesOf(OsmMember.Type.WAY, it.id, it.tags) { points.of(it) } } +
+            relations.flatMap { amenitiesOf(OsmMember.Type.RELATION, it.id, it.tags) { points.of(it) } }
+    return all.sortedWith(compareBy({ it.type }, { it.id }, { AmenityKind.all.indexOf(it.kind) }))
+}
+
+/** [text] cut to whole graphemes so it fits [maxBytes] UTF-8 bytes and [maxGraphemes] graphemes, as a lexicon string's limits count. */
+internal fun clampText(text: String, maxBytes: Int, maxGraphemes: Int): String {
+    if (textFits(text, maxBytes, maxGraphemes)) return text
+    val breaks = BreakIterator.getCharacterInstance().apply { setText(text) }
+    var end = 0
+    var graphemes = 0
+    while (graphemes < maxGraphemes) {
+        val next = breaks.next()
+        if (next == BreakIterator.DONE || text.substring(0, next).encodeToByteArray().size > maxBytes) break
+        end = next
+        graphemes++
+    }
+    return text.substring(0, end).trimEnd()
 }
 
 /** The mean of [points], or null when there are none. Dive sites and crags are small, so plain degrees average well. */

@@ -1,6 +1,6 @@
 ---
 name: segment-import
-description: Import trails, roads, ski pistes, dive sites, summits, passes, climbing crags and surf and swim spots from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
+description: Import trails, roads, ski pistes, dive sites, summits, passes, climbing crags and surf and swim spots from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff), and the amenities near them (trailheads, parking, water, toilets, huts and more) as AppView reference data. Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
 ---
 
 # Segment and dive-site import
@@ -31,6 +31,8 @@ scripts/segment-import.sh eg-red-sea --sites-only   # only the dive sites, cut t
 scripts/segment-import.sh <coastal-us-region> --sites --wrecks   # also NOAA's named charted wrecks OSM lacks, as agency dive sites credited to NOAA (ENC Direct; AWOIS is retired), no deeper than the preset's WRECKS_MAX_DEPTH (60 m unless set); near-name ones go to build/segment-import/<region>-sites-wreck-review.tsv for review
 scripts/noaa-wrecks-fetch.sh "-76.5 34 -75 35.5" build/nc-wrecks.geojsonl   # just fetch NOAA's named or noted wreck points in a box, per chart band
 ./gradlew :server-segment-importer:run --args="extract-sites nc.osm.pbf --region us-north-carolina --out build/nc-sites.ndjson --wrecks build/nc-wrecks.geojsonl --wrecks-max-depth 100"   # the same as one step
+./gradlew :server-segment-importer:run --args="extract-amenities utah.osm.pbf --region us-utah"   # amenities near the region's lines and sites (build/segment-import/us-utah{,-paths,-sites}.ndjson, those present; --dir for another folder) -> build/segment-import/us-utah-amenities.ndjson
+./gradlew :server-segment-importer:run --args="stage-amenities build/segment-import/us-utah-amenities.ndjson"   # load them into the AppView as dataset osm-us-utah, replacing its earlier run's
 ./gradlew :server-segment-importer:run --args="handoff"   # republish active segments and sites their creators deleted or left behind (sites as feed.site of their kind)
 scripts/segment-fetch.sh us-utah                  # just download a preset region's inputs into build/segment-import/<region>/
 scripts/segment-dataset-probe.sh <layer-url>      # a public ArcGIS layer's fields, coded values, count, geometry and licence text, for writing a mapping file
@@ -119,6 +121,43 @@ their `water`:
   the rest from their sessions and swims (Add spot). Count the `surf` and `swim` lines before publishing, and fix gaps in OpenStreetMap.
 - **Beach advisories** (water quality, algae, closures) are agency layers mapped as site closures (`siteClosures` in a dataset mapping)
   of kind `swim` or `surf`; only a water kind may map a status to `advisory`, which shows as an Advisory band rather than Closed.
+
+## Amenities
+
+Amenities (places/amenities) are OSM points place pages list along a trail or segment and near a site, and map browse shows at street
+zoom. They are AppView reference data, never records: `stage-amenities` sends a region's file as the dataset `osm-<region>` in batches of
+500 (`importer.putAmenities`, one revision per run), then `importer.finishAmenities` removes the dataset's amenities of earlier runs, so
+one deleted in OSM goes at the region's next import. A failed batch stops the run before the finish, so nothing is removed; rerun it.
+Rejected keys (a kind the AppView doesn't know, a bad position) are listed. `scripts/segment-import.sh` runs both steps after the sites
+whenever it has an OSM extract (the whole extract, never the SITES_BBOX cut). A repo reindex never restores them: after a database
+restore without the `amenities` table, rerun `stage-amenities` for each region's last file (or the whole import).
+
+- **Kinds and tags** (`AmenityTags.RULES` in `OsmData.kt`; an element matching rules of several kinds, such as a trailhead that is also a
+  car park, is one amenity of each, under the same key `n<id>`, `w<id>` or `r<id>`; a way or relation sits at its centroid):
+  - `trailhead`: `highway=trailhead`.
+  - `parking`: `amenity=parking`, not `access=private|no` or `parking=underground`.
+  - `drinkingWater`: `amenity=drinking_water` and `amenity=water_point` unless `drinking_water=no`, and `natural=spring` only with `drinking_water` `yes`, `treated`,
+    `untreated` or `conditional` (most springs carry no such tag; one without says nothing about drinking it).
+  - `toilets`: `amenity=toilets`, not `access=private|no`.
+  - `shelter`: `amenity=shelter`, not `shelter_type` `public_transport`, `parking`, `parking_canopy`, `bicycle_parking`, `drive`,
+    `drive_through`, `fuel_station`, `mail` or `roller_coaster`.
+  - `hut`: `tourism=alpine_hut` (type alpine) or `wilderness_hut` (wilderness).
+  - `viewpoint`: `tourism=viewpoint`; `waterfall`: `waterway=waterfall`; `bikeRepair`: `amenity=bicycle_repair_station`;
+    `slipway`: `leisure=slipway`; `diveCentre`: `amenity=dive_centre` or `shop=scuba_diving`.
+- **Details kept:** name; `seasonal` (`yes` when only marked so, else as written, none for `no`); `opening_hours` as written; `fee`
+  (`yes` or an amount above zero, else `no`); a water amenity's `drinking_water` quality; a car park's `capacity`; `website` (else
+  `contact:website`, http(s) only, `https://` added when it has no scheme) and `phone` (else `contact:phone`, its first number). Texts
+  are cut to the lexicon's lengths; every other tag is dropped.
+- **What's kept** (`keptAmenities`, `AmenityReach`), from the region's candidates, paths and sites files: anything within 500 m of a
+  candidate's or path's line, but parking only within 300 m of a line's end or of a kept trailhead (car parks line every street); and
+  anything within a site's reach for its kind: a dive site's dive centres and slipways within 20 km and parking within 500 m; a summit's,
+  pass's or crag's trailheads, parking, water, toilets, shelters and huts within 3 km. The AppView serves them by the same reaches.
+- **More kinds:** the rule table is data. `whitewater-sections` adds its put-ins, egresses and portages (`whitewater=put_in`, `egress`,
+  `put_in;egress`, `portage`) as rows there and as known `amenityKind` values, with the site or section reach it needs; nothing else
+  changes shape. An AppView that doesn't know a kind yet rejects it at `putAmenities`, so ship the AppView first.
+- **Per-region check.** `extract-amenities` prints the count per kind. A kind at zero where the region surely has some (water on a desert
+  trail network, dive centres on a dive coast) usually means OSM tags it another way: compare with `osmium tags-filter` counts before
+  adding a rule.
 
 ## Boundary datasets (land managers' jurisdictions)
 

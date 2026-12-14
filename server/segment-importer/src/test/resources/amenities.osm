@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test extract for the amenity pass (places/amenities). Rebuild the PBF: see ExtractAmenitiesTest. -->
+<osm version="0.6" generator="hand">
+  <node id="1" version="1" lat="40.0007195" lon="-110.9500000">
+    <tag k="amenity" v="drinking_water"/>
+    <tag k="drinking_water" v="untreated"/>
+    <tag k="seasonal" v="summer"/>
+  </node>
+  <node id="2" version="1" lat="40.0062952" lon="-110.9500000">
+    <tag k="tourism" v="viewpoint"/>
+    <tag k="name" v="Far Point"/>
+  </node>
+  <node id="3" version="1" lat="41.0809389" lon="-111.0000000">
+    <tag k="amenity" v="dive_centre"/>
+    <tag k="name" v="Town Divers"/>
+  </node>
+  <node id="4" version="1" lat="41.0008993" lon="-111.0000000">
+    <tag k="amenity" v="toilets"/>
+  </node>
+  <node id="5" version="1" lat="40.0001799" lon="-110.9700000">
+    <tag k="amenity" v="shelter"/>
+    <tag k="shelter_type" v="public_transport"/>
+  </node>
+  <node id="6" version="1" lat="41.2697963" lon="-111.0000000">
+    <tag k="shop" v="scuba_diving"/>
+  </node>
+  <node id="11" version="1" lat="40.1013986" lon="-110.9004000"/>
+  <node id="12" version="1" lat="40.1013986" lon="-110.8996000"/>
+  <node id="13" version="1" lat="40.1021986" lon="-110.8996000"/>
+  <node id="14" version="1" lat="40.1021986" lon="-110.9004000"/>
+  <node id="21" version="1" lat="39.9987007" lon="-111.0004000"/>
+  <node id="22" version="1" lat="39.9987007" lon="-110.9996000"/>
+  <node id="23" version="1" lat="39.9995007" lon="-110.9996000"/>
+  <node id="24" version="1" lat="39.9995007" lon="-111.0004000"/>
+  <way id="10" version="1">
+    <nd ref="11"/>
+    <nd ref="12"/>
+    <nd ref="13"/>
+    <nd ref="14"/>
+    <nd ref="11"/>
+    <tag k="amenity" v="parking"/>
+  </way>
+  <way id="20" version="1">
+    <nd ref="21"/>
+    <nd ref="22"/>
+    <nd ref="23"/>
+    <nd ref="24"/>
+    <nd ref="21"/>
+    <tag k="amenity" v="parking"/>
+    <tag k="capacity" v="40"/>
+    <tag k="fee" v="yes"/>
+    <tag k="name" v="Trailhead Lot"/>
+  </way>
+</osm>

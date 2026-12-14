@@ -18,6 +18,10 @@
 # build/segment-import/<region>-sites-wreck-review.tsv instead. --handoff finally republishes the segments and sites athletes deleted or left behind while others still
 # used them, whatever their region (segments/segment-handoffs).
 #
+# With an OSM extract, after the sites the run also extracts the region's amenities (trailheads, parking, water, toilets, shelters, huts,
+# viewpoints, waterfalls, bike repair stations, slipways, dive centres) near the lines and sites its files hold, from the whole extract,
+# and stages them in the AppView as the region's reference data, replacing its earlier run's (places/amenities).
+#
 # The service account comes from SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD and SEGMENT_IMPORTER_PDS_URL (and APPVIEW_URL,
 # APPVIEW_DID for an AppView other than the local one, whose DID the importer derives, device mode included), in the environment or
 # docker/.env. The AppView's SEGMENT_IMPORTER_DID must name the same account.
@@ -139,6 +143,8 @@ if [[ ${#inputs[@]} -eq 0 ]]; then
   wrecks_max_depth="$WRECKS_MAX_DEPTH"
 fi
 [[ -n "$lang" ]] || lang=en
+# Amenities read the whole extract, never the sites' SITES_BBOX cut.
+amenities_pbf="$pbf"
 if $sites && [[ -z "$pbf" ]]; then
   echo "--sites needs an OSM extract" >&2
   exit 2
@@ -203,6 +209,13 @@ if $sites; then
   importer extract-sites "$pbf" --region "$region" --out "$sites_out" ${site_args[@]+"${site_args[@]}"}
   echo "==> publish-sites $sites_out"
   importer publish-sites "$sites_out"
+fi
+if [[ -n "$amenities_pbf" ]]; then
+  amenities_out="build/segment-import/$region-amenities.ndjson"
+  echo "==> extract-amenities $region"
+  importer extract-amenities "$amenities_pbf" --region "$region" --dir build/segment-import
+  echo "==> stage-amenities $amenities_out"
+  importer stage-amenities "$amenities_out"
 fi
 if $handoff; then
   echo "==> handoff"
