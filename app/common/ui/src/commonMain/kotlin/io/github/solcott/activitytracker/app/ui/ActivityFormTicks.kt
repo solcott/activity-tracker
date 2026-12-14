@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
+import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
@@ -152,7 +153,7 @@ fun TickSheetContent(sheet: TickSheet, send: (TicksEvent) -> Unit, modifier: Mod
             Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            sheet.line?.let { Muted(it.string()) }
+            sheet.line(LocalUnitSystem.current)?.let { Muted(it.string()) }
             Column {
                 AppSectionHeader(TicksTexts.result.string(), inset = 0.dp)
                 val choices =
@@ -171,8 +172,8 @@ fun TickSheetContent(sheet: TickSheet, send: (TicksEvent) -> Unit, modifier: Mod
                 modifier = Modifier.fillMaxWidth(),
             )
             if (sheet.existing) {
-                AppTextButton(onClick = { send(TicksEvent.Remove) }, Modifier.testTag(ActivityFormTicksTags.REMOVE)) {
-                    Text(TicksTexts.remove.string(), color = MaterialTheme.colorScheme.error)
+                AppDestructiveButton(onClick = { send(TicksEvent.Remove) }, Modifier.testTag(ActivityFormTicksTags.REMOVE)) {
+                    Text(TicksTexts.remove.string())
                 }
             }
         }

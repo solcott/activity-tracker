@@ -2,6 +2,9 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
@@ -20,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.TickView
 import io.github.solcott.activitytracker.lexicon.app.isBoulder
 import io.github.solcott.activitytracker.lexicon.app.isSend
 import io.github.solcott.activitytracker.lexicon.app.sends
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -124,8 +128,18 @@ object RouteTexts {
         grade?.trim()?.takeIf { it.isNotEmpty() }?.let { AppText.named("route_grade_spoken", AppText.written(it)) }
             ?: AppText.named("route_grade_none_spoken")
 
-    /** "25 m"; null without a length. */
-    fun length(meters: Int?): AppText? = meters?.takeIf { it > 0 }?.let { AppText.named("route_length", AppText.whole(it)) }
+    /** A route's length in [units]: "25 m", or "82 ft"; null without a length. */
+    fun length(meters: Int?, units: UnitSystem): AppText? = meters?.takeIf { it > 0 }?.let { StatText.elevation(it.toDouble(), units) }
+
+    /**
+     * A length typed in [units] (metres, or feet for imperial) as the whole metres a route record holds; null when blank, not a number, or
+     * outside 1 m to [RouteViewBasic.MAX_LENGTH].
+     */
+    fun metersOf(typed: String, units: UnitSystem): Int? {
+        val value = typed.trim().toIntOrNull()?.takeIf { it > 0 } ?: return null
+        val meters = (value / UnitConversions.toElevationUnit(1.0, units)).roundToInt()
+        return meters.takeIf { it in 1..RouteViewBasic.MAX_LENGTH }
+    }
 
     /** "4 pitches", only for more than one. */
     fun pitches(pitches: Int?): AppText? = pitches?.takeIf { it > 1 }?.let { AppText.count("route_pitches", it) }
@@ -134,13 +148,13 @@ object RouteTexts {
     fun style(style: String): AppText? = CragTexts.style(style)
 
     /** The route sign's kicker: "Sport route · 25 m", "Trad route · 120 m · 4 pitches", "Boulder problem". */
-    fun kicker(route: RouteViewBasic): AppText {
+    fun kicker(route: RouteViewBasic, units: UnitSystem): AppText {
         val kind =
             when {
                 isBoulder(route) -> AppText.named("route_kind_boulder")
                 else -> style(route.style)?.let { AppText.named("route_kind_route", it) } ?: AppText.named("route_kind_route_plain")
             }
-        return AppText.dotted(listOfNotNull(kind, length(route.length), pitches(route.pitches))) ?: kind
+        return AppText.dotted(listOfNotNull(kind, length(route.length, units), pitches(route.pitches))) ?: kind
     }
 
     /** The crag and its area under the route's name ("Left Flank · Red River Gorge"), which opens the crag. */
@@ -152,8 +166,8 @@ object RouteTexts {
      * A route row's line: style and length (and pitches), then the viewer's best result ("Sport · 20 m · Flash"), which each UI draws after
      * a check icon: the line's text ends with [rowBest]'s.
      */
-    fun rowLine(route: RouteViewBasic, best: String? = null): AppText? =
-        AppText.dotted(listOfNotNull(style(route.style), length(route.length), pitches(route.pitches), rowBest(route, best)))
+    fun rowLine(route: RouteViewBasic, units: UnitSystem, best: String? = null): AppText? =
+        AppText.dotted(listOfNotNull(style(route.style), length(route.length, units), pitches(route.pitches), rowBest(route, best)))
 
     /** The viewer's best result at the end of a route row's line ("Flash"), which a check icon leads; null with none. */
     fun rowBest(route: RouteViewBasic, best: String?): AppText? = best?.let { result(it, isBoulder(route)) }
@@ -162,7 +176,7 @@ object RouteTexts {
     fun ascents(count: Int?): AppText? = count?.takeIf { it > 0 }?.let(AppText::whole)
 
     /** The route sign: the crag's sandstone sign with the grade in its tile, the kicker, the crag line, and Ascents and Climbers. */
-    fun sign(view: RouteView): PlaceSign {
+    fun sign(view: RouteView, units: UnitSystem): PlaceSign {
         val route = basic(view)
         val grade = route.grade?.trim()?.takeIf { it.isNotEmpty() }
         val figures =
@@ -172,7 +186,7 @@ object RouteTexts {
             )
         return PlaceSign(
             look = PlaceSignLook.Crag,
-            kicker = kicker(route),
+            kicker = kicker(route, units),
             name = route.name,
             status = PlaceSign.statusMark(view.status?.takeIf { it == SegmentStatus.PROPOSED || it == SegmentStatus.DUPLICATE }),
             figures = figures.toImmutableList(),
@@ -235,7 +249,7 @@ object RouteTexts {
 
     /** "All 64 routes" ("All 214 problems" at a boulder field). */
     fun all(total: Int, boulderField: Boolean): AppText =
-        AppText.named(if (boulderField) "route_crag_all_problems" else "route_crag_all", AppText.whole(total))
+        AppText.count(if (boulderField) "route_crag_all_problems" else "route_crag_all", total)
 
     /** Whether a crag's routes show style chips: only with routes of two or more styles. */
     fun showsStyleChips(styleCounts: Map<String, Int>): Boolean = styleCounts.count { it.value > 0 } >= 2
@@ -275,9 +289,14 @@ object RouteTexts {
     fun offersFelt(route: RouteViewBasic): Boolean = GradeScale.index(route.gradeSystem, route.grade) != null
 
     /** The tick sheet's subtitle: "5.11c · Sport · 25 m · Left Flank". */
-    fun sheetLine(route: RouteViewBasic): AppText =
+    fun sheetLine(route: RouteViewBasic, units: UnitSystem): AppText =
         AppText.dotted(
-            listOfNotNull(route.grade?.let(AppText::written), style(route.style), length(route.length), AppText.written(route.crag.name)),
+            listOfNotNull(
+                route.grade?.let(AppText::written),
+                style(route.style),
+                length(route.length, units),
+                AppText.written(route.crag.name),
+            ),
         ) ?: AppText.written(route.crag.name)
 
     /**

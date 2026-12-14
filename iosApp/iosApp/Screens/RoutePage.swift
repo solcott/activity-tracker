@@ -10,10 +10,11 @@ import SwiftUI
 /// it the crag's name (`backButtonTitle`). Every word is Kotlin's (`RouteTexts`, `RouteState`).
 struct RoutePage: View {
     let state: RouteState
+    @Environment(\.stats) private var stats
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadClimbingRoute, retry: retry) {
-            if let sign = state.sign {
+            if let sign = state.sign(units: stats.units) {
                 PlacePageLayout(sign: sign, routeMap: state.routeMap) { list }
                     .subtitleOpens { send(RouteEvent.OpenCrag.shared) }
             }

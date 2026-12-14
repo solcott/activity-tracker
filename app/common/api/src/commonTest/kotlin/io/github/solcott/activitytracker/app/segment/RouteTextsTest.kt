@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.chart.PyramidChart
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
@@ -23,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 
 /** What the apps say of routes and ticks (climbing/route-records, climbing/route-ticks). */
 class RouteTextsTest {
@@ -60,17 +63,17 @@ class RouteTextsTest {
     @Test
     fun theSignsKickerNamesTheStyleAndLengthOrABoulderProblem() {
         val sport = AppText.named("route_kind_route", AppText.named("climbing_style_sport"))
-        assertEquals(dot(sport, AppText.named("route_length", AppText.whole(25))), RouteTexts.kicker(snyder))
+        assertEquals(dot(sport, StatText.elevation(25.0, UnitSystem.Metric)), RouteTexts.kicker(snyder, UnitSystem.Metric))
         val problem = route("Mercy", "V4", ClimbingStyle.BOULDER, GradeSystem.V_SCALE, null)
-        assertEquals(AppText.named("route_kind_boulder"), RouteTexts.kicker(problem))
+        assertEquals(AppText.named("route_kind_boulder"), RouteTexts.kicker(problem, UnitSystem.Metric))
         assertEquals(dot(AppText.written("Left Flank"), AppText.written("Red River Gorge")), RouteTexts.cragLine(snyder))
     }
 
     @Test
     fun aRowReadsStyleLengthAndTheBestResultWithACheck() {
-        val line = RouteTexts.rowLine(burrito, TickResult.FLASH)
+        val line = RouteTexts.rowLine(burrito, UnitSystem.Metric, TickResult.FLASH)
         val flash = AppText.Named("tick_result_flash", fallback = AppText.written("flash"))
-        assertEquals(dot(AppText.named("climbing_style_sport"), AppText.named("route_length", AppText.whole(20)), flash), line)
+        assertEquals(dot(AppText.named("climbing_style_sport"), StatText.elevation(20.0, UnitSystem.Metric), flash), line)
     }
 
     @Test
@@ -232,8 +235,35 @@ class RouteTextsTest {
         assertEquals(AppText.named("pyramid_easier"), chart.bars.last().label)
         assertEquals(1 + 2 + 3 + 4, chart.bars.last().count)
         assertEquals(
-            AppText.named("pyramid_description", AppText.whole(66), AppText.written("g10"), AppText.written("g10")),
+            AppText.Plural("pyramid_description", 66, persistentListOf(AppText.whole(66), AppText.written("g10"), AppText.written("g10"))),
             chart.description,
         )
+    }
+
+    /** "All 64 routes", and one route said as one. */
+    @Test
+    fun allCountsItsRoutesAsAPlural() {
+        assertEquals(AppText.Plural("route_crag_all", 1, persistentListOf(AppText.whole(1))), RouteTexts.all(1, boulderField = false))
+        assertEquals(AppText.count("route_crag_all_problems", 214), RouteTexts.all(214, boulderField = true))
+    }
+
+    /** A route's length in the viewer's units: "25 m", or "82 ft"; none without one. */
+    @Test
+    fun aLengthFollowsTheViewersUnits() {
+        assertEquals(StatText.elevation(25.0, UnitSystem.Metric), RouteTexts.length(25, UnitSystem.Metric))
+        assertEquals(StatText.elevation(25.0, UnitSystem.Imperial), RouteTexts.length(25, UnitSystem.Imperial))
+        assertEquals(AppText.named("unit_elevation_ft", AppText.written("82")), RouteTexts.length(25, UnitSystem.Imperial))
+        assertNull(RouteTexts.length(null, UnitSystem.Imperial))
+        assertNull(RouteTexts.length(0, UnitSystem.Metric))
+    }
+
+    /** A typed length in the athlete's units, as whole metres: 100 ft is 30 m; nothing outside 1 m to the most a route may be. */
+    @Test
+    fun aTypedLengthIsSavedInWholeMetres() {
+        assertEquals(30, RouteTexts.metersOf("100", UnitSystem.Imperial))
+        assertEquals(30, RouteTexts.metersOf("30", UnitSystem.Metric))
+        assertNull(RouteTexts.metersOf("", UnitSystem.Metric))
+        assertNull(RouteTexts.metersOf("0", UnitSystem.Metric))
+        assertNull(RouteTexts.metersOf("9999", UnitSystem.Imperial), "over the longest route")
     }
 }

@@ -12,6 +12,7 @@ struct RouteRow<Trailing: View>: View {
     var ascents: Int32?
     let opens: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
+    @Environment(\.stats) private var stats
 
     var body: some View {
         let count = ascents.flatMap { RouteTexts.shared.ascents(count: $0) }
@@ -35,7 +36,7 @@ extension RouteRow where Trailing == EmptyView {
     /// A route's row with its ascents trailing: `line` the row's own, or the route's style and length with the viewer's `best` result.
     init(route: RouteViewBasic, best: String? = nil, ascents: Int32? = nil, line: (any AppText)? = nil, opens: (() -> Void)?) {
         self.init(
-            route: route, name: nil, line: line ?? RouteTexts.shared.rowLine(route: route, best: best),
+            route: route, name: nil, line: line ?? RouteTexts.shared.rowLine(route: route, units: stats.units, best: best),
             best: line == nil ? RouteTexts.shared.rowBest(route: route, best: best) : nil, ascents: ascents, opens: opens
         ) { EmptyView() }
     }

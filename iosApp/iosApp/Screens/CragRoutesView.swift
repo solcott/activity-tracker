@@ -32,7 +32,7 @@ struct CragRoutesView: View {
                 }
             }
             if let results = state.results {
-                RefreshStatusView(state: results, errorKind: .LoadCragRoutes, retry: {}).listStatusRow()
+                RefreshStatusView(state: results, errorKind: .LoadCragRoutes, retry: { send(CragRoutesEvent.RetrySearch.shared) }).listStatusRow()
                 if state.noResults {
                     Text(.routeCragNoResults).foregroundStyle(.secondary).listStatusRow()
                 }

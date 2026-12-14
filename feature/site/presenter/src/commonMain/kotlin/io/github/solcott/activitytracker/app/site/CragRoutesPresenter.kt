@@ -54,10 +54,12 @@ fun CragRoutesPresenter(
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
     val searching = trimmed.length >= CragRoutesState.MIN_QUERY
+    // Retry after a failed search sends the same query again.
+    val searchReload = rememberReload()
     // A new query keeps the last matches until it answers; the pause before it is sent lets typing replace it.
     val results =
         if (searching) {
-            produceRetainedContentState<ImmutableList<RouteView>>(persistentListOf(), trimmed) {
+            produceRetainedContentState<ImmutableList<RouteView>>(persistentListOf(), trimmed, searchReload.key) {
                 flow {
                     delay(SEARCH_DEBOUNCE_MS)
                     emitAll(
@@ -84,6 +86,7 @@ fun CragRoutesPresenter(
                 reload.retry()
                 paging.retry()
             }
+            CragRoutesEvent.RetrySearch -> searchReload.retry()
             CragRoutesEvent.LoadMore -> paging.loadMore()
             is CragRoutesEvent.StyleChosen -> style = event.style
             is CragRoutesEvent.OpenRoute -> navigator.goTo(RouteScreen(event.route.uri.value, event.route.crag.name))

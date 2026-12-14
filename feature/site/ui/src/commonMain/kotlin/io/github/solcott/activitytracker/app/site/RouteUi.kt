@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.GradeBars
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
+import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RankRow
@@ -81,7 +82,7 @@ fun RouteLayout(state: RouteState, modifier: Modifier = Modifier, sheet: MapShee
 
 @Composable
 private fun Loaded(state: RouteState, padding: PaddingValues, sheet: MapSheetDetent, onRetry: () -> Unit) {
-    val sign = state.sign ?: return
+    val sign = state.sign(LocalUnitSystem.current) ?: return
     val listState = rememberLazyListState()
     LoadMoreAtEnd(listState, state.ascents.canLoadMore) { state.eventSink(RouteEvent.LoadMoreAscents) }
     PlacePageLayout(

@@ -97,7 +97,7 @@ fun RouteRow(
     modifier: Modifier = Modifier,
     best: String? = null,
     ascents: Int? = null,
-    line: AppText? = RouteTexts.rowLine(route, best),
+    line: AppText? = RouteTexts.rowLine(route, LocalUnitSystem.current, best),
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val count = RouteTexts.ascents(ascents)

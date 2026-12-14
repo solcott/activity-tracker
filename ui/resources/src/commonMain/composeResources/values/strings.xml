@@ -3555,7 +3555,6 @@
     <string name="route_kind_route">%1$s route</string>
     <string name="route_kind_boulder">Boulder problem</string>
     <string name="route_kind_route_plain">Route</string>
-    <string name="route_length">%1$s m</string>
     <plurals name="route_pitches">
         <item quantity="one">%1$s pitch</item>
         <item quantity="other">%1$s pitches</item>
@@ -3579,8 +3578,14 @@
     <string name="route_ascents_none">No ascents that you can see yet</string>
     <string name="route_ascent_you">You</string>
     <string name="route_crag_routes">Routes</string>
-    <string name="route_crag_all">All %1$s routes</string>
-    <string name="route_crag_all_problems">All %1$s problems</string>
+    <plurals name="route_crag_all">
+        <item quantity="one">%1$s route</item>
+        <item quantity="other">All %1$s routes</item>
+    </plurals>
+    <plurals name="route_crag_all_problems">
+        <item quantity="one">%1$s problem</item>
+        <item quantity="other">All %1$s problems</item>
+    </plurals>
     <string name="route_crag_style_all">All</string>
     <string name="route_crag_style_count">%1$s %2$s</string>
     <string name="route_crag_none">No routes here yet</string>
@@ -3601,6 +3606,7 @@
     <string name="route_create_grade">Grade</string>
     <string name="route_create_grade_system">Grade system</string>
     <string name="route_create_length">Length</string>
+    <string name="route_create_length_in">Length (%1$s)</string>
     <string name="route_create_pitches">Pitches</string>
     <string name="route_create_crag">Crag</string>
     <string name="route_create_publishes">Publishes the route</string>
@@ -3673,7 +3679,10 @@
         <item quantity="other">%1$s · %2$s routes</item>
     </plurals>
     <string name="pyramid_bar_spoken">%1$s: %2$s</string>
-    <string name="pyramid_description">%1$s sends, hardest %2$s, most at %3$s</string>
+    <plurals name="pyramid_description">
+        <item quantity="one">%1$s send, hardest %2$s, most at %3$s</item>
+        <item quantity="other">%1$s sends, hardest %2$s, most at %3$s</item>
+    </plurals>
     <string name="pyramid_none">No sends that you can see</string>
     <string name="pyramid_system">Grade system</string>
     <string name="profile_climbing_card">Climbing</string>
