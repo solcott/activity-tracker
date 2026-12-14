@@ -1,0 +1,38 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.importer.putAmenities",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Stages a batch of a region's OpenStreetMap amenities for one import run (places/amenities), storing or replacing each by its dataset, key and kind. Amenities of a kind the AppView doesn't know, or at an invalid position, are returned, and the rest stored. They are AppView reference data, never records. Only the AppView's configured segment importer may call it, with service auth.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["dataset", "revision", "source", "license", "amenities"],
+          "properties": {
+            "dataset": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The dataset's id, of lowercase letters, digits and hyphens: the region, such as osm-us-utah." },
+            "revision": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The import run's id; finishAmenities removes the dataset's amenities of other runs." },
+            "source": { "type": "string", "minLength": 1, "maxLength": 1000, "maxGraphemes": 100, "description": "Where the amenities come from, such as OpenStreetMap." },
+            "license": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The licence of the data, as an SPDX identifier such as ODbL-1.0." },
+            "amenities": { "type": "array", "maxLength": 500, "items": { "type": "ref", "ref": "app.activitytracker.importer.defs#amenity" } }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["rejected"],
+          "properties": {
+            "rejected": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.importer.defs#rejection" }, "description": "The amenities refused, each by its key." }
+          }
+        }
+      },
+      "errors": [
+        { "name": "InvalidRequest", "description": "More than 500 amenities, or a malformed dataset, revision, source or licence." },
+        { "name": "NotImporter", "description": "The caller isn't the configured segment importer, or none is configured." }
+      ]
+    }
+  }
+}

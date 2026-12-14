@@ -1582,6 +1582,39 @@
     "trailCondition": { "type": "string", "maxLength": 32, "knownValues": ["dry", "tacky", "wet", "muddy", "snow", "ice", "downedTree", "overgrown", "washedOut", "closed"], "description": "A trail condition tag: its surface (dry, tacky, wet, muddy, snow, ice), an obstacle (downedTree, overgrown, washedOut) or closed." },
     "trailDetailVoteDirection": { "type": "string", "maxLength": 16, "knownValues": ["up", "down", "still", "changed"], "description": "A vote on a trail detail suggestion (up or down), or a confirmation that a detail's value in effect is still true (still) or has changed (changed)." },
     "pathKind": { "type": "string", "maxLength": 16, "knownValues": ["trail", "road"], "description": "A path's kind: a trail or a road." },
-    "segmentNameVoteDirection": { "type": "string", "maxLength": 16, "knownValues": ["up", "down"], "description": "A vote on a segment name proposal: up or down." }
+    "segmentNameVoteDirection": { "type": "string", "maxLength": 16, "knownValues": ["up", "down"], "description": "A vote on a segment name proposal: up or down." },
+    "amenityKind": { "type": "string", "maxLength": 32, "knownValues": ["trailhead", "parking", "drinkingWater", "toilets", "shelter", "hut", "viewpoint", "waterfall", "bikeRepair", "slipway", "diveCentre"], "description": "What an amenity is (places/amenities). An open enum: the AppView refuses to load a kind it doesn't know, and a client leaves out one it doesn't know." },
+    "amenityWater": { "type": "string", "maxLength": 32, "knownValues": ["yes", "treated", "untreated", "conditional"], "description": "How fit to drink a drinking water amenity's water is, from OpenStreetMap's drinking_water tag: yes, treated, untreated (treat before drinking) or conditional." },
+    "amenityDetails": {
+      "type": "object",
+      "description": "An amenity's useful OpenStreetMap tags (places/amenities), each present only when tagged. Strings are as OpenStreetMap writes them.",
+      "properties": {
+        "hut": { "type": "string", "maxLength": 32, "knownValues": ["alpine", "wilderness"], "description": "A hut's type, from tourism=alpine_hut or wilderness_hut." },
+        "seasonal": { "type": "string", "maxLength": 200, "maxGraphemes": 64, "description": "OpenStreetMap's seasonal value as written, such as summer or May-Oct; yes when it is only marked seasonal." },
+        "openingHours": { "type": "string", "maxLength": 500, "maxGraphemes": 200, "description": "OpenStreetMap's opening_hours as written, not parsed." },
+        "fee": { "type": "boolean", "description": "Whether it charges a fee; absent when untagged." },
+        "water": { "type": "ref", "ref": "#amenityWater" },
+        "capacity": { "type": "integer", "minimum": 0, "maximum": 100000, "description": "A car park's number of spaces." },
+        "website": { "type": "string", "format": "uri", "maxLength": 500, "description": "Its website." },
+        "phone": { "type": "string", "maxLength": 64, "description": "Its phone number as written." }
+      }
+    },
+    "amenityView": {
+      "type": "object",
+      "description": "An amenity from OpenStreetMap (places/amenities): AppView reference data loaded by the segment importer, in no repo and with no author. getPlaceAmenities sets along and off for a path or segment, away for a site.",
+      "required": ["key", "kind", "lat", "lng", "importedAt"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 32, "description": "Its OpenStreetMap element: n, w or r then its id, such as n123." },
+        "kind": { "type": "ref", "ref": "#amenityKind" },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Its OpenStreetMap name; absent when untagged." },
+        "lat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees; a way's or relation's centroid." },
+        "lng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." },
+        "details": { "type": "ref", "ref": "#amenityDetails" },
+        "importedAt": { "type": "string", "format": "datetime", "description": "When the region's import run that loaded it began." },
+        "along": { "type": "integer", "minimum": 0, "description": "Metres from the line's start to its point nearest the amenity, in the line's direction." },
+        "off": { "type": "integer", "minimum": 0, "description": "Metres from the line." },
+        "away": { "type": "integer", "minimum": 0, "description": "Metres from the site's centre." }
+      }
+    }
   }
 }
