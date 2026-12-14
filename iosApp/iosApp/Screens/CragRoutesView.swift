@@ -17,7 +17,7 @@ struct CragRoutesView: View {
     var body: some View {
         PagedList(
             state.routes, of: RouteView.self, errorKind: .LoadCragRoutes, id: { $0.uri.value }, keepsTop: true,
-            sections: { _ in sections }, retry: { send(CragRoutesEvent.Retry.shared) },
+            sections: { _ in sections }, showsStatus: !state.searching, retry: { send(CragRoutesEvent.Retry.shared) },
             loadMore: {
                 if !state.searching { send(CragRoutesEvent.LoadMore.shared) }
             }
