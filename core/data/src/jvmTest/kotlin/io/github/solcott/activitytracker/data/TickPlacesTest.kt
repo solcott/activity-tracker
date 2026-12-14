@@ -17,11 +17,13 @@ import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.TickResult
+import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
@@ -118,6 +120,45 @@ class TickPlacesTest {
         s.outbox.drain()
         assertEquals(ticks, ticksIn(repo, Nsid.FEED_ACTIVITY, rkey))
         assertEquals(emptySet(), pds.placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey))
+    }
+
+    private fun routeView(ref: StrongRef, name: String, grade: String) =
+        RouteViewBasic(
+            ref.uri,
+            crag = SiteViewBasic(crag, name = "Left Flank", kind = SiteKind.CRAG),
+            name = name,
+            style = ClimbingStyle.SPORT,
+            grade = grade,
+            gradeSystem = GradeSystem.YDS,
+        )
+
+    @Test
+    fun anEditsTicksShowAtOnceUntilTheAppViewServesThem() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
+        val routes =
+            mapOf(
+                bathtub.uri.value to routeView(bathtub, "Bathtub Mary", "5.10a"),
+                snyder.uri.value to routeView(snyder, "Return of Chris Snyder", "5.11c"),
+            )
+        val before = view(uri, Visibility.PUBLIC)
+        s.manager.setVisibility(before, ticksAt(Visibility.FOLLOWERS), ticks = TicksChange(ticks, routes = routes))
+
+        // Before anything is sent, the athlete's own view shows the ticks and the summary the feed card reads.
+        val shown = s.feed.state.rewrites.applyTo(before)
+        assertEquals(listOf("Bathtub Mary", "Return of Chris Snyder"), shown.ticks?.map { it.route.name })
+        assertEquals(ticks, shown.ticks?.map { it.tick })
+        assertEquals(TickSummary(2, sends = 2, firstSends = 0, hardestGrade = "5.11c", hardestSystem = GradeSystem.YDS), shown.tickSummary)
+
+        // Once the AppView serves the same ticks, its view (with its first sends) is shown as it is.
+        val served =
+            shown.copy(
+                ticks = shown.ticks?.map { it.copy(firstSend = true) },
+                tickSummary = TickSummary(2, sends = 2, firstSends = 2, hardestGrade = "5.11c", hardestSystem = GradeSystem.YDS),
+            )
+        assertEquals(served, s.feed.state.rewrites.applyTo(served))
+        val later = served.copy(ticks = null, tickSummary = null)
+        assertEquals(later, s.feed.state.rewrites.applyTo(later), "caught up: the edit's ticks are no longer laid over")
     }
 
     @Test

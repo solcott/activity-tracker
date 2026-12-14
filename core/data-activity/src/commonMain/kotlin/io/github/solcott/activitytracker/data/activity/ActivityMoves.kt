@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
+import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
@@ -28,6 +29,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * What a queued visibility change is to do (feed/activity-visibility, feed/detail-visibility): move [uri] to [to]. The activity the athlete
@@ -58,7 +60,14 @@ internal data class MovePayload(
  * route's own write.
  */
 @Serializable
-data class TicksChange(val ticks: List<Tick>) {
+data class TicksChange(
+    val ticks: List<Tick>,
+    /**
+     * Each tick's route as the edit showed it, by URI, so the athlete's own views show the ticks at once; never queued, since only the
+     * views need it and the AppView serves the routes once it catches up.
+     */
+    @Transient val routes: Map<String, RouteViewBasic> = emptyMap(),
+) {
     companion object {
         /** The CID a tick names its route by until the route's own write is sent. */
         val PENDING_ROUTE_CID = Cid("")
@@ -143,8 +152,13 @@ class ActivityMoves(
         val record = saved[to]?.activity
         val details = Visibility.all.mapNotNull { tier -> saved[tier]?.details?.let { DetailsView(tier, record = it) } }.ifEmpty { null }
         if (record != null) feed.rewrites.set(activity.uri, record)
+        val shownTicks = ticks?.let { shownTicks(activity, it) }
+        if (shownTicks != null) feed.rewrites.setTicks(activity.uri, shownTicks)
         for (uri in followers + activity.uri) feed.rewrites.setVisibility(uri, to)
-        feed.updateCached(activity.uri) { view -> view.copy(visibility = to, record = record ?: view.record, details = details) }
+        feed.updateCached(activity.uri) { view ->
+            val moved = view.copy(visibility = to, record = record ?: view.record, details = details)
+            shownTicks?.let { moved.copy(ticks = it.views.ifEmpty { null }, tickSummary = it.summary.takeIf { s -> s.count > 0 }) } ?: moved
+        }
         for (uri in followers) feed.updateCached(uri) { it.copy(visibility = to) }
     }
 

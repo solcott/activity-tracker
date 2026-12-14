@@ -178,7 +178,10 @@ internal fun rememberEditTicks(
     val seeded = seededRows(shown)
     val rows = edits.edited ?: seeded
     (cragRoutes.orEmpty() + results).forEach { edits.known[it.uri.value] = it.tickable() }
-    val change = edits.edited?.map { it.tick }?.takeIf { it != seeded.map { row -> row.tick } }?.let(::TicksChange)
+    val change =
+        edits.edited
+            ?.takeIf { edited -> edited.map { it.tick } != seeded.map { row -> row.tick } }
+            ?.let { edited -> TicksChange(edited.map { it.tick }, routes = edited.associate { it.route.uri.value to it.route }) }
     val field =
         TicksField(
             ticks = rows.toImmutableList(),
