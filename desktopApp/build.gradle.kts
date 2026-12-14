@@ -47,6 +47,12 @@ compose.desktop {
     application {
         mainClass = "io.github.solcott.activitytracker.desktop.MainKt"
         jvmArgs += maplibreJvmArgs + smoothResizeJvmArgs
+        nativeDistributions {
+            // The JDK modules a packaged app's runtime image adds to Compose's defaults, from `suggestRuntimeModules`: jdk.httpserver for
+            // the sign-in's loopback redirect (LoopbackRedirectServer), jdk.unsupported for JNA (java-keyring) and the rest for libraries
+            // that read them at runtime. Rerun it after adding a JVM library.
+            modules("java.instrument", "java.management", "jdk.httpserver", "jdk.security.auth", "jdk.unsupported")
+        }
     }
 }
 
