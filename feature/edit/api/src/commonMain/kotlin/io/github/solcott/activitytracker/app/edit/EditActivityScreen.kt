@@ -11,8 +11,8 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.GearField
-import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.record.TicksField
+import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.LabelText

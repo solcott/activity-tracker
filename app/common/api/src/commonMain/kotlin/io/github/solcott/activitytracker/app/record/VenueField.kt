@@ -84,8 +84,7 @@ enum class VenueNoun(val key: String) {
     Pools("pools"),
     ClimbingGyms("gyms"),
     Rinks("rinks"),
-    Tracks("tracks"),
-    ;
+    Tracks("tracks");
 
     companion object {
         /** The noun of the venues holding [facilities], by the first of them. */
@@ -143,7 +142,9 @@ object VenueStripTexts {
     val offLine: AppText = AppText.named("venue_strip_off_line")
     val matchingOff: AppText = AppText.named("venue_strip_matching_off")
 
-    /** The closed strip's line: "Northwest Aquatics · your pick", adding "Counts once segment matching is on" with matching off; or "None". */
+    /**
+     * The closed strip's line: "Northwest Aquatics · your pick", adding "Counts once segment matching is on" with matching off; or "None".
+     */
     fun summary(field: VenueField): AppText {
         val chosen = field.chosen ?: return AppText.named("venue_strip_none_chosen")
         val picked = AppText.named("venue_strip_chosen", AppText.written(chosen.name))

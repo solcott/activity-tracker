@@ -37,8 +37,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CragChange
-import io.github.solcott.activitytracker.data.activity.VenueChange
 import io.github.solcott.activitytracker.data.activity.TicksChange
+import io.github.solcott.activitytracker.data.activity.VenueChange
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
@@ -49,7 +49,6 @@ import io.github.solcott.activitytracker.data.segments.SegmentTrackStore
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sites.VenuePicks
-import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -58,6 +57,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -286,8 +286,8 @@ private class PlacedEdits(val gear: List<AtUri>?, val crag: CragChange?, val tic
 }
 
 /**
- * Saves who sees [activity] when the athlete changed it, or its gear, crag pick, ticks or venue pick ([edits]) changed: each moves with its category,
- * so a change to any rewrites every place the activity is stored.
+ * Saves who sees [activity] when the athlete changed it, or its gear, crag pick, ticks or venue pick ([edits]) changed: each moves with its
+ * category, so a change to any rewrites every place the activity is stored.
  */
 private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityView, visibility: EditVisibility, edits: PlacedEdits) {
     val choice = visibility.changed ?: visibility.current?.takeIf { edits.any } ?: return

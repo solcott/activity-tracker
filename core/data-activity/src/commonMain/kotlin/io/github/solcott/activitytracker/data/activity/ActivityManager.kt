@@ -163,10 +163,9 @@ class ActivityManager(
      * ([ActivityMoves]): its other recordings and combined members move with it, keeping their categories unless now wider. Returns once
      * it's queued, the athlete's views showing the change at once; throws, queueing nothing, what the session can't write. [gear], when
      * given, replaces [activity]'s gear, placed by its Gear category like any other summary field, and [crag], when given, its crag pick,
-     * placed by its Map category (sites/crags), and [ticks], when given, its ticks, placed by its Ticks category (climbing/route-ticks), and
-     * [venue], when given, its venue pick, placed by its Map category (sites/venues).
-     * Without [widenCoreCharts] (the athlete couldn't be asked, [coreChartsWiden]), core charts stored narrower than the activity stay
-     * where they are rather than widen.
+     * placed by its Map category (sites/crags), and [ticks], when given, its ticks, placed by its Ticks category (climbing/route-ticks),
+     * and [venue], when given, its venue pick, placed by its Map category (sites/venues). Without [widenCoreCharts] (the athlete couldn't
+     * be asked, [coreChartsWiden]), core charts stored narrower than the activity stay where they are rather than widen.
      */
     suspend fun setVisibility(
         activity: ActivityView,

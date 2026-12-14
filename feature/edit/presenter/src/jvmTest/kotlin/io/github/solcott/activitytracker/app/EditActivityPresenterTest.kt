@@ -30,9 +30,9 @@ import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
 import io.github.solcott.activitytracker.app.record.TicksEvent
+import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.record.VenueEvent
 import io.github.solcott.activitytracker.app.record.VenueNearby
-import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.site.CreateRouteScreen
 import io.github.solcott.activitytracker.app.site.PickedRoute
 import io.github.solcott.activitytracker.app.text.AppText
@@ -56,10 +56,6 @@ import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sites.VenuePicks
-import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.PlaceLocator
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -77,6 +73,8 @@ import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.errorOrNull
@@ -96,6 +94,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
@@ -988,8 +988,8 @@ class EditActivityPresenterTest {
     private val eastside = "at://did:plc:importer/${Nsid.FEED_SITE}/eastside"
 
     /**
-     * sites/venues: a pool swim's strip lists the venue its track starts in first, then the athlete's venues; a pick saves once, under
-     * Map, and offers Map from the athlete's default.
+     * sites/venues: a pool swim's strip lists the venue its track starts in first, then the athlete's venues; a pick saves once, under Map,
+     * and offers Map from the athlete's default.
      */
     @Test
     fun aPoolSwimsVenueStripListsTrackStartFirstAndSavesAPickOnce() = runTest {

@@ -92,8 +92,8 @@ internal constructor(
         }
 
     /**
-     * [choice] as the form has it now: Map, newly offered by a venue named on an activity with no map data and not yet chosen, starts at the
-     * athlete's Map default (capped at the activity), as a new activity's would.
+     * [choice] as the form has it now: Map, newly offered by a venue named on an activity with no map data and not yet chosen, starts at
+     * the athlete's Map default (capped at the activity), as a new activity's would.
      */
     private val shown: VisibilityChoice?
         get() {
@@ -184,18 +184,21 @@ internal constructor(
             !canChoose -> Unit
             event is VisibilityEvent.CategoryChanged && event.category !in offeredNow -> Unit
             else -> {
-                if (
-                    (event is VisibilityEvent.CategoryChanged && event.category == DetailCategory.MAP) ||
-                        event == VisibilityEvent.MatchActivity ||
-                        event == VisibilityEvent.UseDefaults
-                ) {
-                    mapChosen = DetailCategory.MAP in offeredNow
-                }
+                if (setsMap(event)) mapChosen = DetailCategory.MAP in offeredNow
                 choice = shown?.after(event, offeredNow, defaults)
             }
         }
     }
 }
+
+/** Whether [event] sets Map's audience: choosing it, or matching or defaulting every category. */
+private fun setsMap(event: VisibilityEvent): Boolean =
+    when (event) {
+        is VisibilityEvent.CategoryChanged -> event.category == DetailCategory.MAP
+        VisibilityEvent.MatchActivity,
+        VisibilityEvent.UseDefaults -> true
+        else -> false
+    }
 
 /** An [EditVisibility] for the session [defaults] describe, which loads them for "Use my defaults". */
 @Composable
