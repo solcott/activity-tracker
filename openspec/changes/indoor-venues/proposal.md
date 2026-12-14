@@ -13,10 +13,10 @@ Many tracked sports happen indoors with no GPS track: gym climbing and boulderin
   - `leisure=track` with `indoor=yes`
   
   Private pools (`access=private`, residential) are never imported.
-- **Picking a venue.** An activity without a usable track can be linked to a venue by the athlete. The picker offers venues near the device's location when the athlete opens it, or by name search. The device location isn't stored. An activity with a track whose start lies inside a venue's radius may be suggested the venue, never linked automatically (open question 1).
+- **Picking a venue.** An activity without a usable track can be linked to a venue by the athlete. The picker offers venues near the device's location when the athlete opens it, or by name search. The device location isn't stored. An activity with a track whose start lies inside a venue's radius is suggested the venue, never linked automatically.
 - **Privacy.** A venue link says where the athlete was, so it is a Map-category detail: visible only at the narrowest of the activity's visibility and its Map category's, stored in that tier's space, never in a public record.
 - **Venue pages** show the venue's sports, its regulars and its activities the viewer may see. There are no leaderboards.
-- **Not in this change:** gym route setting or gym-route ticks (`climbing-route-ticks`, open question 3), and pool length detection from the venue.
+- **Not in this change:** gym route setting or gym-route ticks (`climbing-route-ticks` stays outdoor only), athletes creating venues, and pool length detection from the venue.
 
 ## Design round
 
@@ -33,9 +33,12 @@ This change needs a design, so it goes through an Impeccable decision round (`im
 - `sites/venues`: venue sites, their import and sports, the athlete's venue pick, and the venue page.
 
 ### Modified Capabilities
-- `feed/detail-visibility`: the venue link is part of the Map category.
-- `feed/activity-page-layout`: an activity shows its venue.
-- `sites/site-import`: extraction gains the venue rules.
+- `feed/detail-visibility`: the venue link is part of the Map category, and counts as Map data.
+- `feed/activity-page-layout`: an activity shows its Venue card, and its story names the venue.
+- `feed/feed-cards`: a card names its venue where a dive names its site.
+- `sites/site-import`: extraction gains the venue rules and the private-pool exclusion.
+- `sites/site-kinds`: `venue` joins the known kinds, with the steel look.
+- `sites/site-regulars`: Regulars and a site's visits narrow to a sport.
 
 ## Impact
 
@@ -44,7 +47,7 @@ This change needs a design, so it goes through an Impeccable decision round (`im
 - **Lexicons:** the venue details and the link detail.
 - **Clients:** a venue picker on the activity editor (Compose and SwiftUI), the venue page, and fixtures. This is the first place-picker that may use the device's location once without recording it.
 - **Depends on** `generic-sites`.
-- **Open questions:**
-  1. Should a track that starts in a venue suggest it, or should matching stay manual only?
-  2. Should athletes be able to create venues (their home gym), and should those need activation by distinct athletes?
-  3. Should gym climbing routes be modelled at all, given they reset every few weeks?
+- **Decided questions** (Dec 13, 2026):
+  1. A track that starts in a venue suggests it, first in the Venue strip; nothing is visited until the athlete picks it (the user's choice).
+  2. Athletes don't create venues in this change; venues come from OSM only (recommended in design.md).
+  3. Gym climbing routes aren't modelled, here or in `climbing-route-ticks` (the user's choice).
