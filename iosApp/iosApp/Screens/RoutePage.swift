@@ -20,7 +20,8 @@ struct RoutePage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .cardSpacing()
-        .pageTitle(Text(verbatim: state.route?.record.name ?? state.backTitle ?? ""), titleShown: state.route == nil)
+        // Never shown, as on the shared bar: the sign names the page, and while it loads the crag's name would title the route's page.
+        .pageTitle(Text(verbatim: state.route?.record.name ?? state.backTitle ?? ""), titleShown: false)
     }
 
     private var list: some View {
