@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SiteCells
 import io.github.solcott.activitytracker.appview.db.SiteCreations
 import io.github.solcott.activitytracker.appview.db.SiteMoves
+import io.github.solcott.activitytracker.appview.db.SiteVenueFacilities
 import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
@@ -33,6 +34,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.asSite
 import io.github.solcott.activitytracker.lexicon.app.isWater
@@ -52,6 +54,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -146,6 +149,8 @@ internal fun JdbcTransaction.upsertSite(
     }
     // Crags come from the importer alone: an athlete's isn't indexed (sites/crags).
     require(record.kind != SiteKind.CRAG || importer.isImporter(author)) { "only the importer publishes crags" }
+    // So do venues (sites/venues).
+    require(record.kind != SiteKind.VENUE || importer.isImporter(author)) { "only the importer publishes venues" }
     if (old == null && !importer.isImporter(author)) countCreation(SitePlace, author, uri.value, now)
     val centre = pointE7(record.lat, record.lng)
     val moved = old == null || old[Sites.latE7] != record.lat || old[Sites.lngE7] != record.lng || old[Sites.kind] != record.kind
@@ -160,6 +165,7 @@ internal fun JdbcTransaction.upsertSite(
             live = liveStatus(author.value, importer),
             republished = isHandoffRecord(uri, author, importer),
         )
+    val venue = validVenue(record)
     Sites.upsert {
         it[Sites.uri] = uri.value
         it[Sites.cid] = cid
@@ -177,6 +183,8 @@ internal fun JdbcTransaction.upsertSite(
                     climbing = record.climbing.takeIf { record.kind == SiteKind.CRAG },
                     // Water is read only on surf and swim spots, held to the lexicon's bounds (sites/water-spots).
                     water = validWater(record),
+                    // Venue details are read only on venues, held to the lexicon's bounds (sites/venues).
+                    venue = venue,
                 ),
             )
         it[latE7] = record.lat
@@ -192,6 +200,7 @@ internal fun JdbcTransaction.upsertSite(
         it[Sites.collection] = collection
         it[elevationM] = record.elevation?.takeIf { m -> SiteKind.showsElevation(record.kind) && m in SiteRecord.ELEVATIONS }
     }
+    replaceVenueFacilities(uri.value, venue)
     recomputeCurrentName(uri.value)
     handoffOnIndex(uri, author, importer, duplicate.takeIf { status == SegmentStatus.DUPLICATE })
     if (!resized) return
@@ -402,6 +411,7 @@ private fun JdbcTransaction.deleteSites(uris: List<String>, jobs: SegmentJobs, n
     val keep = staged + handedOff(uris)
     deleteSegmentNames(uris.filterNot { it in keep })
     SiteCells.deleteWhere { siteUri inList uris }
+    SiteVenueFacilities.deleteWhere { siteUri inList uris }
     Sites.deleteWhere { Sites.uri inList uris }
     // A handed-off site's move stays, so its old URI still finds the handoff (sites/site-moves, sites/site-handoffs).
     val dropMoves = uris.filterNot { it in keep }
@@ -426,3 +436,31 @@ private fun validWater(record: SiteRecord): SiteWater? =
         }
 
 private const val MAX_WATER_TOKEN = 32
+
+/**
+ * [record]'s venue details when it is a venue, held to the lexicon's bounds: 1 to 5 distinct facilities, each token at most 32 long, and a
+ * pool length of 10 to 100 m, else none. A venue listing no facility keeps none, and admits nothing.
+ */
+private fun validVenue(record: SiteRecord): SiteVenue? =
+    record.venue
+        ?.takeIf { record.kind == SiteKind.VENUE }
+        ?.let { venue ->
+            val facilities = venue.facilities.map { it.take(MAX_WATER_TOKEN) }.distinct().take(SiteVenue.MAX_FACILITIES)
+            SiteVenue(facilities = facilities, poolLength = venue.poolLength?.takeIf { it in MIN_POOL_LENGTH..SiteVenue.MAX_POOL_LENGTH })
+        }
+        ?.takeIf { it.facilities.isNotEmpty() }
+
+/** The shortest pool length a venue may carry, in centimetres: the lexicon's `poolLength` minimum, which no generated constant states. */
+private const val MIN_POOL_LENGTH = 1000
+
+/** Replaces the facilities indexed for the site at [uri] with [venue]'s, for site search (sites/venues). */
+private fun JdbcTransaction.replaceVenueFacilities(uri: String, venue: SiteVenue?) {
+    SiteVenueFacilities.deleteWhere { siteUri eq uri }
+    val facilities = venue?.facilities.orEmpty()
+    if (facilities.isNotEmpty()) {
+        SiteVenueFacilities.batchInsert(facilities, shouldReturnGeneratedValues = false) {
+            this[SiteVenueFacilities.siteUri] = uri
+            this[SiteVenueFacilities.facility] = it
+        }
+    }
+}

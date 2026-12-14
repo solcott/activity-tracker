@@ -763,6 +763,29 @@ object ActivityCrags : Table("activity_crags") {
     override val primaryKey = PrimaryKey(activityUri, siteUri)
 }
 
+/**
+ * Each indexed venue's facilities (sites/venues), from its public record, for site search's `facilities`; replaced when the venue is
+ * indexed and dropped with it.
+ */
+object SiteVenueFacilities : Table("site_venue_facilities") {
+    val siteUri = varchar("site_uri", 512)
+    val facility = varchar("facility", 32)
+    override val primaryKey = PrimaryKey(siteUri, facility)
+}
+
+/**
+ * The live venue whose radius holds the first position of an activity's usable segment track, when it admits the activity (sites/venues): a
+ * suggestion for the athlete's Venue strip, never a visit. Written by the matcher's `track` job, served only to the activity's athlete
+ * (`getActivityVenues`), and dropped with the track's other segment use (`index/SegmentUse.kt`).
+ */
+object ActivityVenueStarts : Table("activity_venue_starts") {
+    val activityUri = varchar("activity_uri", 512)
+    val siteUri = varchar("site_uri", 512)
+    val trackUri = varchar("track_uri", 512)
+    val authorDid = varchar("author_did", 255)
+    override val primaryKey = PrimaryKey(activityUri)
+}
+
 /** Climbers' public condition reports on crags (sites/site-conditions), keyed like [TrailReports]. */
 object SiteReports : Table("site_reports") {
     val uri = varchar("uri", 512)

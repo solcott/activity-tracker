@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityMediaBlobs
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.ActivityStreamFetchFailures
 import io.github.solcott.activitytracker.appview.db.ActivityStreams
+import io.github.solcott.activitytracker.appview.db.ActivityVenueStarts
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
@@ -1110,6 +1111,7 @@ class Indexer(
                 SiteVisits to "dropSegmentTracks (dropSegmentUseOf)",
                 Routes to "deleteRoutesBy",
                 ActivityCrags to "dropSegmentTracks (dropSegmentUseOf)",
+                ActivityVenueStarts to "dropSegmentTracks (dropSegmentUseOf)",
                 SegmentCandidateRiders to "dropSegmentTracks (dropSegmentUseOf)",
                 ActivityGroupPairs to "dropSegmentTracks (dropPairsOf)",
                 ActivityInvites to "dropInvitesOfAccount",

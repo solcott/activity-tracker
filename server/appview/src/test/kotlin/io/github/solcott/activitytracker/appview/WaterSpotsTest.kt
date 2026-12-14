@@ -104,7 +104,8 @@ class WaterSpotsTest : SiteTestBase() {
         assertEquals(VisitRule.ENTRY, swim.rule)
         assertTrue(swim.athletesCreate)
         assertEquals(listOf(SiteKind.SWIM), SiteKinds.visitedBy(Sport.SWIM, SubSport.OPEN_WATER))
-        assertEquals(emptyList(), SiteKinds.visitedBy(Sport.SWIM, SubSport.POOL))
+        // A pool swim visits no spot, only a venue it picks (sites/venues).
+        assertEquals(listOf(SiteKind.VENUE), SiteKinds.visitedBy(Sport.SWIM, SubSport.POOL))
         assertFalse(SiteKind.SWIM in SiteKinds.visitedBy(Sport.SUP, null))
     }
 
