@@ -66,7 +66,8 @@ object SiteBrowseTexts {
         }
 
     /** A crag's trailing value: its grade range over its route or problem count ("5.10a–5.13d" over "64 routes"); null without grades. */
-    fun cragValue(site: SiteView): ValueParts? = CragTexts.value(site.record.climbing.takeIf { site.kind == SiteKind.CRAG })
+    fun cragValue(site: SiteView): ValueParts? =
+        CragTexts.value(site.record.climbing.takeIf { site.kind == SiteKind.CRAG }, site.activeRoutes)
 
     /** How far an area site is, value and unit apart, trailing its place row: "0.12" over "km away". */
     fun awayParts(metersAway: Int, units: UnitSystem): ValueParts = MapBrowseTexts.awayParts(metersAway, units)

@@ -144,22 +144,26 @@ object RouteSamples {
     val boulderRoute: RouteView =
         fakeRouteView("The Millipede", "V4", style = ClimbingStyle.BOULDER, system = GradeSystem.V_SCALE, length = null, ascents = 12)
 
-    /** [route]'s ascents: Bob's flash, Alice's redpoint (pinned first) and Carol's attempt. */
+    /** [route]'s ascents: Bob's flash, Alice's redpoint on her 2nd go (pinned first) and Carol's attempt. */
     fun ascents(of: RouteView = route): List<AscentView> =
         listOf(
             ascent(of, Fixed.BOB, "2026-05-30", TickResult.FLASH, note = null),
-            ascent(of, Fixed.ALICE, "2026-05-24", TickResult.REDPOINT, note = "Clipped the chains at last"),
+            ascent(of, Fixed.ALICE, "2026-05-24", TickResult.REDPOINT, note = "Clipped the chains at last", go = 2),
             ascent(of, Fixed.CAROL, "2026-05-20", TickResult.ATTEMPT, note = "Pumped at the third bolt"),
         )
 
-    /** [athlete]'s ascent of [route] on [day], on their climb `3kclimb<name>` (3kclimbbob for did:plc:bob). */
-    private fun ascent(route: RouteView, athlete: Did, day: String, result: String, note: String?) =
+    /**
+     * [athlete]'s ascent of [route] on [day], on their climb `3kclimb<name>` (3kclimbbob for did:plc:bob): a send their first go unless
+     * [go].
+     */
+    private fun ascent(route: RouteView, athlete: Did, day: String, result: String, note: String?, go: Int = 1) =
         AscentView(
             athlete = fakeProfileBasic(athlete),
             activity = Fixed.uri(athlete, Nsid.FEED_ACTIVITY, "3kclimb" + athlete.value.substringAfterLast(':')),
             startedOn = day,
             tick = Tick(StrongRef(route.uri, route.cid), result = result, note = note),
             send = TickResult.isSend(result),
+            go = go.takeIf { TickResult.isSend(result) },
         )
 
     private fun state(content: ContentState<RouteView?>, ascents: List<AscentView> = content.data?.let(::ascents).orEmpty()) =

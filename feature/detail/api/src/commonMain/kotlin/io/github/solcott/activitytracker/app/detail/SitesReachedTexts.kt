@@ -56,7 +56,13 @@ object SitesReachedTexts {
         activity.site
             ?.takeIf { it.kind == SiteKind.CRAG }
             ?.let {
-                SiteReachedRow(it.uri, AppText.written(it.name), CragTexts.rowLine(it.climbing), CragTexts.value(it.climbing), pass = false)
+                SiteReachedRow(
+                    it.uri,
+                    AppText.written(it.name),
+                    CragTexts.rowLine(it.climbing),
+                    CragTexts.value(it.climbing, it.activeRoutes),
+                    pass = false,
+                )
             }
 
     /** The Routes card's title (climbing/route-ticks). */

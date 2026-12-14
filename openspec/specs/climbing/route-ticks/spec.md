@@ -82,11 +82,19 @@ Result SHALL be a choice list: Onsight, Flash and Redpoint, then More… opening
 - **THEN** the sheet shows no Felt like stepper
 
 ### Requirement: Ticks are written with the activity
-Ticks SHALL be saved with the activity's other edits through the outbox, laid out by tier as the Ticks category says, and moved between places when Ticks' visibility changes, as every category's data is (`feed/detail-visibility`).
+Ticks SHALL be saved with the activity's other edits through the outbox, laid out by tier as the Ticks category says, and moved between places when Ticks' visibility changes, as every category's data is (`feed/detail-visibility`). Until the AppView serves an edit, the athlete's own views SHALL show its ticks with each send's go and first-send mark worked out from the ticks the AppView last served for that activity: a route's first served send there gives the athlete's ticks of it in other activities since their last send, and whether they sent it before, and the count starts again after a send in the edit. A route with no served send in the activity SHALL show neither until the AppView answers, except for sends after one of its sends in the edit.
 
 #### Scenario: Saved offline
 - **WHEN** alice adds ticks and saves while offline
 - **THEN** her own views show them at once, marked as waiting to upload, and they reach her PDS once she's back online
+
+#### Scenario: Go and first send at once
+- **WHEN** alice's redpoint of Return of Chris Snyder was served as her 2nd go and not her first send, and she adds an attempt before it in the same climb
+- **THEN** her views show "3rd go" on the redpoint at once and no New, before the AppView serves the edit
+
+#### Scenario: Too little known
+- **WHEN** alice turns a served attempt of Breakfast Burrito into a flash
+- **THEN** her views show no go and no New on the flash until the AppView serves it
 
 ### Requirement: An activity's ticks are served with it
 `feed.getActivity` SHALL serve, to viewers the Ticks tier admits, each tick with its route's name, grade, grade system, style, crag and status, and whether it is the athlete's first send of that route among the ticks the viewer may see. Timelines SHALL serve for each such activity only the tick count and the hardest send's grade.

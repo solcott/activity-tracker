@@ -45,24 +45,26 @@ fun fakeTickedRoute(
 /** The URI of the importer's route [rkey]. */
 fun fakeRouteUri(rkey: String): AtUri = Fixed.uri(Did("did:plc:importer"), Nsid.FEED_ROUTE, rkey)
 
-/** A tick of [route] as `getActivity` serves it. */
+/** A tick of [route] as `getActivity` serves it: a send its athlete's first go at the route unless [go] says otherwise. */
 fun fakeTickView(
     route: RouteViewBasic,
     result: String,
     firstSend: Boolean = TickResult.isSend(result),
     felt: String? = null,
     note: String? = null,
+    go: Int? = 1.takeIf { TickResult.isSend(result) },
 ): TickView =
     TickView(
         tick = Tick(StrongRef(route.uri, Cid("bafyroute${route.uri.rkey}")), result = result, feltGrade = felt, note = note),
         route = route,
         firstSend = firstSend,
+        go = go,
     )
 
 /**
  * Alice's day at Left Flank (climbing/route-ticks), in the order climbed: Bathtub Mary (onsight, a repeat of a route she'd sent before, so
- * not new), Breakfast Burrito (flash) and Return of Chris Snyder (redpoint, felt 5.11b, "Clipped the chains at last"): 3 routes, hardest
- * send 5.11c, 2 new.
+ * not new), Breakfast Burrito (flash) and Return of Chris Snyder (redpoint on her 2nd go, felt 5.11b, "Clipped the chains at last"): 3
+ * routes, hardest send 5.11c, 2 new.
  */
 fun fakeAliceTicks(): List<TickView> =
     listOf(
@@ -73,6 +75,7 @@ fun fakeAliceTicks(): List<TickView> =
             TickResult.REDPOINT,
             felt = "5.11b",
             note = "Clipped the chains at last",
+            go = 2,
         ),
     )
 

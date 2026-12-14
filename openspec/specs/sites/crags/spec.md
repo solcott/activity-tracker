@@ -270,8 +270,12 @@ The iOS app SHALL draw the crag sign, the Conditions card with its band, the cra
 - **THEN** it shows the sandstone sign with its tile, kicker, area line and figures, and the Conditions card under it, as the Compose page does
 
 ### Requirement: The crag sign counts its route records
-A crag's Routes figure SHALL be its record's route count while the crag has no active route records (`climbing/route-records`), and the count of its active routes once it has any.
+A crag's Routes figure SHALL be its record's route count while the crag has no active route records (`climbing/route-records`), and the count of its active routes once it has any. Every other place that counts a crag's routes (its row in map browse and an activity's Crag card) SHALL count them the same way, so a crag shows one number everywhere; the AppView SHALL serve the active count on the crag's brief view wherever it serves its climbing.
 
 #### Scenario: Routes counted from records
 - **WHEN** Left Flank's record says 64 routes and 70 of its route records are active
 - **THEN** its sign shows 70 Routes
+
+#### Scenario: One count everywhere
+- **WHEN** Left Flank's record says 64 routes, 70 of its route records are active, and alice opens a climb she did there
+- **THEN** its Crag card says "70 routes", as its sign and its map browse row do

@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
+import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.lexicon.app.TickView
@@ -13,18 +14,19 @@ import io.github.solcott.activitytracker.lexicon.app.isSend
 
 /**
  * The ticks [change] gives [activity], as the athlete's own views show them until the AppView serves them (climbing/route-ticks): each with
- * its route from the edit or the view, the summary the AppView would serve, and a send marked first only where the view already marked that
- * route's send first, since whether a send is the athlete's first of a route depends on activities only the AppView reads.
+ * its route from the edit or the view, the summary the AppView would serve, and each send's go and first-send mark worked out from the
+ * served ticks ([RouteHistory]), or left off a route the view knows too little about.
  */
 internal fun shownTicks(activity: ActivityView, change: TicksChange): ShownTicks {
     val served = activity.ticks.orEmpty()
     val routes = served.associate { it.route.uri.value to it.route } + change.routes
-    val firstBefore = served.filter { it.firstSend }.map { it.route.uri.value }.toSet()
+    val histories = served.groupBy { it.route.uri.value }.mapValues { (_, views) -> RouteHistory.of(views) }
     val ticks = change.ticks.map { tick -> tick to routes[tick.route.uri.value] }
+    val walks = mutableMapOf<String, RouteWalk>()
     val views = ticks.mapNotNull { (tick, route) ->
         route?.let {
-            val send = TickResult.isSend(tick.result)
-            TickView(tick, route = it, firstSend = send && it.uri.value in firstBefore)
+            val walk = walks.getOrPut(it.uri.value) { RouteWalk(histories[it.uri.value] ?: RouteHistory.UNKNOWN) }
+            walk.next(tick, it)
         }
     }
     val hardest =
@@ -43,4 +45,39 @@ internal fun shownTicks(activity: ActivityView, change: TicksChange): ShownTicks
             hardestSystem = hardest?.gradeSystem,
         )
     return ShownTicks(views, summary)
+}
+
+/**
+ * What the served ticks of one route in an activity say about the athlete's ticks of it in other activities, which all come before or after
+ * this one: [since], their ticks of it since their last earlier send, and [earlierSend], whether they sent it earlier at all. Both come
+ * from the route's first served send in the activity (its go less the ticks before it, and its first-send mark); null without one, since
+ * then only the AppView knows.
+ */
+private data class RouteHistory(val since: Int?, val earlierSend: Boolean?) {
+    companion object {
+        val UNKNOWN = RouteHistory(since = null, earlierSend = null)
+
+        fun of(views: List<TickView>): RouteHistory {
+            val at = views.indexOfFirst { TickResult.isSend(it.tick.result) }
+            val send = views.getOrNull(at) ?: return UNKNOWN
+            return RouteHistory(since = send.go?.let { it - 1 - at }?.takeIf { it >= 0 }, earlierSend = !send.firstSend)
+        }
+    }
+}
+
+/** An edit's ticks of one route walked in order: each send's go and first-send mark, from [history] until a send in this activity. */
+private class RouteWalk(history: RouteHistory) {
+    private var since = history.since
+    private var earlierSend = history.earlierSend
+
+    fun next(tick: Tick, route: RouteViewBasic): TickView {
+        if (!TickResult.isSend(tick.result)) {
+            since = since?.plus(1)
+            return TickView(tick, route = route, firstSend = false)
+        }
+        val view = TickView(tick, route = route, firstSend = earlierSend == false, go = since?.plus(1))
+        since = 0
+        earlierSend = true
+        return view
+    }
 }
