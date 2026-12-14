@@ -137,13 +137,13 @@ class ActivityManager(
     }
 
     /**
-     * Queues [uri]'s record at [visibility] as [change] makes it from its last queued put (else as the PDS has it), lists it in the upload
-     * queue as an edit (data/upload-queue) and shows it at once; nothing when [change] gives null. For the athlete's own changes only:
-     * route re-trims and migrations aren't logged.
+     * Queues [uri]'s record at [visibility] as [change] makes it from its last queued put (else as the PDS has it), with the last queued
+     * visibility change laid over it ([ActivityMoves.laidOver]), lists it in the upload queue as an edit (data/upload-queue) and shows it
+     * at once; nothing when [change] gives null. For the athlete's own changes only: route re-trims and migrations aren't logged.
      */
     private suspend fun queueRewrite(uri: AtUri, visibility: String, change: suspend (ActivityRecord) -> ActivityRecord?) {
         val rkey = requireNotNull(uri.rkey)
-        val current = db.queuedActivityRecord(clients, rkey) ?: clients.ownActivityRecord(rkey, visibility)
+        val current = moves.laidOver(uri, db.queuedActivityRecord(clients, rkey) ?: clients.ownActivityRecord(rkey, visibility))
         val record = change(current) ?: return
         UploadLog.queued(db, clients.did.value, rkey, UploadItemEntity.KIND_EDIT, record, batchId = null, clock.now())
         writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))
@@ -670,7 +670,7 @@ internal constructor(
 
 /**
  * [built] with [line] as its polyline, and what the athlete gave the combined activity so far ([kept], when it's rebuilt): its title,
- * description, photos and type.
+ * description, photos, type, ticks and crag and venue picks.
  */
 private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: SegmentedPolyline?): ActivityRecord =
     built.copy(
@@ -681,6 +681,10 @@ private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: Segment
         media = kept?.media ?: built.media,
         sport = kept?.sport ?: built.sport,
         subSport = kept?.subSport ?: built.subSport,
+        // Its own, which the athlete may have cleared, never the members' again (climbing/route-ticks, sites/crags, sites/venues).
+        ticks = if (kept != null) kept.ticks else built.ticks,
+        crag = if (kept != null) kept.crag else built.crag,
+        venue = if (kept != null) kept.venue else built.venue,
         // Kept off club feeds when the rebuilt activity was or a member is (clubs/club-feed).
         clubsHidden = true.takeIf { kept?.clubsHidden == true || built.clubsHidden == true },
     )

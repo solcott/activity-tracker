@@ -10,12 +10,17 @@ struct RouteRow<Trailing: View>: View {
     /// The viewer's best result ending `line` (`RouteTexts.rowBest`), which a check icon leads.
     var best: (any AppText)?
     var ascents: Int32?
+    /// With no `line` of the row's own: the viewer's best result for the route's style and length line, which needs the viewer's units.
+    var routeBest: String?
+    var routeLine = false
     let opens: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
+    @Environment(\.stats) private var stats
 
     var body: some View {
         let count = ascents.flatMap { RouteTexts.shared.ascents(count: $0) }
-        let lines = line.map { [RouteLine.text($0, best: best).font(.footnote)] } ?? []
+        let shownLine = line ?? (routeLine ? RouteTexts.shared.rowLine(route: route, units: stats.units, best: routeBest) : nil)
+        let lines = shownLine.map { [RouteLine.text($0, best: best).font(.footnote)] } ?? []
         let title = name ?? Text(verbatim: route.name)
         if Trailing.self == EmptyView.self {
             AppItemRow(title, lines: lines, summary: count.map { Text($0) }, opens: opens) {
@@ -35,8 +40,9 @@ extension RouteRow where Trailing == EmptyView {
     /// A route's row with its ascents trailing: `line` the row's own, or the route's style and length with the viewer's `best` result.
     init(route: RouteViewBasic, best: String? = nil, ascents: Int32? = nil, line: (any AppText)? = nil, opens: (() -> Void)?) {
         self.init(
-            route: route, name: nil, line: line ?? RouteTexts.shared.rowLine(route: route, best: best),
-            best: line == nil ? RouteTexts.shared.rowBest(route: route, best: best) : nil, ascents: ascents, opens: opens
+            route: route, name: nil, line: line,
+            best: line == nil ? RouteTexts.shared.rowBest(route: route, best: best) : nil, ascents: ascents, routeBest: best,
+            routeLine: line == nil, opens: opens
         ) { EmptyView() }
     }
 

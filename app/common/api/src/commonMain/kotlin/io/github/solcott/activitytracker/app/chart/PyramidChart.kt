@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.Pyramid
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -60,11 +61,14 @@ data class PyramidChart(val bars: ImmutableList<PyramidBar>, val description: Ap
 
         private fun describe(pyramid: Pyramid, grades: List<Shown>): AppText {
             val most = grades.maxByOrNull { it.count }?.grade ?: return AppText.named("pyramid_none")
-            return AppText.named(
+            return AppText.Plural(
                 "pyramid_description",
-                AppText.whole(pyramid.sends),
-                AppText.written(pyramid.hardest ?: grades.first().grade ?: most),
-                AppText.written(most),
+                pyramid.sends,
+                persistentListOf(
+                    AppText.whole(pyramid.sends),
+                    AppText.written(pyramid.hardest ?: grades.first().grade ?: most),
+                    AppText.written(most),
+                ),
             )
         }
     }

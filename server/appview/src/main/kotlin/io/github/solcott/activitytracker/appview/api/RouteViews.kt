@@ -157,7 +157,7 @@ class RouteViews(
         val crag = movedSiteUri(input.crag.value)
         val served = Sites.select(Sites.uri).where { (Sites.uri eq crag) and (Sites.kind eq SiteKind.CRAG) and SitePlace.servedTo(caller) }
         if (served.empty()) invalidRequest("Not an indexed crag")
-        val name = input.name.trim()
+        val name = input.name.take(CheckRoute.MAX_NAME_LENGTH).trim()
         if (name.isEmpty()) invalidRequest("An empty route name")
         val uris = routeDuplicatesOf(crag, RouteRecord.normalizedName(name))
         val rows =
@@ -177,7 +177,7 @@ class RouteViews(
         val route = requireRoute(viewer, params.route.value)[Routes.uri]
         val uris = duplicatesResolving(listOf(route)).keys
         val rows =
-            tickRows((RouteTicks.routeUri inList uris) and ascentsVisibleTo(viewer))
+            tickRows(viewer, (RouteTicks.routeUri inList uris) and ascentsVisibleTo(viewer))
                 .sortedWith(
                     compareByDescending<TickRow> { it.day }
                         .thenByDescending { it.send }
@@ -216,6 +216,7 @@ class RouteViews(
             val athlete = resolveShownActor(viewer, params.actor) ?: throw notFound("Actor not found")
             val sends =
                 tickRows(
+                        viewer,
                         (RouteTicks.authorDid eq athlete) and (RouteTicks.isSend eq true) and ticksVisibleTo(viewer),
                     )
                     // By the day each send counts on: its activity's local day, else its UTC day.
@@ -260,20 +261,11 @@ class RouteViews(
     }
 
     /**
-     * The route at [uri] as [viewer] may open it: served with its crag ([routeServed]), and when proposed only to its creator and athletes
-     * who ticked it. `NotFound` otherwise.
+     * The route at [uri] as [viewer] may open it: served with its crag ([routeServed]) and open to them ([openTo]). `NotFound` otherwise.
      */
     private fun JdbcTransaction.requireRoute(viewer: Did?, uri: String): ResultRow {
         val row = routesWithCrags().selectAll().where { (Routes.uri eq uri) and routeServed(viewer) }.firstOrNull()
-        val shown =
-            row != null &&
-                (row[Routes.status] != SegmentStatus.PROPOSED ||
-                    (viewer != null &&
-                        (row[Routes.authorDid] == viewer.value ||
-                            RouteTicks.select(RouteTicks.activityUri)
-                                .where { (RouteTicks.routeUri eq uri) and (RouteTicks.authorDid eq viewer.value) }
-                                .any())))
-        return if (shown) checkNotNull(row) else throw RoutePlace.notFound()
+        return row?.takeIf { it[Routes.uri] in openTo(listOf(it), viewer) } ?: throw RoutePlace.notFound()
     }
 
     /** Views of route [rows] (each joined to its crag) for [viewer]: figures and best from one read each, the consensus when asked. */
@@ -329,7 +321,7 @@ class RouteViews(
         val countsFor = duplicatesResolving(routes)
         val own =
             countsFor.keys.inChunks { chunk ->
-                tickRows((RouteTicks.routeUri inList chunk) and (RouteTicks.authorDid eq viewer.value) and ticksCounted())
+                tickRows(viewer, (RouteTicks.routeUri inList chunk) and (RouteTicks.authorDid eq viewer.value) and ticksCounted())
             }
         return own.groupBy { countsFor.getValue(it.route) }
             .mapValues { (_, ticks) ->
@@ -348,7 +340,7 @@ class RouteViews(
         val given = row[Routes.grade]
         val uris = duplicatesResolving(listOf(row[Routes.uri])).keys
         val said =
-            tickRows((RouteTicks.routeUri inList uris) and ascentsVisibleTo(viewer))
+            tickRows(viewer, (RouteTicks.routeUri inList uris) and ascentsVisibleTo(viewer))
                 .groupBy { it.author }
                 .values
                 .mapNotNull { ticks ->
@@ -427,7 +419,7 @@ internal data class ActivityTicks(val views: List<TickView>, val summary: TickSu
  * may see, and the summary (count, sends, first sends, the hardest send's grade).
  */
 internal fun JdbcTransaction.ticksOf(activities: List<String>, viewer: Did?): Map<String, ActivityTicks> {
-    val rows = activities.inChunks { chunk -> tickRows((RouteTicks.activityUri inList chunk) and ticksVisibleTo(viewer)) }
+    val rows = activities.inChunks { chunk -> tickRows(viewer, (RouteTicks.activityUri inList chunk) and ticksVisibleTo(viewer)) }
     if (rows.isEmpty()) return emptyMap()
     val routes = resolvedRoutes(rows.map { it.route }, viewer)
     val first = firstSendsAmong(rows, routes, viewer)
@@ -480,6 +472,7 @@ private fun JdbcTransaction.firstSendsAmong(rows: List<TickRow>, routes: Map<Str
         countsFor.keys
             .inChunks { chunk ->
                 tickRows(
+                    viewer,
                     (RouteTicks.routeUri inList chunk) and
                         (RouteTicks.authorDid inList authors) and
                         (RouteTicks.isSend eq true) and
@@ -510,7 +503,7 @@ private fun JdbcTransaction.goesOf(sends: List<TickRow>, canonical: Map<String, 
     val goes = mutableMapOf<TickRow, Int>()
     resolving.keys
         .inChunks { chunk ->
-            tickRows((RouteTicks.routeUri inList chunk) and (RouteTicks.authorDid inList authors) and ticksVisibleTo(viewer))
+            tickRows(viewer, (RouteTicks.routeUri inList chunk) and (RouteTicks.authorDid inList authors) and ticksVisibleTo(viewer))
         }
         .groupBy { it.author to resolving.getValue(it.route) }
         .values
@@ -559,54 +552,73 @@ internal data class TickRow(
 private fun ticksWithActivities() = RouteTicks.join(Activities, JoinType.INNER, RouteTicks.activityUri, Activities.uri)
 
 /**
- * The tick rows [where] admits, each activity's from the narrowest record listing them among those admitted (mid-move an activity's ticks
- * may sit in two places, and a viewer admitted to both reads the narrower), in the order climbed.
+ * The tick rows [where] admits, each activity's from the narrowest record listing them among those [viewer] may see ([ticksVisibleTo]),
+ * chosen before [where]'s other filters so every read picks the same one (mid-move an activity's ticks may sit in two places, and a viewer
+ * admitted to both reads the narrower), in the order climbed.
  */
-private fun JdbcTransaction.tickRows(where: Op<Boolean>): List<TickRow> =
-    ticksWithActivities()
-        .select(
-            RouteTicks.activityUri,
-            RouteTicks.origin,
-            RouteTicks.listedIn,
-            RouteTicks.tickIndex,
-            RouteTicks.authorDid,
-            RouteTicks.routeUri,
-            RouteTicks.routeCid,
-            RouteTicks.result,
-            RouteTicks.isSend,
-            RouteTicks.feltGrade,
-            RouteTicks.note,
-            RouteTicks.visibility,
-            Activities.startedOn,
-            Activities.startedAt,
-        )
-        .where(where)
-        .map {
-            TickRow(
-                it[RouteTicks.activityUri],
-                it[RouteTicks.origin],
-                it[RouteTicks.listedIn],
-                it[RouteTicks.tickIndex],
-                it[RouteTicks.authorDid],
-                it[RouteTicks.routeUri],
-                it[RouteTicks.routeCid],
-                it[RouteTicks.result],
-                it[RouteTicks.isSend],
-                it[RouteTicks.feltGrade],
-                it[RouteTicks.note],
-                it[RouteTicks.visibility],
-                it[Activities.startedOn],
-                it[Activities.startedAt],
+private fun JdbcTransaction.tickRows(viewer: Did?, where: Op<Boolean>): List<TickRow> {
+    val rows =
+        ticksWithActivities()
+            .select(
+                RouteTicks.activityUri,
+                RouteTicks.origin,
+                RouteTicks.listedIn,
+                RouteTicks.tickIndex,
+                RouteTicks.authorDid,
+                RouteTicks.routeUri,
+                RouteTicks.routeCid,
+                RouteTicks.result,
+                RouteTicks.isSend,
+                RouteTicks.feltGrade,
+                RouteTicks.note,
+                RouteTicks.visibility,
+                Activities.startedOn,
+                Activities.startedAt,
             )
-        }
+            .where(where)
+            .map {
+                TickRow(
+                    it[RouteTicks.activityUri],
+                    it[RouteTicks.origin],
+                    it[RouteTicks.listedIn],
+                    it[RouteTicks.tickIndex],
+                    it[RouteTicks.authorDid],
+                    it[RouteTicks.routeUri],
+                    it[RouteTicks.routeCid],
+                    it[RouteTicks.result],
+                    it[RouteTicks.isSend],
+                    it[RouteTicks.feltGrade],
+                    it[RouteTicks.note],
+                    it[RouteTicks.visibility],
+                    it[Activities.startedOn],
+                    it[Activities.startedAt],
+                )
+            }
+    if (rows.isEmpty()) return rows
+    val read = copiesRead(rows.map { it.activity }.distinct(), viewer)
+    return rows
         .groupBy { it.activity }
         .values
         .flatMap { ticks ->
-            ticks
-                .groupBy { it.origin to it.listedIn }
-                .values
-                .maxWith(compareBy<List<TickRow>> { Visibility.rank(it.first().visibility) }.thenBy { it.first().listedIn })
-                .sortedBy { it.index }
+            ticks.filter { read[it.activity] == (it.origin to it.listedIn) }.sortedBy { it.index }
+        }
+}
+
+/** The record (origin and listing) each of [activities]' ticks are read from for [viewer]: the narrowest [ticksVisibleTo] admits. */
+private fun JdbcTransaction.copiesRead(activities: List<String>, viewer: Did?): Map<String, Pair<String, String>> =
+    activities
+        .inChunks { chunk ->
+            ticksWithActivities()
+                .select(RouteTicks.activityUri, RouteTicks.origin, RouteTicks.listedIn, RouteTicks.visibility)
+                .where { (RouteTicks.activityUri inList chunk) and ticksVisibleTo(viewer) }
+                .withDistinct()
+                .toList()
+        }
+        .groupBy { it[RouteTicks.activityUri] }
+        .mapValues { (_, copies) ->
+            copies.maxWith(compareBy<ResultRow> { Visibility.rank(it[RouteTicks.visibility]) }.thenBy { it[RouteTicks.listedIn] }).let {
+                it[RouteTicks.origin] to it[RouteTicks.listedIn]
+            }
         }
 
 /**
@@ -636,7 +648,7 @@ private fun routeListed(viewer: Did?): Op<Boolean> =
 
 /**
  * The route row each of [uris] is shown as to [viewer]: the route it duplicates when it is a served duplicate of a served route, else its
- * own; absent when it isn't served (with its crag).
+ * own; absent when it isn't served (with its crag) or isn't open to them ([openTo]), so its ticks count but aren't listed.
  */
 private fun JdbcTransaction.resolvedRoutes(uris: Collection<String>, viewer: Did?): Map<String, ResultRow> {
     fun served(list: Collection<String>) =
@@ -648,7 +660,51 @@ private fun JdbcTransaction.resolvedRoutes(uris: Collection<String>, viewer: Did
             .associateBy { it[Routes.uri] }
     val own = served(uris)
     val originals = served(own.values.mapNotNull { it.duplicated() })
-    return own.mapValues { (_, row) -> row.duplicated()?.let(originals::get) ?: row }
+    val resolved = own.mapValues { (_, row) -> row.duplicated()?.let(originals::get) ?: row }
+    val open = openTo(resolved.values, viewer)
+    return resolved.filterValues { it[Routes.uri] in open }
+}
+
+/**
+ * Those of route [rows] [viewer] may open (climbing/route-records): an active route, or one whose original is active, to anyone; a proposed
+ * or archived one (archived only ever from proposed), or a duplicate of one, only to its creator, the original's creator and athletes who
+ * ticked the original or a route duplicating it, at any tier.
+ */
+private fun JdbcTransaction.openTo(rows: Collection<ResultRow>, viewer: Did?): Set<String> {
+    val originals =
+        rows
+            .mapNotNull { it.duplicated() }
+            .distinct()
+            .inChunks { chunk -> Routes.select(Routes.uri, Routes.status, Routes.authorDid).where { Routes.uri inList chunk }.toList() }
+            .associateBy { it[Routes.uri] }
+    val open = mutableSetOf<String>()
+    // Each route only a ticker may open, by the route whose tickers open it.
+    val gated = mutableMapOf<String, String>()
+    for (row in rows) {
+        val uri = row[Routes.uri]
+        val original = row.duplicated()?.let(originals::get)
+        val status = (original ?: row)[Routes.status]
+        when {
+            status == SegmentStatus.ACTIVE -> open += uri
+            viewer == null -> Unit
+            viewer.value == row[Routes.authorDid] || viewer.value == original?.get(Routes.authorDid) -> open += uri
+            else -> gated[uri] = (original ?: row)[Routes.uri]
+        }
+    }
+    if (viewer != null && gated.isNotEmpty()) {
+        val countsFor = duplicatesResolving(gated.values.distinct())
+        val ticked =
+            countsFor.keys
+                .inChunks { chunk ->
+                    RouteTicks.select(RouteTicks.routeUri)
+                        .where { (RouteTicks.routeUri inList chunk) and (RouteTicks.authorDid eq viewer.value) }
+                        .withDistinct()
+                        .map { countsFor.getValue(it[RouteTicks.routeUri]) }
+                }
+                .toSet()
+        gated.filterValues { it in ticked }.keys.let(open::addAll)
+    }
+    return open
 }
 
 private fun ResultRow.duplicated(): String? = this[Routes.duplicateOf]?.takeIf { this[Routes.status] == SegmentStatus.DUPLICATE }

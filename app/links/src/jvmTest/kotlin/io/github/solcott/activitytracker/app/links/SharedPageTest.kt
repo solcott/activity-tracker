@@ -20,7 +20,7 @@ class SharedPageTest {
                         sample.path == "/" -> null
                         sample.path.matches(Regex("/profile/[^/]+/activity/.*")) -> SharedPage.Activity
                         sample.path.matches(Regex("/profile/[^/]+/post/.*")) -> SharedPage.Post
-                        sample.path.matches(Regex("/profile/[^/]+(/(followers|following|goals))?")) -> SharedPage.Profile
+                        sample.path.matches(Regex("/profile/[^/]+(/(followers|following|goals|climbing))?")) -> SharedPage.Profile
                         sample.path.startsWith("/club/") -> SharedPage.Club
                         listOf("/segment/", "/trail/", "/site/", "/dive-site/", "/route/").any(sample.path::startsWith) -> SharedPage.Place
                         else -> SharedPage.Page
@@ -35,6 +35,7 @@ class SharedPageTest {
         assertEquals(SharedPage.Activity, kindOf("/profile/did:plc:bob/activity/3kact/map"))
         assertEquals(SharedPage.Profile, kindOf("/profile/bob.test"))
         assertEquals(SharedPage.Profile, kindOf("/profile/did:plc:bob/followers"))
+        assertEquals(SharedPage.Profile, kindOf("/profile/did:plc:bob/climbing"))
         assertEquals(SharedPage.Club, kindOf("/club/did:plc:club/event/3kevent1"))
         assertEquals(SharedPage.Place, kindOf("/segment/did:plc:carol/3kseg"))
         assertEquals(SharedPage.Place, kindOf("/trail/did:plc:imp/3kpath"))

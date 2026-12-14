@@ -186,6 +186,7 @@ class EditActivityPresenterTest {
 
     /** The crags `getActivityCrags` serves near the track, as JSON array items (sites/crags). */
     private var activityCrags = emptyList<String>()
+    private var failActivityCrags = false
 
     /** The crags `searchSiteNames` finds. */
     private var foundCrags = emptyList<String>()
@@ -225,6 +226,9 @@ class EditActivityPresenterTest {
     private var cragRoutes = emptyList<String>()
     private val foundRoutes = emptyList<String>()
 
+    /** Holds each `searchRoutes` until completed, so the test sees the search in flight. */
+    private var searchGate = CompletableDeferred(Unit)
+
     /** The hand-back from Add a missing route. */
     private val routePicks = FakeRoutePicks()
 
@@ -256,7 +260,9 @@ class EditActivityPresenterTest {
 
                     "/xrpc/com.atproto.repo.getRecord" -> activityAt("repo", request.url.parameters["collection"])
 
-                    "/xrpc/${Nsid.FEED_GET_ACTIVITY_CRAGS}" -> respond("""{"crags":$activityCrags}""", headers = json)
+                    "/xrpc/${Nsid.FEED_GET_ACTIVITY_CRAGS}" ->
+                        if (failActivityCrags) respond("", HttpStatusCode.InternalServerError)
+                        else respond("""{"crags":$activityCrags}""", headers = json)
 
                     "/xrpc/${Nsid.FEED_SEARCH_SITE_NAMES}" -> {
                         val venues = request.url.parameters.getAll("kinds").orEmpty().contains("venue")
@@ -277,7 +283,10 @@ class EditActivityPresenterTest {
                     "/xrpc/${Nsid.FEED_GET_CRAG_ROUTES}" ->
                         respond("""{"routes":$cragRoutes,"styleCounts":[],"total":${cragRoutes.size}}""", headers = json)
 
-                    "/xrpc/${Nsid.FEED_SEARCH_ROUTES}" -> respond("""{"routes":$foundRoutes}""", headers = json)
+                    "/xrpc/${Nsid.FEED_SEARCH_ROUTES}" -> {
+                        searchGate.await()
+                        respond("""{"routes":$foundRoutes}""", headers = json)
+                    }
 
                     "/xrpc/com.atproto.repo.uploadBlob" ->
                         if (failUpload) {
@@ -483,6 +492,8 @@ class EditActivityPresenterTest {
     private var permission: Boolean? = true
     private var fix: GeoPoint? = GeoPoint(47.61234, -122.33456)
     private var fixReads = 0
+    /** Holds the fix until completed, for a screen that leaves while it's finding. */
+    private var fixGate = CompletableDeferred(Unit)
     private val locator =
         object : PlaceLocator {
             override val hold: Duration = 2.seconds
@@ -491,6 +502,7 @@ class EditActivityPresenterTest {
 
             override suspend fun here(): GeoPoint? {
                 fixReads++
+                fixGate.await()
                 return fix
             }
         }
@@ -1126,6 +1138,39 @@ class EditActivityPresenterTest {
         }
     }
 
+    /** A screen recreated while the fix is still coming offers Use my location again, rather than finding forever. */
+    @Test
+    fun aScreenRecreatedWhileFindingOffersTheAskAgain() = runTest {
+        record = poolSwim
+        venuesInBox = listOf(venueView("northwest", "Northwest Aquatics"))
+        fixGate = CompletableDeferred()
+        val retained = RetainedStateRegistry()
+        var saveable by mutableStateOf(SaveableStateRegistry(null) { true })
+        var shown by mutableStateOf(true)
+        val present = presenter(FakeNavigator(EditActivityScreen(uri)))
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides retained, LocalSaveableStateRegistry provides saveable) {
+                if (shown) present() else hidden
+            }
+        }) {
+            awaitUntil { it.venue?.loading == false }.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            awaitUntil { it.venue?.nearby == VenueNearby.Finding }
+
+            val saved = saveable.performSave()
+            retained.saveAll()
+            shown = false
+            awaitUntil { it === hidden }
+            saveable = SaveableStateRegistry(saved) { true }
+            shown = true
+
+            val back = awaitUntil { it.venue?.nearby == VenueNearby.Offer }
+            fixGate.complete(Unit)
+            back.venue?.eventSink?.invoke(VenueEvent.UseLocation)
+            awaitUntil { it.venue?.nearby == VenueNearby.Found }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** Asking: the platform's permission first; a refusal turns the row off, and tapping again asks nothing. */
     @Test
     fun aRefusalIsNeverAskedAgain() = runTest {
@@ -1574,6 +1619,61 @@ class EditActivityPresenterTest {
             awaitUntil { it.ticks?.sheet?.canConfirm == true }.ticks?.eventSink?.invoke(TicksEvent.Confirm)
             val added = awaitUntil { it.ticks?.tickCount == 1 }
             assertEquals(ref, added.ticks?.tickAt(0)?.tick?.route)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Back from Add a missing route, the track's crag stays chosen though its re-read fails, so the route handed back is still ticked. */
+    @Test
+    fun aMissingRouteIsTakenWhenTheCragsReReadFailsOnReturn() = runTest {
+        climbAtLeftFlank()
+        val retained = RetainedStateRegistry()
+        var saveable by mutableStateOf(SaveableStateRegistry(null) { true })
+        var shown by mutableStateOf(true)
+        val present = presenter(FakeNavigator(EditActivityScreen(uri)))
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides retained, LocalSaveableStateRegistry provides saveable) {
+                if (shown) present() else hidden
+            }
+        }) {
+            awaitUntil { it.ticks != null && it.crag?.chosen?.uri == leftFlank }
+
+            val saved = saveable.performSave()
+            retained.saveAll()
+            shown = false
+            awaitUntil { it === hidden }
+            failActivityCrags = true
+            val ref = StrongRef(AtUri("at://${alice.value}/${Nsid.FEED_ROUTE}/3kcrack"), TicksChange.PENDING_ROUTE_CID)
+            val view =
+                RouteViewBasic(
+                    uri = ref.uri,
+                    crag = SiteViewBasic(AtUri(leftFlank), kind = SiteKind.CRAG, name = "Left Flank"),
+                    name = "Crack Attack",
+                    style = "trad",
+                )
+            routePicks.pick(PickedRoute(leftFlank, ref, view, added = true))
+            saveable = SaveableStateRegistry(saved) { true }
+            shown = true
+
+            awaitUntil { it.ticks?.sheet?.route?.name == "Crack Attack" }
+            assertNull(routePicks.pending, "taken")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A route search says No results only once it has answered, not while it is on its way. */
+    @Test
+    fun noResultsWaitsForTheSearchsAnswer() = runTest {
+        climbAtLeftFlank()
+        searchGate = CompletableDeferred()
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitUntil { it.ticks != null && it.crag?.chosen != null }.ticks?.eventSink?.invoke(TicksEvent.OpenAdd)
+            assertNotNull(awaitUntil { it.ticks?.add != null }.ticks?.add).query.setTextAndPlaceCursorAtEnd("Crack")
+            awaitUntil { it.ticks?.add?.query?.text?.toString() == "Crack" }
+            testScheduler.advanceUntilIdle()
+            assertFalse(assertNotNull(expectMostRecentItem().ticks?.add).noResults)
+            searchGate.complete(Unit)
+            awaitUntil { it.ticks?.add?.noResults == true }
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -103,6 +103,9 @@ internal class VenueNearbyHolder(private val locator: PlaceLocator, private val 
                     }
                 }
             }
+        // The flight is the screen's: a screen that leaves mid-find (a rotation, another screen pushed) cancels it, and this holder,
+        // retained, would otherwise come back Finding with the ask refused.
+        finding?.invokeOnCompletion { if (it != null && status == VenueNearby.Finding) status = VenueNearby.Offer }
     }
 
     private companion object {

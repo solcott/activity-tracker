@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,8 +68,9 @@ internal fun WebSideColumn(
 ) {
     val density = LocalDensity.current
     var height by remember { mutableIntStateOf(0) }
-    val topPx = with(density) { top.toPx() }
-    val gapPx = with(density) { ABOVE_FOOTER.toPx() }
+    // Read by the lift as they are now: the remembered computation would otherwise keep the first composition's values.
+    val topPx by rememberUpdatedState(with(density) { top.toPx() })
+    val gapPx by rememberUpdatedState(with(density) { ABOVE_FOOTER.toPx() })
     val lift by remember {
         computedStateOf {
             val info = listState.layoutInfo

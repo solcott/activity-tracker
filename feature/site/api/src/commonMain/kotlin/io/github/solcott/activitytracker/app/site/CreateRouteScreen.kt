@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
@@ -51,8 +52,10 @@ data class CreateRouteState(
     val grade: String? = null,
     /** The grades [gradeSystem]'s scale offers, easiest first. */
     val grades: ImmutableList<String> = persistentListOf(),
-    /** Its length in whole metres, digits only; blank for none. */
+    /** Its length in the athlete's [units] (metres, or feet), digits only; blank for none. Saved in whole metres ([lengthMeters]). */
     val length: TextFieldState = textFieldStateOf(),
+    /** The athlete's units, which [length] is typed in. */
+    val units: UnitSystem = UnitSystem.Metric,
     /** Its pitch count, digits only; blank for none. */
     val pitches: TextFieldState = textFieldStateOf(),
     /** Routes at the crag the name duplicates, found by the last check while the name still matches it; Publish waits for another name. */
@@ -118,8 +121,17 @@ data class CreateRouteState(
     val cragUri: AtUri?
         get() = content.data?.uri
 
+    /** The length field's label, naming its unit: "Length (m)", "Length (ft)". */
+    val lengthLabel: AppText
+        get() =
+            AppText.named("route_create_length_in", AppText.named(if (units == UnitSystem.Imperial) "unit_symbol_ft" else "unit_symbol_m"))
+
+    /** [length] as the whole metres it is saved in; null when blank or out of range. */
+    val lengthMeters: Int?
+        get() = RouteTexts.metersOf(length.text.toString(), units)
+
     private val lengthText: AppText?
-        get() = RouteTexts.length(length.text.toString().toIntOrNull())
+        get() = RouteTexts.length(lengthMeters, units)
 
     companion object {
         /** The styles a crag's routes may have, its own first. */

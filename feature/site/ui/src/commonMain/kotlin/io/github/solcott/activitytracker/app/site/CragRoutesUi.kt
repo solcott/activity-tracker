@@ -65,7 +65,7 @@ fun CragRoutesUi(state: CragRoutesState, modifier: Modifier = Modifier) {
     ) {
         val results = state.results
         if (results != null) {
-            item { RefreshStatus(results, UiError.Kind.LoadCragRoutes, onRetry = {}) }
+            item { RefreshStatus(results, UiError.Kind.LoadCragRoutes, onRetry = { state.eventSink(CragRoutesEvent.RetrySearch) }) }
             items(state.shownResults, key = { it.uri.value }) { route -> ServedRouteRow(route, open) }
             if (results.data.isEmpty() && results.status !is LoadStatus.Loading) {
                 item { EmptyListText(AppText.named("route_crag_no_results").string(), color = MaterialTheme.colorScheme.onSurfaceVariant) }

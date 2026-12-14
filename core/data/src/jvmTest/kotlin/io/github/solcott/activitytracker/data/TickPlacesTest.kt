@@ -1,9 +1,11 @@
 package io.github.solcott.activitytracker.data
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
+import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
+import io.github.solcott.activitytracker.data.sites.RouteDiscards
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -26,9 +28,11 @@ import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -91,6 +95,9 @@ class TickPlacesTest {
 
     private fun ticksIn(place: String, collection: String, rkey: String): List<Tick>? =
         record(place, collection, rkey)["ticks"]?.let { AtJson.decodeFromJsonElement(ListSerializer(Tick.serializer()), it) }
+
+    private fun storedRecord(uri: AtUri): ActivityRecord =
+        AtJson.decodeFromJsonElement(ActivityRecord.serializer(), record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
 
     private fun ticksAt(tier: String) = VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.TICKS to tier))
 
@@ -209,5 +216,121 @@ class TickPlacesTest {
         val saved = ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!)!!.single()
         assertEquals(added.ref.uri, saved.route.uri)
         assertEquals(Cid(pds.cidOf(record(repo, Nsid.FEED_ROUTE, added.ref.uri.rkey!!))), saved.route.cid)
+    }
+
+    @Test
+    fun anEditWithARouteAddedInItSettlesOnceTheAppViewServesTheRecord() = runTest {
+        val s = pds.session()
+        val routes = RouteRepository(s.clients, OutboxWriter(s.db, s.clients, Clock.System), s.outbox, Clock.System)
+        val leftFlank = SiteViewBasic(uri = crag, kind = SiteKind.CRAG, name = "Left Flank")
+        val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
+        s.outbox.drain()
+        val published = view(uri, Visibility.PUBLIC).copy(record = storedRecord(uri))
+        pds.offline = true
+        val added = routes.publish(leftFlank, Cid("bafycrag"), "Crack Attack", ClimbingStyle.TRAD, "5.9", GradeSystem.YDS, 30)
+        val tick = Tick(route = added.ref, result = TickResult.ONSIGHT)
+        s.manager.setVisibility(published, VisibilityChoice.PUBLIC, ticks = TicksChange(listOf(tick)))
+        pds.offline = false
+        assertEquals(0, s.outbox.drain())
+
+        // The AppView serves the record as sent: its tick names the route by the CID the repo gave it.
+        val sent = storedRecord(uri)
+        val served = published.copy(record = sent)
+        assertEquals(sent, s.feed.state.rewrites.applyTo(served).record)
+        val later = served.copy(record = sent.copy(title = "Renamed on another device"))
+        assertEquals(later.record, s.feed.state.rewrites.applyTo(later).record, "caught up: the edit is no longer laid over")
+    }
+
+    @Test
+    fun ticksSettleWhenTheAppViewServesEveryTickItCanResolve() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
+        val routes =
+            mapOf(
+                bathtub.uri.value to routeView(bathtub, "Bathtub Mary", "5.10a"),
+                snyder.uri.value to routeView(snyder, "Return of Chris Snyder", "5.11c"),
+            )
+        val before = view(uri, Visibility.PUBLIC)
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ticks = TicksChange(ticks, routes = routes))
+        val shown = s.feed.state.rewrites.applyTo(before)
+
+        // The AppView counts both ticks, but serves a view only of the one whose route it has indexed.
+        val served = shown.copy(ticks = shown.ticks?.take(1), tickSummary = shown.tickSummary?.copy(firstSends = 1))
+        assertEquals(served, s.feed.state.rewrites.applyTo(served))
+        val later = served.copy(ticks = null, tickSummary = null)
+        assertEquals(later, s.feed.state.rewrites.applyTo(later), "caught up: the edit's ticks are no longer laid over")
+    }
+
+    @Test
+    fun aTitleEditAfterAQueuedTickEditKeepsTheTicks() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
+        s.outbox.drain()
+        // The tick edit can't be sent yet, but the PDS still answers reads.
+        pds.failPutsOf = Nsid.FEED_ACTIVITY
+        pds.failPutsStatus = HttpStatusCode.ServiceUnavailable
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(ticks))
+        s.manager.edit(
+            view(uri, Visibility.PUBLIC),
+            ActivityEdit(title = "Left Flank, again", description = "", diveSite = null, media = emptyList()),
+        )
+        pds.failPutsOf = null
+        assertEquals(0, s.outbox.drain())
+
+        assertEquals("Left Flank, again", record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!)["title"]?.toString()?.trim('"'))
+        assertEquals(ticks, ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "the title edit's put doesn't wipe the queued ticks")
+    }
+
+    @Test
+    fun aTitleEditAfterAQueuedNarrowingNeverPutsTheTicksBackOnTheRecord() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(ticks))
+        s.outbox.drain()
+        pds.failPutsOf = Nsid.FEED_ACTIVITY
+        pds.failPutsStatus = HttpStatusCode.ServiceUnavailable
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), ticksAt(Visibility.FOLLOWERS))
+        s.manager.edit(
+            view(uri, Visibility.PUBLIC),
+            ActivityEdit(title = "Left Flank, again", description = "", diveSite = null, media = emptyList()),
+        )
+        pds.failPutsOf = null
+        assertEquals(0, s.outbox.drain())
+
+        val rkey = uri.rkey!!
+        assertEquals("Left Flank, again", record(repo, Nsid.FEED_ACTIVITY, rkey)["title"]?.toString()?.trim('"'))
+        assertFalse("ticks" in record(repo, Nsid.FEED_ACTIVITY, rkey), "the public record holds no followers' ticks")
+        assertEquals(ticks, ticksIn(Visibility.FOLLOWERS, Nsid.FEED_ACTIVITY_DETAILS, rkey))
+    }
+
+    @Test
+    fun aDiscardedRouteIsPublishedAgainAndItsTickDroppedFromTheMove() = runTest {
+        val s = pds.session()
+        val routes = RouteRepository(s.clients, OutboxWriter(s.db, s.clients, Clock.System), s.outbox, Clock.System)
+        val leftFlank = SiteViewBasic(uri = crag, kind = SiteKind.CRAG, name = "Left Flank")
+        val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
+        s.outbox.drain()
+        // The PDS refuses the route for good.
+        pds.failPutsOf = Nsid.FEED_ROUTE
+        val added = routes.publish(leftFlank, Cid("bafycrag"), "Crack Attack", ClimbingStyle.TRAD, "5.9", GradeSystem.YDS, 30)
+        val kept = Tick(route = bathtub, result = TickResult.ONSIGHT)
+        val lost = Tick(route = added.ref, result = TickResult.FLASH)
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(listOf(kept, lost)))
+        s.outbox.drain()
+        assertEquals(null, ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "held while the route's write is still queued")
+
+        // The athlete discards the route: the move then saves the ticks it can resolve.
+        val routeRow = s.db.outbox().pending(did.value).single { it.collection == Nsid.FEED_ROUTE }
+        s.rejected.discard(routeRow.holdKey)
+        RouteDiscards(routes).forget(routeRow, AtUri.of(did, Nsid.FEED_ROUTE, routeRow.rkey))
+        pds.failPutsOf = null
+        s.rejected.retry(uri.rkey!!)
+        assertEquals(0, s.outbox.drain())
+        assertEquals(listOf(kept), ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
+
+        // Adding the route again writes it again, rather than handing back the discarded one.
+        val again = routes.publish(leftFlank, Cid("bafycrag"), "Crack Attack", ClimbingStyle.TRAD, "5.9", GradeSystem.YDS, 30)
+        assertNotEquals(added.ref.uri, again.ref.uri)
+        assertEquals(setOf(repo), pds.placesOf(Nsid.FEED_ROUTE, again.ref.uri.rkey!!))
     }
 }

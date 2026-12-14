@@ -15,19 +15,24 @@ import io.github.solcott.activitytracker.app.site.RouteScreen
 import io.github.solcott.activitytracker.app.site.SessionRoutePicks
 import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.RouteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.uistate.LoadStatus
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -58,6 +63,7 @@ class RoutePresentersTest {
     private val existing = mutableSetOf<String>()
     private val checks = CopyOnWriteArrayList<String>()
     private val searches = CopyOnWriteArrayList<String>()
+    private var failSearch = false
     /** Held open, when set, until the test completes it, so a second Publish arrives while the first runs. */
     private var checkGate: CompletableDeferred<Unit>? = null
 
@@ -128,6 +134,7 @@ class RoutePresentersTest {
                     }
                     "/xrpc/${Nsid.FEED_SEARCH_ROUTES}" -> {
                         searches += params["q"].orEmpty()
+                        if (failSearch) return@MockEngine respond("", HttpStatusCode.InternalServerError)
                         val elsewhere =
                             route("Breakfast Burrito", "5.10d", "osm-node-9").replace(crag, "at://did:plc:imp/${Nsid.FEED_SITE}/3kother")
                         respond("""{"routes":[${cragRoutes[0]},$elsewhere]}""", headers = json)
@@ -151,11 +158,17 @@ class RoutePresentersTest {
 
     private lateinit var db: AppDatabase
     private lateinit var names: SegmentNames
+    private lateinit var clients: SessionClients
+
+    /** The athlete's units: metres unless a test says feet. */
+    private lateinit var units: UnitsRepository
 
     private suspend fun repos(): Pair<RouteRepository, SiteRepository> {
         val session = signedInTestSession(http, did = alice)
-        val (database, _, clients) = session
+        val (database, _, sessionClients) = session
         db = database
+        clients = sessionClients
+        units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Metric)
         val writer = OutboxWriter(database, clients, Clock.System)
         val outbox = OutboxProcessor(database, clients, Logger)
         names = SegmentNames(clients, writer, outbox, Clock.System)
@@ -175,7 +188,7 @@ class RoutePresentersTest {
         val navigator = FakeNavigator(screen)
         presenterTestOf({ RoutePresenter(screen, navigator, routes, sites, names) }) {
             val loaded = awaitUntil { it.route != null && it.ascents.items.size == 2 && it.outline != null }
-            val sign = assertNotNull(loaded.sign)
+            val sign = assertNotNull(loaded.sign(UnitSystem.Metric))
             assertEquals("Return of Chris Snyder", sign.name)
             assertNull(sign.status, "an active route has no badge")
             val card = assertNotNull(loaded.gradeCard)
@@ -201,7 +214,7 @@ class RoutePresentersTest {
         presenterTestOf({ RoutePresenter(screen, FakeNavigator(screen), routes, sites, names) }) {
             val loaded = awaitUntil { it.route != null }
             assertTrue(loaded.proposed)
-            assertNotNull(assertNotNull(loaded.sign).status)
+            assertNotNull(assertNotNull(loaded.sign(UnitSystem.Metric)).status)
             assertTrue(assertNotNull(loaded.gradeCard).bars.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
@@ -229,6 +242,23 @@ class RoutePresentersTest {
         }
     }
 
+    /** A failed search at the crag says why with Retry, which sends it again. */
+    @Test
+    fun aFailedSearchAtTheCragIsRetried() = runTest {
+        val (routes, sites) = repos()
+        val screen = CragRoutesScreen(crag, "Left Flank")
+        failSearch = true
+        presenterTestOf({ CragRoutesPresenter(screen, FakeNavigator(screen), routes, sites) }) {
+            awaitUntil { it.routes.items.size == 3 }.query.edit { replace(0, length, "mary") }
+            val failed = awaitUntil { it.results?.status is LoadStatus.Failed }
+            failSearch = false
+            failed.eventSink(CragRoutesEvent.RetrySearch)
+            awaitUntil { it.results?.data?.isNotEmpty() == true }
+            assertEquals(listOf("mary", "mary"), searches)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun aMissingRouteIsPublishedOnceAndHandedBack() = runTest {
         val (routes, sites) = repos()
@@ -236,7 +266,7 @@ class RoutePresentersTest {
         val screen = CreateRouteScreen(crag, "Left Flank", name = "Crack Attack Direct")
         val navigator = FakeNavigator(screen)
         val gate = CompletableDeferred<Unit>().also { checkGate = it }
-        presenterTestOf({ CreateRoutePresenter(screen, navigator, routes, sites, picks) }) {
+        presenterTestOf({ CreateRoutePresenter(screen, navigator, routes, sites, picks, units) }) {
             val ready = awaitUntil { it.canPublish }
             assertEquals(ClimbingStyle.TRAD, ready.style, "the crag's first style")
             assertEquals("yds", ready.gradeSystem)
@@ -263,6 +293,26 @@ class RoutePresentersTest {
         }
     }
 
+    /** sites/crags: an athlete in feet types the length in feet, labelled so, and it is saved in whole metres. */
+    @Test
+    fun aLengthInFeetIsSavedInWholeMetres() = runTest {
+        val (routes, sites) = repos()
+        val screen = CreateRouteScreen(crag, "Left Flank", name = "Crack Attack Direct")
+        val navigator = FakeNavigator(screen)
+        val feet = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Imperial)
+        presenterTestOf({ CreateRoutePresenter(screen, navigator, routes, sites, SessionRoutePicks(), feet) }) {
+            val ready = awaitUntil { it.canPublish }
+            assertEquals(AppText.named("route_create_length_in", AppText.named("unit_symbol_ft")), ready.lengthLabel)
+            ready.length.edit { replace(0, length, "100") }
+            val typed = awaitUntil { it.length.text.toString() == "100" }
+            assertEquals(StatText.elevation(30.0, UnitSystem.Imperial), typed.lengthSummary)
+            typed.eventSink(CreateRouteEvent.Publish)
+            navigator.awaitPop()
+            assertEquals(30, queuedRoutes().single().length)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun aDuplicateIsOfferedAndPublishWaitsForAnotherName() = runTest {
         existing += "returnofchrissnyder"
@@ -270,7 +320,7 @@ class RoutePresentersTest {
         val picks = SessionRoutePicks()
         val screen = CreateRouteScreen(crag, "Left Flank", name = "return of chris snyder")
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ CreateRoutePresenter(screen, navigator, routes, sites, picks) }) {
+        presenterTestOf({ CreateRoutePresenter(screen, navigator, routes, sites, picks, units) }) {
             awaitUntil { it.canPublish }.eventSink(CreateRouteEvent.Publish)
             val offered = awaitUntil { it.duplicates.isNotEmpty() && !it.publishing }
             assertFalse(offered.canPublish, "Publish waits for another name")

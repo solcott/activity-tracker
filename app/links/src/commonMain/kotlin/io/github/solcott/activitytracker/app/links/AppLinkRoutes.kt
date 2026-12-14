@@ -224,7 +224,8 @@ object AppLinkRoutes {
             PROFILE ->
                 when (segments.getOrNull(2)) {
                     null,
-                    GOALS -> SharedPage.Profile
+                    GOALS,
+                    CLIMBING -> SharedPage.Profile
                     ACTIVITY -> SharedPage.Activity
                     POST -> SharedPage.Post
                     else -> if (FollowListKind.entries.any { it.segment == segments[2] }) SharedPage.Profile else SharedPage.Page

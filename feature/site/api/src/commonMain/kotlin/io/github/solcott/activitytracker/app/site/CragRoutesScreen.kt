@@ -91,6 +91,9 @@ sealed interface CragRoutesEvent {
     /** Loads the routes again after they failed. */
     data object Retry : CragRoutesEvent
 
+    /** Sends the name search again after it failed. */
+    data object RetrySearch : CragRoutesEvent
+
     data object LoadMore : CragRoutesEvent
 
     /** Shows [style]'s routes, or every style's for null. */

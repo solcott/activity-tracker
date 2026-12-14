@@ -129,6 +129,17 @@ private struct LiveRouteMap: View {
                         }
                     }, including: amenities == nil ? .subviews : .all)
         }
+        // Over the tap gesture, not under it: inside, the map's high-priority tap would take the buttons' taps too.
+        .overlay(alignment: .topTrailing) {
+            if interactive {
+                VStack(spacing: 0) {
+                    MapButton(.recenter, label: .mapRecenter) {
+                        withAnimation { frame() }
+                    }
+                    MapZoomButtons(shown: shown, position: $position)
+                }
+            }
+        }
         .onChange(of: amenities?.focus?.id) { focus() }
     }
 
@@ -210,21 +221,13 @@ private struct LiveRouteMap: View {
         } action: { newSize in
             size = newSize
             frame()
+            // A focus request that came while the map had no size yet.
+            focus()
         }
         .onChange(of: map.key) { frame() }
         .onMapCameraChange(frequency: .onEnd) {
             shown = $0.camera
             region = $0.region
-        }
-        .overlay(alignment: .topTrailing) {
-            if interactive {
-                VStack(spacing: 0) {
-                    MapButton(.recenter, label: .mapRecenter) {
-                        withAnimation { frame() }
-                    }
-                    MapZoomButtons(shown: shown, position: $position)
-                }
-            }
         }
         .accessibilityHidden(!interactive)
     }

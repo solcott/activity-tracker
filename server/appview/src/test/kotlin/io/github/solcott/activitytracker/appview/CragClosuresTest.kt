@@ -50,16 +50,20 @@ class CragClosuresTest : StewardTestBase() {
     /** What the closure layer serves: each feature's key, its state field, and its ArcGIS geometry JSON. */
     private var features: List<Triple<String, String?, String>> = emptyList()
     private var failing = false
+
+    /** When set, the layer pages: by `resultOffset`, the features it serves and whether more follow. */
+    private var pages: Map<Int, Pair<List<Triple<String, String?, String>>, Boolean>>? = null
     private val json = headersOf(HttpHeaders.ContentType, "application/json")
     private val http =
         HttpClient(
-            MockEngine {
+            MockEngine { request ->
                 if (failing) return@MockEngine respond("""{"error":{"code":500}}""", HttpStatusCode.OK, json)
+                val (served, more) = pages?.getValue(request.url.parameters["resultOffset"]?.toInt() ?: 0) ?: (features to false)
                 val body =
-                    features.joinToString(",") { (key, state, geometry) ->
+                    served.joinToString(",") { (key, state, geometry) ->
                         """{"attributes":{"OBJECTID":"$key","STATUS":${state?.let { "\"$it\"" } ?: "null"}},"geometry":$geometry}"""
                     }
-                respond("""{"features":[$body],"exceededTransferLimit":false}""", HttpStatusCode.OK, json)
+                respond("""{"features":[$body],"exceededTransferLimit":$more}""", HttpStatusCode.OK, json)
             },
         )
 
@@ -162,6 +166,14 @@ class CragClosuresTest : StewardTestBase() {
         clock.now += SiteClosurePoller.intervalOf(ClosureDataset("x", "", "", live)) * 4
         poll(live)
         assertNull(view(leftFlank).officialStatus)
+    }
+
+    @Test
+    fun aPageOfFeaturesWithoutShapesStillPages() {
+        gorge()
+        pages = mapOf(0 to (listOf(Triple("1", "Closed", "null")) to true), 1 to (listOf(Triple("2", "Closed", square(300.0))) to false))
+        assertEquals(1, poll(live))
+        assertEquals(OfficialTrailState.CLOSED, view(leftFlank).officialStatus?.state)
     }
 
     @Test

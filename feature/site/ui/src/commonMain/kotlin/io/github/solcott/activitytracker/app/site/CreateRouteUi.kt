@@ -185,7 +185,7 @@ private fun Strips(state: CreateRouteState) {
             rowModifier = Modifier.testTag(CreateRouteTags.LENGTH),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField(state.length, AppText.named("route_create_length").string(), enabled)
+                NumberField(state.length, state.lengthLabel.string(), enabled)
                 NumberField(state.pitches, AppText.named("route_create_pitches").string(), enabled)
             }
         }

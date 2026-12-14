@@ -28,6 +28,15 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 
+/** The keys of the items [sitesReached] adds, in order, so a page's keys follow its list. */
+internal fun sitesReachedKeys(state: ActivityDetailPage): List<String> = buildList {
+    if (SitesReachedTexts.crag(state.activity) != null) add(CRAG_KEY)
+    if (!state.activity.ticks.isNullOrEmpty()) add(ROUTES_KEY)
+    if (SitesReachedTexts.venue(state.activity) != null) add(VENUE_KEY)
+    if (SitesReachedTexts.spot(state.activity) != null) add(SPOT_KEY) else if (state.canCreateSpot) add(SPOT_PROMPT_KEY)
+    if (!state.activity.sitesReached.isNullOrEmpty()) add(SITES_REACHED_KEY)
+}
+
 /** The summits and passes the activity reached in a card after its segments (sites/summits); nothing when it reached none. */
 internal fun LazyListScope.sitesReached(state: ActivityDetailPage) {
     // The crag climbed at, above Summits and passes (sites/crags).

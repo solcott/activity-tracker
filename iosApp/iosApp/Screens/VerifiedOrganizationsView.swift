@@ -226,6 +226,8 @@ private struct ConfirmVouchSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // The presenter keeps the draft while the vouch saves, so a swipe down then would close the sheet over a draft still open.
+        .interactiveDismissDisabled(state.saving)
     }
 
     private var relationBinding: Binding<String> {

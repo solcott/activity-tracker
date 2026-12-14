@@ -99,7 +99,9 @@ private struct AmenityDetailRow: View {
     var body: some View {
         LabeledContent {
             if let link = line.link.flatMap(URL.init(string:)) {
+                // Borderless, so in a list row only the link takes the tap, not the whole row (and Directions with it).
                 Link(destination: link) { Text(line.value).multilineTextAlignment(.trailing) }
+                    .buttonStyle(.borderless)
             } else {
                 Text(line.value).multilineTextAlignment(.trailing).foregroundStyle(.primary)
             }

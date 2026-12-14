@@ -248,6 +248,19 @@ class RoutesTest : RouteTestBase() {
     }
 
     @Test
+    fun aTickerOfADuplicateIsATickerOfTheProposedOriginal() = testApplication {
+        application { appView(config, db, verifier) }
+        crag("3lf", "Left Flank")
+        route("3ra", "Crack Attack", did = alice)
+        route("3rb", "crack attack", did = carol)
+        assertEquals(SegmentStatus.DUPLICATE, routeStatus(routeUri("3rb", carol)))
+        climb("3c1", tick(routeUri("3rb", carol)), did = carol, tier = Visibility.SELF)
+        val names = client.xrpcOk(SearchRoutes.method, mapOf("q" to "crack"), carol).routes.map { it.record.name }
+        assertEquals(listOf("Crack Attack"), names)
+        assertEquals(SegmentStatus.PROPOSED, client.xrpcOk(GetRoute.method, mapOf("uri" to routeUri("3ra", alice)), carol).route.status)
+    }
+
+    @Test
     fun aCheckOfAnExistingNameFindsItAndTheAllowance() = testApplication {
         application { appView(config, db, verifier) }
         crag("3lf", "Left Flank")

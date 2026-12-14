@@ -197,6 +197,28 @@ class CragsTest : SiteTestBase() {
         assertNull(client.xrpcOk(GetActivity.method, mapOf("uri" to activityUri("3c1")), carol).activity.site)
     }
 
+    /**
+     * Narrowing Map on a climb with no track moves the pick into the Map tier's details record, which leaves the merged pick unchanged: the
+     * visit still follows the new tier.
+     */
+    @Test
+    fun aPickWithNoTrackFollowsMapNarrowingWhenThePickItselfStays() {
+        gorge()
+        climb("3c1", extra = pick(leftFlank))
+        match()
+        assertEquals(listOf(Visibility.PUBLIC), visits().map { it.visibility })
+        put(
+            alice,
+            Nsid.FEED_ACTIVITY_DETAILS,
+            "3c1",
+            """{"activity":"${activityUri("3c1")}","crag":{"site":"$leftFlank"},"createdAt":"2026-10-05T08:00:00Z"}""",
+            Visibility.FOLLOWERS,
+        )
+        put(alice, Nsid.FEED_ACTIVITY, "3c1", activityJson(""))
+        match()
+        assertEquals(listOf(leftFlank to Visibility.FOLLOWERS), visits().map { it.site to it.visibility })
+    }
+
     @Test
     fun theOwnerSeesTheCragsNearTheirTrackAndNoOneElseDoes() = testApplication {
         application { appView(config, db, verifier) }

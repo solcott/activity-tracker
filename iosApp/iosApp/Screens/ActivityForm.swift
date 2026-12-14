@@ -555,6 +555,7 @@ struct TickSheetView: View {
     let sheet: TickSheet
     let send: (any TicksEvent) -> Void
     @State private var note: TextFieldModel
+    @Environment(\.stats) private var stats
 
     /// The picker's selection while no result is chosen: no choice's key, so none is checked (More…'s is empty).
     private static let none = "none:"
@@ -569,7 +570,7 @@ struct TickSheetView: View {
         let texts = TicksTexts.shared
         NavigationStack {
             Form {
-                if let line = sheet.line {
+                if let line = sheet.line(units: stats.units) {
                     Section {
                         Text(line).foregroundStyle(.secondary)
                     }

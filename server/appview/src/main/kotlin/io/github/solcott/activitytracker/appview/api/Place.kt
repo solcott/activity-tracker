@@ -24,11 +24,13 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -121,7 +123,7 @@ internal val SitePlace =
 
 /**
  * Climbing routes (climbing/route-records): their uses are ticks, so a proposed route is listed to its creator and to athletes who ticked
- * it, at any tier.
+ * it or a route duplicating it (whose ticks count for it), at any tier.
  */
 internal val RoutePlace =
     Place(
@@ -132,9 +134,15 @@ internal val RoutePlace =
         RouteTicks,
         RouteTicks.routeUri,
         used = { athlete ->
+            val duplicates = Routes.alias("ticked_duplicates")
+            val duplicating =
+                duplicates.select(duplicates[Routes.uri]).where {
+                    (duplicates[Routes.status] eq SegmentStatus.DUPLICATE) and (duplicates[Routes.duplicateOf] eq Routes.uri)
+                }
             exists(
                 RouteTicks.select(RouteTicks.activityUri).where {
-                    (RouteTicks.routeUri eq Routes.uri) and (RouteTicks.authorDid eq athlete)
+                    (RouteTicks.authorDid eq athlete) and
+                        ((RouteTicks.routeUri eq Routes.uri) or (RouteTicks.routeUri inSubQuery duplicating))
                 },
             )
         },

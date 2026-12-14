@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
 import io.github.solcott.activitytracker.appview.api.organizationViewsOf
 import io.github.solcott.activitytracker.appview.db.Organizations
+import io.github.solcott.activitytracker.appview.db.RepoReindexes
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.BrandDecisionResult
 import io.github.solcott.activitytracker.appview.segments.BrandReviewDecisions
@@ -22,6 +23,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
@@ -77,6 +79,27 @@ class BrandAccountsTest : IdentityFixture() {
 
     private fun transactionRow() = runBlocking {
         db.tx { Organizations.selectAll().single().let { it[Organizations.kind] to it[Organizations.clubDid] } }
+    }
+
+    private fun vouchBackfills(did: String = specialized) = runBlocking {
+        db.tx { RepoReindexes.selectAll().where { RepoReindexes.did eq did }.map { it[RepoReindexes.collections] } }
+    }
+
+    @Test
+    fun aBrandsVouchesAreReadAgainOnlyOnceItCounts() {
+        athlete(specialized, "specialized.com", "Specialized")
+        declare()
+        assertEquals(emptyList(), vouchBackfills(), "a brand waiting for review is no organization yet")
+        approve()
+        assertEquals(listOf(Nsid.ACTOR_VOUCH), vouchBackfills())
+    }
+
+    @Test
+    fun aBrandDeclaringAnotherKindHasItsVouchesReadAgain() {
+        athlete(specialized, "specialized.com", "Specialized")
+        declare()
+        declare(kind = OrganizationKind.TRAIL_ORGANIZATION)
+        assertEquals(listOf(Nsid.ACTOR_VOUCH), vouchBackfills())
     }
 
     @Test

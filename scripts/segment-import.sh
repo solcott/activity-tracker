@@ -20,7 +20,8 @@
 #
 # With an OSM extract, after the sites the run also extracts the region's amenities (trailheads, parking, water, toilets, shelters, huts,
 # viewpoints, waterfalls, bike repair stations, slipways, dive centres) near the lines and sites its files hold, from the whole extract,
-# and stages them in the AppView as the region's reference data, replacing its earlier run's (places/amenities).
+# and stages them in the AppView as the region's reference data, replacing its earlier run's (places/amenities). --sites-only does so only
+# when an earlier run's candidates and paths files are still in build/segment-import.
 #
 # The service account comes from SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD and SEGMENT_IMPORTER_PDS_URL (and APPVIEW_URL,
 # APPVIEW_DID for an AppView other than the local one, whose DID the importer derives, device mode included), in the environment or
@@ -210,7 +211,15 @@ if $sites; then
   echo "==> publish-sites $sites_out"
   importer publish-sites "$sites_out"
 fi
-if [[ -n "$amenities_pbf" ]]; then
+# Staging replaces the region's amenities of earlier runs, so a --sites-only run (whose lines come from an earlier run's files) stages
+# them only when those files are here: without them it would drop every amenity near the region's trails.
+amenities=true
+if ! $segments && [[ ! -f "$out" || ! -f "$paths_out" ]]; then
+  amenities=false
+  echo "==> skip amenities: --sites-only without $out and $paths_out would drop those near the region's trails;" \
+    "run extract-amenities and stage-amenities by hand for a region with no segments" >&2
+fi
+if $amenities && [[ -n "$amenities_pbf" ]]; then
   amenities_out="build/segment-import/$region-amenities.ndjson"
   echo "==> extract-amenities $region"
   importer extract-amenities "$amenities_pbf" --region "$region" --dir build/segment-import

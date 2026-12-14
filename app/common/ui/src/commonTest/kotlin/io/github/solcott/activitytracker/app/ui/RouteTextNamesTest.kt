@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
@@ -80,8 +81,13 @@ class RouteTextNamesTest {
     fun everyRouteLineAndGradeCardNamesAString() {
         assertAllExist(
             listOf(route, boulder, route.copy(style = "slab", grade = null)).flatMap {
-                listOfNotNull(RouteTexts.kicker(it), RouteTexts.rowLine(it, TickResult.FLASH), RouteTexts.gradeChip(it.grade))
-                    .plus(RouteTexts.gradeSpoken(it.grade))
+                UnitSystem.entries.flatMap { units ->
+                    listOfNotNull(
+                        RouteTexts.kicker(it, units),
+                        RouteTexts.rowLine(it, units, TickResult.FLASH),
+                        RouteTexts.length(30, units),
+                    )
+                } + listOf(RouteTexts.gradeChip(it.grade), RouteTexts.gradeSpoken(it.grade))
             } +
                 listOf(
                     RouteTexts.gradeCard("5.11c", GradeSystem.YDS, consensus("5.11c")).line,
@@ -108,7 +114,7 @@ class RouteTextNamesTest {
                 RouteTexts.stripSummary(listOf(RouteTick(route, TickResult.ATTEMPT))),
                 RouteTexts.stripSummary(listOf(RouteTick(route, TickResult.FLASH))),
                 RouteTexts.tickLine(route, tick),
-                RouteTexts.sheetLine(route),
+                RouteTexts.sheetLine(route, UnitSystem.Imperial),
                 RouteTexts.pyramidGrade(pyramid.grades.first()),
                 RouteTexts.pyramidKind(PyramidKind.ROUTES),
                 RouteTexts.pyramidKind(PyramidKind.BOULDERS),

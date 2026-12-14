@@ -118,10 +118,12 @@ fun SitePresenter(
     val cragReports = rememberCragReportFields(site, reports, clock, offersStatus = cragStatus.club != null, openStatus = cragStatus.open)
 
     // A crag's Routes card (sites/crags): its first routes of the chosen style; none at a crag without routes, and never an error.
-    var routeStyle by rememberRetained { mutableStateOf<String?>(null) }
+    // A new choice each time, so a chip whose read failed (the card keeps the last style) asks again when chosen again.
+    var styleChoice by rememberRetained { mutableStateOf(StyleChoice(null)) }
+    val routeStyle = styleChoice.style
     val isCrag = site?.kind == SiteKind.CRAG
     val routesCard =
-        rememberRetainedExtra(reload.key, site?.uri, routeStyle, enabled = isCrag) {
+        rememberRetainedExtra(reload.key, site?.uri, styleChoice, enabled = isCrag) {
             val crag = site ?: return@rememberRetainedExtra null
             runSuspendCatching { routes.cragRoutes(crag.uri, routeStyle, limit = RouteTexts.CARD_ROUTES) }
                 .getOrNull()
@@ -182,8 +184,11 @@ fun SitePresenter(
             is SiteEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
             is SiteEvent.OpenRoute -> navigator.goTo(RouteScreen(event.route.uri.value, event.route.crag.name))
             SiteEvent.OpenCragRoutes -> site?.let { navigator.goTo(CragRoutesScreen(it.uri.value, it.currentName)) }
-            is SiteEvent.RouteStyleChosen -> routeStyle = event.style
+            is SiteEvent.RouteStyleChosen -> styleChoice = StyleChoice(event.style)
             is SiteEvent.SportChosen -> sport = VenuePageTexts.chosenSport(site, event.sport, sport)
         }
     }
 }
+
+/** A Routes card style chosen by a chip, each choice its own (compared by identity), so choosing a style again reads it again. */
+private class StyleChoice(val style: String?)

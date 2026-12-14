@@ -42,14 +42,15 @@ class IdentityOperations(
         val added = db.tx {
             if (!TrustedVerifiers.select(TrustedVerifiers.did).where { TrustedVerifiers.did eq did.value }.empty()) return@tx false
             val last = TrustedVerifiers.select(TrustedVerifiers.position.max()).singleOrNull()?.get(TrustedVerifiers.position.max())
-            TrustedVerifiers.insert {
-                it[TrustedVerifiers.did] = did.value
-                it[shownName] = name.trim().take(MAX_NAME)
-                it[position] = (last ?: -1) + 1
-                it[addedBy] = by.value
-                it[addedAt] = clock.now().toEpochMilliseconds()
-            }
-            true
+            // Ignored, not failed, when a concurrent call trusted it between the check and here.
+            TrustedVerifiers.insertIgnore {
+                    it[TrustedVerifiers.did] = did.value
+                    it[shownName] = name.trim().take(MAX_NAME)
+                    it[position] = (last ?: -1) + 1
+                    it[addedBy] = by.value
+                    it[addedAt] = clock.now().toEpochMilliseconds()
+                }
+                .insertedCount > 0
         }
         if (added) reindexVerifications(did, by)
         return added

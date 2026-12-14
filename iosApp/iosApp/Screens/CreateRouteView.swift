@@ -34,6 +34,7 @@ private struct CreateRouteForm: View {
     @State private var name: TextFieldModel
     @State private var length: TextFieldModel
     @State private var pitches: TextFieldModel
+    @Environment(\.stats) private var stats
 
     /// The most digits a length or pitch count takes (2,000 m), as the shared form's.
     private static let digits = TextFieldRules(digitsOnly: true, maxLength: 4)
@@ -75,7 +76,7 @@ private struct CreateRouteForm: View {
                 }
                 DisclosureGroup(isExpanded: binding(.Length)) {
                     AppTextField(
-                        label: .routeCreateLength, model: length, state: state.length, layout: .row,
+                        label: state.lengthLabel, model: length, state: state.length, layout: .row,
                         options: TextFieldOptions(keyboard: .numberPad))
                     AppTextField(
                         label: .routeCreatePitches, model: pitches, state: state.pitches, layout: .row,
@@ -99,7 +100,7 @@ private struct CreateRouteForm: View {
                 ForEach(routes, id: \.uri.value) { route in
                     let basic = RouteTexts.shared.basic(view: route)
                     RouteRow(
-                        route: basic, line: RouteTexts.shared.rowLine(route: basic, best: nil),
+                        route: basic, line: RouteTexts.shared.rowLine(route: basic, units: stats.units, best: nil),
                         opens: { send(CreateRouteEvent.OpenRoute(route: route)) }
                     ) {
                         AppTextButton(.routeCreateTickInstead) { send(CreateRouteEvent.TickInstead(route: route)) }

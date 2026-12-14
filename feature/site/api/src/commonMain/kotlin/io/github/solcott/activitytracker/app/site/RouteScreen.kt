@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.AscentView
 import io.github.solcott.activitytracker.lexicon.app.RouteView
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -54,8 +55,7 @@ data class RouteState(
         get() = route?.crag?.name ?: cragName
 
     /** The route's sign: the crag's sandstone with its grade in the tile, kicker, crag line, Ascents and Climbers; null before it loads. */
-    val sign: PlaceSign?
-        get() = route?.let(RouteTexts::sign)
+    fun sign(units: UnitSystem): PlaceSign? = route?.let { RouteTexts.sign(it, units) }
 
     /** The Grade card: the consensus bars and their line, or the given grade alone. */
     val gradeCard: GradeCard?

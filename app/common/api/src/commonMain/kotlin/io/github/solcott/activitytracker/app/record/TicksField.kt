@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.segment.RouteBand
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.segment.RouteTick
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
@@ -109,9 +110,8 @@ data class TickSheet(
     val title: AppText
         get() = if (listed) AppText.written(route.name) else TicksTexts.unlisted
 
-    /** Under the title: "5.11c · Sport · 25 m · Left Flank"; null for a route that isn't listed. */
-    val line: AppText?
-        get() = if (listed) RouteTexts.sheetLine(route) else null
+    /** Under the title: "5.11c · Sport · 25 m · Left Flank", the length in [units]; null for a route that isn't listed. */
+    fun line(units: UnitSystem): AppText? = if (listed) RouteTexts.sheetLine(route, units) else null
 
     val boulder: Boolean
         get() = RouteTexts.isBoulder(route)

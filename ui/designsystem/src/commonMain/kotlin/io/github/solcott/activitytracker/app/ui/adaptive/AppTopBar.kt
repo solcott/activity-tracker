@@ -16,6 +16,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.computedStateOf
@@ -102,12 +103,15 @@ fun AppTopBar(
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
     when (LocalPaneHeader.current) {
         PaneHeader.None -> ScreenTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, skyWeek, actions, modifier)
-        // The heading over the split names the list and runs its back (ui/settings-layout).
-        PaneHeader.Hidden ->
-            LocalSplitHeading.current?.let {
-                it.title = title
-                it.back = back
+        // The heading over the split names the list and runs its back (ui/settings-layout), handed over once this composition applies
+        // rather than written while composing.
+        PaneHeader.Hidden -> {
+            val heading = LocalSplitHeading.current
+            SideEffect {
+                heading?.title = title
+                heading?.back = back
             }
+        }
         PaneHeader.Compact -> PaneTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, actions, modifier)
     }
 }

@@ -66,6 +66,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 
 /** The dive site screen (dive-sites) and its Regulars board (sites/site-regulars). */
@@ -87,6 +88,8 @@ class SitePresenterTest {
     /** The crag's routes the AppView serves, as JSON route views; empty for a crag without routes. */
     private var cragRoutes = emptyList<String>()
     private var styleCounts = ""
+    private var failRoutes = false
+    private val routesFailed = CompletableDeferred<Unit>()
     private val regularsRequested = mutableListOf<Map<String, String>>()
     private val visitsRequested = mutableListOf<Map<String, String>>()
 
@@ -134,6 +137,8 @@ class SitePresenterTest {
                         respond("""{"entries":[$bob],"viewer":$own}""", headers = json)
                     }
                     "/xrpc/${Nsid.FEED_GET_CRAG_ROUTES}" -> {
+                        if (failRoutes)
+                            return@MockEngine respond("", HttpStatusCode.InternalServerError).also { routesFailed.complete(Unit) }
                         val shown = cragRoutes.filter { r -> params["style"]?.let { r.contains(""""style":"$it"""") } ?: true }
                         respond(
                             """{"routes":[${shown.joinToString(",")}],"styleCounts":[$styleCounts],"total":${shown.size}}""",
@@ -276,6 +281,28 @@ class SitePresenterTest {
             assertEquals("Crack Attack", trad.routes?.routes?.single()?.record?.name)
             trad.eventSink(SiteEvent.OpenCragRoutes)
             assertEquals(CragRoutesScreen(uri, "Blue Hole"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A chip whose read failed keeps the card as it was, and choosing it again asks again. */
+    @Test
+    fun aStyleChipThatFailedAsksAgainWhenChosenAgain() = runTest {
+        kind = "crag"
+        cragView = ""","viewer":{"canReport":false},"cragConditions":{"climbers":0,"tags":[],"photoCount":0}"""
+        cragRoutes = listOf(route("Bathtub Mary", "5.10a", "r1"), route("Crack Attack", "5.10b", "r2", "trad"))
+        styleCounts = """{"style":"sport","count":58},{"style":"trad","count":6}"""
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val loaded = awaitUntil { it.routes != null }
+            failRoutes = true
+            loaded.eventSink(SiteEvent.RouteStyleChosen("trad"))
+            routesFailed.await()
+            testScheduler.advanceUntilIdle()
+            assertNull(expectMostRecentItem().routes?.style)
+            failRoutes = false
+            loaded.eventSink(SiteEvent.RouteStyleChosen("trad"))
+            awaitUntil { it.routes?.style == "trad" }
             cancelAndIgnoreRemainingEvents()
         }
     }

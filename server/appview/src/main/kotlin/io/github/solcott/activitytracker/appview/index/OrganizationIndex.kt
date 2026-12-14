@@ -29,6 +29,7 @@ internal fun JdbcTransaction.upsertOrganization(author: Did, json: JsonObject, n
     val record = AtJson.decodeFromJsonElement(OrganizationRecord.serializer(), json)
     val kind = record.kind.takeIf { it in OrganizationKind.all } ?: OrganizationKind.TRAIL_ORGANIZATION
     val stored = Organizations.select(Organizations.indexedAt).where { Organizations.did eq author.value }.firstOrNull()
+    val wasOrganization = isOrganization(author.value)
     Organizations.upsert {
         it[did] = author.value
         it[Organizations.kind] = kind
@@ -47,8 +48,9 @@ internal fun JdbcTransaction.upsertOrganization(author: Did, json: JsonObject, n
         it[createdAt] = record.createdAt.toEpochMilliseconds()
         it[indexedAt] = stored?.get(Organizations.indexedAt) ?: now
     }
-    // Newly an organization: the vouches it wrote before were dropped, so read them again (clubs/delegated-verification).
-    if (stored == null) backfillVouchesOf(author.value, now)
+    // Newly an organization (a first declaration, a kind no longer brand, or a brand that counts): the vouches it wrote before were
+    // dropped, so read them again (clubs/delegated-verification). A brand's approval does the same (BrandReviewDecisions).
+    if (!wasOrganization && isOrganization(author.value)) backfillVouchesOf(author.value, now)
 }
 
 /** [author]'s organization record, deleted: it is an athlete again, and any link or grant it had counts as none. */

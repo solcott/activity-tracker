@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.site
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
 import io.github.solcott.activitytracker.lexicon.app.RouteRecord
@@ -41,6 +43,7 @@ fun CreateRoutePresenter(
     routes: RouteRepository,
     sites: SiteRepository,
     picks: RoutePicks,
+    unitsRepository: UnitsRepository,
 ): CreateRouteState {
     val cragUri = AtUri(screen.crag)
     val reload = rememberReload()
@@ -67,7 +70,9 @@ fun CreateRoutePresenter(
     val title = name.text.toString().trim()
     val normalized = RouteRecord.normalizedName(title)
     val duplicates = if (normalized == checkedName) checks.duplicates else persistentListOf()
-    val lengthValue = length.text.toString().toIntOrNull()?.takeIf { it in 1..RouteViewBasic.MAX_LENGTH }
+    // Typed in the athlete's units, saved in whole metres.
+    val units by unitsRepository.units.collectAsState()
+    val lengthValue = RouteTexts.metersOf(length.text.toString(), units)
     val pitchValue = pitches.text.toString().toIntOrNull()?.takeIf { it in 1..RouteViewBasic.MAX_PITCHES }
     val named = normalized.isNotEmpty() && title.length <= RouteViewBasic.MAX_NAME_GRAPHEMES
 
@@ -82,6 +87,7 @@ fun CreateRoutePresenter(
         grade = grade,
         grades = GradeScale.grades(system).toImmutableList(),
         length = length,
+        units = units,
         pitches = pitches,
         duplicates = duplicates,
         limitReached = checks.limitReached,

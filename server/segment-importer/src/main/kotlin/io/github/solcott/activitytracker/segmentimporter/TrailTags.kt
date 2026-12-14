@@ -131,12 +131,12 @@ internal object TrailTags : TrailRules {
 
     /**
      * Whether a trail of [group] may follow a way as short shared tread (segments/trail-candidates): a highway that isn't closed to the
-     * public, an area, steps, a motorway or trunk road, or closed to [group]. Snowmobile trails cross any such way not tagged
-     * `snowmobile=no`; groups other than rides, foot and snowmobiles cross none.
+     * public, an area, steps, a motorway or trunk road, a lap track ([isTrack]), or closed to [group]. Snowmobile trails cross any such way
+     * not tagged `snowmobile=no`; groups other than rides, foot and snowmobiles cross none.
      */
     fun crossable(tags: Map<String, String>, group: String): Boolean {
         val highway = tags["highway"]
-        val closed = tags["access"] in CLOSED_ACCESS || tags["area"] == "yes"
+        val closed = tags["access"] in CLOSED_ACCESS || tags["area"] == "yes" || isTrack(tags)
         val openToGroup =
             when (group) {
                 SegmentSportGroup.RIDE -> tags["bicycle"] != "no"

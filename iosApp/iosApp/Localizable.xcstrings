@@ -35955,7 +35955,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ sends, hardest %2$@, most at %3$@"
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ send, hardest %3$@, most at %4$@"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ sends, hardest %3$@, most at %4$@"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -37583,7 +37605,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All %1$@ routes"
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ route"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "All %2$@ routes"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -37594,7 +37638,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All %1$@ problems"
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ problem"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "All %2$@ problems"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -37760,6 +37826,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Length"
+          }
+        }
+      }
+    },
+    "route_create_length_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Length (%1$@)"
           }
         }
       }
@@ -38057,17 +38134,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Route"
-          }
-        }
-      }
-    },
-    "route_length" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ m"
           }
         }
       }

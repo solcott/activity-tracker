@@ -98,6 +98,16 @@ internal object CombinedSummary {
             sensors = members.flatMap { it.record.sensors.orEmpty() }.distinct().take(ActivityRecord.MAX_SENSORS).ifEmpty { null },
             dive = ordered(members, rankings[CombinedChannel.DIVE]).firstNotNullOfOrNull { it.record.dive },
             media = record.media,
+            // Every member's ticks in the order they were climbed, members by start, and the picks of the activity it starts from
+            // (climbing/route-ticks, sites/crags, sites/venues).
+            ticks =
+                members
+                    .sortedBy { it.record.startedAt }
+                    .flatMap { it.record.ticks.orEmpty() }
+                    .take(ActivityRecord.MAX_TICKS)
+                    .ifEmpty { null },
+            crag = record.crag,
+            venue = record.venue,
             // Kept off club feeds when any member was, so combining never shows what the athlete kept off (clubs/club-feed).
             clubsHidden = true.takeIf { members.any { member -> member.record.clubsHidden == true } },
             avgCadence = cadence(streams) ?: weighted(StreamChannel.CADENCE) { it.avgCadence },

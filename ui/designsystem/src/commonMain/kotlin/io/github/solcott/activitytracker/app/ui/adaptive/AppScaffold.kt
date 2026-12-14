@@ -27,12 +27,12 @@ fun AppScaffold(
     topBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     floatingActionButton: @Composable () -> Unit = {},
-    bottomBar: @Composable () -> Unit = NoBottomBar,
+    bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // A bottom bar of the page's own holds the window's foot: the shell's floating Add steps aside for it (ui/app-shell), and the page
     // needs no room left for Add under its content.
-    val hasBottomBar = bottomBar !== NoBottomBar
+    val hasBottomBar = bottomBar != null
     val shellAdd = LocalShellAdd.current
     if (hasBottomBar && shellAdd != null) {
         DisposableEffect(shellAdd) {
@@ -44,15 +44,12 @@ fun AppScaffold(
     Scaffold(
         modifier = modifier,
         topBar = topBar,
-        bottomBar = bottomBar,
+        bottomBar = bottomBar ?: {},
         floatingActionButton = floatingActionButton,
     ) { padding ->
         Box(Modifier.fillMaxSize()) { content(if (fabInset > 0.dp) padding.plusBottom(fabInset) else padding) }
     }
 }
-
-/** [AppScaffold]'s bottom bar when a page passes none. */
-private val NoBottomBar: @Composable () -> Unit = {}
 
 /** [this] with [extra] more at the bottom. */
 @Composable

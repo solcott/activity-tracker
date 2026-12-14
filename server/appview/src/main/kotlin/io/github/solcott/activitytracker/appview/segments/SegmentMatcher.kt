@@ -237,17 +237,18 @@ class SegmentMatcher(
     }
 
     /**
-     * The status pass: the segment step ([SegmentPasses.updateSegmentStatuses]: promotes, archives and rechecks duplicates), then the site
-     * step and the route step ([updateRouteStatuses]), in one transaction. Exposed for tests.
+     * The status pass: the segment step ([SegmentPasses.updateSegmentStatuses]: promotes, archives and rechecks duplicates) and the site
+     * step in one transaction, then the route step ([updateRouteStatuses]) in its own, so a failing route step never undoes the others.
+     * Exposed for tests.
      */
     suspend fun updateStatuses() {
         val now = clock.now().toEpochMilliseconds()
         db.tx {
             with(passes) { updateSegmentStatuses(now, null) }
             updateSiteStatuses(now)
-            // Routes' statuses (climbing/route-records) beside the sites'.
-            updateRouteStatuses(now, segmentImporter)
         }
+        // Routes' statuses (climbing/route-records) beside the sites'.
+        db.tx { updateRouteStatuses(now, segmentImporter) }
     }
 
     /**

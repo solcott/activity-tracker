@@ -243,8 +243,6 @@ struct FeedUploadRows: View {
     let uploads: UploadSummary
     let open: () -> Void
     @Environment(\.clock) private var clock
-    /// Whether the tab bar's accessory shows the feed's pill (iOS 26.1), which then holds Add in place of the bar.
-    @Environment(\.feedPillShows) private var pillShows
 
     var body: some View {
         if let refused = FeedUploadTexts.shared.refused(uploads: uploads) {
@@ -279,8 +277,6 @@ struct FeedImportCard: View {
     let card: ImportCardView
     let open: () -> Void
     @Environment(\.clock) private var clock
-    /// Whether the tab bar's accessory shows the feed's pill (iOS 26.1), which then holds Add in place of the bar.
-    @Environment(\.feedPillShows) private var pillShows
     @Environment(\.stats) private var stats
 
     var body: some View {

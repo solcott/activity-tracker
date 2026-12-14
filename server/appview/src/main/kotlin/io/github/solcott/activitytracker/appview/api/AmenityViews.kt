@@ -97,11 +97,21 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
             if (kinds.isEmpty()) emptyList()
             else
                 db.tx {
-                    Amenities.selectAll()
-                        .where { (Amenities.kind inList kinds.distinct()) and pointInBox(Amenities.latE7, Amenities.lngE7, box) }
-                        .orderBy(Amenities.key to SortOrder.ASC, Amenities.kind to SortOrder.ASC, Amenities.dataset to SortOrder.ASC)
-                        .limit(SearchAmenities.MAX_RESULTS * MAX_COPIES)
-                        .toList()
+                    val inBox = (Amenities.kind inList kinds.distinct()) and pointInBox(Amenities.latE7, Amenities.lngE7, box)
+                    // The first keys, each with every dataset's copy, so none is cut short before its newest is chosen.
+                    val keys =
+                        Amenities.select(Amenities.key, Amenities.kind)
+                            .where { inBox }
+                            .withDistinct()
+                            .orderBy(Amenities.key to SortOrder.ASC, Amenities.kind to SortOrder.ASC)
+                            .limit(SearchAmenities.MAX_RESULTS)
+                            .map { it[Amenities.key] to it[Amenities.kind] }
+                            .toSet()
+                    if (keys.isEmpty()) emptyList()
+                    else
+                        Amenities.selectAll()
+                            .where { inBox and (Amenities.key inList keys.map { it.first }.distinct()) }
+                            .filter { (it[Amenities.key] to it[Amenities.kind]) in keys }
                 }
         return SearchAmenities.Output(onceEach(rows).take(SearchAmenities.MAX_RESULTS).map { it.view() })
     }
@@ -248,9 +258,6 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
         const val CELL_MARGIN_M = END_REACH_M
 
         val END_KINDS = setOf(AmenityKind.TRAILHEAD, AmenityKind.PARKING)
-
-        /** How many datasets' copies of one key are read before they're made one, so a box still fills its answer. */
-        const val MAX_COPIES = 4
 
         const val METERS_PER_DEGREE = 111_320.0
         const val HALF_TURN = 180.0

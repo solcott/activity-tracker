@@ -23,6 +23,7 @@ import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 /** The vouch queries (clubs/delegated-verification): `getVouched`, `getOwnVouches`, `searchVouchable` and the counts on views. */
@@ -61,6 +62,25 @@ class VouchQueriesTest : VouchFixture() {
         assertEquals(VouchedCount(2, relation = VouchRelation.TEAM), client.clubOf(league, bob).club.vouched)
         assertEquals(emptyList(), client.vouched(league, relation = VouchRelation.MEMBER).organizations)
         assertNull(client.clubOf(pcc, bob).club.vouched, "nothing vouched, no tab")
+    }
+
+    @Test
+    fun getVouchedAnswersOnlyForAnAccountOrClubServedToTheViewer() = testApplication {
+        start()
+        chain()
+        suspend fun refused(actor: String, viewer: String?): String {
+            val response = client.query(GetVouched.method.nsid, "actor=${actor.encodeURLParameter()}", viewer)
+            return "${response.status.value} ${response.bodyAsText()}"
+        }
+        assertEquals(listOf(Did(league)), client.vouched(nica, viewer = null).organizations.map { it.organization.did })
+        commit(nica, Nsid.ACTOR_PROFILE, "self", """{"displayName":"NICA","hideWhenSignedOut":true}""")
+        assertTrue("ActorNotFound" in refused(nica, null), "signed out, an opted-out account isn't served")
+        assertEquals(1, client.vouched(nica, viewer = bob).organizations.size)
+        label(nica, "!takedown")
+        assertTrue("ActorNotFound" in refused(nica, bob))
+        assertEquals(1, client.vouched(league).organizations.size)
+        label(league, "!takedown")
+        assertTrue("ActorNotFound" in refused(league, bob))
     }
 
     @Test

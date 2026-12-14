@@ -4,6 +4,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.StringKey
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.OutboxHold
@@ -81,15 +82,18 @@ data class TicksChange(
 }
 
 /**
- * [ticks] with each blank route CID read from the athlete's repo, where the route the tick names was written first. Throws when one is
- * still missing there, so the move is refused rather than written with a tick no one can resolve.
+ * [ticks] with each blank route CID read from the athlete's repo, where the route the tick names was written first. Throws while one is
+ * missing there and its write is still [queued], so the move waits for it rather than writing a tick no one can resolve; a tick whose route
+ * is neither there nor queued (the athlete discarded its refused write) is dropped, so the move can still be sent.
  */
-internal suspend fun SessionClients.withRouteCids(ticks: List<Tick>): List<Tick> = ticks.map { tick ->
-    if (tick.route.cid != TicksChange.PENDING_ROUTE_CID) return@map tick
-    val rkey = requireNotNull(tick.route.uri.rkey)
-    val cid = checkNotNull(readOwnRepoRecord(Nsid.FEED_ROUTE, rkey)?.cid) { "The route ${tick.route.uri} isn't in the repo" }
-    tick.copy(route = tick.route.copy(cid = cid))
-}
+internal suspend fun SessionClients.withRouteCids(ticks: List<Tick>, queued: suspend (rkey: String) -> Boolean): List<Tick> =
+    ticks.mapNotNull { tick ->
+        if (tick.route.cid != TicksChange.PENDING_ROUTE_CID) return@mapNotNull tick
+        val rkey = requireNotNull(tick.route.uri.rkey)
+        val cid = readOwnRepoRecord(Nsid.FEED_ROUTE, rkey)?.cid
+        check(cid != null || !queued(rkey)) { "The route ${tick.route.uri} isn't in the repo yet" }
+        cid?.let { tick.copy(route = tick.route.copy(cid = it)) }
+    }
 
 /** A visibility change still queued: the activity is shown at [to], each category at [tiers] (null for one that moves with another). */
 data class PendingMove(val to: String, val tiers: Map<String, String>?)
@@ -107,7 +111,7 @@ data class PendingMove(val to: String, val tiers: Map<String, String>?)
 @Inject
 @Suppress("LongParameterList") // What a move reads and writes, and the for-my record it syncs after (feed/formy-mirror).
 class ActivityMoves(
-    db: AppDatabase,
+    private val db: AppDatabase,
     private val clients: SessionClients,
     private val places: ActivityPlaces,
     private val zones: ActivityZonesStore,
@@ -221,8 +225,27 @@ class ActivityMoves(
 
     /** [record] with the move's gear, crag, ticks and venue in place of its own; a ticked route published since names its served CID. */
     private suspend fun moved(record: ActivityRecord, payload: MovePayload): ActivityRecord {
-        val ticks = payload.ticks?.let { TicksChange(clients.withRouteCids(it.ticks)) }
+        val ticks = payload.ticks?.let { TicksChange(clients.withRouteCids(it.ticks, ::routeQueued)) }
         return record.withGear(payload.gear?.map(::AtUri)).withCrag(payload.crag).withTicks(ticks).withVenue(payload.venue)
+    }
+
+    /** Whether the athlete's route [rkey]'s write is still in the outbox, sent or refused but not discarded. */
+    private suspend fun routeQueued(rkey: String): Boolean =
+        db.outbox().pending(clients.did.value, rkey).any { it.collection == Nsid.FEED_ROUTE }
+
+    /**
+     * [record], about to be queued as [uri]'s record, as the last queued move the athlete chose for it leaves it (data/outbox): with the
+     * move's gear, crag, ticks and venue, and without the fields of categories it narrows, since the put is sent after the move and would
+     * otherwise undo it. A ticked route whose CID can't be read yet keeps [record]'s ticks. [record] as it is when no such move is queued.
+     */
+    internal suspend fun laidOver(uri: AtUri, record: ActivityRecord): ActivityRecord {
+        val payload =
+            payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).lastOrNull {
+                it.uri == uri.value && it.tiers != null
+            } ?: return record
+        val ticks = payload.ticks?.let { change -> runSuspendCatching { TicksChange(clients.withRouteCids(change.ticks, ::routeQueued)) } }
+        val full = record.withGear(payload.gear?.map(::AtUri)).withCrag(payload.crag).withTicks(ticks?.getOrNull()).withVenue(payload.venue)
+        return Shares.of(payload.to, requireNotNull(payload.tiers))[payload.to].records(full, null, uri).activity ?: full
     }
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */

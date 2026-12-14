@@ -40,7 +40,10 @@ import org.slf4j.LoggerFactory
 class VouchIndex(private val db: Database, private val clock: Clock = Clock.System) {
     private val log = LoggerFactory.getLogger(VouchIndex::class.java)
 
-    /** [author]'s vouch at [uri]. A malformed one, or one keyed by anything but its subject, is skipped: returns whether it decoded. */
+    /**
+     * [author]'s vouch at [uri]. A malformed one, one keyed by anything but its subject, or one whose subject is too long to keep, is
+     * skipped: returns whether it was valid.
+     */
     suspend fun put(author: Did, uri: AtUri, json: JsonObject): Boolean {
         val record =
             try {
@@ -53,9 +56,14 @@ class VouchIndex(private val db: Database, private val clock: Clock = Clock.Syst
                 log.debug("Skipping invalid vouch {}: {}", uri, e.message)
                 null
             }
-        val keyed = record != null && uri.rkey == record.subject.value && record.subject != author
+        // A subject longer than its column is dropped as invalid, never left to fail the write.
+        val keyed = record != null && uri.rkey == record.subject.value && record.subject != author && record.subject.value.length <= MAX_ID
         if (keyed) {
-            db.tx { if (isOrganization(author.value)) putVouch(author.value, checkNotNull(record), clock.now().toEpochMilliseconds()) }
+            // An edit by an author who isn't an organization now drops the version kept from before.
+            db.tx {
+                if (isOrganization(author.value)) putVouch(author.value, checkNotNull(record), clock.now().toEpochMilliseconds())
+                else deleteVouch(uri)
+            }
         }
         return keyed
     }
