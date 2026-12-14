@@ -52,7 +52,7 @@
 
 ## 7. Finish
 
-- [ ] 7.1 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief's Venue round and the sketch, on Compose captures and iOS snapshots, light and dark, including the mixed browse list the brief asks for. Apply its material fixes and record the verdict in the brief. Verify the brief has the round's Finish review.
+- [x] 7.1 Run the Impeccable finish review (`impeccable-finish-reviewer`) against the brief's Venue round and the sketch, on Compose captures and iOS snapshots, light and dark, including the mixed browse list the brief asks for. Apply its material fixes and record the verdict in the brief. Verify the brief has the round's Finish review.
 - [x] 7.2 Add to DESIGN.md:
   - Place sign: the steel look with its roof tile and facility chips;
   - Place row: the steel swatch with the facility glyphs;
