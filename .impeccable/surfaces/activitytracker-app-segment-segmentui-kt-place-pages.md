@@ -68,3 +68,17 @@ Product picks in the same round (not in the sketch):
 - Amenities are AppView reference data, loaded per region by the importer as boundaries are, never repo records.
 - A region's import replaces its amenities, so one OpenStreetMap removes leaves at the next import. Rows credit "© OpenStreetMap contributors" through the page's data credit.
 - Athletes can't report a dry source in this change; a later trail-reports tag may.
+
+### Finish review (2026-12-14)
+
+Verdict: ship with fixes, all applied. Reviewed on the Compose screenshot references and the iOS snapshots, light and dark, against the sketch and picks 1-7. Picks 1-7 are built on both platforms.
+- Kept as built: amenities stay quiet reference data beside the sign: neutral ink tiles, the trailing value over its unit with Start and End, the row opening in place with Directions, no page and no Open. iOS SF Symbols (the eye for Viewpoint), disclosure chevrons, Google Maps for Directions and the "From OpenStreetMap, updated Dec 2026" source line are accepted adaptations.
+- Fixed: iOS drew no amenity discs on the trail page's and browse's sketch maps; `SegmentsSketch` now draws the selected disc and, below the street-zoom span, the others (snapshots re-recorded).
+- Fixed: OpenStreetMap was credited twice on the trail and segment pages; the card's own credit now shows only where the page credits another source (site pages), and the Compose enlarged segment map's credit sits under the pinned amenity card, not inside it.
+- Fixed: on a phone the selected disc fell under the half sheet in the Compose preview; the stand-in now fits above the covered bottom, as the live map already did.
+- Fixed: wide SF Symbols (the hut's lodge) filled the iOS tile edge to edge; glyphs now sit in a 16pt box on the 26pt tile and about 60% of the disc.
+- Fixed: Compose "Show all 8" reads as the app's text action (primary, label weight), as on iOS.
+- Fixed: unselected discs vanished on the dark map; they carry a hairline `outlineVariant` ring.
+- Fixed: the trail and dive site cards drew two divider treatments; both use full-bleed dividers and one selection band.
+- Fixed: a hut's muted line repeated its kind ("Hut · Wilderness hut"); it reads "Wilderness hut".
+- Open from before this round: the locked direction contract's FORM has no `seed:` reference.
