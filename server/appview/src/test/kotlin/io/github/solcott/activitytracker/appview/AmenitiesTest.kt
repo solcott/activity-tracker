@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.AmenityView
 import io.github.solcott.activitytracker.lexicon.app.AmenityWater
 import io.github.solcott.activitytracker.lexicon.app.FinishAmenities
 import io.github.solcott.activitytracker.lexicon.app.GetPlaceAmenities
+import io.github.solcott.activitytracker.lexicon.app.MAX_RESULTS
 import io.github.solcott.activitytracker.lexicon.app.PutAmenities
 import io.github.solcott.activitytracker.lexicon.app.SearchAmenities
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -326,6 +327,23 @@ class AmenitiesTest : SiteTestBase() {
         assertEquals(listOf("n2", "n3", "w1"), all.amenities.map { it.key }, "every known kind")
         val unknown = AtJson.decodeFromString(SearchAmenities.Output.serializer(), client.search(0.02, listOf("putIn")).second)
         assertEquals(emptyList(), unknown.amenities, "unknown kinds match nothing")
+    }
+
+    @Test
+    fun keysHeldByManyDatasetsFillTheAnswerEachAtItsNewestCopy() = testApplication {
+        application { appView(withImporter, db, verifier) }
+        val keys = (1..SearchAmenities.MAX_RESULTS).map { "n${1000 + it}" }
+        for (dataset in listOf("osm-a", "osm-b", "osm-c", "osm-d", "osm-e")) {
+            client.put(*keys.map { amenity(it, AmenityKind.PARKING, 0.0, 0.0) }.toTypedArray(), dataset = dataset)
+        }
+        val newest = runBlocking {
+            db.tx { Amenities.selectAll().groupBy { it[Amenities.key] }.mapValues { (_, rows) -> rows.maxOf { it[Amenities.importedAt] } } }
+        }
+        val (status, body) = client.search(0.02, null)
+        assertEquals(HttpStatusCode.OK, status, body)
+        val served = AtJson.decodeFromString(SearchAmenities.Output.serializer(), body).amenities
+        assertEquals(keys, served.map { it.key })
+        assertTrue(served.all { it.importedAt.toEpochMilliseconds() == newest.getValue(it.key) })
     }
 
     @Test
