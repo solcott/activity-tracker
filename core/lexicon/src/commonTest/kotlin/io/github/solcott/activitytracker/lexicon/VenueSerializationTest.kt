@@ -78,9 +78,23 @@ class VenueSerializationTest {
         assertEquals(venueUri.toString(), json.getValue("venue").jsonObject["site"]?.jsonPrimitive?.content)
         assertEquals(swim, AtJson.decodeFromJsonElement(ActivityRecord.serializer(), json))
         val none = swim.copy(venue = VenuePick())
-        assertEquals(none, AtJson.decodeFromJsonElement(ActivityRecord.serializer(), AtJson.encodeToJsonElement(ActivityRecord.serializer(), none)))
-        val details = ActivityDetailsRecord(activity = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3k"), createdAt = at, venue = VenuePick(site = venueUri))
-        assertEquals(details, AtJson.decodeFromJsonElement(ActivityDetailsRecord.serializer(), AtJson.encodeToJsonElement(ActivityDetailsRecord.serializer(), details)))
+        assertEquals(
+            none,
+            AtJson.decodeFromJsonElement(ActivityRecord.serializer(), AtJson.encodeToJsonElement(ActivityRecord.serializer(), none)),
+        )
+        val details =
+            ActivityDetailsRecord(
+                activity = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3k"),
+                createdAt = at,
+                venue = VenuePick(site = venueUri),
+            )
+        assertEquals(
+            details,
+            AtJson.decodeFromJsonElement(
+                ActivityDetailsRecord.serializer(),
+                AtJson.encodeToJsonElement(ActivityDetailsRecord.serializer(), details),
+            ),
+        )
     }
 
     @Test

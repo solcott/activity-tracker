@@ -21,8 +21,9 @@ fun VenueFacility.admits(facility: String, sport: String, subSport: String?): Bo
     }
 
 /** Whether a venue holding any of [facilities] admits an activity of [sport] and [subSport]. */
-fun VenueFacility.admitsAny(facilities: Collection<String>, sport: String, subSport: String?): Boolean =
-    facilities.any { admits(it, sport, subSport) }
+fun VenueFacility.admitsAny(facilities: Collection<String>, sport: String, subSport: String?): Boolean = facilities.any {
+    admits(it, sport, subSport)
+}
 
 /** The known facilities that admit [sport] with some sub-sport: what a Venue strip searches for. Empty when no venue admits it. */
 fun VenueFacility.forSport(sport: String): List<String> =

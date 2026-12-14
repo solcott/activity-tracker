@@ -185,7 +185,11 @@ class DetailCategoryTest {
         val swim = RIDE.copy(sport = Sport.SWIM, polyline = null, polylineGaps = null)
         assertFalse(DetailCategory.hasMapData(swim))
         assertFalse(DetailCategory.hasMapData(swim.copy(venue = VenuePick())))
-        assertTrue(DetailCategory.hasMapData(swim.copy(venue = VenuePick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/osm-way-7")))))
+        assertTrue(
+            DetailCategory.hasMapData(
+                swim.copy(venue = VenuePick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/osm-way-7"))),
+            ),
+        )
         assertTrue(DetailCategory.hasMapData(RIDE.copy(polyline = "abc")))
     }
 

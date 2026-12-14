@@ -31,8 +31,8 @@ val SiteKind.known: List<String>
 
 /**
  * The sport whose icon marks a site of [kind] in the apps: [Sport.DIVE] for a dive site, [Sport.MOUNTAINEERING] for a summit, [Sport.HIKE]
- * for a pass, [Sport.CLIMB] for a crag, [Sport.SURF] for a surf spot, [Sport.SWIM] for a swim spot; null for a venue, whose sports
- * follow its facilities (its rows draw a facility glyph instead), and for a kind this build doesn't know.
+ * for a pass, [Sport.CLIMB] for a crag, [Sport.SURF] for a surf spot, [Sport.SWIM] for a swim spot; null for a venue, whose sports follow
+ * its facilities (its rows draw a facility glyph instead), and for a kind this build doesn't know.
  */
 fun SiteKind.sportOf(kind: String?): String? =
     when (kind) {
