@@ -62,7 +62,7 @@
 
   Move the change's row in `.impeccable/redesign-status.md` to done. Verify `impeccable context` shows the venue sign. (Done in 83f61e63. `impeccable context` loads DESIGN.md and the sidecar cleanly, but it prints only the frontmatter summary and the do's and don'ts, never signature components, so it can't show the venue sign, nor the crag or water ones. The sidecar's "Venue Sign and Swatch" entry is there.)
 - [x] 7.3 Run `./gradlew check`. Verify it passes.
-- [ ] 7.4 On the local stack (`scripts/dev.sh --seed alice`, plus bob as a follower and carol as neither), extract and publish a small synthetic extract: a climbing gym, a rec centre holding an unnamed pool and rink, a standalone named pool, a backyard pool tagged private, and a named indoor track. Then:
+- [x] 7.4 On the local stack (`scripts/dev.sh --seed alice`, plus bob as a follower and carol as neither), extract and publish a small synthetic extract: a climbing gym, a rec centre holding an unnamed pool and rink, a standalone named pool, a backyard pool tagged private, and a named indoor track. Then:
   - as alice, log a pool swim with no GPS at Followers with Map at Followers and pick the rec centre from Nearby (allow once) and from Your venues on a second swim;
   - log an indoor-track run whose track starts in the track's venue and check the suggestion;
   - as bob, log a hockey game at the rec centre.
@@ -88,6 +88,42 @@
   - The AppView's call log holds no query string.
   - The Compose and iOS checks (sign, Sports here, Venue card, story and card lines, strip at rest, nearby and denied) are covered only by presenter tests, UI tests, screenshots and snapshots so far.
   - The branch's AppView ran against the `appview_venues` clone, since dropped. The shared AppView was restored as pid 38022, and the shared database stayed at V118.
+
+  Result, 14 December 2026, in the apps: the branch's AppView ran on :8081 against a new `appview_venues` clone (Flyway 127), behind the dev tunnel.
+  - Setup: I put the 4 importer venues again (same CIDs), since the new clone lacked them. Then I added two Public pool swims for alice, "Nearby pick swim" and "Your venues pick swim", with no venue.
+  - Desktop (Compose), as alice:
+    - Feed cards carry the venue line and steel swatch, with the oval glyph for the Oval.
+    - The activity's story line and Venue card read "Northwest Aquatics · Pool · 1st your session".
+    - The venue page shows:
+      - the steel "Indoor venue" sign with its chips and counts;
+      - Your sessions here, Sports here, and Regulars ("You: #1 on the board");
+      - Names, About, Sessions here, and the map with the venue's ring.
+    - Add activity has no Venue strip, as the spec says.
+    - Not checked by hand: the strip in Edit. Background control reaches no owner menu on the desktop activity page, so Edit can't be opened there. The strip's Compose UI tests and screenshot references cover it.
+  - iOS (iPhone 17 simulator at 40.7795,-111.9310), as alice:
+    - Strip at rest: "None" with the activity's audience.
+    - Open: Your venues ("Northwest Aquatics · Pool · 1 session"), then "Find pools near you" with Use my location, None, and Search venues.
+    - The system asks for location only on that tap. Allow Once gave Near you "County Ice & Aquatic Center · Pool · Ice rink · 3.15 mi", not repeating Northwest.
+    - Picking it read "County Ice & Aquatic Center · your pick", and the bar read "1 change · Venue". Saved with Map Public, the public record carries only `venue.site`.
+    - On the second swim, I picked County Ice from Your venues and set Map to Followers. The bar read "2 changes · Venue, Who sees it". The public record then carries no venue, and the visit was indexed from the Followers `activityDetails`, which holds only the site's URI.
+    - The feed card shows the County Ice line, with alice's "Map · Followers" lock. The story line and the Venue card read "2nd your session".
+    - The County Ice page:
+      - the sign with "Pool 50 m" and "Ice rink", 3 visits and 2 athletes;
+      - Sports here: Swim 2 visits and Ice Hockey 1;
+      - choosing Ice Hockey turns Regulars into "Regulars · Ice Hockey: bob, 1 visit".
+    - Denied: after a reset, Don't Allow turned the row into "Location is off. Search by name below.", with no second ask.
+    - Search: "oval" on a swim finds nothing, since the Oval admits no swim. "aqua" lists both pools, with the pick checked.
+    - Indoor-track run: the open strip lists "Olympic Oval · Your track starts here" in Your venues, checked as the pick, and its nearby row reads "Find tracks near you".
+  - iOS, as carol (follows no one):
+    - The Followers-Map swim shows no venue line and no Venue card.
+    - The Map Public swim shows the line and the card, with no session rank.
+    - County Ice shows her 2 visits and Swim 1, leaving out alice's Followers visit.
+    - `getActivity` as carol matched this: the venue only on the public pick. As bob (a follower) it came on all three.
+  - Fix:
+    - The AppView's call log (`.dev/venues-appview.log`) holds no query string and no coordinate, only paths.
+    - The records hold only a site's URI: the public activity records, and the Followers details record.
+  - Afterwards I dropped the `appview_venues` clone and restored the shared AppView as pid 62518, and the shared database stayed at V118.
+  - The iOS location prompt's text is the app's one purpose string, "Your location is used to record the route of your activities." It doesn't mention finding venues.
 
   The shared AppView on :8081 is coordinated through the parent session: ask it before stopping or replacing that AppView, say how long, and tell it when :8081 is restored. Never run this branch's migrations against the shared Postgres database: run the branch's AppView against a clone (as `appview_crags` was) and drop the clone afterwards. Restore the shared AppView exactly as found, as the earlier changes' 8.4 notes describe.
 
