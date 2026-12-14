@@ -493,13 +493,13 @@ object DetailCategory {
 fun effectiveRecord(record: ActivityRecord, details: List<ActivityDetailsRecord>): ActivityRecord =
     details.fold(record) { r, d -> DetailCategory.SUMMARY_FIELDS.fold(r) { acc, f -> f.overlay(acc, d) } }
 
-/** The activity as this viewer may see it: [ActivityView.record] with [ActivityView.details] laid over it. */
 /**
  * Whether [record] has data in [DetailCategory.MAP], so that the category is offered: a track, or a venue pick naming a venue
  * (feed/detail-visibility), as gear counts for Gear.
  */
 fun DetailCategory.hasMapData(record: ActivityRecord): Boolean = record.polyline != null || record.venue?.site != null
 
+/** The activity as this viewer may see it: [ActivityView.record] with [ActivityView.details] laid over it. */
 fun ActivityView.effectiveRecord(): ActivityRecord = effectiveRecord(record, details.orEmpty().map { it.record })
 
 /** A streams part as [DetailCategory.currentTiers] reads it: the [Visibility] [tier] it's stored at, and its [data]. */

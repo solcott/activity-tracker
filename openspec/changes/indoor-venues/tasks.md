@@ -16,7 +16,7 @@
 
   Verify `./gradlew lintLexicons` passes.
 - [x] 2.2 Regenerate the generated namespaces. Add `SiteKind` radius bounds for `venue` (15–500 m, 60 m), the shared facility table (`VenueFacility.admits`), and the pick to `DetailCategory.SUMMARY_FIELDS` under Map, with a venue pick counting as Map data. Verify `:core-lexicon:jvmTest` passes: `LexiconMirrorTest`, `DetailCategoryTest` (the pick splits and merges like the polyline; a trackless swim with a pick has Map data), a facility table test (every row of design.md's table, open-water swim and treadmill refused) and serialization tests for a venue and a pick.
-- [ ] 2.3 Add the venue record, the pick's Map-tier rule, `getActivityVenues` (owner only), `venueSports` (Regulars-rule counts) and the never-kept location fix to `.agents/rules/privacy-model.md`, then run the `lexicon-auditor` agent over every changed NSID. Verify it reports no mismatch and `scripts/check-agent-sync.sh` passes.
+- [x] 2.3 Add the venue record, the pick's Map-tier rule, `getActivityVenues` (owner only), `venueSports` (Regulars-rule counts) and the never-kept location fix to `.agents/rules/privacy-model.md`, then run the `lexicon-auditor` agent over every changed NSID. Verify it reports no mismatch and `scripts/check-agent-sync.sh` passes.
 
 ## 3. Importer
 
