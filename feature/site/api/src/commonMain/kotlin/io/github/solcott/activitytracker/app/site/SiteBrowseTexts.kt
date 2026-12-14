@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.SpotTexts
+import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -50,18 +51,20 @@ object SiteBrowseTexts {
         when {
             site.kind == SiteKind.CRAG -> CragTexts.rowLine(site.record.climbing)
             SiteKind.isWater(site.kind) -> SpotTexts.rowLine(site.kind, site.record.water)
+            site.kind == SiteKind.VENUE -> VenueTexts.rowLine(site.record.venue)
             SiteTexts.isOverhead(site) -> SiteTexts.kicker(site)
             else -> SiteTexts.radius(site, units)
         }
 
     /**
      * A site's mark in its row: the ring, holding the line arrow for a cave or cavern; a crag's sandstone swatch (sites/crags); a spot's
-     * sea-glass swatch with its glyph (sites/water-spots).
+     * sea-glass swatch with its glyph (sites/water-spots); a venue's steel swatch with its lead facility's glyph (sites/venues).
      */
     fun mark(site: SiteView): BrowseMark =
         when {
             site.kind == SiteKind.CRAG -> BrowseMark.Crag(boulder = CragTexts.isBoulderField(site.record.climbing))
             SiteKind.isWater(site.kind) -> BrowseMark.Water(SpotTexts.glyph(site.kind, site.record.water))
+            site.kind == SiteKind.VENUE -> BrowseMark.Venue(VenueTexts.leadGlyph(site.record.venue))
             else -> BrowseMark.Site(overhead = SiteTexts.isOverhead(site))
         }
 

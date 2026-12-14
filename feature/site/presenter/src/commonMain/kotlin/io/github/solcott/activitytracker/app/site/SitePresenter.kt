@@ -74,15 +74,19 @@ fun SitePresenter(
         }
     val site = content.data
     val outline = remember(site?.record) { site?.record?.let { siteOutline(it.lat, it.lng, it.radius) } }
+    // A venue's sport choice (sites/venues) narrows Regulars and Activities: each sport is its own list, read again when chosen.
+    var sport by rememberRetained { mutableStateOf<String?>(null) }
     val dives =
-        rememberRetainedPaging(uri, idOf = { dive: ActivityView -> dive.uri }) { cursor -> flow { emit(sites.divesPage(uri, cursor)) } }
+        rememberRetainedPaging(listOf(uri, sport), idOf = { dive: ActivityView -> dive.uri }) { cursor ->
+            flow { emit(sites.divesPage(uri, cursor, sport)) }
+        }
     val active = site?.let { SegmentStatus.of(it.status) == SegmentStatus.ACTIVE } == true
 
     // Conditions and the top Regular are extra: a failed read leaves the last shown, or none, and never an error.
     val conditions = rememberRetainedExtra(reload.key) { sites.conditions(uri).dataOrNull() }
     val regulars =
-        rememberBoardSummary(reload.key, enabled = active, viewerOf = { it.viewer }, summary = ::RegularsSummary) {
-            sites.regularsPage(uri, RegularsPeriod.ALL_TIME, LeaderboardScope.EVERYONE, limit = 1)
+        rememberBoardSummary(reload.key, sport, enabled = active, viewerOf = { it.viewer }, summary = ::RegularsSummary) {
+            sites.regularsPage(uri, RegularsPeriod.ALL_TIME, LeaderboardScope.EVERYONE, limit = 1, sport = sport)
         }
 
     // The URI the AppView answered with: an old feed.diveSite URI (a /dive-site/ link) answers as its feed.site, and the viewer's name
@@ -142,6 +146,7 @@ fun SitePresenter(
         status = cragStatus.sheet,
         routes = routesCard?.takeIf { it.summary.all > 0 || it.routes.isNotEmpty() },
         closed = remember(site) { site?.let { it.kind == SiteKind.CRAG && CragPageTexts.closed(it, clock.now()) } == true },
+        sport = sport,
     ) { event ->
         when (event) {
             SiteEvent.Back -> navigator.pop()
@@ -154,12 +159,13 @@ fun SitePresenter(
             SiteEvent.RetryDives -> dives.retry()
             SiteEvent.OpenOriginal -> site?.duplicateOf?.let { navigator.goTo(SiteScreen(it.value)) }
             SiteEvent.OpenRegulars ->
-                site?.takeIf { active }?.let { navigator.goTo(SiteRegularsScreen(it.uri.value, it.currentName, it.kind)) }
+                site?.takeIf { active }?.let { navigator.goTo(SiteRegularsScreen(it.uri.value, it.currentName, it.kind, sport)) }
             is SiteEvent.OpenPhoto -> navigator.goTo(MediaGalleryScreen(event.photo.dive.value, event.photo.index))
             is SiteEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
             is SiteEvent.OpenRoute -> navigator.goTo(RouteScreen(event.route.uri.value, event.route.crag.name))
             SiteEvent.OpenCragRoutes -> site?.let { navigator.goTo(CragRoutesScreen(it.uri.value, it.currentName)) }
             is SiteEvent.RouteStyleChosen -> routeStyle = event.style
+            is SiteEvent.SportChosen -> sport = VenuePageTexts.chosenSport(site, event.sport, sport)
         }
     }
 }

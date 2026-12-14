@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
+import io.github.solcott.activitytracker.app.fixtures.fakeRecCentre
 import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
 import io.github.solcott.activitytracker.app.fixtures.fakeSpot
 import io.github.solcott.activitytracker.app.fixtures.fakeSpotConditionsStale
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSummit
 import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeSurfWater
 import io.github.solcott.activitytracker.app.fixtures.fakeSwimSpot
+import io.github.solcott.activitytracker.app.fixtures.fakeVenue
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.segment.ReportFields
@@ -401,6 +403,25 @@ object SiteSamples {
                 ),
             )
 
+    /** [site] as a venue page shows it (sites/venues): no Conditions, its Regulars for the chosen [sport], visits worded as sessions. */
+    private fun venueState(site: SiteView, sport: String? = null): SiteState =
+        state(ContentStates.loaded(site)).copy(conditions = null, dives = PagedStates.end(persistentListOf(), Unit), sport = sport)
+
+    /**
+     * Momentum Millcreek, a climbing gym (sites/venues): the steel sign with the roof tile, Climbing walls and Bouldering chips, Visits,
+     * This year and Athletes, Your sessions here leading the sheet, and Sports here with climbing alone, so no sport choice.
+     */
+    val venueGym: SiteState
+        get() = venueState(fakeVenue())
+
+    /** Millcreek Rec Center: Pool 50 m, Ice rink and Indoor track chips, five sports here and the menu choosing among them, Swim chosen. */
+    val venueRecCentre: SiteState
+        get() = venueState(fakeRecCentre(), sport = Sport.SWIM)
+
+    /** A rec centre the viewer has never been to: no Your sessions here card. */
+    val venueNoSessions: SiteState
+        get() = venueState(fakeRecCentre(visits = 0)).copy(regulars = RegularsSummary(null, null))
+
     /** Kept apart from [all], whose keys are the content-loading set. */
     val variants: Map<String, SiteState>
         get() =
@@ -430,6 +451,9 @@ object SiteSamples {
                 "swimSpot" to swimSpot,
                 "swimAdvisory" to swimAdvisory,
                 "spotNoReports" to spotNoReports,
+                "venueGym" to venueGym,
+                "venueRecCentre" to venueRecCentre,
+                "venueNoSessions" to venueNoSessions,
             )
 }
 

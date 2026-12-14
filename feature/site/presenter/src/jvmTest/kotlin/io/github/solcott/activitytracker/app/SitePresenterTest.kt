@@ -83,6 +83,7 @@ class SitePresenterTest {
     private var cragRoutes = emptyList<String>()
     private var styleCounts = ""
     private val regularsRequested = mutableListOf<Map<String, String>>()
+    private val visitsRequested = mutableListOf<Map<String, String>>()
 
     private fun dive(rkey: String) =
         """{"uri":"at://did:plc:bob/${Nsid.FEED_ACTIVITY}/$rkey","cid":"bafy$rkey","author":{"did":"did:plc:bob","handle":"bob.test"},""" +
@@ -111,13 +112,19 @@ class SitePresenterTest {
                     "/xrpc/${Nsid.FEED_GET_SITE_CONDITIONS}" ->
                         conditions?.let { respond("""{"conditions":$it}""", headers = json) }
                             ?: respond("", HttpStatusCode.InternalServerError)
-                    "/xrpc/${Nsid.FEED_GET_SITE_VISITS}" ->
-                        if (failDives) respond("", HttpStatusCode.InternalServerError)
+                    "/xrpc/${Nsid.FEED_GET_SITE_VISITS}" -> {
+                        visitsRequested += params.entries().associate { it.key to it.value.single() }
+                        val sport = params["sport"]
+                        if (sport != null) respond("""{"visits":[${dive("3k$sport")}]}""", headers = json)
+                        else if (failDives) respond("", HttpStatusCode.InternalServerError)
                         else if (params["cursor"] == null) respond("""{"visits":[${dive("3kd2")}],"cursor":"3kd2"}""", headers = json)
                         else respond("""{"visits":[${dive("3kd1")}]}""", headers = json)
+                    }
                     "/xrpc/${Nsid.FEED_GET_SITE_REGULARS}" -> {
                         regularsRequested += params.entries().associate { it.key to it.value.single() }
-                        val bob = """{"rank":1,"athlete":{"did":"did:plc:bob","handle":"bob.test"},"visits":31,"reachedOn":"2026-10-18"}"""
+                        val visits = if (params["sport"] == null) 31 else 12
+                        val bob =
+                            """{"rank":1,"athlete":{"did":"did:plc:bob","handle":"bob.test"},"visits":$visits,"reachedOn":"2026-10-18"}"""
                         val own = """{"rank":9,"athlete":{"did":"$alice","handle":"alice.test"},"visits":3,"reachedOn":"2026-10-20"}"""
                         respond("""{"entries":[$bob],"viewer":$own}""", headers = json)
                     }
@@ -315,6 +322,48 @@ class SitePresenterTest {
                 regularsRequested.single(),
             )
             assertEquals(listOf("3kd2"), state.dives.items.map { it.uri.rkey })
+            assertNull(visitsRequested.first()["sport"], "every sport's")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** sites/venues: choosing a sport reads Regulars and Activities again for it, and Regulars opens narrowed to it. */
+    @Test
+    fun choosingAVenuesSportReloadsRegularsAndActivitiesWithIt() = runTest {
+        kind = "venue"
+        cragView = ""","venueSports":[{"sport":"swim","visits":3880},{"sport":"iceSkate","visits":720}]"""
+        val sites = sites()
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ present(sites, navigator) }) {
+            val first = awaitUntil { it.regulars != null && it.dives.items.isNotEmpty() }
+            assertTrue(first.isVenue)
+            assertEquals(listOf("swim", "iceSkate"), first.sportRows.map { it.sport })
+            assertEquals(listOf(null, "swim", "iceSkate"), assertNotNull(first.sportChoice).options.map { it.value })
+            assertTrue(first.sportSegmented)
+            first.eventSink(SiteEvent.SportChosen("swim"))
+            val swim = awaitUntil {
+                it.sport == "swim" && it.regulars?.leader?.visits == 12 && it.dives.items.map { d -> d.uri.rkey } == listOf("3kswim")
+            }
+            assertEquals("1", regularsRequested.last { it["sport"] == "swim" }["limit"])
+            assertTrue(visitsRequested.any { it["sport"] == "swim" })
+            swim.eventSink(SiteEvent.SportChosen("curling"))
+            swim.eventSink(SiteEvent.OpenRegulars)
+            assertEquals(SiteRegularsScreen(uri, "Blue Hole", "venue", "swim"), navigator.awaitNextScreen(), "an unlisted sport is ignored")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** sites/venues: a venue with one sport lists it in Sports here and offers no choice. */
+    @Test
+    fun aVenueWithOneSportOffersNoChoice() = runTest {
+        kind = "venue"
+        cragView = ""","venueSports":[{"sport":"climb","visits":6240}]"""
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val state = awaitUntil { it.site != null }
+            assertEquals(listOf("climb"), state.sportRows.map { it.sport })
+            assertNull(state.sportChoice)
+            assertNull(state.sport)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -461,6 +510,18 @@ class SitePresenterTest {
         val linked = SiteRegularsScreen(uri)
         presenterTestOf({ SiteRegularsPresenter(linked, FakeNavigator(linked), sites) }) {
             assertEquals("Blue Hole", awaitUntil { it.name.isNotEmpty() }.name)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** sites/venues: a venue's board opened from its page's sport choice counts that sport's visits. */
+    @Test
+    fun regularsOpenedForASportAskForIt() = runTest {
+        val sites = sites()
+        val swim = SiteRegularsScreen(uri, "Rec Center", "venue", "swim")
+        presenterTestOf({ SiteRegularsPresenter(swim, FakeNavigator(swim), sites) }) {
+            awaitUntil { it.entries.items.isNotEmpty() }
+            assertEquals("swim", regularsRequested.last()["sport"])
             cancelAndIgnoreRemainingEvents()
         }
     }
