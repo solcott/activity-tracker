@@ -73,6 +73,7 @@ private fun siteRecord(site: SiteEntry, clock: Clock): JsonElement =
             access = site.access,
             climbing = site.climbing.takeIf { site.kind == SiteKind.CRAG },
             water = site.water.takeIf { SiteKind.isWater(site.kind) },
+            venue = site.venue.takeIf { site.kind == SiteKind.VENUE },
         ),
     )
 

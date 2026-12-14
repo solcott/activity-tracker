@@ -14,8 +14,10 @@ import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.SurfBreak
+import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.WaterBody
 import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.ktor.http.HttpStatusCode
@@ -133,6 +135,24 @@ class PublishSitesTest {
         assertEquals(listOf("osm-node-9", "osm-node-10"), publishSites(clients, listOf(spot, crag), clock).published)
         assertEquals(water, AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-9"))).water)
         assertNull(AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-10"))).water)
+    }
+
+    @Test
+    fun aVenueIsPublishedWithItsFacilitiesAndReadBackFromTheFile() = runTest {
+        appView()
+        val facilities = SiteVenue(listOf(VenueFacility.POOL, VenueFacility.ICE_RINK), poolLength = 5000)
+        val venue = site("osm-way-11", "County Ice & Aquatic Center").copy(kind = SiteKind.VENUE, radius = 120, venue = facilities)
+        val crag = site("osm-node-12", "Left Flank").copy(kind = SiteKind.CRAG, radius = 75, venue = facilities)
+        val out = StringWriter()
+        writeSites(out, "us-utah", null, listOf(venue, crag))
+        val sites = readSites(out.toString().lineSequence()).sites
+        assertEquals(listOf(venue, crag), sites)
+        assertEquals(listOf("osm-way-11", "osm-node-12"), publishSites(clients, sites, clock).published)
+        val record = AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-way-11")))
+        assertEquals(SiteKind.VENUE, record.kind)
+        assertEquals(facilities, record.venue)
+        // Only a venue carries one.
+        assertNull(AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-12"))).venue)
     }
 
     @Test
