@@ -78,3 +78,11 @@ Fixes applied:
 - The snowflake and its words could part at a wrap: a no-break space joins the dot to the line and the glyph to "Winter only" on both platforms, so a wrap breaks only after the dot.
 
 Decided, not changed: the sketch's row "Hike · ❄ Snowshoe · Winter only" is not built. Pick 6 puts the snowshoe mark in the Trail page's sign kicker, and the browse spec's Moose Meadow row ends "❄ Winter only": a hiker sees the snowshoe route on its page, and browse stays a sport and season line.
+
+## Whitewater round (whitewater-sections, 2026-12-14)
+
+Mode: Operate, inside the locked Trailhead Board; no new component. The round brings whitewater river sections (paths of kind `river`) into browse's rows, pinned card and map; the direction contract above stands unchanged, and the section's own page is the place-pages brief's Whitewater round. Sketch: `.impeccable/mocks/decision/whitewater-sections-details.html`, choices 4 and 5.
+
+- **4B · Class and today's flow in the row's line.** A section's row reads "Section · 17.1 mi · Class III (IV) · Runnable now · 4 segments": "Section" in place of "Trail", the class as written (the hardest rapid's in parentheses when harder), then "Low now", "Runnable now" or "High now" only while its gauge reading is fresh (within 3 hours) and the section has a runnable range, then the segment count. No sport and no one-way wording: a section is a paddle line run downstream, so the row says neither. The pinned card's line reads the same. The flow word is plain muted text like the rest of the line, never coloured.
+- **5A on browse:** at street zoom browse draws a section's rapids as discs holding their class numeral and its put-ins, take-outs and portages as amenity discs, under Trails & roads with Paddle or All; a selected section's line carries the downstream chevrons. Tapping a disc pins the amenity card as nearby-amenities does (a rapid's card shows its class and name, no Directions, no Open).
+- **Sport chip:** sections browse under Paddle and All, as paddle trails do; no class filter in this change.
