@@ -9,9 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,10 +53,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
+import io.github.solcott.activitytracker.app.segment.SignChip
 import io.github.solcott.activitytracker.app.segment.SignGrades
 import io.github.solcott.activitytracker.app.segment.SignLap
 import io.github.solcott.activitytracker.app.segment.SignRating
-import io.github.solcott.activitytracker.app.segment.SignChip
 import io.github.solcott.activitytracker.app.segment.SignSpot
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.TrailRating
@@ -542,7 +542,12 @@ private fun Chips(chips: ImmutableList<SignChip>, colors: PlaceSignColors) {
                 horizontalArrangement = Arrangement.spacedBy(CHIP_GLYPH_GAP),
             ) {
                 Icon(venueGlyph(chip.glyph), contentDescription = null, Modifier.size(CHIP_GLYPH), tint = colors.panel)
-                Text(chip.word.string(), color = colors.panel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    chip.word.string(),
+                    color = colors.panel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }

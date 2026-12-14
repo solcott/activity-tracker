@@ -18,8 +18,8 @@ import kotlinx.collections.immutable.persistentListOf
  * Which sign heads a place page's sheet (ui/card-pages, DESIGN.md "Place sign"): park brown for a trail, asphalt with a centre line for a
  * paved one, navy with the diver-down flag for a dive site, granite with the elevation tile for a summit (its peak glyph) or a pass (its
  * saddle glyph), sandstone with the grade tile for a crag (sites/crags), or sea glass with the glyph tile for a surf or swim spot
- * (sites/water-spots), steel with the roof tile and facility chips for an indoor venue (sites/venues), and for a lap track tartan, asphalt with a kerb band, or a trail's or paved sign, each with the lap tile
- * (segments/lap-tracks).
+ * (sites/water-spots), steel with the roof tile and facility chips for an indoor venue (sites/venues), and for a lap track tartan, asphalt
+ * with a kerb band, or a trail's or paved sign, each with the lap tile (segments/lap-tracks).
  */
 enum class PlaceSignLook {
     Trail,
@@ -90,8 +90,8 @@ data class PlaceSignWarning(val title: AppText, val line: AppText) {
  * the name when a community name replaced it ("originally Ridge Loop"), and a summit's or pass's [elevation] on its tile (the tile shows
  * its glyph alone when the elevation isn't known), and the overhead [warning] band at a cave or cavern dive site's foot. A crag's sign
  * holds its [grades] on the tile and its area as a muted [subtitle] under the name (sites/crags); a water spot's tile holds its [spot]
- * glyph and word (sites/water-spots), and a lap track's tile its [lap] under the lap oval (segments/lap-tracks). A venue's tile is the
- * roof over "Venue", and its [chips] name its facilities (sites/venues).
+ * glyph and word (sites/water-spots), and a lap track's tile its [lap] under the lap oval (segments/lap-tracks). A venue's tile is the roof
+ * over "Venue", and its [chips] name its facilities (sites/venues).
  */
 @Immutable
 data class PlaceSign(
