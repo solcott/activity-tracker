@@ -41,8 +41,13 @@ for band in harbour approach coastal general; do
   # Layer ids differ per band and may change between chart loads, so the layer is found by name, with its object id field, which some
   # bands name OBJECTID and others don't, for a stable page order.
   layer='' oid=''
-  read -r layer oid < <(curl -fsSL --retry 3 "$service/layers?f=json" |
-    jq -r '[.layers[]? | select(.name | endswith(".Wreck_point"))][0] // empty | "\(.id) \([.fields[]? | select(.type == "esriFieldTypeOID") | .name][0])"') || true
+  # Fetched on its own first: a failure inside the process substitution below would read as a missing layer.
+  layers=$(curl -fsSL --retry 3 "$service/layers?f=json") || {
+    echo "$service/layers didn't answer; nothing written" >&2
+    rm -f "$out.part"
+    exit 1
+  }
+  read -r layer oid < <(jq -r '[.layers[]? | select(.name | endswith(".Wreck_point"))][0] // empty | "\(.id) \([.fields[]? | select(.type == "esriFieldTypeOID") | .name][0])"' <<<"$layers") || true
   [[ -n "${layer:-}" && -n "${oid:-}" && "$oid" != null ]] || {
     echo "$service has no Wreck_point layer; nothing written" >&2
     rm -f "$out.part"
