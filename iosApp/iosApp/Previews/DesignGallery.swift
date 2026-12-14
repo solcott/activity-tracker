@@ -334,6 +334,25 @@
             }
         }
 
+        /// Indoor venues among other sites as site browse lists them (sites/venues): a gym's and a rec centre's steel swatches holding
+        /// their lead facility's glyph over their facilities, beside a summit's granite, a dive site's ring and a crag's sandstone, so the
+        /// marks can be told apart.
+        static var venueRows: some View {
+            List {
+                Section {
+                    ForEach(["venueGym", "venueRecCentre", "summit", "crag", "renamed"], id: \.self) { key in
+                        if let site = Samples.diveSiteVariants[key]?.site {
+                            PlaceRow(
+                                mark: PlaceMark(site: SiteBrowseTexts.shared.mark(site: site)),
+                                name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
+                                line: Text(SiteBrowseTexts.shared.line(site: site, units: UnitSystem.Metric)),
+                                value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
+                        }
+                    }
+                }
+            }
+        }
+
         /// The route chips (climbing/route-records, climbing/route-ticks): grade chips in each system and with no grade, and the result
         /// chips, a send outlined in the label colour and a fall or attempt quieter.
         static var routeChips: some View {
