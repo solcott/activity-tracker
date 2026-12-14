@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.visibility.AudienceIcon
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -40,6 +42,8 @@ data class VenueField(
     val results: ImmutableList<VenueOption> = persistentListOf(),
     /** The search has a query and found nothing. */
     val noResults: Boolean = false,
+    /** Who sees the venue: Map's audience (a `Visibility`), which the strip's row shows as every detail row does; null while unknown. */
+    val audience: String? = null,
     val eventSink: (VenueEvent) -> Unit = {},
 ) {
     /** Whether [option] is the venue the activity is at as edited. */
@@ -150,6 +154,15 @@ object VenueStripTexts {
         val picked = AppText.named("venue_strip_chosen", AppText.written(chosen.name))
         return if (field.matchingOff) AppText.dotted(picked, matchingOff) else picked
     }
+
+    /** The row's audience mark ("Followers"), Map's audience; null while unknown. */
+    fun audience(field: VenueField): AppText? = field.audience?.let(VisibilityTexts::mark)
+
+    /** What a screen reader says for [audience] ("Visible to: Followers"). */
+    fun audienceDescription(field: VenueField): AppText? = field.audience?.let(VisibilityTexts::markDescription)
+
+    /** The icon beside [audience]. */
+    fun audienceIcon(field: VenueField): AudienceIcon? = field.audience?.let(VisibilityTexts::markIcon)
 
     /** The Nearby row's title: "Find pools near you", or while finding "Finding pools near you…". */
     fun nearbyTitle(field: VenueField): AppText =

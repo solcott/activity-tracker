@@ -60,6 +60,7 @@ object ActivityFormTags {
     const val VENUE = "activity_form_venue"
     const val VENUE_NEARBY = "activity_form_venue_nearby"
     const val VENUE_USE_LOCATION = "activity_form_venue_use_location"
+    const val VENUE_AUDIENCE = "activity_form_venue_audience"
 }
 
 /**

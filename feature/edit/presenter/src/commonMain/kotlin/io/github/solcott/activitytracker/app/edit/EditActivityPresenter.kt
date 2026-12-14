@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.activityType
@@ -219,7 +220,7 @@ fun EditActivityPresenter(
         gear = gear.field.takeIf { shown != null },
         crag = crag.field,
         ticks = ticks.field,
-        venue = venue.field,
+        venue = venue.field?.copy(audience = visibility.fields?.audienceOf(DetailCategory.MAP)),
         textsFit = textsFit,
         changes = changes,
         recording =

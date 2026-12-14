@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -47,6 +49,7 @@ fun ActivityFormVenueStrip(field: VenueField, isOpen: Boolean, enabled: Boolean,
         onToggle = onToggle,
         modifier = modifier,
         rowModifier = Modifier.testTag(ActivityFormTags.VENUE),
+        trailing = venueAudience(field),
     ) {
         val units = LocalUnitSystem.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,4 +121,17 @@ private fun VenueHeading(text: AppText) {
 @Composable
 private fun Quiet(text: AppText) {
     Text(text.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** The row's mark for who sees the venue, Map's audience, as every detail row shows its category's; none while unknown. */
+private fun venueAudience(field: VenueField): (@Composable RowScope.() -> Unit)? {
+    val audience = field.audience ?: return null
+    return {
+        AudienceMark(
+            VisibilityTexts.mark(audience).string(),
+            VisibilityTexts.markDescription(audience).string(),
+            VisibilityTexts.markIcon(audience),
+            Modifier.testTag(ActivityFormTags.VENUE_AUDIENCE),
+        )
+    }
 }

@@ -1007,6 +1007,7 @@ class EditActivityPresenterTest {
             assertTrue(venue.offersAsk)
             assertTrue(loaded.changes.isEmpty())
             assertFalse(loaded.offersMap(), "no map data yet")
+            assertEquals(loaded.visibility?.activity, venue.audience, "unlisted, Map follows the activity")
 
             venue.eventSink(VenueEvent.Pick(northwest))
             // Map joins Who sees it once the pick is composed, a frame after the pick itself.
@@ -1014,6 +1015,7 @@ class EditActivityPresenterTest {
             assertEquals("Northwest Aquatics", picked.venue?.chosen?.name)
             assertEquals(listOf(EditPart.Venue), picked.changes.map { it.part })
             assertTrue(picked.offersMap(), "a venue is map data")
+            assertEquals(picked.visibility?.audienceOf(DetailCategory.MAP), picked.venue?.audience, "the row shows Map's audience")
             picked.eventSink(EditActivityEvent.Save)
             awaitUntil { it.saving }
             picked.eventSink(EditActivityEvent.Save)

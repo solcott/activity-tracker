@@ -188,6 +188,7 @@ object EditActivitySamples {
                 yours = persistentListOf(northwest.copy(sessions = 14), eastside.copy(sessions = 3)),
                 nearby = VenueNearby.Offer,
                 noun = VenueNoun.Pools,
+                audience = Visibility.FOLLOWERS,
             )
 
     /** The strip after Use my location: the pools within 25 km, nearest first, under Near you, with matching off. */

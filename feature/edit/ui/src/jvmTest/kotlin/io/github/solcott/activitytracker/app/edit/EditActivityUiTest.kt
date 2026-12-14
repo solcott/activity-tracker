@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
@@ -72,6 +73,8 @@ class EditActivityUiTest {
         val state = EditActivitySamples.variants.getValue("venuePicker")
         setContent { AppPreview { EditActivityUi(state.copy(venue = state.venue?.copy(eventSink = { events += it }))) } }
         onNodeWithText("Northwest Aquatics · your pick").assertExists()
+        // Map's audience on the row, as every detail row shows its category's.
+        onNodeWithTag(ActivityFormTags.VENUE_AUDIENCE, useUnmergedTree = true).assertContentDescriptionEquals("Visible to: Followers")
         onNodeWithTag(ActivityFormTags.VENUE).performScrollTo().performClick()
         waitForIdle()
         onNodeWithText("Your track starts here").assertExists()
