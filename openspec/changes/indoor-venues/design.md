@@ -63,8 +63,8 @@ The AppView serves the record whole in `siteView`, so it needs no column for the
 ### Extraction (`OsmVenues.kt`)
 A pass over nodes, ways and relations in `OsmData`:
 - **Containers:** a named `leisure=sports_centre` or `leisure=fitness_centre` is a venue when it holds, or is tagged as, a facility below. It takes the facilities of everything inside it.
-- **Climbing:** `sport=climbing` (or `climbing` in a `;` list) on a sports or fitness centre gives `climbing`; `climbing:boulder=yes` adds `bouldering`; a centre whose only climbing is bouldering (`climbing:toprope` and `climbing:sport` absent or `no`) gives `bouldering` alone.
-- **Pool:** `leisure=swimming_pool`, or `sport=swimming` on a sports centre, gives `pool`. A pool with `access=private`, `access=no` or `access=customers` on a residential, hotel or apartment landuse or building, or tagged `swimming_pool=wading|plunge|hot_tub|reflecting`, gives nothing. `length` in metres becomes `poolLength`.
+- **Climbing:** `sport=climbing` (or `climbing` in a `;` list) on a sports or fitness centre gives `climbing`; `climbing:boulder=yes` adds `bouldering`; a centre whose only climbing is bouldering (`climbing:boulder=yes` with `climbing:toprope` or `climbing:sport` tagged `no` and neither tagged yes) gives `bouldering` alone; with neither tagged, it gives both.
+- **Pool:** `leisure=swimming_pool`, or `sport=swimming` on a sports centre, gives `pool`. A pool tagged `access=private`, `access=no` or `access=customers`; or, unless tagged `access=yes` or `access=public`, in a house, apartment or hotel building, or in a residential landuse when it lies in no named centre (a rec centre in a neighbourhood's residential area keeps its pool); or tagged `swimming_pool=wading|plunge|hot_tub|reflecting`, gives nothing. `length` in metres becomes `poolLength`.
 - **Rink:** `leisure=ice_rink` gives `iceRink`.
 - **Indoor track:** `leisure=track` with `indoor=yes` gives `indoorTrack`.
 - **Standalone:** a named pool, rink or indoor track outside any named centre is its own venue. An unnamed one outside a centre gives nothing.

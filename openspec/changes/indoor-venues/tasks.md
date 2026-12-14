@@ -2,11 +2,11 @@
 
 ## 1. Before starting
 
-- [ ] 1.1 Read the surface brief's "Venue round" (`.impeccable/surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`), the sketch `.impeccable/mocks/decision/indoor-venues-details.html` (uncommitted: ask the parent session for it if the worktree lacks it) and design.md. Merge `main` into the branch and note the next free Flyway version (V127 unless another branch took it). Confirm OSM's keys for climbing gyms (`climbing:boulder`, `climbing:toprope`, `climbing:sport`), pool access and `swimming_pool` values, and `length` on pools against the wiki, and correct design.md if any differs. Verify the brief and design agree.
+- [x] 1.1 Read the surface brief's "Venue round" (`.impeccable/surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`), the sketch `.impeccable/mocks/decision/indoor-venues-details.html` (uncommitted: ask the parent session for it if the worktree lacks it) and design.md. Merge `main` into the branch and note the next free Flyway version (V127 unless another branch took it). Confirm OSM's keys for climbing gyms (`climbing:boulder`, `climbing:toprope`, `climbing:sport`), pool access and `swimming_pool` values, and `length` on pools against the wiki, and correct design.md if any differs. Verify the brief and design agree.
 
 ## 2. Lexicons
 
-- [ ] 2.1 Following the `lexicon-change` skill:
+- [x] 2.1 Following the `lexicon-change` skill:
   - add `venue` to `feed.defs#siteKind` and to the `kinds` known values of `searchSites` and `searchSiteNames`;
   - add `#siteVenue` (with the open enum `venueFacility`) and `feed.site#venue`;
   - add `#venuePick` and `venue` to `feed.activity` and `feed.activityDetails`;
@@ -15,14 +15,14 @@
   - add the query `feed.getActivityVenues`.
 
   Verify `./gradlew lintLexicons` passes.
-- [ ] 2.2 Regenerate the generated namespaces. Add `SiteKind` radius bounds for `venue` (15–500 m, 60 m), the shared facility table (`VenueFacility.admits`), and the pick to `DetailCategory.SUMMARY_FIELDS` under Map, with a venue pick counting as Map data. Verify `:core-lexicon:jvmTest` passes: `LexiconMirrorTest`, `DetailCategoryTest` (the pick splits and merges like the polyline; a trackless swim with a pick has Map data), a facility table test (every row of design.md's table, open-water swim and treadmill refused) and serialization tests for a venue and a pick.
+- [x] 2.2 Regenerate the generated namespaces. Add `SiteKind` radius bounds for `venue` (15–500 m, 60 m), the shared facility table (`VenueFacility.admits`), and the pick to `DetailCategory.SUMMARY_FIELDS` under Map, with a venue pick counting as Map data. Verify `:core-lexicon:jvmTest` passes: `LexiconMirrorTest`, `DetailCategoryTest` (the pick splits and merges like the polyline; a trackless swim with a pick has Map data), a facility table test (every row of design.md's table, open-water swim and treadmill refused) and serialization tests for a venue and a pick.
 - [ ] 2.3 Add the venue record, the pick's Map-tier rule, `getActivityVenues` (owner only), `venueSports` (Regulars-rule counts) and the never-kept location fix to `.agents/rules/privacy-model.md`, then run the `lexicon-auditor` agent over every changed NSID. Verify it reports no mismatch and `scripts/check-agent-sync.sh` passes.
 
 ## 3. Importer
 
-- [ ] 3.1 Add `OsmVenues.kt` and its pass in `OsmData`: named sports and fitness centres with facilities, standalone named pools, rinks and indoor tracks, centres taking what they hold, placement, radius and ids. Verify `ExtractVenuesTest` covers every `sites/site-import` venue scenario: climbing gym, bouldering gym, rec centre, gym without climbing, outdoor track, large centre, pool length.
-- [ ] 3.2 Drop private pools by access, landuse, building and `swimming_pool` type, and make `publish-sites` write `venue`. Verify tests for the backyard pool, the hotel pool in a centre, a public pool in residential landuse (`access=yes`, kept), and `PublishSitesTest` with a venue entry.
-- [ ] 3.3 Update the `segment-import` skill: the venue rules, why the osmium trails filter needn't change (`extract-sites` reads the full extract), and a per-region check that samples imported pools for private ones. Verify `scripts/check-agent-sync.sh` passes.
+- [x] 3.1 Add `OsmVenues.kt` and its pass in `OsmData`: named sports and fitness centres with facilities, standalone named pools, rinks and indoor tracks, centres taking what they hold, placement, radius and ids. Verify `ExtractVenuesTest` covers every `sites/site-import` venue scenario: climbing gym, bouldering gym, rec centre, gym without climbing, outdoor track, large centre, pool length.
+- [x] 3.2 Drop private pools by access, landuse, building and `swimming_pool` type, and make `publish-sites` write `venue`. Verify tests for the backyard pool, the hotel pool in a centre, a public pool in residential landuse (`access=yes`, kept), and `PublishSitesTest` with a venue entry.
+- [x] 3.3 Update the `segment-import` skill: the venue rules, why the osmium trails filter needn't change (`extract-sites` reads the full extract), and a per-region check that samples imported pools for private ones. Verify `scripts/check-agent-sync.sh` passes.
 
 ## 4. AppView
 
