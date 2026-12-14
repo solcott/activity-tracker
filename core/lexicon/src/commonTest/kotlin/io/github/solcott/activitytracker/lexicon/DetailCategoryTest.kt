@@ -19,13 +19,16 @@ import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.TierStreams
+import io.github.solcott.activitytracker.lexicon.app.VenuePick
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.lexicon.app.hasMapData
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -153,6 +156,37 @@ class DetailCategoryTest {
         // Map at the activity's tier keeps the pick, an empty one included, in the public record.
         val none = climb.copy(crag = CragPick())
         assertEquals(CragPick(), DetailCategory.recordFor(none, Visibility.PUBLIC, emptyMap()).crag)
+    }
+
+    @Test
+    fun venuePickSplitsAndMergesLikeThePolyline() {
+        val swim =
+            RIDE.copy(
+                sport = Sport.SWIM,
+                polyline = null,
+                polylineGaps = null,
+                venue = VenuePick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/osm-way-7")),
+            )
+        val categories = mapOf(DetailCategory.MAP to Visibility.FOLLOWERS)
+        val stored = DetailCategory.recordFor(swim, Visibility.PUBLIC, categories)
+        assertNull(stored.venue)
+        val details = DetailCategory.detailsFor(swim, URI, Visibility.PUBLIC, categories)
+        assertEquals(swim.venue, details.getValue(Visibility.FOLLOWERS).venue)
+        assertEquals(swim, effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS))))
+        assertNull(effectiveRecord(stored, emptyList()).venue)
+        // Map at the activity's tier keeps the pick in the activity record, with no details record for it.
+        val atTier = mapOf(DetailCategory.MAP to Visibility.FOLLOWERS)
+        assertEquals(swim.venue, DetailCategory.recordFor(swim, Visibility.FOLLOWERS, atTier).venue)
+        assertTrue(DetailCategory.detailsFor(swim, URI, Visibility.FOLLOWERS, atTier).isEmpty())
+    }
+
+    @Test
+    fun aTracklessSwimWithAVenuePickHasMapDataAndWithoutOneHasNone() {
+        val swim = RIDE.copy(sport = Sport.SWIM, polyline = null, polylineGaps = null)
+        assertFalse(DetailCategory.hasMapData(swim))
+        assertFalse(DetailCategory.hasMapData(swim.copy(venue = VenuePick())))
+        assertTrue(DetailCategory.hasMapData(swim.copy(venue = VenuePick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/osm-way-7")))))
+        assertTrue(DetailCategory.hasMapData(RIDE.copy(polyline = "abc")))
     }
 
     @Test

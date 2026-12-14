@@ -70,6 +70,7 @@
             "description": "Sensors paired with the recording device. Make and model only: never serial numbers or battery state."
           },
           "dive": { "type": "ref", "ref": "#dive", "description": "The dive computer's summary, for a dive." },
+          "venue": { "type": "ref", "ref": "#venuePick", "description": "The athlete's venue pick, for an activity of a sport some venue facility admits (sites/venues): in the Map detail category, so here only when Map is at the activity's tier, else on the Map tier's feed.activityDetails." },
           "crag": { "type": "ref", "ref": "#cragPick", "description": "The athlete's crag pick, for a climbing activity (sites/crags): in the Map detail category, so here only when Map is at the activity's tier, else on the Map tier's feed.activityDetails." },
           "ticks": {
             "type": "array",
@@ -194,6 +195,13 @@
         "result": { "type": "ref", "ref": "app.activitytracker.feed.defs#tickResult" },
         "feltGrade": { "type": "string", "maxLength": 16, "description": "The grade it felt like, in the route's grade system." },
         "note": { "type": "string", "maxLength": 2800, "maxGraphemes": 280 }
+      }
+    },
+    "venuePick": {
+      "type": "object",
+      "description": "Which indoor venue the athlete says an activity was at (sites/venues). A pick naming a live venue whose facilities admit the sport, within 2 km of the activity's usable track or with no track, gives its venue visit while the athlete's segment matching is on; a pick with no site says it was at no venue. A venue's visits come from picks alone.",
+      "properties": {
+        "site": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.feed.site of kind venue picked. Absent means not at a venue." }
       }
     },
     "cragPick": {

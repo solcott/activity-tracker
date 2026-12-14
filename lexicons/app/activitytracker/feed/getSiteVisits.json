@@ -10,6 +10,7 @@
         "required": ["site"],
         "properties": {
           "site": { "type": "string", "format": "at-uri" },
+          "sport": { "type": "string", "maxLength": 64, "description": "Only visits from activities of this sport (sites/site-regulars). An unknown sport matches nothing; absent counts every sport." },
           "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 30 },
           "cursor": { "type": "string" }
         }
