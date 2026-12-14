@@ -150,14 +150,15 @@ struct RankRow: View {
                 } trailing: {
                     trailing
                 }
+                .summaryNote(valueNote.map { Text($0) })
             } else {
                 AppItemRow(
                     title, lines: lines, summary: Text(verbatim: value).font(.headline.monospacedDigit()).foregroundStyle(.primary),
                     opens: opens
                 ) { leading(name) }
+                .summaryNote(valueNote.map { Text($0) })
             }
         }
-        .summaryNote(valueNote.map { Text($0) })
         .accessibilityValue(own ? Text(.rankBoardYou) : Text(verbatim: ""))
         .listRowBackground(own ? Color.accentColor.opacity(0.12) : nil)
     }
