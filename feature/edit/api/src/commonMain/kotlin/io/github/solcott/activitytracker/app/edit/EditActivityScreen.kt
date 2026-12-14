@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.GearField
+import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
@@ -66,6 +67,8 @@ data class EditActivityState(
     val gear: GearField? = null,
     /** The crag a climb visits, as edited (sites/crags); null while it loads and for a sport that visits no crag. */
     val crag: CragField? = null,
+    /** The venue an indoor session was at, as edited (sites/venues); null while it loads and for a sport no venue admits. */
+    val venue: VenueField? = null,
     /** A climb's ticks, as edited (climbing/route-ticks); null while it loads and for an activity that takes none (an indoor climb). */
     val ticks: TicksField? = null,
     /**
