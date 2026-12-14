@@ -45,6 +45,7 @@ import java.awt.Dimension
 import java.awt.event.WindowEvent
 import java.net.URI
 import javax.swing.JOptionPane
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
@@ -143,7 +144,7 @@ private fun FrameWindowScope.KeepWindowPlace(state: WindowState, desktop: Deskto
     LaunchedEffect(state) {
         snapshotFlow { Triple(state.position, state.size, desktop.sidebarHidden) }
             .drop(1)
-            .debounce(SAVE_AFTER_MS)
+            .debounce(SAVE_AFTER_MS.milliseconds)
             .collect { if (state.placement == WindowPlacement.Floating) prefs.save(placeOf(window, desktop, saved)) }
     }
 }

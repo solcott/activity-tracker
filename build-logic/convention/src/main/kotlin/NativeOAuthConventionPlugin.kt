@@ -71,8 +71,8 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
  * `hotRun`, `wasmJsBrowserDevelopmentRun`), tests and `check` are debug builds.
  *
  * It reads only the task names given on the command line, as typed: an abbreviated name (`aR`), a release task another one pulls in
- * (`build` assembles release variants too) and Xcode's iOS build (its configuration isn't a task name) all read as debug. Those builds
- * set [NativeOAuthConventionPlugin]'s `activitytracker.debug` instead.
+ * (`build` assembles release variants too) and Xcode's iOS build (its configuration isn't a task name) all read as debug. Those builds set
+ * [NativeOAuthConventionPlugin]'s `activitytracker.debug` instead.
  */
 internal fun isReleaseTask(taskName: String): Boolean {
     val name = taskName.substringAfterLast(':').lowercase()
