@@ -130,19 +130,7 @@ fun PlaceSignView(
                             overflow = TextOverflow.Ellipsis,
                         )
                         // A crag's area, as part of its name (sites/crags).
-                        sign.subtitle?.let {
-                            Text(
-                                it.string(),
-                                if (onSubtitleClick != null) {
-                                    Modifier.clickable(role = Role.Button, onClick = onSubtitleClick).handCursor()
-                                } else {
-                                    Modifier
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.muted,
-                                textDecoration = if (onSubtitleClick != null) TextDecoration.Underline else null,
-                            )
-                        }
+                        sign.subtitle?.let { Subtitle(it.string(), colors, onSubtitleClick) }
                     }
                     sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
                 }
@@ -168,6 +156,18 @@ fun PlaceSignView(
         }
         sign.warning?.let { OverheadBand(it, colors) }
     }
+}
+
+/** The line under a sign's name, muted, and a link when [onClick] is given (a route's crag, climbing/route-records). */
+@Composable
+private fun Subtitle(text: String, colors: PlaceSignColors, onClick: (() -> Unit)?) {
+    Text(
+        text,
+        if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick).handCursor() else Modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.muted,
+        textDecoration = if (onClick != null) TextDecoration.Underline else null,
+    )
 }
 
 /**
