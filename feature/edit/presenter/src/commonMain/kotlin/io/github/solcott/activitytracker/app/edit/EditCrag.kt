@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.edit
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,7 @@ internal fun rememberEditCrag(shown: ActivityView?, type: ActivityType, sites: S
     if (!offered || shown == null) return remember { EditCrag(null, null) }
 
     val nearbyOptions = nearby.orEmpty().map { it.option() }
-    val resultOptions = results.map { it.option(distance = null, fromTrack = false) }
+    val resultOptions = results.orEmpty().map { it.option(distance = null, fromTrack = false) }
     shown.site?.takeIf { it.kind == SiteKind.CRAG }?.let { known.getOrPut(it.uri.value) { it.option() } }
     (nearbyOptions + resultOptions).forEach { known[it.uri] = it }
 
@@ -68,7 +69,7 @@ internal fun rememberEditCrag(shown: ActivityView?, type: ActivityType, sites: S
             hasTrack = nearbyOptions.isNotEmpty(),
             query = query,
             results = resultOptions.toImmutableList(),
-            noResults = trimmed.isNotEmpty() && results.isEmpty(),
+            noResults = trimmed.isNotEmpty() && results?.isEmpty() == true,
         ) { event ->
             when (event) {
                 is CragEvent.Pick -> picked = CragChange(event.uri)
@@ -78,15 +79,25 @@ internal fun rememberEditCrag(shown: ActivityView?, type: ActivityType, sites: S
     return EditCrag(field, change)
 }
 
-/** The crags near [activity]'s track, nearest first; null while they load or with no activity, none after a failed read. */
+/**
+ * The crags near [activity]'s track, nearest first; null while they load or with no activity, none after a failed first read. Retained, and
+ * a failed re-read (back from Add a missing route) keeps the earlier answer, so the track's crag stays chosen.
+ */
 @Composable
 private fun rememberNearbyCrags(activity: AtUri?, sites: SiteRepository): List<ActivityCragView>? {
-    val nearby by
-        produceState<List<ActivityCragView>?>(null, activity) {
-            value = activity?.let { runSuspendCatching { sites.activityCrags(it) }.getOrNull().orEmpty() }
-        }
+    // Not keyed on [activity], which is null again while a recreated screen's activity loads.
+    var read by rememberRetained { mutableStateOf<NearbyCrags?>(null) }
+    val nearby = read?.takeIf { it.activity == activity }?.crags
+    LaunchedEffect(activity) {
+        if (activity == null) return@LaunchedEffect
+        val crags = runSuspendCatching { sites.activityCrags(activity) }.getOrNull()
+        if (crags != null || read?.activity != activity) read = NearbyCrags(activity, crags.orEmpty())
+    }
     return nearby
 }
+
+/** The crags [rememberNearbyCrags] last read for [activity]. */
+private class NearbyCrags(val activity: AtUri, val crags: List<ActivityCragView>)
 
 /** Where the strip's [chosen] crag comes from: the athlete's [pick] when they made one, else the track. */
 private fun sourceOf(chosen: CragOption?, pick: CragChange?): CragSource =
@@ -96,15 +107,18 @@ private fun sourceOf(chosen: CragOption?, pick: CragChange?): CragSource =
         else -> CragSource.Track
     }
 
-/** The crags named [query], a moment after the athlete stops typing; none for a blank query or after a failed search. */
+/**
+ * The crags named [query], a moment after the athlete stops typing; empty for a blank query, null while the search is on its way and after
+ * it failed, so No results shows only for an answer.
+ */
 @Composable
-private fun rememberCragSearch(query: String, sites: SiteRepository): List<SiteView> {
+private fun rememberCragSearch(query: String, sites: SiteRepository): List<SiteView>? {
     val results by
-        produceState(emptyList<SiteView>(), query) {
-            value = emptyList()
+        produceState<List<SiteView>?>(emptyList(), query) {
+            value = if (query.isEmpty()) emptyList() else null
             if (query.isEmpty()) return@produceState
             delay(SEARCH_DEBOUNCE_MS)
-            value = runSuspendCatching { sites.searchCrags(query) }.getOrNull().orEmpty()
+            value = runSuspendCatching { sites.searchCrags(query) }.getOrNull()
         }
     return results
 }

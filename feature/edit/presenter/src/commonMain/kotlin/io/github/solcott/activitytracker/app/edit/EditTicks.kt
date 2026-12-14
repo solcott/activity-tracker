@@ -177,7 +177,7 @@ internal fun rememberEditTicks(
 
     val seeded = seededRows(shown)
     val rows = edits.edited ?: seeded
-    (cragRoutes.orEmpty() + results).forEach { edits.known[it.uri.value] = it.tickable() }
+    (cragRoutes.orEmpty() + results.orEmpty()).forEach { edits.known[it.uri.value] = it.tickable() }
     val change =
         edits.edited
             ?.takeIf { edited -> edited.map { it.tick } != seeded.map { row -> row.tick } }
@@ -240,13 +240,13 @@ private fun TakePickedRoute(picks: RoutePicks, crag: String?, edits: TickEdits, 
     }
 }
 
-/** Add route's list: [crag]'s routes ([cragRoutes], null while they load) or the search's [results] for [query]. */
+/** Add route's list: [crag]'s routes ([cragRoutes], null while they load) or the search's [results] for [query] (null until it answers). */
 private fun addRouteList(
     crag: String?,
     hasCrag: Boolean,
     cragRoutes: List<RouteView>?,
     query: TextFieldState,
-    results: List<RouteView>,
+    results: List<RouteView>?,
 ): AddRouteList {
     val listed = cragRoutes.orEmpty().map { RouteTexts.basic(it) }
     val typed = query.text.trim().isNotEmpty()
@@ -256,8 +256,8 @@ private fun addRouteList(
         cragSystem = listed.groupingBy { it.gradeSystem }.eachCount().maxByOrNull { it.value }?.key,
         loading = hasCrag && cragRoutes == null,
         query = query,
-        results = results.map { RouteTexts.basic(it) }.toImmutableList(),
-        noResults = typed && results.isEmpty(),
+        results = results.orEmpty().map { RouteTexts.basic(it) }.toImmutableList(),
+        noResults = typed && results?.isEmpty() == true,
         offersMissing = hasCrag,
     )
 }
@@ -279,15 +279,18 @@ private fun rememberCragRoutes(crag: String?, routes: RouteRepository): List<Rou
     return listed
 }
 
-/** The routes named [query], those at [crag] first, a moment after the athlete stops typing; none for a blank query or a failed search. */
+/**
+ * The routes named [query], those at [crag] first, a moment after the athlete stops typing; empty for a blank query, null while the search
+ * is on its way and after it failed, so No results shows only for an answer.
+ */
 @Composable
-private fun rememberRouteSearch(query: String, crag: String?, routes: RouteRepository): List<RouteView> {
+private fun rememberRouteSearch(query: String, crag: String?, routes: RouteRepository): List<RouteView>? {
     val results by
-        produceState(emptyList<RouteView>(), query, crag) {
-            value = emptyList()
+        produceState<List<RouteView>?>(emptyList(), query, crag) {
+            value = if (query.isEmpty()) emptyList() else null
             if (query.isEmpty()) return@produceState
             delay(SEARCH_DEBOUNCE_MS)
-            value = runSuspendCatching { routes.search(query, crag?.let(::AtUri)) }.getOrNull().orEmpty()
+            value = runSuspendCatching { routes.search(query, crag?.let(::AtUri)) }.getOrNull()
         }
     return results
 }
