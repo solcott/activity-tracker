@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: A race may ask for a course grant
-A race SHALL be able to carry a course-grant request with a contact and a note on its land managers' permission, saved with the event. Removing the request, the race or the event SHALL withdraw it. Only races whose window is at most 72 hours SHALL be able to ask; the AppView SHALL ignore a request on a longer race.
+A race SHALL be able to carry a course-grant request with a contact and a note on its land managers' permission, saved with the event. Removing the request, the race or the event SHALL withdraw it. A grant SHALL cover the race's whole window, whatever its length within the race's 31-day limit, plus 6 hours after it.
 
 #### Scenario: Asking
 - **WHEN** Wasatch Trail Series' club asks for a course grant on Corner Canyon Classic, whose window is Sat 7:00 AM to 2:00 PM, and saves
 - **THEN** the grant is waiting for an operator
 
 #### Scenario: A long challenge
-- **WHEN** a race's window is 21 days
-- **THEN** Course closures says course grants are for races up to 3 days, and no request is kept
+- **WHEN** a resort's uphill challenge with a 21-day window asks for a course grant and an operator approves it
+- **THEN** its closures count for the 21 days and 6 hours after
 
 ### Requirement: A changed course or window asks again
 A rewrite that changes a race's course or window after an operator decided its grant SHALL set the grant back to waiting. A change to the request's text or the everyday-board choice SHALL keep the decision.
