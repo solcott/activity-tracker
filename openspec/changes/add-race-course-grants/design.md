@@ -51,7 +51,7 @@ course_grant_requests (event_uri PK, contact, about, indexed_at)   -- the text, 
 ```
 
 - **Keyed by the event**, since the stewardship tables allow one grant per organization.
-- **Indexing:** a request on a valid race of a race organizer's club inserts `waiting` with `requested_at`, or keeps the row. A rewrite that changes the window or the course (`course_hash`) after a decision sets the row back to `waiting` with the new `requested_at`: an operator approved a course and a window, not whatever the event says next. A rewrite changing only the text, or `leaveOffBoards`, keeps the decision. Removing `courseGrant`, the `race`, or the event deletes both rows (the request is the club's, so the club can withdraw it); a cancelled event's grant stops counting (decision 2).
+- **Indexing:** a request on a valid race of a verified race organizer's club inserts `waiting` with `requested_at`, or keeps the row. A rewrite that changes the window or the course (`course_hash`) after a decision sets the row back to `waiting` with the new `requested_at`: an operator approved a course and a window, not whatever the event says next. A rewrite changing only the text, or `leaveOffBoards`, keeps the decision. Removing `courseGrant`, the `race`, or the event deletes both rows (the request is the club's, so the club can withdraw it); a cancelled event's grant stops counting (decision 2).
 - **Decisions:** `CourseGrantDecisions` (beside `StewardshipDecisions`): approve and reject while waiting, revoke while approved. Each is refused when the request was indexed again since the operator's page loaded (`seen`, as for stewardships), and when the race's window has already ended plus 6 hours (nothing left to grant). The row keeps the latest decision; the audit trail is the `admin_actions` row each action writes (`courseGrants.approve`, `.reject`, `.revoke`, with the event URI as target).
 - **Alternatives:** rows in `stewardships` keyed by event URI (rejected: every reader of `stewardships` assumes an organization, and a grant's area, boundary and lapse rules don't fit a race); narrowing (rejected for now: a narrowed course is a different race, which the organizer can save and ask again for).
 
@@ -64,7 +64,7 @@ A course grant counts while all of these hold, decided when read, as for steward
 
 An organization that isn't verified can't ask: the Course closures row says to verify first, and the AppView keeps no request from it (it is read again when the organization verifies, from the event details it holds).
 
-**Window cap:** a course grant needs a race window of at most **72 hours**. `add-race-organizers` allows windows up to 31 days for challenges that run for weeks; closing a trail or emptying its everyday boards for weeks is a different thing from race day, and stewards and land managers already cover longer closures. A longer race keeps its board and gets no grant: the row says "Course grants are for races up to 3 days". (Open for the user: see Open Questions.)
+**No cap beyond the race's own:** a course grant covers the race's whole window, up to `add-race-organizers`' 31-day limit, plus the 6-hour grace (the user's pick, Dec 14, 2026). A resort's weeks-long uphill challenge can hold one; the operator sees the window's length in the review and decides.
 
 ### 3. Trail updates may carry a start and an end, for any steward
 `club.trailUpdate` gains optional `startsAt` and `endsAt` (datetimes). With them, the update's **status** applies only from `startsAt` to `endsAt`; its notice and tags show as today, from when it was posted until `expiresAt`, so a steward can announce "Closed Sat 7:00 AM – 2:00 PM" ahead of time.
@@ -86,7 +86,7 @@ An organization that isn't verified can't ask: the Course closures row says to v
 `club.eventDetails#race` gains `leaveOffEverydayBoards` (boolean, default false: race efforts count, as the proposal says). It applies only while the race's course grant counts (decision 2, without the grace: efforts are held from `window_start` to `window_end`).
 
 - **Storage:** a derived table `course_board_holds (event_uri, segment_uri, starts_at, ends_at)`, one row per course segment of each race whose grant counts or will count (approved, verified, linked, not cancelled, `leaveOffBoards`), written only by `refreshCourseHolds(event)`. `segment_board_efforts` gains `race_held BOOLEAN NOT NULL DEFAULT FALSE`: true when the effort's segment has a hold whose window holds its `started_at`.
-- **Readers:** everyday leaderboards (`placesOn`, every period and scope), the board type list (`boardsOf`), activity ranks (`topRanks`) and trail leaders leave `race_held` rows out. **Mayors and site Regulars keep them**: they count riding, not speed, and a race lap is a ride. **Race boards read them** (they are the race). `getActivitySegments` serves the athlete's own held effort `notRanked: race` with the race's name if they may see the event.
+- **Readers:** everyday leaderboards (`placesOn`, every period and scope), the board type list (`boardsOf`), activity ranks (`topRanks`), trail leaders and Mayors boards (`getSegmentMayors`, over the same `boardOf` predicate) leave `race_held` rows out, so a race can't crown a Mayor (the user's pick, Dec 14, 2026). **Site Regulars keep them**: they count visits to a place, and a race visit is one. **Race boards read them** (they are the race). `getActivitySegments` serves the athlete's own held effort `notRanked: race` with the race's name if they may see the event.
 - **Writers** (the list in `BoardEfforts.kt` grows by one input and one writer):
   - every existing writer computes `race_held` with the row from `course_board_holds`, so new efforts, tier changes and rebuilds need nothing more;
   - `refreshCourseHolds(event)` replaces the event's holds and refreshes `segment_board_efforts.race_held` for the efforts on those segments within the old and new windows (a new scope: by segment and time range), under `lockBoardAuthors` for the authors it touches. It is called by everything that changes whether a hold counts: an operator's decision, indexing or deleting the event details (race, window, course, `leaveOffEverydayBoards`, cancellation), the club no longer being a race organizer or the link breaking (`OrganizationIndex`, the club profile), and the organization's verification changing (`recheckHandle`/`recheckClubHandle`, outside verifications, `org_classes`);
@@ -102,7 +102,7 @@ The Stewards page (`admin/StewardsPage.kt`) gains a Course grants section above 
 
 ### 7. Clients (surface brief `t-activitytracker-app-club-clubeventui-kt-10f38c05`, 4A)
 - **Race card in Edit event** gains two rows under Course and Window:
-  - **Course closures**, with a state badge: Not asked, Waiting, Approved, Declined, Revoked, or "Changed · waiting" after a course or window change. Opens a sheet naming who the course crosses (from `club.getCourseCrossings`, decision 8), the grant window ("Sat, May 16 · 7:00 AM – 8:00 PM, 6 hours after the race"), the Contact and About fields, and Ask for a course grant (or Withdraw). Saved with the event from the save bar. Not offered when the window is over 72 hours or the organization isn't verified (the row says why).
+  - **Course closures**, with a state badge: Not asked, Waiting, Approved, Declined, Revoked, or "Changed · waiting" after a course or window change. Opens a sheet naming who the course crosses (from `club.getCourseCrossings`, decision 8), the grant window ("Sat, May 16 · 7:00 AM – 8:00 PM, 6 hours after the race"), the Contact and About fields, and Ask for a course grant (or Withdraw). Saved with the event from the save bar. Not offered while the organization isn't verified (the row says why).
   - **Count on everyday leaderboards**, a switch, on by default; its caption says it applies once the grant is approved.
 - **Our trails:** a club holding a grant lists the course segments under the race's name; the status sheet opens with Schedule on, Starts and Ends filled with the race window. For any steward, the status sheet's Schedule row (decision 3).
 - **Segment and Trail pages:** the race organizer's line between the land manager's and the steward's ("Closed for a race until 2:00 PM, per Wasatch Trail Series"), and a scheduled closure as "Closed Sat 7:00 AM – 2:00 PM" ahead of it.
@@ -134,7 +134,7 @@ One Flyway migration, **V131** (V127 venues and V128 amenities on `web-shell-nex
 - [Two races on one segment at once] → The earlier approved grant's update is served; both races' holds apply to the boards.
 - [A scheduled closure and an "Open" posted after it disagree] → Decision 3: the windowed one leads while in effect, then the standing status returns.
 - [`refreshCourseHolds` misses a writer and the flag drifts] → `BoardEffortsTest` compares each writer with a rebuild; the Health page's drift check and rebuild cover `race_held` too.
-- [Efforts held off for a race nobody ran] → Only while the grant counts, at most 72 hours; revoking clears it.
+- [Efforts held off for a race nobody ran] → Only while the grant counts, which an operator approved for that window; revoking clears it at once.
 
 ## Migration Plan
 
@@ -142,5 +142,4 @@ V131 adds the tables and columns. The indexer fills requests and grants as event
 
 ## Open Questions
 
-- **The 72-hour cap on course grants** (decision 2) is this plan's default; the user may prefer another limit, or grants for long challenges with closures capped separately.
-- Whether Mayors should leave race-day efforts out too (decision 5 keeps them, since Mayors count riding).
+None: the user settled the plan's two defaults on Dec 14, 2026 (no cap beyond the race window, decision 2; Mayors leave held efforts out, decision 5).
