@@ -22,4 +22,4 @@ A course grant SHALL be asked for and SHALL count only while its organization is
 
 #### Scenario: Domain stops verifying
 - **WHEN** wasatchtrails.org stops resolving back to @wasatchtrails.org during an approved grant's window
-- **THEN** the grant stops counting, its closures no longer apply, and race-day efforts are back on the everyday boards
+- **THEN** the grant stops counting and its closures no longer apply

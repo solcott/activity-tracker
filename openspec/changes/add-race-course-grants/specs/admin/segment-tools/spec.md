@@ -27,4 +27,4 @@ An operator SHALL be able to approve or reject a waiting course grant and revoke
 
 #### Scenario: Revoking
 - **WHEN** an operator revokes an approved grant during the race
-- **THEN** the organizer's closures stop applying and race-day efforts return to the everyday boards
+- **THEN** the organizer's closures stop applying, and the race's efforts are no longer marked as race efforts
