@@ -55,6 +55,18 @@ class RouteTicksTest : RouteTestBase() {
     }
 
     @Test
+    fun anIndoorClimbsDetailsServeNoTicks() = testApplication {
+        application { appView(config, db, verifier) }
+        follow(bob, alice)
+        climb("3c1", subSport = "indoor")
+        tickDetails("3c1", Visibility.FOLLOWERS, tick(chris))
+        val details = activityOf("3c1", bob).details.orEmpty()
+        assertEquals(listOf(Visibility.FOLLOWERS), details.map { it.visibility })
+        assertNull(details.single().record.ticks, "an indoor climb takes no ticks, from its details either")
+        assertNull(activityOf("3c1", bob).tickSummary)
+    }
+
+    @Test
     fun ticksNarrowedThenWidenedFollowTheirRecord() = testApplication {
         application { appView(config, db, verifier) }
         follow(bob, alice)
@@ -232,6 +244,67 @@ class RouteTicksTest : RouteTestBase() {
         climb("3c1", tick(chris, felt = "5.11b"))
         climb("3c2", tick(chris, felt = "5.11b"), did = bob)
         assertNull(client.xrpcOk(GetRoute.method, mapOf("uri" to chris)).route.consensus)
+    }
+
+    @Test
+    fun aProposedRouteIsCountedButListedOnlyToItsCreatorAndTickers() = testApplication {
+        application { appView(config, db, verifier) }
+        route("3ra", "Crack Attack", grade = "5.12a", did = bob)
+        val proposed = routeUri("3ra", bob)
+        climb("3c1", tick(chris), tick(proposed))
+        val toCarol = activityOf("3c1", carol)
+        assertEquals(listOf(chris), toCarol.ticks?.map { it.route.uri.value })
+        assertEquals(2, toCarol.tickSummary?.count)
+        assertEquals(2, toCarol.tickSummary?.sends)
+        assertEquals(listOf(chris, proposed), activityOf("3c1", alice).ticks?.map { it.route.uri.value }, "the ticker's")
+        assertEquals(listOf(chris, proposed), activityOf("3c1", bob).ticks?.map { it.route.uri.value }, "the creator's")
+        suspend fun pyramidRoutes(viewer: String) =
+            client.xrpcOk(GetPyramid.method, mapOf("actor" to alice, "period" to "all"), viewer).pyramids.flatMap { pyramid ->
+                pyramid.grades.flatMap { grade -> grade.routes.map { it.route.uri.value } }
+            }
+        assertEquals(listOf(chris), pyramidRoutes(carol))
+        assertEquals(listOf(proposed, chris), pyramidRoutes(alice))
+    }
+
+    @Test
+    fun anArchivedRouteOpensOnlyToItsCreatorAndTickers() = testApplication {
+        application { appView(config, db, verifier) }
+        route("3ra", "Crack Attack", did = alice)
+        val archived = routeUri("3ra", alice)
+        climb("3c1", tick(archived))
+        statusPass(days = 181)
+        assertEquals("archived", routeStatus(archived))
+        assertEquals("NotFound", client.xrpcError(GetRoute.method, mapOf("uri" to archived), carol))
+        assertEquals("NotFound", client.xrpcError(GetRouteAscents.method, mapOf("route" to archived), carol))
+        assertEquals(archived, client.xrpcOk(GetRoute.method, mapOf("uri" to archived), alice).route.uri.value)
+    }
+
+    @Test
+    fun aDuplicateOfAProposedRouteOpensOnlyWhereTheOriginalDoesAndToItsCreator() = testApplication {
+        application { appView(config, db, verifier) }
+        route("3ra", "Crack Attack", did = alice)
+        route("3rb", "crack attack", did = bob)
+        val duplicate = routeUri("3rb", bob)
+        assertEquals("duplicate", routeStatus(duplicate))
+        assertEquals("NotFound", client.xrpcError(GetRoute.method, mapOf("uri" to duplicate), carol))
+        assertEquals("NotFound", client.xrpcError(GetRouteAscents.method, mapOf("route" to duplicate), carol))
+        assertEquals(duplicate, client.xrpcOk(GetRoute.method, mapOf("uri" to duplicate), bob).route.uri.value)
+        assertEquals(duplicate, client.xrpcOk(GetRoute.method, mapOf("uri" to duplicate), alice).route.uri.value)
+        climb("3c1", tick(duplicate), did = carol, tier = Visibility.SELF)
+        assertEquals(duplicate, client.xrpcOk(GetRoute.method, mapOf("uri" to duplicate), carol).route.uri.value, "a ticker of it")
+    }
+
+    @Test
+    fun aViewerAdmittedToTwoCopiesMidMoveReadsTheNarrowersTicksAlone() = testApplication {
+        application { appView(config, db, verifier) }
+        follow(bob, alice)
+        // Mid-move: the Public record still lists chris, the Followers details record lists burrito.
+        climb("3c1", tick(chris))
+        tickDetails("3c1", Visibility.FOLLOWERS, tick(burrito))
+        assertEquals(emptyList(), client.xrpcOk(GetRouteAscents.method, mapOf("route" to chris), bob).ascents)
+        assertEquals(1, client.xrpcOk(GetRouteAscents.method, mapOf("route" to burrito), bob).ascents.size)
+        assertEquals(1, client.xrpcOk(GetRouteAscents.method, mapOf("route" to chris), carol).ascents.size)
+        assertEquals(listOf(burrito), activityOf("3c1", bob).ticks?.map { it.route.uri.value })
     }
 
     @Test
