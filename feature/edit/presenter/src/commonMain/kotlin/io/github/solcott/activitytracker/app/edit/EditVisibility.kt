@@ -93,13 +93,16 @@ internal constructor(
 
     /**
      * [choice] as the form has it now: Map, newly offered by a venue named on an activity with no map data and not yet chosen, starts at
-     * the athlete's Map default (capped at the activity), as a new activity's would.
+     * the athlete's Map default (capped at the activity), as a new activity's would. Once the venue is unnamed again, Map leaves the choice
+     * with it, even after another change kept its prefill.
      */
     private val shown: VisibilityChoice?
         get() {
             val now = choice ?: return null
+            val venueMap = DetailCategory.MAP !in offered
+            if (venueMap && !namesVenue()) return now.copy(details = now.details - DetailCategory.MAP)
             val mapDefault = defaults?.tiers?.get(DetailCategory.MAP)
-            val prefill = namesVenue() && DetailCategory.MAP !in offered && !mapChosen && mapDefault != null
+            val prefill = venueMap && !mapChosen && mapDefault != null
             return if (prefill) now.withCategory(DetailCategory.MAP, checkNotNull(mapDefault)) else now
         }
 
