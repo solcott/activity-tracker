@@ -33,7 +33,7 @@ fun SiteRegularsPresenter(screen: SiteRegularsScreen, navigator: Navigator, site
             viewerOf = { it.viewer },
             athleteOf = { entry: SiteRegularEntry -> entry.athlete },
         ) { cursor ->
-            sites.regularsPage(uri, period, scope, cursor)
+            sites.regularsPage(uri, period, scope, cursor, sport = screen.sport)
         }
 
     val name = rememberShownName(screen.name, uri) { sites.site(uri).currentName }

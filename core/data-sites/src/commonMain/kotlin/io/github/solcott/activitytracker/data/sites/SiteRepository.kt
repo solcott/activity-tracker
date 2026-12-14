@@ -58,9 +58,12 @@ class SiteRepository(private val clients: SessionClients) {
     /** [site] as a stream: loading, then the site or why it couldn't be read. Each collection reads it again. */
     fun siteOutcome(uri: AtUri): Flow<Outcome<SiteView>> = outcomeFlow { site(uri) }
 
-    /** One page of the visits to [site] the viewer may see (dives, for a dive site), newest first. */
-    suspend fun divesPage(site: AtUri, cursor: String? = null): Outcome<Page<ActivityView, Unit>> = outcomeOf {
-        val output = clients.appView.query(GetSiteVisits.method, GetSiteVisits.Params(site, cursor = cursor))
+    /**
+     * One page of the visits to [site] the viewer may see (dives, for a dive site), newest first; a venue's narrowed to [sport] when given
+     * (sites/venues).
+     */
+    suspend fun divesPage(site: AtUri, cursor: String? = null, sport: String? = null): Outcome<Page<ActivityView, Unit>> = outcomeOf {
+        val output = clients.appView.query(GetSiteVisits.method, GetSiteVisits.Params(site, cursor = cursor, sport = sport))
         Page(output.visits, Unit, output.cursor)
     }
 
@@ -69,18 +72,22 @@ class SiteRepository(private val clients: SessionClients) {
         clients.appView.query(GetSiteConditions.method, GetSiteConditions.Params(site)).conditions
     }
 
-    /** One page of [site]'s Regulars board for [period] (a `RegularsPeriod` value) and [scope], with the viewer's own entry as its meta. */
+    /**
+     * One page of [site]'s Regulars board for [period] (a `RegularsPeriod` value) and [scope], with the viewer's own entry as its meta; a
+     * venue's counting only [sport]'s visits when given (sites/venues).
+     */
     suspend fun regularsPage(
         site: AtUri,
         period: String,
         scope: String,
         cursor: String? = null,
         limit: Int? = null,
+        sport: String? = null,
     ): Outcome<Page<SiteRegularEntry, RegularsMeta>> = outcomeOf {
         val output =
             clients.appView.query(
                 GetSiteRegulars.method,
-                GetSiteRegulars.Params(site, period = period, scope = scope, limit = limit, cursor = cursor),
+                GetSiteRegulars.Params(site, period = period, scope = scope, limit = limit, cursor = cursor, sport = sport),
             )
         Page(output.entries, RegularsMeta(output.viewer), output.cursor)
     }

@@ -21,10 +21,12 @@ import io.github.solcott.uistate.pagedStateOf
 /**
  * The Regulars board of the active site at [uri] (sites/site-regulars), titled [name] (its current name, loaded, when null: opened by link,
  * ui/deep-links): athletes by how many visits they have there, counted as [kind]'s visits ("31 dives" at a dive site, "31 visits" at a
- * summit or pass). Like [name], [kind] only says how the board was reached, so a link leaves it out and the board counts dives.
+ * summit or pass). Like [name], [kind] only says how the board was reached, so a link leaves it out and the board counts dives. [sport]
+ * narrows a venue's board to one activity sport (sites/venues), as its page's sport choice did; a link leaves it out and counts every
+ * sport.
  */
 @CircuitSerializable(SessionScope::class)
-data class SiteRegularsScreen(val uri: String, val name: String? = null, val kind: String? = null) : Screen
+data class SiteRegularsScreen(val uri: String, val name: String? = null, val kind: String? = null, val sport: String? = null) : Screen
 
 @Immutable
 data class SiteRegularsState(
