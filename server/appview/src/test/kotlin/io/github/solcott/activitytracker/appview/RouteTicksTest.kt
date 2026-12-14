@@ -169,6 +169,24 @@ class RouteTicksTest : RouteTestBase() {
     }
 
     @Test
+    fun aSendSaysWhichGoItTookCountingOnlyTicksTheViewerMaySee() = testApplication {
+        application { appView(config, db, verifier) }
+        follow(bob, alice)
+        climb("3c1", tick(chris, result = "attempt"), startedAt = "2026-09-01T08:00:00Z")
+        climb("3c2", tick(chris, result = "attempt"), startedAt = "2026-09-08T08:00:00Z", tier = Visibility.FOLLOWERS)
+        climb("3c3", tick(chris), startedAt = "2026-09-15T08:00:00Z")
+        climb("3c4", tick(chris, result = "repeat"), tick(burrito, result = "flash"), startedAt = "2026-09-22T08:00:00Z")
+
+        // bob may see both attempts: the redpoint was alice's 3rd go, the repeat and the flash their 1st.
+        val ascents = client.xrpcOk(GetRouteAscents.method, mapOf("route" to chris), bob).ascents
+        assertEquals(listOf(1, 3, null, null), ascents.map { it.go })
+        assertEquals(listOf(3), activityOf("3c3", bob).ticks?.map { it.go })
+        assertEquals(listOf(1, 1), activityOf("3c4", bob).ticks?.map { it.go })
+        // carol may see only the public attempt: to her it was the 2nd go.
+        assertEquals(listOf(1, 2, null), client.xrpcOk(GetRouteAscents.method, mapOf("route" to chris), carol).ascents.map { it.go })
+    }
+
+    @Test
     fun anAthleteHiddenFromLeaderboardsIsLeftOutButSeesTheirOwn() = testApplication {
         application { appView(config, db, verifier) }
         hideFromBoards(bob)

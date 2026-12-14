@@ -1088,7 +1088,8 @@
       "properties": {
         "tick": { "type": "ref", "ref": "app.activitytracker.feed.activity#tick" },
         "route": { "type": "ref", "ref": "#routeViewBasic", "description": "The route, resolved to the route it duplicates. A tick whose route isn't indexed or served is left out of the activity's ticks (and still counted in its tickSummary)." },
-        "firstSend": { "type": "boolean", "description": "A send with no earlier send of the route among the athlete's ticks the viewer may see." }
+        "firstSend": { "type": "boolean", "description": "A send with no earlier send of the route among the athlete's ticks the viewer may see." },
+        "go": { "type": "integer", "minimum": 1, "description": "For a send, which go it took: 1 plus the athlete's ticks of the route (or a route duplicating it) since their previous send of it, among the ticks the viewer may see. Absent for any other result." }
       }
     },
     "tickSummary": {
@@ -1110,7 +1111,8 @@
         "activity": { "type": "string", "format": "at-uri" },
         "startedOn": { "type": "string", "maxLength": 10, "description": "The activity's local date, as YYYY-MM-DD." },
         "tick": { "type": "ref", "ref": "app.activitytracker.feed.activity#tick" },
-        "send": { "type": "boolean", "default": false }
+        "send": { "type": "boolean", "default": false },
+        "go": { "type": "integer", "minimum": 1, "description": "For a send, which go it took: 1 plus the athlete's ticks of the route (or a route duplicating it) since their previous send of it, among the ticks the viewer may see. Absent for any other result." }
       }
     },
     "pyramid": {
