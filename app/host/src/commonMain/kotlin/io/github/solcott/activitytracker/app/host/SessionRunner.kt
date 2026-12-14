@@ -6,7 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.app.SessionMode
 import io.github.solcott.activitytracker.app.sessionModeOf
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.FormyDeleteSweep

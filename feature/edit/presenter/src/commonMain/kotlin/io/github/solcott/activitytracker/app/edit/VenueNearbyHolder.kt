@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.record.VenueEvent
 import io.github.solcott.activitytracker.app.record.VenueNearby
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.sites.NearVenue
 import io.github.solcott.activitytracker.data.sites.VenuePicks
 import io.github.solcott.activitytracker.location.GeoPoint

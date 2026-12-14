@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.activityfile.ImportedFile
 import io.github.solcott.activitytracker.activityfile.SourceFile
 import io.github.solcott.activitytracker.activityfile.TimeZones
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
@@ -197,14 +198,10 @@ class BatchSaveRunner(
         var failure: Throwable? = null
         try {
             // Every write the save queues, combines included, waits behind the athlete's own (data/outbox).
-            BulkWrites.run { runSave(save) }
+            // Any failure queueing stops the run where it was; what's saved stays saved.
+            runSuspendCatching { BulkWrites.run { runSave(save) } }.onFailure { failure = it }
         } catch (_: SaveCancelled) {
             store.end(save.batchId)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            // Any failure queueing stops the run where it was; what's saved stays saved.
-            failure = e
         } finally {
             saves.ended(save.batchId, failure)
         }
@@ -370,7 +367,7 @@ internal class PlanDrafting(
         reader.readEach(byFile.keys) { ref, result ->
             // A file is reported again as failed when its archive fails after it: the first report stands.
             if (!done.add(ref)) return@readEach
-            val read = result.getOrNull()?.let { found -> runCatchingRead { found to files.readFile(found.bytes) } }
+            val read = result.getOrNull()?.let { found -> runSuspendCatching { found to files.readFile(found.bytes) }.getOrNull() }
             byFile.getValue(ref).forEach { item ->
                 onDraft(item, read?.let { (found, file) -> draft(item, found, file) })
                 drafted(ref)
@@ -422,7 +419,7 @@ internal class PlanDrafting(
         val source =
             if (plan.originalTooLarge) null
             else if (ref in originals) originals[ref]
-            else runCatchingRead { SourceFile.prepare(found.bytes, found.name, read) }.also { originals[ref] = it }
+            else runSuspendCatching { SourceFile.prepare(found.bytes, found.name, read) }.getOrNull().also { originals[ref] = it }
         return importDraft(
                 placed,
                 plan.type,
@@ -443,17 +440,6 @@ internal class PlanDrafting(
             .withVisibility(plan.visibilityChoice)
     }
 }
-
-/** [block]'s result, or null when reading a file failed: that file's activities are skipped. Cancellation still propagates. */
-@Suppress("TooGenericExceptionCaught") // Any failure reading one file is that file's.
-private inline fun <T> runCatchingRead(block: () -> T): T? =
-    try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }
 
 /** A saved batch's [item], and its [draft], or null when its file can't be read again. */
 internal data class ItemDraft(val item: ImportSaveItemEntity, val draft: ActivityDraft?)

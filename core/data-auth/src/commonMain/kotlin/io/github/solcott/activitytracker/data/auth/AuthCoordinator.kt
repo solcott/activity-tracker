@@ -7,7 +7,7 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.identity.HandleNotFoundException
 import io.github.solcott.activitytracker.atproto.oauth.SignUpNotFinishedException
 import io.github.solcott.activitytracker.atproto.oauth.SignUpUnsupportedException
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.toDataError
 import io.ktor.http.decodeURLQueryComponent
 import io.ktor.http.parseQueryString

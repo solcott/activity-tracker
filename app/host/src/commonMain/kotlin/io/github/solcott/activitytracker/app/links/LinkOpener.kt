@@ -6,7 +6,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.Handle
 
 /** Where a link goes for the signed-in viewer: [tab], or the tab shown when null, and the [chain] pushed there (ui/deep-links). */

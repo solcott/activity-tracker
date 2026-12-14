@@ -3,8 +3,8 @@ package io.github.solcott.activitytracker.data.profile
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.FieldChange
 import io.github.solcott.activitytracker.data.activity.RecordMerge
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor

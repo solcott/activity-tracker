@@ -2,7 +2,7 @@ package io.github.solcott.activitytracker.app.background
 
 import io.github.solcott.activitytracker.activityfile.FitDecoder
 import io.github.solcott.activitytracker.app.appGraph
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.account.AccountJobLauncher
 import io.github.solcott.activitytracker.data.db.DataExportEntity
 import kotlinx.cinterop.BetaInteropApi

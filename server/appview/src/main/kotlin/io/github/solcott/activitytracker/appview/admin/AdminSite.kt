@@ -6,7 +6,7 @@ import io.github.solcott.activitytracker.appview.AppViewConfig
 import io.github.solcott.activitytracker.appview.ops.AdminPlacement
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.oauth.PendingAuthorization
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.http.ContentType
 import io.ktor.http.Cookie

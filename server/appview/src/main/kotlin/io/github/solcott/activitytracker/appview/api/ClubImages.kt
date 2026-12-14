@@ -4,7 +4,7 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.segments.isLiveTrailUpdatePhoto
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid

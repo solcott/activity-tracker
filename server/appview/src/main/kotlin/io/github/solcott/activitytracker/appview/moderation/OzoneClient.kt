@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.appview.moderation
 
 import io.github.solcott.activitytracker.appview.AppViewConfig
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.atproto.CreateSession
 import io.github.solcott.activitytracker.lexicon.atproto.GetServiceAuth

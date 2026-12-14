@@ -7,7 +7,7 @@ import io.github.solcott.activitytracker.atproto.crypto.randomToken
 import io.github.solcott.activitytracker.atproto.crypto.sha256
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.identity.ResolvedIdentity
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle

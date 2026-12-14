@@ -16,7 +16,7 @@ import com.slack.circuit.subcircuit.SubPresenter
 import dev.zacsweers.metro.Inject
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.rememberTickingNow
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.location.SensorDevice
 import io.github.solcott.activitytracker.location.SensorKind

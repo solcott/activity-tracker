@@ -6,6 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(projects.coreCoroutines)
             api(projects.coreLexicon)
             api(libs.kermit)
             api(libs.kotlinx.coroutines.core)

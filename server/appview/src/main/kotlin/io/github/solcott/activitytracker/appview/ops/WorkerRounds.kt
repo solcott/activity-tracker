@@ -1,6 +1,6 @@
 package io.github.solcott.activitytracker.appview.ops
 
-import kotlin.coroutines.cancellation.CancellationException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -11,16 +11,14 @@ import org.slf4j.Logger
  * Runs [block] as one step of a worker: a failure is reported to this worker and logged with [what] (a capitalised phrase such as "Checking
  * due handles"), never thrown, so the worker carries on. Cancellation propagates. Returns the block's result, or null when it failed.
  */
-suspend fun <T : Any> WorkerHandle.attempt(log: Logger, what: String, block: suspend () -> T): T? =
-    try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+suspend fun <T : Any> WorkerHandle.attempt(log: Logger, what: String, block: suspend () -> T): T? = runSuspendCatching {
+    block()
+}
+    .onFailure { e ->
         failure(e)
         log.warn("{} failed; retrying: {}", what, e.message)
-        null
     }
+    .getOrNull()
 
 /**
  * The steps of a worker whose rounds have several: each step [invoke]d is [attempt]ed, so a failing one is logged with its phrase and
@@ -78,15 +76,14 @@ suspend fun WorkerHandle.reconnecting(
 ): Nothing {
     var backoff = INITIAL_BACKOFF
     while (true) {
-        try {
+        runSuspendCatching {
             connect()
             backoff = INITIAL_BACKOFF
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            failure(e)
-            onFailure(e, backoff)
         }
+            .onFailure { e ->
+                failure(e)
+                onFailure(e, backoff)
+            }
         delay(backoff)
         backoff = (backoff * 2).coerceAtMost(maxBackoff)
     }

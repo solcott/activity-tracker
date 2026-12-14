@@ -13,7 +13,7 @@ internal data class PublishResult(
     val duplicates: List<String> = emptyList(),
     val present: List<String> = emptyList(),
     val gone: List<String> = emptyList(),
-    val stoppedBy: Exception? = null,
+    val stoppedBy: Throwable? = null,
 )
 
 /**

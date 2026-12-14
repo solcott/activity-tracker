@@ -15,7 +15,7 @@ import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.record.VenueNoun
 import io.github.solcott.activitytracker.app.record.VenueOption
 import io.github.solcott.activitytracker.app.rememberSingleFlight
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.VenueChange
 import io.github.solcott.activitytracker.data.segments.SegmentMatching
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository

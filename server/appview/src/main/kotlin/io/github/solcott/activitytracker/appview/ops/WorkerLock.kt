@@ -1,9 +1,9 @@
 package io.github.solcott.activitytracker.appview.ops
 
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import java.sql.Connection
 import java.sql.DriverManager
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.system.exitProcess
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -107,11 +107,10 @@ class WorkerLock private constructor(private val connection: Connection?, privat
          * [acquire] for the worker role's start-up, which waits in the background while the server is up: a database that can't be reached
          * ends the process, as it did when the lock was taken before the server started.
          */
-        suspend fun acquireOrExit(url: String, user: String, password: String, machine: String? = null): WorkerLock =
-            try {
-                acquire(url, user, password, machine)
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                if (e is CancellationException) throw e
+        suspend fun acquireOrExit(url: String, user: String, password: String, machine: String? = null): WorkerLock = runSuspendCatching {
+            acquire(url, user, password, machine)
+        }
+            .getOrElse { e ->
                 log.error("Couldn't take the worker lock; stopping", e)
                 exitProcess(EXIT_NO_LOCK)
             }

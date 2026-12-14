@@ -2,7 +2,7 @@
 
 package io.github.solcott.activitytracker.segmentimporter
 
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
@@ -44,7 +44,7 @@ internal data class PublishPathsResult(
     val removed: List<String> = emptyList(),
     val released: List<String> = emptyList(),
     val unpathed: Int = 0,
-    val stoppedBy: Exception? = null,
+    val stoppedBy: Throwable? = null,
     val trail: List<String> = emptyList(),
     /** Each path whose photo couldn't be fetched or read, as "<name>: <reason>" (segments/path-media). */
     val photoFailures: List<String> = emptyList(),

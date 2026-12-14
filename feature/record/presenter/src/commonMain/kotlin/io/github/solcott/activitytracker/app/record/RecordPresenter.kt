@@ -30,7 +30,7 @@ import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.app.visibility.rememberNewActivityVisibility
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityRepository

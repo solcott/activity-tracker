@@ -3,7 +3,7 @@ package io.github.solcott.activitytracker.app.record
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.importsave.SavedActivity
 import kotlinx.collections.immutable.ImmutableList

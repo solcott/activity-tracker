@@ -1,9 +1,10 @@
-package io.github.solcott.activitytracker.atproto
+package io.github.solcott.activitytracker.coroutines
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -41,5 +42,40 @@ class RunSuspendCatchingTest {
         job.join()
         assertTrue(job.isCancelled)
         assertNull(result)
+    }
+
+    @Test
+    fun receiverFormReturnsValueAndCatchesExceptions() = runTest {
+        assertEquals(6, "hello!".runSuspendCatching { length }.getOrThrow())
+        val failure = "hello".runSuspendCatching { error("boom") }
+        assertIs<IllegalStateException>(failure.exceptionOrNull())
+    }
+
+    @Test
+    fun receiverFormRethrowsCancellation() = runTest {
+        assertFailsWith<CancellationException> { "hello".runSuspendCatching { throw CancellationException("cancelled") } }
+    }
+
+    @Test
+    fun throwIfRethrowsMatchingFailureAndKeepsOthers() {
+        assertFailsWith<IllegalArgumentException> {
+            runSuspendCatching { throw IllegalArgumentException("bad") }.throwIf { it is IllegalArgumentException }
+        }
+        val kept = runSuspendCatching { error("boom") }.throwIf { it is IllegalArgumentException }
+        assertIs<IllegalStateException>(kept.exceptionOrNull())
+    }
+
+    @Test
+    fun throwIfDoesNotInvokePredicateOnSuccess() {
+        var called = false
+        val value = runSuspendCatching {
+            7
+        }
+            .throwIf {
+                called = true
+                true
+            }
+        assertEquals(7, value.getOrThrow())
+        assertFalse(called)
     }
 }

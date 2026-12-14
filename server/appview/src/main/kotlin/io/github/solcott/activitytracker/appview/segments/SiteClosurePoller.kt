@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.everyRound
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.traildatasets.ClosureDataset
 import io.github.solcott.activitytracker.traildatasets.SiteClosures
 import io.github.solcott.activitytracker.traildatasets.StatusDatasetsRead
@@ -14,7 +15,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -94,15 +94,11 @@ class SiteClosurePoller(
         var succeeded = 0
         for (id in due) {
             val dataset = datasets[id] ?: continue
-            val features =
-                try {
-                    fetch(dataset)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                    log.warn("Polling site closures from {} failed: {}", dataset.id, ErrorSummary.of(e))
-                    null
-                }
+            val features = runSuspendCatching {
+                fetch(dataset)
+            }
+                .onFailure { e -> log.warn("Polling site closures from {} failed: {}", dataset.id, ErrorSummary.of(e)) }
+                .getOrNull()
             val at = clock.now().toEpochMilliseconds()
             db.tx { if (features != null) succeeded(dataset, features, at) else failed(dataset, at) }
             if (features != null) succeeded++

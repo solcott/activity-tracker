@@ -4,7 +4,7 @@ import io.github.solcott.activitytracker.appview.boundedCache
 import io.github.solcott.activitytracker.atproto.identity.IdentityRateLimitedException
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.identity.isResolvableDid
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import java.util.Base64

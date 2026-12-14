@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.activityfile
 
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.throwIf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -328,33 +330,16 @@ class BatchReader(private val sources: List<ImportSource>, private val reader: A
 }
 
 /**
- * [block]'s result, or the [ActivityFileException] (or other failure reading a file) it threw; cancellation still propagates. Parsers can
- * fail in ways of their own (an XML library's exception), all of which mean the file can't be read.
+ * [block]'s result, or the [ActivityFileException] (or other failure reading a file) it threw; cancellation and [CallerFailure] still
+ * propagate. Parsers can fail in ways of their own (an XML library's exception), all of which mean the file can't be read.
  */
-@Suppress("TooGenericExceptionCaught") // Any failure reading one file is that file's, never the batch's.
-private suspend fun <T> runSuspendCatchingFile(block: suspend () -> T): Result<T> =
-    try {
-        Result.success(block())
-    } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-        throw e
-    } catch (e: CallerFailure) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
+private inline fun <T> runSuspendCatchingFile(block: () -> T): Result<T> = runSuspendCatching(block).throwIf { it is CallerFailure }
 
 /** [onRead], whose failures are wrapped as [CallerFailure]s; cancellation still propagates. */
-@Suppress("TooGenericExceptionCaught") // Whatever the caller throws is theirs.
 private fun callersOwn(onRead: suspend (EntryRef, Result<FoundFile>) -> Unit): suspend (EntryRef, Result<FoundFile>) -> Unit =
     { ref, result ->
-        try {
-            onRead(ref, result)
-        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            throw CallerFailure(e)
-        }
+        runSuspendCatching { onRead(ref, result) }.onFailure { throw CallerFailure(it) }
     }
 
 /** What [BatchReader.readEach]'s caller threw handling a file, carried past [runSuspendCatchingFile] so it isn't taken for the file's. */
-private class CallerFailure(override val cause: Exception) : Exception(cause)
+private class CallerFailure(override val cause: Throwable) : Exception(cause)

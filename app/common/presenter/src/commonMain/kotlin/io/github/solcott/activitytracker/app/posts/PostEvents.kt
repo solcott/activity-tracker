@@ -17,7 +17,7 @@ import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.site.SiteScreen
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.feedstate.asSubject
 import io.github.solcott.activitytracker.data.moderation.ReportTarget

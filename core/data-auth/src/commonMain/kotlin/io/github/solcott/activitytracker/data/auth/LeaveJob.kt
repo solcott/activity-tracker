@@ -6,8 +6,8 @@ import dev.zacsweers.metro.ExperimentalMetroApi
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.OnGraphClose
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.applyWrites
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -203,7 +203,7 @@ class LeaveJob(
     suspend fun run() = lock.withLock {
         val recorded = marks.leaving(did)?.let { name -> LeaveStep.entries.firstOrNull { it.name == name } } ?: return@withLock
         var deleted = 0
-        try {
+        runSuspendCatching {
             for (step in LeaveStep.entries.dropWhile { it != recorded }) {
                 marks.setLeaving(did, step.name)
                 progress.value = LeaveProgress(step, deleted)
@@ -214,11 +214,11 @@ class LeaveJob(
                     LeaveStep.Local -> finish()
                 }
             }
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            log.w(e) { "Leaving stopped at ${progress.value?.step}" }
-            progress.value = progress.value?.copy(error = e, pausedUntil = null)
         }
+            .onFailure { e ->
+                log.w(e) { "Leaving stopped at ${progress.value?.step}" }
+                progress.value = progress.value?.copy(error = e, pausedUntil = null)
+            }
     }
 
     private suspend fun discard() {

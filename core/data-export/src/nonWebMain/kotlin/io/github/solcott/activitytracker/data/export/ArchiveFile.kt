@@ -2,7 +2,7 @@
 
 package io.github.solcott.activitytracker.data.export
 
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.delete

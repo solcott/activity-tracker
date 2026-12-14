@@ -34,7 +34,7 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionScopeMissingException

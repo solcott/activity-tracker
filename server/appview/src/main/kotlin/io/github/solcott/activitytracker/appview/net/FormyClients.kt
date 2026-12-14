@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.net
 import io.github.solcott.activitytracker.appview.boundedAsyncCache
 import io.github.solcott.activitytracker.appview.boundedCache
 import io.github.solcott.activitytracker.appview.getOrFetch
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.formy.FormyRecords
 import io.ktor.client.HttpClient
@@ -18,7 +19,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
@@ -64,16 +64,13 @@ class FormyClients(private val http: HttpClient, clock: Clock = Clock.System) {
         val fetchable = FormyRecords.validClientId(clientId) && clientId.toHttpUrlOrNull()?.isHttps == true
         if (!fetchable || failed.getIfPresent(clientId) != null) return null
         return withTimeoutOrNull(WAIT) {
-            try {
-                fetched.getOrFetch(clientId, ::fetch)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                // The network, or metadata that failed a check: either way the app goes unnamed for a while.
-                log.debug("No client metadata for {}: {}", clientId, e::class.simpleName)
-                failed.put(clientId, Unit)
-                null
-            }
+            runSuspendCatching { fetched.getOrFetch(clientId, ::fetch) }
+                .onFailure { e ->
+                    // The network, or metadata that failed a check: either way the app goes unnamed for a while.
+                    log.debug("No client metadata for {}: {}", clientId, e::class.simpleName)
+                    failed.put(clientId, Unit)
+                }
+                .getOrNull()
         }
     }
 

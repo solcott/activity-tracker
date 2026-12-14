@@ -11,7 +11,7 @@ import io.github.solcott.activitytracker.app.background.IosImportSaves
 import io.github.solcott.activitytracker.app.club.CreateClubLimits
 import io.github.solcott.activitytracker.app.host.AppHost
 import io.github.solcott.activitytracker.app.profile.EditProfileLimits
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.export.ExportArchive
 import io.github.solcott.activitytracker.data.export.writeToPath

@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.data.goals
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.clubs.ClubGoalWrites
 import io.github.solcott.activitytracker.data.clubs.ClubRepository

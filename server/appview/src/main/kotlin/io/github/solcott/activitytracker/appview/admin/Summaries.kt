@@ -2,7 +2,7 @@ package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.boundedAsyncCache
 import io.github.solcott.activitytracker.appview.getOrFetch
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

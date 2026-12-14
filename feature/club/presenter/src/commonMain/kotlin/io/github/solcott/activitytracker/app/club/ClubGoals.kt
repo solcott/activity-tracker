@@ -13,7 +13,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.goals.ClubGoalScreen
 import io.github.solcott.activitytracker.app.goals.NewClubGoalScreen
 import io.github.solcott.activitytracker.app.launchAction
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess

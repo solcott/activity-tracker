@@ -13,9 +13,10 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.activityfile.SourceFile
 import io.github.solcott.activitytracker.activityfile.readGpxTrack
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.throwIf
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.PlaceRecords
 import io.github.solcott.activitytracker.data.activity.StoredActivity
@@ -43,7 +44,6 @@ import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SyncGetBlob
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
@@ -132,8 +132,6 @@ class DataExporter(
             dao.ready(id, clock.now().toEpochMilliseconds())
         } catch (e: NoSpaceException) {
             dao.setState(id, DataExportEntity.STATE_PAUSED, DataExportEntity.REASON_NO_SPACE, e.needed)
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: ListingFailedException) {
             log.w(e) { "Export $id couldn't list the athlete's records" }
             dao.setState(id, DataExportEntity.STATE_FAILED, DataExportEntity.REASON_OFFLINE)
@@ -272,14 +270,11 @@ class DataExporter(
             val batch = dao.pending(id, DataExportItemEntity.KIND_ACTIVITY, BATCH)
             if (batch.isEmpty()) return
             for (item in batch) {
-                val path =
-                    try {
-                        activityFile(id, item.key, names, originals)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: NoSpaceException) {
-                        throw e
-                    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                val path = runSuspendCatching {
+                    activityFile(id, item.key, names, originals)
+                }
+                    .throwIf { it is NoSpaceException }
+                    .getOrElse { e ->
                         // Any client can write the athlete's records, so one that won't build is skipped, never the whole export.
                         log.w(e) { "Export $id couldn't build activity ${item.key}'s file" }
                         skip(id, item, REASON_UNREADABLE)

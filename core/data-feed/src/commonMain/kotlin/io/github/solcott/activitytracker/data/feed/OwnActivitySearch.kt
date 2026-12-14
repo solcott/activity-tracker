@@ -1,6 +1,6 @@
 package io.github.solcott.activitytracker.data.feed
 
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.MatchSpan
 import io.github.solcott.activitytracker.data.activity.OwnActivity
 import kotlin.time.Duration

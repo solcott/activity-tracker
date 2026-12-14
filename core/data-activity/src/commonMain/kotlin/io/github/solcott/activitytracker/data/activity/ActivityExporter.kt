@@ -10,7 +10,7 @@ import io.github.solcott.activitytracker.activityfile.GpxWriter
 import io.github.solcott.activitytracker.activityfile.TcxSport
 import io.github.solcott.activitytracker.activityfile.TcxWriter
 import io.github.solcott.activitytracker.activityfile.UddfWriter
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope

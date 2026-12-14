@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.ops.doublingPause
 import io.github.solcott.activitytracker.appview.ops.everyRound
 import io.github.solcott.activitytracker.atproto.space.SpaceMember
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
@@ -17,7 +18,6 @@ import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -223,12 +223,12 @@ class SpaceSyncer(
 
     /** One sync of [space], isolated: a failure is logged and backed off, never thrown. */
     suspend fun sync(space: SpaceUri) {
-        try {
+        runSuspendCatching {
             locks
                 .computeIfAbsent(space.value) { Mutex() }
                 .withLock {
                     val state = db.tx { SpaceSync.selectAll().where { SpaceSync.space eq space.value }.singleOrNull() } ?: return
-                    try {
+                    runSuspendCatching {
                         val now = clock.now()
                         val registeredUntil = state[SpaceSync.registeredUntil]
                         val renew =
@@ -254,25 +254,22 @@ class SpaceSyncer(
                             }
                         }
                         outcomes.outcome(SyncOutcome.OK)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: XrpcException) {
-                        when (e.error) {
-                            SpaceErrors.SPACE_DELETED -> dropped(space, "was deleted")
-                            SpaceErrors.SPACE_NOT_FOUND -> unreadable(space, state, e)
-                            else -> if (ClubSpaceTypes.isClubSpace(space)) unreadable(space, state, e) else failed(space, state, e)
-                        }
-                    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                        // Network, identity resolution or a malformed response: this space's problem only.
-                        if (ClubSpaceTypes.isClubSpace(space)) unreadable(space, state, e) else failed(space, state, e)
                     }
+                        .onFailure { e ->
+                            when {
+                                e is XrpcException && e.error == SpaceErrors.SPACE_DELETED -> dropped(space, "was deleted")
+                                e is XrpcException && e.error == SpaceErrors.SPACE_NOT_FOUND -> unreadable(space, state, e)
+                                // Network, identity resolution, a malformed response, or another XRPC error: this space's problem only.
+                                ClubSpaceTypes.isClubSpace(space) -> unreadable(space, state, e)
+                                else -> failed(space, state, e)
+                            }
+                        }
                 }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            // The database, reading the state or recording a failure: the space stays due and the next round retries it.
-            log.warn("Syncing {} failed: {}", space, e.message)
         }
+            .onFailure { e ->
+                // The database, reading the state or recording a failure: the space stays due and the next round retries it.
+                log.warn("Syncing {} failed: {}", space, e.message)
+            }
     }
 
     /**
@@ -364,7 +361,7 @@ class SpaceSyncer(
      * looks the same), or a club's failed in any way, since a club refusing the AppView answers with whatever its host chooses
      * (clubs/club-records). Keeps what was indexed and backs off, unless every sync since [notFoundGrace] ago failed so, which drops it.
      */
-    private suspend fun unreadable(space: SpaceUri, state: ResultRow, e: Exception) {
+    private suspend fun unreadable(space: SpaceUri, state: ResultRow, e: Throwable) {
         val now = clock.now().toEpochMilliseconds()
         val since = state[SpaceSync.notFoundSince]
         if (since != null && now - since >= notFoundGrace.inWholeMilliseconds) {
@@ -386,7 +383,7 @@ class SpaceSyncer(
      * A failed sync: back off. [notFoundSince] is the unreadable run this failure continues, or null for any other failure; a run's next
      * try is never later than when it would drop, so a drop lands at [notFoundGrace], not a backoff past it.
      */
-    private suspend fun failed(space: SpaceUri, state: ResultRow, e: Exception, notFoundSince: Long? = null) {
+    private suspend fun failed(space: SpaceUri, state: ResultRow, e: Throwable, notFoundSince: Long? = null) {
         val failures = state[SpaceSync.failures] + 1
         val delay = doublingPause(BACKOFF_BASE, failures - 1, BACKOFF_DOUBLINGS, BACKOFF_MAX)
         log.warn("Syncing {} failed ({} in a row), retrying in {}: {}", space, failures, delay, e.message)

@@ -3,7 +3,7 @@ package io.github.solcott.activitytracker.location
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlin.coroutines.cancellation.CancellationException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -309,15 +309,7 @@ class ActivityRecorder(
     }
 
     /** [block]'s result, or null when the journal failed, which [RecordingState.saveFailed] shows. Cancellation still propagates. */
-    @Suppress("SwallowedException", "TooGenericExceptionCaught") // The failure is the state the athlete sees; the recording goes on.
-    private suspend fun <T : Any> saving(block: suspend () -> T?): T? =
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
+    private suspend fun <T : Any> saving(block: suspend () -> T?): T? = runSuspendCatching { block() }.getOrNull()
 
     private fun collect() {
         if (collector?.isActive == true) return

@@ -8,6 +8,8 @@ kotlin {
         commonMain.dependencies {
             api(projects.coreLocation)
             api(libs.kotlinx.coroutines.core)
+
+            implementation(projects.coreCoroutines)
         }
         // Bluetooth only on the phones, which record; desktop and web bind UnsupportedSensorHub (nonMobileMain).
         mobileMain.dependencies { implementation(libs.kable.core) }

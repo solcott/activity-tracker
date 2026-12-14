@@ -15,7 +15,7 @@ import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberReservedName
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubDraft
 import io.github.solcott.activitytracker.data.clubs.ClubHandleTakenException
 import io.github.solcott.activitytracker.data.clubs.ClubProfileEdit

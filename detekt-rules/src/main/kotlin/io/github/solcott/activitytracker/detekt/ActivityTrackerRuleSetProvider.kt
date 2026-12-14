@@ -22,6 +22,7 @@ class ActivityTrackerRuleSetProvider : RuleSetProvider {
                 ::NoDirectPdsWrites,
                 ::NameGeneratedLexiconArguments,
                 ::NoListRemoveFirstLast,
+                ::UseRunSuspendCatching,
             ),
         )
 }

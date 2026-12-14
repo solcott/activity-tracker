@@ -3,7 +3,7 @@ package io.github.solcott.activitytracker.location
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
-import kotlin.coroutines.cancellation.CancellationException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
@@ -41,13 +41,8 @@ class TrackerPlaceLocator(private val tracker: LocationTracker) : PlaceLocator {
             else -> null
         }
 
-    override suspend fun here(): GeoPoint? =
-        try {
-            tracker.updates().first().let { GeoPoint(it.latitude, it.longitude) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
-            // No fix at all (the updates ended) or the platform failed: either way, no location.
-            null
-        }
+    override suspend fun here(): GeoPoint? = runSuspendCatching {
+        tracker.updates().first().let { GeoPoint(it.latitude, it.longitude) }
+    }
+        .getOrNull()
 }

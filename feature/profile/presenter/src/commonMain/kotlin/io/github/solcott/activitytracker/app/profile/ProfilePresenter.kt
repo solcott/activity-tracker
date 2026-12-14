@@ -38,7 +38,7 @@ import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository

@@ -3,11 +3,11 @@ package io.github.solcott.activitytracker.data
 import io.github.solcott.activitytracker.atproto.oauth.OAuthException
 import io.github.solcott.activitytracker.atproto.oauth.OAuthServerException
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.dataresult.Outcome
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -18,17 +18,15 @@ import kotlinx.serialization.SerializationException
 
 /**
  * Runs [block] and answers with its value, or with what its failure means to a reader: the one place a read's exceptions become a
- * [DataError]. [origin] is where both came from. Rethrows [CancellationException], like `runSuspendCatching`.
+ * [DataError]. [origin] is where both came from. Rethrows `CancellationException`, via [runSuspendCatching].
  */
-@Suppress("TooGenericExceptionCaught")
-suspend fun <T> outcomeOf(origin: Origin = Origin.Network, block: suspend () -> T): Outcome<T> =
-    try {
-        Outcome.Data(block(), origin)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Throwable) {
-        Outcome.Error(e.toDataError(), origin)
-    }
+suspend fun <T> outcomeOf(origin: Origin = Origin.Network, block: suspend () -> T): Outcome<T> = runSuspendCatching {
+    block()
+}
+    .fold(
+        onSuccess = { Outcome.Data(it, origin) },
+        onFailure = { Outcome.Error(it.toDataError(), origin) },
+    )
 
 /** [outcomeOf] as a stream: [Outcome.Loading], then the answer. Each collection runs [block] again, which is how a retry re-fetches. */
 fun <T> outcomeFlow(origin: Origin = Origin.Network, block: suspend () -> T): Flow<Outcome<T>> = flow {

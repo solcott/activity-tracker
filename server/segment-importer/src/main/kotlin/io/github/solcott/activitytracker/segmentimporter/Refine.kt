@@ -35,7 +35,7 @@ internal data class RefineResult(
     val trail: List<String> = emptyList(),
     val features: List<String> = emptyList(),
     val sport: List<String> = emptyList(),
-    val stoppedBy: Exception? = null,
+    val stoppedBy: Throwable? = null,
 )
 
 /** A segment [id] renamed [from] its stored name, if it had one, [to] its candidate's. */

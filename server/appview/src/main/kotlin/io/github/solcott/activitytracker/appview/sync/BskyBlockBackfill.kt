@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.doublingPause
 import io.github.solcott.activitytracker.appview.ops.everyRound
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -20,7 +21,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -75,13 +75,8 @@ class BskyBlockBackfill(
                 .map { it[Actors.did] to (it.getOrNull(BskyBlockBackfillFailures.failures) ?: 0) }
         }
         for ((did, failures) in due) {
-            try {
-                backfillOne(Did(did), failures)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception) {
-                // Recorded by backfillOne; the next actor goes on.
-            }
+            // Recorded by backfillOne; the next actor goes on.
+            runSuspendCatching { backfillOne(Did(did), failures) }
         }
     }
 
@@ -107,14 +102,12 @@ class BskyBlockBackfill(
      * One actor's backfill: on success clears its failure row (each part stamps itself once read); on failure records [failures] + 1 with
      * the doubled pause, then rethrows. Returns the blocks put.
      */
-    private suspend fun backfillOne(did: Did, failures: Int, everything: Boolean = false): Int =
-        try {
-            val put = backfill(did, everything)
-            db.tx { BskyBlockBackfillFailures.deleteWhere { BskyBlockBackfillFailures.did eq did.value } }
-            put
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+    private suspend fun backfillOne(did: Did, failures: Int, everything: Boolean = false): Int = runSuspendCatching {
+        val put = backfill(did, everything)
+        db.tx { BskyBlockBackfillFailures.deleteWhere { BskyBlockBackfillFailures.did eq did.value } }
+        put
+    }
+        .onFailure { e ->
             val pause = pauseAfter(failures + 1)
             log.info("Backfilling {}'s Bluesky blocks failed; retrying in {}: {}", did.value, pause, e.message)
             db.tx {
@@ -125,8 +118,8 @@ class BskyBlockBackfill(
                     it[nextAttemptAt] = (clock.now() + pause).toEpochMilliseconds()
                 }
             }
-            throw e
         }
+        .getOrThrow()
 
     /**
      * Reads [did]'s Bluesky profile's self-labels from their PDS ([BskyProfileIndex]), when not read yet, and lists their Bluesky blocks

@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.appview.index.trackOf
 import io.github.solcott.activitytracker.appview.index.updateRouteStatuses
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -63,7 +64,6 @@ import io.github.solcott.activitytracker.location.medianOf
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Clock
@@ -161,7 +161,7 @@ class SegmentMatcher(
     private val lanes = SegmentLane.of(parallelism)
 
     /** Each of the other lanes' runners whose last drain failed, by runner id, with its failure ([runLane]). */
-    private val laneFailures = ConcurrentHashMap<String, Exception>()
+    private val laneFailures = ConcurrentHashMap<String, Throwable>()
 
     /** Line fit and dataset quality (segments/trail-data-quality): the refit step of each round, and the `quality` job. */
     val quality = DatasetQualityPasses(db, jobs, clock, activeAthletes, segmentImporter)
@@ -363,15 +363,14 @@ class SegmentMatcher(
      */
     private suspend fun runLane(lane: SegmentLane, runner: String): Nothing {
         while (true) {
-            try {
+            runSuspendCatching {
                 jobRunner.drain(lane, runner)
                 laneFailures.remove(runner)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                log.warn("Running {} segment jobs failed; retrying: {}", lane.name, e.message)
-                laneFailures[runner] = e
             }
+                .onFailure { e ->
+                    log.warn("Running {} segment jobs failed; retrying: {}", lane.name, e.message)
+                    laneFailures[runner] = e
+                }
             delay(POLL_INTERVAL)
         }
     }

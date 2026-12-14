@@ -10,8 +10,8 @@ import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.lexicon.app.MIN_QUERY_LENGTH
 import io.github.solcott.activitytracker.lexicon.app.PlaceView

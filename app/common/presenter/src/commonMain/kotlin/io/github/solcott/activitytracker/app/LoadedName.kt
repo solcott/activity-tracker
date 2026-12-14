@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.slack.circuit.retained.produceRetainedState
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 
 /**
  * The name a page is titled with (ui/deep-links): [given] when the screen carries one, as it does when opened inside the app, else what

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.attempt
 import io.github.solcott.activitytracker.appview.ops.doublingPause
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -31,7 +32,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -41,13 +41,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -274,23 +272,23 @@ class RepoReindexer(
                     RepoReindexes.select(RepoReindexes.resyncSpaces, RepoReindexes.collections).where { RepoReindexes.id eq id }.single()
                 row[RepoReindexes.resyncSpaces] to row[RepoReindexes.collections]?.split(',')?.filter { it.isNotEmpty() }?.toSet()
             }
-        val outcome: Outcome =
-            try {
-                withTimeout(limits.timeout) { reindex(id, did, collections) }
+        val outcome: Outcome = runSuspendCatching {
+            // withTimeoutOrNull, not withTimeout: a timeout is a cancellation, which runSuspendCatching rethrows.
+            withTimeoutOrNull(limits.timeout) {
+                reindex(id, did, collections)
                 Outcome(ReindexState.SUCCEEDED)
-            } catch (@Suppress("SwallowedException") e: TimeoutCancellationException) {
-                // Recorded as the run's outcome: the limit, not the exception, is what an operator needs.
-                Outcome(ReindexState.FAILED, "timeout", "The run took longer than ${limits.timeout}")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: RepoUnavailableException) {
-                Outcome(ReindexState.UNAVAILABLE, e.code, e.message)
-            } catch (e: RepoFormatException) {
-                Outcome(ReindexState.FAILED, e.code, e.message)
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                // The network, the database: the exception's class says which, its message may carry anything, so it's only logged.
-                log.warn("Reindexing {} failed", did, e)
-                Outcome(ReindexState.FAILED, "error", "Failed with ${e::class.simpleName}")
+            } ?: Outcome(ReindexState.FAILED, "timeout", "The run took longer than ${limits.timeout}")
+        }
+            .getOrElse { e ->
+                when (e) {
+                    is RepoUnavailableException -> Outcome(ReindexState.UNAVAILABLE, e.code, e.message)
+                    is RepoFormatException -> Outcome(ReindexState.FAILED, e.code, e.message)
+                    else -> {
+                        // The network, the database: the exception's class says which, its message may carry anything, so it's only logged.
+                        log.warn("Reindexing {} failed", did, e)
+                        Outcome(ReindexState.FAILED, "error", "Failed with ${e::class.simpleName}")
+                    }
+                }
             }
         val spaces =
             resyncSpaces
@@ -316,13 +314,10 @@ class RepoReindexer(
     @Suppress("ThrowsCount") // Each way the account's identity can't be used is recorded with its own reason.
     private suspend fun reindex(id: Long, did: Did, collections: Set<String>?) {
         update(id) { it[phase] = ReindexPhase.RESOLVING.code }
-        val doc = runCatching {
+        val doc = runSuspendCatching {
             resolveDid(did)
         }
-            .getOrElse { e ->
-                if (e is CancellationException) throw e
-                throw RepoUnavailableException("did_unresolvable", "The account's DID document couldn't be resolved")
-            }
+            .getOrElse { throw RepoUnavailableException("did_unresolvable", "The account's DID document couldn't be resolved") }
         val pds = doc.pdsEndpoint?.trimEnd('/') ?: throw RepoUnavailableException("no_pds", "The account's DID document names no PDS")
         val key =
             doc.signingKey?.let { runCatching { Multikey.decode(it) }.getOrNull() }

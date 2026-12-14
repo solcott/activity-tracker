@@ -12,6 +12,7 @@ kotlin {
             api(projects.coreLocation)
             api(libs.kotlinx.datetime)
 
+            implementation(projects.coreCoroutines)
             implementation(projects.coreLexicon)
             // @Stable on ImportSource, which the import screen's events carry. Annotation-only, so harmless on the AppView classpath.
             implementation(libs.compose.runtime.annotation)

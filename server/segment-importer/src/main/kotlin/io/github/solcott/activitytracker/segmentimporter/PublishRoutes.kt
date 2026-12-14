@@ -25,7 +25,7 @@ internal data class RoutesResult(
     val updated: List<String> = emptyList(),
     val unchanged: List<String> = emptyList(),
     val cragless: List<String> = emptyList(),
-    val stoppedBy: Exception? = null,
+    val stoppedBy: Throwable? = null,
 )
 
 /**

@@ -11,7 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import kotlin.coroutines.cancellation.CancellationException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -48,20 +48,16 @@ internal abstract class AccountJobWorker<P : Any>(
         // Each update re-posts the foreground notification, so it moves at most once a second.
         var shown: TimeMark? = null
         var last: P? = null
-        val left =
-            try {
-                job { progress ->
-                    last = progress
-                    if (progress != null && shown.let { it == null || it.elapsedNow() >= 1.seconds }) {
-                        shown = TimeSource.Monotonic.markNow()
-                        foreground(progress)
-                    }
+        val left = runSuspendCatching {
+            job { progress ->
+                last = progress
+                if (progress != null && shown.let { it == null || it.elapsedNow() >= 1.seconds }) {
+                    shown = TimeSource.Monotonic.markNow()
+                    foreground(progress)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
-                true
             }
+        }
+            .getOrDefault(true)
         finished(last)
         return if (left == true && runAttemptCount < maxAttempts) Result.retry() else Result.success()
     }
@@ -69,13 +65,9 @@ internal abstract class AccountJobWorker<P : Any>(
     override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo(null)
 
     /** Shows [progress] as the job's foreground notification; refused while the app is in the background, the job goes on regardless. */
-    @Suppress("TooGenericExceptionCaught", "SwallowedException") // ForegroundServiceStartNotAllowedException and IllegalStateException.
     private suspend fun foreground(progress: P?) {
-        try {
-            setForeground(foregroundInfo(progress))
-        } catch (_: Exception) {
-            // The job goes on without the notification, as a plain job.
-        }
+        // ForegroundServiceStartNotAllowedException and IllegalStateException: the job goes on without the notification, as a plain job.
+        runSuspendCatching { setForeground(foregroundInfo(progress)) }
     }
 
     private fun foregroundInfo(progress: P?): ForegroundInfo {

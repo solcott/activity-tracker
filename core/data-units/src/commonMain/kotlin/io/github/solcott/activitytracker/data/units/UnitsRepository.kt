@@ -8,7 +8,7 @@ import com.github.michaelbull.retry.policy.plus
 import com.github.michaelbull.retry.retry
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.mayPassIfTried
 import io.github.solcott.activitytracker.data.profile.ProfileRepository

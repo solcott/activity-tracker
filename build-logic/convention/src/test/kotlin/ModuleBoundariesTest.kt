@@ -184,6 +184,7 @@ class ModuleBoundariesTest {
 
     @Test
     fun `the pure models depend only on the lexicon, file readers and locations`() {
+        assertNull(boundaryViolation(":core-model", ":core-coroutines"))
         assertNull(boundaryViolation(":core-model", ":core-lexicon"))
         assertNull(boundaryViolation(":core-model", ":core-activityfile"))
         assertNull(boundaryViolation(":core-model", ":core-location"))

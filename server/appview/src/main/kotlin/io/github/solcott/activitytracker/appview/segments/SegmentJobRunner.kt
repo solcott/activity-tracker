@@ -5,8 +5,7 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.doublingPause
 import io.github.solcott.activitytracker.appview.ops.drainBatches
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import kotlin.coroutines.cancellation.CancellationException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -112,14 +111,11 @@ internal class SegmentJobRunner(
         .getOrNull()
 
     private suspend fun run(job: QueuedJob, runner: String) {
-        try {
+        runSuspendCatching {
             execute(job)
             done(job, runner)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            failed(job, runner, e)
         }
+            .onFailure { e -> failed(job, runner, e) }
     }
 
     /**
@@ -142,7 +138,7 @@ internal class SegmentJobRunner(
      * pause would pass [BACKOFF_MAX], kept as a failed job (`segment_job_failures`) and taken off the queue (dev/worker-telemetry). A job
      * enqueued again while it ran is only released, and one [runner] no longer holds is left alone.
      */
-    private suspend fun failed(job: QueuedJob, runner: String, e: Exception) {
+    private suspend fun failed(job: QueuedJob, runner: String, e: Throwable) {
         val attempts = job.attempts + 1
         val delay = doublingPause(BACKOFF_BASE, attempts - 1, BACKOFF_DOUBLINGS)
         val now = clock.now()

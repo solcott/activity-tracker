@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.Did
 import java.util.concurrent.CopyOnWriteArrayList
 import org.slf4j.LoggerFactory
@@ -33,14 +34,9 @@ class IdentityChanges {
 
     private suspend fun tell(listeners: List<suspend (Did) -> Unit>, did: Did) {
         for (listener in listeners) {
-            @Suppress("TooGenericExceptionCaught") // A cache's failure mustn't stop indexing.
-            try {
-                listener(did)
-            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.warn("Identity change listener failed for {}: {}", did.value, e.message)
-            }
+            // A cache's failure mustn't stop indexing.
+            runSuspendCatching { listener(did) }
+                .onFailure { e -> log.warn("Identity change listener failed for {}: {}", did.value, e.message) }
         }
     }
 }

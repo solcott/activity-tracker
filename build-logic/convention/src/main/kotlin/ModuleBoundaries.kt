@@ -84,7 +84,7 @@ internal val DATA_MODULE_LAYERS: Map<String, Int> =
 internal val DATA_LAYER: Set<String> = DATA_MODULE_LAYERS.keys
 
 /** The only project modules the pure models (`:core-model`) may declare: no data layer, atproto client or sensors. */
-internal val CORE_MODEL_DEPENDENCIES = setOf(":core-lexicon", ":core-activityfile", ":core-location")
+internal val CORE_MODEL_DEPENDENCIES = setOf(":core-coroutines", ":core-lexicon", ":core-activityfile", ":core-location")
 
 /** Library groups `:core-model` may not declare (Room and its SQLite driver, Ktor, Metro): it holds no storage, network or injection. */
 private val CORE_MODEL_FORBIDDEN_GROUPS = setOf("androidx.room", "androidx.room3", "androidx.sqlite", "io.ktor", "dev.zacsweers.metro")

@@ -8,6 +8,7 @@ kotlin {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
 
+            implementation(projects.coreCoroutines)
             // @Immutable on GeoPoint, which a route map's state carries (RouteEnds). Annotation-only, so harmless on the AppView classpath.
             implementation(libs.compose.runtime.annotation)
             // Encoded polylines (TrackMath, SegmentGeometry), kept out of every public signature: this module is exported to Swift.

@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.atproto.oauth.SessionExpiredException
 import io.github.solcott.activitytracker.atproto.space.OwnSpaces
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.SecretCipher
 import io.github.solcott.activitytracker.data.auth.decryptOrNull
 import io.github.solcott.activitytracker.data.db.AppDatabase
@@ -23,7 +24,6 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
 import io.ktor.client.HttpClient
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -123,21 +123,19 @@ class GroupSessions(
     suspend fun <T> call(club: Did, block: suspend (XrpcClient) -> T): T {
         val (manager, session) = held(club)
         val client = XrpcClient(http, session.pdsUrl, manager.pdsAuthenticator)
-        return try {
-            block(client)
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            throw when (e) {
-                is CancellationException -> e
-                is XrpcException if e.status == FORBIDDEN -> steppedDownOr(club, client, e)
-                is OAuthException,
-                is XrpcException -> refusedOr(club, e)
-                else -> {
-                    // It never reached the host as an answer; say what, since the page only says the action failed.
-                    log.w(e) { "A call as $club failed before the host answered" }
-                    e
+        return runSuspendCatching { block(client) }
+            .getOrElse { e ->
+                throw when (e) {
+                    is XrpcException if e.status == FORBIDDEN -> steppedDownOr(club, client, e)
+                    is OAuthException,
+                    is XrpcException -> refusedOr(club, e)
+                    else -> {
+                        // It never reached the host as an answer; say what, since the page only says the action failed.
+                        log.w(e) { "A call as $club failed before the host answered" }
+                        e
+                    }
                 }
             }
-        }
     }
 
     /** [club]'s session and its manager, or [GroupSessionRefusedException] when the athlete holds none. */
@@ -160,17 +158,18 @@ class GroupSessions(
      * asks the host for what every role acting as the club may do, its join requests: refused that too, the session acts as nothing.
      */
     private suspend fun steppedDownOr(club: Did, client: XrpcClient, e: XrpcException): Exception {
-        val actsAsClub =
-            try {
-                client.query(ListJoinRequests.method, ListJoinRequests.Params(limit = 1))
-                true
-            } catch (probe: XrpcException) {
-                probe.status != FORBIDDEN
-            } catch (probe: CancellationException) {
-                throw probe
-            } catch (@Suppress("TooGenericExceptionCaught") probe: Exception) {
-                log.w(probe) { "Couldn't tell whether the session as $club still acts as it; keeping it" }
-                true
+        val actsAsClub = runSuspendCatching {
+            client.query(ListJoinRequests.method, ListJoinRequests.Params(limit = 1))
+            true
+        }
+            .getOrElse { probe ->
+                when (probe) {
+                    is XrpcException -> probe.status != FORBIDDEN
+                    else -> {
+                        log.w(probe) { "Couldn't tell whether the session as $club still acts as it; keeping it" }
+                        true
+                    }
+                }
             }
         if (actsAsClub) return e
         drop(club)
@@ -181,14 +180,11 @@ class GroupSessions(
     suspend fun drop(club: Did, revoke: Boolean = true) {
         val manager = mutex.withLock { managers.remove(club) } ?: managerFor(club)
         if (revoke) {
-            try {
+            runSuspendCatching {
                 manager.restore()
                 manager.signOut(revoke = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                log.w(e) { "Revoking the club session failed; dropping it anyway" }
             }
+                .onFailure { e -> log.w(e) { "Revoking the club session failed; dropping it anyway" } }
         }
         store.delete(account.did, club)
     }

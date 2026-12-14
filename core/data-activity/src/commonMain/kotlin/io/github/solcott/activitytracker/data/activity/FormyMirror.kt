@@ -7,7 +7,7 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.StringKey
 import io.github.solcott.activitytracker.activityfile.SourceFile
 import io.github.solcott.activitytracker.atproto.crypto.sha256Hex
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients

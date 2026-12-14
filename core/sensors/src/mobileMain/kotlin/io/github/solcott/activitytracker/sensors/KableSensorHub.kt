@@ -9,11 +9,11 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.location.ReadingChannel
 import io.github.solcott.activitytracker.location.SensorDevice
 import io.github.solcott.activitytracker.location.SensorKind
 import io.github.solcott.activitytracker.location.SensorReading
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
@@ -50,7 +50,6 @@ class KableSensorHub(private val access: BluetoothAccess, private val clock: Clo
         .advertisements
         .map { FoundSensor(kind, it.identifier.toString(), it.name ?: it.peripheralName, it.rssi) }
 
-    @Suppress("TooGenericExceptionCaught") // Any failure to reach the sensor is a lost link, which the session retries.
     override fun connect(device: SensorDevice): Flow<SensorLink> = channelFlow {
         send(SensorLink.Connecting)
         val peripheral = knownPeripheral(device.identifier)
@@ -62,20 +61,19 @@ class KableSensorHub(private val access: BluetoothAccess, private val clock: Clo
         // session tries again only once this flow ends.
         var observing: Job? = null
         try {
-            peripheral.connect()
-            send(SensorLink.Connected(describe(peripheral, device)))
-            observing = launch {
-                peripheral.observe(characteristicOf(HEART_RATE_SERVICE, HEART_RATE_MEASUREMENT)).collect { value ->
-                    HeartRateMeasurement.bpm(value)?.let {
-                        send(SensorLink.Reading(SensorReading(clock.now(), ReadingChannel.HeartRate, it)))
+            // Out of range, turned off or refused: reported as lost below.
+            runSuspendCatching {
+                peripheral.connect()
+                send(SensorLink.Connected(describe(peripheral, device)))
+                observing = launch {
+                    peripheral.observe(characteristicOf(HEART_RATE_SERVICE, HEART_RATE_MEASUREMENT)).collect { value ->
+                        HeartRateMeasurement.bpm(value)?.let {
+                            send(SensorLink.Reading(SensorReading(clock.now(), ReadingChannel.HeartRate, it)))
+                        }
                     }
                 }
+                peripheral.state.first { it is State.Disconnected }
             }
-            peripheral.state.first { it is State.Disconnected }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Out of range, turned off or refused: reported as lost below.
         } finally {
             observing?.cancel()
             peripheral.close()
@@ -94,28 +92,18 @@ class KableSensorHub(private val access: BluetoothAccess, private val clock: Clo
             batteryPercent = peripheral.battery() ?: device.batteryPercent,
         )
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException") // A sensor without the characteristic just doesn't say.
-    private suspend fun Peripheral.text(characteristic: Int): String? =
-        try {
-            read(characteristicOf(DEVICE_INFORMATION_SERVICE, Bluetooth.BaseUuid + characteristic))
-                .decodeToString()
-                .trim { it <= ' ' }
-                .ifEmpty { null }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
+    private suspend fun Peripheral.text(characteristic: Int): String? = runSuspendCatching {
+        read(characteristicOf(DEVICE_INFORMATION_SERVICE, Bluetooth.BaseUuid + characteristic))
+            .decodeToString()
+            .trim { it <= ' ' }
+            .ifEmpty { null }
+    }
+        .getOrNull()
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException") // As text: no Battery service, no level.
-    private suspend fun Peripheral.battery(): Int? =
-        try {
-            read(characteristicOf(BATTERY_SERVICE, BATTERY_LEVEL)).firstOrNull()?.toInt()?.and(BYTE)?.takeIf { it in 0..PERCENT }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
+    private suspend fun Peripheral.battery(): Int? = runSuspendCatching {
+        read(characteristicOf(BATTERY_SERVICE, BATTERY_LEVEL)).firstOrNull()?.toInt()?.and(BYTE)?.takeIf { it in 0..PERCENT }
+    }
+        .getOrNull()
 
     private companion object {
         val STATE_POLL = 2.seconds

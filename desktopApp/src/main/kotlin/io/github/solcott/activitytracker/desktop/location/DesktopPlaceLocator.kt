@@ -3,10 +3,10 @@ package io.github.solcott.activitytracker.desktop.location
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.location.TrackerPlaceLocator
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -31,14 +31,7 @@ class DesktopPlaceLocator(private val backend: LocationBackend?) : PlaceLocator 
 
     override fun permission(): Boolean = backend != null
 
-    override suspend fun here(): GeoPoint? =
-        try {
-            backend?.locate()?.takeIf { it.isOnEarth() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
-            null
-        }
+    override suspend fun here(): GeoPoint? = runSuspendCatching { backend?.locate()?.takeIf { it.isOnEarth() } }.getOrNull()
 }
 
 /** The backend for this computer's OS, or null where there's none (an unknown OS, or a macOS build without its helper). */

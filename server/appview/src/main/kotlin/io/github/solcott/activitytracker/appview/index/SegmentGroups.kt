@@ -4,10 +4,10 @@ import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.drainBatches
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
-import kotlin.coroutines.cancellation.CancellationException
 import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -122,14 +122,11 @@ internal suspend fun assignMissingGroups(db: Database, batch: Int = ROUTE_BATCH)
 
 /** [assignMissingGroups] run once on start, logging how many it gave segment groups to, or why it stopped. */
 internal suspend fun assignMissingGroups(db: Database, log: Logger) {
-    try {
+    runSuspendCatching {
         val given = assignMissingGroups(db)
         if (given > 0) log.info("Gave {} segments their groups", given)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-        log.warn("Giving segments their groups failed: {}", e.message)
     }
+        .onFailure { e -> log.warn("Giving segments their groups failed: {}", e.message) }
 }
 
 private const val ROUTE_BATCH = 500

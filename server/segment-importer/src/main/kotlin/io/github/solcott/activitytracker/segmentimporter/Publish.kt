@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
@@ -10,7 +11,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.of
 import java.io.File
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -92,15 +92,7 @@ private fun segmentRecord(candidate: SegmentCandidate, clock: Clock): JsonElemen
  * Runs [block], a command's whole run, and returns the error that stopped it, or null when it finished; cancellation still propagates. A
  * command keeps what it did before the error and reports it with what stopped it, and running it again carries on.
  */
-internal suspend fun stopOnError(block: suspend () -> Unit): Exception? =
-    try {
-        block()
-        null
-    } catch (e: CancellationException) {
-        throw e
-    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-        e
-    }
+internal suspend fun stopOnError(block: suspend () -> Unit): Throwable? = runSuspendCatching { block() }.exceptionOrNull()
 
 /**
  * Publishes [region], printing what happened; throws what stopped it, after the summary. With [every], a candidates file of [region], it

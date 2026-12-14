@@ -18,7 +18,7 @@ internal data class MoveSitesResult(
     val skipped: List<String> = emptyList(),
     val alreadySites: Int = 0,
     val unreadable: List<String> = emptyList(),
-    val stoppedBy: Exception? = null,
+    val stoppedBy: Throwable? = null,
 )
 
 /**

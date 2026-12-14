@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.activityfile
 
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
@@ -61,7 +62,7 @@ internal sealed interface ExportMetadata {
 
         private suspend fun readText(archive: ZipArchive, path: String): String? {
             val entry = archive.entries.first { it.path == path }
-            return runCatchingMetadata { archive.open(entry).readAll(MAX_METADATA_BYTES).decodeToString() }
+            return runSuspendCatching { archive.open(entry).readAll(MAX_METADATA_BYTES).decodeToString() }.getOrNull()
         }
 
         private fun String.withSlash() = if (isEmpty()) "" else "$this/"
@@ -167,7 +168,7 @@ internal class GarminExport(summaries: List<Summary>) : ExportMetadata {
     companion object {
         /** Every object holding an `activityId` anywhere in [text]: the export nests them in a wrapper that has changed over the years. */
         fun summaries(text: String): List<Summary> {
-            val root = runCatchingMetadata { Json.parseToJsonElement(text) } ?: return emptyList()
+            val root = runSuspendCatching { Json.parseToJsonElement(text) }.getOrNull() ?: return emptyList()
             val found = mutableListOf<Summary>()
             fun walk(element: JsonElement) {
                 when (element) {
@@ -384,14 +385,3 @@ internal object GarminTypes {
             "snowmobiling_ws" to ActivityType(Sport.SNOWMOBILE),
         )
 }
-
-/** [block]'s result, or null for metadata that can't be read: the export's activities still import from their files. */
-@Suppress("TooGenericExceptionCaught") // Any failure reading the metadata only loses it.
-private inline fun <T> runCatchingMetadata(block: () -> T): T? =
-    try {
-        block()
-    } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }

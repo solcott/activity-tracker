@@ -4,12 +4,12 @@ package io.github.solcott.activitytracker.data.importsave
 
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.activityfile.ImportSource
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.bookmarkData
 import io.github.vinceglb.filekit.exists
 import io.github.vinceglb.filekit.releaseBookmark
 import io.github.vinceglb.filekit.resolveBookmarkData
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -50,14 +50,6 @@ class BookmarkSourceKeeper(logger: Logger, private val io: CoroutineDispatcher =
 
     // FileKit and the platform report a file it can't bookmark or resolve in several ways (FileKitException, IOException, NSError- and
     // JNA-backed failures on macOS): any of them means the source isn't kept or is gone.
-    @Suppress("TooGenericExceptionCaught")
     private inline fun <T> attempt(what: String, block: () -> T): T? =
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.w(e) { "Couldn't $what a kept source" }
-            null
-        }
+        runSuspendCatching(block).onFailure { log.w(it) { "Couldn't $what a kept source" } }.getOrNull()
 }

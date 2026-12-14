@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.everyRound
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.traildatasets.OfficialState
 import io.github.solcott.activitytracker.traildatasets.StatusDataset
@@ -16,7 +17,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -98,15 +98,11 @@ class OfficialStatusPoller(
         var succeeded = 0
         for (id in due) {
             val dataset = datasets[id] ?: continue
-            val states =
-                try {
-                    fetch(dataset)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                    log.warn("Polling official trail status from {} failed: {}", dataset.id, ErrorSummary.of(e))
-                    null
-                }
+            val states = runSuspendCatching {
+                fetch(dataset)
+            }
+                .onFailure { e -> log.warn("Polling official trail status from {} failed: {}", dataset.id, ErrorSummary.of(e)) }
+                .getOrNull()
             val at = clock.now().toEpochMilliseconds()
             db.tx { if (states != null) succeeded(dataset, states, at) else failed(dataset, at) }
             if (states != null) succeeded++

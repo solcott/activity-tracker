@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.crypto.base32
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.app.MAX_SIDE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.ktor.client.HttpClient
@@ -16,7 +17,6 @@ import java.security.MessageDigest
 import kotlin.math.max
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -57,18 +57,17 @@ internal class PathPhotos(
         if (!url.startsWith("https://", ignoreCase = true) && !url.startsWith("http://", ignoreCase = true)) {
             return PhotoFetch.Failed("not an http(s) URL")
         }
-        val bytes: Any? =
-            try {
-                withContext(io) {
-                    withTimeoutOrNull(timeout) {
-                        val response = http.get(url)
-                        if (!response.status.isSuccess()) PhotoFetch.Failed("HTTP ${response.status.value}")
-                        else response.bodyAsChannel().readBuffer(MAX_DOWNLOAD + 1).readByteArray()
-                    } ?: PhotoFetch.Failed("timed out after $timeout")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) { // Any failure to download is reported, never fatal.
+        val bytes: Any? = runSuspendCatching {
+            withContext(io) {
+                withTimeoutOrNull(timeout) {
+                    val response = http.get(url)
+                    if (!response.status.isSuccess()) PhotoFetch.Failed("HTTP ${response.status.value}")
+                    else response.bodyAsChannel().readBuffer(MAX_DOWNLOAD + 1).readByteArray()
+                } ?: PhotoFetch.Failed("timed out after $timeout")
+            }
+        }
+            .getOrElse { e ->
+                // Any failure to download is reported, never fatal.
                 return PhotoFetch.Failed(e.message ?: e::class.simpleName.orEmpty())
             }
         return when {

@@ -23,7 +23,7 @@ internal data class HandoffResult(
     val published: List<String> = emptyList(),
     val present: List<String> = emptyList(),
     val skipped: List<String> = emptyList(),
-    val stoppedBy: Exception? = null,
+    val stoppedBy: Throwable? = null,
 )
 
 /**
