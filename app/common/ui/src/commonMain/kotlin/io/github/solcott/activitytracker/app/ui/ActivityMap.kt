@@ -6,20 +6,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.MapFrame
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -29,6 +34,7 @@ import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.RouteCurve
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.CameraAnimation
@@ -54,7 +60,9 @@ import org.maplibre.spatialk.geojson.Position
  * what covers its bottom, such as a place page's resting sheet (ui/card-pages), which keeps it above that. With [cut] (a trim's preview,
  * feed/activity-trim) the route is what's cut, drawn dashed and muted, and [highlight] is what's kept, drawn in the route colour over it.
  * With [area] the line outlines a place rather than a route (a club's home area): drawn dashed in ink, as a privacy zone's ring is, never
- * the accent colour, which is for doing. [lineArrowAt] draws a cave's or cavern's line arrow at that place (cave-dive-sites). Previews and
+ * the accent colour, which is for doing. [lineArrowAt] draws a cave's or cavern's line arrow at that place (cave-dive-sites). [marks] are a
+ * place page's amenity discs (places/amenities), drawn from street zoom and the selected one always: a tap on one calls [onMark] with its
+ * id, and on an interactive map a tap away from them calls [onMapTap]; each new [focus] request moves the map to it once. Previews and
  * tests draw [RoutePreview] instead. MapLibre's pre-1.0 API stays in these map files, so its churn stays here.
  */
 @Composable
@@ -78,10 +86,14 @@ fun ActivityMap(
     second: String? = null,
     secondGaps: ImmutableList<Int>? = null,
     lineArrowAt: GeoPoint? = null,
+    marks: ImmutableList<AmenityMark> = persistentListOf(),
+    onMark: (String) -> Unit = {},
+    focus: MapCameraRequest? = null,
+    onMapTap: (() -> Unit)? = null,
 ) {
     // Previews, tests and screenshot tools draw the route without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area, second, secondGaps, lineArrowAt)
+        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area, second, secondGaps, lineArrowAt, marks, onMark)
         return
     }
     // What the map draws is RouteMap's (dev/shared-display-text): curves through the stored points (feed/route-line-detail), with markers
@@ -126,6 +138,8 @@ fun ActivityMap(
                     )
                 }
             }
+            // A place page's amenities over the route (places/amenities).
+            AmenityMarkLayers(marks, onMark)
         }
     // Framed by RouteMap for the map's own size (dev/shared-display-text), as the feed's map images and the iOS map are, so a very short
     // route is drawn no closer than MapFrame.MAX_ZOOM.
@@ -137,16 +151,35 @@ fun ActivityMap(
     // An interactive map frames again only for a new route, so resizing the window keeps the viewer's pan, as on iOS; a static one follows
     // its size.
     FrameCamera(mapState, size, key1 = map.key, key2 = overlayTop to coveredBottom, followSize = !interactive, frame = frame)
+    val scope = rememberCoroutineScope()
+    var focused by rememberSaveable { mutableIntStateOf(NO_FOCUS) }
+    // A page's amenity selected on its list frames its mark once (places/amenities), at street zoom.
+    SideEffect(mapState, focus?.id) {
+        val request = focus ?: return@SideEffect
+        if (request.id != focused) {
+            focused = request.id
+            scope.launch { mapState.animateCamera(request.frame(0.0, 0.0).toCameraUpdate(), CameraAnimation.Fly.Standard) }
+        }
+    }
     val currentOnExpand by rememberUpdatedState(onExpand)
+    val currentOnMapTap by rememberUpdatedState(onMapTap)
     val interactions =
         remember(interactive, onExpand != null) {
             when {
-                // North-up, so the route reads as it does everywhere else.
+                // North-up, so the route reads as it does everywhere else; a tap away from the amenity marks closes an open one.
                 interactive ->
                     MapInteractions(MapInteractions.Standard) {
                         camera {
                             rotate { enabled = false }
                             pitch { enabled = false }
+                        }
+                        callbacks {
+                            click {
+                                onUnhandled {
+                                    currentOnMapTap?.invoke()
+                                    ClickResult.Pass
+                                }
+                            }
                         }
                     }
                 // Static inside the detail list, so a drag scrolls the page instead of panning the map; a tap opens the enlarged one.
@@ -164,7 +197,6 @@ fun ActivityMap(
                 else -> MapInteractions.None
             }
         }
-    val scope = rememberCoroutineScope()
     MaplibreMap(
         modifier.fillMaxWidth().height(height).mapSize(measured),
         state = mapState,
@@ -198,6 +230,9 @@ fun ActivityMap(
         },
     )
 }
+
+/** No focus request taken yet. */
+private const val NO_FOCUS = -1
 
 /** OpenFreeMap styles: free, no API key or request limits. Swap the URLs to change tile provider. */
 internal object MapStyles {

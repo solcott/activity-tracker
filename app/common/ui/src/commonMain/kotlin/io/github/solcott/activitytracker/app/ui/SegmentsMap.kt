@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +42,7 @@ import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.SegmentsMap
+import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
@@ -100,8 +103,9 @@ import org.maplibre.spatialk.geojson.Position
  * much of the map's lower part something drawn over it hides (the Trail page's sheet): a box is framed in what's left, and the attribution
  * stays above it. [legend] draws the levels' legend in the top-start corner; browse leaves it out, its rows' swatches carrying the level.
  * With [selectionHalo] (browse) a selected or hovered run keeps its own colour on its casing over a wide violet halo, instead of the accent
- * colour. [onRecenter] puts Recenter on the map's trailing edge, labelled [recenterLabel]. Previews and screenshot tests draw the lines on
- * a plain canvas instead.
+ * colour. [onRecenter] puts Recenter on the map's trailing edge, labelled [recenterLabel]. [marks] are amenities' discs (places/amenities),
+ * drawn from street zoom and the selected one always; a tap on one calls [onMark] with its id instead of selecting a run. Previews and
+ * screenshot tests draw the lines on a plain canvas instead, with every mark.
  */
 @Suppress("LambdaParameterEventTrailing") // onHover, optional, comes after the required lambdas and modifier.
 @Composable
@@ -121,11 +125,33 @@ fun SegmentsMap(
     selectionHalo: Boolean = false,
     onRecenter: (() -> Unit)? = null,
     recenterLabel: String = "",
+    marks: ImmutableList<AmenityMark> = persistentListOf(),
+    onMark: (String) -> Unit = {},
 ) {
     // Previews, tests and screenshot tools draw the lines without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        Box(modifier) {
-            SegmentsPreview(segments, selected, Modifier.matchParentSize(), hovered, hoveredLines, marker, legend, selectionHalo)
+        BoxWithConstraints(modifier) {
+            // A selected disc is framed above what covers the map's bottom (a phone's sheet), as the live map frames its focus request
+            // in what's left, the ground filling the part covered; with none the preview keeps fitting the whole box.
+            val covered =
+                if (marks.any { it.selected } && constraints.hasBoundedHeight) {
+                    coveredBottom.coerceIn(0.dp, maxHeight * MAX_COVERED.toFloat())
+                } else {
+                    0.dp
+                }
+            if (covered > 0.dp) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceContainer))
+            SegmentsPreview(
+                segments,
+                selected,
+                Modifier.matchParentSize().padding(bottom = covered),
+                hovered,
+                hoveredLines,
+                marker,
+                legend,
+                selectionHalo,
+                marks,
+                onMark,
+            )
             RecenterButton(onRecenter, recenterLabel)
         }
         return
@@ -145,6 +171,8 @@ fun SegmentsMap(
             marker,
             coveredBottom,
             selectionHalo,
+            marks,
+            onMark,
             Modifier.matchParentSize(),
         )
         if (legend) RatingLegend(entries, Modifier.align(Alignment.TopStart).padding(MapOverlay.Spacing))
@@ -173,6 +201,8 @@ private fun SegmentsMapLibre(
     marker: GeoPoint?,
     coveredBottom: Dp,
     selectionHalo: Boolean,
+    marks: ImmutableList<AmenityMark>,
+    onMark: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val runsData = remember(segments) { featuresGeoJson(segments.filterNot { it.lift }) }
@@ -292,6 +322,8 @@ private fun SegmentsMapLibre(
                     MarkerLayer("segments-marker", persistentListOf(marker), MARKER_RADIUS, selectedColor, markerRing, MARKER_RING)
                 }
             }
+            // Amenities' discs over everything (places/amenities).
+            AmenityMarkLayers(marks, onMark)
         }
     // Where the map last stopped and the last request it took, kept while its screen is, so a map made again on coming back opens
     // where it was left rather than where it was first sent.

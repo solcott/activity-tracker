@@ -1,11 +1,16 @@
 package io.github.solcott.activitytracker.android.screenshots
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import io.github.solcott.activitytracker.app.amenity.AmenityGlyph
+import io.github.solcott.activitytracker.app.amenity.AmenitySamples
+import io.github.solcott.activitytracker.app.amenity.AmenityTexts
 import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCrag
@@ -148,6 +153,38 @@ private fun SpotPlaceRows() {
             }
         }
     }
+}
+
+/** Amenity rows (places/amenities): one per kind, its glyph in ink on the neutral tile, the kind's word and a distance along. */
+@PreviewTest
+@Preview(name = "light", widthDp = 400, heightDp = 760, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark", widthDp = 400, heightDp = 760, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Composable
+private fun AmenityPlaceRows() {
+    ComponentPreview {
+        Column {
+            val glyphs = AmenityGlyph.entries
+            glyphs.forEachIndexed { index, glyph ->
+                PlaceRow(
+                    AmenityTexts.kind(glyph.kind),
+                    null,
+                    Modifier.lazyCardRow(first = index == 0, last = index == glyphs.lastIndex)
+                        .highlight(selected = index == 2, placement = HighlightPlacement.Fill)
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = BrowseMark.Amenity(glyph),
+                    value = ValueParts(AppText.written("${index + 1}.2"), AppText.named("amenity_km_in")),
+                )
+            }
+        }
+    }
+}
+
+/** The browse card's amenity form (places/amenities): the car park's line, source and outlined Directions, and no Open. */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun AmenitySelectionCard() {
+    ComponentPreview { BrowseSelectionCard(AmenityTexts.selection(AmenitySamples.browse().first()), onClear = {}, onOpen = {}) }
 }
 
 /** The card a map browse selection pins (DESIGN.md, Map browse): a trail's, with Length, Segments and Away, and Open trail. */

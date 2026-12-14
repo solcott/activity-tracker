@@ -22,11 +22,13 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapSegmentRole
 import io.github.solcott.activitytracker.app.SegmentsMap
+import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.location.GeoPoint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -45,6 +47,8 @@ internal fun SegmentsPreview(
     marker: GeoPoint? = null,
     legend: Boolean = true,
     selectionHalo: Boolean = false,
+    marks: ImmutableList<AmenityMark> = persistentListOf(),
+    onMark: (String) -> Unit = {},
 ) {
     val map =
         remember(segments, selected, hovered, hoveredLines) {
@@ -96,6 +100,8 @@ internal fun SegmentsPreview(
         }
         ClosedLabels(segments, map, Modifier.matchParentSize())
         LineArrows(segments, map, Modifier.matchParentSize())
+        val allPoints = remember(map) { map.allPoints.toImmutableList() }
+        PreviewAmenityMarks(marks, allPoints, PREVIEW_PAD, onMark, Modifier.matchParentSize())
         if (legend) RatingLegend(map.legend, Modifier.align(Alignment.TopStart).padding(8.dp))
     }
 }
@@ -105,7 +111,7 @@ internal fun SegmentsPreview(
 private fun ClosedLabels(segments: ImmutableList<MapSegmentLine>, map: SegmentsMap, modifier: Modifier = Modifier) {
     val closed = remember(segments) { segments.mapNotNull(::closedLabelAt).toImmutableList() }
     val allPoints = remember(map) { map.allPoints.toImmutableList() }
-    PlacedMarks(closed, allPoints, PREVIEW_PAD, modifier) { ClosedMapLabel() }
+    PlacedMarks(closed, allPoints, PREVIEW_PAD, modifier) { _ -> ClosedMapLabel() }
 }
 
 /** A [LineArrowMapMark] at each cave's or cavern's centre (sites/cave-dive-sites), as the map puts it. */
@@ -113,7 +119,7 @@ private fun ClosedLabels(segments: ImmutableList<MapSegmentLine>, map: SegmentsM
 private fun LineArrows(segments: ImmutableList<MapSegmentLine>, map: SegmentsMap, modifier: Modifier = Modifier) {
     val arrows = remember(segments) { segments.mapNotNull { it.lineArrowAt }.toImmutableList() }
     val allPoints = remember(map) { map.allPoints.toImmutableList() }
-    PlacedMarks(arrows, allPoints, PREVIEW_PAD, modifier) { LineArrowMapMark() }
+    PlacedMarks(arrows, allPoints, PREVIEW_PAD, modifier) { _ -> LineArrowMapMark() }
 }
 
 /** The marker a [SegmentsMap] puts at a place: a dot in [fill] ringed in [ring], as the map draws it. */

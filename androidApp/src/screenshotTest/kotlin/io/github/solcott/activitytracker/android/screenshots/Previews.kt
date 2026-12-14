@@ -25,6 +25,13 @@ import io.github.solcott.activitytracker.app.ui.preview.AppPreview
  */
 const val SCREENSHOT_DEVICE = "spec:width=411dp,height=891dp,dpi=320"
 
+/** A place page with its amenities (places/amenities) at a tall phone's size and an expanded window's, each light and dark. */
+@Preview(name = "tall-phone", widthDp = 400, heightDp = 1600, device = SCREENSHOT_DEVICE)
+@Preview(name = "tall-phone-dark", widthDp = 400, heightDp = 1600, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Preview(name = "expanded", widthDp = 900, heightDp = 1000, device = SCREENSHOT_DEVICE)
+@Preview(name = "expanded-dark", widthDp = 900, heightDp = 1000, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+annotation class PreviewAmenityPageSizes
+
 /** A screen's primary sample at compact, medium and expanded widths (400, 610, 900dp), each 400, 500 and 1000dp tall. */
 @Preview(name = "400x400", widthDp = 400, heightDp = 400, device = SCREENSHOT_DEVICE)
 @Preview(name = "400x500", widthDp = 400, heightDp = 500, device = SCREENSHOT_DEVICE)
