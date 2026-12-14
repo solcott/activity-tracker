@@ -653,6 +653,8 @@ private struct ActivitySections {
         // The routes ticked on it, under the crag, or alone when the viewer may see the ticks but not the map (climbing/route-ticks).
         ActivityRoutesSection(page: page)
         SpotSection(page: page)
+        // The indoor venue a session was at, above the summits and passes (sites/venues).
+        VenueSection(page: page)
         SitesReachedSection(page: page)
         let lifts = page.lifts.elements(as: LiftRides.self)
         if !lifts.isEmpty {
@@ -1013,6 +1015,26 @@ private struct CragSection: View {
                     value: row.elevation, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
             } header: {
                 SectionHeader(Text(texts.cragTitle))
+            }
+        }
+    }
+}
+
+/// The indoor venue a session was at (sites/venues), above the summits and passes, as the shared `VenueCard`: one place row with its steel
+/// mark holding the lead facility's glyph, its name and its facilities, and for its athlete which of their sessions there it is trailing
+/// ("14th" over "your session"); the row opens the venue. Absent where the viewer may not see the visit.
+private struct VenueSection: View {
+    let page: ActivityDetailPage
+
+    var body: some View {
+        let texts = SitesReachedTexts.shared
+        if let row = texts.venue(activity: page.activity) {
+            Section {
+                PlaceRow(
+                    mark: .venue(glyph: texts.venueGlyph(activity: page.activity).drawable), name: Text(row.name), line: Text(row.line),
+                    value: row.elevation, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
+            } header: {
+                SectionHeader(Text(texts.venueTitle))
             }
         }
     }

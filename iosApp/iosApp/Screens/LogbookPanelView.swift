@@ -242,7 +242,8 @@ private struct ColumnRules: View {
 }
 
 /// The story under a dashed rule: each item an icon and its text, a button scrolling to its section; a PR's trophy in the like colour. A
-/// met goal, with nowhere to scroll, is its flag and text alone.
+/// met goal, with nowhere to scroll, is its flag and text alone; the venue, first, is its 16-point steel swatch and name alone
+/// (sites/venues), since the Venue card opens it.
 private struct LogbookStoryLine: View {
     let story: [LogbookStory]
     let jump: (String) -> Void
@@ -279,7 +280,11 @@ private struct LogbookStoryLine: View {
 
     private func label(_ item: LogbookStory) -> some View {
         HStack(spacing: 6) {
-            icon(item.kind)
+            if let glyph = item.venueGlyph {
+                VenueSwatch(glyph: glyph.drawable, size: 16)
+            } else {
+                icon(item.kind)
+            }
             Text(item.text)
         }
         .font(.footnote.weight(.medium))
