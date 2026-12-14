@@ -104,6 +104,7 @@ private fun ActivityDetailSurfSession() {
 /** The owner's pool swim at its venue: the story's venue line, and the Venue card's row with "14th" over "your session" (sites/venues). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Preview(name = "tallPhoneDark", widthDp = 400, heightDp = 1_400, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
 @Composable
 private fun ActivityDetailVenueOwn() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("venueOwn")) }
@@ -112,6 +113,7 @@ private fun ActivityDetailVenueOwn() {
 /** Someone else's pool swim there: the Venue card with no session number (sites/venues). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Preview(name = "tallPhoneDark", widthDp = 400, heightDp = 1_400, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
 @Composable
 private fun ActivityDetailVenueOther() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("venueOther")) }
@@ -120,6 +122,7 @@ private fun ActivityDetailVenueOther() {
 /** The same swim with Map narrower than the viewer: no venue line and no Venue card (sites/venues). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Preview(name = "tallPhoneDark", widthDp = 400, heightDp = 1_400, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
 @Composable
 private fun ActivityDetailVenueHidden() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("venueHidden")) }

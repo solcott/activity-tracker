@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.android.screenshots
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -34,4 +35,12 @@ class EditActivityStates :
 @Composable
 private fun EditActivityKeptPublic() {
     ScreenPreview { EditActivityUi(EditActivitySamples.variants.getValue("keptPublic")) }
+}
+
+/** The venue picker sample in dark (sites/venues), as EditActivityStates renders it in light. */
+@PreviewTest
+@Preview(name = "phoneDark", widthDp = 400, heightDp = 500, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Composable
+private fun EditActivityVenuePickerDark() {
+    ScreenPreview { EditActivityUi(EditActivitySamples.variants.getValue("venuePicker")) }
 }
