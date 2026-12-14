@@ -21,6 +21,9 @@ import kotlin.test.assertTrue
 
 /** Route records (climbing/route-records): indexing, statuses and duplicates, and the route queries. */
 class RoutesTest : RouteTestBase() {
+    /** An athlete whose routes' URIs sort after the importer's. */
+    private val zoe = "did:plc:zoe"
+
     private val withImporter = config.copy(segmentImporter = Did(importer))
 
     // Indexing
@@ -97,12 +100,11 @@ class RoutesTest : RouteTestBase() {
         application { appView(config, db, verifier) }
         crag("3lf", "Left Flank")
         route("3r1", "Return of Chris Snyder")
-        // Indexed a moment later: in the same millisecond the tie goes to URI order, which puts alice's first.
-        Thread.sleep(SAME_MILLISECOND_GAP)
-        route("3ra", "return of chris  snyder!", did = alice)
-        assertEquals(SegmentStatus.DUPLICATE, routeStatus(routeUri("3ra", alice)))
-        assertEquals(routeUri("3r1"), routeDuplicateOf(routeUri("3ra", alice)))
-        climb("3c1", tick(routeUri("3ra", alice)))
+        // Both may be indexed in one millisecond, where the earlier URI is the original: the importer's sorts before zoe's.
+        route("3ra", "return of chris  snyder!", did = zoe)
+        assertEquals(SegmentStatus.DUPLICATE, routeStatus(routeUri("3ra", zoe)))
+        assertEquals(routeUri("3r1"), routeDuplicateOf(routeUri("3ra", zoe)))
+        climb("3c1", tick(routeUri("3ra", zoe)))
         val original = client.xrpcOk(GetRoute.method, mapOf("uri" to routeUri("3r1")), bob).route
         assertEquals(1, original.ascents)
         assertEquals(1, original.climbers)
@@ -300,10 +302,5 @@ class RoutesTest : RouteTestBase() {
                 alice,
             )
         assertEquals(HttpStatusCode.Forbidden, refused.status)
-    }
-
-    private companion object {
-        /** Milliseconds between two routes' indexing, so the first is first by time and not by URI. */
-        const val SAME_MILLISECOND_GAP = 2L
     }
 }
