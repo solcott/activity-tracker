@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's violet ring (holding the
 /// cave diver's line arrow at a cave or cavern, sites/cave-dive-sites), a summit's or pass's granite swatch, a crag's sandstone one, or
-/// a water spot's sea-glass one, or nothing.
+/// a water spot's sea-glass one, an indoor venue's steel one holding its lead facility's glyph, or nothing.
 enum PlaceMark {
     case rating(TrailRating?)
     case site(overhead: Bool)
@@ -10,6 +10,8 @@ enum PlaceMark {
     case crag(boulder: Bool)
     /// A surf or swim spot's sea-glass swatch holding its wave, kite or swimmer (sites/water-spots).
     case water(glyph: String)
+    /// An indoor venue's steel swatch holding its lead facility's glyph (sites/venues).
+    case venue(glyph: String)
     case none
 
     /// The mark a Kotlin selection names (`BrowseMark`): its summit's or pass's swatch, its site ring, or its line's rating.
@@ -20,6 +22,8 @@ enum PlaceMark {
             self = .crag(boulder: crag.boulder)
         } else if let water = selection.mark as? BrowseMark.Water {
             self = .water(glyph: water.glyph.drawable)
+        } else if let venue = selection.mark as? BrowseMark.Venue {
+            self = .venue(glyph: venue.glyph.drawable)
         } else {
             self = selection.isSite ? .site(overhead: selection.isOverhead) : .rating(selection.rating)
         }
@@ -31,6 +35,8 @@ enum PlaceMark {
             self = .crag(boulder: crag.boulder)
         } else if let water = mark as? BrowseMark.Water {
             self = .water(glyph: water.glyph.drawable)
+        } else if let venue = mark as? BrowseMark.Venue {
+            self = .venue(glyph: venue.glyph.drawable)
         } else if let summit = mark as? BrowseMark.Summit {
             self = .summit(pass: summit.pass)
         } else {
@@ -81,8 +87,30 @@ enum PlaceMark {
                 .frame(width: 22, height: 22)
                 .background(PlaceSignStyle.water.panel, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .accessibilityHidden(true)
+        // Steel holding the lead facility's glyph in pale ink (sites/venues; the crag swatch's rule).
+        case .venue(let glyph):
+            VenueSwatch(glyph: glyph)
         case .none: EmptyView()
         }
+    }
+}
+
+/// An indoor venue's swatch (sites/venues): steel holding the lead facility's glyph in pale ink, 22 points in a row, 16 on a feed card's
+/// or story's line.
+struct VenueSwatch: View {
+    let glyph: String
+    var size: CGFloat = 22
+
+    var body: some View {
+        Image(drawable: glyph)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size * 15 / 22, height: size * 15 / 22)
+            .foregroundStyle(PlaceSignStyle.venue.ink)
+            .frame(width: size, height: size)
+            .background(PlaceSignStyle.venue.panel, in: RoundedRectangle(cornerRadius: size * 5 / 22, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 

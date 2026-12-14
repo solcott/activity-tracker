@@ -41,6 +41,7 @@ struct PlaceSignView<Lines: View>: View {
                 case .Summit, .Pass: ContourRings(colour: style.detail)
                 case .Crag: CrossBedding(colour: style.detail)
                 case .Water: SwellArcs(colour: style.detail)
+                case .Venue: SteelLines(colour: style.detail)
                 default: EmptyView()
                 }
             }
@@ -62,6 +63,7 @@ struct PlaceSignView<Lines: View>: View {
                 if sign.showsGrades { GradeTile(grades: sign.grades, style: style) }
                 if sign.showsSpot, let spot = sign.spot { SpotTile(spot: spot, style: style) }
                 if sign.showsLap, let lap = sign.lap { LapTile(lap: lap, style: style) }
+                if sign.showsRoof { RoofTile(style: style) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sign.kicker).font(.footnote).foregroundStyle(style.muted)
                     Text(verbatim: sign.name)
@@ -80,6 +82,9 @@ struct PlaceSignView<Lines: View>: View {
                             Text(subtitle).font(.subheadline).foregroundStyle(style.muted)
                         }
                     }
+                    // A venue's facilities (sites/venues).
+                    let chips = sign.shownChips
+                    if !chips.isEmpty { VenueChips(chips: chips, style: style).padding(.top, 8) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let status = sign.status { StatusBadge(mark: status, onPanel: style.ink) }
@@ -385,6 +390,73 @@ private struct SpotTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spot.spoken.map { Text($0) } ?? Text(verbatim: ""))
         .accessibilityHidden(spot.spoken == nil)
+    }
+}
+
+/// A venue's tile, the same on every venue (sites/venues): the sign's ink holding the roof over "Venue" in the steel; unread, as the
+/// kicker names the kind.
+private struct RoofTile: View {
+    let style: PlaceSignStyle
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Image(drawable: VenueGlyph.Roof.drawable)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 22, height: 22)
+            Text(VenueTexts.shared.tileWord).font(.caption.weight(.bold)).lineLimit(1)
+        }
+        .foregroundStyle(style.panel)
+        .padding(4)
+        .frame(minWidth: 56, minHeight: 56)
+        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
+/// A venue's facility chips under its name (sites/venues): each its glyph and word in the steel on the sign's ink, wrapping onto more
+/// lines.
+private struct VenueChips: View {
+    let chips: [SignChip]
+    let style: PlaceSignStyle
+
+    var body: some View {
+        FlowRow(spacing: 6, lineSpacing: 6) {
+            ForEach(chips.indices, id: \.self) { index in
+                let chip = chips[index]
+                HStack(spacing: 4) {
+                    Image(drawable: chip.glyph.drawable)
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 14, height: 14)
+                        .accessibilityHidden(true)
+                    Text(chip.word).font(.footnote.weight(.semibold))
+                }
+                .foregroundStyle(style.panel)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(style.ink, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+/// The venue sign's faint horizontal lines: a hairline every 16 points down the board, as ribbed steel cladding reads.
+private struct SteelLines: View {
+    let colour: Color
+
+    var body: some View {
+        Canvas { context, size in
+            var y: CGFloat = 15
+            while y < size.height {
+                context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(colour))
+                y += 16
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
