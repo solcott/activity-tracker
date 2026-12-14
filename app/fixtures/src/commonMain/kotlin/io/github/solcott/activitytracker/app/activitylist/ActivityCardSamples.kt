@@ -19,9 +19,13 @@ import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.LabelView
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteVenue
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
@@ -261,6 +265,29 @@ object ActivityCardSamples {
             )
             .copy(tickSummary = fakeTickSummary())
 
+    /**
+     * Bob's laps at Northwest Aquatics, whose visit the viewer may see: the venue's name with its pool swatch under the title
+     * (sites/venues).
+     */
+    val poolSwim: ActivityView =
+        fakeActivity(
+                rkey = "3kcardswim",
+                author = bob,
+                record =
+                    fakeActivityRecord(sport = Sport.SWIM, title = "Morning laps", distance = 2_500, elevationGain = null, polyline = null)
+                        .copy(subSport = SubSport.POOL),
+            )
+            .copy(
+                site =
+                    SiteViewBasic(
+                        AtUri("at://did:plc:importer/${Nsid.FEED_SITE}/3kvenuenw"),
+                        kind = SiteKind.VENUE,
+                        name = "Northwest Aquatics",
+                        status = "active",
+                        venue = SiteVenue(facilities = listOf(VenueFacility.POOL)),
+                    ),
+            )
+
     /** Every card, by name. */
     val all: Map<String, ActivityView>
         get() =
@@ -287,5 +314,6 @@ object ActivityCardSamples {
                 "runs" to runs,
                 "shared" to shared,
                 "climb" to climb,
+                "poolSwim" to poolSwim,
             )
 }
