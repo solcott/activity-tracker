@@ -32,6 +32,18 @@ class LayoutChangeUiTest {
         onNodeWithText("Edit combination").assertExists()
     }
 
+    /** The crag, routes and summits cards are items of their own, so a jump past them (All data, lifts) finds its place. */
+    @Test
+    fun theKeysListThePlacesCards() {
+        val routes = ActivityDetailSamples.variants.getValue("routes").content.data as ActivityDetailPage
+        val page = routes.copy(activity = routes.activity.copy(sitesReached = ActivityDetailSamples.summitsReached))
+        val placeCards = listOf(CRAG_KEY, ROUTES_KEY, SITES_REACHED_KEY)
+        val column = pageKeys(page, rows = emptyList(), medium = false, offersData = true)
+        assertEquals(placeCards, column.filter { it in placeCards })
+        assertEquals(PageJump.ALL_DATA, column.last())
+        assertEquals(placeCards, cardsKeys(page).filter { it in placeCards })
+    }
+
     @Test
     fun theColumnsTopItemOpensTheListItBelongsIn() {
         val page = ActivityDetailSamples.variants.getValue("ownRide").content.data as ActivityDetailPage

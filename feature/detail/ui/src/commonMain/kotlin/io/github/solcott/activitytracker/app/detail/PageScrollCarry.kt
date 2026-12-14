@@ -75,10 +75,11 @@ internal fun paneKeys(state: ActivityDetailPage, offersData: Boolean): List<Stri
     if (offersData) add(PageJump.ALL_DATA)
 }
 
-/** The cards pane's items in order: the cards' item always, then the segments, lifts and tracks. */
+/** The cards pane's items in order: the cards' item always, then the segments, the places' cards, lifts and tracks. */
 internal fun cardsKeys(state: ActivityDetailPage): List<String> = buildList {
     add(CARDS_KEY)
     if (state.segments.isNotEmpty()) add(PageJump.SEGMENTS)
+    addAll(sitesReachedKeys(state))
     if (state.lifts.isNotEmpty()) add(LIFTS_KEY)
     if (state.tracks.isNotEmpty()) add(TRACKS_KEY)
 }
