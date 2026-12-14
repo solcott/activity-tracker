@@ -51,6 +51,15 @@ struct SiteSnapshotTests {
             named: "cavernAbout-iPad")
     }
 
+    /// A rec centre's whole list in the iPad's column: Your sessions here, Sports here, the sport menu, Regulars and Sessions here
+    /// (sites/indoor-venues), which the phone's half-open sheet leaves below the fold.
+    @Test func venueRecCentreIPad() throws {
+        let state = try #require(Samples.diveSiteVariants["venueRecCentre"])
+        assertAppSnapshot(
+            of: page(state).environment(\.horizontalSizeClass, .regular), size: CGSize(width: 1_180, height: 2_000),
+            named: "venueRecCentre-iPad")
+    }
+
     @Test func routeMapStandIn() throws {
         let map = try #require(Samples.diveSite["loaded"]?.routeMap)
         assertAppSnapshot(of: RouteMapView(map: map, expand: {}), size: CGSize(width: 393, height: 240), named: "expandable")
