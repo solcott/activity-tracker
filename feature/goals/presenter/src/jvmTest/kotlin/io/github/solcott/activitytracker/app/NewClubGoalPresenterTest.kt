@@ -24,6 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.jsonObject
@@ -87,8 +88,12 @@ class NewClubGoalPresenterTest {
             val asked = awaitUntil { it.needsClubSignIn }
             assertEquals(null, asked.error, "no session as the club is a sign-in to offer, not a failure")
             assertTrue(fixture.clubSpaceWrites.isEmpty())
+            // Held until seen: the fake host serves no OAuth, so an ungated start fails at once and "signing in" can come and go between
+            // two frames.
+            val host = CompletableDeferred<Unit>().also { fixture.gate = it }
             asked.eventSink(NewClubGoalEvent.SignInAsClub)
             awaitUntil { it.signingIn }
+            host.complete(Unit)
             cancelAndIgnoreRemainingEvents()
         }
     }
