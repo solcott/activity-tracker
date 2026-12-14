@@ -69,6 +69,26 @@
 
   Check, in a Compose app and on iOS, the venue sign, Sports here narrowing Regulars, the Venue card, the story and feed card lines, the strip at rest, nearby and denied, that the backyard pool wasn't imported, that carol sees no venue on alice's swims, and that no record or AppView log line holds the fix. Record the result here.
 
+  Result, 13 December 2026, by script (the app UI half waits on someone at the Mac: computer use and the simulator panel can only be approved there):
+  - The extract gave 4 venues and dropped the backyard pool. They are: Momentum Millcreek [climbing, bouldering]; County Ice & Aquatic Center [pool, iceRink], with its pool length; Northwest Aquatics [pool]; and Olympic Oval [indoorTrack]. Publishing them as importer.test left all 4 active.
+  - Searches: `searchSiteNames` and `searchSites` with `facilities=iceRink` returned the rink.
+  - Alice's picks:
+    - a Public swim with Map Public, picking Northwest Aquatics;
+    - a Public swim with Map at Followers, its pick only in the Followers `activityDetails` in her space;
+    - the Oval, picked on her indoor-track run, whose track start `activity_venue_starts` had recorded with no visit before the pick.
+  - Bob's pick: a Public ice hockey game at County Ice.
+  - `getActivity`:
+    - Carol sees no venue on the Followers-Map swim and sees the venue on the rest.
+    - Bob, a follower, sees all of them.
+    - `siteSession` goes to the athlete alone: alice's swims are sessions 1 and 2, and bob's game is session 1.
+  - Counts and filters:
+    - `venueSports`: Northwest Aquatics counts 2 swims for alice and 1 for carol. County Ice counts 1 iceHockey and the Oval 1 run.
+    - `getSiteRegulars` with `sport=swim` lists alice, and with `sport=run` lists no one.
+  - `getActivityVenues` returns Your venues and the track start to alice, and NotFound to bob.
+  - The AppView's call log holds no query string.
+  - The Compose and iOS checks (sign, Sports here, Venue card, story and card lines, strip at rest, nearby and denied) are covered only by presenter tests, UI tests, screenshots and snapshots so far.
+  - The branch's AppView ran against the `appview_venues` clone, since dropped. The shared AppView was restored as pid 38022, and the shared database stayed at V118.
+
   The shared AppView on :8081 is coordinated through the parent session: ask it before stopping or replacing that AppView, say how long, and tell it when :8081 is restored. Never run this branch's migrations against the shared Postgres database: run the branch's AppView against a clone (as `appview_crags` was) and drop the clone afterwards. Restore the shared AppView exactly as found, as the earlier changes' 8.4 notes describe.
 
 ## Workflow follow-up
