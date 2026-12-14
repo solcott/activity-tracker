@@ -166,7 +166,7 @@ fun ProfilePresenter(
             flow { postsFor?.let { emit(feed.authorPostsPage(Did(it), cursor)) } }
         }
     // An organization's members load once its members tab is chosen (clubs/delegated-verification).
-    val membersOf = did?.takeIf { tab == ProfileTab.Members }
+    val membersOf = did?.takeIf { shownTab == ProfileTab.Members }
     val members =
         rememberRetainedPaging(did.orEmpty(), reload.key, idOf = { it.organization.did }, enabled = membersOf != null) { cursor ->
             flow { membersOf?.let { emit(vouches.vouchedPage(Did(it), cursor)) } }
