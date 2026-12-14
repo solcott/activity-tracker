@@ -701,7 +701,7 @@ object ActivityDetailSamples {
                             cardsSettled = true,
                         ),
                     ),
-            ) + routesVariants
+            ) + routesVariants + venueVariants
         }
 
     /** A day of sport climbing, with no route the viewer sees. */

@@ -101,6 +101,30 @@ private fun ActivityDetailSurfSession() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("surfSession")) }
 }
 
+/** The owner's pool swim at its venue: the story's venue line, and the Venue card's row with "14th" over "your session" (sites/venues). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailVenueOwn() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("venueOwn")) }
+}
+
+/** Someone else's pool swim there: the Venue card with no session number (sites/venues). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailVenueOther() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("venueOther")) }
+}
+
+/** The same swim with Map narrower than the viewer: no venue line and no Venue card (sites/venues). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailVenueHidden() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("venueHidden")) }
+}
+
 /** The owner's session at a break no spot covers: Not at a spot yet, and Add spot (sites/water-spots). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)

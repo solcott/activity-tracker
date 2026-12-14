@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app.detail
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.icon.SportIconNames
+import io.github.solcott.activitytracker.app.segment.VenueGlyph
+import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.GoalMetText
@@ -10,6 +12,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import kotlin.time.Instant
@@ -17,8 +20,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
-/** What a [LogbookStory] item names: the segment PRs, the segments ridden, who it was done with, or a goal it met. */
+/** What a [LogbookStory] item names: the venue it was at, the segment PRs, the segments ridden, who it was done with, or a goal it met. */
 enum class LogbookStoryKind {
+    Venue,
     Prs,
     Segments,
     With,
@@ -27,10 +31,10 @@ enum class LogbookStoryKind {
 
 /**
  * An item of the logbook panel's story line (feed/activity-page-layout): its [kind], its [text] ("2 PRs") and the [jump] key of the page's
- * item it scrolls to ([PageJump.SEGMENTS], [PageJump.GROUP]), or none for an item that only says something (a met goal). A class so Swift
- * can read a list of them.
+ * item it scrolls to ([PageJump.SEGMENTS], [PageJump.GROUP]), or none for an item that only says something (a met goal, the venue). A
+ * venue's item draws its steel swatch with [venueGlyph], its lead facility's. A class so Swift can read a list of them.
  */
-@Immutable class LogbookStory(val kind: LogbookStoryKind, val text: AppText, val jump: String?)
+@Immutable class LogbookStory(val kind: LogbookStoryKind, val text: AppText, val jump: String?, val venueGlyph: VenueGlyph? = null)
 
 /**
  * The activity page's logbook panel (feed/activity-page-layout, DESIGN.md "Logbook panel"), chosen once for both UIs: the kicker naming the
@@ -107,6 +111,10 @@ object LogbookTexts {
         val prs = efforts.count { it.best == true }
         val segments = efforts.map { it.segment.uri }.distinct().size
         return buildList {
+            // The venue an indoor session was at, first, only where the viewer may see the visit (sites/venues).
+            page.activity.site
+                ?.takeIf { it.kind == SiteKind.VENUE }
+                ?.let { add(LogbookStory(LogbookStoryKind.Venue, AppText.written(it.name), null, VenueTexts.leadGlyph(it.venue))) }
             if (prs > 0) add(LogbookStory(LogbookStoryKind.Prs, AppText.count("logbook_prs", prs), PageJump.SEGMENTS))
             if (segments > 0) {
                 add(LogbookStory(LogbookStoryKind.Segments, AppText.count("logbook_segments", segments), PageJump.SEGMENTS))

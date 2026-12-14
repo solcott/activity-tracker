@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.app.segment.SignElevation
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.SpotTexts
+import io.github.solcott.activitytracker.app.segment.VenueGlyph
+import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -26,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.isWater
 @Immutable data class SiteReachedRow(val uri: AtUri, val name: AppText, val line: AppText, val elevation: ValueParts?, val pass: Boolean)
 
 /** The activity page's Summits and passes card (sites/summits), which both UIs draw. */
+@Suppress("TooManyFunctions") // One row per kind of place an activity reaches, and their lines.
 object SitesReachedTexts {
     /** The card's title. */
     val title: AppText = AppText.named("activity_sites_reached")
@@ -74,6 +77,37 @@ object SitesReachedTexts {
     /** Whether the Crag card's row is a boulder field's. */
     fun isBoulderField(activity: ActivityView): Boolean = CragTexts.isBoulderField(activity.site?.climbing)
 
+    /** The Venue card's title (sites/venues). */
+    val venueTitle: AppText = AppText.named("activity_venue")
+
+    /**
+     * The indoor venue [activity] was at, as the Venue card's row (sites/venues): its name, its facilities ("Pool · Ice rink"), and for its
+     * owner which of their sessions there it is trailing ("14th" over "your session"); null when the viewer may not see a venue visit.
+     */
+    fun venue(activity: ActivityView): SiteReachedRow? =
+        activity.site
+            ?.takeIf { it.kind == SiteKind.VENUE }
+            ?.let {
+                val session = activity.siteSession?.let { n -> ValueParts(sessionOrdinal(n), AppText.named("venue_your_session")) }
+                SiteReachedRow(it.uri, AppText.written(it.name), VenueTexts.rowLine(it.venue), session, pass = false)
+            }
+
+    /** The Venue card row's glyph: the venue's lead facility's. */
+    fun venueGlyph(activity: ActivityView): VenueGlyph = VenueTexts.leadGlyph(activity.site?.venue)
+
+    /** [n] as an English ordinal: "1st", "2nd", "3rd", "11th", "14th", "22nd". */
+    fun sessionOrdinal(n: Int): AppText {
+        val suffix =
+            when {
+                n % HUNDRED in TEEN_FIRST..TEEN_LAST -> "th"
+                n % TEN == 1 -> "st"
+                n % TEN == 2 -> "nd"
+                n % TEN == 3 -> "rd"
+                else -> "th"
+            }
+        return AppText.named("venue_session_ordinal_$suffix", AppText.whole(n))
+    }
+
     /** The Spot card's title (sites/water-spots). */
     val spotTitle: AppText = AppText.named("activity_spot")
 
@@ -100,5 +134,9 @@ object SitesReachedTexts {
     }
 
     private const val SECONDS_PER_MINUTE = 60L
+    private const val TEN = 10
+    private const val HUNDRED = 100
+    private const val TEEN_FIRST = 11
+    private const val TEEN_LAST = 13
     private const val MINUTES_PER_HOUR = 60
 }
