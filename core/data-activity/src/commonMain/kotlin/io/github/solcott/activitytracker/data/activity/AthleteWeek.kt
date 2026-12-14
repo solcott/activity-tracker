@@ -121,6 +121,17 @@ class AthleteWeek(
         }
     }
 
+    /**
+     * [rkey]'s queued change was discarded, never sent: it's no longer laid over the served week, which is built again once it has been.
+     */
+    suspend fun discarded(rkey: String) {
+        lock.withLock {
+            lastPending = lastPending - rkey
+            sent.remove(rkey)
+        }
+        if (week.value != null) rebuild(reread = false)
+    }
+
     /** Builds the week again from a fresh read: the feed's pull to refresh. */
     suspend fun refresh() = rebuild(reread = true)
 
@@ -295,5 +306,18 @@ private class KeptActivity(val uri: AtUri, val record: ActivityRecord, val combi
 class AthleteWeekCleanup(private val db: AppDatabase) : AccountCleanup {
     override suspend fun signedOut(did: Did) {
         db.keyValue().delete(AthleteWeek.key(did))
+    }
+}
+
+/**
+ * What the week forgets when the athlete discards a refused activity write (data/outbox): it left the outbox unsent, so it isn't laid over
+ * the served week as sent.
+ */
+@ContributesIntoSet(SessionScope::class)
+@Inject
+class AthleteWeekDiscards(private val week: AthleteWeek) : OutboxDiscards {
+    override suspend fun forget(row: OutboxEntity, uri: AtUri): List<AtUri> {
+        if (row.collection == Nsid.FEED_ACTIVITY) week.discarded(row.rkey)
+        return emptyList()
     }
 }

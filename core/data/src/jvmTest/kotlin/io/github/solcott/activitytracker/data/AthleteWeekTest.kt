@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.AthleteWeekCleanup
+import io.github.solcott.activitytracker.data.activity.AthleteWeekDiscards
 import io.github.solcott.activitytracker.data.activity.LocalZone
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.db.AppDatabase
@@ -313,6 +314,23 @@ class AthleteWeekTest {
         served = listOf(view("wed", run))
         settle(AthleteWeek.FRESH + 2.seconds)
         assertEquals(1, r.week.week.value?.thisWeekTotals?.activities, "served now, counted once")
+    }
+
+    @Test
+    fun aDiscardedPutIsNotLaidOverTheWeekAsSent() = runTest {
+        val r = running()
+        r.db.queuePut("wed", record(wednesday, 30, 6_000))
+        settle()
+        assertEquals(1, r.week.week.value?.thisWeekTotals?.activities)
+
+        // The PDS refused it, and the athlete discarded it: its row leaves the outbox unsent.
+        val row = r.db.outbox().pending(did.value).single()
+        r.db.drain()
+        settle()
+        AthleteWeekDiscards(r.week).forget(row, uri("wed"))
+        runCurrent()
+
+        assertEquals(0, r.week.week.value?.thisWeekTotals?.activities, "never sent, so not waited for")
     }
 
     @Test
