@@ -42,7 +42,7 @@
 
 ## 6. iOS
 
-- [ ] 6.1 Run `generateIosResources`. Then draw:
+- [x] 6.1 Run `generateIosResources`. Then draw:
   - the venue look in `PlaceSignStyle`, `PlaceSignView.swift` (with the chip row) and `PlaceRow.swift`;
   - the venue page on `SitePage`, with Sports here and the sport choice;
   - the Venue card on `ActivityPage`, the story's venue, and the line on `ActivityCardView`;
