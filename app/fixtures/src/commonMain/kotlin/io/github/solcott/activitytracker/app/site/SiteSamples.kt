@@ -63,6 +63,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
 object SiteSamples {
@@ -412,11 +413,43 @@ object SiteSamples {
      * This year and Athletes, Your sessions here leading the sheet, and Sports here with climbing alone, so no sport choice.
      */
     val venueGym: SiteState
-        get() = venueState(fakeVenue())
+        get() =
+            venueState(fakeVenue())
+                .copy(
+                    dives =
+                        PagedStates.end(
+                            venueSessions(Sport.CLIMB, "3kgym", "Evening bouldering", "Lead laps", "Hangboard and projects"),
+                            Unit,
+                        ),
+                )
 
     /** Millcreek Rec Center: Pool 50 m, Ice rink and Indoor track chips, five sports here and the menu choosing among them, Swim chosen. */
     val venueRecCentre: SiteState
-        get() = venueState(fakeRecCentre(), sport = Sport.SWIM)
+        get() =
+            venueState(fakeRecCentre(), sport = Sport.SWIM)
+                .copy(dives = PagedStates.end(venueSessions(Sport.SWIM, "3krec", "Morning laps", "Masters workout", "Easy 2k"), Unit))
+
+    /**
+     * A venue's Sessions here: one session per title, Bob's first and then the viewer's, a day apart, newest first, with no track (indoor
+     * sessions have none), so the list agrees with the sign's Your sessions here.
+     */
+    private fun venueSessions(sport: String, rkey: String, vararg titles: String): ImmutableList<ActivityView> =
+        titles
+            .mapIndexed { index, title ->
+                fakeActivity(
+                    "$rkey$index",
+                    if (index == 0) fakeProfileBasic(Fixed.BOB) else fakeProfileBasic(),
+                    fakeActivityRecord(
+                        sport,
+                        title,
+                        startedAt = Fixed.STARTED_AT - index.days,
+                        distance = if (sport == Sport.SWIM) 2_000L + index * 500L else null,
+                        elevationGain = null,
+                        polyline = null,
+                    ),
+                )
+            }
+            .toImmutableList()
 
     /** A rec centre the viewer has never been to: no Your sessions here card. */
     val venueNoSessions: SiteState
