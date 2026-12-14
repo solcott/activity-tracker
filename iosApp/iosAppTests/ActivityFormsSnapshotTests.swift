@@ -15,6 +15,7 @@ struct ActivityFormsSnapshotTests {
     nonisolated private static let editVariants = [
         "full", "twoChanges", "dive", "noRecording", "pastLimit", "saving", "saveFailed", "confirmDiscard", "confirmNarrowing",
         "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker", "ticked",
+        "venuePicker", "venuePickerNearby", "venuePickerDenied",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong"]
@@ -96,6 +97,16 @@ struct ActivityFormsSnapshotTests {
         assertAppSnapshot(
             of: NavigationStack { EditActivityView(state: state, openStrip: "crag") }.environment(\.clock, Samples.clock),
             size: Self.editSize, named: "cragPicker")
+    }
+
+    /// The Venue strip opened in the About card (sites/venues): at rest (where the track starts and the athlete's pools, Find pools near
+    /// you with Use my location, None and the search), with the pools near the fix, and after a refusal.
+    @Test(arguments: ["venuePicker", "venuePickerNearby", "venuePickerDenied"])
+    func venueStripOpen(sample: String) throws {
+        let state = try #require(Samples.editActivityVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack { EditActivityView(state: state, openStrip: "venue") }.environment(\.clock, Samples.clock),
+            size: Self.editSize, named: "\(sample)Open")
     }
 
     @Test(arguments: ["", "gravel", "zzz"])
