@@ -120,7 +120,6 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RouteSelector
@@ -495,7 +494,7 @@ fun Application.appView(
     LabelSources.trusted = config.trustedLabelers
     // Which tracks rank their best laps, read when boards are (segments/lap-tracks).
     Tracks.rankedMeters = config.lapTrackRankedMeters
-    install(CallLogging)
+    installCallLogging()
     installNoIndex()
     metrics?.let { installRequestMetrics(it) }
     installRateLimits(config.rateLimits)
