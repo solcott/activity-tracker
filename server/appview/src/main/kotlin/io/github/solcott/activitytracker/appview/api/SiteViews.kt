@@ -619,20 +619,24 @@ internal data class VisitedSites(val entry: SiteViewBasic?, val reached: List<Si
 /** Each of [activities]' visited sites ([VisitedSites]) that [viewer] may see the visits to. */
 internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Map<String, VisitedSites> {
     if (activities.isEmpty()) return emptyMap()
-    return visitsWithActivities()
-        .join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
-        .select(
-            SiteVisits.activityUri,
-            SiteVisits.reachedS,
-            SiteVisits.insideS,
-            Sites.uri,
-            Sites.kind,
-            Sites.currentName,
-            Sites.status,
-            Sites.elevationM,
-            Sites.record,
-        )
-        .where { (SiteVisits.activityUri inList activities) and visitsVisibleTo(viewer) }
+    val visits =
+        visitsWithActivities()
+            .join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
+            .select(
+                SiteVisits.activityUri,
+                SiteVisits.reachedS,
+                SiteVisits.insideS,
+                Sites.uri,
+                Sites.kind,
+                Sites.currentName,
+                Sites.status,
+                Sites.elevationM,
+                Sites.record,
+            )
+            .where { (SiteVisits.activityUri inList activities) and visitsVisibleTo(viewer) }
+            .toList()
+    val routes = activeRoutesOf(visits.filter { it[Sites.kind] == SiteKind.CRAG }.map { it[Sites.uri] }.distinct())
+    return visits
         .groupBy { it[SiteVisits.activityUri] }
         .mapValues { (_, rows) ->
             // A visit to a site of a kind this build doesn't know is served as neither.
@@ -642,7 +646,7 @@ internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Ma
             val entry = rows.filter { rule(it) == VisitRule.ENTRY || rule(it) == VisitRule.DWELL }
             val first = entry.minByOrNull { it[Sites.uri] }
             VisitedSites(
-                entry = first?.let { it.siteViewBasic(climbingOf(it), waterOf(it)) },
+                entry = first?.let { it.siteViewBasic(climbingOf(it), waterOf(it), routes[it[Sites.uri]]) },
                 inside = first?.get(SiteVisits.insideS),
                 reached =
                     reached.sortedWith(compareBy({ it[SiteVisits.reachedS] ?: 0 }, { it[Sites.uri] })).take(MAX_SITES_REACHED).map {
@@ -662,8 +666,8 @@ private const val MAX_ACTIVITY_CRAGS = 50
 /** The most summits and passes an activity view lists, the first reached: the lexicon's `activityView.sitesReached` maxLength. */
 private const val MAX_SITES_REACHED = 50
 
-/** A site row as a brief view, with a crag's [climbing] (sites/crags) or a water spot's [water] (sites/water-spots). */
-internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null, water: SiteWater? = null): SiteViewBasic =
+/** A site row as a brief view, with a crag's [climbing] and [activeRoutes] (sites/crags) or a water spot's [water] (sites/water-spots). */
+internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null, water: SiteWater? = null, activeRoutes: Int? = null): SiteViewBasic =
     SiteViewBasic(
         uri = AtUri(this[Sites.uri]),
         kind = this[Sites.kind],
@@ -671,6 +675,7 @@ internal fun ResultRow.siteViewBasic(climbing: SiteClimbing? = null, water: Site
         status = this[Sites.status],
         climbing = climbing,
         water = water,
+        activeRoutes = activeRoutes,
     )
 
 /** A site row's water details, read from its [Sites.record], only for a surf or swim spot (sites/water-spots). */
@@ -731,7 +736,7 @@ internal fun JdbcTransaction.siteViews(rows: List<ResultRow>, avatars: AvatarUrl
  * How many active routes name each of [crags] (climbing/route-records, `siteView.activeRoutes`), counting only routes served to everyone; a
  * crag with none is left out. Routes are public, so the count is the same for every viewer.
  */
-private fun JdbcTransaction.activeRoutesOf(crags: List<String>): Map<String, Int> {
+internal fun JdbcTransaction.activeRoutesOf(crags: List<String>): Map<String, Int> {
     if (crags.isEmpty()) return emptyMap()
     val count = Routes.uri.count()
     return crags

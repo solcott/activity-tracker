@@ -1325,6 +1325,7 @@
           "description": "As siteView's status. Absent or unknown means active."
         },
         "climbing": { "type": "ref", "ref": "#siteClimbing", "description": "A crag's climbing details, from its record, for its place row (sites/crags). Absent on other kinds." },
+        "activeRoutes": { "type": "integer", "minimum": 0, "description": "As siteView's activeRoutes, wherever climbing is served: a crag's place row counts the routes its sign does." },
         "water": { "type": "ref", "ref": "#siteWater", "description": "A surf or swim spot's water details, from its record, for its place row (sites/water-spots). Absent on other kinds." }
       }
     },

@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckRoute
 import io.github.solcott.activitytracker.lexicon.app.CheckRoutes
+import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetCragRoutes
 import io.github.solcott.activitytracker.lexicon.app.GetRoute
 import io.github.solcott.activitytracker.lexicon.app.GetSite
@@ -200,6 +201,11 @@ class RoutesTest : RouteTestBase() {
         assertEquals(listOf("Euro Line", "Ungraded"), rest.routes.map { it.record.name })
         assertNull(rest.cursor)
         assertEquals(6, client.xrpcOk(GetSite.method, mapOf("uri" to leftFlank)).site.activeRoutes)
+        // A climb there shows the crag with the same count, so its card and the sign agree.
+        matching(true)
+        activity("3c1", Visibility.PUBLIC, sport = "climb", extra = """"crag":{"site":"$leftFlank"},""")
+        match()
+        assertEquals(6, client.xrpcOk(GetActivity.method, mapOf("uri" to activityUri("3c1")), bob).activity.site?.activeRoutes)
     }
 
     @Test
