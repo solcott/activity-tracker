@@ -336,6 +336,7 @@ typealias OpenReport = ClubPackage.OpenReport
 // the application.
 typealias ClubTrailRow = ClubPackage.ClubTrailRow
 typealias ClubTrailGroups = ClubPackage.ClubTrailGroups
+typealias ClubRaceTrails = ClubPackage.ClubRaceTrails
 typealias TrailPick = ClubPackage.TrailPick
 typealias TrailStatusSheet = ClubPackage.TrailStatusSheet
 typealias TrailStatusEvent = ClubPackage.TrailStatusEvent
@@ -391,6 +392,9 @@ typealias RaceBand = ClubPackage.RaceBand
 typealias RaceCourseLine = ClubPackage.RaceCourseLine
 typealias RaceCourseField = ClubPackage.RaceCourseField
 typealias RaceChoiceTexts = ClubPackage.RaceChoiceTexts
+// Course grants (segments/trail-updates): the Race card's Course closures row and sheet.
+typealias CourseGrantTexts = ClubPackage.CourseGrantTexts
+typealias CourseCrossingRow = ClubPackage.CourseCrossingRow
 typealias ActivityRaceCard = DetailPackage.ActivityRaceCard
 typealias RaceView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.RaceView
 typealias RaceEntry = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.RaceEntry

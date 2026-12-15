@@ -59,6 +59,12 @@ struct SegmentPage: View {
                         StewardLineView(line: landManager) { send(SegmentEvent.OpenClub(did: $0)) }
                     }
                 }
+                // A race organizer's line between them, while its course grant counts here (segments/trail-updates).
+                if let raceOrganizer = state.raceOrganizer {
+                    Section {
+                        StewardLineView(line: raceOrganizer) { send(SegmentEvent.OpenClub(did: $0)) }
+                    }
+                }
                 if let steward = state.steward {
                     Section {
                         StewardLineView(line: steward) { send(SegmentEvent.OpenClub(did: $0)) }

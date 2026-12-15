@@ -3,8 +3,9 @@ import SwiftUI
 
 // The club page's Our trails (clubs/trail-stewards), as the shared view lays it out: the trails and segments a steward club looks after in
 // a Closed section then an Open one, each row opening the trail's page and, for a member who may post, its status pill (Closed filled in
-// ink, Open outlined) opening the status sheet on it, with Post to several trailing the first heading. What it says is Kotlin's
-// (`ClubStewardTexts`, `ClubTrailGroups`, `ClubTrailRow`).
+// ink, Open outlined) opening the status sheet on it, with Post to several trailing the first heading; then, for a race organizer's club,
+// each granted race's course under the race's name and window, with Post for the course (segments/trail-updates). What it says is Kotlin's
+// (`ClubStewardTexts`, `ClubTrailGroups`, `ClubRaceTrails`, `ClubTrailRow`).
 extension ClubPage {
     func trailsList(compact: Bool) -> some View {
         List {
@@ -24,6 +25,10 @@ extension ClubPage {
                 if !open.isEmpty {
                     trailGroup(groups.openHeading, open, first: closed.isEmpty)
                 }
+                // A race organizer's granted races, each course under the race's name (segments/trail-updates).
+                ForEach(groups.shownRaces, id: \.event) { race in
+                    raceGroup(race)
+                }
             }
         }
         .listStyle(.insetGrouped)
@@ -36,17 +41,45 @@ extension ClubPage {
                 ClubTrailRowView(row: row, canPost: state.canPostTrails) {
                     send(ClubEvent.OpenTrail(row: row))
                 } changeStatus: {
-                    send(ClubEvent.ChangeTrailStatus(uri: row.uri))
+                    send(ClubEvent.ChangeTrailStatus(uri: row.uri, race: row.race))
                 }
             }
         } header: {
             SectionHeader(
                 Text(heading),
                 trailing: {
-                    if first && state.canPostTrails {
+                    if first && state.canPostTrails && state.trailGroups.hasStewardTrails {
                         AppTextButton(ClubStewardTexts.shared.postToSeveral) { send(ClubEvent.PostToSeveral.shared) }
                     }
                 })
+        }
+    }
+}
+
+extension ClubPage {
+    /// A race's course: its name over its window as the heading, with Post for the course trailing it for posters, over its segments'
+    /// rows in race order.
+    fileprivate func raceGroup(_ race: ClubRaceTrails) -> some View {
+        Section {
+            ForEach(race.shownRows, id: \.uri) { row in
+                ClubTrailRowView(row: row, canPost: state.canPostTrails) {
+                    send(ClubEvent.OpenTrail(row: row))
+                } changeStatus: {
+                    send(ClubEvent.ChangeTrailStatus(uri: row.uri, race: row.race))
+                }
+            }
+        } header: {
+            // The window spans the header's width under the name and Post for the course, so it doesn't wrap beside the button.
+            VStack(alignment: .leading, spacing: 2) {
+                SectionHeader(
+                    Text(verbatim: race.name),
+                    trailing: {
+                        if state.canPostTrails {
+                            AppTextButton(race.post) { send(ClubEvent.PostForRace(event: race.event)) }
+                        }
+                    })
+                Text(race.line).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel)).textCase(nil)
+            }
         }
     }
 }
@@ -101,14 +134,16 @@ extension View {
     }
 }
 
-/// The status sheet (segments/trail-updates): Cancel, the trail's name and Post in its bar; Open or Closed, Reopens with Closed, the
-/// notice, the tags as the report sheet groups them, up to four photos and the muted posted-as line. Post to several opens it on its
+/// The status sheet (segments/trail-updates): Cancel, the trail's name and Post in its bar; Open or Closed, Reopens with Closed, Schedule
+/// with Starts and Ends where it's offered, the notice, the tags as the report sheet groups them, up to four photos and the muted posted-as line. Post to several opens it on its
 /// trail picker, with Done in the bar.
 struct TrailStatusSheetView: View {
     let sheet: TrailStatusSheet
     @State private var notice: TextFieldModel
     @State private var picked: [PhotosPickerItem] = []
     @State private var preparing = false
+    @Environment(\.clock) private var clock
+    @Environment(\.calendar) private var calendar
 
     init(sheet: TrailStatusSheet) {
         self.sheet = sheet
@@ -173,6 +208,9 @@ struct TrailStatusSheetView: View {
                     reopens
                 }
             }
+            if sheet.offersSchedule {
+                schedule
+            }
             Section {
                 AppTextField(
                     label: sheet.noticeLabel, model: notice, state: sheet.notice, layout: .multiline,
@@ -208,6 +246,59 @@ struct TrailStatusSheetView: View {
             chooseLabel: .stewardReopens, clearLabel: .stewardNoDate,
             pick: { send(TrailStatusEvent.SetReopens(date: $0)) },
             clear: { send(TrailStatusEvent.SetReopens(date: nil)) }, future: true)
+    }
+
+    /// Schedule (segments/trail-updates): a switch, off by default, and while it's on Starts and Ends, each a day and a time on the
+    /// device's clock, with why they keep Post back and, on a race's course, that they're kept within its window.
+    private var schedule: some View {
+        Section {
+            SettingSwitchRow(title: Text(sheet.scheduleLabel), isOn: sheet.scheduled, note: Text(sheet.scheduleLine)) {
+                send(TrailStatusEvent.SetScheduled(scheduled: $0))
+            }
+            if sheet.showsSchedule {
+                schedulePoint(end: false)
+                schedulePoint(end: true)
+            }
+        } footer: {
+            if sheet.showsSchedule {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let held = sheet.scheduleHeld {
+                        Text(held).foregroundStyle(.error)
+                    }
+                    if let note = sheet.scheduleNote {
+                        Text(note)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Starts, or Ends when `end`, as one row: its label once, its day (from today on) and time trailing in one picker. The picked value
+    /// is split with the device's calendar into the day and the minute of the day Kotlin takes, each sent only when it changed.
+    private func schedulePoint(end: Bool) -> some View {
+        let day = end ? sheet.endsOn : sheet.startsOn
+        let minute = Int(end ? sheet.endsMinute : sheet.startsMinute)
+        let selection = Binding<Date>(
+            get: {
+                let start = day.map { CalendarDay($0).date(in: calendar) } ?? calendar.startOfDay(for: clock.date)
+                return calendar.date(byAdding: .minute, value: minute, to: start) ?? start
+            },
+            set: { picked in
+                let pickedDay = CalendarDay(picked, in: calendar)
+                if day.map(CalendarDay.init) != pickedDay {
+                    send(TrailStatusEvent.ScheduleDateChanged(end: end, date: pickedDay.localDate))
+                }
+                let parts = calendar.dateComponents([.hour, .minute], from: picked)
+                let pickedMinute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+                if pickedMinute != minute {
+                    send(TrailStatusEvent.ScheduleTimeChanged(end: end, minuteOfDay: Int32(pickedMinute)))
+                }
+            })
+        return DatePicker(
+            selection: selection, in: .days(fromDayOf: clock.date, in: calendar), displayedComponents: [.date, .hourAndMinute]
+        ) {
+            Text(end ? sheet.endsLabel : sheet.startsLabel)
+        }
     }
 
     /// One group of tags as chips (`ConditionTagChips`), filled while chosen.

@@ -4,7 +4,7 @@ import SwiftUI
 /// New event and Edit event (clubs/club-events, design "New event"), a grouped form over the states `ClubEventEditPresenter` publishes, as
 /// the shared form lays it out: what (title, kind, sport, description), when (date, start, duration, weekly for a new event), where (a place
 /// search, its pin on the map, the meeting point's name and its zone, muted until asked to change, the route and the cap), the pace groups
-/// and, for a race organizer's club, the Race card, with the Save bar naming what it posts. A date of a series asks which dates Save
+/// and, for a race organizer's club, the Race card with its Course closures sheet, with the Save bar naming what it posts. A date of a series asks which dates Save
 /// changes; an organiser whose session predates events signs in as the club first. What it says is Kotlin's (`ClubEventEditState`).
 struct ClubEventEditView: View {
     let state: ClubEventEditState
@@ -82,6 +82,9 @@ private struct ClubEventEditForm: View {
                 raceCard
             }
         }
+        .sheet(isPresented: .shown(state.raceOn && state.grantSheetOpen) { send(ClubEventEditEvent.CloseCourseGrant.shared) }) {
+            CourseGrantSheetView(state: state)
+        }
     }
 
     private static let course = "course"
@@ -89,7 +92,8 @@ private struct ClubEventEditForm: View {
 
     /// The Race card (clubs/race-events, design 4A), for organisers of a race organizer's club on a workout with a sport: "This is a race",
     /// then, while it's on, Course (the segments in order, each moved or removed from its menu, and a search adding the event's sport's
-    /// segments at the end) and Window (when racing opens and closes, on the event's clock), each a strip opening in place.
+    /// segments at the end) and Window (when racing opens and closes, on the event's clock), each a strip opening in place, then Course
+    /// closures, opening its sheet.
     private var raceCard: some View {
         let texts = RaceTexts.shared
         return Section {
@@ -109,9 +113,21 @@ private struct ClubEventEditForm: View {
                 } label: {
                     StripLabel(Text(texts.window), summary: Text(verbatim: clock.string(state.windowSummary)))
                 }
+                courseClosuresRow
             }
         }
         .stripMotion(raceStrip)
+    }
+
+    /// Course closures (segments/trail-updates): the grant's state as a badge, or verify first in its place; it opens the sheet.
+    private var courseClosuresRow: some View {
+        AppListRow(opens: { send(ClubEventEditEvent.OpenCourseGrant.shared) }) {
+            StripLabel(Text(CourseGrantTexts.shared.title), summary: state.grantRowLine.map { Text($0) }) {
+                if !state.grantNeedsVerifying {
+                    StatusBadge(mark: state.grantBadge)
+                }
+            }
+        }
     }
 
     /// The course in race order, each with Move up, Move down and Remove in its menu and as VoiceOver's actions, then the search adding
@@ -353,6 +369,112 @@ private struct ClubEventEditForm: View {
     }
 }
 
+/// The Course closures sheet (segments/trail-updates, design 4A), Done in its bar: verify first while the organization isn't verified,
+/// else what a grant is with its state; the grant window with its 6-hour grace; who the course crosses; Contact and About while the race
+/// asks; and Ask for a course grant or Withdraw, saved with the event from the save bar. What it says is Kotlin's (`CourseGrantTexts`,
+/// `ClubEventEditState`'s grant getters).
+struct CourseGrantSheetView: View {
+    let state: ClubEventEditState
+    @State private var contact: TextFieldModel
+    @State private var about: TextFieldModel
+    @Environment(\.clock) private var clock
+
+    init(state: ClubEventEditState) {
+        self.state = state
+        _contact = State(initialValue: TextFieldModel(state.grantContact))
+        _about = State(initialValue: TextFieldModel(state.grantAbout))
+    }
+
+    var body: some View {
+        let texts = CourseGrantTexts.shared
+        NavigationStack {
+            Form {
+                Section {
+                    if state.grantNeedsVerifying {
+                        NoticeCard(title: texts.verifyFirst, line: texts.verifyFirstLine, framed: false)
+                    } else {
+                        HStack(spacing: 8) {
+                            Text(texts.intro).frame(maxWidth: .infinity, alignment: .leading)
+                            StatusBadge(mark: state.grantBadge)
+                        }
+                    }
+                }
+                Section {
+                    Text(verbatim: clock.string(state.grantWindowText))
+                } header: {
+                    SectionHeader(Text(texts.window))
+                } footer: {
+                    Text(texts.grace)
+                }
+                crossings
+                if state.grantAsked {
+                    Section {
+                        AppTextField(
+                            label: texts.contact, model: contact, state: state.grantContact, layout: .multiline,
+                            supportingText: AppStrings.string(texts.contactHint))
+                        AppTextField(
+                            label: texts.about, model: about, state: state.grantAbout, layout: .multiline,
+                            supportingText: AppStrings.string(texts.aboutHint))
+                    }
+                }
+                Section {
+                    Group {
+                        if state.offersAskGrant {
+                            AppButton(texts.ask, wide: true) { send(ClubEventEditEvent.CourseGrantAsked(asked: true)) }
+                        } else if state.offersWithdrawGrant {
+                            AppSecondaryButton(texts.withdraw, wide: true) { send(ClubEventEditEvent.CourseGrantAsked(asked: false)) }
+                        }
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                } footer: {
+                    if state.grantPending {
+                        Text(texts.onSave)
+                    }
+                }
+            }
+            .navigationTitle(Text(texts.title))
+            .navigationBarTitleDisplayMode(.inline)
+            .appToolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(.actionDone) { send(ClubEventEditEvent.CloseCourseGrant.shared) }
+                }
+            }
+        }
+    }
+
+    /// Who the course crosses: each land manager and steward with the segments it covers and its verified domain, or that it crosses no
+    /// one; while they load a spinner, and a failure with Retry.
+    private var crossings: some View {
+        let texts = CourseGrantTexts.shared
+        return Section {
+            if state.crossingsLoading {
+                AppProgress(small: true).frame(maxWidth: .infinity)
+            } else if let error = state.crossingsError {
+                ErrorMessage(error, layout: .row) { send(ClubEventEditEvent.RetryCrossings.shared) }
+            } else if state.crossesNoOne {
+                Text(texts.crossesNone).foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(state.shownCrossings.enumerated()), id: \.offset) { _, crossing in
+                    AppItemRow(Text(verbatim: crossing.name), lines: [Text(crossing.line)]) {
+                        EmptyView()
+                    } trailing: {
+                        if let domain = crossing.domain {
+                            DomainBadge(domain: domain)
+                        }
+                    }
+                }
+            }
+        } header: {
+            SectionHeader(Text(texts.crosses))
+        }
+    }
+
+    private func send(_ event: any ClubEventEditEvent) {
+        state.eventSink(event)
+    }
+}
+
 /// A pace group's name, its pace and Remove; it holds the model of its own name field, made once for the group.
 private struct PaceGroupRow<Pace: View>: View {
     let group: PaceGroupField
@@ -389,5 +511,17 @@ private struct PaceGroupRow<Pace: View>: View {
             NavigationStack { ClubEventEditView(state: state) }
         }
         .environment(\.clock, Samples.clock)
+    }
+
+    #Preview("Course grant") {
+        SamplePages(Samples.courseGrant) { state in
+            NavigationStack { ClubEventEditView(state: state) }
+        }
+        .environment(\.clock, Samples.clock)
+    }
+
+    #Preview("Course grant sheet") {
+        SamplePages(Samples.courseGrant.filter { $0.value.grantSheetOpen }) { CourseGrantSheetView(state: $0) }
+            .environment(\.clock, Samples.clock)
     }
 #endif

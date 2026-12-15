@@ -13,7 +13,8 @@ struct SegmentSnapshotTests {
     nonisolated private static let samples = [
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "renamed", "votingUnavailable", "lift", "elevation",
         "elevationFromEfforts", "trail", "trailCommunity", "trailQuickCheck", "trailInvite", "conditions", "conditionsClosed",
-        "conditionsAsk", "conditionsOfficialClosed", "conditionsOfficialOpen", "stewardClosed", "stewardDisagrees",
+        "conditionsAsk", "conditionsOfficialClosed", "conditionsOfficialOpen", "stewardClosed", "stewardDisagrees", "raceOrganizer",
+        "scheduledClosure",
     ]
     nonisolated private static let variants = [
         "openStreetMap", "boardsFailed", "duplicate", "group", "oneWay", "groupByClimb", "localDataset", "snowmobile",
@@ -36,6 +37,17 @@ struct SegmentSnapshotTests {
     func segmentVariant(sample: String) throws {
         let state = try #require(Samples.segmentVariants[sample])
         assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
+    }
+
+    /// The Conditions card of a steward's closure scheduled ahead of its start ("Closes Sat …", segments/trail-updates), drawn alone in a
+    /// grouped list as the page's list shows it, since the page's sheet opens halfway over the map with the card below the fold.
+    @Test func scheduledClosureConditions() throws {
+        let state = try #require(Samples.segment["scheduledClosure"])
+        let card = try #require(state.reports.card)
+        assertAppSnapshot(
+            of: List { TrailConditionsSection(fields: state.reports, card: card) }.listStyle(.insetGrouped)
+                .environment(\.clock, Samples.clock),
+            size: CGSize(width: 393, height: 500), named: "scheduledClosureConditions")
     }
 
     /// A detail's sheet and the suggest picker (segments/trail-detail-suggestions), drawn alone as their sheets show them.

@@ -13,6 +13,7 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
     private var figure: AppItemFigure?
     private var firstLine = false
     private var linesWarn = false
+    private var lineMark: (any AppText)?
     private var markAfterTrailing = false
     private let leading: Leading
     private let opens: (() -> Void)?
@@ -91,8 +92,16 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
     private var texts: some View {
         VStack(alignment: .leading, spacing: 2) {
             title.foregroundStyle(.primary)
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                line.font(.subheadline).foregroundStyle(linesWarn ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                let styled = line.font(.subheadline).foregroundStyle(linesWarn ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+                if index == 0, let lineMark {
+                    HStack(spacing: 6) {
+                        styled
+                        MarkBadge(text: lineMark)
+                    }
+                } else {
+                    styled
+                }
             }
         }
         // The summary or figure keeps its width, and the title and its lines wrap in what is left, as the shared row lays them out.
@@ -103,6 +112,14 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
     func linesWarn(_ warns: Bool) -> Self {
         var row = self
         row.linesWarn = warns
+        return row
+    }
+
+    /// This row with a badge after its first line (a race effort's Race mark after a leaderboard row's date), or as it is when `mark` is
+    /// nil.
+    func lineMark(_ mark: (any AppText)?) -> Self {
+        var row = self
+        row.lineMark = mark
         return row
     }
 
