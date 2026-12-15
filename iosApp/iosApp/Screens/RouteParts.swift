@@ -26,7 +26,10 @@ struct RouteRow<Trailing: View>: View {
         let lines = shownLine.map { [RouteLine.text($0, best: best).font(.footnote)] } ?? []
         let title = name ?? Text(verbatim: route.name)
         if Trailing.self == EmptyView.self {
-            AppItemRow(title, lines: lines, summary: count.map { Text($0).accessibilityLabel(spokenCount.map { Text($0) } ?? Text($0)) }, opens: opens) {
+            AppItemRow(
+                title, lines: lines, summary: count.map { Text($0).accessibilityLabel(spokenCount.map { Text($0) } ?? Text($0)) },
+                opens: opens
+            ) {
                 GradeChip(grade: route.grade)
             }
         } else if markAfterTrailing {

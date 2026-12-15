@@ -230,7 +230,8 @@ struct ActivityFormCragStrip: View {
                 Text(texts.title), options: texts.nearby(field: field, units: stats.units), selected: selected, enabled: enabled,
                 onSelect: pick)
             StripSearchRows(
-                label: texts.search, hint: texts.searchHint, model: query, state: field.query, noResults: field.noResults ? texts.noResults : nil,
+                label: texts.search, hint: texts.searchHint, model: query, state: field.query,
+                noResults: field.noResults ? texts.noResults : nil,
                 results: texts.results(field: field, units: stats.units), selected: selected, enabled: enabled, pick: pick)
         } label: {
             StripLabel(Text(texts.title), summary: Text(texts.summary(field: field)))
@@ -306,7 +307,8 @@ struct ActivityFormVenueStrip: View {
             }
             ChoiceList(Text(texts.title), options: [texts.noneChoice], selected: selected, enabled: enabled, onSelect: pick)
             StripSearchRows(
-                label: texts.search, hint: texts.searchHint, model: query, state: field.query, noResults: field.noResults ? texts.noResults : nil,
+                label: texts.search, hint: texts.searchHint, model: query, state: field.query,
+                noResults: field.noResults ? texts.noResults : nil,
                 results: texts.results(field: field, units: stats.units), selected: selected, enabled: enabled, pick: pick)
         } label: {
             StripLabel(Text(texts.title), summary: Text(texts.summary(field: field))) {
