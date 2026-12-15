@@ -97,15 +97,15 @@ object AmenityTexts {
     fun title(amenity: Amenity): AppText = amenity.name?.let(AppText::written) ?: kind(amenity.kind)
 
     /**
-     * The row's muted line: the kind's word when it's named (unless a hut's type says it: "Wilderness hut", or it's a rapid, whose numeral and name already say so), then its details ("Seasonal ·
-     * May-Oct", "Parking · 40 spaces · Fee"), then how far off the line it lies when more than [OFF_METERS] along a trail or segment
-     * ("Viewpoint · 0.1 mi off trail"); null with nothing to say.
+     * The row's muted line: the kind's word when it's named (unless a hut's type says it: "Wilderness hut", or it's a rapid, whose numeral
+     * and name already say so), then its details ("Seasonal · May-Oct", "Parking · 40 spaces · Fee"), then how far off the line it lies
+     * when more than [OFF_METERS] along a trail or segment ("Viewpoint · 0.1 mi off trail"); null with nothing to say.
      */
     fun line(amenity: Amenity, place: AmenityPlace, units: UnitSystem): AppText? {
         val parts =
-            listOfNotNull(amenity.name?.takeIf { amenity.details.hut == null && amenity.kind != AmenityKind.RAPID }?.let { kind(amenity.kind) }) +
-                lineDetails(amenity.details) +
-                listOfNotNull(off(amenity, place, units))
+            listOfNotNull(
+                amenity.name?.takeIf { amenity.details.hut == null && amenity.kind != AmenityKind.RAPID }?.let { kind(amenity.kind) },
+            ) + lineDetails(amenity.details) + listOfNotNull(off(amenity, place, units))
         return AppText.dotted(parts)
     }
 
@@ -211,7 +211,9 @@ object AmenityTexts {
     fun waterShort(water: String): AppText =
         if (water in AmenityWater.all) AppText.named("amenity_water_$water") else AppText.written(water)
 
-    /** What the open row adds to the water's quality in its muted line: the caution for untreated or conditional water; null for the rest. */
+    /**
+     * What the open row adds to the water's quality in its muted line: the caution for untreated or conditional water; null for the rest.
+     */
     fun waterCaution(water: String): AppText? =
         when (water) {
             AmenityWater.UNTREATED,

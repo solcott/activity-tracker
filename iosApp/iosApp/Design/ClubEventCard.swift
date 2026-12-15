@@ -142,7 +142,8 @@ struct OwnTimeLine: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: clock.string(texts.ownTime(event: event, viewerZone: clock.kotlinZone) ?? texts.ownTimeLabel)))
+            .accessibilityLabel(
+                Text(verbatim: clock.string(texts.ownTime(event: event, viewerZone: clock.kotlinZone) ?? texts.ownTimeLabel)))
         }
     }
 }
