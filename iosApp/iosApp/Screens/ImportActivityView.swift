@@ -339,14 +339,9 @@ struct ImportPageSections: View {
                 Section {
                     if let map { RouteMapView(map: map, cut: kept != nil).listRowInsets(EdgeInsets()) }
                     if let lock {
-                        HStack(spacing: 4) {
-                            Image(.lock)
-                            Text(lock)
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(texts.mapLockDescription(page: page).map { Text($0) } ?? Text(lock))
+                        LockLabel(Text(lock), spoken: texts.mapLockDescription(page: page).map { Text($0) } ?? Text(lock))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }

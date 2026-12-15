@@ -511,12 +511,7 @@ private struct ActivitySections {
                 .listRowBackground(Color.clear)
             } footer: {
                 if let lock {
-                    HStack(spacing: 4) {
-                        Image(.lock)
-                        Text(lock.text)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(lock.spoken))
+                    LockLabel(lock)
                 }
             }
         }

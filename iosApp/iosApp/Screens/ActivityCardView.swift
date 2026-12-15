@@ -168,14 +168,7 @@ struct ActivityCardView: View {
         if !locks.isEmpty {
             FlowRow(spacing: 12, lineSpacing: 4) {
                 ForEach(Array(locks.enumerated()), id: \.offset) { _, lock in
-                    HStack(spacing: 4) {
-                        Image(.lock)
-                        Text(lock.text)
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(lock.spoken))
+                    LockLabel(lock).font(.caption2).foregroundStyle(.secondary)
                 }
             }
         }
