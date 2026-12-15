@@ -178,7 +178,8 @@ object RaceTexts {
         AppText.named("race_gap", AppText.written(StatText.duration((own.elapsedSeconds - first.elapsedSeconds).toLong().coerceAtLeast(0))))
 
     /**
-     * The board's notice line for a racer with [finish] who isn't shown: "You finished in 1:58:30. Only racers who choose it are listed."
+     * The board's notice line for a racer with [finish] who isn't shown: "You finished in 1:58:30. Only racers who choose to be shown are
+     * listed."
      */
     fun notShownLine(finish: RaceFinish): AppText = AppText.named("race_not_shown_line", time(finish))
 

@@ -714,9 +714,9 @@ data class ClubEventEditState(
                 !courseSearching && courseResults.isEmpty() && courseSearch.text.trim().length >= MIN_COURSE_QUERY
             }
 
-    /** The weekly toggle is offered only for a new event. */
+    /** The weekly toggle is offered only for a new event that isn't a race, which is held once. */
     val offersWeekly: Boolean
-        get() = !editing
+        get() = !editing && !raceOn
 
     /** The page's title. */
     val pageTitle: AppText

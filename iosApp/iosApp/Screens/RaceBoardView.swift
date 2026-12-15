@@ -38,7 +38,7 @@ struct RaceBoardView: View {
         .pageTitle(Text(state.title))
     }
 
-    /// "You're not on the results", their time and that only racers who choose it are listed, with Show me; the sign-in note over it
+    /// "You're not on the results", their time and that only racers who choose to be shown are listed, with Show me; the sign-in note over it
     /// while the session can't make the choice.
     @ViewBuilder private var notice: some View {
         if let line = state.noticeLine {
