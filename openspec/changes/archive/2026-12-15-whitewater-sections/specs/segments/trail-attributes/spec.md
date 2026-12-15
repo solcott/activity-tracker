@@ -12,7 +12,7 @@
 - **THEN** its view carries that class and no hardest rapid
 
 ### Requirement: OSM whitewater grades map to the class
-The importer SHALL read `whitewater:section_grade` as Roman or Arabic numerals from 1 to 6, each with an optional `+` or `-`, which it drops, or a range of two such values. The class SHALL be its value or the range's lower bound. Any other value SHALL give no class.
+The importer SHALL read `whitewater:section_grade` as Roman or Arabic numerals from 1 to 6, each with an optional `+` or `-`, which it drops, a range of two such values, or such a value or range followed by a harder value in parentheses (`2 (3)`). The class SHALL be its value or the range's lower bound. Any other value, `0` and `X` included, SHALL give no class.
 
 #### Scenario: Roman grade
 - **WHEN** a section is tagged `whitewater:section_grade=III+`
@@ -27,7 +27,7 @@ The importer SHALL read `whitewater:section_grade` as Roman or Arabic numerals f
 - **THEN** it has no class
 
 ### Requirement: The hardest rapid comes from the section and its rapids
-A section's hardest rapid SHALL be the highest of its grade range's upper bound, its own `whitewater:rapid_grade` and the classes of the rapids kept along it (`places/amenities`), given only when above its class.
+A section's hardest rapid SHALL be the highest of its grade range's upper bound, its grade's parenthesised value, its own `whitewater:rapid_grade` and the classes of the rapids kept along it (`places/amenities`), given only when above its class.
 
 #### Scenario: One harder rapid
 - **WHEN** a class III section has rapids of II, III and IV along it
@@ -35,6 +35,10 @@ A section's hardest rapid SHALL be the highest of its grade range's upper bound,
 
 #### Scenario: Range only
 - **WHEN** a section tagged `II-III` has no graded rapids
+- **THEN** its class is 2 and its hardest is 3
+
+#### Scenario: Harder in parentheses
+- **WHEN** a section tagged `2 (3)` has no graded rapids
 - **THEN** its class is 2 and its hardest is 3
 
 #### Scenario: Nothing harder

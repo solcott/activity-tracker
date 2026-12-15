@@ -37,6 +37,10 @@ The importer SHALL make `putIn` from `whitewater=put_in`, `egress` from `whitewa
 - **WHEN** a node is tagged `whitewater=put_in;egress`
 - **THEN** it is one `putInEgress` amenity
 
+#### Scenario: Other spellings
+- **WHEN** nodes are tagged `whitewater=put_in_out`, `whitewater=put-in;egress` and `whitewater=rapids`
+- **THEN** the first two are `putInEgress` amenities and the third a `rapid`
+
 #### Scenario: Portage path
 - **WHEN** a way is tagged `whitewater=portage_way`
 - **THEN** it is a `portage` at its centroid

@@ -3,15 +3,26 @@
 ## ADDED Requirements
 
 ### Requirement: Whitewater sections are river trails
-An OSM way or relation tagged `whitewater=section` SHALL be a trail for `paddle` alone, published as a path of kind `river`. It SHALL be named by `name`, else `whitewater:section_name`, and SHALL qualify only with a non-empty name. A relation's member ways SHALL be joined in order, as a route relation's are.
+An OSM way or relation tagged `whitewater=section`, a relation tagged `type=route` and `route=whitewater`, and a `waterway=river`, `stream` or `canal` way carrying `whitewater:section_name` SHALL each be a trail for `paddle` alone, published as a path of kind `river`, and SHALL qualify only with a non-empty name. A relation's member ways SHALL be joined in order, as a route relation's are. A waterway way with a grade and no section name SHALL not be a section.
 
 #### Scenario: Section relation
 - **WHEN** a relation tagged `whitewater=section` and `name=Westwater Canyon` holds four ways along the Colorado River
 - **THEN** it is one `river` trail named Westwater Canyon, for `paddle` and no other group
 
+#### Scenario: Graded river way without a section name
+- **WHEN** a `waterway=river` way carries `whitewater:section_grade=3` and no section name
+- **THEN** it gives no trail
+
+### Requirement: A section is named by its section name
+A `whitewater=section` way or relation and a `route=whitewater` relation SHALL be named by `name`, else `whitewater:section_name`. A waterway section way SHALL be named by its `whitewater:section_name` alone, never by `name`, which names the whole river, and adjacent waterway ways with the same section name SHALL join as one section, as named trail ways do.
+
 #### Scenario: Section name tag
 - **WHEN** a section way has no `name` but `whitewater:section_name=Moab Daily`
 - **THEN** its trail is named Moab Daily
+
+#### Scenario: River ways with a section name
+- **WHEN** two adjacent `waterway=river` ways named Colorado River both carry `whitewater:section_name=Westwater Canyon`
+- **THEN** they are one `river` trail named Westwater Canyon, not Colorado River
 
 #### Scenario: Unnamed section
 - **WHEN** a `whitewater=section` way has neither name
