@@ -52,7 +52,6 @@ import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.lexicon.app.TickView
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.isBoulder
 import io.github.solcott.activitytracker.lexicon.app.normalizedName
 import io.github.solcott.activitytracker.lexicon.app.rank
@@ -616,7 +615,7 @@ private fun JdbcTransaction.copiesRead(activities: List<String>, viewer: Did?): 
         }
         .groupBy { it[RouteTicks.activityUri] }
         .mapValues { (_, copies) ->
-            copies.maxWith(compareBy<ResultRow> { Visibility.rank(it[RouteTicks.visibility]) }.thenBy { it[RouteTicks.listedIn] }).let {
+            narrowestListing(copies, { it[RouteTicks.visibility] }, { it[RouteTicks.listedIn] }, { it[RouteTicks.origin] }).let {
                 it[RouteTicks.origin] to it[RouteTicks.listedIn]
             }
         }

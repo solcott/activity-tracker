@@ -19,9 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearUsage
 import io.github.solcott.activitytracker.lexicon.app.GearView
 import io.github.solcott.activitytracker.lexicon.app.GearYearTotals
 import io.github.solcott.activitytracker.lexicon.app.Sport
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZERO
-import io.github.solcott.activitytracker.lexicon.app.narrowestBy
 import io.github.solcott.activitytracker.lexicon.app.plusStarting
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Alias
@@ -96,7 +94,8 @@ internal fun JdbcTransaction.gearOf(
         .toList()
         .groupBy { it[ActivityGear.activityUri] }
         .mapValues { (_, rows) ->
-            val narrowest = Visibility.narrowestBy(rows) { it[ActivityGear.visibility] }
+            val narrowest =
+                narrowestListing(rows, { it[ActivityGear.visibility] }, { it[ActivityGear.listedIn] }, { it[ActivityGear.origin] })
             rows
                 .filter {
                     it[ActivityGear.origin] == narrowest[ActivityGear.origin] &&
