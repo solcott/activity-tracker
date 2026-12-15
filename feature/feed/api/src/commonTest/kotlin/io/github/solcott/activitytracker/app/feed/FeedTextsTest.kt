@@ -52,6 +52,13 @@ class FeedTextsTest {
     private fun plural(name: String, n: Int) = AppText.Plural(name, n, persistentListOf(AppText.written(formatWhole(n))))
 
     @Test
+    fun aTitleBesideAScopeChipNamesThePageNotTheScope() {
+        val scopes = listOf(FeedScope.Following, FeedScope.Mine).map { FeedTexts.title(state(scope = it)) }
+        assertTrue(FeedTexts.pageTitle !in scopes, "the chip says the scope, so the title doesn't")
+        assertEquals(AppText.named("nav_feed"), FeedTexts.pageTitle)
+    }
+
+    @Test
     fun theTitleIsTheChosenScopeAndTheMenuMarksIt() {
         val mine = state(scope = FeedScope.Mine)
         assertEquals(AppText.named("feed_filter_mine"), FeedTexts.title(mine))
