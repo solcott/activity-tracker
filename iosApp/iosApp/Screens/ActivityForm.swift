@@ -528,10 +528,7 @@ struct TickAddRows: View {
             if let title = add.cragTitle {
                 Text(title).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
             }
-            ForEach(Array(add.bands.enumerated()), id: \.offset) { _, band in
-                Text(band.heading).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
-                routes(band.routes.elements(as: RouteViewBasic.self))
-            }
+            RouteBandRows(bands: add.bands, row: row)
         }
         if add.offersMissing {
             AppTextButton(texts.missing) { send(TicksEvent.AddMissing.shared) }
@@ -540,9 +537,11 @@ struct TickAddRows: View {
     }
 
     private func routes(_ routes: [RouteViewBasic]) -> some View {
-        ForEach(routes, id: \.uri.value) { route in
-            RouteRow(route: route, opens: enabled ? { send(TicksEvent.PickRoute(uri: route.uri.value)) } : nil)
-        }
+        ForEach(routes, id: \.uri.value, content: row)
+    }
+
+    private func row(_ route: RouteViewBasic) -> some View {
+        RouteRow(route: route, opens: enabled ? { send(TicksEvent.PickRoute(uri: route.uri.value)) } : nil)
     }
 }
 

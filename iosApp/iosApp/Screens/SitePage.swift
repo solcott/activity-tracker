@@ -300,16 +300,10 @@ struct CragRoutesSection: View {
             CragRouteStyleChips(chips: card.summary.chips.elements(as: StyleChip.self), isChosen: { card.isChosen(chip: $0) }) {
                 send(SiteEvent.RouteStyleChosen(style: $0))
             }
-            ForEach(Array(card.bands.elements(as: RouteBand.self).enumerated()), id: \.offset) { _, band in
-                Text(band.heading)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(band.routes.elements(as: RouteViewBasic.self), id: \.uri.value) { route in
-                    let view = card.viewOf(route: route)
-                    RouteRow(route: route, best: view?.viewer?.best, ascents: view?.ascents) {
-                        send(SiteEvent.OpenRoute(route: route))
-                    }
+            RouteBandRows(bands: card.bands.elements(as: RouteBand.self)) { route in
+                let view = card.viewOf(route: route)
+                RouteRow(route: route, best: view?.viewer?.best, ascents: view?.ascents) {
+                    send(SiteEvent.OpenRoute(route: route))
                 }
             }
             AppListRow(Text(card.allText)) { send(SiteEvent.OpenCragRoutes.shared) }

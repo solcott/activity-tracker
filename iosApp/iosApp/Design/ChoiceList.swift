@@ -33,7 +33,7 @@ struct ChoiceList: View {
                         rows(group.options)
                     } header: {
                         // Inside a strip the picker's sections run on as rows, so the title is styled as the heading it is.
-                        title.font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                        RowSubheading(title)
                     }
                 } else {
                     rows(group.options)
