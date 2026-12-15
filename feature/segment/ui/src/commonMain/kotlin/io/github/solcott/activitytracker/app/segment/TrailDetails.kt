@@ -43,6 +43,8 @@ internal fun TrailDetailGroups(
     groups: ImmutableList<TrailDetailGroup>,
     modifier: Modifier = Modifier,
     titled: Boolean = true,
+    /** The section's heading: Trail details, or Section details on a river. */
+    title: AppText = TrailTexts.title,
     /** "Riders confirmed these in Nov 2026", under the heading (segments/trail-detail-suggestions). */
     lastConfirmed: AppText? = null,
     /** Opens a row's sheet, for a row that [TrailDetail.opens]. */
@@ -54,7 +56,7 @@ internal fun TrailDetailGroups(
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (titled || lastConfirmed != null) {
             Column {
-                if (titled) AppSectionHeader(TrailTexts.title.string())
+                if (titled) AppSectionHeader(title.string())
                 // The check mark stays with the line, so it sits under the heading rather than as its plain help.
                 lastConfirmed?.let {
                     Row(

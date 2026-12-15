@@ -63,11 +63,18 @@ class TrailTextsTest {
         val texts =
             every.flatMap { trail -> TrailTexts.rows(trail, null) }.flatMap { listOf(it.label, it.value) } +
                 TrailTexts.title +
+                TrailTexts.sectionTitle +
                 TrailTexts.groups(fakeTrailAttributes().copy(trailClass = 2, gradePercent = 6), null).map { it.title } +
                 listOf(TrailTexts.toggleLabel(true), TrailTexts.toggleLabel(false))
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
         assertTrue(every.all { trail -> TrailTexts.rows(trail, null).isNotEmpty() }, "a value gave no row")
+    }
+
+    @Test
+    fun aRiverNamesItsDetailsSectionDetails() {
+        assertEquals(TrailTexts.sectionTitle, TrailTexts.title(river = true))
+        assertEquals(TrailTexts.title, TrailTexts.title(river = false))
     }
 
     @Test

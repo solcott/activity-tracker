@@ -9,6 +9,8 @@ struct TrailDetailsSection: View {
     /// Whether the headings are rows that scroll with the list rather than section headers: a plain list (the Trail page's) pins its
     /// section headers over the rows below them, so its headings are rows.
     var headingsAsRows = false
+    /// The section's heading: Trail details, or Section details on a river (`SegmentState.trailTitle`, `PathState.trailTitle`).
+    var title: any AppText = TrailTexts.shared.title
     /// "Riders confirmed these in Nov 2026", under the section's title (segments/trail-detail-suggestions).
     var lastConfirmed: (any AppText)?
     /// Opens a row's sheet, for a row that `opens`.
@@ -60,7 +62,7 @@ struct TrailDetailsSection: View {
             if first {
                 if let lastConfirmed {
                     SectionHeader(
-                        Text(TrailTexts.shared.title),
+                        Text(title),
                         help: {
                             Label {
                                 Text(lastConfirmed)
@@ -69,7 +71,7 @@ struct TrailDetailsSection: View {
                             }
                         })
                 } else {
-                    SectionHeader(TrailTexts.shared.title)
+                    SectionHeader(title)
                 }
             }
             SectionHeader(group.title)
@@ -81,7 +83,7 @@ struct TrailDetailsSection: View {
     private func rowHeading(_ group: TrailDetailGroup, first: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if first {
-                Text(TrailTexts.shared.title).font(.headline).foregroundStyle(.primary).textCase(nil)
+                Text(title).font(.headline).foregroundStyle(.primary).textCase(nil)
                 if let lastConfirmed {
                     Label {
                         Text(lastConfirmed)

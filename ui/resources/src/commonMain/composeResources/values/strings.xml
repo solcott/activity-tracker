@@ -1494,6 +1494,7 @@
     <string name="path_sections_collapse_all">Collapse all</string>
     <string name="path_sections_expand_all">Expand all</string>
     <string name="trail_details_title">Trail details</string>
+    <string name="trail_section_details_title">Section details</string>
     <string name="trail_group_difficulty">Difficulty</string>
     <string name="trail_group_surface">Surface &amp; width</string>
     <string name="trail_group_access">Access &amp; season</string>

@@ -202,7 +202,7 @@ struct PathPage: View {
                     detailsFold
                     if state.detailsExpanded {
                         TrailDetailsSection(
-                            groups: state.trailGroups(), headingsAsRows: true,
+                            groups: state.trailGroups(), headingsAsRows: true, title: state.trailTitle,
                             openSegment: { state.eventSink(state.openSegmentEvent(uri: $0)) })
                     }
                 }
@@ -275,7 +275,7 @@ struct PathPage: View {
             DisclosureGroup(isExpanded: .strip(isOpen: { state.detailsExpanded }, toggle: { send(PathEvent.ToggleDetails.shared) })) {
                 EmptyView()
             } label: {
-                StripLabel(Text(TrailTexts.shared.title), summary: state.detailsSummary().map { Text($0) })
+                StripLabel(Text(state.trailTitle), summary: state.detailsSummary().map { Text($0) })
             }
             .accessibilityHint(Text(TrailTexts.shared.toggleLabel(expanded: state.detailsExpanded)))
         }

@@ -170,6 +170,10 @@ data class SegmentState(
     fun trailGroups(): List<TrailDetailGroup> =
         TrailContributionTexts.groups(segment, rider = segment?.viewer?.canVoteOnTrailDetails == true && trail.canVoteHere)
 
+    /** The details' heading: "Section details" on a river (paddle) segment, else "Trail details". */
+    val trailTitle: AppText
+        get() = TrailTexts.title(river = segment?.record?.sport == SegmentSportGroup.PADDLE)
+
     /** "Riders confirmed these in Nov 2026", over the cards; null when no detail was confirmed by enough riders. */
     val trailLastConfirmed: AppText?
         get() = TrailContributionTexts.lastConfirmed(segment)

@@ -83,6 +83,12 @@ object TrailTexts {
     /** The section's heading. */
     val title: AppText = AppText.named("trail_details_title")
 
+    /** The heading on a river section's or river segment's page, where the details describe a stretch of water, not a trail. */
+    val sectionTitle: AppText = AppText.named("trail_section_details_title")
+
+    /** The heading for a page of a river ([sectionTitle]) or of any other trail ([title]). */
+    fun title(river: Boolean): AppText = if (river) sectionTitle else title
+
     /**
      * [trail]'s rows. On a segment page [sport] is its `SegmentSportGroup`, and only the difficulty scales that fit it are shown; on the
      * Trail page it is null and every scale is. Empty without a [trail], so the section is left out.
