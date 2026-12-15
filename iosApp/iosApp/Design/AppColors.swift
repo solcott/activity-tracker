@@ -5,6 +5,9 @@ import SwiftUI
 extension ShapeStyle where Self == Color {
     static var error: Color { .red }
 
+    /// What reads on the error colour (the theme's `onError`): a label filling a red capsule.
+    static var onError: Color { .white }
+
     /// Dusk Slate Container (the theme's `secondaryContainer`, from `Color.kt`): a decision banner, and the days between a range's ends.
     static var secondaryContainer: Color { Color(.secondaryContainer) }
 }
