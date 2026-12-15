@@ -50,6 +50,8 @@ enum class AppIcon(
     Add(Icons.Filled.Add, "plus"),
     Minus(MaterialIcons.Remove, "minus"),
     Record(Icons.Filled.PlayArrow, "record.circle"),
+    /** "● Live": the dot a live race's band and its Live badge lead with; drawn small (8–10dp, SF's small scale). */
+    Live(MaterialIcons.Circle, "circle.fill"),
     ManualEntry(Icons.Filled.Edit, "square.and.pencil"),
     Import(Icons.Filled.AddCircle, "tray.and.arrow.down"),
     Settings(Icons.Filled.Settings, "gearshape"),

@@ -12,7 +12,9 @@ import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.RaceTexts
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
@@ -30,6 +32,8 @@ import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.week.SkyWeekTexts
@@ -42,6 +46,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityViews
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.testFormy
+import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
@@ -87,6 +92,7 @@ import io.github.solcott.activitytracker.lexicon.app.VouchedCount
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.errorOrNull
+import io.github.solcott.uistate.hasAnswer
 import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.isLoading
 import io.ktor.client.HttpClient
@@ -260,6 +266,11 @@ class ProfilePresenterTest {
                         respond("""{"credential":"${credential()}"}""", headers = json)
                     }
 
+                    "/xrpc/${Nsid.CLUB_GET_RACES}" -> {
+                        racesAsked += request.url.parameters["actor"].orEmpty()
+                        respond("""{"races":[${races.joinToString(",")}]}""", headers = json)
+                    }
+
                     "/xrpc/${Nsid.CLUB_GET_CLUB_TRAILS}" -> {
                         clubTrailRequests += request.url.parameters["club"]
                         respond(clubTrails, headers = json)
@@ -373,6 +384,7 @@ class ProfilePresenterTest {
                 unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
                 clubTrails = trails,
                 vouches = vouches,
+                races = RaceOptInRepository(clients, zones.writer, Clock.System),
                 clock = Clock.System,
                 athleteWeek = athleteWeek,
             )
@@ -631,6 +643,64 @@ class ProfilePresenterTest {
         presenterTestOf(presenter()) {
             awaitUntil { it.profile != null && !it.isSelf }.eventSink(ProfileEvent.OpenStarredSegments)
             navigator.expectNoGoToEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The races `club.getRaces` lists, as JSON event views, and each actor it was asked for (clubs/organization-accounts). */
+    private var races = emptyList<String>()
+    private val racesAsked = java.util.concurrent.CopyOnWriteArrayList<String>()
+
+    private fun raceJson(rkey: String, name: String, startsAt: String, endsAt: String) =
+        """{"uri":"at://$CLUB/${Nsid.CALENDAR_EVENT}/$rkey","cid":"bafy$rkey","club":"$CLUB","name":"$name",""" +
+            """"startsAt":"$startsAt","endsAt":"$endsAt","status":"scheduled","kind":"workout","paceGroups":[],""" +
+            """"timeZone":"America/Denver","goingCount":0,"canRsvp":true,"canEdit":false,"indexedAt":"2026-05-01T00:00:00Z",""" +
+            """"race":{"course":[],"windowStart":"$startsAt","windowEnd":"$endsAt","state":"upcoming","listedCount":0}}"""
+
+    // Declaring: the page reads "Race organizer" (clubs/organization-accounts).
+    @Test
+    fun aRaceOrganizerOpensOnRacesListingItsRacesWhichOpenTheirPages() = runTest {
+        bob =
+            """{"did":"did:plc:bob","handle":"wasatchtrails.org","displayName":"Wasatch Trail Series",""" +
+                """"organization":{"kind":"raceOrganizer","club":{"did":"$CLUB","handle":"wasatch.clubs.test","displayName":"Wasatch Racing"}}}"""
+        races =
+            listOf(
+                raceJson("3krace", "Corner Canyon Classic", "2026-05-16T12:30:00Z", "2026-05-16T20:00:00Z"),
+                raceJson("3krace2", "Lambert Park Hill Climb", "2026-06-13T13:00:00Z", "2026-06-13T18:00:00Z"),
+            )
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.profile != null }
+            assertEquals(listOf(ProfileTab.Races, ProfileTab.Posts), loaded.tabs.map { it.tab })
+            assertEquals(ProfileTab.Races, loaded.shownTab, "the page opens on Races")
+            assertEquals(AppText.named("org_kind_race_organizer"), OrganizationTexts.kind(loaded.profile!!.organization!!.kind))
+            val listed = awaitUntil { it.races.items.isNotEmpty() }
+            assertEquals(listOf("Corner Canyon Classic", "Lambert Park Hill Climb"), listed.races.items.map { it.name })
+            assertEquals(listOf("did:plc:bob"), racesAsked.distinct())
+            listed.eventSink(ProfileEvent.OpenRace(listed.races.items.first().uri.value))
+            assertEquals(ClubEventScreen(CLUB, "3krace"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // Members-only club: a non-member is listed none, and Races says so.
+    @Test
+    fun aRaceOrganizerWithNoRacesTheViewerMaySeeSaysNoRacesYet() = runTest {
+        bob = """{"did":"did:plc:bob","handle":"wasatchtrails.org","organization":{"kind":"raceOrganizer"}}"""
+        presenterTestOf(presenter()) {
+            val empty = awaitUntil { it.races.hasAnswer && it.races.items.isEmpty() }
+            assertEquals(ProfileTab.Races, empty.shownTab)
+            assertEquals(RaceTexts.none, empty.racesEmpty)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anotherOrganizationNeverReadsRaces() = runTest {
+        bob = """{"did":"did:plc:bob","handle":"utahmtb.org","organization":{"kind":"league"}}"""
+        presenterTestOf(presenter()) {
+            awaitUntil { it.profile != null }
+            testScheduler.runCurrent()
+            assertTrue(racesAsked.isEmpty(), "only a race organizer's page lists races")
             cancelAndIgnoreRemainingEvents()
         }
     }

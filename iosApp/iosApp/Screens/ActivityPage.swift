@@ -179,6 +179,7 @@ private struct ActivityColumn: View {
                 RefreshStatusView(state: content, errorKind: .LoadActivity, retry: retry).listStatusRow()
                 sections.media
                 sections.panel(overview: !sections.hasMosaic)
+                sections.races
                 sections.manage
                 sections.social
                 sections.group
@@ -283,6 +284,7 @@ private struct ActivityPanes: View {
                         RefreshStatusView(state: content, errorKind: .LoadActivity, retry: retry).listStatusRow()
                         sections.media
                         sections.panel(overview: false)
+                        sections.races
                         sections.manage
                         sections.social
                         sections.group
@@ -475,6 +477,9 @@ private struct ActivitySections {
                 .listRowInsets(EdgeInsets())
         }
     }
+
+    /// On the athlete's own activity, the races it finished, right under the panel (segments/race-boards, design 3B).
+    var races: some View { ActivityRaceSections(page: page) }
 
     /// The other recordings and members, the combine banner, what an action reported and the notices, right after the panel; nothing
     /// when there are none.
@@ -997,6 +1002,11 @@ struct EffortSpanBar: View {
 
     #Preview("Activity, beyond loading") {
         SamplePages(Samples.activityDetailVariants) { state in NavigationStack { ActivityPage(state: state) } }
+            .environment(\.clock, Samples.clock)
+    }
+
+    #Preview("Activity, its Race card") {
+        SamplePages(Samples.activityDetailRaces) { state in NavigationStack { ActivityPage(state: state) } }
             .environment(\.clock, Samples.clock)
     }
 #endif

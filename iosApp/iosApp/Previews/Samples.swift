@@ -101,6 +101,12 @@
         static var clubEvent: [String: ClubEventState] { ClubPackage.ClubEventSamples.shared.event }
         static var clubEventVariants: [String: ClubEventState] { ClubPackage.ClubEventSamples.shared.eventVariants }
         static var clubEventEdit: [String: ClubEventEditState] { ClubPackage.ClubEventSamples.shared.edit }
+        /// Races (clubs/race-events, segments/race-boards): the race page in each state, its board in each loading state and beyond, and
+        /// Edit event's Race card.
+        static var racePage: [String: ClubEventState] { ClubPackage.RaceSamples.shared.page }
+        static var raceBoard: [String: RaceBoardState] { ClubPackage.RaceSamples.shared.board }
+        static var raceBoardVariants: [String: RaceBoardState] { ClubPackage.RaceSamples.shared.boardVariants }
+        static var raceEdit: [String: ClubEventEditState] { ClubPackage.RaceSamples.shared.edit }
         /// A club's review (clubs/club-moderation): the queue's loading states, then each kind of subject, the history, notes, confirmations,
         /// the last report, All reviewed, failures and no session as the club.
         static var clubReview: [String: ClubReviewState] { ClubPackage.ClubReviewSamples.shared.all }
@@ -251,6 +257,8 @@
         /// The page's mosaic in each shape it takes (feed/activity-page-layout): a route with photos, a dive's photo alone, a ski day,
         /// a strength session's sets, and an activity with neither route nor photos.
         static var activityDetailMosaics: [String: ActivityDetailState] { DetailPackage.ActivityDetailMosaicSamples.shared.variants }
+        /// The athlete's own ride's Race card (segments/race-boards): its switch off, on, and the sign-in-again note.
+        static var activityDetailRaces: [String: ActivityDetailState] { DetailPackage.ActivityDetailRaceSamples.shared.variants }
         /// All data in each loading state, and opened from the laps' Show all.
         static var activityData: [String: ActivityDataState] { DetailPackage.ActivityDataSamples.shared.all }
         static var activityDataAtLaps: ActivityDataState { DetailPackage.ActivityDataSamples.shared.atLaps }

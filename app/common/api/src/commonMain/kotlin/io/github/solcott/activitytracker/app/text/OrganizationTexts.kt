@@ -15,8 +15,8 @@ import io.github.solcott.activitytracker.lexicon.app.OrganizationView
  */
 object OrganizationTexts {
     /**
-     * "Trail organization", "Land manager", "League", "Team" or "Brand"; an unknown kind reads as a trail organization, as the AppView
-     * reads it.
+     * "Trail organization", "Land manager", "League", "Team", "Brand" or "Race organizer"; an unknown kind reads as a trail organization,
+     * as the AppView reads it.
      */
     fun kind(kind: String): AppText =
         AppText.named(
@@ -25,6 +25,7 @@ object OrganizationTexts {
                 OrganizationKind.LEAGUE -> "org_kind_league"
                 OrganizationKind.TEAM -> "org_kind_team"
                 OrganizationKind.BRAND -> "org_kind_brand"
+                OrganizationKind.RACE_ORGANIZER -> "org_kind_race_organizer"
                 else -> "org_kind_trail_organization"
             },
         )
@@ -51,6 +52,17 @@ object OrganizationTexts {
 
     /** "Posts trail updates through SLCo Parks Trails": a linked organization's club. */
     fun postsThrough(clubName: String): AppText = AppText.named("org_posts_through", AppText.written(clubName))
+
+    /**
+     * The organization page's line for its linked club, by its [kind]: "Posts trail updates through SLCo Parks Trails", or for a race
+     * organizer, whose club holds its races, "Holds its races in Wasatch Racing" (clubs/organization-accounts).
+     */
+    fun clubLine(kind: String, clubName: String): AppText =
+        if (kind == OrganizationKind.RACE_ORGANIZER) {
+            AppText.named("org_races_in", AppText.written(clubName))
+        } else {
+            postsThrough(clubName)
+        }
 
     /**
      * The owner's notice on its page while the club its record names doesn't list it back: "SLCo Parks Trails doesn't list this

@@ -70,6 +70,9 @@ class ProfileTextNamesTest {
                 listOf(ProfileTexts.addSports, ProfileTexts.addDetails) +
                 listOf(ProfileTexts.bringInAll(2), ProfileTexts.bringInAllAction) +
                 FollowLabel.entries.map(ProfileTexts::follow) +
+                // Every tab's name, a race organizer's Races among them, and what Races says with none (clubs/organization-accounts).
+                ProfileTab.entries.map { ProfileTexts.tab(it) } +
+                listOf(ProfileState().racesEmpty) +
                 ProfileTexts.ownEntries(own).map { it.label }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")

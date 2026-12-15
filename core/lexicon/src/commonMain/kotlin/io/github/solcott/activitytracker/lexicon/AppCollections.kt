@@ -47,6 +47,7 @@ object AppCollections {
                 Nsid.FEED_LIKE,
                 Nsid.FEED_PATH,
                 Nsid.FEED_POST,
+                Nsid.FEED_RACE_RESULTS_OPT_IN,
                 Nsid.FEED_REPOST,
                 Nsid.FEED_ROUTE,
                 Nsid.FEED_SEGMENT,

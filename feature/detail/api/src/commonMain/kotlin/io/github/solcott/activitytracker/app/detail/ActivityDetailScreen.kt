@@ -6,8 +6,10 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.ShownRoute
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
+import io.github.solcott.activitytracker.app.club.RaceChoiceTexts
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
 import io.github.solcott.activitytracker.app.login.SignInReason
@@ -23,6 +25,7 @@ import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityRace
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GroupPartner
@@ -183,7 +186,31 @@ data class ActivityDetailPage(
     val allData: DataSection? = null,
     /** Set when no one is signed in (feed/signed-out-pages): every act asks them to sign in, and the page shows a card that does. */
     val signedOut: SignedOutViewer? = null,
+    /**
+     * On the athlete's own activity, the races it finished that they may see (`viewer.races`, segments/race-boards), each with their choice
+     * to be shown on its results; empty on anyone else's, whom the AppView serves none.
+     */
+    val races: ImmutableList<ActivityRaceCard> = persistentListOf(),
+    /** Whether the last race choice was refused for the session's scope: undone, with the sign-in-again note over the switches. */
+    val raceRefused: Boolean = false,
+    /** Whether the session's scope covers the race choice at all; without, the Race cards show the sign-in note in place of a switch. */
+    val canChooseRace: Boolean = true,
+    /** Why the last race choice failed, other than the session's scope. */
+    val raceError: UiError? = null,
 ) {
+    /** The Race cards the page shows (segments/race-boards): only on the athlete's own activity, whatever was served. */
+    val shownRaces: ImmutableList<ActivityRaceCard>
+        get() = if (isOwn && signedOut == null) races else persistentListOf()
+
+    /**
+     * The sign-in-again note over the Race cards' switches, after a refusal or for a session that can't make the choice; null otherwise.
+     */
+    val raceSignInNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.of(null, shownRaces.isNotEmpty() && (raceRefused || !canChooseRace), UiError.Kind.SignInAgain)
+
+    /** Whether [race]'s switch takes a tap: not while its choice is on its way, nor while the sign-in note shows. */
+    fun canSwitch(race: ActivityRaceCard): Boolean = !race.choosing && raceSignInNotice == null
+
     /**
      * The app another app's shared activity came from (feed/formy-activities), "From Treeline" or "From another app", shown in place of
      * likes and comments, which it has none of here; null for one of ours.
@@ -244,6 +271,40 @@ data class ActivityDetailPage(
     /** What All data shows, for the side pane while [allData] is set. */
     val data: ActivityData
         get() = ActivityData.of(page, chartSources, allData)
+}
+
+/**
+ * A race the athlete's own activity finished (segments/race-boards, design 3B): its card names the race and the time and opens the race
+ * page, and its switch says whether they're shown on the race's results, as they last chose here or the AppView said.
+ *
+ * @property shown whether they're shown on its results.
+ * @property choosing their choice is on its way.
+ */
+@Immutable
+data class ActivityRaceCard(val race: ActivityRace, val shown: Boolean, val choosing: Boolean = false) {
+    /** The race's event, by its AT-URI. */
+    val event: String
+        get() = race.event.value
+
+    /** "Corner Canyon Classic". */
+    val name: String
+        get() = race.name
+
+    /** "Finished in 1:58:30". */
+    val finished: AppText
+        get() = RaceChoiceTexts.finished(race.elapsedSeconds)
+
+    /** "Corner Canyon Classic · Finished in 1:58:30", the card as one line. */
+    val line: AppText
+        get() = RaceChoiceTexts.line(race)
+
+    /** The switch's label: "Show me on this race's results". */
+    val showMe: AppText
+        get() = RaceChoiceTexts.showMe
+
+    /** "Race", the heading over the page's Race cards. */
+    val heading: AppText
+        get() = RaceChoiceTexts.heading
 }
 
 /**
@@ -498,4 +559,13 @@ sealed interface ActivityDetailEvent {
 
     /** Closes All data in the side pane, showing the page's summary again. */
     data object CloseAllData : ActivityDetailEvent
+
+    /** Opens the race page of one of [ActivityDetailPage.shownRaces], by its event's AT-URI (segments/race-boards). */
+    data class OpenRace(val event: String) : ActivityDetailEvent
+
+    /** "Show me on this race's results" turned on or off on the Race card for [event]. */
+    data class ShowOnResults(val event: String, val shown: Boolean) : ActivityDetailEvent
+
+    /** The Race cards' sign-in-again note: signs in again, renewing the app's permissions. */
+    data object SignInAgain : ActivityDetailEvent
 }

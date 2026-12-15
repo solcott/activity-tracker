@@ -58,6 +58,8 @@ class ActivityDetailSegmentsTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             val state = awaitUntil { s -> s.loaded()?.let(ready) == true }.page()!!

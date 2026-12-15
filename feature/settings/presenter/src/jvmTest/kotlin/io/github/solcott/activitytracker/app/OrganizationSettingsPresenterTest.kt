@@ -111,6 +111,27 @@ class OrganizationSettingsPresenterTest {
         }
     }
 
+    /** Declaring (clubs/organization-accounts): Race organizer, offered as "Puts on races or race series", saved as `raceOrganizer`. */
+    @Test
+    fun declaringARaceOrganizerWritesItsKind() = runTest {
+        presenterTestOf(presenter()) {
+            val loaded = awaitUntil { it.content.hasLoaded }
+            val option = OrganizationSettingsTexts.kindOptions.single { it.key == OrganizationKind.RACE_ORGANIZER }
+            assertEquals(AppText.named("org_kind_race_organizer"), option.title)
+            assertEquals(AppText.named("org_settings_kind_race_organizer_help"), option.line)
+            loaded.eventSink(OrganizationSettingsEvent.Declare)
+            awaitUntil { it.declared }.eventSink(OrganizationSettingsEvent.KindChanged(OrganizationKind.RACE_ORGANIZER))
+            val chosen = awaitUntil { it.kind == OrganizationKind.RACE_ORGANIZER }
+            assertTrue(chosen.showsClub, "a race organizer holds its races in a linked club")
+            chosen.about.edit { replace(0, length, "Wasatch Trail Series") }
+            chosen.contact.edit { replace(0, length, "races@wasatchtrails.org") }
+            awaitUntil { it.canSave }.eventSink(OrganizationSettingsEvent.Save)
+            awaitUntil { it.stored && !it.saving }
+            assertEquals(OrganizationKind.RACE_ORGANIZER, assertNotNull(stored()).kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /**
      * The save bar names what differs from the stored record, in the form's order, and nothing once saved; Back with changes asks first,
      * and Discard leaves.

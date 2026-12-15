@@ -101,6 +101,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetPyramid
 import io.github.solcott.activitytracker.lexicon.app.GetQuotes
+import io.github.solcott.activitytracker.lexicon.app.GetRaceBoard
+import io.github.solcott.activitytracker.lexicon.app.GetRaces
 import io.github.solcott.activitytracker.lexicon.app.GetReposts
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetRoute
@@ -141,6 +143,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.PutAmenities
 import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.RaceResultsOptInRecord
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteRecord
@@ -211,6 +214,11 @@ object Nsid {
      * leaderboards: their brackets. Indexed from `self` only, through the space, never from the firehose.
      */
     const val ACTOR_LEADERBOARD_BRACKETS = LeaderboardBracketsRecord.TYPE
+    /**
+     * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]), one per race they chose to be shown on the results of
+     * (segments/race-boards). Indexed from `self` only, through the space, never from the firehose.
+     */
+    const val FEED_RACE_RESULTS_OPT_IN = RaceResultsOptInRecord.TYPE
     /**
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): whether and with whom their activities may be grouped with
      * other athletes'. Indexed from `self` only, through the space, never from the firehose.
@@ -584,6 +592,8 @@ object Nsid {
     const val CLUB_GET_EVENTS = GetEvents.NSID
     const val CLUB_GET_EVENT = GetEvent.NSID
     const val CLUB_GET_EVENT_ACTIVITIES = GetEventActivities.NSID
+    const val CLUB_GET_RACE_BOARD = GetRaceBoard.NSID
+    const val CLUB_GET_RACES = GetRaces.NSID
     const val CLUB_GET_UPCOMING_EVENTS = GetUpcomingEvents.NSID
     const val CLUB_GET_CALENDAR_FEED = GetCalendarFeed.NSID
     const val CLUB_RESET_CALENDAR_FEED = ResetCalendarFeed.NSID

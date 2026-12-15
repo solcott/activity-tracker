@@ -306,6 +306,7 @@ object OrganizationSettingsTexts {
             OrganizationKind.LAND_MANAGER,
             OrganizationKind.LEAGUE,
             OrganizationKind.TEAM,
+            OrganizationKind.RACE_ORGANIZER,
             OrganizationKind.BRAND,
         )
 
@@ -329,6 +330,7 @@ object OrganizationSettingsTexts {
                 OrganizationKind.LEAGUE -> "org_settings_kind_league_help"
                 OrganizationKind.TEAM -> "org_settings_kind_team_help"
                 OrganizationKind.BRAND -> "org_settings_kind_brand_help"
+                OrganizationKind.RACE_ORGANIZER -> "org_settings_kind_race_organizer_help"
                 else -> "org_settings_kind_trail_organization_help"
             },
         )

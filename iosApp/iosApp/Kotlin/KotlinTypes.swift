@@ -379,6 +379,25 @@ typealias ClubEventAttendee = ExportedKotlinPackages.io.github.solcott.activityt
 typealias PaceGroupView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 typealias UpcomingClubEvent = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 typealias ActivityClubEvent = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ActivityClubEvent
+// Races (clubs/race-events, segments/race-boards): a race's parts of its event page, its board, Edit event's Race card and the activity's
+// Race card, and the lexicon views they draw.
+typealias RaceBoardScreen = ClubPackage.RaceBoardScreen
+typealias RaceBoardState = ClubPackage.RaceBoardState
+typealias RaceBoardEvent = ClubPackage.RaceBoardEvent
+typealias RaceBoardMeta = ClubPackage.RaceBoardMeta
+typealias RaceBoardFilterFields = ClubPackage.RaceBoardFilterFields
+typealias RaceTexts = ClubPackage.RaceTexts
+typealias RaceBand = ClubPackage.RaceBand
+typealias RaceCourseLine = ClubPackage.RaceCourseLine
+typealias RaceCourseField = ClubPackage.RaceCourseField
+typealias RaceChoiceTexts = ClubPackage.RaceChoiceTexts
+typealias ActivityRaceCard = DetailPackage.ActivityRaceCard
+typealias RaceView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.RaceView
+typealias RaceEntry = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.RaceEntry
+typealias RaceFinish = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.RaceFinish
+typealias RaceViewerState = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.RaceViewerState
+typealias RaceSegmentView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.RaceSegmentView
+typealias ActivityRace = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ActivityRace
 
 // Activity invites (feed/activity-invites): accepting one and the owner's Add people, and the lexicon views they list.
 typealias InvitesPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.invites

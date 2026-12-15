@@ -8,6 +8,7 @@ enum AppIcon: CaseIterable {
     case add
     case minus
     case record
+    case live
     case manualEntry
     case `import`
     case settings
@@ -83,6 +84,7 @@ enum AppIcon: CaseIterable {
         case .add: "plus"
         case .minus: "minus"
         case .record: "record.circle"
+        case .live: "circle.fill"
         case .manualEntry: "square.and.pencil"
         case .`import`: "tray.and.arrow.down"
         case .settings: "gearshape"

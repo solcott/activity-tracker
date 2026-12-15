@@ -1,0 +1,19 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.raceResultsOptIn",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "The athlete's choice to be shown on one race's results (segments/race-boards). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo: whether someone raced is private until they choose to be listed. Turning the choice off deletes it. The AppView indexes it from self only, keeps one per athlete and race, uses it only to filter race boards, and serves it only to the athlete as their own choice.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["event", "createdAt"],
+        "properties": {
+          "event": { "type": "string", "format": "at-uri", "description": "The race's community.lexicon.calendar.event." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

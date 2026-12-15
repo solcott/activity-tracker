@@ -78,6 +78,7 @@ extension ScreenRegistry {
         }
         registry.register(ClubEventScreen.self, ClubEventState.self) { state in ClubEventPageView(state: state) }
         registry.register(ClubEventEditScreen.self, ClubEventEditState.self) { state in ClubEventEditView(state: state) }
+        registry.register(RaceBoardScreen.self, RaceBoardState.self) { state in RaceBoardView(state: state) }
         registry.register(AddPeopleScreen.self, AddPeopleState.self) { state in AddPeopleView(state: state) }
         registry.register(AccountScreen.self, AccountState.self) { state in AccountView(state: state) }
         registry.register(LeaveScreen.self, LeaveState.self) { state in LeaveView(state: state) }

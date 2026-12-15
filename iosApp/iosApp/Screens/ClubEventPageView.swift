@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// A club event's page (clubs/club-events, design "Event page"), drawn from the states `ClubEventPresenter` publishes, as the shared page
-/// lays it out: the route's map, or the meeting point's, over the club's cover; the title block (the club, the name, the date line with the
-/// viewer's own time, the meeting place opening directions, the kind and badges); the pace groups with the member's own marked; the
-/// description; the route under a meeting-point header; Who's coming by group for members, or Who went after the event; and Add to
-/// calendar, which hands the shared `.ics` to the share sheet. Members answer from the bar in a bottom `safeAreaInset`, which asks for a
-/// group first on an event with groups; a cancelled event shows its line there instead. The bar's menu holds Edit, Cancel event and Delete
-/// for organisers, each asking first. Named `ClubEventPageView`, since `ClubEventView` is the lexicon's event and `ClubEventPage` Kotlin's
-/// loaded page. Every word and condition is Kotlin's (`ClubEventTexts`, `ClubEventState`'s getters).
+/// lays it out: the route's map, or the meeting point's, over the club's cover (a race's course, in order with its start and finish, in
+/// their place); the title block (the club, the name, a race's state band, the date line with the viewer's own time, the meeting place
+/// opening directions, the kind, a race's Race mark and the badges); the pace groups with the member's own marked; the description; a
+/// race's Course and Results cards (`RaceParts.swift`, clubs/race-events); the route under a meeting-point header; Who's coming by group
+/// for members, or Who went after the event; and Add to calendar, which hands the shared `.ics` to the share sheet. Members answer from
+/// the bar in a bottom `safeAreaInset`, which asks for a group first on an event with groups, and on a race choose there whether they're
+/// shown on its results; a cancelled event shows its line there instead. The bar's menu holds Edit, Cancel event and Delete for
+/// organisers, each asking first. Named `ClubEventPageView`, since `ClubEventView` is the lexicon's event and `ClubEventPage` Kotlin's
+/// loaded page. Every word and condition is Kotlin's (`ClubEventTexts`, `RaceTexts`, `ClubEventState`'s getters).
 struct ClubEventPageView: View {
     let state: ClubEventState
     @Environment(\.clock) private var clock
@@ -65,6 +67,8 @@ struct ClubEventPageView: View {
                 ClubSignInRows(signingIn: state.acting) { send(ClubEventEvent.SignInAsClub.shared) }
             }
             ListErrorRow(state.error)
+            // A race's Course card first after the title block, so the course shows in the first view (clubs/race-events).
+            RaceCourseSection(state: state)
             if !state.paceGroups.isEmpty {
                 Section {
                     ForEach(state.paceGroups, id: \.id) { group in paceGroupRow(group) }
@@ -75,6 +79,8 @@ struct ClubEventPageView: View {
             if let about = state.about {
                 Section { Text(verbatim: about) }
             }
+            // Unless the race was cancelled, its Results card (clubs/race-events).
+            RaceResultsSection(state: state)
             if let route = state.routeMap, state.meetingCircle != nil {
                 Section {
                     RouteMapView(map: route, height: 200).listRowInsets(EdgeInsets())
@@ -105,7 +111,10 @@ struct ClubEventPageView: View {
     /// The route's map, or with a meeting point and no route the meeting point's, with the club's cover; a sketch outside a session.
     @ViewBuilder
     private func header(_ page: ClubEventPage) -> some View {
-        if state.meetingCircle == nil, let route = state.routeMap {
+        // A race's map draws its course in order, with its start and finish, in the meeting point's place.
+        if let course = state.courseLine?.routeMap {
+            RouteMapView(map: course, height: 200)
+        } else if state.meetingCircle == nil, let route = state.routeMap {
             RouteMapView(map: route, height: 200)
         } else if let point = state.meetingPoint {
             MeetingPointMap(at: point, span: 600, height: 200, cover: page.cover)
@@ -129,6 +138,9 @@ struct ClubEventPageView: View {
             }
             .buttonStyle(.plain)
             Text(verbatim: event.name).font(.title2.weight(.semibold))
+            if let band = state.raceBand {
+                RaceBandView(band: band).padding(.vertical, 2)
+            }
             if let line = state.dateLine {
                 Text(verbatim: clock.string(line)).font(.body)
             }
@@ -154,6 +166,9 @@ struct ClubEventPageView: View {
                     if let icon = state.sportIcon { DrawableIcon(name: icon) }
                     Text(kind).font(.subheadline).foregroundStyle(.secondary)
                 }
+            }
+            if let mark = state.raceMark {
+                MarkBadge(text: mark)
             }
             StatusBadges(marks: state.badges)
         }
@@ -229,7 +244,7 @@ struct ClubEventPageView: View {
     }
 
     /// The bar: a cancelled event's line, or for members while it's ahead the sign-in note, the waitlist line, Going, Maybe and Not going,
-    /// and the pace group menu.
+    /// and the pace group menu; for members of a race, "Show me on this race's results" under them.
     @ViewBuilder
     private var bar: some View {
         if let line = state.cancelledLine {
@@ -239,30 +254,51 @@ struct ClubEventPageView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
                 .background(.bar)
-        } else if state.showsBar {
+        } else if state.showsBar || state.showsRaceSwitch {
             VStack(alignment: .leading, spacing: 8) {
-                if let notice = state.signInNotice {
-                    SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(ClubEventEvent.SignInAgain.shared) }
-                }
-                if let line = state.barLine {
-                    Text(line).font(.footnote).foregroundStyle(.secondary)
-                }
-                AnswerButtons(
-                    labels: answers.map { state.answerLabel(answer: $0) }, chosen: state.shownAnswer.flatMap { answers.firstIndex(of: $0) }
-                ) { send(ClubEventEvent.Answer(answer: answers[$0])) }
-                .disabled(!state.canAnswer)
-                if let chip = state.groupChip {
-                    let ids = state.paceGroups.map(\.id)
-                    let names = Dictionary(uniqueKeysWithValues: state.paceGroups.map { ($0.id, $0.name) })
-                    // Never filled: the answer is the bar's one strong mark, the group a quiet choice beside it.
-                    AppMenuChip(
-                        AppStrings.string(chip), shown: AppStrings.string(chip), filled: false,
-                        selection: Binding(get: { state.paceGroup ?? "" }, set: { send(ClubEventEvent.GroupChosen(group: $0)) }),
-                        options: ids, optionLabel: { names[$0] ?? "" })
-                }
+                if state.showsBar { answerControls }
+                if state.showsRaceSwitch { raceSwitch }
             }
             .padding(16)
             .background(.bar)
+        }
+    }
+
+    /// "Show me on this race's results" under the bar's answer (segments/race-boards, design 3B), off by default for everyone; the sign-in
+    /// note over it when the session's scope can't make the choice.
+    @ViewBuilder
+    private var raceSwitch: some View {
+        if let notice = state.raceSignInNotice {
+            SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(ClubEventEvent.SignInAgain.shared) }
+        }
+        SettingSwitchRow(title: Text(RaceTexts.shared.showMe), isOn: state.raceShown, enabled: state.canSwitchRace, note: nil) {
+            send(ClubEventEvent.ShowOnResults(shown: $0))
+        }
+    }
+
+    /// The bar's answers: the sign-in note, the waitlist line, Going, Maybe and Not going, and the pace group menu.
+    @ViewBuilder
+    private var answerControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let notice = state.signInNotice {
+                SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(ClubEventEvent.SignInAgain.shared) }
+            }
+            if let line = state.barLine {
+                Text(line).font(.footnote).foregroundStyle(.secondary)
+            }
+            AnswerButtons(
+                labels: answers.map { state.answerLabel(answer: $0) }, chosen: state.shownAnswer.flatMap { answers.firstIndex(of: $0) }
+            ) { send(ClubEventEvent.Answer(answer: answers[$0])) }
+            .disabled(!state.canAnswer)
+            if let chip = state.groupChip {
+                let ids = state.paceGroups.map(\.id)
+                let names = Dictionary(uniqueKeysWithValues: state.paceGroups.map { ($0.id, $0.name) })
+                // Never filled: the answer is the bar's one strong mark, the group a quiet choice beside it.
+                AppMenuChip(
+                    AppStrings.string(chip), shown: AppStrings.string(chip), filled: false,
+                    selection: Binding(get: { state.paceGroup ?? "" }, set: { send(ClubEventEvent.GroupChosen(group: $0)) }),
+                    options: ids, optionLabel: { names[$0] ?? "" })
+            }
         }
     }
 
@@ -338,6 +374,13 @@ struct ClubEventPageView: View {
 #if DEBUG
     #Preview("Event") {
         SamplePages(Samples.clubEvent.merging(Samples.clubEventVariants) { a, _ in a }) { state in
+            NavigationStack { ClubEventPageView(state: state) }
+        }
+        .environment(\.clock, Samples.clock)
+    }
+
+    #Preview("Race") {
+        SamplePages(Samples.racePage) { state in
             NavigationStack { ClubEventPageView(state: state) }
         }
         .environment(\.clock, Samples.clock)

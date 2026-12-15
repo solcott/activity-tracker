@@ -15,7 +15,9 @@ struct ClubEventSnapshotTests {
     nonisolated private static let eventsSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let eventsVariants = ["withPast", "member", "off", "turnOn", "turnOnSignIn", "seriesDates", "nonMember"]
+    nonisolated private static let eventsVariants = [
+        "withPast", "member", "off", "turnOn", "turnOnSignIn", "seriesDates", "race", "nonMember",
+    ]
     nonisolated private static let eventSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let eventVariants = [
         "full", "cancelled", "rescheduled", "nonMember", "past", "chooseGroup", "refused", "confirmDelete", "clubSignIn", "notFound",

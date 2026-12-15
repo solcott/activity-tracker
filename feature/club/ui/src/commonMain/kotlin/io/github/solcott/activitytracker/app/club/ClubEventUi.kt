@@ -43,6 +43,7 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
@@ -59,6 +60,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -92,9 +94,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A club event's page (clubs/club-events, design "Event page"): the meeting point's map beside the club's cover, the title block (name,
- * date line with the viewer's own time, the place opening directions, the kind and badges), pace groups, the description, the route, Who's
- * coming for members or Who went after it, and Add to calendar; the RSVP bar pinned at the bottom for members while it's upcoming. The ⋯
- * menu holds Edit, Cancel event and Delete for organisers.
+ * date line with the viewer's own time, the place opening directions, the kind and badges), a race's Course, pace groups, the description,
+ * a race's Results, the route, Who's coming for members or Who went after it, and Add to calendar; the RSVP bar pinned at the bottom for
+ * members while it's upcoming. The ⋯ menu holds Edit, Cancel event and Delete for organisers.
  */
 @CircuitInject(ClubEventScreen::class, SessionScope::class)
 @Composable
@@ -147,12 +149,14 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
         }
     }
     state.error?.let { error -> item(key = "error") { ErrorText(error, pad) } }
+    raceCourse(state, pad)
     if (event.paceGroups.isNotEmpty()) item(key = "groups") { PaceGroupsCard(state, pad) }
     state.about?.let { about ->
         item(key = "about") {
             AppCard(pad) { Text(about, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
         }
     }
+    raceResults(state, pad)
     if (state.routeLine != null && state.meetingCircle != null) {
         item(key = "route") {
             Column(pad) {
@@ -225,11 +229,17 @@ private fun Header(state: ClubEventState, page: ClubEventPage, modifier: Modifie
     val circle = state.meetingCircle
     val bounds = state.meetingBounds
     val cover = page.cover
+    // A race's map draws its course in order, with its start and finish, in the meeting point's place.
+    val course = state.courseLine
     val route = state.routeLine
-    if (circle == null && cover == null && route == null) return
+    if (listOfNotNull(circle, cover, route, course).isEmpty()) return
     Row(modifier.fillMaxWidth().height(HEADER_HEIGHT), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         val tile = Modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
         when {
+            course != null ->
+                Box(Modifier.weight(if (cover != null) MAP_SHARE else 1f).then(tile)) {
+                    ActivityMap(course.polyline, height = HEADER_HEIGHT, gaps = course.gaps)
+                }
             circle != null && bounds != null ->
                 Box(Modifier.weight(if (cover != null) MAP_SHARE else 1f).then(tile)) {
                     CirclesMap(
@@ -264,6 +274,7 @@ private fun TitleBlock(state: ClubEventState, event: ClubEventView, modifier: Mo
             fontWeight = FontWeight.SemiBold,
             color = if (event.cancelled) muted else MaterialTheme.colorScheme.onSurface,
         )
+        state.raceBand?.let { RaceBandUi(it) }
         state.dateLine?.let { Text(it.string(), style = MaterialTheme.typography.titleMedium) }
         ClubEventTexts.ownTime(event, LocalTimeZone.current)?.let {
             Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = muted)
@@ -276,6 +287,7 @@ private fun TitleBlock(state: ClubEventState, event: ClubEventView, modifier: Mo
                 Text(kind.string(), style = MaterialTheme.typography.bodyMedium, color = muted)
             }
         }
+        state.raceMark?.let { MarkBadge(it.string()) }
         StatusBadges(state.badges.toImmutableList())
         val point = event.meetingPoint
         val url = state.directionsUrl
@@ -391,7 +403,7 @@ private fun RsvpBar(state: ClubEventState) {
         )
         return
     }
-    if (!state.showsBar) return
+    if (!state.showsBar && !state.showsRaceSwitch) return
     // The bar's ground spans the window; its controls keep to the page's readable column, as the cards above do.
     Column(
         Modifier.fillMaxWidth()
@@ -401,6 +413,32 @@ private fun RsvpBar(state: ClubEventState) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (state.showsBar) RsvpAnswers(state)
+        if (state.showsRaceSwitch) RaceSwitch(state)
+    }
+}
+
+/**
+ * "Show me on this race's results" under the bar's answer (segments/race-boards, design 3B): the viewer's choice, off by default for
+ * everyone; the sign-in note in its place when the session's scope can't make it.
+ */
+@Composable
+private fun RaceSwitch(state: ClubEventState) {
+    state.raceSignInNotice?.let { SignInAgainNoticeUi(it, onSignInAgain = { state.eventSink(ClubEventEvent.SignInAgain) }) }
+    AppSwitchRow(
+        RaceTexts.showMe.string(),
+        state.raceShown,
+        { state.eventSink(ClubEventEvent.ShowOnResults(it)) },
+        enabled = state.canSwitchRace,
+        placement = HighlightPlacement.Bleed,
+    )
+}
+
+/** The bar's answers: the sign-in note when the session can't answer, the waitlist line, the three answers and the pace group chip. */
+@Composable
+private fun RsvpAnswers(state: ClubEventState) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.signInNotice?.let { SignInAgainNoticeUi(it, onSignInAgain = { state.eventSink(ClubEventEvent.SignInAgain) }) }
         state.barLine?.let { Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted) }
         AppSegmentedControl(

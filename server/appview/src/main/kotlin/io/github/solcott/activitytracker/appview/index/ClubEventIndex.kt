@@ -129,6 +129,7 @@ internal fun JdbcTransaction.upsertClubEventDetails(club: Did, rkey: String, rec
         it[timeZone] = zoneOrUtc(details.timeZone)
         it[seriesId] = details.seriesId
     }
+    replaceRace(club, rkey, details.race)
     jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
 }
 
@@ -144,6 +145,7 @@ internal fun JdbcTransaction.deleteClubEventDetails(club: Did, rkey: String, job
         it[timeZone] = null
         it[seriesId] = null
     }
+    dropRace(clubEventUri(club, rkey))
     if (!dropEmptyEvent(club, rkey)) jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
 }
 
@@ -232,6 +234,7 @@ internal fun JdbcTransaction.dropClubEvents(space: SpaceUri) {
     val club = space.authority.value
     ClubEventActivities.deleteWhere { clubDid eq club }
     ClubRsvps.deleteWhere { clubDid eq club }
+    dropRacesOf(club)
     ClubEvents.deleteWhere { clubDid eq club }
     ClubEventWriters.deleteWhere { clubDid eq club }
     Clubs.update({ Clubs.did eq club }) { it[eventsWritersCursor] = null }
@@ -241,6 +244,7 @@ internal fun JdbcTransaction.dropClubEvents(space: SpaceUri) {
 internal fun JdbcTransaction.deleteClubEventRowsOf(did: Did) {
     ClubEventActivities.deleteWhere { (clubDid eq did.value) or (athleteDid eq did.value) }
     ClubRsvps.deleteWhere { (clubDid eq did.value) or (authorDid eq did.value) }
+    dropRacesOf(did.value)
     ClubEvents.deleteWhere { clubDid eq did.value }
     ClubEventWriters.deleteWhere { (clubDid eq did.value) or (writerDid eq did.value) }
     ClubCalendarTokens.deleteWhere { (clubDid eq did.value) or (memberDid eq did.value) }

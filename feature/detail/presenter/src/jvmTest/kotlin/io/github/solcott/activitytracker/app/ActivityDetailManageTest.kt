@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.testFormy
+import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
@@ -161,7 +162,7 @@ class ActivityDetailManageTest {
         uri: String,
         navigator: FakeNavigator = FakeNavigator(ActivityDetailScreen(uri)),
     ): @Composable () -> ActivityDetailState {
-        val (db, _, clients) = signedInTestSession(http, did = alice)
+        val (db, sessions, clients) = signedInTestSession(http, did = alice)
         val feed = FeedRepository(db, clients, localLikes, Logger)
         val zones = TestZones(db, clients)
         val (outbox, writer, streams) = Triple(zones.outbox, zones.writer, zones.streams)
@@ -227,6 +228,8 @@ class ActivityDetailManageTest {
                 SegmentRepository(clients),
                 SiteRepository(clients),
                 segmentsOf(clients).let { OwnGroups(it.groups, it.store) },
+                RaceOptInRepository(clients, writer, Clock.System),
+                testAuthRepository(sessions, db, http),
             )
         }
     }

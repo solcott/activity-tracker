@@ -233,6 +233,8 @@ object ClubEventSamples {
                 "turnOn" to onEvents(eventsOn = false),
                 "turnOnSignIn" to onEvents(eventsOn = false, needsClubSignIn = true),
                 "seriesDates" to onEvents(openSeries = tuesday),
+                // A race open now, with its Race and Live marks (clubs/race-events).
+                "race" to onEvents(events = PagedStates.end(listOf(RaceSamples.liveCard) + upcoming, Unit)),
                 "nonMember" to
                     onEvents(
                         club = fakeClubView(fakeClub(roles = null)),

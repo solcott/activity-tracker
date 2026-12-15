@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
+import io.github.solcott.activitytracker.lexicon.app.RaceState
+import io.github.solcott.activitytracker.lexicon.app.RaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.cancelled
 import io.github.solcott.activitytracker.lexicon.app.full
@@ -99,6 +101,32 @@ object ClubEventTexts {
         if (event.full && !event.cancelled) add(StatusMark(AppText.named("club_event_full"), StatusKind.Full))
     }
 
+    /**
+     * A race's state at [now] (clubs/race-events): cancelled whatever its window when the AppView says so; else upcoming before its window,
+     * live while it's open and results once it has closed, by the device's clock, so the words move on at the boundaries without a reload.
+     * Without [now], the AppView's state, an unknown one read as upcoming.
+     */
+    fun raceState(race: RaceView, now: Instant?): String =
+        when {
+            race.state == RaceState.CANCELLED -> RaceState.CANCELLED
+            now == null -> race.state.takeIf { it in RaceState.all } ?: RaceState.UPCOMING
+            now < race.windowStart -> RaceState.UPCOMING
+            now < race.windowEnd -> RaceState.LIVE
+            else -> RaceState.RESULTS
+        }
+
+    /** "Race", the mark beside a race's name on its card and page; null for an event that isn't a race. */
+    fun raceMark(event: ClubEventView): AppText? = race.takeIf { event.race != null }
+
+    /** "Race", a race's mark. */
+    val race: AppText = AppText.named("race_badge")
+
+    /** "Live", a status badge on a race's card while it is open at [now]; null otherwise, and for an event that isn't a race. */
+    fun liveMark(event: ClubEventView, now: Instant): StatusMark? =
+        event.race
+            ?.takeIf { !event.cancelled && raceState(it, now) == RaceState.LIVE }
+            ?.let { StatusMark(AppText.named("race_live"), StatusKind.Live) }
+
     /** "Cancelled", the badge and a series date's mark. */
     val cancelled: AppText = AppText.named("club_event_cancelled")
 
@@ -119,6 +147,12 @@ object ClubEventTexts {
                 }
         }
     }
+
+    /**
+     * The answer badge on [event]'s card ([answerBadge]), none on a [past] one's: an answer only matters while the event is ahead, so a
+     * past card never says "You're going". Both cards ask it with the card's own past.
+     */
+    fun answerBadge(event: ClubEventView, past: Boolean): AppText? = if (past) null else answerBadge(event)
 
     /** "Waitlist · #2": where a Going answer past the cap stands, 1 being next. */
     fun waitlistPlace(place: Int): AppText = AppText.named("club_event_waitlist_place", AppText.whole(place))

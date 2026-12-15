@@ -38,6 +38,13 @@ struct ActivityPageSnapshotTests {
         assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
+    /// The athlete's own ride's Race card (segments/race-boards): its switch off, on, and with the sign-in-again note.
+    @Test(arguments: ["raceOff", "raceOn", "raceSignIn"])
+    func race(sample: String) throws {
+        let state = try #require(Samples.activityDetailRaces[sample])
+        assertAppSnapshot(of: page(state), size: CGSize(width: 393, height: 1_400), named: sample)
+    }
+
     @Test func ownRideOnAnIPad() throws {
         let state = try #require(Samples.activityDetailVariants["ownRide"])
         assertAppSnapshot(

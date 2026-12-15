@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
+import io.github.solcott.activitytracker.app.club.RaceBoardScreen
 import io.github.solcott.activitytracker.app.club.StewardshipApplicationScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
@@ -118,6 +119,7 @@ val linkSamples: Map<String, LinkSample> =
                 "/club/did:plc:club/thread/did:plc:alice/3kthread1",
             ),
             LinkSample(ClubEventScreen("did:plc:club", "3kevent1"), "/club/did:plc:club/event/3kevent1"),
+            LinkSample(RaceBoardScreen("did:plc:club", "3kevent1"), "/club/did:plc:club/event/3kevent1/results"),
             LinkSample(ClubGoalScreen("at://did:plc:club/${Nsid.CLUB_GOAL}/3kgoal1"), "/club/did:plc:club/goal/3kgoal1"),
             LinkSample(NewClubGoalScreen("did:plc:club"), "/club/did:plc:club/goal/new"),
             LinkSample(

@@ -26,8 +26,10 @@ import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.MeetingPointDraft
 import io.github.solcott.activitytracker.data.clubs.PaceGroupDraft
+import io.github.solcott.activitytracker.data.clubs.RaceDraft
 import io.github.solcott.activitytracker.data.clubs.SeriesScope
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -38,6 +40,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -70,6 +73,7 @@ fun ClubEventEditPresenter(
     clubs: ClubRepository,
     signIn: ClubSignIn,
     embedSources: ClubThreadEmbedSources,
+    segments: SegmentRepository,
     clock: Clock,
 ): ClubEventEditState {
     val flights = rememberSingleFlight()
@@ -97,6 +101,12 @@ fun ClubEventEditPresenter(
     var pendingScope by rememberRetained { mutableStateOf<SeriesScope?>(null) }
     var needsClubSignIn by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
+    // The race (clubs/race-events): whether the club may hold one, the switch, the course in order and the window in the event's zone.
+    var raceAllowed by rememberRetained { mutableStateOf(false) }
+    var race by rememberSaveable { mutableStateOf(false) }
+    var course by rememberRetained { mutableStateOf(emptyList<RaceCourseField>()) }
+    var windowStart by rememberRetained { mutableStateOf<LocalDateTime?>(null) }
+    var windowEnd by rememberRetained { mutableStateOf<LocalDateTime?>(null) }
     val reload = rememberReload()
 
     // The edited event, once: its fields fill the form. Coming back to the screen keeps what was typed; a failed load retries on Retry.
@@ -128,8 +138,20 @@ fun ClubEventEditPresenter(
                     PaceGroupField(group.id, textFieldStateOf(group.name), group.pace)
                 }
             cap = view.cap
+            raceAllowed = view.canRace == true
+            view.race?.let { served ->
+                race = true
+                course = served.course.map { RaceCourseField(it.uri.value, "", it.name, it.distanceMeters.toLong()) }
+                windowStart = served.windowStart.toLocalDateTime(eventZone)
+                windowEnd = served.windowEnd.toLocalDateTime(eventZone)
+            }
         }
     val content = if (rkey == null) readyFormContent() else loaded.formContent(seeded = editing != null)
+    // A new event may be a race when the club is a race organizer; an edited one when the AppView says so (canRace).
+    LaunchedEffect(Unit) {
+        if (rkey == null) runSuspendCatching { clubs.club(screen.club) }.onSuccess { raceAllowed = RaceTexts.isRaceOrganizer(it.basic) }
+    }
+    val courseSearch = rememberRaceCourseSearch(segments, sportGroup, pin?.first, pin?.second)
     // The route choices: the organiser's starred segments.
     LaunchedEffect(Unit) {
         runSuspendCatching { embedSources.segments() }
@@ -138,6 +160,9 @@ fun ClubEventEditPresenter(
             }
     }
 
+    // The event's start and end on its own clock: where the race window opens and closes until the organiser moves them.
+    val eventStart = LocalDateTime(date, LocalTime(startMinute / MINUTES, startMinute % MINUTES))
+    val eventEnd = (eventStart.toInstant(ClubEventTimes.zoneOf(zone)) + duration.minutes).toLocalDateTime(ClubEventTimes.zoneOf(zone))
     val placeSearch =
         rememberPlaceSearch(
             clubs,
@@ -164,6 +189,13 @@ fun ClubEventEditPresenter(
             paceGroups = paceGroups.map { PaceGroupDraft(it.id, it.name.text.toString(), it.pace) },
             cap = cap,
             weekly = weekly && editing == null,
+            race =
+                RaceDraft(
+                        course = course.map { StrongRef(AtUri(it.uri), Cid(it.cid)) },
+                        windowStart = (windowStart ?: eventStart).toInstant(ClubEventTimes.zoneOf(zone)),
+                        windowEnd = (windowEnd ?: eventEnd).toInstant(ClubEventTimes.zoneOf(zone)),
+                    )
+                    .takeIf { race && raceAllowed && kind == ClubEventKind.WORKOUT && sportGroup != null },
         )
     }
 
@@ -214,6 +246,16 @@ fun ClubEventEditPresenter(
             saving = flights.isRunning(Saving) || signInFlow.signingIn,
             error = error,
             needsClubSignIn = needsClubSignIn,
+            raceAllowed = raceAllowed,
+            race = race,
+            course = course.toImmutableList(),
+            courseSearch = courseSearch.query,
+            courseResults = courseSearch.results.filter { found -> course.none { it.uri == found.uri } }.toImmutableList(),
+            courseSearching = courseSearch.searching,
+            windowStartDate = (windowStart ?: eventStart).date,
+            windowStartMinute = (windowStart ?: eventStart).let { it.hour * MINUTES + it.minute },
+            windowEndDate = (windowEnd ?: eventEnd).date,
+            windowEndMinute = (windowEnd ?: eventEnd).let { it.hour * MINUTES + it.minute },
         )
     // Reading the typed text here keeps Save's limits live as the athlete types.
     title.text
@@ -254,6 +296,44 @@ fun ClubEventEditPresenter(
                 ClubEventEditEvent.SignInAsClub -> signInFlow.start()
                 ClubEventEditEvent.Retry -> if (rkey != null && editing == null) reload.retry()
                 ClubEventEditEvent.DismissError -> error = null
+                is ClubEventEditEvent.RaceChanged -> {
+                    race = event.race && state.offersRace
+                    if (race && windowStart == null) {
+                        windowStart = eventStart
+                        windowEnd = eventEnd
+                    }
+                }
+                is ClubEventEditEvent.AddCourseSegment ->
+                    if (state.canAddCourse) {
+                        state.courseResults
+                            .firstOrNull { it.uri == event.uri }
+                            ?.let { added ->
+                                course = course + added
+                                courseSearch.query.clearText()
+                            }
+                    }
+                is ClubEventEditEvent.MoveCourseSegment -> {
+                    val to = if (event.up) event.index - 1 else event.index + 1
+                    if (event.index in course.indices && to in course.indices) {
+                        course = course.toMutableList().apply { add(to, removeAt(event.index)) }
+                    }
+                }
+                is ClubEventEditEvent.RemoveCourseSegment -> course = course.filterIndexed { index, _ -> index != event.index }
+                is ClubEventEditEvent.WindowDateChanged ->
+                    if (event.end) {
+                        windowEnd = LocalDateTime(event.date, (windowEnd ?: eventEnd).time)
+                    } else {
+                        windowStart = LocalDateTime(event.date, (windowStart ?: eventStart).time)
+                    }
+                is ClubEventEditEvent.WindowTimeChanged -> {
+                    val minute = event.minuteOfDay.coerceIn(0, ClubEventEditState.MINUTES_PER_DAY - 1)
+                    val time = LocalTime(minute / MINUTES, minute % MINUTES)
+                    if (event.end) {
+                        windowEnd = LocalDateTime((windowEnd ?: eventEnd).date, time)
+                    } else {
+                        windowStart = LocalDateTime((windowStart ?: eventStart).date, time)
+                    }
+                }
             }
         },
     )

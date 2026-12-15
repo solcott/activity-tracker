@@ -6,6 +6,7 @@ import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.club.ClubEventSamples
 import io.github.solcott.activitytracker.app.club.ClubEventState
 import io.github.solcott.activitytracker.app.club.ClubEventUi
+import io.github.solcott.activitytracker.app.club.RaceSamples
 
 /**
  * A club event's page (clubs/club-events): the meeting point's map beside the cover, the title block, pace groups, the description, Who's
@@ -27,3 +28,13 @@ private fun ClubEventStates(@PreviewParameter(ClubEventStates::class) state: Clu
 }
 
 class ClubEventStates : OtherSamples<ClubEventState>(ClubEventSamples.event + ClubEventSamples.eventVariants)
+
+/** A race's page (clubs/race-events): upcoming, live, results with the viewer 12th, cancelled, a non-member, and the sign-in note. */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun RacePageStates(@PreviewParameter(RacePageStates::class) state: ClubEventState) {
+    ScreenPreview { ClubEventUi(state) }
+}
+
+class RacePageStates : OtherSamples<ClubEventState>(RaceSamples.page)

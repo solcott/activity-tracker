@@ -16,6 +16,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
       - io.github.solcott.activitytracker.lexicon.app.ActivityMedia
       - io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+      - io.github.solcott.activitytracker.lexicon.app.ActivityRace
       - io.github.solcott.activitytracker.lexicon.app.ActivityRecord
       - io.github.solcott.activitytracker.lexicon.app.ActivitySensor
       - io.github.solcott.activitytracker.lexicon.app.ActivitySourceRecord
@@ -219,6 +220,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetProfile
       - io.github.solcott.activitytracker.lexicon.app.GetPyramid
       - io.github.solcott.activitytracker.lexicon.app.GetQuotes
+      - io.github.solcott.activitytracker.lexicon.app.GetRaceBoard
+      - io.github.solcott.activitytracker.lexicon.app.GetRaces
       - io.github.solcott.activitytracker.lexicon.app.GetReposts
       - io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
       - io.github.solcott.activitytracker.lexicon.app.GetRoute
@@ -344,6 +347,13 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.PyramidRoute
       - io.github.solcott.activitytracker.lexicon.app.QuotedPost
       - io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
+      - io.github.solcott.activitytracker.lexicon.app.RaceEntry
+      - io.github.solcott.activitytracker.lexicon.app.RaceFinish
+      - io.github.solcott.activitytracker.lexicon.app.RaceResultsOptInRecord
+      - io.github.solcott.activitytracker.lexicon.app.RaceSegmentView
+      - io.github.solcott.activitytracker.lexicon.app.RaceState
+      - io.github.solcott.activitytracker.lexicon.app.RaceView
+      - io.github.solcott.activitytracker.lexicon.app.RaceViewerState
       - io.github.solcott.activitytracker.lexicon.app.ReasonRepost
       - io.github.solcott.activitytracker.lexicon.app.RecordingView
       - io.github.solcott.activitytracker.lexicon.app.RegularsPeriod

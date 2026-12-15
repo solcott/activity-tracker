@@ -41,7 +41,8 @@ enum class GrantFeature {
     Gear,
 
     /**
-     * Segment matching, leaderboards, brackets, grouping, stars, name votes, trail detail votes, and sharing name proposals beyond Public.
+     * Segment matching, leaderboards, brackets, grouping, stars, name votes, trail detail votes, sharing name proposals beyond Public, and
+     * being shown on race results.
      */
     SegmentsAndGroups,
 
@@ -83,6 +84,7 @@ enum class GrantFeature {
                     Nsid.FEED_SEGMENT_NAME_VOTE,
                     Nsid.FEED_TRAIL_DETAIL_VOTE,
                     Nsid.FEED_POST,
+                    Nsid.FEED_RACE_RESULTS_OPT_IN,
                 )
                 .forEach { put(it, SegmentsAndGroups) }
             listOf(Nsid.GOAL_GOAL, Nsid.GOAL_PAUSE_NOTE).forEach { put(it, Goals) }

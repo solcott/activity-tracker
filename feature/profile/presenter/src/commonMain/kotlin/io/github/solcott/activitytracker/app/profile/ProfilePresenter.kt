@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubStewardTexts
 import io.github.solcott.activitytracker.app.goals.GoalGlance
@@ -44,6 +45,7 @@ import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
+import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
 import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -60,6 +62,7 @@ import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.units.UnitsRepository
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -104,6 +107,7 @@ fun ProfilePresenter(
     unitsRepository: UnitsRepository,
     clubTrails: ClubTrailRepository,
     vouches: VouchRepository,
+    races: RaceOptInRepository,
     clock: Clock,
     athleteWeek: AthleteWeek,
 ): ProfileState {
@@ -170,6 +174,12 @@ fun ProfilePresenter(
     val members =
         rememberRetainedPaging(did.orEmpty(), reload.key, idOf = { it.organization.did }, enabled = membersOf != null) { cursor ->
             flow { membersOf?.let { emit(vouches.vouchedPage(Did(it), cursor)) } }
+        }
+    // A race organizer's races load once Races is chosen, which its page opens on (clubs/organization-accounts).
+    val racesOf = did?.takeIf { shownTab == ProfileTab.Races }
+    val racesList =
+        rememberRetainedPaging(did.orEmpty(), reload.key, idOf = { it.uri }, enabled = racesOf != null) { cursor ->
+            flow { racesOf?.let { emit(races.racesPage(Did(it), cursor)) } }
         }
     val postChanges by names.changes.collectAsState()
     val localPosts by feed.localPosts.changes.collectAsState()
@@ -278,6 +288,7 @@ fun ProfilePresenter(
         tab = tab,
         posts = shownPosts,
         members = members.state,
+        races = racesList.state,
         quote = quoting.fields,
         goals = glance,
         climbing = climbing.toImmutableList(),
@@ -318,6 +329,18 @@ fun ProfilePresenter(
 
             ProfileEvent.RetryMembers -> {
                 members.retry()
+            }
+
+            is ProfileEvent.OpenRace -> {
+                AtUri(event.uri).let { uri -> uri.rkey?.let { navigator.goTo(ClubEventScreen(uri.authority, it)) } }
+            }
+
+            ProfileEvent.LoadMoreRaces -> {
+                racesList.loadMore()
+            }
+
+            ProfileEvent.RetryRaces -> {
+                racesList.retry()
             }
 
             is ProfileEvent.OpenOrganization -> {

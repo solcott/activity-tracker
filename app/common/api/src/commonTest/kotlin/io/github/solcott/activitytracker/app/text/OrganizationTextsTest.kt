@@ -44,6 +44,12 @@ class OrganizationTextsTest {
         assertEquals(AppText.named("org_kind_land_manager"), OrganizationTexts.kind(OrganizationKind.LAND_MANAGER))
         assertEquals(AppText.named("org_kind_trail_organization"), OrganizationTexts.kind(OrganizationKind.TRAIL_ORGANIZATION))
         assertEquals(AppText.named("org_kind_brand"), OrganizationTexts.kind(OrganizationKind.BRAND))
+        assertEquals(AppText.named("org_kind_race_organizer"), OrganizationTexts.kind(OrganizationKind.RACE_ORGANIZER))
+        assertEquals(
+            AppText.named("org_races_in", AppText.written("Wasatch Racing")),
+            OrganizationTexts.clubLine(OrganizationKind.RACE_ORGANIZER, "Wasatch Racing"),
+        )
+        assertEquals(OrganizationTexts.postsThrough("SLCo Parks"), OrganizationTexts.clubLine(OrganizationKind.LAND_MANAGER, "SLCo Parks"))
         assertEquals(AppText.named("org_kind_trail_organization"), OrganizationTexts.kind("chainOfShops"))
     }
 

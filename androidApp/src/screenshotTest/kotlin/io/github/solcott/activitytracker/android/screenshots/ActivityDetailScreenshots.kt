@@ -8,6 +8,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.detail.ActivityDetailMosaicSamples
+import io.github.solcott.activitytracker.app.detail.ActivityDetailRaceSamples
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.ActivityDetailState
 import io.github.solcott.activitytracker.app.detail.ActivityDetailUi
@@ -168,3 +169,16 @@ private fun ActivityDetailOwnRoutes() {
 private fun ActivityDetailCragHidden() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("cragHidden")) }
 }
+
+/**
+ * The athlete's own ride that finished a race (segments/race-boards): its Race card under the logbook panel with the switch off, on, and
+ * with the sign-in-again note; a tall phone to reach it.
+ */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailRaces(@PreviewParameter(ActivityDetailRaceStates::class) state: ActivityDetailState) {
+    ScreenPreview { ActivityDetailUi(state) }
+}
+
+class ActivityDetailRaceStates : OtherSamples<ActivityDetailState>(ActivityDetailRaceSamples.variants)

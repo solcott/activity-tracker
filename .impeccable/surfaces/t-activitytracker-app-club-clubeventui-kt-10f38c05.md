@@ -19,7 +19,7 @@ STORY: Maya RSVPs Going to Corner Canyon Classic three days out; the bar's secon
 
 FIRST VIEWPORT: Phone, the race page upcoming: course map, Race badge and organizer, title, the state band, the Course card's first rows, and the RSVP bar with its results switch. Live: the band, Results so far. The board: title, chips, rows, your pinned place.
 
-FORM: Decision round (`.impeccable/mocks/decision/add-race-organizers-directions.html`), picks taken 2026-12-13:
+FORM: seed: none (pinned): the event page's existing world, as the brief's constraint asks ("no new visual language: the event page, its RSVP bar, Edit event's cards, the leaderboard screen's rows, chips and pinned place"), so nothing was rolled. Decision round (`.impeccable/mocks/decision/add-race-organizers-directions.html`), picks taken 2026-12-13:
 1. Race page: A (not the recommended B), a state band on the event page: its order kept, the band under the title, then the Course card and the Results card (top 3, your place, All results).
 2. Board: A, the segment board reused: rows, chips (sport, Following, age, weight, gender), the pinned place with the gap to first, a footnote; no splits.
 3. Racer's choice: B, wherever the racer is: a switch under the RSVP bar's answer for members; on the board, an `AppNotice` "You're not on the results" with Show me for a viewer whose own finish isn't listed; on their own activity that finished the course, a Race card with the race and the same switch. One record behind all three.
@@ -31,6 +31,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: the state band changing from upcoming to live to results as the window opens and closes, with nothing else on the page moving. Motion grammar: none beyond the platform's; the band's words change, it does not animate.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/add-race-organizers-directions.html`.
+
+## Finish review
+
+2026-12-15, `impeccable-finish-reviewer`, on Compose screenshot references and iOS 26.0 snapshots (the decision sketch wasn't on this machine; judged against this brief, DESIGN.md and the existing event and leaderboard captures). Disposition: fix, then fixed. The build keeps the brief's thesis on both platforms: a race is the event page with a state band under the title, a Course card and a Results card; the race board is the segment leaderboard reused as is (rows, chips, pinned place with the gap, the privacy footnote, the "You're not on the results" notice with Show me); the racer's switch is under the RSVP bar, on the board and on the activity's Race card, one record behind all three; Edit event's "This is a race" card follows the form and its save bar. Accepted adaptations: the live band takes the secondary container rather than the STORY's green, since DESIGN.md keeps green for trail ratings, and it counts racers listed rather than finished, since that is what the board may show. Fixed after the review: Compose's Results card rows overran the card; the Live mark was a play triangle on Compose and a ring on iOS, now one dot on both; the upcoming band's window line repeated the event's date and now says the course is open; the Course card moved up to the first viewport on both platforms; Edit's same-day window no longer repeats its date; Compose's Course dividers are inset like the app's other cards of rows; the organization page's past races are grouped under Past without "You're going". Keep: the band's words change while nothing else moves, and the board stays the segment board.
 
 ## Course grants (add-race-course-grants)
 

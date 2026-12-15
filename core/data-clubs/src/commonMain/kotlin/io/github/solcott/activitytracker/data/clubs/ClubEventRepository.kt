@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubEventsWhen
 import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
@@ -68,6 +69,21 @@ data class PaceGroupDraft(val id: String, val name: String, val pace: Int? = nul
 data class MeetingPointDraft(val latE7: Int, val lngE7: Int, val name: String)
 
 /**
+ * A race's course and window as the organiser's form holds them (clubs/race-events): course segments in race order, each a `feed.segment`;
+ * one with an empty CID is a stored segment, kept with its stored reference when its URI matches.
+ */
+data class RaceDraft(val course: List<StrongRef>, val windowStart: Instant, val windowEnd: Instant) {
+    /** Within the lexicon's limits and the AppView's: 1 to 20 segments, and a window ending after it starts, at most 31 days long. */
+    val isValid: Boolean
+        get() = course.size in 1..ClubEventDetailsRecord.Race.MAX_COURSE && windowEnd > windowStart && windowEnd - windowStart <= MAX_WINDOW
+
+    companion object {
+        /** The longest window a race may have. */
+        val MAX_WINDOW: Duration = 31.days
+    }
+}
+
+/**
  * A club event as the organiser's form holds it (clubs/club-events): [startsAt] is the first occurrence's start, which a weekly series
  * repeats on the same weekday and local time in [timeZone], the meeting point's IANA zone.
  */
@@ -88,6 +104,8 @@ data class ClubEventDraft(
     val cap: Int? = null,
     /** Repeat weekly, [SERIES_WEEKS] weeks ahead, kept topped up. Only for a new event. */
     val weekly: Boolean = false,
+    /** Makes a workout a race; only a race organizer's club may (clubs/race-events). */
+    val race: RaceDraft? = null,
 ) {
     /** Whether the draft is within the lexicon's limits: what the form's Save asks. */
     val isValid: Boolean
@@ -101,7 +119,8 @@ data class ClubEventDraft(
                 paceGroups.all {
                     it.name.isNotBlank() && graphemeCount(it.name.trim()) <= ClubEventDetailsRecord.PaceGroup.MAX_NAME_GRAPHEMES
                 } &&
-                (cap == null || cap in ClubEventDetailsRecord.MIN_CAP..ClubEventDetailsRecord.MAX_CAP)
+                (cap == null || cap in ClubEventDetailsRecord.MIN_CAP..ClubEventDetailsRecord.MAX_CAP) &&
+                (race == null || (race.isValid && kind == ClubEventKind.WORKOUT && sportGroup != null))
         }
 
     companion object {
@@ -228,7 +247,13 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
             val event = eventRecord(draft, start, status, now).keeping(storedEvent)
             // The view names a route without its CID: a route the form kept is the stored one.
             val route = draft.route?.takeIf { it.cid.value.isNotEmpty() } ?: storedDetails?.route?.takeIf { it.uri == draft.route?.uri }
-            val details = detailsRecord(draft.copy(route = route), target.seriesId ?: storedDetails?.seriesId, now)
+            // The view names course segments without their CIDs: one the form kept is the stored reference.
+            val race =
+                draft.race?.let { r ->
+                    val stored = storedDetails?.race?.course.orEmpty().associateBy { it.uri }
+                    r.copy(course = r.course.mapNotNull { ref -> ref.takeIf { it.cid.value.isNotEmpty() } ?: stored[ref.uri] })
+                }
+            val details = detailsRecord(draft.copy(route = route, race = race), target.seriesId ?: storedDetails?.seriesId, now)
             put(club, target.rkey, event, details.copy(createdAt = storedDetails?.createdAt ?: now))
         }
         return editing.uri
@@ -430,6 +455,10 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
                 draft.paceGroups.map { ClubEventDetailsRecord.PaceGroup(it.id, name = it.name.trim(), pace = it.pace) }.ifEmpty { null },
             cap = draft.cap,
             seriesId = seriesId,
+            race =
+                draft.race
+                    ?.takeIf { it.course.isNotEmpty() }
+                    ?.let { ClubEventDetailsRecord.Race(it.course, windowStart = it.windowStart, windowEnd = it.windowEnd) },
         )
 
     companion object {

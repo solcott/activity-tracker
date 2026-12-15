@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -113,7 +114,7 @@ fun ClubEventCardBody(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    StatusBadges(ClubEventTexts.badges(event).toImmutableList())
+                    EventMarks(event)
                     Text(ClubEventTexts.timeSpan(event).string(), style = MaterialTheme.typography.bodyMedium)
                     ClubEventTexts.ownTime(event, LocalTimeZone.current)?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted)
@@ -134,7 +135,7 @@ fun ClubEventCardBody(
                             horizontalAlignment = if (stacked) Alignment.Start else Alignment.End,
                         )
                     }
-                    ClubEventTexts.answerBadge(event)?.let { MarkBadge(it.string()) }
+                    ClubEventTexts.answerBadge(event, past)?.let { MarkBadge(it.string()) }
                 }
                 // At the largest text the count and the answer sit start-aligned in one row under the rest; else stacked at the end.
                 if (stacked) {
@@ -157,6 +158,21 @@ fun ClubEventCardBody(
                 Column(Modifier.widthIn(min = 48.dp), horizontalAlignment = Alignment.End) { trailing() }
             }
         }
+    }
+}
+
+/**
+ * An event's marks under its name: a race's Race mark, then its status badges (Live while a race is open by the device's clock, then
+ * Cancelled, Time changed and Full), in one row that wraps (clubs/race-events).
+ */
+@Composable
+private fun EventMarks(event: ClubEventView) {
+    val race = ClubEventTexts.raceMark(event)
+    val marks = (listOfNotNull(ClubEventTexts.liveMark(event, LocalClock.current.now())) + ClubEventTexts.badges(event)).toImmutableList()
+    if (race == null && marks.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        race?.let { MarkBadge(it.string()) }
+        marks.forEach { StatusBadge(it) }
     }
 }
 
