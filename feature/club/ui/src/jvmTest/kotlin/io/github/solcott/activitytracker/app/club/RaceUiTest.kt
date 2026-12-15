@@ -181,4 +181,39 @@ class RaceUiTest {
             onNodeWithText("This is a race").assertDoesNotExist()
         }
     }
+
+    @Test
+    fun theRaceCardsCourseClosuresRowShowsTheGrantsStateAndOpensTheSheet() {
+        val sent = mutableListOf<ClubEventEditEvent>()
+        show({ ClubEventEditUi(CourseGrantSamples.all.getValue("grantApproved").copy(eventSink = { sent += it })) }) {
+            scrollTo("Course closures")
+            onNodeWithText("Approved").assertExists()
+            onNode(hasText("Course closures") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        }
+        assertTrue(ClubEventEditEvent.OpenCourseGrant in sent)
+        show({ ClubEventEditUi(CourseGrantSamples.all.getValue("grantChanged")) }) {
+            scrollTo("Course closures")
+            onNodeWithText("Changed · waiting").assertExists()
+        }
+    }
+
+    @Test
+    fun theSheetNamesWhoTheCourseCrossesTheGrantWindowAndTheRequest() {
+        val sent = mutableListOf<ClubEventEditEvent>()
+        show({ ClubEventEditUi(CourseGrantSamples.all.getValue("grantWaiting").copy(eventSink = { sent += it })) }) {
+            onNodeWithText("Draper City").assertExists()
+            onNodeWithText("Draper Trail Alliance").assertExists()
+            onNodeWithText("Sat, May 16 · 7:00 AM – 8:00 PM").assertExists()
+            onNodeWithText("Withdraw").performSemanticsAction(SemanticsActions.OnClick)
+        }
+        assertTrue(ClubEventEditEvent.CourseGrantAsked(false) in sent)
+    }
+
+    @Test
+    fun notVerifiedTheSheetSaysToVerifyFirstAndOffersNoAsk() {
+        show({ ClubEventEditUi(CourseGrantSamples.all.getValue("grantNotVerified")) }) {
+            onAllNodesWithText("Verify your organization first").onFirst().assertExists()
+            onNodeWithText("Ask for a course grant").assertDoesNotExist()
+        }
+    }
 }

@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -63,5 +65,29 @@ class TrailStewardUiTest {
         setContent { AppPreview { PathUi(state) } }
         onNodeWithContentDescription("Looked after by Draper Trail Alliance, verified domain drapertrails.org").performClick()
         assertEquals(PathEvent.OpenClub("did:plc:dta"), events.last())
+    }
+
+    @Test
+    fun theRaceOrganizersLineIsBetweenTheLandManagersAndTheStewards() = runComposeUiTest {
+        val events = mutableListOf<SegmentEvent>()
+        val state = TrailReportSamples.raceOrganizer.copy(eventSink = { events += it })
+        setContent { AppPreview { SegmentUi(state) } }
+        val land = onNodeWithContentDescription("Managed by Draper City", substring = true).getBoundsInRoot()
+        val race = onNodeWithContentDescription("Closed for a race until", substring = true)
+        val steward = onNodeWithContentDescription("Looked after by Draper Trail Alliance", substring = true).getBoundsInRoot()
+        val raceBounds = race.getBoundsInRoot()
+        assertTrue(land.top < raceBounds.top && raceBounds.top < steward.top, "land manager, race organizer, then steward")
+        // Members-only club: no race name, "for a race", per the organizer.
+        race.assertContentDescriptionContains("per Wasatch Trail Series", substring = true)
+        race.performClick()
+        assertEquals(SegmentEvent.OpenClub("did:plc:wts"), events.last())
+    }
+
+    @Test
+    fun aScheduledClosureSaysWhenAheadOfIt() = runComposeUiTest {
+        setContent { AppPreview { SegmentUi(TrailReportSamples.scheduledClosure) } }
+        scrollToCard()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Closes ", substring = true))
+        onNodeWithText("Closes ", substring = true).assertExists()
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -98,6 +99,25 @@ class SegmentBoardsUiTest {
         onNodeWithText("All ages").performClick()
         onNodeWithText("35–44").performClick()
         assertEquals(BoardFilterEvent.AgeGroupChanged("35-44"), events.single())
+    }
+
+    @Test
+    fun aRacedSegmentsLastChipHidesRaceEffortsAndItsRowsCarryTheRaceMark() = runComposeUiTest {
+        val events = mutableListOf<BoardFilterEvent>()
+        val state = SegmentLeaderboardSamples.variants.getValue("raced")
+        setContent { AppPreview { SegmentLeaderboardUi(state.copy(filters = state.filters.copy(eventSink = { events += it }))) } }
+        // Marked: Bob's and Dave's race efforts, after their dates, naming no race.
+        onAllNodesWithText("Race", useUnmergedTree = true).assertCountEquals(2)
+        onNodeWithTag(BoardChipRowTag).performScrollToNode(hasText("Race efforts shown"))
+        onNodeWithText("Race efforts shown").performClick()
+        onNodeWithText("Race efforts hidden").performClick()
+        assertEquals(BoardFilterEvent.RaceEffortsChanged(hidden = true), events.single())
+    }
+
+    @Test
+    fun anOrdinarySegmentOffersNoRaceEffortsChip() = runComposeUiTest {
+        setContent { AppPreview { SegmentLeaderboardUi(SegmentLeaderboardSamples.variants.getValue("filtered")) } }
+        onNodeWithText("Race efforts shown").assertDoesNotExist()
     }
 
     @Test

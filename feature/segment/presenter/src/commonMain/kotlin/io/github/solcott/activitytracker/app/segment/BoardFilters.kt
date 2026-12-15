@@ -46,16 +46,36 @@ internal class BoardFilters(private val kind: BoardKind, period: String, board: 
     var gender by mutableStateOf<String?>(null)
         private set
 
+    /** Whether a raced segment's leaderboard hides race efforts (segments/segment-leaderboards); kept for the visit with the rest. */
+    var raceEffortsHidden by mutableStateOf(false)
+        private set
+
     val brackets: LeaderboardBrackets
         get() = LeaderboardBrackets(ageGroup, weightClass, gender)
 
     /** Every choice, for keying the board: each is its own list. */
     val key: List<String?>
-        get() = listOf(period, scope, requested, ageGroup, weightClass, gender)
+        get() = listOf(period, scope, requested, ageGroup, weightClass, gender, raceEffortsHidden.toString())
 
-    /** The choices as the state shows them, with [types] the board's type control; their events come back here. */
-    fun fields(types: BoardTypes): BoardFilterFields =
-        BoardFilterFields(kind, period, scope, types.shown, types.listed, ageGroup, weightClass, gender) { onEvent(it, types) }
+    /**
+     * The choices as the state shows them, with [types] the board's type control and [raced] whether the segment offers the race efforts
+     * chip; their events come back here.
+     */
+    fun fields(types: BoardTypes, raced: Boolean = false): BoardFilterFields =
+        BoardFilterFields(
+            kind,
+            period,
+            scope,
+            types.shown,
+            types.listed,
+            ageGroup,
+            weightClass,
+            gender,
+            raced = raced,
+            raceEffortsHidden = raceEffortsHidden,
+        ) {
+            onEvent(it, types)
+        }
 
     private fun onEvent(event: BoardFilterEvent, types: BoardTypes) {
         when (event) {
@@ -65,6 +85,7 @@ internal class BoardFilters(private val kind: BoardKind, period: String, board: 
             is BoardFilterEvent.AgeGroupChanged -> chooseAgeGroup(event.ageGroup)
             is BoardFilterEvent.WeightClassChanged -> chooseWeightClass(event.weightClass)
             is BoardFilterEvent.GenderChanged -> chooseGender(event.gender)
+            is BoardFilterEvent.RaceEffortsChanged -> chooseRaceEffortsHidden(event.hidden)
         }
     }
 
@@ -92,6 +113,11 @@ internal class BoardFilters(private val kind: BoardKind, period: String, board: 
     fun chooseGender(value: String?) {
         if (value == null || value in LeaderboardGender.all) gender = value
     }
+
+    /** Hides race efforts or shows them; only a leaderboard has them. */
+    fun chooseRaceEffortsHidden(hidden: Boolean) {
+        if (kind == BoardKind.Leaderboard) raceEffortsHidden = hidden
+    }
 }
 
 /**
@@ -115,6 +141,7 @@ private fun boardFiltersSaver(kind: BoardKind): Saver<BoardFilters, Any> =
                 "ageGroup" to it.ageGroup,
                 "weightClass" to it.weightClass,
                 "gender" to it.gender,
+                "raceEffortsHidden" to it.raceEffortsHidden,
             )
         },
         restore = { saved ->
@@ -123,6 +150,7 @@ private fun boardFiltersSaver(kind: BoardKind): Saver<BoardFilters, Any> =
                 chooseAgeGroup(saved["ageGroup"] as String?)
                 chooseWeightClass(saved["weightClass"] as String?)
                 chooseGender(saved["gender"] as String?)
+                chooseRaceEffortsHidden(saved["raceEffortsHidden"] as Boolean? ?: false)
             }
         },
     )

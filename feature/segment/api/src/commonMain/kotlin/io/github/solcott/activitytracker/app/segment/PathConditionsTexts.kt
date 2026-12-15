@@ -58,7 +58,7 @@ object PathConditionsTexts {
         val closed = c.lead == TrailCondition.CLOSED
         val official = segment.officialStatus?.takeIf { it.closed }?.let(OfficialStatusTexts::title)
         val steward =
-            (TrailStewardTexts.segmentRow(segment.landManager) ?: TrailStewardTexts.segmentRow(segment.stewardship)).takeIf {
+            (TrailStewardTexts.segmentRow(segment.landManager, now) ?: TrailStewardTexts.segmentRow(segment.stewardship, now)).takeIf {
                 official == null
             }
         val shown = listOfNotNull(c.lead) + c.tags.map { it.value }.filter { it != TrailCondition.CLOSED || !closed }

@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.segment.SegmentSamples
 import io.github.solcott.activitytracker.app.segment.SegmentState
+import io.github.solcott.activitytracker.app.segment.ConditionsCard
 import io.github.solcott.activitytracker.app.segment.SegmentUi
 import io.github.solcott.activitytracker.app.segment.TrailReportSamples
 
@@ -125,3 +126,15 @@ class SegmentConditionsStates :
                 )
         },
     )
+
+/**
+ * The segment page's Conditions card for a steward's closure scheduled ahead of its start ("Closes Sat …", segments/trail-updates), drawn
+ * alone as the page's list shows it, since the page opens with its sheet low over the map and the card below the fold.
+ */
+@PreviewTest
+@Preview(name = "tall-phone", widthDp = 400, heightDp = 700, device = SCREENSHOT_DEVICE)
+@Composable
+private fun SegmentConditionsScheduledClosure() {
+    val state = TrailReportSamples.all.getValue(TrailReportSamples.SCHEDULED_CLOSURE)
+    ComponentPreview { state.reports.card?.let { ConditionsCard(it, send = {}) } }
+}

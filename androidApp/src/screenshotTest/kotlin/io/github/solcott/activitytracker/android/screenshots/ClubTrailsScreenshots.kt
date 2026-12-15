@@ -24,3 +24,11 @@ private fun ClubTrailsStates(@PreviewParameter(ClubTrailsStates::class) state: C
 }
 
 class ClubTrailsStates : OtherSamples<ClubState>(ClubTrailsSamples.all + ClubTrailsSamples.variants)
+
+/** The status sheet's Schedule held back, tall enough to show why under Ends ("Ends must be after Starts"; segments/trail-updates). */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun ClubTrailsScheduleHeld() {
+    ScreenPreview { ClubUi(ClubTrailsSamples.variants.getValue("sheetScheduleHeld")) }
+}

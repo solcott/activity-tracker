@@ -92,6 +92,11 @@ data class SegmentState(
      * sheet's lead card is unchanged by it.
      */
     val amenities: AmenityList? = null,
+    /**
+     * The race organizer's line under the name, between the land manager's and the steward's (segments/trail-updates): "Closed for a race
+     * until 2:00 PM, per Wasatch Trail Series", worded at the presenter's clock; null when no course grant counts here now.
+     */
+    val raceOrganizer: StewardLine? = null,
     val eventSink: (SegmentEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s segment: the last loaded, or null before the first. */

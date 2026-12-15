@@ -10,17 +10,22 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.StatusBadge
 import kotlinx.collections.immutable.ImmutableList
 
-/** A [StatusMark] as a status badge: its words, its kind's icon, and the error tint when it is an alert. iOS draws `StatusBadge(mark:)`. */
+/**
+ * A [StatusMark] as a status badge: its words, its kind's icon, and the error tint when it is an alert; a [StatusMark.neutral] one is a
+ * plain [MarkBadge] with no icon. iOS draws `StatusBadge(mark:)`.
+ */
 @Composable
 fun StatusBadge(mark: StatusMark, modifier: Modifier = Modifier, onPanel: Color? = null) {
-    StatusBadge(mark.text.string(), mark.kind.icon(), modifier, alert = mark.alert, onPanel = onPanel)
+    val icon = mark.kind.icon()
+    if (mark.neutral || icon == null) MarkBadge(mark.text.string(), modifier)
+    else StatusBadge(mark.text.string(), icon, modifier, alert = mark.alert, onPanel = onPanel)
 }
 
 /**
  * Each state's icon: a clock for a wait or a moved time, a cross, two people for a full event, an archive box, a check, a no-entry sign,
- * the closed sign, a warning triangle, a race's live dot.
+ * the closed sign, a warning triangle, a race's live dot; none for Not asked.
  */
-fun StatusKind.icon(): AppIcon =
+fun StatusKind.icon(): AppIcon? =
     when (this) {
         StatusKind.Pending,
         StatusKind.TimeChanged,
@@ -35,6 +40,7 @@ fun StatusKind.icon(): AppIcon =
         StatusKind.Closed -> AppIcon.Closed
         StatusKind.Advisory -> AppIcon.Warning
         StatusKind.Live -> AppIcon.Live
+        StatusKind.NotAsked -> null
     }
 
 /** [marks] as status badges in a row that wraps (an event's Cancelled, Time changed and Full); nothing when there are none. */

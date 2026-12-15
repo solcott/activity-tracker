@@ -164,6 +164,11 @@ data class PathState(
      * none, and while they load or when they failed, which shows no card and no error. The page's [camera] frames a selected mark.
      */
     val amenities: AmenityList? = null,
+    /**
+     * A race organizer's line under the name, between the land manager's and the steward's (segments/trail-updates), worded at the
+     * presenter's clock; null when none says anything here, which on a trail the AppView doesn't serve yet.
+     */
+    val raceOrganizer: StewardLine? = null,
     val eventSink: (PathEvent) -> Unit = {},
 ) : CircuitUiState {
     /** What the list and map show: [filtered], or all of [content] while nothing narrows it. */

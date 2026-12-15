@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.amenity.AmenityCard
 import io.github.solcott.activitytracker.app.amenity.AmenityPlace
 import io.github.solcott.activitytracker.app.amenity.rememberAmenityPicks
@@ -167,6 +168,7 @@ fun SegmentPresenter(
         reports = reports,
         timeGoal = timeGoal,
         amenities = amenityList,
+        raceOrganizer = raceOrganizerLine(segment, clock),
     ) { event ->
         when (event) {
             SegmentEvent.Back -> navigator.pop()
@@ -261,3 +263,7 @@ private fun rememberTimeGoal(goals: GoalRepository, segment: SegmentView?, loadK
         }
     }
 }
+
+/** [segment]'s race organizer's line at [clock]'s now on the device's clock (segments/trail-updates); null when no course grant counts. */
+private fun raceOrganizerLine(segment: SegmentView?, clock: Clock): StewardLine? =
+    segment?.raceOrganizer?.let { TrailStewardTexts.raceOrganizerLine(it, clock.now(), TimeZones.device()) }

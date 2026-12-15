@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailRace
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
@@ -27,6 +28,7 @@ import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -202,6 +204,31 @@ object ClubTrailsSamples {
 
     private val groups = ClubTrailGroups.of(trails, Fixed.NOW, zone)
 
+    /** Corner Canyon Classic, three days on from 7:00 AM to 2:00 PM, whose course grant is approved (segments/trail-updates). */
+    private val raceStart = Fixed.NOW + 3.days
+    private val race =
+        ClubTrailRace(
+            event = AtUri("at://${ClubStewardSamples.CLUB}/community.lexicon.calendar.event/3krace"),
+            name = "Corner Canyon Classic",
+            windowStart = raceStart,
+            windowEnd = raceStart + 7.hours,
+            grantEnd = raceStart + 13.hours,
+        )
+
+    /** The race's course in Our trails: Clark's scheduled closed for the window, Rush with nothing posted yet. */
+    private val raceTrails =
+        persistentListOf(
+            trail("raceclark", "Clark's", kind = ClubTrailKind.SEGMENT, closed = true).let { t ->
+                t.copy(
+                    status = t.status?.copy(startsAt = race.windowStart, endsAt = race.windowEnd, reopensAt = race.windowEnd),
+                    race = race.copy(position = 1),
+                )
+            },
+            trail("racerush", "Rush", kind = ClubTrailKind.SEGMENT).copy(status = null, updatedAt = null, race = race.copy(position = 2)),
+        )
+
+    private val withRace = ClubTrailGroups.of(trails + raceTrails, Fixed.NOW, zone)
+
     /** The rows an organization's page lists as its latest updates. */
     val latestRows: ImmutableList<ClubTrailRow>
         get() = trails.map { ClubStewardTexts.row(it, Fixed.NOW, zone) }.toImmutableList()
@@ -246,6 +273,7 @@ object ClubTrailsSamples {
             notice = textFieldStateOf("Bridge rebuild at the creek crossing. Use Ghost Falls to get around it."),
             surface = TrailStatusSheet.surfaceToggles(setOf(TrailCondition.MUDDY)),
             onTrail = TrailStatusSheet.onTrailToggles(setOf(TrailCondition.CLOSED)),
+            offersSchedule = true,
             postedAs =
                 ClubStewardTexts.postedAs(
                     "Draper Trail Alliance",
@@ -266,5 +294,39 @@ object ClubTrailsSamples {
                 "sheetOpen" to onTrails(poster).copy(statusSheet = sheet(closed = false)),
                 "sheetPicking" to onTrails(poster).copy(statusSheet = sheet(picking = true)),
                 "sheetNeedsSignIn" to onTrails(poster).copy(statusSheet = sheet().copy(needsClubSignIn = true)),
+                // A race organizer's course in Our trails, its status sheet scheduled for the race, and any steward's Schedule.
+                // A race organizer's own: its granted race's course alone, at the head of Our trails.
+                "races" to onTrails(poster, ContentStates.loaded(ClubTrailGroups.of(raceTrails, Fixed.NOW, zone))),
+                "sheetRace" to
+                    onTrails(poster, ContentStates.loaded(withRace))
+                        .copy(
+                            statusSheet =
+                                sheet()
+                                    .copy(
+                                        title = AppText.written("Corner Canyon Classic"),
+                                        subjects = raceTrails.map { it.uri.value }.toImmutableList(),
+                                        reopensOn = null,
+                                        scheduled = true,
+                                        startsOn = race.windowStart.toLocalDateTime(zone).date,
+                                        startsMinute = race.windowStart.toLocalDateTime(zone).let { it.hour * 60 + it.minute },
+                                        endsOn = race.windowEnd.toLocalDateTime(zone).date,
+                                        endsMinute = race.windowEnd.toLocalDateTime(zone).let { it.hour * 60 + it.minute },
+                                        scheduleNote = AppText.named("steward_schedule_race"),
+                                    ),
+                        ),
+                "sheetScheduleHeld" to
+                    onTrails(poster)
+                        .copy(
+                            statusSheet =
+                                sheet()
+                                    .copy(
+                                        scheduled = true,
+                                        startsOn = reopens,
+                                        startsMinute = 14 * 60,
+                                        endsOn = reopens,
+                                        endsMinute = 7 * 60,
+                                        scheduleHeld = AppText.named("steward_schedule_held"),
+                                    ),
+                        ),
             )
 }

@@ -52,6 +52,9 @@ object SegmentBoardTexts {
     /** The day of a leaderboard entry's effort. */
     fun effortDay(entry: LeaderboardEntry): AppText = DateText.isoDate(entry.effort.startedOn)
 
+    /** "Race" after [entry]'s date when its effort is a race effort the viewer may know as one; null otherwise. */
+    fun raceMark(entry: LeaderboardEntry): AppText? = RankBoardTexts.raceMark.takeIf { entry.race == true }
+
     /** A leaderboard entry's time, in the clock form of a stat ("3:50"), or its best lap to the tenth on a ranked track ("2:58.1"). */
     fun time(entry: LeaderboardEntry): AppText = AppText.written(EffortTexts.time(entry.effort))
 

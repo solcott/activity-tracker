@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.DomainText
 import io.github.solcott.activitytracker.app.ui.StatusMark
@@ -19,7 +20,10 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.offsetAt
+import kotlinx.datetime.toLocalDateTime
 
 /** One status line of a Conditions card: [title] over [source], closed or open. */
 @Immutable data class TrailStatusLine(val title: AppText, val source: AppText?, val closed: Boolean)
@@ -121,10 +125,18 @@ object TrailStewardTexts {
 
     /**
      * Whose word leads a trail's Conditions card (segments/trail-updates): the [landManager]'s while it says anything (a status, a live
-     * notice or tags), since a land manager's word ranks above a steward's, else the [steward]'s.
+     * notice or tags), since a land manager's word ranks above the others, then a [raceOrganizer]'s whose course grant counts there now,
+     * else the [steward]'s.
      */
-    fun leading(landManager: TrailStewardship?, steward: TrailStewardship?, now: Instant): TrailStewardship? =
-        landManager?.takeIf { it.status != null || it.notice?.let { n -> n.expiresAt > now } == true || it.tags.isNotEmpty() } ?: steward
+    fun leading(
+        landManager: TrailStewardship?,
+        steward: TrailStewardship?,
+        now: Instant,
+        raceOrganizer: TrailStewardship? = null,
+    ): TrailStewardship? = landManager?.takeIf { says(it, now) } ?: raceOrganizer?.takeIf { says(it, now) } ?: steward
+
+    private fun says(word: TrailStewardship, now: Instant): Boolean =
+        word.status != null || word.notice?.let { n -> n.expiresAt > now } == true || word.tags.isNotEmpty()
 
     /** The steward line under a page's name, for [stewardship]'s club, under the organization it acts for when linked. */
     fun line(stewardship: TrailStewardship): StewardLine =
@@ -186,14 +198,90 @@ object TrailStewardTexts {
         return card.takeUnless { it.isEmpty }
     }
 
-    /** "Closed until May 3", "Closed" or "Open", for [status] in [zone]. */
+    /**
+     * "Closed until May 3", "Closed" or "Open", for [status] in [zone]; a scheduled closure ahead of its start says when it applies,
+     * "Closes Sat 7:00 AM – 2:00 PM", and one in effect when it ends, "Closed until 2:00 PM" (segments/trail-updates).
+     */
     fun statusTitle(status: StewardStatus, now: Instant, zone: TimeZone): AppText {
-        val reopens = status.reopensAt
+        val reopens = status.endsAt ?: status.reopensAt
+        val starts = status.startsAt
         return when {
             status.state != OfficialTrailState.CLOSED -> status(closed = false)
+            starts != null && starts > now ->
+                AppText.named("steward_closed_scheduled", span(starts, status.endsAt ?: status.reopensAt, now, zone))
             reopens == null -> status(closed = true)
+            status.endsAt != null -> AppText.named("steward_closed_until", untilText(reopens, now, zone))
             else -> AppText.named("steward_closed_until", DayText.dayThisYear(reopens, now, zone))
         }
+    }
+
+    /** Whether [status] applies at [now]: from its start, when it has one, until its end (segments/trail-updates). */
+    fun inEffect(status: StewardStatus, now: Instant): Boolean =
+        status.startsAt.let { it == null || it <= now } && status.endsAt.let { it == null || now < it }
+
+    /** Whether [status] closes the trail at [now]: Closed, and in effect. */
+    fun closedNow(status: StewardStatus?, now: Instant): Boolean = status?.state == OfficialTrailState.CLOSED && inEffect(status, now)
+
+    /**
+     * When a scheduled status applies, on the viewer's clock in [zone]: "Sat 7:00 AM – 2:00 PM" within a day, "Sat 7:00 AM – Sun 2:00 PM"
+     * across days, the day as a date ("May 16 7:00 AM") from a week ahead; "Sat 7:00 AM" alone without an [end].
+     */
+    fun span(start: Instant, end: Instant?, now: Instant, zone: TimeZone): AppText {
+        val from = dayTime(start, now, zone)
+        if (end == null) return from
+        val to = if (start.toLocalDateTime(zone).date == end.toLocalDateTime(zone).date) timeOf(end, zone) else dayTime(end, now, zone)
+        return AppText.range(from, to)
+    }
+
+    /** "2:00 PM" when [at] is today in [zone], else with its day, "Sat 2:00 PM". */
+    fun untilText(at: Instant, now: Instant, zone: TimeZone): AppText =
+        if (at.toLocalDateTime(zone).date == now.toLocalDateTime(zone).date) timeOf(at, zone) else dayTime(at, now, zone)
+
+    private fun timeOf(at: Instant, zone: TimeZone): AppText =
+        AppText.Time(at.epochSeconds, zone.offsetAt(at).totalSeconds / SECONDS_PER_MINUTE)
+
+    private fun dayTime(at: Instant, now: Instant, zone: TimeZone): AppText {
+        val date = at.toLocalDateTime(zone).date
+        val today = now.toLocalDateTime(zone).date
+        val day =
+            if (today.daysUntil(date) in 0 until DAYS_PER_WEEK) DateText.weekdayShort(date.dayOfWeek.isoDayNumber)
+            else DayText.dayThisYear(date, today)
+        return AppText.named("steward_day_time", day, timeOf(at, zone))
+    }
+
+    /**
+     * A race organizer's line on a segment's page (segments/trail-updates), between the land manager's and the steward's, or null when it
+     * says nothing of the status: "Closed for a race until 2:00 PM, per Wasatch Trail Series", ahead of its start "Closes for a race Sat
+     * 7:00 AM – 2:00 PM, per …", or "Open for a race, per …"; with the race's name for a viewer who may see its event, "Closed for Corner
+     * Canyon Classic until 2:00 PM, per …".
+     */
+    fun raceStatusTitle(raceOrganizer: TrailStewardship, now: Instant, zone: TimeZone): AppText? {
+        // A closure that has ended says nothing more of the status, though its grant's 6 hours after the race may still count.
+        val status = raceOrganizer.status?.takeUnless { s -> s.endsAt?.let { it <= now } == true } ?: return null
+        val org = AppText.written(nameOf(raceOrganizer.club))
+        val name = raceOrganizer.race?.name?.let(AppText::written)
+        val starts = status.startsAt
+        val ends = status.endsAt ?: status.reopensAt
+        return when {
+            status.state != OfficialTrailState.CLOSED -> AppText.named("race_open_per", org)
+            starts != null && starts > now ->
+                if (name == null) AppText.named("race_closed_scheduled_per", span(starts, ends, now, zone), org)
+                else AppText.named("race_named_closed_scheduled_per", name, span(starts, ends, now, zone), org)
+            ends == null -> if (name == null) AppText.named("race_closed_per", org) else AppText.named("race_named_closed_per", name, org)
+            name == null -> AppText.named("race_closed_until_per", untilText(ends, now, zone), org)
+            else -> AppText.named("race_named_closed_until_per", name, untilText(ends, now, zone), org)
+        }
+    }
+
+    /**
+     * The race organizer's line under a segment's name (segments/trail-updates), between the land manager's and the steward's: what it says
+     * of the status ([raceStatusTitle]), or "On a race course, per Wasatch Trail Series" while it says nothing of it; tapping it opens the
+     * club, as the others do.
+     */
+    fun raceOrganizerLine(raceOrganizer: TrailStewardship, now: Instant, zone: TimeZone): StewardLine {
+        val text =
+            raceStatusTitle(raceOrganizer, now, zone) ?: AppText.named("race_course_per", AppText.written(nameOf(raceOrganizer.club)))
+        return lineOf(raceOrganizer.club, text, text)
     }
 
     /** "Closed" or "Open": a steward's status, as a pill or the status sheet's choice says it. */
@@ -222,9 +310,11 @@ object TrailStewardTexts {
      */
     fun statusLines(official: OfficialStatus?, stewardship: TrailStewardship?, now: Instant, zone: TimeZone): List<TrailStatusLine> {
         val status = stewardship?.status ?: return emptyList()
-        val stewardClosed = status.state == OfficialTrailState.CLOSED
+        // A scheduled closure ahead of its start leaves the trail open until then.
+        val stewardClosed = closedNow(status, now)
         return when {
-            official == null ->
+            // A scheduled closure ahead of its start shows when it applies beside the land manager's band, which it doesn't contradict yet.
+            official == null || status.startsAt?.let { it > now } == true ->
                 listOf(
                     TrailStatusLine(
                         statusTitle(status, now, zone),
@@ -245,10 +335,13 @@ object TrailStewardTexts {
     private fun perLine(closed: Boolean, source: String): AppText =
         AppText.named(if (closed) "steward_closed_per" else "steward_open_per", AppText.written(source))
 
-    /** A segment row's line, "Closed per Draper Trail Alliance", or null unless its steward says it's closed. */
-    fun segmentRow(stewardship: TrailStewardship?): AppText? =
+    /**
+     * A segment row's line, "Closed per Draper Trail Alliance", or null unless its steward says it's closed: at [now], when given, only
+     * while a scheduled closure is in effect.
+     */
+    fun segmentRow(stewardship: TrailStewardship?, now: Instant? = null): AppText? =
         stewardship
-            ?.takeIf { it.status?.state == OfficialTrailState.CLOSED }
+            ?.takeIf { s -> if (now == null) s.status?.state == OfficialTrailState.CLOSED else closedNow(s.status, now) }
             ?.let { AppText.named("steward_row_closed", AppText.written(nameOf(it.club))) }
 
     /**
@@ -272,4 +365,5 @@ object TrailStewardTexts {
         AppText.dotted(AppText.written(workday.name), AppText.count("steward_workday_going", workday.goingCount))
 
     private const val SECONDS_PER_MINUTE = 60
+    private const val DAYS_PER_WEEK = 7
 }

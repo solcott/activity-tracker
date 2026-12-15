@@ -149,6 +149,8 @@ internal class RaceBoardChoices(requested: String?, scope: String, ageGroup: Str
             is BoardFilterEvent.WeightClassChanged ->
                 if (event.weightClass == null || event.weightClass in LeaderboardWeightClass.all) weightClass = event.weightClass
             is BoardFilterEvent.GenderChanged -> if (event.gender == null || event.gender in LeaderboardGender.all) gender = event.gender
+            // A race board lists only its race's finishes: it offers no race efforts chip.
+            is BoardFilterEvent.RaceEffortsChanged -> Unit
         }
     }
 }

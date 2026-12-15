@@ -59,6 +59,7 @@ import io.github.solcott.activitytracker.app.club.ClubsHomeEvent
 import io.github.solcott.activitytracker.app.club.ClubsHomePresenter
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.ClubsView
+import io.github.solcott.activitytracker.app.club.CourseGrantTexts
 import io.github.solcott.activitytracker.app.club.CreateClubEvent
 import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
@@ -168,11 +169,14 @@ import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailRace
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.CourseCrossing
+import io.github.solcott.activitytracker.lexicon.app.CourseCrossingSegment
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClub
@@ -182,6 +186,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
@@ -265,6 +270,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
@@ -305,6 +311,10 @@ class ClubPresenterTest {
 
     /** Whether the club's domain points at it yet, as the host's `checkGroupHandle` and `updateGroupHandle` find. */
     private var domainPoints = false
+
+    /** What `getCourseCrossings` serves, and the courses it was asked for (segments/trail-updates). */
+    private var courseCrossings = emptyList<CourseCrossing>()
+    private val crossingsAsked = CopyOnWriteArrayList<String>()
 
     /** What `getClubTrails` serves (clubs/trail-stewards). */
     private var clubTrails = emptyList<ClubTrailView>()
@@ -506,6 +516,14 @@ class ClubPresenterTest {
                         )
                     path.endsWith(GetClub.method.nsid) ->
                         respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(club)), HttpStatusCode.OK, json)
+                    path.endsWith(GetCourseCrossings.method.nsid) -> {
+                        crossingsAsked += request.url.parameters.getAll("course").orEmpty()
+                        respond(
+                            AtJson.encodeToString(GetCourseCrossings.Output.serializer(), GetCourseCrossings.Output(courseCrossings)),
+                            HttpStatusCode.OK,
+                            json,
+                        )
+                    }
                     path.endsWith(GetClubTrails.method.nsid) ->
                         respond(
                             AtJson.encodeToString(GetClubTrails.Output.serializer(), GetClubTrails.Output(clubTrails)),
@@ -4352,6 +4370,187 @@ class ClubPresenterTest {
             withArea.contact.setTextAndPlaceCursorAtEnd("trails@lonepeak.org")
             awaitUntil { it.canSubmit }.eventSink(StewardshipApplicationEvent.Submit)
             awaitUntil { it.needsClubSignIn }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // The Race card's Course closures (segments/trail-updates).
+
+    private fun raceOrganizerClub(verified: Boolean) =
+        fakeClubView(roles = listOf("owner", "member")).let {
+            it.copy(
+                basic = it.basic.copy(kind = ClubKind.RACE_ORGANIZER, domain = Handle("wasatchtrails.org").takeIf { verified }),
+            )
+        }
+
+    /** A race with one course segment, ready to save but for its grant. */
+    private suspend fun app.cash.turbine.ReceiveTurbine<ClubEventEditState>.aRace(): ClubEventEditState {
+        awaitUntil { it.loaded }.fill()
+        awaitUntil { it.canSave && it.offersRace }.eventSink(ClubEventEditEvent.RaceChanged(true))
+        val race = awaitUntil { it.raceOn }
+        race.courseSearch.setTextAndPlaceCursorAtEnd("cl")
+        awaitUntil { it.courseResults.isNotEmpty() }.eventSink(ClubEventEditEvent.AddCourseSegment(segmentUri("clarks").value))
+        return awaitUntil { it.course.size == 1 && it.canSave }
+    }
+
+    @Test
+    fun theCourseClosuresRowAsksForAGrantSavedWithTheEvent() = runTest {
+        club = raceOrganizerClub(verified = true)
+        courseSegments = listOf("clarks" to "Clark's")
+        courseCrossings =
+            listOf(
+                CourseCrossing(
+                    OrganizationView(
+                        Did("did:plc:draper"),
+                        handle = Handle("draper.utah.gov"),
+                        kind = OrganizationKind.LAND_MANAGER,
+                        displayName = "Draper City",
+                    ),
+                    role = "landManager",
+                    segments = listOf(CourseCrossingSegment(segmentUri("clarks"), name = "Clark's")),
+                ),
+            )
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ eventEdit(repository) }) {
+            val race = aRace()
+            val verified = awaitUntil { it.organizerVerified }
+            assertEquals(CourseGrantTexts.NOT_ASKED, verified.grantState)
+            assertTrue(verified.offersAskGrant)
+            verified.eventSink(ClubEventEditEvent.OpenCourseGrant)
+            val sheet = awaitUntil { it.grantSheetOpen && it.crossings.isNotEmpty() }
+            assertEquals(listOf("Draper City"), sheet.crossings.map { it.name }, "who the course crosses")
+            assertEquals(listOf(segmentUri("clarks").value), crossingsAsked.toList())
+            sheet.eventSink(ClubEventEditEvent.CourseGrantAsked(true))
+            val asking = awaitUntil { it.grantAsked }
+            assertEquals(CourseGrantTexts.WAITING, asking.grantState)
+            assertTrue(asking.grantPending, "saved with the event")
+            assertEquals(AppText.named("race_held_grant_contact"), asking.held, "a request needs a contact")
+            asking.grantContact.setTextAndPlaceCursorAtEnd("ops@wasatchtrails.org")
+            val ready = awaitUntil { it.canSave }
+            ready.eventSink(ClubEventEditEvent.CloseCourseGrant)
+            awaitUntil { !it.grantSheetOpen }.eventSink(ClubEventEditEvent.Save)
+            awaitUntil { eventDetailPuts.isNotEmpty() }
+            val details = eventDetailPuts.single()
+            assertTrue("courseGrant" in details && "ops@wasatchtrails.org" in details, details)
+            assertEquals(race.course, ready.course)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withdrawingSavesTheRaceWithoutItsRequest() = runTest {
+        club = raceOrganizerClub(verified = true)
+        courseSegments = listOf("clarks" to "Clark's")
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ eventEdit(repository) }) {
+            aRace()
+            awaitUntil { it.organizerVerified }.eventSink(ClubEventEditEvent.CourseGrantAsked(true))
+            awaitUntil { it.grantAsked }.eventSink(ClubEventEditEvent.CourseGrantAsked(false))
+            val withdrawn = awaitUntil { !it.grantAsked && it.canSave }
+            assertEquals(CourseGrantTexts.NOT_ASKED, withdrawn.grantState)
+            withdrawn.eventSink(ClubEventEditEvent.Save)
+            awaitUntil { eventDetailPuts.isNotEmpty() }
+            assertFalse("courseGrant" in eventDetailPuts.single())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anUnverifiedOrganizerIsToldToVerifyFirstAndCantAsk() = runTest {
+        club = raceOrganizerClub(verified = false)
+        courseSegments = listOf("clarks" to "Clark's")
+        val repository = clubs()
+        presenterTestOf({ eventEdit(repository) }) {
+            val race = aRace()
+            assertFalse(race.organizerVerified)
+            assertTrue(race.grantNeedsVerifying)
+            assertEquals(CourseGrantTexts.verifyFirst, race.grantRowLine)
+            assertFalse(race.offersAskGrant, "Ask for a course grant isn't offered")
+            race.eventSink(ClubEventEditEvent.CourseGrantAsked(true))
+            race.eventSink(ClubEventEditEvent.RaceChanged(true))
+            testScheduler.runCurrent()
+            assertFalse(expectMostRecentItem().grantAsked)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // Our trails' Schedule and a race organizer's courses (segments/trail-updates).
+
+    @Test
+    fun theStatusSheetSchedulesAnUpdate() = runTest {
+        club = stewardClub()
+        clubTrails = listOf(trail("Corner Canyon"))
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            val listed = awaitUntil { it.trailGroups.open.isNotEmpty() }
+            listed.eventSink(ClubEvent.ChangeTrailStatus(listed.trailGroups.open.single().uri))
+            val sheet = awaitUntil { it.statusSheet != null }.statusSheet!!
+            assertTrue(sheet.offersSchedule && !sheet.scheduled, "offered to any steward, off by default")
+            sheet.eventSink(TrailStatusEvent.SetClosed(true))
+            awaitUntil { it.statusSheet?.closed == true }.statusSheet!!.eventSink(TrailStatusEvent.SetScheduled(true))
+            val on = awaitUntil { it.statusSheet?.showsSchedule == true }.statusSheet!!
+            assertFalse(on.showsReopens, "Ends says when it reopens")
+            on.eventSink(TrailStatusEvent.ScheduleTimeChanged(end = true, minuteOfDay = on.startsMinute))
+            val held = awaitUntil { it.statusSheet?.scheduleHeld != null }.statusSheet!!
+            assertEquals(AppText.named("steward_schedule_held"), held.scheduleHeld)
+            assertFalse(held.canPost)
+            held.eventSink(TrailStatusEvent.ScheduleDateChanged(end = true, date = checkNotNull(held.startsOn).plus(1, DateTimeUnit.DAY)))
+            awaitUntil { it.statusSheet?.canPost == true }.statusSheet!!.eventSink(TrailStatusEvent.Post)
+            awaitUntil { it.statusSheet == null }
+            val record = AtJson.parseToJsonElement(trailPuts.single()).jsonObject.getValue("record").jsonObject
+            val starts = Instant.parse(record.getValue("startsAt").jsonPrimitive.content)
+            val ends = Instant.parse(record.getValue("endsAt").jsonPrimitive.content)
+            assertEquals(1.days, ends - starts)
+            assertFalse("reopensAt" in record)
+            assertEquals(ends, Instant.parse(record.getValue("expiresAt").jsonPrimitive.content), "it shows until it ends")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRaceOrganizerPostsClosuresOnItsCourseScheduledForTheRace() = runTest {
+        club = raceOrganizerClub(verified = true)
+        val start = Clock.System.now() + 3.days
+        val race =
+            ClubTrailRace(
+                event = AtUri("at://did:plc:lonepeak/community.lexicon.calendar.event/3krace"),
+                name = "Corner Canyon Classic",
+                windowStart = start,
+                windowEnd = start + 7.hours,
+                grantEnd = start + 13.hours,
+            )
+        clubTrails =
+            listOf(
+                trail("Rush").copy(kind = ClubTrailKind.SEGMENT, race = race.copy(position = 1)),
+                trail("Clarks").copy(kind = ClubTrailKind.SEGMENT, race = race.copy(position = 0)),
+            )
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ clubPage(repository) }) {
+            val loaded = awaitUntil { ClubTab.Trails in it.tabs }
+            assertFalse(loaded.isSteward, "a race organizer, not a steward")
+            loaded.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            val listed = awaitUntil { it.trailGroups.races.isNotEmpty() }
+            val course = listed.trailGroups.races.single()
+            assertEquals("Corner Canyon Classic", course.name)
+            assertEquals(listOf("Clarks", "Rush"), course.rows.map { it.name }, "the course in race order, under the race")
+            assertTrue(listed.trailGroups.open.isEmpty() && !listed.trailGroups.hasStewardTrails)
+            listed.eventSink(ClubEvent.PostForRace(course.event))
+            val sheet = awaitUntil { it.statusSheet != null }.statusSheet!!
+            assertTrue(sheet.scheduled && sheet.closed == true, "Schedule on, the course closed")
+            assertEquals(AppText.named("steward_schedule_race"), sheet.scheduleNote)
+            // Ends moved past the grant is kept within it.
+            sheet.eventSink(TrailStatusEvent.ScheduleDateChanged(end = true, date = checkNotNull(sheet.endsOn).plus(2, DateTimeUnit.DAY)))
+            awaitUntil { it.statusSheet?.endsOn != sheet.endsOn }.statusSheet!!.eventSink(TrailStatusEvent.Post)
+            awaitUntil { it.statusSheet == null }
+            val record = AtJson.parseToJsonElement(trailPuts.single()).jsonObject.getValue("record").jsonObject
+            assertEquals(2, record.getValue("subjects").jsonArray.size, "every course segment")
+            assertEquals(race.windowStart, Instant.parse(record.getValue("startsAt").jsonPrimitive.content))
+            assertEquals(race.grantEnd, Instant.parse(record.getValue("endsAt").jsonPrimitive.content), "kept within the grant")
             cancelAndIgnoreRemainingEvents()
         }
     }

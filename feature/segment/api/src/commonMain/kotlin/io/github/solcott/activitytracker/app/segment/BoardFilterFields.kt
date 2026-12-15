@@ -43,8 +43,20 @@ data class BoardFilterFields(
     val weightClass: String? = null,
     /** A [LeaderboardGender] value; null for every gender. */
     val gender: String? = null,
+    /** Whether the segment has been on a granted race's course, so its leaderboard offers the race efforts chip. */
+    val raced: Boolean = false,
+    /** Whether race efforts are hidden: each athlete ranked by their fastest effort that isn't one. */
+    val raceEffortsHidden: Boolean = false,
     val eventSink: (BoardFilterEvent) -> Unit = {},
 ) {
+    /** The race efforts chip, last in the row, or first while it hides them: only on a raced segment's leaderboard, never on Mayors. */
+    val raceEffortsChoice: BoardChoice?
+        get() = RankBoardTexts.raceEfforts(raceEffortsHidden).takeIf { raced && kind == BoardKind.Leaderboard }
+
+    /** The event choosing [value], one of [raceEffortsChoice]'s option values. */
+    fun raceEffortsEvent(value: String?): BoardFilterEvent =
+        BoardFilterEvent.RaceEffortsChanged(value == RankBoardTexts.RACE_EFFORTS_HIDDEN)
+
     val periodChoice: BoardChoice
         get() =
             SegmentBoardTexts.period(
@@ -88,4 +100,7 @@ sealed interface BoardFilterEvent {
 
     /** Shows only athletes of [gender], a [LeaderboardGender] value, or every gender when null. */
     data class GenderChanged(val gender: String?) : BoardFilterEvent
+
+    /** Hides race efforts, or shows them again (segments/segment-leaderboards). */
+    data class RaceEffortsChanged(val hidden: Boolean) : BoardFilterEvent
 }

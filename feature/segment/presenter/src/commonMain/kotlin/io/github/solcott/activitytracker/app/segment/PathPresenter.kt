@@ -104,7 +104,7 @@ fun PathPresenter(
         rememberRetainedExtra(screen.uri, reload.key) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.getOrNull() }
     val official = path?.officialStatus
     // The steward's word (segments/trail-updates) comes with the path, so it shows even while the roll-up is missing.
-    val stewardship = path?.let { TrailStewardTexts.leading(it.landManager, it.stewardship, clock.now()) }
+    val stewardship = path?.let { TrailStewardTexts.leading(it.landManager, it.stewardship, clock.now(), it.raceOrganizer) }
     val workday = path?.nextWorkday
     val conditions =
         remember(rollUp, official, stewardship, workday) {
@@ -179,6 +179,7 @@ fun PathPresenter(
         profileChart = profileChart,
         conditions = conditions,
         amenities = amenityList,
+        raceOrganizer = path?.raceOrganizer?.let { TrailStewardTexts.raceOrganizerLine(it, clock.now(), zone) },
     ) { event ->
         if (choices.on(event)) return@PathState
         // Selecting a segment row closes an open amenity (places/amenities).

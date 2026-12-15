@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
@@ -28,6 +29,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
 import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
+import io.github.solcott.activitytracker.lexicon.app.TrailStewardshipRace
 import io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
 import io.github.solcott.activitytracker.lexicon.app.onTrail
 import io.github.solcott.activitytracker.lexicon.app.surface
@@ -126,14 +128,25 @@ object TrailReportSamples {
         official: OfficialStatus? = null,
         stewardship: TrailStewardship? = null,
         workday: TrailWorkdayView? = null,
+        landManager: TrailStewardship? = null,
+        raceOrganizer: TrailStewardship? = null,
     ): SegmentState {
         val base = SegmentSamples.loaded
         val view: SegmentView =
             checkNotNull(base.segment)
-                .copy(conditions = conditions, viewer = viewer, officialStatus = official, stewardship = stewardship, nextWorkday = workday)
+                .copy(
+                    conditions = conditions,
+                    viewer = viewer,
+                    officialStatus = official,
+                    stewardship = stewardship,
+                    nextWorkday = workday,
+                    landManager = landManager,
+                    raceOrganizer = raceOrganizer,
+                )
         return base.copy(
             content = ContentStates.loaded(view),
             reports = ReportFields(card = TrailReportTexts.card(view, Fixed.NOW, zone, canWrite = true)),
+            raceOrganizer = raceOrganizer?.let { TrailStewardTexts.raceOrganizerLine(it, Fixed.NOW, zone) },
         )
     }
 
@@ -313,6 +326,62 @@ object TrailReportSamples {
                 ),
         )
 
+    /** Draper City, the land manager, says the trail is open (segments/trail-updates). */
+    val draperOpenWord: TrailStewardship =
+        TrailStewardship(
+            club =
+                TrailClubView(
+                    Did("did:plc:draper"),
+                    handle = Handle("draper.utah.gov"),
+                    displayName = "Draper City",
+                    domain = Handle("draper.utah.gov"),
+                ),
+            role = GrantRole.LAND_MANAGER,
+            status =
+                StewardStatus(
+                    OfficialTrailState.OPEN,
+                    setAt = Fixed.NOW - 1.days,
+                    update = AtUri("at://did:plc:draper/app.activitytracker.club.trailUpdate/3kcityopen"),
+                ),
+        )
+
+    /** Wasatch Trail Series closed it for Corner Canyon Classic, from an hour ago until 2:00 PM: a race organizer's closure. */
+    val raceClosedStatus: TrailStewardship =
+        TrailStewardship(
+            club =
+                TrailClubView(
+                    Did("did:plc:wts"),
+                    handle = Handle("wasatchtrails.org"),
+                    displayName = "Wasatch Trail Series",
+                    domain = Handle("wasatchtrails.org"),
+                ),
+            role = GrantRole.RACE_ORGANIZER,
+            race = TrailStewardshipRace(windowEnd = Fixed.NOW + 3.hours),
+            status =
+                StewardStatus(
+                    OfficialTrailState.CLOSED,
+                    setAt = Fixed.NOW - 1.days,
+                    update = AtUri("at://did:plc:wts/app.activitytracker.club.trailUpdate/3krace"),
+                    reopensAt = Fixed.NOW + 3.hours,
+                    startsAt = Fixed.NOW - 1.hours,
+                    endsAt = Fixed.NOW + 3.hours,
+                ),
+        )
+
+    /** The alliance's closure for Saturday morning, posted ahead of it with a notice. */
+    val stewardScheduledStatus: TrailStewardship =
+        stewardClosedStatus.copy(
+            status =
+                StewardStatus(
+                    OfficialTrailState.CLOSED,
+                    setAt = Fixed.NOW - 1.days,
+                    update = AtUri("at://did:plc:dta/app.activitytracker.club.trailUpdate/3ksat"),
+                    reopensAt = Fixed.NOW + 3.days + 7.hours,
+                    startsAt = Fixed.NOW + 3.days,
+                    endsAt = Fixed.NOW + 3.days + 7.hours,
+                ),
+        )
+
     /** The alliance's next work day on the trail: a Saturday morning, 9 going. */
     val workday: TrailWorkdayView =
         TrailWorkdayView(
@@ -333,9 +402,19 @@ object TrailReportSamples {
     val stewardDisagrees: SegmentState
         get() = withConditions(null, official = draperClosed, stewardship = stewardOpenStatus)
 
+    /** During the race: the city says it's open, the race organizer has closed it, the alliance says it's open. */
+    val raceOrganizer: SegmentState
+        get() = withConditions(null, landManager = draperOpenWord, raceOrganizer = raceClosedStatus, stewardship = stewardOpenStatus)
+
+    /** The alliance's Saturday closure, ahead of its start. */
+    val scheduledClosure: SegmentState
+        get() = withConditions(null, stewardship = stewardScheduledStatus)
+
     val all: Map<String, SegmentState>
         get() =
             mapOf(
+                RACE_ORGANIZER to raceOrganizer,
+                SCHEDULED_CLOSURE to scheduledClosure,
                 CONDITIONS to conditions,
                 STEWARD_CLOSED to stewardClosed,
                 STEWARD_DISAGREES to stewardDisagrees,
@@ -351,6 +430,8 @@ object TrailReportSamples {
     const val CONDITIONS = "conditions"
     const val STEWARD_CLOSED = "stewardClosed"
     const val STEWARD_DISAGREES = "stewardDisagrees"
+    const val RACE_ORGANIZER = "raceOrganizer"
+    const val SCHEDULED_CLOSURE = "scheduledClosure"
     const val CLOSED = "conditionsClosed"
     const val OFFICIAL_CLOSED = "conditionsOfficialClosed"
     const val OFFICIAL_OPEN = "conditionsOfficialOpen"

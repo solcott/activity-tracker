@@ -58,6 +58,19 @@ data class TrailStatusSheet(
     val error: UiError? = null,
     /** [surface]'s heading ("Surface"); null at a crag, whose four tags are one group (sites/crags). */
     val surfaceTitle: AppText? = AppText.named("trail_report_surface"),
+    /** Whether the sheet offers Schedule (segments/trail-updates): Our trails' does, for any steward. */
+    val offersSchedule: Boolean = false,
+    /** Schedule turned on: the status applies only from Starts to Ends. Off by default; on for a race's course. */
+    val scheduled: Boolean = false,
+    /** Starts and Ends, as days and minutes of the day on the device's clock. */
+    val startsOn: LocalDate? = null,
+    val startsMinute: Int = 0,
+    val endsOn: LocalDate? = null,
+    val endsMinute: Int = 0,
+    /** Why Starts and Ends keep Post back ("Ends must be after Starts"); null while they don't, or Schedule is off. */
+    val scheduleHeld: AppText? = null,
+    /** A note under Starts and Ends: for a race's course, that they're kept within the race window and 6 hours after it. */
+    val scheduleNote: AppText? = null,
     val eventSink: (TrailStatusEvent) -> Unit = {},
 ) {
     /** The segment chosen: 0 for Open, 1 for Closed, -1 for neither (the status left as it is). */
@@ -72,13 +85,43 @@ data class TrailStatusSheet(
     /** Whether choosing the segment at [index] ([statusIndex]'s numbering) closes the trail: 1, Closed; 0 opens it. */
     fun closesAt(index: Int): Boolean = index == 1
 
-    /** Whether the reopening date shows: only with Closed chosen. */
+    /** Whether the reopening date shows: only with Closed chosen, and not while scheduled, when Ends says when it reopens. */
     val showsReopens: Boolean
-        get() = closed == true
+        get() = closed == true && !scheduled
 
-    /** Post needs a trail, a notice that fits, and nothing being sent. */
+    /** Whether Starts and Ends show: Schedule is on. */
+    val showsSchedule: Boolean
+        get() = offersSchedule && scheduled
+
+    /** Post needs a trail, a notice that fits, a schedule that holds, and nothing being sent. */
     val canPost: Boolean
-        get() = !posting && !picking && subjects.isNotEmpty() && noticeFits
+        get() = !posting && !picking && subjects.isNotEmpty() && noticeFits && (!showsSchedule || scheduleHeld == null)
+
+    val scheduleLabel: AppText
+        get() = AppText.named("steward_schedule")
+
+    val scheduleLine: AppText
+        get() = AppText.named("steward_schedule_line")
+
+    val startsLabel: AppText
+        get() = AppText.named("steward_starts")
+
+    val endsLabel: AppText
+        get() = AppText.named("steward_ends")
+
+    /** Starts' day, "Sat, May 16"; empty before one is set. */
+    val startsDayText: AppText
+        get() = startsOn?.let(DateText::weekdayDate) ?: AppText.written("")
+
+    val endsDayText: AppText
+        get() = endsOn?.let(DateText::weekdayDate) ?: AppText.written("")
+
+    /** The times offered for Starts and Ends, as minutes of the day, every 15 minutes. */
+    val timeOptions: List<Int>
+        get() = (0 until MINUTES_PER_DAY step TIME_STEP).toList()
+
+    /** A time of [minuteOfDay] on the device's clock, read with no offset of its own: "7:00 AM". */
+    fun timeLabel(minuteOfDay: Int): AppText = AppText.Time(minuteOfDay * SECONDS_PER_MINUTE, 0)
 
     /** Done on the picker needs a trail ticked. */
     val canFinishPicking: Boolean
@@ -139,6 +182,10 @@ data class TrailStatusSheet(
         fun postable(tags: Collection<String>): List<String> = tags.filter { it != TrailCondition.CLOSED }
 
         private val onTrailTags = TrailCondition.onTrail - TrailCondition.CLOSED
+
+        private const val MINUTES_PER_DAY = 24 * 60
+        private const val TIME_STEP = 15
+        private const val SECONDS_PER_MINUTE = 60L
     }
 }
 
@@ -176,4 +223,13 @@ sealed interface TrailStatusEvent {
     data object SignInAsClub : TrailStatusEvent
 
     data object DismissError : TrailStatusEvent
+
+    /** Turns Schedule on or off (segments/trail-updates). */
+    data class SetScheduled(val scheduled: Boolean) : TrailStatusEvent
+
+    /** Starts' day, or with [end] Ends' day. */
+    data class ScheduleDateChanged(val end: Boolean, val date: LocalDate) : TrailStatusEvent
+
+    /** Starts' time as a minute of the day, or with [end] Ends'. */
+    data class ScheduleTimeChanged(val end: Boolean, val minuteOfDay: Int) : TrailStatusEvent
 }

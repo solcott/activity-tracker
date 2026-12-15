@@ -25,6 +25,9 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         SearchSegments,
         LoadLeaderboard,
         LoadMayors,
+
+        /** Who a race's course crosses, for its Course closures sheet (segments/trail-updates). */
+        LoadCourseCrossings,
         UpdateStar,
 
         /** A new segment's line couldn't be checked for duplicates, so it wasn't published. */

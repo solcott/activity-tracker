@@ -175,7 +175,11 @@ fun rememberCragStatus(
                     TrailStatusEvent.SignInAsClub -> signInFlow.start()
                     TrailStatusEvent.DismissError -> error = null
                     // One crag, no picker.
+                    // A crag's sheet has no picker, and offers no Schedule.
                     is TrailStatusEvent.TogglePick,
+                    is TrailStatusEvent.SetScheduled,
+                    is TrailStatusEvent.ScheduleDateChanged,
+                    is TrailStatusEvent.ScheduleTimeChanged,
                     TrailStatusEvent.DonePicking -> Unit
                 }
             }

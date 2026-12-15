@@ -23,6 +23,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
@@ -214,5 +216,54 @@ class TrailStewardTextsTest {
         assertEquals(noticeOnly, TrailStewardTexts.leading(noticeOnly, steward, now))
         assertEquals(steward, TrailStewardTexts.leading(landManager(null), steward, now))
         assertNull(TrailStewardTexts.leading(null, null, now))
+    }
+
+    /** Draper Trail Alliance's closure for Saturday 7:00 AM to 2:00 PM, posted on Wednesday (segments/trail-updates). */
+    private val saturday = Instant.parse("2026-04-25T07:00:00Z")
+
+    private fun scheduled() =
+        StewardStatus(
+            OfficialTrailState.CLOSED,
+            setAt = now,
+            update = AtUri("at://did:plc:draper/app.activitytracker.club.trailUpdate/3ksat"),
+            reopensAt = saturday + 7.hours,
+            startsAt = saturday,
+            endsAt = saturday + 7.hours,
+        )
+
+    @Test
+    fun aScheduledClosureSaysWhenAheadOfItThenUntilWhenAndClosesOnlyInside() {
+        val status = scheduled()
+        // Wednesday: "Closes Sat 7:00 AM – 2:00 PM", the trail still open.
+        val ahead = TrailStewardTexts.statusTitle(status, now, zone) as AppText.Named
+        assertEquals("steward_closed_scheduled", ahead.name)
+        assertEquals("text_range_pair", (ahead.args.single() as AppText.Named).name)
+        assertEquals(false, TrailStewardTexts.closedNow(status, now))
+        // A minute before, at the start, a minute before the end, and at the end.
+        assertEquals("steward_closed_scheduled", name(TrailStewardTexts.statusTitle(status, saturday - 1.minutes, zone)))
+        assertEquals(true, TrailStewardTexts.closedNow(status, saturday))
+        val inside = TrailStewardTexts.statusTitle(status, saturday, zone) as AppText.Named
+        assertEquals("steward_closed_until", inside.name)
+        assertEquals(AppText.Time((saturday + 7.hours).epochSeconds, 0), inside.args.single(), "the time it ends, the day being today")
+        assertEquals(true, TrailStewardTexts.closedNow(status, saturday + 7.hours - 1.minutes))
+        assertEquals(false, TrailStewardTexts.closedNow(status, saturday + 7.hours), "open again from its end")
+    }
+
+    @Test
+    fun aScheduledClosureAheadShowsBesideTheLandManagersBand() {
+        val ahead = stewardship(OfficialTrailState.CLOSED).copy(status = scheduled())
+        val lines = TrailStewardTexts.statusLines(official(OfficialTrailState.OPEN), ahead, now, zone)
+        assertEquals(listOf("steward_closed_scheduled"), lines.map { name(it.title) })
+        assertEquals(false, lines.single().closed)
+    }
+
+    @Test
+    fun aRaceOrganizerLeadsTheCardBetweenTheLandManagerAndTheSteward() {
+        val race = stewardship(OfficialTrailState.CLOSED).copy(status = scheduled().copy(startsAt = now - 1.hours))
+        val steward = stewardship(OfficialTrailState.OPEN)
+        val city = stewardship(OfficialTrailState.OPEN)
+        assertEquals(race, TrailStewardTexts.leading(null, steward, now, race))
+        assertEquals(city, TrailStewardTexts.leading(city, steward, now, race))
+        assertEquals(steward, TrailStewardTexts.leading(null, steward, now, race.copy(status = null)))
     }
 }

@@ -11,8 +11,10 @@ import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
+import io.github.solcott.activitytracker.lexicon.app.canPostTrailUpdates
 import io.github.solcott.activitytracker.lexicon.app.closed
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -21,6 +23,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 
 // A steward club's trails (clubs/trail-stewards, segments/trail-updates): the club page's Our trails view, its rows and the status sheet.
@@ -41,6 +44,8 @@ data class ClubTrailRow(
     val status: AppText,
     /** "Until May 3 · Bridge rebuild at… · updated 2 days ago". */
     val line: AppText,
+    /** The race whose course grant lists it (its event's AT-URI), for a race's course segment; null for a trail the club looks after. */
+    val race: String? = null,
 ) {
     /** What the row reads as: "Corner Canyon Trail, Closed, Until May 3 · updated 2 days ago". */
     val spoken: AppText
@@ -55,11 +60,31 @@ data class ClubTrailRow(
         get() = AppText.named("steward_change_status")
 }
 
-/** Our trails' rows, closed first ("Closed (2)") then open ("Open (12)"), each group empty when it has none. */
+/**
+ * A race's course in Our trails (segments/trail-updates), for a club whose course grant is approved: the race's [name] over its window
+ * ([line], "Sat, May 16 · 7:00 AM – 2:00 PM"), then its course segments in race order. Post for the course opens the status sheet on every
+ * one, scheduled for the race window.
+ */
+@Immutable
+data class ClubRaceTrails(val event: String, val name: String, val line: AppText, val rows: ImmutableList<ClubTrailRow>) {
+    /** The rows, a copy Swift can read. */
+    val shownRows: List<ClubTrailRow>
+        get() = rows.toList()
+
+    /** The group heading's action for posters. */
+    val post: AppText
+        get() = AppText.named("steward_race_post")
+}
+
+/**
+ * Our trails' rows, closed first ("Closed (2)") then open ("Open (12)"), each group empty when it has none; then, for a race organizer's
+ * club, each race's course under its name ([races]), soonest first.
+ */
 @Immutable
 data class ClubTrailGroups(
     val closed: ImmutableList<ClubTrailRow> = persistentListOf(),
     val open: ImmutableList<ClubTrailRow> = persistentListOf(),
+    val races: ImmutableList<ClubRaceTrails> = persistentListOf(),
 ) {
     /** "Closed (2)", over the closed group. */
     val closedHeading: AppText
@@ -77,17 +102,50 @@ data class ClubTrailGroups(
     val openRows: List<ClubTrailRow>
         get() = open.toList()
 
-    val isEmpty: Boolean
-        get() = closed.isEmpty() && open.isEmpty()
+    /** The races, a copy Swift can read. */
+    val shownRaces: List<ClubRaceTrails>
+        get() = races.toList()
 
-    /** The row for [uri], in either group. */
-    fun row(uri: String): ClubTrailRow? = closed.firstOrNull { it.uri == uri } ?: open.firstOrNull { it.uri == uri }
+    val isEmpty: Boolean
+        get() = closed.isEmpty() && open.isEmpty() && races.isEmpty()
+
+    /** Whether the club looks after trails of its own, which Post to several picks from: races' courses aren't among them. */
+    val hasStewardTrails: Boolean
+        get() = closed.isNotEmpty() || open.isNotEmpty()
+
+    /** The row for [uri], in either group, or with [race] in that race's course. */
+    fun row(uri: String, race: String? = null): ClubTrailRow? =
+        if (race != null) races.firstOrNull { it.event == race }?.rows?.firstOrNull { it.uri == uri }
+        else closed.firstOrNull { it.uri == uri } ?: open.firstOrNull { it.uri == uri }
 
     companion object {
-        /** [trails] as rows at [now], grouped; within a group they keep the AppView's order (by name). */
+        /**
+         * [trails] as rows at [now], grouped; within a group they keep the AppView's order (by name). A race's course segments go under
+         * their race, in race order, the races by when their windows open.
+         */
         fun of(trails: List<ClubTrailView>, now: Instant, zone: TimeZone): ClubTrailGroups {
-            val rows = trails.map { ClubStewardTexts.row(it, now, zone) }
-            return ClubTrailGroups(rows.filter { it.closed }.toImmutableList(), rows.filterNot { it.closed }.toImmutableList())
+            val (raced, own) = trails.partition { it.race != null }
+            val rows = own.map { ClubStewardTexts.row(it, now, zone) }
+            val races =
+                raced
+                    .groupBy { checkNotNull(it.race).event }
+                    .values
+                    .map { course -> course.sortedBy { it.race?.position ?: Int.MAX_VALUE } }
+                    .sortedBy { checkNotNull(it.first().race).windowStart }
+                    .map { course ->
+                        val race = checkNotNull(course.first().race)
+                        ClubRaceTrails(
+                            event = race.event.value,
+                            name = race.name,
+                            line = ClubStewardTexts.raceWindow(race.windowStart, race.windowEnd, zone),
+                            rows = course.map { ClubStewardTexts.row(it, now, zone) }.toImmutableList(),
+                        )
+                    }
+            return ClubTrailGroups(
+                rows.filter { it.closed }.toImmutableList(),
+                rows.filterNot { it.closed }.toImmutableList(),
+                races.toImmutableList(),
+            )
         }
     }
 }
@@ -99,6 +157,12 @@ object ClubStewardTexts {
     fun isActive(stewardship: ClubStewardshipView?): Boolean =
         stewardship?.state == ClubStewardshipState.APPROVED || stewardship?.state == ClubStewardshipState.LAPSING
 
+    /**
+     * Whether [club]'s Our trails may list races' courses (segments/trail-updates): a race organizer's club, to the members who may post
+     * its trail updates. Whether it holds an approved course grant is the AppView's answer, an empty list until it does.
+     */
+    fun listsRaces(club: ClubViewBasic): Boolean = RaceTexts.isRaceOrganizer(club) && club.canPostTrailUpdates
+
     /** "Steward of 14 trails" on the club page, while it counts; null otherwise. */
     fun badge(stewardship: ClubStewardshipView?): AppText? =
         stewardship?.takeIf { isActive(it) }?.let { AppText.count("steward_of_trails", it.trailCount ?: 0) }
@@ -106,8 +170,10 @@ object ClubStewardTexts {
     /** An Our trails row for [trail] at [now] in [zone]. */
     fun row(trail: ClubTrailView, now: Instant, zone: TimeZone): ClubTrailRow {
         val status = trail.status
-        val closed = status?.state == OfficialTrailState.CLOSED || (status == null && trail.officialStatus?.closed == true)
-        val until = status?.takeIf { closed }?.let { until(it, now, zone) }
+        // A scheduled closure counts from its start (segments/trail-updates); ahead of it, the line says when.
+        val closed = TrailStewardTexts.closedNow(status, now) || (status == null && trail.officialStatus?.closed == true)
+        val ahead = status?.takeIf { it.state == OfficialTrailState.CLOSED && it.startsAt?.let { s -> s > now } == true }
+        val until = ahead?.let { TrailStewardTexts.statusTitle(it, now, zone) } ?: status?.takeIf { closed }?.let { until(it, now, zone) }
         val notice = trail.notice?.takeIf { it.expiresAt > now }?.text
         return ClubTrailRow(
             uri = trail.uri.value,
@@ -116,17 +182,38 @@ object ClubStewardTexts {
             closed = closed,
             status = TrailStewardTexts.status(closed),
             line = rowLine(notice, trail.tags.map(TrailReportTexts::tag), trail.updatedAt, now, until),
+            race = trail.race?.event?.value,
         )
     }
+
+    /** A race's window on the viewer's clock in [zone]: "Sat, May 16 · 7:00 AM – 2:00 PM", or both days when it spans more than one. */
+    fun raceWindow(start: Instant, end: Instant, zone: TimeZone): AppText {
+        val from = start.toLocalDateTime(zone)
+        val to = end.toLocalDateTime(zone)
+        fun time(at: Instant) = AppText.Time(at.epochSeconds, zone.offsetAt(at).totalSeconds / SECONDS_PER_MINUTE)
+        return if (from.date == to.date) AppText.dotted(DateText.weekdayDate(from.date), AppText.range(time(start), time(end)))
+        else
+            AppText.range(
+                AppText.dotted(DateText.weekdayDate(from.date), time(start)),
+                AppText.dotted(DateText.weekdayDate(to.date), time(end)),
+            )
+    }
+
+    private const val SECONDS_PER_MINUTE = 60
 
     /** How long a trail without an update reads "No update in 30 days". */
     val QUIET = 30.days
 
     /** "Until May 3" for a closure with a reopening date, as an Our trails row's line leads; null otherwise. */
     fun until(status: StewardStatus, now: Instant, zone: TimeZone): AppText? =
-        status.reopensAt
+        status.endsAt
             ?.takeIf { status.state == OfficialTrailState.CLOSED }
-            ?.let { AppText.named("steward_until", DayText.dayThisYear(it, now, zone)) }
+            ?.let {
+                AppText.named("steward_until", TrailStewardTexts.untilText(it, now, zone))
+            }
+            ?: status.reopensAt
+                ?.takeIf { status.state == OfficialTrailState.CLOSED }
+                ?.let { AppText.named("steward_until", DayText.dayThisYear(it, now, zone)) }
 
     /**
      * An Our trails row's line: [until] ("Until May 3") when it has one, the notice's first words, or the tags, then "updated 2d ago"; "No

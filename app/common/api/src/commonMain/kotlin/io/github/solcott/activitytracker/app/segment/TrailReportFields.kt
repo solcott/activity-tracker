@@ -426,7 +426,7 @@ object TrailReportTexts {
         val steward =
             TrailStewardTexts.card(
                 segment?.officialStatus,
-                TrailStewardTexts.leading(segment?.landManager, segment?.stewardship, now),
+                TrailStewardTexts.leading(segment?.landManager, segment?.stewardship, now, segment?.raceOrganizer),
                 segment?.nextWorkday,
                 now,
                 zone,

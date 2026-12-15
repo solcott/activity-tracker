@@ -46,6 +46,12 @@ enum class StatusKind {
 
     /** A race open for racing now (clubs/race-events). A record mark, in the neutral fill. */
     Live,
+
+    /**
+     * Nothing asked for yet: a race's course grant before its organizer asks (segments/trail-updates). No icon, in the neutral fill, so it
+     * doesn't read as a wait.
+     */
+    NotAsked,
 }
 
 /**
@@ -57,6 +63,10 @@ data class StatusMark(val text: AppText, val kind: StatusKind) {
     /** Whether the badge takes the error tint: only for a closure (a closed trail), never for a state that merely needs noticing. */
     val alert: Boolean
         get() = kind == StatusKind.Closed
+
+    /** Whether the badge is drawn as a plain neutral `MarkBadge`, with no icon: a state that waits on no one (Not asked). */
+    val neutral: Boolean
+        get() = kind == StatusKind.NotAsked
 
     companion object {
         /** A trail's status, a steward's or its land manager's: Closed in the error tint, or Open with the check. */
