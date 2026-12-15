@@ -182,11 +182,11 @@ class ClubEventViews(
         val ranks = ranksOf(ordered)
         val limit = Paging.clamp(params.limit)
         val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-        val page = ordered.zip(ranks).drop(offset).take(limit)
+        val page = ordered.zip(ranks, ::RankedFinish).drop(offset).take(limit)
         val optIn = ownOptIns(viewer, listOf(race.event))[race.event]
         val own = ownFinish(race, viewer)
         val place = ordered.indexOfFirst { it.athlete == viewer.value }.takeIf { it >= 0 }
-        val profiles = basicProfiles(page.map { it.first.athlete }, avatars)
+        val profiles = basicProfiles(page.map { it.finish.athlete }, avatars)
         GetRaceBoard.Output(
             entries = raceEntries(page, profiles),
             board = served,

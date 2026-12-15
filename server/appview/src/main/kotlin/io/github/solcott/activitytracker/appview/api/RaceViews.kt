@@ -340,8 +340,11 @@ internal fun JdbcTransaction.raceViewOf(race: CountedRace, status: String?, view
 internal fun Finish.toView() =
     RaceFinish(AtUri(activity), startedAt = Instant.fromEpochMilliseconds(startedAt), elapsedSeconds = elapsedS.toInt())
 
+/** A finish with its competition rank on a board. */
+internal data class RankedFinish(val finish: Finish, val rank: Int)
+
 /** [page]'s finishes and ranks as views, with [profiles] by DID. */
-internal fun raceEntries(page: List<Pair<Finish, Int>>, profiles: Map<String, ProfileViewBasic>) = page.map { (finish, rank) ->
+internal fun raceEntries(page: List<RankedFinish>, profiles: Map<String, ProfileViewBasic>) = page.map { (finish, rank) ->
     RaceEntry(rank, athlete = profiles[finish.athlete] ?: unknownProfile(finish.athlete), finish = finish.toView())
 }
 
