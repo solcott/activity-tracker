@@ -269,15 +269,7 @@ private fun SignRow(tag: String, height: Dp, draw: DrawScope.() -> Unit) {
 @Composable
 private fun LapTile(lap: SignLap, colors: PlaceSignColors) {
     val description = lap.spoken.string()
-    Column(
-        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
-            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
-            .padding(TILE_PADDING)
-            .testTag(TestTags.PLACE_SIGN_TILE)
-            .semantics(mergeDescendants = true) { contentDescription = description },
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    SignTile(colors, readAs(description)) {
         Canvas(Modifier.size(LAP_OVAL_WIDTH, LAP_OVAL_HEIGHT)) { lapOval(colors.panel, LAP_OVAL_STROKE.toPx()) }
         Text(
             lap.value.string(),
@@ -311,6 +303,29 @@ private fun RatingTile(ratings: ImmutableList<SignRating>, label: AppText?) {
 }
 
 /**
+ * A sign's square tile: [colors]' ink at least the tile's size, growing with large text rather than clipping the figure, its [content]
+ * centred and read as [modifier]'s semantics say.
+ */
+@Composable
+private fun SignTile(colors: PlaceSignColors, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        // The tile's tag before [modifier], so semantics that clear it (an unread tile) keep the tag.
+        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
+            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
+            .padding(TILE_PADDING)
+            .testTag(TestTags.PLACE_SIGN_TILE)
+            .then(modifier),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        content = content,
+    )
+}
+
+/** A tile read as one [description], or as [otherwise] says (its parts by default) when there's none. */
+private fun readAs(description: String?, otherwise: Modifier = Modifier): Modifier =
+    if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else otherwise
+
+/**
  * A summit's or pass's tile, like a summit benchmark: [colors]' ink holding the peak (or a pass's saddle) glyph over the elevation and its
  * unit in the panel's granite, read as "Elevation 3,582 m"; the glyph alone, unread (the kicker names the kind), without an elevation.
  */
@@ -318,16 +333,7 @@ private fun RatingTile(ratings: ImmutableList<SignRating>, label: AppText?) {
 private fun ElevationTile(sign: PlaceSign, colors: PlaceSignColors) {
     val elevation = sign.elevation
     val description = elevation?.spoken?.string()
-    Column(
-        // At least the tile's size, growing with large text rather than clipping the figure.
-        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
-            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
-            .padding(TILE_PADDING)
-            .testTag(TestTags.PLACE_SIGN_TILE)
-            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    SignTile(colors, readAs(description)) {
         val glyph = if (elevation == null) GLYPH_ALONE else GLYPH
         Canvas(Modifier.size(glyph * GLYPH_ASPECT, glyph)) { if (sign.showsSaddle) saddle(colors.panel) else peak(colors.panel) }
         if (elevation != null) {
@@ -351,15 +357,7 @@ private fun ElevationTile(sign: PlaceSign, colors: PlaceSignColors) {
 @Composable
 private fun GradeTile(grades: SignGrades?, colors: PlaceSignColors) {
     val description = grades?.spoken?.string()
-    Column(
-        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
-            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
-            .padding(TILE_PADDING)
-            .testTag(TestTags.PLACE_SIGN_TILE)
-            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    SignTile(colors, readAs(description)) {
         val glyph = if (grades?.hasRange == true) CRAG_GLYPH else CRAG_GLYPH_ALONE
         Icon(
             vectorResource(if (grades?.boulder == true) Res.drawable.ic_boulder else Res.drawable.ic_carabiner),
@@ -480,15 +478,7 @@ private val LAP_OVAL_STROKE: Dp = 2.dp
 @Composable
 private fun SpotTile(spot: SignSpot, colors: PlaceSignColors) {
     val description = spot.spoken?.string()
-    Column(
-        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
-            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
-            .padding(TILE_PADDING)
-            .testTag(TestTags.PLACE_SIGN_TILE)
-            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    SignTile(colors, readAs(description)) {
         Icon(
             spotGlyph(spot.glyph),
             contentDescription = null,
@@ -510,15 +500,7 @@ private fun SpotTile(spot: SignSpot, colors: PlaceSignColors) {
 /** A venue's tile, the same on every venue (sites/venues): [colors]' ink holding the roof over "Venue"; unread, as the kicker names it. */
 @Composable
 private fun RoofTile(colors: PlaceSignColors) {
-    Column(
-        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
-            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
-            .padding(TILE_PADDING)
-            .testTag(TestTags.PLACE_SIGN_TILE)
-            .clearAndSetSemantics {},
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    SignTile(colors, Modifier.clearAndSetSemantics {}) {
         Icon(venueGlyph(VenueGlyph.Roof), contentDescription = null, Modifier.size(ROOF_GLYPH), tint = colors.panel)
         Text(
             VenueTexts.tileWord.string(),
@@ -574,21 +556,7 @@ private val CHIP_GLYPH_GAP: Dp = 4.dp
 @Composable
 private fun ClassTile(river: SignClass?, colors: PlaceSignColors) {
     val description = river?.spoken?.string()
-    Column(
-        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
-            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
-            .padding(TILE_PADDING)
-            .testTag(TestTags.PLACE_SIGN_TILE)
-            .then(
-                if (description != null) {
-                    Modifier.semantics(mergeDescendants = true) { contentDescription = description }
-                } else {
-                    Modifier.clearAndSetSemantics {}
-                },
-            ),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    SignTile(colors, readAs(description, otherwise = Modifier.clearAndSetSemantics {})) {
         if (river == null) {
             Icon(spotGlyph(SpotGlyph.River), contentDescription = null, Modifier.size(CRAG_GLYPH_ALONE), tint = colors.panel)
         } else {
