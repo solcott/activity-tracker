@@ -351,6 +351,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.RepostRecord
       - io.github.solcott.activitytracker.lexicon.app.RepostedPostView
       - io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
+      - io.github.solcott.activitytracker.lexicon.app.RiverGauge
+      - io.github.solcott.activitytracker.lexicon.app.RiverTrend
+      - io.github.solcott.activitytracker.lexicon.app.RiverView
       - io.github.solcott.activitytracker.lexicon.app.RouteConsensus
       - io.github.solcott.activitytracker.lexicon.app.RouteRecord
       - io.github.solcott.activitytracker.lexicon.app.RouteSource
