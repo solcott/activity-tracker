@@ -153,6 +153,7 @@ class PostsUiTest {
     fun anUnavailableQuotedPostOpensNothing() = runComposeUiTest {
         val events = mutableListOf<FeedEvent>()
         setContent { AppPreview { FeedUi(FeedSamples.quotes.copy(eventSink = { events += it })) } }
+        onNode(hasScrollAction()).performScrollToNode(hasText("Post unavailable"))
         onNodeWithText("Post unavailable").assertExists()
         onNodeWithTag(TestTags.QUOTED_POST_UNAVAILABLE, useUnmergedTree = true).assertHasNoClickAction()
         assertTrue(postEvents(events).none { it is PostEvent.OpenQuoted })

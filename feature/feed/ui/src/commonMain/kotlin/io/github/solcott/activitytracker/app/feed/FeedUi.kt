@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -56,6 +57,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -106,7 +108,11 @@ fun FeedUi(state: FeedState, modifier: Modifier = Modifier) {
         val appSide = LocalWebChrome.current == null && WindowWidth.of(maxWidth, maxHeight) == WindowWidth.Expanded
         AppScaffold(
             modifier = Modifier.fillMaxSize(),
-            topBar = { FeedTopBar(state, scrollBehavior) },
+            // Desktop's large title stands over the list's column, left of the side pane (its bar is only that title).
+            topBar = {
+                val besidePane = appSide && LocalDesktopChrome.current != null
+                FeedTopBar(state, scrollBehavior, if (besidePane) Modifier.padding(end = SidePaneWidth) else Modifier)
+            },
             floatingActionButton = { if (showsRecord && !appSide) RecordButton(state) },
         ) { padding ->
             FeedBody(state, listState, padding, scrollBehavior, appSide = appSide, showsRecord = showsRecord)
@@ -189,8 +195,9 @@ private fun Timeline(
     ReadableList(listState, modifier.fillMaxSize(), contentPadding, reserve = reserve) { listPadding ->
         LazyColumn(
             state = listState,
-            // No top padding: the always-there refresh status row and its 12dp gap already part the list from the filter.
-            contentPadding = listPadding + PaddingValues(bottom = if (footer) 0.dp else 16.dp),
+            // The always-there refresh status row and its 12dp gap part the list from the filter; Your week heads the list above that row,
+            // so it takes the same gap itself.
+            contentPadding = listPadding + PaddingValues(top = if (week != null) 12.dp else 0.dp, bottom = if (footer) 0.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {

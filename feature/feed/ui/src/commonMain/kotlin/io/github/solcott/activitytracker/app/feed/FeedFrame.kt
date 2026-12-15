@@ -47,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The feed's bar: its scope as the title's menu, the week in the web's sky, Refresh with a pointer and Add where the shell has none. */
 @Composable
-internal fun FeedTopBar(state: FeedState, scrollBehavior: TopAppBarScrollBehavior) {
+internal fun FeedTopBar(state: FeedState, scrollBehavior: TopAppBarScrollBehavior, modifier: Modifier = Modifier) {
     val platform = LocalUiPlatform.current
     val scopeMenu =
         FeedTexts.scopes(state)
@@ -57,6 +57,7 @@ internal fun FeedTopBar(state: FeedState, scrollBehavior: TopAppBarScrollBehavio
             .toImmutableList()
     AppTopBar(
         title = FeedTexts.title(state).string(),
+        modifier = modifier,
         scrollBehavior = scrollBehavior,
         titleMenu = scopeMenu,
         // The web sky's ranges are the athlete's weeks (ui/web-shell).
