@@ -229,17 +229,9 @@ struct ActivityFormCragStrip: View {
             ChoiceList(
                 Text(texts.title), options: texts.nearby(field: field, units: stats.units), selected: selected, enabled: enabled,
                 onSelect: pick)
-            AppTextField(
-                label: texts.search, model: query, state: field.query, layout: .row, hint: Text(texts.searchHint)
-            )
-            .disabled(!enabled)
-            if field.noResults {
-                Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
-            }
-            let results = texts.results(field: field, units: stats.units)
-            if !results.isEmpty {
-                ChoiceList(Text(texts.search), options: results, selected: selected, enabled: enabled, onSelect: pick)
-            }
+            StripSearchRows(
+                label: texts.search, hint: texts.searchHint, model: query, state: field.query, noResults: field.noResults ? texts.noResults : nil,
+                results: texts.results(field: field, units: stats.units), selected: selected, enabled: enabled, pick: pick)
         } label: {
             StripLabel(Text(texts.title), summary: Text(texts.summary(field: field)))
         }
@@ -247,6 +239,31 @@ struct ActivityFormCragStrip: View {
 
     private func pick(_ key: String) {
         field.eventSink(CragStripTexts.shared.pick(key: key))
+    }
+}
+
+/// A place strip's search (the Crag and Venue strips): the field over every place by name, "No matches" when the search found nothing,
+/// then its answers as choices.
+private struct StripSearchRows: View {
+    let label: any AppText
+    let hint: any AppText
+    let model: TextFieldModel
+    let state: KotlinTextFieldState
+    let noResults: (any AppText)?
+    let results: [ChoiceOption]
+    let selected: String
+    let enabled: Bool
+    let pick: (String) -> Void
+
+    var body: some View {
+        AppTextField(label: label, model: model, state: state, layout: .row, hint: Text(hint))
+            .disabled(!enabled)
+        if let noResults {
+            Text(noResults).font(.footnote).foregroundStyle(.secondary)
+        }
+        if !results.isEmpty {
+            ChoiceList(Text(label), options: results, selected: selected, enabled: enabled, onSelect: pick)
+        }
     }
 }
 
@@ -288,15 +305,9 @@ struct ActivityFormVenueStrip: View {
                     enabled: enabled, onSelect: pick)
             }
             ChoiceList(Text(texts.title), options: [texts.noneChoice], selected: selected, enabled: enabled, onSelect: pick)
-            AppTextField(label: texts.search, model: query, state: field.query, layout: .row, hint: Text(texts.searchHint))
-                .disabled(!enabled)
-            if field.noResults {
-                Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
-            }
-            let results = texts.results(field: field, units: stats.units)
-            if !results.isEmpty {
-                ChoiceList(Text(texts.search), options: results, selected: selected, enabled: enabled, onSelect: pick)
-            }
+            StripSearchRows(
+                label: texts.search, hint: texts.searchHint, model: query, state: field.query, noResults: field.noResults ? texts.noResults : nil,
+                results: texts.results(field: field, units: stats.units), selected: selected, enabled: enabled, pick: pick)
         } label: {
             StripLabel(Text(texts.title), summary: Text(texts.summary(field: field))) {
                 // Map's audience, as every detail row marks it; nothing while it is unknown.
