@@ -3,15 +3,23 @@ import SwiftUI
 
 /// How a page stands before its first answer (ui/content-loading): progress, or what failed (`error`) with Retry. On a page of its own
 /// it fills the page, the progress centred and the failure from the top; `inList`, as a list's status row after rows that stay (a
-/// feed's filter bar, a board's choices), it spans the row with room above and below.
+/// feed's filter bar, a board's choices), it spans the row with room above and below; `compact` as well, as a plain row of a small
+/// card (a side pane's section): the failure leading in the subheadline font with Retry beside it, the progress small.
 struct FirstLoadStatus: View {
     /// What failed, or nil while the first load runs.
     let error: UiError?
     var inList = false
+    var compact = false
     let retry: () -> Void
 
     var body: some View {
-        if inList {
+        if inList, compact {
+            if let error {
+                ErrorMessage(error, layout: .row, font: .subheadline, retry: retry)
+            } else {
+                AppProgress(small: true).frame(maxWidth: .infinity)
+            }
+        } else if inList {
             Group {
                 if let error {
                     ErrorMessage(error, retry: retry)
