@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubEventsWhen
 import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.CourseGrantRequest
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
@@ -70,16 +71,37 @@ data class MeetingPointDraft(val latE7: Int, val lngE7: Int, val name: String)
 
 /**
  * A race's course and window as the organiser's form holds them (clubs/race-events): course segments in race order, each a `feed.segment`;
- * one with an empty CID is a stored segment, kept with its stored reference when its URI matches.
+ * one with an empty CID is a stored segment, kept with its stored reference when its URI matches. [courseGrant] asks operators for a course
+ * grant over the course and window (segments/trail-updates), saved with the event; null asks for none, and withdraws one asked before.
  */
-data class RaceDraft(val course: List<StrongRef>, val windowStart: Instant, val windowEnd: Instant) {
-    /** Within the lexicon's limits and the AppView's: 1 to 20 segments, and a window ending after it starts, at most 31 days long. */
+data class RaceDraft(
+    val course: List<StrongRef>,
+    val windowStart: Instant,
+    val windowEnd: Instant,
+    val courseGrant: CourseGrantRequest? = null,
+) {
+    /**
+     * Within the lexicon's limits and the AppView's: 1 to 20 segments, and a window ending after it starts, at most 31 days long; a course
+     * grant request with a contact, both texts within their limits.
+     */
     val isValid: Boolean
-        get() = course.size in 1..ClubEventDetailsRecord.Race.MAX_COURSE && windowEnd > windowStart && windowEnd - windowStart <= MAX_WINDOW
+        get() =
+            course.size in 1..ClubEventDetailsRecord.Race.MAX_COURSE &&
+                windowEnd > windowStart &&
+                windowEnd - windowStart <= MAX_WINDOW &&
+                (courseGrant == null || courseGrantFits(courseGrant))
 
     companion object {
         /** The longest window a race may have. */
         val MAX_WINDOW: Duration = 31.days
+
+        /** Whether [request] has a contact and both its texts fit the lexicon's limits, as they're saved (trimmed). */
+        fun courseGrantFits(request: CourseGrantRequest): Boolean {
+            val contact = request.contact.trim()
+            return contact.isNotEmpty() &&
+                graphemeCount(contact) <= CourseGrantRequest.MAX_CONTACT_GRAPHEMES &&
+                graphemeCount(request.about.orEmpty().trim()) <= CourseGrantRequest.MAX_ABOUT_GRAPHEMES
+        }
     }
 }
 
@@ -390,6 +412,13 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
     }
 
     /**
+     * The course grant request [club]'s race at [rkey] carries (segments/trail-updates), read from the club's events space as the event's
+     * details are: the AppView serves its text to no client, so Edit event reads it here to fill the form. Null when the race asks for
+     * none; a refusal throws [ClubEventsScopeMissingException].
+     */
+    suspend fun courseGrantRequest(club: Did, rkey: String): CourseGrantRequest? = stored(club, rkey).second?.race?.courseGrant
+
+    /**
      * The club's own event and details at [rkey], read as the athlete with a member's credential (as a pin's are): the club session's grant
      * reads nothing without one. Null for a record that isn't there or doesn't decode; a refusal throws.
      */
@@ -458,7 +487,15 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
             race =
                 draft.race
                     ?.takeIf { it.course.isNotEmpty() }
-                    ?.let { ClubEventDetailsRecord.Race(it.course, windowStart = it.windowStart, windowEnd = it.windowEnd) },
+                    ?.let { race ->
+                        ClubEventDetailsRecord.Race(
+                            race.course,
+                            windowStart = race.windowStart,
+                            windowEnd = race.windowEnd,
+                            courseGrant =
+                                race.courseGrant?.let { CourseGrantRequest(it.contact.trim(), about = it.about?.trim()?.ifEmpty { null }) },
+                        )
+                    },
         )
 
     companion object {

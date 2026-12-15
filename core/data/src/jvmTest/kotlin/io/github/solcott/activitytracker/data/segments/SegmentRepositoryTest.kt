@@ -44,6 +44,7 @@ import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -54,6 +55,9 @@ class SegmentRepositoryTest {
     private val segmentUri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, "3ks")
     private val activityUri = AtUri.of(did, Nsid.FEED_ACTIVITY, "3ka")
     private val requests = mutableListOf<Pair<String, Map<String, List<String>>>>()
+
+    /** Whether the leaderboard says its segment has been raced. */
+    private var raced: Boolean? = null
     /** Bodies of the POSTs the client sent, by method. */
     private val posted = mutableMapOf<String, String>()
 
@@ -134,6 +138,7 @@ class SegmentRepositoryTest {
                                     cursor = "200::${did.value}",
                                     board = "eBike",
                                     boards = listOf("ride", "eBike"),
+                                    raced = raced,
                                 ),
                             )
                         Nsid.FEED_GET_SEGMENT_MAYORS ->
@@ -225,6 +230,32 @@ class SegmentRepositoryTest {
             ),
             requests,
         )
+    }
+
+    @Test
+    fun aHiddenBoardAsksWithoutRaceEffortsAndSaysTheSegmentWasRaced() = runTest {
+        val (_, _, clients) = signedInTestSession(http, did = did)
+        val segments = SegmentRepository(clients)
+        raced = true
+
+        val board =
+            segments.leaderboardPage(
+                segmentUri,
+                LeaderboardPeriod.ALL_TIME,
+                LeaderboardScope.EVERYONE,
+                board = null,
+                raceEffortsHidden = true,
+            )
+        assertEquals(
+            BoardMeta(entry, "eBike", listOf("ride", "eBike"), raced = true),
+            assertIs<Outcome.Data<*>>(board).data.let {
+                (it as Page<*, *>).meta
+            },
+        )
+        segments.leaderboardPage(segmentUri, LeaderboardPeriod.ALL_TIME, LeaderboardScope.EVERYONE, board = null)
+
+        val asked = requests.filter { it.first == Nsid.FEED_GET_SEGMENT_LEADERBOARD }.map { it.second["raceEfforts"] }
+        assertEquals(listOf(listOf("hidden"), null), asked, "hidden is asked for; shown is the default, left out")
     }
 
     @Test

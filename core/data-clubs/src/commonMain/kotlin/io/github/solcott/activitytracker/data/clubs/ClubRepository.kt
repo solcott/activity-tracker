@@ -40,9 +40,11 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationR
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.CourseCrossing
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
@@ -246,6 +248,17 @@ class ClubRepository(
      * that isn't an account stays `ClubNotFound`.
      */
     suspend fun club(club: String): ClubView = getClubOrNull(club) ?: introduce(club)
+
+    /**
+     * Who a race's [course] crosses (segments/trail-updates): the land managers and stewards whose grants cover its segments, each with the
+     * segments it covers in course order, land managers first. Edit event's Course closures sheet names them. A course over
+     * [GetCourseCrossings.MAX_COURSE] segments is asked for its first ones only; an empty course crosses no one.
+     */
+    suspend fun courseCrossings(course: List<AtUri>): List<CourseCrossing> {
+        if (course.isEmpty()) return emptyList()
+        val asked = course.distinct().take(GetCourseCrossings.MAX_COURSE)
+        return clients.appView.query(GetCourseCrossings.method, GetCourseCrossings.Params(asked)).crossings
+    }
 
     /** Names [club] to the AppView and asks again; a name that isn't an account keeps the AppView's `ClubNotFound`. */
     private suspend fun introduce(club: String): ClubView {

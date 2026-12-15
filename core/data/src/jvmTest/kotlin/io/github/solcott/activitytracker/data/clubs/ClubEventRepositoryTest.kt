@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubEventViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.CourseGrantRequest
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.rkey
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.community.latE7
 import io.github.solcott.activitytracker.lexicon.community.meetingPoint
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -272,6 +274,69 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
         assertFalse(eventDraft.copy(race = raceDraft.copy(windowEnd = raceWindowStart + RaceDraft.MAX_WINDOW + 1.hours)).isValid)
         assertFalse(eventDraft.copy(race = raceDraft, sportGroup = null).isValid)
         assertFalse(eventDraft.copy(race = raceDraft, kind = ClubEventKind.SOCIAL).isValid)
+    }
+
+    private fun savedRace(): ClubEventDetailsRecord.Race {
+        val put = bodies("host.test", "com.atproto.space.putRecord").single { it.str("collection") == Nsid.CLUB_EVENT_DETAILS }
+        return assertNotNull(AtJson.decodeFromJsonElement(ClubEventDetailsRecord.serializer(), put.getValue("record")).race)
+    }
+
+    @Test
+    fun askingForACourseGrantSavesTheRequestTrimmedWithTheRace() = runTest {
+        repository().create("https://host.test", draft)
+        calls.clear()
+
+        val asking = raceDraft.copy(courseGrant = CourseGrantRequest(" ops@wasatchtrails.org ", about = "  "))
+        events().save(club, eventDraft.copy(race = asking))
+        val request = assertNotNull(savedRace().courseGrant)
+        assertEquals("ops@wasatchtrails.org", request.contact)
+        assertNull(request.about, "a blank note is left out")
+    }
+
+    @Test
+    fun withdrawingSavesTheRaceWithoutItsRequestAndEditingReadsTheStoredOne() = runTest {
+        repository().create("https://host.test", draft)
+        calls.clear()
+        val events = events()
+        val asking = raceDraft.copy(courseGrant = CourseGrantRequest("ops@wasatchtrails.org", about = "Draper City permit 26-114"))
+        events.save(club, eventDraft.copy(race = asking))
+        events.readingWhatWasWritten()
+        val rkey = bodies("host.test", "com.atproto.space.putRecord").first().str("rkey")
+
+        // The form fills Contact and About from the club's own copy: the AppView serves their text to no client.
+        assertEquals(asking.courseGrant, events.courseGrantRequest(club, rkey))
+        calls.clear()
+
+        events.save(club, eventDraft.copy(race = raceDraft), editing = view(rkey))
+        assertNull(savedRace().courseGrant, "the race no longer asks")
+        assertEquals(4, savedRace().course.size)
+    }
+
+    @Test
+    fun aCourseGrantRequestNeedsAContactWithinTheLimits() {
+        assertFalse(eventDraft.copy(race = raceDraft.copy(courseGrant = CourseGrantRequest(" "))).isValid)
+        assertFalse(
+            eventDraft
+                .copy(race = raceDraft.copy(courseGrant = CourseGrantRequest("x".repeat(CourseGrantRequest.MAX_CONTACT_GRAPHEMES + 1))))
+                .isValid,
+        )
+        assertTrue(eventDraft.copy(race = raceDraft.copy(courseGrant = CourseGrantRequest("ops@wasatchtrails.org"))).isValid)
+    }
+
+    @Test
+    fun aSaveThatFailsAsksAgainWhenSavedAgain() = runTest {
+        // Event saves are written as the club at once, not queued (clubs/club-events): a failed one writes nothing, and the form keeps the
+        // request for the organizer to save again.
+        repository().create("https://host.test", draft)
+        calls.clear()
+        val asking = eventDraft.copy(race = raceDraft.copy(courseGrant = CourseGrantRequest("ops@wasatchtrails.org")))
+        failing += "com.atproto.space.putRecord" to Nsid.CLUB_EVENT_DETAILS
+        assertFails { events().save(club, asking) }
+
+        failing.clear()
+        calls.clear()
+        events().save(club, asking)
+        assertEquals("ops@wasatchtrails.org", savedRace().courseGrant?.contact)
     }
 
     @Test
