@@ -52,11 +52,15 @@ An organization account SHALL be able to name one club in its record, and that c
 - **THEN** the organization's record still saves, and Organization settings says the club's profile doesn't match yet, offering Sign in as the club (then writing it) or Retry where either fixes it, rather than reporting the save as failed
 
 ### Requirement: Grants need a club
-An organization SHALL hold a stewardship or land-manager grant only when it is a club or has a counted link to one. An individual organization without a link SHALL be offered linking a club in place of applying.
+An organization SHALL hold a stewardship, land-manager or course grant only when it is a club or has a counted link to one. An individual organization without a link SHALL be offered linking a club in place of applying.
 
 #### Scenario: Unlinked account applies
 - **WHEN** @slco.gov has no linked club and opens its organization settings
 - **THEN** Apply isn't offered, and "Link a club to post trail updates" is
+
+#### Scenario: Unlinked race organizer
+- **WHEN** @wasatchtrails.org, a race organizer, stops naming its club
+- **THEN** its course grants count as none at once, and its club's race closures no longer apply
 
 ### Requirement: Verification by domain
 An organization's domain badge SHALL be shown only while its handle is a domain that verifies both ways. For a linked club, the organization's domain SHALL be the one shown and checked. A counted outside verification or vouch SHALL show as the separate Verified by chip (`identity/outside-verifications`, `clubs/delegated-verification`), with or without a domain.
@@ -230,3 +234,14 @@ A race organizer's page SHALL show the organization header with the kind "Race o
 #### Scenario: Members-only club
 - **WHEN** a non-member opens a race organizer whose linked club is members-only
 - **THEN** Races says "No races yet"
+
+### Requirement: Course grants need a verified race organizer
+A course grant SHALL be asked for and SHALL count only while its organization is a verified race organizer: its domain handle verifies, or it has an operator's class or a counted outside verification. While it isn't, Edit event's Course closures row SHALL say to verify the organization first and SHALL NOT offer asking.
+
+#### Scenario: Not verified
+- **WHEN** an admin of an unverified race organizer's club opens a race's Course closures row
+- **THEN** it says to verify the organization first, and Ask for a course grant isn't offered
+
+#### Scenario: Domain stops verifying
+- **WHEN** wasatchtrails.org stops resolving back to @wasatchtrails.org during an approved grant's window
+- **THEN** the grant stops counting and its closures no longer apply
