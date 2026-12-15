@@ -666,7 +666,8 @@ private fun JdbcTransaction.resolvedRoutes(uris: Collection<String>, viewer: Did
 /**
  * Those of route [rows] [viewer] may open (climbing/route-records): an active route, or one whose original is active, to anyone; a proposed
  * or archived one (archived only ever from proposed), or a duplicate of one, only to its creator, the original's creator and athletes who
- * ticked the original or a route duplicating it, at any tier.
+ * ticked the original or a route duplicating it, at any tier. Its twin in SQL is `RoutePlace`'s `listedTo` (search), which judges a route
+ * by its own status and so never lists a duplicate or an archived route; `RoutesTest` holds the two to the same people for a proposed one.
  */
 private fun JdbcTransaction.openTo(rows: Collection<ResultRow>, viewer: Did?): Set<String> {
     val originals =

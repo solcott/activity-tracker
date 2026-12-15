@@ -183,7 +183,10 @@ internal fun Place.usesVisibleTo(viewer: Did?, viewerSets: Boolean = false): Op<
         listedActivityRows(viewer, viewerSets) and
         exists(table.select(uri).where { (uri eq usePlace) and servedTo(viewer) })
 
-/** Places search lists to [viewer]: active ones, and proposed ones they created or have used ([Place.used]). */
+/**
+ * Places search lists to [viewer] (a route page opens by the in-memory twin, `RouteViews.openTo`, which differs on purpose for duplicates
+ * and archived routes; `RoutesTest` pins both): active ones, and proposed ones they created or have used ([Place.used]).
+ */
 internal fun Place.listedTo(viewer: Did?): Op<Boolean> {
     val active = status eq SegmentStatus.ACTIVE
     if (viewer == null) return active
