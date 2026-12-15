@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.amenity.AmenityList
+import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.StatusMark
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -164,6 +166,11 @@ data class PathState(
      * none, and while they load or when they failed, which shows no card and no error. The page's [camera] frames a selected mark.
      */
     val amenities: AmenityList? = null,
+    /**
+     * A section's rapids in order down the river (segments/path-page): the Rapids card before Along the way and the map's class marks,
+     * sharing the page's one selection with [amenities] and the segment rows. Null with none, and on every other path.
+     */
+    val rapids: AmenityList? = null,
     val eventSink: (PathEvent) -> Unit = {},
 ) : CircuitUiState {
     /** What the list and map show: [filtered], or all of [content] while nothing narrows it. */
@@ -198,14 +205,55 @@ data class PathState(
                     is PathListItem.Section -> item.rows
                 }
             }
-        PlaceSign(
-            look = PlaceSignLook.of(p.trail, road = p.kind == PathKind.ROAD),
-            kicker = PathTexts.signKicker(p),
-            name = p.name,
-            status = p.officialStatus?.let { StatusMark.trail(it.closed) },
-            ratings = rows.mapNotNull { it.rating }.distinct().sorted().map(::SignRating).toImmutableList(),
-            figures = PathTexts.signFigures(p, conditions?.segments?.count { it.closed } ?: 0, units).toImmutableList(),
-        )
+        val status = p.officialStatus?.let { StatusMark.trail(it.closed) }
+        if (p.kind == PathKind.RIVER) {
+            // A section's water sign with current lines, its class tile and its own figures (segments/path-page).
+            val rapids = p.river?.rapidCount ?: this.rapids?.total
+            PlaceSign(
+                look = PlaceSignLook.River,
+                kicker = RiverTexts.kicker,
+                name = p.name,
+                status = status,
+                figures =
+                    RiverTexts.signFigures(p.lengthMeters, profile?.lossMeters?.toDouble(), profile?.gainMeters?.toDouble(), rapids, units)
+                        .toImmutableList(),
+                riverClass = RiverTexts.signClass(p.trail),
+            )
+        } else {
+            PlaceSign(
+                look = PlaceSignLook.of(p.trail, road = p.kind == PathKind.ROAD),
+                kicker = PathTexts.signKicker(p),
+                name = p.name,
+                status = status,
+                ratings = rows.mapNotNull { it.rating }.distinct().sorted().map(::SignRating).toImmutableList(),
+                figures = PathTexts.signFigures(p, conditions?.segments?.count { it.closed } ?: 0, units).toImmutableList(),
+            )
+        }
+    }
+
+    /** Whether the path is a whitewater section (segments/whitewater-sections), which leads its Conditions card with its flow. */
+    val isRiver: Boolean
+        get() = path?.kind == PathKind.RIVER
+
+    /**
+     * A section's flow at [now] in [units] for the head of its Conditions card (segments/path-page): its word, figure, trend, range bar and
+     * gauge line, or "No flow gauge for this section."; null on any other path. The UI passes the clock it reads, so "25 min ago" follows
+     * the device's.
+     */
+    fun flow(now: Instant, units: UnitSystem): RiverFlowBlock? = path?.takeIf { isRiver }?.let { RiverTexts.block(it.river, now, units) }
+
+    /** Whether the page shows its Conditions card: with reports, a status or a steward's word, and always on a section, for its flow. */
+    val showsConditions: Boolean
+        get() = conditions != null || isRiver
+
+    /** Every amenity mark the map draws: the rapids' numerals and what's along the way, sharing one selection. */
+    val amenityMarks: ImmutableList<AmenityMark>
+        get() = (rapids?.marks.orEmpty() + amenities?.marks.orEmpty()).toImmutableList()
+
+    /** A tap on the map's mark [id]: opens its row in the Rapids card or Along the way, whichever holds it. */
+    fun selectMark(id: String) {
+        val list = listOfNotNull(rapids, amenities).firstOrNull { list -> list.rows.any { it.id == id } } ?: return
+        list.eventSink(list.markEvent(id))
     }
 
     /** The line under the path's name in [units], with the trail's climb and descent when it has a profile. */

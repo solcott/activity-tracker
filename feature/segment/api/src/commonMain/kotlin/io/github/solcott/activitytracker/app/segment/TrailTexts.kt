@@ -155,6 +155,8 @@ object TrailTexts {
                 ?.takeIf { it in 1..TrailAttributes.MAX_TRAIL_CLASS }
                 ?.let { row("trail_detail_class", named("trail_class_value", AppText.whole(it), named("trail_class_$it"))) },
             word("trail_detail_visibility", trail.visibility, TrailVisibility.all, "trail_visibility_"),
+            // A whitewater section's class in Roman numerals, never a rating's colours (segments/trail-attributes).
+            RiverTexts.written(trail)?.let { row("trail_detail_whitewater_class", AppText.written(it)) },
         )
 
     /** The kind of trail its width makes, where [fits] says so, and the typical grade. */

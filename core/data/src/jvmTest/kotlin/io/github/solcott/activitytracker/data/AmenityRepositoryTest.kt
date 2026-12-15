@@ -39,7 +39,7 @@ class AmenityRepositoryTest {
                     """"importedAt":"2026-12-01T00:00:00Z","along":0,"off":20},""" +
                     """{"key":"n2","kind":"drinkingWater","lat":447600000,"lng":-732121000,"importedAt":"2026-12-01T00:00:00Z",""" +
                     """"details":{"water":"untreated","seasonal":"May-Oct"},"along":5150,"off":40},""" +
-                    """{"key":"n3","kind":"putIn","lat":447610000,"lng":-732121000,""" +
+                    """{"key":"n3","kind":"boatHouse","lat":447610000,"lng":-732121000,""" +
                     """"importedAt":"2026-12-01T00:00:00Z","along":5200,"off":10}""" +
                     """]}""",
             site.value to
@@ -95,7 +95,7 @@ class AmenityRepositoryTest {
     @Test
     fun aPathsAmenitiesComeInOrderAlongIt() = runTest {
         val read = assertIs<Outcome.Data<List<Amenity>>>(amenities().along(path)).data
-        assertEquals(listOf("n1", "n2"), read.map { it.key }, "the unknown putIn is left out")
+        assertEquals(listOf("n1", "n2"), read.map { it.key }, "the unknown boatHouse is left out")
         val water = read[1]
         assertEquals(AmenityKind.DRINKING_WATER, water.kind)
         assertEquals(5150, water.along)
@@ -116,7 +116,7 @@ class AmenityRepositoryTest {
     @Test
     fun anUnknownKindIsLeftOutAndTheRestKept() = runTest {
         val read = amenities().along(path).dataOrNull().orEmpty()
-        assertTrue(read.none { it.kind == "putIn" })
+        assertTrue(read.none { it.kind == "boatHouse" })
         assertEquals(2, read.size)
     }
 

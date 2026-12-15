@@ -23,7 +23,17 @@ data class MapSegmentLine(
     val closed: Boolean = false,
     /** A cave's or cavern's centre (cave-dive-sites): the map draws cave diving's line arrow there, inside its outline. */
     val lineArrowAt: GeoPoint? = null,
-)
+    /**
+     * A whitewater section's line or a one-way paddle segment's, drawn downstream (segments/segment-direction): the map draws small
+     * chevrons along it pointing the way it runs, from about [DOWNSTREAM_MIN_ZOOM].
+     */
+    val downstream: Boolean = false,
+) {
+    companion object {
+        /** The zoom (MapLibre's) from which a downstream line carries its chevrons. */
+        const val DOWNSTREAM_MIN_ZOOM: Double = 12.0
+    }
+}
 
 /**
  * What a map shows, in 1e-7 degrees: the box it covers and its centre. [tooWide] when the box is wider than one degree on either side,

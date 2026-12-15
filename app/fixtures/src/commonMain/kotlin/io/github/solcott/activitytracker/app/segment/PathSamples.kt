@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
@@ -511,6 +512,28 @@ object PathSamples {
     val noMatches: PathState
         get() = page(ContentStates.loaded(corner), sport = SegmentSportGroup.RIDE, query = "zzz")
 
+    /** Westwater Canyon, runnable and rising (segments/whitewater-sections; [RiverSamples]). */
+    val section: PathState
+        get() = RiverSamples.section
+
+    val sectionLow: PathState
+        get() = RiverSamples.sectionLow
+
+    val sectionStale: PathState
+        get() = RiverSamples.sectionStale
+
+    val sectionNoRange: PathState
+        get() = RiverSamples.sectionNoRange
+
+    val sectionNoGauge: PathState
+        get() = RiverSamples.sectionNoGauge
+
+    val sectionClosed: PathState
+        get() = RiverSamples.sectionClosed
+
+    val sectionRapidSelected: PathState
+        get() = RiverSamples.sectionRapidSelected
+
     /** Every shared sample and the page's states beyond content loading, for the native page's previews and snapshots. */
     val variants: Map<String, PathState>
         get() =
@@ -545,6 +568,13 @@ object PathSamples {
                     SNOWSHOE_EXPANDED to snowshoeExpanded,
                     TRAIL_WITH_AMENITIES to trailWithAmenities,
                     TRAIL_AMENITY_SELECTED to trailAmenitySelected,
+                    SECTION to section,
+                    SECTION_LOW to sectionLow,
+                    SECTION_STALE to sectionStale,
+                    SECTION_NO_RANGE to sectionNoRange,
+                    SECTION_NO_GAUGE to sectionNoGauge,
+                    SECTION_CLOSED to sectionClosed,
+                    SECTION_RAPID_SELECTED to sectionRapidSelected,
                 )
 
     const val ONE_WAY = "oneWay"
@@ -574,6 +604,17 @@ object PathSamples {
     const val PAVED_LONG_NAME = "pavedLongName"
     const val TRAIL_WITH_AMENITIES = "trailWithAmenities"
     const val TRAIL_AMENITY_SELECTED = "trailAmenitySelected"
+    const val SECTION = "section"
+    const val SECTION_LOW = "sectionLow"
+    const val SECTION_STALE = "sectionStale"
+    const val SECTION_NO_RANGE = "sectionNoRange"
+    const val SECTION_NO_GAUGE = "sectionNoGauge"
+    const val SECTION_CLOSED = "sectionClosed"
+    const val SECTION_RAPID_SELECTED = "sectionRapidSelected"
+
+    /** The keys of a whitewater section's samples, written in US units (segments/whitewater-sections). */
+    val riverKeys: ImmutableSet<String> =
+        persistentSetOf(SECTION, SECTION_LOW, SECTION_STALE, SECTION_NO_RANGE, SECTION_NO_GAUGE, SECTION_CLOSED, SECTION_RAPID_SELECTED)
 }
 
 private const val BURLINGTON_LAT = 44.4759

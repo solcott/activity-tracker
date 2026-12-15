@@ -1411,6 +1411,7 @@
     </plurals>
     <string name="map_browse_open_trail">Open trail</string>
     <string name="map_browse_open_road">Open road</string>
+    <string name="map_browse_open_section">Open section</string>
     <string name="map_browse_open_segment">Open segment</string>
     <string name="map_browse_open_dive_site">Open dive site</string>
     <string name="map_browse_chip_spoken">%1$s: %2$s</string>
@@ -5542,4 +5543,55 @@
         <item quantity="one">%1$s kilometer away</item>
         <item quantity="other">%1$s kilometers away</item>
     </plurals>
+    <!-- Whitewater sections (segments/whitewater-sections): river access and rapids as amenities, the section's sign, flow and rows. -->
+    <string name="amenity_kind_put_in">Put-in</string>
+    <string name="amenity_kind_egress">Take-out</string>
+    <string name="amenity_kind_put_in_egress">Put-in and take-out</string>
+    <string name="amenity_kind_portage">Portage</string>
+    <string name="amenity_kind_rapid">Rapid</string>
+    <string name="amenity_title_rapids">Rapids</string>
+    <string name="amenity_rapid_class_spoken">Class %1$s rapid</string>
+    <string name="river_kicker">Whitewater</string>
+    <string name="river_section">Section</string>
+    <string name="river_class">Class %1$s</string>
+    <string name="river_class_spoken">Class %1$s</string>
+    <string name="river_class_spoken_hardest">Class %1$s, hardest rapid %2$s</string>
+    <string name="trail_detail_whitewater_class">Whitewater class</string>
+    <string name="path_figure_gradient">Gradient</string>
+    <string name="path_figure_rapids">Rapids</string>
+    <string name="river_gradient_imperial">%1$s ft/mi</string>
+    <string name="river_gradient_metric">%1$s m/km</string>
+    <string name="river_verdict_low">Low</string>
+    <string name="river_verdict_runnable">Runnable</string>
+    <string name="river_verdict_high">High</string>
+    <string name="river_now_low">Low now</string>
+    <string name="river_now_runnable">Runnable now</string>
+    <string name="river_now_high">High now</string>
+    <string name="river_trend_rising">Rising</string>
+    <string name="river_trend_falling">Falling</string>
+    <string name="river_trend_steady">Steady</string>
+    <string name="river_flow_cfs">%1$s cfs</string>
+    <string name="river_flow_cms">%1$s m³/s</string>
+    <string name="river_range_cfs">%1$s – %2$s cfs</string>
+    <string name="river_range_cms">%1$s – %2$s m³/s</string>
+    <!-- A reading's age never breaks across lines, nor from the dot that joins it: no-break spaces inside it and around that dot. -->
+    <plurals name="river_minutes_ago">
+        <item quantity="one">%1$s min ago</item>
+        <item quantity="other">%1$s min ago</item>
+    </plurals>
+    <plurals name="river_hours_ago">
+        <item quantity="one">%1$s hour ago</item>
+        <item quantity="other">%1$s hours ago</item>
+    </plurals>
+    <plurals name="river_days_ago">
+        <item quantity="one">%1$s day ago</item>
+        <item quantity="other">%1$s days ago</item>
+    </plurals>
+    <string name="river_gauge_line">USGS gauge · %1$s · %2$s</string>
+    <string name="river_gauge_unread">USGS gauge · %1$s</string>
+    <string name="river_stale_line">Last reading %1$s · USGS gauge · %2$s</string>
+    <string name="river_no_gauge">No flow gauge for this section.</string>
+    <string name="river_gauge_open">Open the gauge on USGS</string>
+    <string name="segment_one_way_downstream">Downstream only</string>
+    <string name="segment_sports_one_way_downstream">%1$s downstream only</string>
 </resources>

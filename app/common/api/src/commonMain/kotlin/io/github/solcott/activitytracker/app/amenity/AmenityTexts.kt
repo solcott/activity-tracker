@@ -1,13 +1,13 @@
 package io.github.solcott.activitytracker.app.amenity
 
 import io.github.solcott.activitytracker.app.MapDirections
-import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.amenities.Amenity
+import io.github.solcott.activitytracker.data.rivers.WhitewaterClass
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
@@ -74,6 +74,7 @@ object AmenityTexts {
                 AmenityCard.AlongTheWay -> "amenity_title_along"
                 AmenityCard.DiveCentresNearby -> "amenity_title_dive_centres"
                 AmenityCard.Nearby -> "amenity_title_nearby"
+                AmenityCard.Rapids -> "amenity_title_rapids"
             },
         )
 
@@ -234,8 +235,12 @@ object AmenityTexts {
         val line = line(amenity, place, units)
         val end = end(amenity, place, lineMeters)
         val value = if (end == null) value(amenity, place, units) else null
+        val graded = rapidClass(amenity)
+        // A graded rapid reads its class first, then its name when it has one: "Class IV rapid, Skull, 8.6 miles in".
+        val leading =
+            if (graded != null) listOfNotNull(classSpoken(graded), amenity.name?.let(AppText::written)) else listOfNotNull(title, line)
         val spoken =
-            listOfNotNull(title, line, spokenTrailing(amenity, place, units, end)).reduce { a, b ->
+            (leading + listOfNotNull(spokenTrailing(amenity, place, units, end))).reduce { a, b ->
                 AppText.named("amenity_spoken_pair", a, b)
             }
         return AmenityRow(
@@ -250,8 +255,18 @@ object AmenityTexts {
             spoken = spoken,
             point = amenity.point,
             directionsUrl = MapDirections.to(amenity.point),
+            whitewaterClass = graded,
+            about = amenity.details.about?.trim()?.takeIf { it.isNotEmpty() }?.let(AppText::written),
         )
     }
+
+    /** A rapid's class from 1 to 6 (places/amenities); null for any other kind, or a rapid without one. */
+    private fun rapidClass(amenity: Amenity): Int? =
+        amenity.details.whitewaterClass?.takeIf { amenity.kind == AmenityKind.RAPID && WhitewaterClass.roman(it) != null }
+
+    /** "Class IV rapid": a graded rapid's class read aloud, and its line on a map's pinned card. */
+    fun classSpoken(whitewaterClass: Int): AppText =
+        AppText.named("amenity_rapid_class_spoken", AppText.written(WhitewaterClass.roman(whitewaterClass).orEmpty()))
 
     /** [amenities] as rows for [place], unknown kinds left out, in the order given. */
     fun rows(amenities: List<Amenity>, place: AmenityPlace, units: UnitSystem, lineMeters: Double? = null): List<AmenityRow> =
@@ -264,12 +279,16 @@ object AmenityTexts {
      */
     fun siteCard(siteKind: String?): AmenityCard = if (siteKind == SiteKind.DIVE) AmenityCard.DiveCentresNearby else AmenityCard.Nearby
 
-    /** A map browse's pinned card in its amenity form: [row]'s tile, title and line, its open lines and Directions, and no Open. */
+    /**
+     * A map browse's pinned card in its amenity form: [row]'s tile, title and line, its open lines and Directions (none for a rapid), and
+     * no Open.
+     */
     fun selection(row: AmenityRow): BrowseSelection =
         BrowseSelection(
-            mark = BrowseMark.Amenity(row.glyph),
+            mark = row.mark,
             name = row.title,
-            line = row.line ?: kindOf(row),
+            // A rapid's card says its class and name, and offers neither Directions nor Open (segments/segment-browse).
+            line = row.whitewaterClass?.let(::classSpoken) ?: row.line ?: kindOf(row),
             openLabel = directions,
             amenity = row,
         )

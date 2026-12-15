@@ -11,21 +11,25 @@ import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.segment.BrowseRow
 import io.github.solcott.activitytracker.app.segment.BrowseSecondRow
 import io.github.solcott.activitytracker.app.segment.BrowseSport
+import io.github.solcott.activitytracker.app.segment.BrowsedRow
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseEvent
 import io.github.solcott.activitytracker.app.segment.SegmentBrowsePresenter
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseState
+import io.github.solcott.activitytracker.app.segment.SegmentBrowseTexts
 import io.github.solcott.activitytracker.app.segment.SegmentGroupRow
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.SnowKind
 import io.github.solcott.activitytracker.app.segment.SurfaceClass
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.rivers.RiverVerdict
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
@@ -44,6 +48,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetPaths
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RiverView
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -81,7 +86,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -91,6 +99,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 
 /** Segment browse (segments/segment-browse): where it opens, the area's runs nearest first, and name search with its scope. */
+@Suppress("LargeClass") // Browse's every filter, list and map, the whitewater sections' rows among them, over one fake AppView.
 class SegmentBrowsePresenterTest {
     private val alice = Did("did:plc:alice")
     private val carol = Did("did:plc:carol")
@@ -238,13 +247,17 @@ class SegmentBrowsePresenterTest {
     private suspend fun test(
         tracker: LocationTracker = FakeLocationTracker(listOf(sample())),
         locator: PlaceLocator = TrackerPlaceLocator(tracker),
+        clock: Clock = Clock.System,
         block: suspend CircuitReceiveTurbine<SegmentBrowseState>.() -> Unit,
     ) {
         val (db, _, clients) = signedInTestSession(http, did = alice)
         val segments = SegmentRepository(clients)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         val units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Metric)
-        presenterTestOf({ SegmentBrowsePresenter(navigator, segments, feed, locator, units, AmenityRepository(clients)) }, block = block)
+        presenterTestOf(
+            { SegmentBrowsePresenter(navigator, segments, feed, locator, units, AmenityRepository(clients), clock) },
+            block = block,
+        )
     }
 
     private fun sample(lat: Double = centre.lat, lng: Double = centre.lng) =
@@ -763,4 +776,127 @@ class SegmentBrowsePresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    // Whitewater sections (segments/segment-browse).
+
+    private val readAt = Instant.parse("2026-12-15T18:00:00Z")
+
+    private fun clockAt(now: Instant) =
+        object : Clock {
+            override fun now(): Instant = now
+        }
+
+    /** A paddle segment down the canyon, and Westwater Canyon, a section reading runnable 25 minutes before [readAt]. */
+    private val canyon = segment("3kww", "Westwater Canyon", 300.0, sport = "paddle").copy(oneWay = true)
+
+    private val westwater =
+        PathView(
+            AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "westwater"),
+            cid = Cid("bafywestwater"),
+            kind = PathKind.RIVER,
+            name = "Westwater Canyon",
+            lines = listOf(canyon.record.line),
+            lengthMeters = 27_520,
+            source = "osm",
+            license = "ODbL-1.0",
+            sports = listOf("paddle"),
+            groupCount = 4,
+            trail = TrailAttributes(whitewaterClass = 3, whitewaterHardest = 4),
+            river =
+                RiverView(
+                    usgsSite = "USGS-09163500",
+                    gaugeName = "Colorado River near CO-UT state line",
+                    runnableFromLps = 42_475,
+                    runnableToLps = 339_802,
+                    flowLps = 137_620,
+                    observedAt = readAt - 25.minutes,
+                    trend = "rising",
+                ),
+        )
+
+    private fun section() {
+        trails = listOf(westwater)
+        area = listOf(far, canyon.copy(paths = listOf(westwater.uri)))
+    }
+
+    private fun sectionRow(state: SegmentBrowseState) =
+        state.area.data.rows.map { it.row }.filterIsInstance<BrowseRow.Path>().single { it.path.uri == westwater.uri }
+
+    @Test
+    fun runnableSection() = runTest {
+        section()
+        test(clock = clockAt(readAt)) {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            val loaded = awaitUntil { it.areaLoaded }
+            val row = sectionRow(loaded)
+            assertEquals(RiverVerdict.Runnable, row.verdict, "asked of RiverFlow with the clock")
+            assertEquals(
+                AppText.dotted(
+                    AppText.named("river_section"),
+                    StatText.distance(27_520.0, UnitSystem.Imperial, 1),
+                    AppText.named("river_class", AppText.written("III (IV)")),
+                    AppText.named("river_now_runnable"),
+                    AppText.count("path_segment_count", 4),
+                ),
+                SegmentBrowseTexts.line(loaded.area.data.rows.single { it.row == row }.copy(metersAway = 0), UnitSystem.Imperial),
+            )
+            assertTrue(loaded.browse.mapLines.single { it.uri == westwater.uri.value }.downstream, "its line carries the chevrons")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun staleReading() = runTest {
+        section()
+        test(clock = clockAt(readAt + 7.hours)) {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            val row = sectionRow(awaitUntil { it.areaLoaded })
+            assertNull(row.verdict, "a reading 7 hours old says neither low, runnable nor high")
+            val line = SegmentBrowseTexts.line(BrowsedRow(row, 0), UnitSystem.Imperial)
+            assertFalse(AppText.named("river_now_runnable") in parts(line))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun rideFilter() = runTest {
+        section()
+        places.inBox = listOf(TestAmenities.view("n1", AmenityKind.RAPID, details = AmenityDetails(whitewaterClass = 4)))
+        test(clock = clockAt(readAt)) {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport(halfSpan = 0.01)))
+            val all = awaitUntil { it.areaLoaded && it.browse.amenities.isNotEmpty() }
+            // A second answer, so the state shows the sport's own request has been answered.
+            places.inBox = places.inBox + TestAmenities.view("n2", AmenityKind.PORTAGE, lat = centre.lat + 0.001)
+            all.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.RIDE))
+            // Ride's own amenity request answers with the second list.
+            val ride = awaitUntil { it.sport == BrowseSport.RIDE && it.areaLoaded && it.browse.amenities.size == 2 }
+            assertTrue(ride.area.data.rows.none { (it.row as? BrowseRow.Path)?.river == true }, "no section is listed")
+            val kinds = places.boxes.last().split('&').filter { it.startsWith("kinds=") }.map { it.removePrefix("kinds=") }
+            assertTrue(kinds.none { it in BrowseAmenityKinds.river }, "no rapids or river access under Ride")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun paddleListsTheSectionAndItsRapids() = runTest {
+        section()
+        places.inBox = listOf(TestAmenities.view("n1", AmenityKind.RAPID, details = AmenityDetails(whitewaterClass = 4)))
+        test(clock = clockAt(readAt)) {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport(halfSpan = 0.01)))
+            val all = awaitUntil { it.areaLoaded && it.browse.amenities.isNotEmpty() }
+            all.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.PADDLE))
+            val paddle = awaitUntil { it.sport == BrowseSport.PADDLE && it.areaLoaded && it.area.data.rows.isNotEmpty() }
+            assertEquals(RiverVerdict.Runnable, sectionRow(paddle).verdict)
+            // Paddle asks for the same kinds as All, so the first answer stands.
+            assertEquals(BrowseAmenityKinds.trailsAndRoads, BrowseAmenityKinds.trailsAndRoads(listOf("paddle")))
+            assertEquals(1, paddle.browse.amenities.size)
+            val kinds = places.boxes.last().split('&').filter { it.startsWith("kinds=") }.map { it.removePrefix("kinds=") }
+            assertTrue(kinds.containsAll(BrowseAmenityKinds.river), "rapids, put-ins, take-outs and portages under Paddle")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A dotted line's parts, in order. */
+    private fun parts(text: AppText): List<AppText> =
+        if (text is AppText.Named && text.name == "text_dot_pair") parts(text.args[0]) + parts(text.args[1]) else listOf(text)
 }

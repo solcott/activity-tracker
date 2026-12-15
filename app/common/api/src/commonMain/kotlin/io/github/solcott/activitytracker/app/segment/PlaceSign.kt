@@ -34,19 +34,28 @@ enum class PlaceSignLook {
     /** A running track's terracotta tartan, white lane lines in the centre line's row (segments/lap-tracks). */
     Tartan,
     /** A paved velodrome's or circuit's asphalt with a red-and-white kerb band in the centre line's row (segments/lap-tracks). */
-    Kerb;
+    Kerb,
+
+    /**
+     * A whitewater section's water sign: [Water]'s sea glass with long current lines across it in place of swell arcs, and the class tile
+     * (segments/path-page).
+     */
+    River;
 
     companion object {
         /**
-         * The look of a segment, trail or road by what it is underfoot: [Paved] when browse's surface filter classes [trail] as paved
-         * ([SurfaceClass]), or for a [road] whose surface isn't known; [Trail] for every other, mixed and unknown included.
+         * The look of a segment, trail or road by what it is underfoot: [River] for a whitewater section ([river]), [Paved] when browse's
+         * surface filter classes [trail] as paved ([SurfaceClass]), or for a [road] whose surface isn't known; [Trail] for every other,
+         * mixed and unknown included.
          */
-        fun of(trail: TrailAttributes?, road: Boolean): PlaceSignLook =
-            when (SurfaceClass.of(trail)) {
-                SurfaceClass.PAVED -> Paved
-                null -> if (road) Paved else Trail
-                else -> Trail
-            }
+        fun of(trail: TrailAttributes?, road: Boolean, river: Boolean = false): PlaceSignLook =
+            if (river) River
+            else
+                when (SurfaceClass.of(trail)) {
+                    SurfaceClass.PAVED -> Paved
+                    null -> if (road) Paved else Trail
+                    else -> Trail
+                }
     }
 }
 
@@ -110,7 +119,17 @@ data class PlaceSign(
     val lap: SignLap? = null,
     /** An indoor venue's facility chips under its name (sites/venues), wrapping; empty on every other sign. */
     val chips: ImmutableList<SignChip> = persistentListOf(),
+    /** A whitewater section's class on its tile (segments/path-page); null without one, when the tile holds the river glyph alone. */
+    val riverClass: SignClass? = null,
 ) {
+    /** Whether the sign leads with a section's class tile: its class over its hardest rapid's, or the river glyph alone. */
+    val showsRiverTile: Boolean
+        get() = look == PlaceSignLook.River
+
+    /** Whether the board carries a section's long current lines rather than a spot's swell arcs. */
+    val showsCurrentLines: Boolean
+        get() = look == PlaceSignLook.River
+
     /** Whether the sign leads with a venue's roof tile ("Venue"). */
     val showsRoof: Boolean
         get() = look == PlaceSignLook.Venue

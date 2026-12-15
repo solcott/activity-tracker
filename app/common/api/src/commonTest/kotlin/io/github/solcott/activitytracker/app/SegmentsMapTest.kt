@@ -41,6 +41,17 @@ class SegmentsMapTest {
     }
 
     @Test
+    fun aDownstreamLineCarriesItsChevronsOnBrowseOnlyWhileSelected() {
+        val river = listOf(MapSegmentLine("at://a/south", south, downstream = true), MapSegmentLine("at://a/north", north))
+        val shown = SegmentsMap.of(river, selected = null)
+        assertEquals(listOf(true, false), shown.drawn.map { it.showsChevrons(selectionHalo = false) })
+        assertEquals(listOf(false, false), shown.drawn.map { it.showsChevrons(selectionHalo = true) })
+        val selected = SegmentsMap.of(river, selected = "at://a/south")
+        assertTrue(selected.drawn.single { it.uri == "at://a/south" }.showsChevrons(selectionHalo = true))
+        assertTrue(shown != SegmentsMap.of(river.map { it.copy(downstream = false) }, selected = null))
+    }
+
+    @Test
     fun aHoveredLiftStaysALift() {
         val map = SegmentsMap.of(lines, selected = null, hovered = "at://a/lift")
         assertEquals(MapSegmentRole.Lift, map.drawn.single { it.uri == "at://a/lift" }.role)

@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
@@ -43,6 +44,7 @@ import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.Page
 import kotlin.math.roundToInt
+import kotlin.time.Clock
 import kotlinx.collections.immutable.toImmutableList
 
 @CircuitInject(SegmentBrowseScreen::class, SessionScope::class)
@@ -54,6 +56,7 @@ fun SegmentBrowsePresenter(
     locator: PlaceLocator,
     units: UnitsRepository,
     amenities: AmenityRepository,
+    clock: Clock,
 ): SegmentBrowseState {
     // Saveable, so the query (and with it the results) is still there on coming back from a segment.
     val query = rememberTextFieldState()
@@ -82,7 +85,15 @@ fun SegmentBrowsePresenter(
     val area =
         remember(loadedArea, surface) {
             loadedArea.mapContent { runs ->
-                if (surface == null) runs else runs.copy(rows = runs.rows.filter { it.row.hasSurface(surface) }.toImmutableList())
+                // A section's row says what its flow reads now (segments/segment-browse), asked when the rows are made.
+                val now = clock.now()
+                runs.copy(
+                    rows =
+                        runs.rows
+                            .filter { surface == null || it.row.hasSurface(surface) }
+                            .map { it.copy(row = it.row.withVerdict(now)) }
+                            .toImmutableList(),
+                )
             }
         }
 
@@ -94,7 +105,12 @@ fun SegmentBrowsePresenter(
                 // The surface is filtered here, so a page it empties reads on, else the list would stop with nothing to scroll to.
                 pageWithRows(cursor) { at ->
                     segments.pathNamesPage(nameParams(trimmed, box, groups, viewport, at)).mapData { page ->
-                        Page(page.items.mapNotNull { rowOf(it, groups) }.filter { it.hasSurface(surface) }, page.meta, page.next)
+                        val now = clock.now()
+                        Page(
+                            page.items.mapNotNull { rowOf(it, groups)?.withVerdict(now) }.filter { it.hasSurface(surface) },
+                            page.meta,
+                            page.next,
+                        )
                     }
                 }
             }
@@ -121,7 +137,9 @@ fun SegmentBrowsePresenter(
 
     // The area's amenities at street zoom (places/amenities): marks only, never rows or counted in the heading.
     val unitSystem by units.units.collectAsState()
-    val amenityRows = browse.areaAmenities(amenities, BrowseAmenityKinds.trailsAndRoads, unitSystem)
+    // Rapids, put-ins, take-outs and portages only under All or Paddle (segments/segment-browse).
+    val amenityKinds = remember(groups) { BrowseAmenityKinds.trailsAndRoads(groups) }
+    val amenityRows = browse.areaAmenities(amenities, amenityKinds, unitSystem)
 
     return SegmentBrowseState(
         browse = browse.state(query, mapLines, amenityRows),
@@ -271,7 +289,10 @@ private val BrowseRow.sortName: String
 /** [this] row's lines as the browse map draws them, each keyed by the row: a path's pieces, or a group's shown segment's line. */
 internal fun BrowseRow.mapSegmentLines(): List<MapSegmentLine> =
     when (this) {
-        is BrowseRow.Path -> path.lines.mapNotNull { piece -> mapLine(piece)?.let { MapSegmentLine(key.value, it, rating = rating) } }
+        is BrowseRow.Path ->
+            path.lines.mapNotNull { piece ->
+                mapLine(piece)?.let { MapSegmentLine(key.value, it, rating = rating, downstream = path.kind == PathKind.RIVER) }
+            }
         is BrowseRow.Group -> listOfNotNull(group.shown.mapSegmentLine())
     }
 

@@ -2,8 +2,10 @@ package io.github.solcott.activitytracker.app.amenity
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.MapCameraRequest
+import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.rivers.WhitewaterClass
 import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.location.GeoPoint
 import kotlinx.collections.immutable.ImmutableList
@@ -11,9 +13,11 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * An amenity kind's glyph (places/amenities): the shared UI's drawable by [drawable] and the native UI's SF Symbol by [sfSymbol], drawn in
- * ink on a neutral tile in a row and on a surface disc on a map, never in a sign's colours.
+ * ink on a neutral tile in a row and on a surface disc on a map, never in a sign's colours. A kind no SF Symbol says (a put-in or take-out,
+ * which the system's arrows to a line read as download and upload; a portage, which its walking figure reads as a hike; a rapid) has no
+ * [sfSymbol], and the native UI draws the shared [drawable] too ([nativeDrawable]).
  */
-enum class AmenityGlyph(val kind: String, val drawable: String, val sfSymbol: String) {
+enum class AmenityGlyph(val kind: String, val drawable: String, val sfSymbol: String?) {
     Trailhead(AmenityKind.TRAILHEAD, "ic_amenity_trailhead", "figure.hiking"),
     Parking(AmenityKind.PARKING, "ic_amenity_parking", "parkingsign"),
     DrinkingWater(AmenityKind.DRINKING_WATER, "ic_amenity_water", "drop.fill"),
@@ -24,7 +28,17 @@ enum class AmenityGlyph(val kind: String, val drawable: String, val sfSymbol: St
     Waterfall(AmenityKind.WATERFALL, "ic_amenity_waterfall", "water.waves"),
     BikeRepair(AmenityKind.BIKE_REPAIR, "ic_amenity_bike_repair", "wrench.adjustable.fill"),
     Slipway(AmenityKind.SLIPWAY, "ic_amenity_slipway", "sailboat.fill"),
-    DiveCentre(AmenityKind.DIVE_CENTRE, "ic_amenity_dive_centre", "figure.open.water.swim");
+    DiveCentre(AmenityKind.DIVE_CENTRE, "ic_amenity_dive_centre", "figure.open.water.swim"),
+    PutIn(AmenityKind.PUT_IN, "ic_amenity_put_in", null),
+    Egress(AmenityKind.EGRESS, "ic_amenity_take_out", null),
+    PutInEgress(AmenityKind.PUT_IN_EGRESS, "ic_amenity_put_in_take_out", null),
+    Portage(AmenityKind.PORTAGE, "ic_amenity_portage", null),
+    /** A rapid without a class; one with a class leads with its numeral instead ([AmenityRow.mark]). */
+    Rapid(AmenityKind.RAPID, "ic_amenity_rapid", null);
+
+    /** The shared drawable the native UI draws in place of an SF Symbol: [drawable] for a glyph with no [sfSymbol], else null. */
+    val nativeDrawable: String?
+        get() = if (sfSymbol == null) drawable else null
 
     companion object {
         /** The glyph of [kind] (an `AmenityKind` value), or null for one this build doesn't know. */
@@ -42,6 +56,9 @@ enum class AmenityCard {
 
     /** A summit's, pass's or crag's trailheads, parking, water, toilets, shelters and huts, nearest first. */
     Nearby,
+
+    /** A whitewater section's or river segment's rapids, in order down the river (segments/path-page). */
+    Rapids,
 }
 
 /**
@@ -51,10 +68,11 @@ enum class AmenityCard {
 @Immutable data class AmenityDetailLine(val label: AppText, val value: AppText, val link: String? = null)
 
 /**
- * An amenity as a place row (places/amenities' "Amenity rows read the same everywhere"): its [glyph] on a neutral tile, its [title] (its
- * name, else its kind's word), a muted [line] (the kind's word when named, and its details; null when there's nothing to say), and one
- * trailing figure: [value] ("3.2" over "mi in", "6.2" over "mi away") or [end] (Start or End within 150 m of a line's end); neither in a
- * map's box. Open, it shows [details], its [source] and Directions to [directionsUrl]. [spoken] reads the closed row as one phrase.
+ * An amenity as a place row (places/amenities' "Amenity rows read the same everywhere"): its [glyph] on a neutral tile (a graded rapid's
+ * class numeral in its place, [mark]), its [title] (its name, else its kind's word), a muted [line] (the kind's word when named, and its
+ * details; null when there's nothing to say), and one trailing figure: [value] ("3.2" over "mi in", "6.2" over "mi away") or [end] (Start
+ * or End within 150 m of a line's end); neither in a map's box. Open, it shows [details], OpenStreetMap's description ([about]), its
+ * [source] and Directions to [directionsUrl] (none for a rapid, [offersDirections]). [spoken] reads the closed row as one phrase.
  */
 @Immutable
 data class AmenityRow(
@@ -70,7 +88,23 @@ data class AmenityRow(
     val spoken: AppText,
     val point: GeoPoint,
     val directionsUrl: String,
+    /** A rapid's whitewater class, 1 to 6, which its tile and map mark show in Roman numerals; null for every other kind. */
+    val whitewaterClass: Int? = null,
+    /** OpenStreetMap's description of it, shown when it's open; null for none. */
+    val about: AppText? = null,
 ) {
+    /** What leads the row: a graded rapid's numeral on the neutral tile, else the kind's glyph. */
+    val mark: BrowseMark
+        get() = numeral?.let { BrowseMark.Rapid(checkNotNull(whitewaterClass)) } ?: BrowseMark.Amenity(glyph)
+
+    /** A graded rapid's class in Roman numerals ("IV"), on its tile and map mark; null for any other row. */
+    val numeral: String?
+        get() = WhitewaterClass.roman(whitewaterClass)
+
+    /** Whether the open row offers Directions: every kind but a rapid, which is out on the water. */
+    val offersDirections: Boolean
+        get() = glyph != AmenityGlyph.Rapid
+
     /** [details] as a list Swift reads, a copy so an empty one never reaches Swift as the library's shared instance. */
     val shownDetails: List<AmenityDetailLine>
         get() = details.toList()
@@ -82,11 +116,28 @@ data class AmenityRow(
 
 /**
  * An amenity's disc on a page's or browse's map (places/amenities' "Amenity marks on a place's map"): a surface-coloured disc holding its
- * [glyph] in ink at [point], drawn from street zoom in ([drawnAtZoom], [drawnAtSpan]) and always while [selected]. A tap on it sends the
- * map's select event with [id]. Never read by a screen reader: the rows carry it.
+ * [glyph] in ink at [point], or a graded rapid's class [numeral] ("IV") in its place, drawn from street zoom in ([drawnAtZoom],
+ * [drawnAtSpan]) and always while [selected]. A tap on it sends the map's select event with [id]. Never read by a screen reader: the rows
+ * carry it. Where discs would overlap, the one of higher [priority] stays and the other drops out ([byPriority]).
  */
 @Immutable
-data class AmenityMark(val id: String, val glyph: AmenityGlyph, val point: GeoPoint, val selected: Boolean) {
+data class AmenityMark(
+    val id: String,
+    val glyph: AmenityGlyph,
+    val point: GeoPoint,
+    val selected: Boolean,
+    val numeral: String? = null,
+    /** A graded rapid's whitewater class, 1 to 6, which [numeral] writes; null for every other kind. */
+    val whitewaterClass: Int? = null,
+) {
+    /**
+     * Which disc stays where two would overlap: the selected one above all, then a graded rapid by its class (a VI over a III), then every
+     * other kind alike. MapLibre places a layer's symbols by the negated value (`symbol-sort-key`, lowest first); the stand-ins skip a disc
+     * closer than a disc's width to one of higher priority already drawn.
+     */
+    val priority: Int
+        get() = if (selected) SELECTED_PRIORITY else whitewaterClass?.takeIf { WhitewaterClass.roman(it) != null } ?: 0
+
     /** Whether a map at [zoom] (MapLibre's) draws it: from [MIN_ZOOM] in, and at any zoom while selected. */
     fun drawnAtZoom(zoom: Double): Boolean = selected || zoom >= MIN_ZOOM
 
@@ -105,6 +156,15 @@ data class AmenityMark(val id: String, val glyph: AmenityGlyph, val point: GeoPo
 
         /** The zoom a map moves to when it frames a selected mark that was off its view ([AmenityList.focus]). */
         const val FOCUS_ZOOM: Double = 15.0
+
+        /** The selected disc's [priority], above any class. */
+        const val SELECTED_PRIORITY: Int = 100
+
+        /**
+         * [marks] highest [priority] first, in their own order (along the line, or nearest first) among equals: the order a stand-in places
+         * them in, skipping any that would overlap one already placed, and draws them in reverse, so the selected one lies on top.
+         */
+        fun byPriority(marks: List<AmenityMark>): List<AmenityMark> = marks.sortedByDescending { it.priority }
     }
 }
 
@@ -148,7 +208,7 @@ data class AmenityList(
     val visibleRows: ImmutableList<AmenityRow>
         get() = if (folded) rows.subList(0, FOLD).toImmutableList() else rows
 
-    /** The card's title alone: "Along the way", "Dive centres nearby" or "Nearby". */
+    /** The card's title alone: "Along the way", "Rapids", "Dive centres nearby" or "Nearby". */
     val title: AppText
         get() = AmenityTexts.title(card)
 
@@ -161,11 +221,11 @@ data class AmenityList(
         get() = if (folded) AmenityTexts.showAll(total) else null
 
     /**
-     * The card's last line, in its muted ink: "© OpenStreetMap contributors"; null along a trail or segment, whose page's own data credit
-     * already names OpenStreetMap.
+     * The card's last line, in its muted ink: "© OpenStreetMap contributors"; null along a trail, section or segment, whose page's own data
+     * credit already names OpenStreetMap.
      */
     val credit: AppText?
-        get() = AmenityTexts.credit.takeUnless { card == AmenityCard.AlongTheWay }
+        get() = AmenityTexts.credit.takeUnless { card == AmenityCard.AlongTheWay || card == AmenityCard.Rapids }
 
     /** The open row, or null with none. */
     val selectedRow: AmenityRow?
@@ -175,7 +235,8 @@ data class AmenityList(
     fun isSelected(row: AmenityRow): Boolean = row.id == selected
 
     /** Every row's mark, the selected one flagged, for the page's map. */
-    val marks: ImmutableList<AmenityMark> = rows.map { AmenityMark(it.id, it.glyph, it.point, it.id == selected) }.toImmutableList()
+    val marks: ImmutableList<AmenityMark> =
+        rows.map { AmenityMark(it.id, it.glyph, it.point, it.id == selected, it.numeral, it.whitewaterClass) }.toImmutableList()
 
     /** [marks] as a list Swift reads. */
     val shownMarks: List<AmenityMark>
@@ -198,6 +259,21 @@ data class AmenityList(
     companion object {
         /** The rows a card shows before Show all. */
         const val FOLD: Int = 5
+    }
+}
+
+/**
+ * A page's amenity rows split for a paddle line's two cards (segments/path-page): its [rapids], in order down the river, for the Rapids
+ * card, and the rest [along] the way. Both are empty when the page has none.
+ */
+@Immutable
+data class AmenityCards(val rapids: ImmutableList<AmenityRow>, val along: ImmutableList<AmenityRow>) {
+    companion object {
+        /** [rows] split: the rapids, and every other kind, each in the order given. */
+        fun of(rows: ImmutableList<AmenityRow>): AmenityCards {
+            val (rapids, along) = rows.partition { it.glyph == AmenityGlyph.Rapid }
+            return AmenityCards(rapids.toImmutableList(), along.toImmutableList())
+        }
     }
 }
 

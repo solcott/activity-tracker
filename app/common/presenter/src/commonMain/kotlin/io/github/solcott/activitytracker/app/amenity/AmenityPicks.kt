@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.dataresult.dataOrNull
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -42,15 +43,23 @@ fun rememberAmenityRows(
     }
 
 /**
- * What a page keeps of its amenity card (places/amenities): the row [selected], whether every row shows ([expanded]), and, on a map with no
- * camera of its own, where it was last sent ([focus]). A presenter holds one from [rememberAmenityPicks] and publishes its [list].
+ * What a page keeps of its amenity cards (places/amenities): the row [selected] in any of them (a page's cards share one selection, so
+ * opening a rapid closes an amenity along the way), which cards show every row ([isExpanded]), and, on a map with no camera of its own,
+ * where it was last sent ([focus]). A presenter holds one from [rememberAmenityPicks] and publishes a [list] per card.
  */
 @Stable
 class AmenityPicks {
     var selected by mutableStateOf<String?>(null)
-    var expanded by mutableStateOf(false)
+    private var unfolded by mutableStateOf(persistentSetOf<AmenityCard>())
     var focus by mutableStateOf<MapCameraRequest?>(null)
         private set
+
+    /** Whether [card] shows every row. */
+    fun isExpanded(card: AmenityCard): Boolean = card in unfolded
+
+    private fun setExpanded(card: AmenityCard, value: Boolean) {
+        unfolded = if (value) unfolded.add(card) else unfolded.remove(card)
+    }
 
     /**
      * The card over [rows], or null when there are none (no card). A selection sends [onSelected] the row now open (null when closed),
@@ -65,7 +74,9 @@ class AmenityPicks {
     ): AmenityList? {
         if (rows.isEmpty()) return null
         val shown = selected?.takeIf { id -> rows.any { it.id == id } }
-        return AmenityList(card, rows, shown, expanded, focus.takeIf { cardFocus }) { event -> on(event, rows, cardFocus, onSelected) }
+        return AmenityList(card, rows, shown, isExpanded(card), focus.takeIf { cardFocus }) { event ->
+            on(event, card, rows, cardFocus, onSelected)
+        }
     }
 
     /** Closes the open row, as selecting something else on the page does. */
@@ -73,15 +84,15 @@ class AmenityPicks {
         selected = null
     }
 
-    private fun on(event: AmenityEvent, rows: List<AmenityRow>, cardFocus: Boolean, onSelected: (AmenityRow?) -> Unit) {
+    private fun on(event: AmenityEvent, card: AmenityCard, rows: List<AmenityRow>, cardFocus: Boolean, onSelected: (AmenityRow?) -> Unit) {
         when (event) {
-            AmenityEvent.ShowAll -> expanded = true
+            AmenityEvent.ShowAll -> setExpanded(card, true)
             is AmenityEvent.Select -> {
                 val index = rows.indexOfFirst { it.id == event.id }
                 val row = rows.getOrNull(index)?.takeIf { it.id != selected }
                 selected = row?.id
                 // A row folded away shows all first (segments/path-page, "Selecting a mark").
-                if (index >= AmenityList.FOLD && row != null) expanded = true
+                if (index >= AmenityList.FOLD && row != null) setExpanded(card, true)
                 if (row != null && cardFocus) {
                     focus = MapCameraRequest((focus?.id ?: 0) + 1, row.point.lat, row.point.lng, AmenityMark.FOCUS_ZOOM)
                 }
