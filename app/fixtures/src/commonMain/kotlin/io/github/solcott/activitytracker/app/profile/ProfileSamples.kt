@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.profile
 
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.club.ClubTrailsSamples
+import io.github.solcott.activitytracker.app.club.RaceSamples
+import io.github.solcott.activitytracker.app.club.fakeRaceView
 import io.github.solcott.activitytracker.app.feed.FeedSamples
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
@@ -28,6 +30,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.LabelView
@@ -42,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.app.RaceState
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
@@ -210,6 +214,48 @@ object ProfileSamples {
                     ),
             )
 
+    /** Wasatch Trail Series, a race organizer (clubs/organization-accounts) whose linked club holds its races. */
+    private val raceOrganizerProfile: ProfileView =
+        fakeProfile(
+                Did("did:plc:wasatch"),
+                handle = "wasatchtrails.org",
+                displayName = "Wasatch Trail Series",
+                description = null,
+                details = null,
+            )
+            .copy(
+                organization =
+                    OrganizationProfile(
+                        kind = OrganizationKind.RACE_ORGANIZER,
+                        about = "Trail, gravel and uphill races along the Wasatch Front.",
+                        domain = Handle("wasatchtrails.org"),
+                        club =
+                            TrailClubView(Did("did:plc:lonepeak"), handle = Handle("wasatch.example.com"), displayName = "Wasatch Racing"),
+                    ),
+            )
+
+    /**
+     * Its races as Races lists them by the previews' clock ([Fixed.NOW], June 1): one live now, one upcoming, then Corner Canyon Classic,
+     * over since May 16.
+     */
+    private val organizerRaces =
+        persistentListOf(
+            RaceSamples.liveCard,
+            RaceSamples.classic.copy(
+                uri = Fixed.uri(Did("did:plc:lonepeak"), Nsid.CALENDAR_EVENT, "3krace2"),
+                name = "Lambert Park Hill Climb",
+                startsAt = Instant.parse("2026-06-13T13:00:00Z"),
+                endsAt = Instant.parse("2026-06-13T18:00:00Z"),
+                viewer = null,
+                race =
+                    fakeRaceView(
+                        windowStart = Instant.parse("2026-06-13T13:00:00Z"),
+                        windowEnd = Instant.parse("2026-06-13T18:00:00Z"),
+                    ),
+            ),
+            RaceSamples.classic.copy(race = fakeRaceView(RaceState.RESULTS)),
+        )
+
     private val follow = AtUri("at://did:plc:bob/app.activitytracker.graph.follow/3lfollow")
     private val block = AtUri("at://did:plc:bob/app.activitytracker.graph.block/3lblock")
     private val labeler = Did("did:plc:labeler")
@@ -352,6 +398,14 @@ object ProfileSamples {
                         activities = ContentStates.loaded(persistentListOf()),
                         organizationUpdatesLoaded = true,
                     ),
+                // A race organizer (clubs/organization-accounts): Races, opened first, then Posts.
+                "raceOrganizer" to
+                    state(ContentStates.loaded(raceOrganizerProfile))
+                        .copy(activities = ContentStates.loaded(persistentListOf()), races = PagedStates.end(organizerRaces, Unit)),
+                // Its linked club members-only to this viewer: none listed.
+                "raceOrganizerEmpty" to
+                    state(ContentStates.loaded(raceOrganizerProfile))
+                        .copy(activities = ContentStates.loaded(persistentListOf()), races = PagedStates.end(persistentListOf(), Unit)),
                 "organizationNoUpdates" to
                     state(ContentStates.loaded(organizationProfile))
                         .copy(activities = ContentStates.loaded(persistentListOf()), organizationUpdatesLoaded = true),

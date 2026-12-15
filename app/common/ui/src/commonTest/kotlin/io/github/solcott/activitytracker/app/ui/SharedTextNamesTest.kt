@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.chart.ChartTexts
 import io.github.solcott.activitytracker.app.club.ClubEventTexts
+import io.github.solcott.activitytracker.app.club.RaceChoiceTexts
 import io.github.solcott.activitytracker.app.detail.AvgMaxMetric
 import io.github.solcott.activitytracker.app.detail.CardLines
 import io.github.solcott.activitytracker.app.detail.ChartBreak
@@ -95,6 +96,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.ActivityRace
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.AmenityDetails
@@ -719,6 +721,19 @@ class SharedTextNamesTest {
                 LapTimeFormat.behindFirst(3_400),
                 LapTimeFormat.behindFirst(65_200),
             )
+    }
+
+    /** The racer's choice on their own activity's Race card (segments/race-boards). */
+    @Test
+    fun everyRaceChoiceWordNamesAString() {
+        val race =
+            ActivityRace(
+                AtUri("at://did:plc:club/x/3krace"),
+                name = "Corner Canyon Classic",
+                elapsedSeconds = 7_110,
+                shownOnResults = false,
+            )
+        assertAllExist(listOf(RaceChoiceTexts.showMe, RaceChoiceTexts.heading, RaceChoiceTexts.line(race)))
     }
 
     @Test

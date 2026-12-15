@@ -161,6 +161,8 @@
     <string name="error_load_club_event">Couldn't load the event</string>
     <string name="error_load_event_activities">Couldn't load who went</string>
     <string name="error_answer_club_event">Couldn't save your answer</string>
+    <string name="error_save_race_choice">Couldn't save your choice</string>
+    <string name="error_load_race_board">Couldn't load the results</string>
     <string name="error_save_club_event">Couldn't save the event</string>
     <string name="error_cancel_club_event">Couldn't cancel the event</string>
     <string name="error_delete_club_event">Couldn't delete the event</string>
@@ -1639,10 +1641,12 @@
     <string name="org_kind_league">League</string>
     <string name="org_kind_team">Team</string>
     <string name="org_kind_brand">Brand</string>
+    <string name="org_kind_race_organizer">Race organizer</string>
     <string name="org_staff_of">Staff of %1$s</string>
     <string name="org_land_manager_for">Manages trails in %1$s</string>
     <string name="org_trail_steward">Trail steward</string>
     <string name="org_posts_through">Posts trail updates through %1$s</string>
+    <string name="org_races_in">Holds its races in %1$s</string>
     <string name="org_link_club">Link a club to post trail updates</string>
     <string name="org_club_waiting">%1$s doesn't list this organization yet</string>
     <string name="org_club_waiting_unnamed">Your club doesn't list this organization yet</string>
@@ -1661,6 +1665,7 @@
     <string name="org_settings_kind_league_help">A league or governing body that teams or chapters belong to, such as a state cycling league.</string>
     <string name="org_settings_kind_team_help">A team that races or rides in a league, such as a high school mountain bike team.</string>
     <string name="org_settings_kind_brand_help">A maker of gear, such as bikes, shoes or skis.</string>
+    <string name="org_settings_kind_race_organizer_help">Puts on races or race series.</string>
     <string name="org_brand_waiting_domain_title">A brand needs its own domain</string>
     <string name="org_brand_waiting_domain_body">Set your handle to your brand's own domain, such as specialized.com. Until then you show as an ordinary account.</string>
     <string name="org_brand_waiting_review_title">Waiting for review</string>
@@ -3992,6 +3997,7 @@
     <string name="post_status_closed">Closed</string>
     <string name="profile_tab_activities">Activities</string>
     <string name="profile_tab_posts">Posts</string>
+    <string name="profile_tab_races">Races</string>
     <string name="profile_posts_empty">No posts yet</string>
     <string name="post_share_to_feed">Share to feed</string>
     <string name="post_share_to_feed_detail">Post the proposal so others can vote on it from their feed</string>
@@ -4495,6 +4501,8 @@
     <string name="create_club_kind_league_help">A league or governing body that teams or chapters belong to. It can verify the organizations under it.</string>
     <string name="create_club_kind_team">Team</string>
     <string name="create_club_kind_team_help">A team that races or rides in a league, such as a high school mountain bike team.</string>
+    <string name="create_club_kind_raceOrganizer">Race organizer</string>
+    <string name="create_club_kind_raceOrganizer_help">Puts on races or race series. Its events can be races, with a course and results.</string>
     <string name="create_club_home">Home</string>
     <string name="create_club_home_none">None</string>
     <string name="create_club_home_search">Search</string>
@@ -4701,6 +4709,51 @@
     <string name="club_event_minutes">%1$s min</string>
     <string name="club_event_hours_minutes">%1$s h %2$s min</string>
     <string name="club_event_hours">%1$s h</string>
+    <!-- Races (clubs/race-events, segments/race-boards) -->
+    <string name="race_badge">Race</string>
+    <string name="race_live">Live</string>
+    <string name="race_starts_in">Starts in %1$s</string>
+    <string name="race_live_left">Live · %1$s left</string>
+    <string name="race_results">Results</string>
+    <plurals name="race_listed">
+        <item quantity="one">%1$d racer listed</item>
+        <item quantity="other">%1$d racers listed</item>
+    </plurals>
+    <string name="race_none_listed">No one listed yet</string>
+    <string name="race_course_open">Course open %1$s</string>
+    <string name="race_window_point">%1$s, %2$s %3$s, %4$s</string>
+    <string name="race_show_me">Show me on this race's results</string>
+    <string name="race_show_me_action">Show me</string>
+    <string name="race_finished_in">Finished in %1$s</string>
+    <string name="race_not_shown">You're not on the results</string>
+    <string name="race_not_shown_line">You finished in %1$s. Only racers who choose it are listed.</string>
+    <string name="race_footnote">Only racers who chose to be shown are listed, and only rides you may see.</string>
+    <string name="race_this_is">This is a race</string>
+    <string name="race_this_is_line">A course of segments in order and a window. Racers choose whether they're shown on its results.</string>
+    <string name="race_course">Course</string>
+    <string name="race_window">Window</string>
+    <string name="race_results_open">Results open when the race starts</string>
+    <string name="race_all_results">All results</string>
+    <string name="race_none">No races yet</string>
+    <string name="race_gap">+%1$s</string>
+    <string name="race_you">You</string>
+    <string name="race_board_empty">No one is on the results yet</string>
+    <plurals name="race_course_segments">
+        <item quantity="one">%1$d segment</item>
+        <item quantity="other">%1$d segments</item>
+    </plurals>
+    <string name="race_course_none">No segments yet</string>
+    <string name="race_course_search">Search segments</string>
+    <string name="race_course_search_none">No segments of this sport match</string>
+    <string name="race_course_add">Add %1$s</string>
+    <string name="race_course_up">Move %1$s up</string>
+    <string name="race_course_down">Move %1$s down</string>
+    <string name="race_course_remove">Remove %1$s</string>
+    <string name="race_window_starts">Racing opens</string>
+    <string name="race_window_ends">Racing closes</string>
+    <string name="race_held_course">Add the race's course</string>
+    <string name="race_held_window">The race window must end after it opens</string>
+    <string name="race_held_window_long">The race window can be at most 31 days</string>
     <plurals name="club_thread_replies">
         <item quantity="one">%1$d reply</item>
         <item quantity="other">%1$d replies</item>
@@ -5426,6 +5479,7 @@
     <string name="vouch_kinds_league">leagues</string>
     <string name="vouch_kinds_team">teams</string>
     <string name="vouch_kinds_brand">brands</string>
+    <string name="vouch_kinds_raceOrganizer">race organizers</string>
     <string name="vouch_title">Verified organizations</string>
     <string name="vouch_settings_row_help">Teams, chapters and districts you verify</string>
     <string name="vouch_scope">%1$s lets you verify %2$s.</string>

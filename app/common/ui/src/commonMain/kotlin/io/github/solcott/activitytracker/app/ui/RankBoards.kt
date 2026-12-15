@@ -257,8 +257,8 @@ fun <E : Any> LazyListScope.rankBoardRows(
 
 /**
  * A rank board's screen (segments' leaderboards and Mayors, a dive site's Regulars): a [ListScreen] titled [title], with [header] under its
- * bar and [top] items over the [rankBoardRows] of [entries], each drawn by [row], which loads the next page at the end; and [ownPlace], the
- * viewer's own row while it isn't among them, in an [OwnPlaceBar].
+ * bar and [top] items over the [rankBoardRows] of [entries], each drawn by [row], which loads the next page at the end, and [bottom] items
+ * after them (a race board's footnote); and [ownPlace], the viewer's own row while it isn't among them, in an [OwnPlaceBar].
  */
 @Composable
 @Suppress("LongParameterList") // A paged board's state, its events and the pieces a board fills in.
@@ -276,6 +276,7 @@ fun <E : Any> RankBoardScreen(
     verticalPadding: Dp = 4.dp,
     header: (@Composable () -> Unit)? = null,
     top: LazyListScope.() -> Unit = {},
+    bottom: LazyListScope.() -> Unit = {},
     row: @Composable (E) -> Unit,
 ) {
     ListScreen(
@@ -290,6 +291,7 @@ fun <E : Any> RankBoardScreen(
     ) {
         top()
         rankBoardRows(entries, errorKind, onRetry, emptyText, key, row)
+        bottom()
     }
 }
 

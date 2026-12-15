@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
+import io.github.solcott.activitytracker.app.club.RaceBoardScreen
 import io.github.solcott.activitytracker.app.club.StewardshipApplicationScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
@@ -266,6 +267,9 @@ object AppLinkRoutes {
                     clubThread(club, tail[1], tail[2])?.let { listOf(ClubScreen(club), it) }
                 tail.size == EVENT_PARTS && tail[0] == CLUB_EVENT && tail[1].isNotBlank() ->
                     listOf(ClubScreen(club), ClubEventScreen(club, tail[1]))
+                // A race's board over its event (segments/race-boards).
+                tail.size == EVENT_PARTS + 1 && tail[0] == CLUB_EVENT && tail[1].isNotBlank() && tail[2] == RACE_RESULTS ->
+                    listOf(ClubScreen(club), ClubEventScreen(club, tail[1]), RaceBoardScreen(club, tail[1]))
                 tail.firstOrNull() == CLUB_GOAL -> clubGoal(club, tail.drop(1))
                 else -> clubPage(club, tail)
             }
@@ -321,6 +325,8 @@ object AppLinkRoutes {
             is ClubReviewScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_REVIEW)
             is StewardshipApplicationScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_STEWARDSHIP)
             is ClubEventScreen -> AppLink.of(CLUB, screen.club, CLUB_EVENT, screen.rkey)
+            // Its name is how it was reached: the link loads it.
+            is RaceBoardScreen -> AppLink.of(CLUB, screen.club, CLUB_EVENT, screen.rkey, RACE_RESULTS)
             is ClubGoalScreen ->
                 AtUri.parseOrNull(screen.uri)
                     ?.takeIf { it.collection == Nsid.CLUB_GOAL }
@@ -702,6 +708,7 @@ object AppLinkRoutes {
     private const val CLUB_EVENT = "event"
     private const val CLUB_GOAL = "goal"
     private const val EVENT_PARTS = 2
+    private const val RACE_RESULTS = "results"
     private const val CLUB_SETTINGS = "settings"
     private const val CLUB_PROFILE = "profile"
     private const val CLUB_REVIEW = "review"

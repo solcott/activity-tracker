@@ -186,6 +186,8 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadClubEvent,
         LoadEventActivities,
         AnswerClubEvent,
+        SaveRaceChoice,
+        LoadRaceBoard,
         SaveClubEvent,
         CancelClubEvent,
         DeleteClubEvent,

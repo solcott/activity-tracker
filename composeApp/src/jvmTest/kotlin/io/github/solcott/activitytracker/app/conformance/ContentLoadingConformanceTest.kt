@@ -32,6 +32,8 @@ import io.github.solcott.activitytracker.app.club.ClubThreadUi
 import io.github.solcott.activitytracker.app.club.ClubUi
 import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
 import io.github.solcott.activitytracker.app.club.ClubsHomeUi
+import io.github.solcott.activitytracker.app.club.RaceBoardUi
+import io.github.solcott.activitytracker.app.club.RaceSamples
 import io.github.solcott.activitytracker.app.comments.CommentsSamples
 import io.github.solcott.activitytracker.app.comments.CommentsUi
 import io.github.solcott.activitytracker.app.detail.ActivityDataSamples
@@ -223,6 +225,7 @@ class ContentLoadingConformanceTest {
             entry({ ClubDiscussionSamples.discussions }, "Tire pressure for the loose stuff") { ClubUi(it) },
             entry({ ClubEventSamples.event }, "Tuesday night ride") { ClubEventUi(it) },
             entry({ ClubEventSamples.edit }, null) { ClubEventEditUi(it) },
+            entry({ RaceSamples.board }, "Carol") { RaceBoardUi(it) },
             entry({ ClubThreadSamples.all }, "Bringing the spare light") { ClubThreadUi(it) },
             entry({ ClubDiscoverSamples.all }, "Lone Peak Riders, ") { ClubDiscoverUi(it) },
             entry({ ClubInvitePeopleSamples.paged }, "Dana") { ClubInvitePeopleUi(it) },

@@ -43,6 +43,9 @@ enum class StatusKind {
 
     /** A water spot an agency warns people off (an algae bloom, a water-quality notice). A warning triangle, in the neutral fill. */
     Advisory,
+
+    /** A race open for racing now (clubs/race-events). A record mark, in the neutral fill. */
+    Live,
 }
 
 /**

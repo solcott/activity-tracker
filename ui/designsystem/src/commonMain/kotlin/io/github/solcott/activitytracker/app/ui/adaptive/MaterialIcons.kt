@@ -197,6 +197,15 @@ internal object MaterialIcons {
             )
         }
 
+    /**
+     * A filled dot (Material's Circle, its radius 8 of the 24 rather than 10), the mark of something live: a race open for racing. At a
+     * badge's 14dp it is a dot of about 9dp, as SF's small `circle.fill` beside a caption.
+     */
+    val Circle: ImageVector =
+        materialIcon("Filled.Circle") {
+            addPath(PathParser().parsePathString("M12,4a8,8 0,1 1,0 16a8,8 0,1 1,0 -16z").toNodes(), fill = SolidColor(Color.Black))
+        }
+
     val Remove: ImageVector =
         materialIcon("Filled.Remove") {
             addPath(PathParser().parsePathString("M19,13H5v-2h14v2z").toNodes(), fill = SolidColor(Color.Black))

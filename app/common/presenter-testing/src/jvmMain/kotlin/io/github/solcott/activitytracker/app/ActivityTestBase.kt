@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app
 
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityMoves
@@ -19,13 +20,19 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.testFormy
+import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.testAccountCleanups
+import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
 import io.github.solcott.activitytracker.data.feed.fakeGetComments
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -46,6 +53,8 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.GetComments
+import io.github.solcott.activitytracker.location.ActivityRecorder
+import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import io.ktor.client.HttpClient
@@ -116,6 +125,9 @@ open class ActivityTestBase {
 
     /** More of the activity's view, as JSON members each followed by a comma (`"labels":[…],`). */
     protected var viewExtra = ""
+
+    /** The view's `viewer`, as JSON: what the viewer alone is served, such as the races their own activity finished. */
+    protected var viewer = "{}"
 
     /** The post `getPost` serves (feed/post-page), as JSON; NotFound while null. */
     protected var postFromAppView: String? = null
@@ -230,7 +242,7 @@ open class ActivityTestBase {
             """{"uri":"$activityUri","cid":"bafy3kbob1","author":$author,"visibility":"$visibility",""" +
                 """"record":{"sport":"$sport",$recordExtra"startedAt":"2026-09-30T10:00:00Z",""" +
                 """"elapsedTime":1800,"createdAt":"2026-09-30T10:31:00Z"},""" +
-                """"likeCount":${likesFromAppView.size},"commentCount":${commentsFromAppView.count { "\"hidden\"" !in it }},"indexedAt":"2026-09-30T10:31:01Z",$viewExtra"viewer":{}}"""
+                """"likeCount":${likesFromAppView.size},"commentCount":${commentsFromAppView.count { "\"hidden\"" !in it }},"indexedAt":"2026-09-30T10:31:01Z",$viewExtra"viewer":$viewer}"""
 
     protected val http =
         HttpClient(
@@ -462,11 +474,14 @@ open class ActivityTestBase {
         val quotes: QuotePosts,
         /** The session the repositories write through, for a test that waits on its outbox's drain lock. */
         val clients: SessionClients,
+        /** The athlete's choices to be shown on races' results (segments/race-boards). */
+        val races: RaceOptInRepository,
+        val auth: AuthRepository,
     )
 
     @Suppress("LongMethod") // Wires every store a test reaches for.
     protected suspend fun repos(scope: String = OAuthClientConfig.DEFAULT_SCOPE, units: UnitSystem = UnitSystem.Metric): Repos {
-        val (db, _, clients) = signedInTestSession(http, did = alice, scope = scope, labelerDid = labeler)
+        val (db, sessions, clients) = signedInTestSession(http, did = alice, scope = scope, labelerDid = labeler)
         val feed = FeedRepository(db, clients, localLikes, Logger)
         lateinit var moves: ActivityMoves
         lateinit var profileSaves: ProfileSaves
@@ -544,9 +559,22 @@ open class ActivityTestBase {
             SegmentNames(clients, writer, outbox, Clock.System, feed.localPosts),
             QuotePosts(clients, writer, outbox, Clock.System, feed),
             clients,
+            RaceOptInRepository(clients, writer, Clock.System),
+            testAuthRepository(sessions, db, http),
         )
     }
 }
+
+/** An [AuthRepository] over a test session's [sessions] and [db], for a presenter that offers signing in again. */
+fun testAuthRepository(sessions: OAuthSessionManager, db: AppDatabase, http: HttpClient): AuthRepository =
+    AuthRepository(
+        sessions,
+        db,
+        http,
+        ActivityRecorder(FakeLocationTracker(), Clock.System),
+        testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
+        Logger,
+    )
 
 /** How many quotes the fake `getQuotes` serves to a page. */
 private const val QUOTES_PAGE = 2
