@@ -2,7 +2,6 @@
 
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityCrags
 import io.github.solcott.activitytracker.appview.db.ActivityTierRow
@@ -213,12 +212,9 @@ class SiteViews(
      * tier, that admit its sport, most sessions first, and the venue its usable track starts in. To the activity's athlete alone:
      * `NotFound` for anyone else or an activity not indexed.
      */
-    suspend fun activityVenues(viewer: Did?, params: GetActivityVenues.Params): GetActivityVenues.Output = db.tx {
-        val caller = viewer ?: throw AuthException("Sign in to see an activity's venues")
-        val activity = params.activity
-        val row = Activities.selectAll().where { Activities.uri eq activity.value }.firstOrNull()
-        if (activity.authority != caller.value || row == null) throw notFound("Activity not found")
-        val start = trackStartVenue(activity.value, caller)
+    suspend fun activityVenues(caller: Did, params: GetActivityVenues.Params): GetActivityVenues.Output = db.tx {
+        val row = requireOwnIndexedActivity(caller, params.activity)
+        val start = trackStartVenue(params.activity.value, caller)
         GetActivityVenues.Output(
             yours = activityVenueViews(yourVenues(row, caller), avatars),
             trackStart = start?.let { siteViews(listOf(it), avatars).single() },
@@ -230,11 +226,9 @@ class SiteViews(
      * rule chose it (sites/crags): to the activity's athlete alone, empty with no track. `NotFound` for anyone else or an activity not
      * indexed.
      */
-    suspend fun activityCrags(viewer: Did?, params: GetActivityCrags.Params): GetActivityCrags.Output = db.tx {
-        val caller = viewer ?: throw AuthException("Sign in to see an activity's crags")
+    suspend fun activityCrags(caller: Did, params: GetActivityCrags.Params): GetActivityCrags.Output = db.tx {
         val activity = params.activity
-        val indexed = !Activities.select(Activities.uri).where { Activities.uri eq activity.value }.empty()
-        if (activity.authority != caller.value || !indexed) throw notFound("Activity not found")
+        requireOwnIndexedActivity(caller, activity)
         val rows =
             ActivityCrags.join(Sites, JoinType.INNER, ActivityCrags.siteUri, Sites.uri)
                 .selectAll()
@@ -242,7 +236,7 @@ class SiteViews(
                     (ActivityCrags.activityUri eq activity.value) and
                         (Sites.status inList LIVE_STATUSES) and
                         (Sites.kind eq SiteKind.CRAG) and
-                        SitePlace.servedTo(viewer) and
+                        SitePlace.servedTo(caller) and
                         knownKinds()
                 }
                 .orderBy(ActivityCrags.distanceM to SortOrder.ASC, ActivityCrags.siteUri to SortOrder.ASC)

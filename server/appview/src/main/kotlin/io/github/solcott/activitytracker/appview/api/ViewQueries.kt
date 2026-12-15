@@ -1,13 +1,16 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.ProfileSportRules
+import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Likes
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.isDid
 import io.ktor.http.HttpStatusCode
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -36,6 +39,14 @@ internal fun JdbcTransaction.resolveShownActor(viewer: Did?, actor: String): Str
 /** [resolveShownActor], or `ActorNotFound` when [viewer] may not know of [actor], as every query naming an athlete answers. */
 internal fun JdbcTransaction.requireShownActor(viewer: Did?, actor: String): String =
     resolveShownActor(viewer, actor) ?: throw XrpcError(HttpStatusCode.BadRequest.value, "ActorNotFound", "Unknown actor $actor")
+
+/**
+ * [caller]'s own indexed [activity]'s row, for a query only its athlete may make; `NotFound` for anyone else's or one not indexed, so a
+ * stranger learns nothing of whether it exists.
+ */
+internal fun JdbcTransaction.requireOwnIndexedActivity(caller: Did, activity: AtUri): ResultRow =
+    Activities.selectAll().where { Activities.uri eq activity.value }.firstOrNull()?.takeIf { activity.authority == caller.value }
+        ?: throw notFound("Activity not found")
 
 /**
  * Basic views of [dids], with each account's labels, listed sports and counted outside verifications, a reserved name it doesn't own

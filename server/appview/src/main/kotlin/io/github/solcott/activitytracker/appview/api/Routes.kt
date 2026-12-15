@@ -297,8 +297,8 @@ fun Route.siteRoutes(sites: SiteViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(SearchSiteNames.method, verifier) { params, viewer -> sites.searchNames(viewer, params) }
     xrpcQuery(GetSiteConditions.method, verifier) { params, viewer -> sites.conditions(viewer, params) }
     xrpcQuery(GetSiteRegulars.method, verifier) { params, viewer -> sites.regulars(viewer, params) }
-    xrpcQuery(GetActivityCrags.method, verifier) { params, viewer -> sites.activityCrags(viewer, params) }
-    xrpcQuery(GetActivityVenues.method, verifier) { params, viewer -> sites.activityVenues(viewer, params) }
+    xrpcViewerQuery(GetActivityCrags.method, verifier) { params, viewer -> sites.activityCrags(viewer, params) }
+    xrpcViewerQuery(GetActivityVenues.method, verifier) { params, viewer -> sites.activityVenues(viewer, params) }
     xrpcQuery(GetSiteReports.method, verifier) { params, viewer -> sites.siteReports(viewer, params) }
     xrpcProcedure(CheckSite.method, verifier) { input, caller -> sites.check(caller, input) }
     xrpcProcedure(CheckSites.method, verifier) { input, caller -> sites.checkImported(caller, input) }
