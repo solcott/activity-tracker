@@ -3,8 +3,6 @@ package io.github.solcott.activitytracker.app.site
 import io.github.solcott.activitytracker.app.segment.ConditionCell
 import io.github.solcott.activitytracker.app.segment.ConditionsCard
 import io.github.solcott.activitytracker.app.segment.OfficialStatusTexts
-import io.github.solcott.activitytracker.app.segment.PhotoThumb
-import io.github.solcott.activitytracker.app.segment.ReportNote
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.SpotTexts
 import io.github.solcott.activitytracker.app.segment.TagGroup
@@ -12,12 +10,9 @@ import io.github.solcott.activitytracker.app.segment.TagToggle
 import io.github.solcott.activitytracker.app.segment.TrailReportTexts
 import io.github.solcott.activitytracker.app.segment.morePhotos
 import io.github.solcott.activitytracker.app.segment.seeAllPhotos
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
-import io.github.solcott.activitytracker.lexicon.app.SiteReportView
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 import io.github.solcott.activitytracker.lexicon.app.SpotConditions
@@ -98,10 +93,10 @@ object SpotPageTexts {
             official = official,
             leadLine = conditions?.takeIf { current }?.let { leadLine(site.kind, it, now, zone) },
             tags = hazards(conditions),
-            note = conditions?.latestNote?.let { note(it, now, zone) },
+            note = conditions?.latestNote?.let { SiteReportTexts.note(it, now, zone) },
             empty = AppText.named("spot_conditions_none").takeUnless { current },
             emptyDetail = conditions?.takeUnless { current }?.let { lastReport(it, now, zone) },
-            photos = photos.map(::thumb).toImmutableList(),
+            photos = photos.map(SiteReportTexts::thumb).toImmutableList(),
             morePhotos = morePhotos(total, photos.size, STRIP),
             seeAll = seeAllPhotos(total, photos.size),
             offersReport = mayReport,
@@ -142,24 +137,11 @@ object SpotPageTexts {
 
     /** Each hazard anyone named, with how many ("Algae · 2"), so one swimmer's word is never hidden behind a majority. */
     private fun hazards(conditions: SpotConditions?): ImmutableList<AppText> =
-        conditions
-            ?.hazards
-            .orEmpty()
-            .map { AppText.named("trail_condition_count", tag(it.value), AppText.whole(it.reporters)) }
-            .toImmutableList()
+        SiteReportTexts.tagCounts(conditions?.hazards, { tag(it.value) }, { it.reporters })
 
     /** "Last report: Clean, 2 days ago", for conditions no longer current; null when none was tagged. */
-    private fun lastReport(conditions: SpotConditions, now: Instant, zone: TimeZone): AppText? {
-        val at = conditions.lastReportAt ?: return null
-        return AppText.joined(conditions.lastReportTags.orEmpty().map(::tag))?.let {
-            AppText.named("trail_conditions_last", it, TrailReportTexts.age(at, now, zone))
-        }
-    }
-
-    private fun note(report: SiteReportView, now: Instant, zone: TimeZone): ReportNote? =
-        report.note?.let { ReportNote(report.author.shownName, TrailReportTexts.age(report.indexedAt, now, zone), it) }
-
-    private fun thumb(image: ActivityMediaView.Image): PhotoThumb = PhotoThumb(image.fullsize, image.alt)
+    private fun lastReport(conditions: SpotConditions, now: Instant, zone: TimeZone): AppText? =
+        SiteReportTexts.lastReport(conditions.lastReportAt, conditions.lastReportTags, ::tag, now, zone)
 
     private const val STRIP = TrailReportTexts.STRIP
     private const val DEFAULT_WATER = 160
