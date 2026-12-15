@@ -223,7 +223,13 @@ private fun Promises() {
     AppCard {
         Column {
             AppStripRows(LoginTexts.promises) { index, promise ->
-                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // More's own touch target (48dp tall, its text at the top) already leaves the row's inset under its text, so a promise
+                // with More adds none of its own below, and all three end the same distance above the next.
+                val bottom = if (promise.more != null) 0.dp else 16.dp
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottom),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     AppNumeral(index + 1)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(promise.title.string(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
