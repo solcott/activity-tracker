@@ -93,7 +93,7 @@ private struct LiveSegmentsMap: View {
 
     var body: some View {
         let lines = map.drawn.elements(as: MapSegment.self)
-        let drawnMarks = AmenityMarks.drawn(amenityMarks, span: region?.span.latitudeDelta ?? .infinity, centre: region?.center)
+        let drawnMarks = AmenityMarks.drawn(amenityMarks, in: region)
         MapReader { proxy in
             Map(position: $position, interactionModes: [.pan, .zoom]) {
                 // By URI and role: MapKit keeps an overlay whose identity is unchanged as it was drawn, so a run selected or hovered
@@ -120,10 +120,7 @@ private struct LiveSegmentsMap: View {
                     }
                 }
                 ForEach(lines.filter { $0.lineArrowAt != nil }, id: \.uri) { line in
-                    if let at = line.lineArrowAt {
-                        Annotation("", coordinate: at.coordinate, anchor: .center) { LineArrowMapMark() }
-                            .annotationTitles(.hidden)
-                    }
+                    if let at = line.lineArrowAt { LineArrowAnnotation(at: at) }
                 }
                 if let marker {
                     Annotation("", coordinate: marker.coordinate, anchor: .center) {
@@ -140,12 +137,7 @@ private struct LiveSegmentsMap: View {
                     Annotation("", coordinate: chevron.coordinate, anchor: .center) { DownstreamChevronMark(angle: chevron.angle) }
                         .annotationTitles(.hidden)
                 }
-                ForEach(drawnMarks, id: \.id) { mark in
-                    Annotation("", coordinate: mark.point.coordinate, anchor: .center) {
-                        AmenityMapMark(mark)
-                    }
-                    .annotationTitles(.hidden)
-                }
+                AmenityMapMarks(marks: drawnMarks)
             }
             .mapStyle(.standard(pointsOfInterest: .excludingAll))
             .mapControlVisibility(.hidden)
@@ -155,23 +147,14 @@ private struct LiveSegmentsMap: View {
                 memory.position = .camera(context.camera)
                 onViewport(SegmentsMapGeometry.viewport(context.region))
             }
-            // Ahead of the map's own gestures: a plain or simultaneous tap gesture on a `Map` never fires (seen on iOS 26), and a tap
-            // doesn't compete with its pan and pinch, which still work.
-            .highPriorityGesture(
-                SpatialTapGesture().onEnded { tapped in
-                    let point = tapped.location
-                    if let onAmenity,
-                        let mark = AmenityMarks.hit(drawnMarks, at: point, place: { proxy.convert($0, to: .local) })
-                    {
-                        onAmenity(mark.id)
-                        return
-                    }
-                    guard let tap = proxy.convert(point, from: .local),
-                        let edge = proxy.convert(CGPoint(x: point.x + SegmentsMapStyle.tapSlop, y: point.y), from: .local)
-                    else { return }
-                    let reach = SegmentsMapGeometry.meters(from: tap, to: edge)
-                    onSelect(map.nearest(lat: tap.latitude, lng: tap.longitude, withinMeters: reach))
-                })
+            // A tap off every disc selects the nearest line within reach, since SwiftUI's `Map` has no line hit test.
+            .amenityTaps(drawnMarks, proxy: proxy, onMark: onAmenity.map { onAmenity in { onAmenity($0.id) } }) { point in
+                guard let tap = proxy.convert(point, from: .local),
+                    let edge = proxy.convert(CGPoint(x: point.x + SegmentsMapStyle.tapSlop, y: point.y), from: .local)
+                else { return }
+                let reach = SegmentsMapGeometry.meters(from: tap, to: edge)
+                onSelect(map.nearest(lat: tap.latitude, lng: tap.longitude, withinMeters: reach))
+            }
         }
         .overlay(alignment: .topTrailing) {
             VStack(spacing: 0) { MapZoomButtons(shown: shown, position: $position) }.padding(.top, coveredTop)

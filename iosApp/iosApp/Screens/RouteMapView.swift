@@ -54,11 +54,8 @@ struct RouteMapView: View {
                         // A cave's line arrow where the sketch's fit puts its centre, as the shared preview draws it.
                         if let lineArrowAt {
                             GeometryReader { geometry in
-                                if let at = map.sketchPlace(
-                                    point: lineArrowAt, width: geometry.size.width, height: geometry.size.height,
-                                    pad: RouteMarkerStyle.sketchPad)
-                                {
-                                    LineArrowMapMark().position(at.cgPoint)
+                                if let at = map.sketchPoint(lineArrowAt, in: geometry.size) {
+                                    LineArrowMapMark().position(at)
                                 }
                             }
                         }
@@ -68,10 +65,7 @@ struct RouteMapView: View {
                         if downstream {
                             Canvas { context, size in
                                 for piece in map.pieces.elements(as: MapLine.self) {
-                                    let points = piece.points.elements(as: GeoPoint.self).compactMap {
-                                        map.sketchPlace(
-                                            point: $0, width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad)?.cgPoint
-                                    }
+                                    let points = piece.points.elements(as: GeoPoint.self).compactMap { map.sketchPoint($0, in: size) }
                                     DownstreamChevrons.draw(
                                         along: points, in: context, fill: Color(.systemBackground), edge: .primary)
                                 }
@@ -84,11 +78,7 @@ struct RouteMapView: View {
                         // preview draws them (`AmenityMarks.uncrowded`).
                         if let marks = amenities?.marks, !marks.isEmpty {
                             GeometryReader { geometry in
-                                let placed = AmenityMarks.uncrowded(marks) {
-                                    map.sketchPlace(
-                                        point: $0.point, width: geometry.size.width, height: geometry.size.height,
-                                        pad: RouteMarkerStyle.sketchPad)?.cgPoint
-                                }
+                                let placed = AmenityMarks.uncrowded(marks) { map.sketchPoint($0.point, in: geometry.size) }
                                 ForEach(placed, id: \.mark.id) { item in
                                     AmenityMapMark(item.mark).position(item.at)
                                 }
@@ -107,6 +97,13 @@ struct RouteMapView: View {
         .onTapGesture {
             if !interactive { expand?() }
         }
+    }
+}
+
+extension RouteMap {
+    /// Where `point` falls on the sketch of this map at `size`, by the sketch's own fit, or nil off it.
+    fileprivate func sketchPoint(_ point: GeoPoint, in size: CGSize) -> CGPoint? {
+        sketchPlace(point: point, width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad)?.cgPoint
     }
 }
 
@@ -138,19 +135,15 @@ private struct LiveRouteMap: View {
     @State private var focused: Int32?
 
     var body: some View {
-        let drawnMarks = AmenityMarks.drawn(
-            amenities?.marks ?? [], span: region?.span.latitudeDelta ?? .infinity, centre: region?.center)
+        let drawnMarks = AmenityMarks.drawn(amenities?.marks ?? [], in: region)
         MapReader { proxy in
             mapContent(drawnMarks)
-                .highPriorityGesture(
-                    SpatialTapGesture().onEnded { tapped in
-                        guard let amenities else { return }
-                        if let mark = AmenityMarks.hit(drawnMarks, at: tapped.location, place: { proxy.convert($0, to: .local) }) {
-                            amenities.select(mark.id)
-                        } else if tapClosesAmenity, amenities.selected != nil {
-                            amenities.close?()
-                        }
-                    }, including: amenities == nil ? .subviews : .all)
+                .amenityTaps(
+                    drawnMarks, proxy: proxy, including: amenities == nil ? .subviews : .all,
+                    onMark: amenities.map { amenities in { amenities.select($0.id) } }
+                ) { _ in
+                    if tapClosesAmenity, let amenities, amenities.selected != nil { amenities.close?() }
+                }
         }
         // Over the tap gesture, not under it: inside, the map's high-priority tap would take the buttons' taps too.
         .overlay(alignment: .topTrailing) {
@@ -227,15 +220,9 @@ private struct LiveRouteMap: View {
                 .annotationTitles(.hidden)
             }
             if let lineArrowAt {
-                Annotation("", coordinate: lineArrowAt.coordinate, anchor: .center) { LineArrowMapMark() }
-                    .annotationTitles(.hidden)
+                LineArrowAnnotation(at: lineArrowAt)
             }
-            ForEach(drawnMarks, id: \.id) { mark in
-                Annotation("", coordinate: mark.point.coordinate, anchor: .center) {
-                    AmenityMapMark(mark)
-                }
-                .annotationTitles(.hidden)
-            }
+            AmenityMapMarks(marks: drawnMarks)
             if downstream {
                 let chevrons = lines.flatMap { DownstreamChevrons.along($0, region: region, width: size.width) }
                 ForEach(Array(chevrons.enumerated()), id: \.offset) { _, chevron in
@@ -384,6 +371,16 @@ enum RouteMarkerStyle {
     /// The first route over a second: 4 points, on a white casing 1.5 points each side.
     static let casedLine = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
     static let casing = StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
+}
+
+/// A cave's or cavern's line arrow on a MapKit map, centred on `at` and untitled: the page or row names the site.
+struct LineArrowAnnotation: MapContent {
+    let at: GeoPoint
+
+    var body: some MapContent {
+        Annotation("", coordinate: at.coordinate, anchor: .center) { LineArrowMapMark() }
+            .annotationTitles(.hidden)
+    }
 }
 
 /// A cave's or cavern's mark on a map (sites/cave-dive-sites, DESIGN.md "Place row"): the cave diver's line arrow in violet in a ringed
