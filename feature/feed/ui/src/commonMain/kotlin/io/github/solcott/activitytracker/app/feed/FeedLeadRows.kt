@@ -54,8 +54,5 @@ internal fun LazyListScope.uploadRows(state: FeedState) {
 
 /** The Your week card, the feed's first item (ui/app-shell): its folded Add opens the shell's Add, or here the same choices. */
 internal fun LazyListScope.yourWeek(state: FeedState, week: WeekSummary) {
-    item(key = "yourWeek") {
-        val items = shellAddItems(state.canRecord) { state.eventSink(FeedEvent.Add(it)) }
-        YourWeekCard(week, ShellAddChoices.label().string(), items)
-    }
+    item(key = "yourWeek") { YourWeekCard(week) }
 }

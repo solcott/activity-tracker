@@ -2,12 +2,10 @@ import SwiftUI
 
 /// The Your week card at the head of the athlete's feed (ui/app-shell, DESIGN.md "App shells"), as the shared `YourWeekCard` draws it:
 /// on dusk, "Your week" and the dates, this week's time, distance and activities, then seven day bars with today's white. Narrow, the
-/// figures sit over the bars; from 560 points wide, beside them. With no activities yet it folds to one row with Add (`ShellAddMenu`),
-/// and the week's first activity opens it. VoiceOver reads it as one sentence. Every word and number is Kotlin's (`YourWeekTexts`).
+/// figures sit over the bars; from 560 points wide, beside them. With no activities yet it folds to one row with no Add of its own (the
+/// bar or the pill has it), and the week's first activity opens it. VoiceOver reads it as one sentence. Every word and number is Kotlin's (`YourWeekTexts`).
 struct YourWeekCard: View {
     let week: WeekSummary
-    var canRecord = false
-    let add: (ShellAddKind) -> Void
     @Environment(\.stats) private var stats
     @Environment(\.colorScheme) private var scheme
     @State private var width: CGFloat = 0
@@ -50,18 +48,6 @@ struct YourWeekCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
-            ShellAddMenu(canRecord: canRecord, choose: add) {
-                HStack(spacing: 6) {
-                    Image(AppIcon.add).font(.subheadline.weight(.semibold))
-                    Text(ShellAddChoices.shared.label()).font(.subheadline.weight(.semibold))
-                }
-                .foregroundStyle(ShellColors.onDusk)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(ShellColors.selected, in: Capsule())
-                .frame(minHeight: 44)
-                .contentShape(Capsule())
-            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)

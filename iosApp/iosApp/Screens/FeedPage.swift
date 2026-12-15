@@ -138,11 +138,11 @@ struct FeedPage: View {
     }
 
     @ViewBuilder private var loaded: some View {
-        // The athlete's week heads their own feed (ui/app-shell), a section of its own on the page's ground; its folded Add offers
-        // Add's choices.
+        // The athlete's week heads their own feed (ui/app-shell), a section of its own on the page's ground; folded, it has no Add of
+        // its own (the bar or the pill has it).
         if let week = state.week {
             Section {
-                YourWeekCard(week: week, canRecord: state.canRecord) { send(FeedEvent.Add(kind: $0)) }
+                YourWeekCard(week: week)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }

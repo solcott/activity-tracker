@@ -55,14 +55,7 @@ internal fun FeedSideColumn(state: FeedState, web: Boolean, modifier: Modifier =
     Column(modifier.testTag(FeedSideTags.COLUMN), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (web) {
             state.week?.let { week ->
-                val items = shellAddItems(state.canRecord) { state.eventSink(FeedEvent.Add(it)) }
-                YourWeekCard(
-                    week,
-                    ShellAddChoices.label().string(),
-                    items,
-                    compact = true,
-                    onClick = { state.eventSink(FeedEvent.OpenGoals) },
-                )
+                YourWeekCard(week, compact = true, onClick = { state.eventSink(FeedEvent.OpenGoals) })
             }
             if (side.showsClubs) YourClubs(side, state.eventSink)
         }

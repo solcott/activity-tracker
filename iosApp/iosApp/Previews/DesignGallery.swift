@@ -467,7 +467,7 @@
         static func yourWeek(_ name: String) -> some View {
             ScrollView {
                 if let week = Samples.yourWeek[name] {
-                    YourWeekCard(week: week, canRecord: true) { _ in }.padding(16)
+                    YourWeekCard(week: week).padding(16)
                 }
             }
             .background(Color(.systemGroupedBackground))
