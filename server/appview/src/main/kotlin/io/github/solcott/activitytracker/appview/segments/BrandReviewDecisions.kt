@@ -78,7 +78,7 @@ class BrandReviewDecisions(
 ) {
     /** Every declared brand, by handle, with what the review needs. */
     suspend fun entries(): List<BrandEntry> = db.tx {
-        val reserved = reservedNames(clock)
+        val reserved = reservedNames()
         Organizations.join(Actors, JoinType.INNER, Organizations.did, Actors.did)
             .join(BrandReviews, JoinType.LEFT, Organizations.did, BrandReviews.did)
             .selectAll()
@@ -129,7 +129,7 @@ class BrandReviewDecisions(
         }
         decide(did, domain, BrandDecision.APPROVED, by)
         val name = entry.name?.trim()?.takeIf { it.isNotEmpty() }
-        val owned = name != null && db.tx { reservedNames(clock).match(name) } != null
+        val owned = name != null && db.tx { reservedNames().match(name) } != null
         val reservation =
             if (reserve && name != null && !owned) {
                 identity.reserve(

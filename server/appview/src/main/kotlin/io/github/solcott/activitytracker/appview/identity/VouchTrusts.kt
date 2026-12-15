@@ -1,13 +1,11 @@
 package io.github.solcott.activitytracker.appview.identity
 
+import com.github.benmanes.caffeine.cache.Cache
+import io.github.solcott.activitytracker.appview.boundedCache
 import io.github.solcott.activitytracker.appview.db.TrustedVerifierKinds
 import io.github.solcott.activitytracker.appview.db.TrustedVerifiers
 import io.github.solcott.activitytracker.appview.segments.Boundary
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
-import java.util.Collections
-import java.util.WeakHashMap
-import kotlin.time.Clock
-import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -42,33 +40,24 @@ data class VouchTrust(
  * [ReservedNames.REFRESH] and dropped on each operator change ([invalidate]), so parsing a region's boundary isn't paid per view.
  */
 object VouchTrusts {
-    private class Loaded(val trusts: Map<String, VouchTrust>, val at: Instant)
-
-    private val cache: MutableMap<Database, Loaded> = Collections.synchronizedMap(WeakHashMap())
-    private val hostDomains: MutableMap<Database, ClubDomains> = Collections.synchronizedMap(WeakHashMap())
+    private val cache: Cache<Database, Map<String, VouchTrust>> =
+        boundedCache(ReservedNames.MAX_DATABASES, ttl = ReservedNames.REFRESH, weakKeys = true)
+    private val hostDomains: Cache<Database, ClubDomains> = boundedCache(ReservedNames.MAX_DATABASES, weakKeys = true)
 
     /** Sets the host domains [db]'s AppView serves under, which a root verifier's own domain must not be (its `ClubDomains`). */
     fun register(db: Database, domains: ClubDomains) {
-        hostDomains[db] = domains
+        hostDomains.put(db, domains)
     }
 
     /** The host domains registered for this transaction's database; [ClubDomains.ANY] when none were. */
-    fun JdbcTransaction.domains(): ClubDomains = hostDomains[db] ?: ClubDomains.ANY
+    fun JdbcTransaction.domains(): ClubDomains = hostDomains.getIfPresent(db) ?: ClubDomains.ANY
 
     /** This database's vouching trusts: loaded at first use, again after [invalidate] and at most [ReservedNames.REFRESH] after. */
-    fun JdbcTransaction.loadedTrusts(clock: Clock = Clock.System): Map<String, VouchTrust> {
-        val now = clock.now()
-        cache[db]
-            ?.takeIf { now - it.at < ReservedNames.REFRESH }
-            ?.let {
-                return it.trusts
-            }
-        return load().also { cache[db] = Loaded(it, now) }
-    }
+    fun JdbcTransaction.loadedTrusts(): Map<String, VouchTrust> = cache.get(db) { load() }
 
     /** Drops [db]'s copy, so the next read loads the trusts again. */
     fun invalidate(db: Database) {
-        cache.remove(db)
+        cache.invalidate(db)
     }
 
     private fun JdbcTransaction.load(): Map<String, VouchTrust> {
