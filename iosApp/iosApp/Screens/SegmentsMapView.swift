@@ -133,9 +133,16 @@ private struct LiveSegmentsMap: View {
                     }
                     .annotationTitles(.hidden)
                 }
+                // A section's downstream chevrons from zoom 12 (segments/segment-direction): on browse only along the selected one.
+                let chevrons = lines.filter { $0.showsChevrons(selectionHalo: selectionHalo) }
+                    .flatMap { DownstreamChevrons.along($0.coordinates, region: region, width: size.width) }
+                ForEach(Array(chevrons.enumerated()), id: \.offset) { _, chevron in
+                    Annotation("", coordinate: chevron.coordinate, anchor: .center) { DownstreamChevronMark(angle: chevron.angle) }
+                        .annotationTitles(.hidden)
+                }
                 ForEach(drawnMarks, id: \.id) { mark in
                     Annotation("", coordinate: mark.point.coordinate, anchor: .center) {
-                        AmenityMapMark(glyph: mark.glyph, selected: mark.selected)
+                        AmenityMapMark(mark)
                     }
                     .annotationTitles(.hidden)
                 }
@@ -286,6 +293,11 @@ private struct SegmentsSketch: View {
                 default: TrailRatingStyle.stroke(path, in: context, rating: line.rating, trail: line.trail)
                 }
             }
+            // A section's downstream chevrons (segments/segment-direction), the sketch keeping the drawn lines' order.
+            for (drawn, placed) in zip(map.drawn.elements(as: MapSegment.self), map.sketch(width: size.width, height: size.height, pad: 16))
+            where drawn.showsChevrons(selectionHalo: selectionHalo) {
+                DownstreamChevrons.draw(along: placed.cgPoints, in: context, fill: Color(.systemBackground), edge: .primary)
+            }
         }
         .background(Color(.quaternarySystemFill))
         .overlay {
@@ -309,7 +321,7 @@ private struct SegmentsSketch: View {
                 GeometryReader { geometry in
                     let placed = SegmentsSketchMarks.placed(amenityMarks, map: map, size: geometry.size, pad: 16)
                     ForEach(placed, id: \.mark.id) { item in
-                        AmenityMapMark(glyph: item.mark.glyph, selected: item.mark.selected).position(item.at)
+                        AmenityMapMark(item.mark).position(item.at)
                     }
                 }
             }
@@ -318,33 +330,16 @@ private struct SegmentsSketch: View {
     }
 }
 
-/// Where a segments sketch puts amenity discs: by the lines' own fit (`TileFit`, as `SegmentsMap.sketch` places the lines), keeping the
-/// ones the street-zoom rule draws at the latitude span the tile shows (`AmenityMarks.drawn`), the selected one last so it lies on top.
+/// Where a segments sketch puts amenity discs: by the lines' own fit (`TileFit`, as `SegmentsMap.sketch` places the lines), every one the
+/// tile has room for as the shared preview draws them (`AmenityMarks.uncrowded`: the selected one, then the harder rapid, the rest giving
+/// way where discs would overlap), the selected one last so it lies on top.
 enum SegmentsSketchMarks {
-    struct Placed {
-        let mark: AmenityMark
-        let at: CGPoint
-    }
-
-    static func placed(_ marks: [AmenityMark], map: SegmentsMap, size: CGSize, pad: Double) -> [Placed] {
-        let points = map.allPoints
+    static func placed(_ marks: [AmenityMark], map: SegmentsMap, size: CGSize, pad: Double) -> [AmenityMarks.Placed] {
         guard
             let fit = AppPackage.TileFit.Companion.shared.of(
-                points: points, width: size.width, height: size.height, pad: pad)
+                points: map.allPoints, width: size.width, height: size.height, pad: pad)
         else { return [] }
-        let drawn = AmenityMarks.drawn(marks, span: span(points, fit: fit, height: size.height), centre: nil)
-        return (drawn.filter { !$0.selected } + drawn.filter(\.selected))
-            .map { Placed(mark: $0, at: fit.place(point: $0.point).cgPoint) }
-    }
-
-    /// The degrees of latitude the tile's height shows under `fit`; unbounded when the lines have no height to measure by.
-    private static func span(_ points: [GeoPoint], fit: AppPackage.TileFit, height: Double) -> Double {
-        guard let north = points.max(by: { $0.lat < $1.lat }), let south = points.min(by: { $0.lat < $1.lat }),
-            north.lat > south.lat
-        else { return .infinity }
-        let drawnHeight = fit.place(point: south).y - fit.place(point: north).y
-        guard drawnHeight > 0 else { return .infinity }
-        return (north.lat - south.lat) * height / drawnHeight
+        return AmenityMarks.uncrowded(marks) { fit.place(point: $0.point).cgPoint }
     }
 }
 

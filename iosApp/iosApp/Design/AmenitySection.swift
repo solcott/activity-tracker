@@ -72,7 +72,7 @@ struct AmenityRowLabel: View {
 
     var body: some View {
         AppItemRow(Text(row.title), lines: row.line.map { [Text($0)] } ?? []) {
-            AmenityTile(glyph: row.glyph)
+            AmenityTile(glyph: row.glyph, numeral: row.numeral)
         }
         .figure(figure)
         .accessibilityElement(children: .ignore)
@@ -88,8 +88,8 @@ struct AmenityRowLabel: View {
     }
 }
 
-/// An open amenity row's lines (places/amenities): each detail's label with its value trailing (a link opening when tapped), its source,
-/// and one outlined Directions.
+/// An open amenity row's lines (places/amenities): each detail's label with its value trailing (a link opening when tapped),
+/// OpenStreetMap's description when it has one, its source, and one outlined Directions (none for a rapid, out on the water).
 struct AmenityRowDetails: View {
     let row: AmenityRow
     /// Whether Directions fills the width (a pinned card's), rather than a row's small button.
@@ -101,8 +101,13 @@ struct AmenityRowDetails: View {
             ForEach(Array(row.shownDetails.enumerated()), id: \.offset) { _, line in
                 AmenityDetailRow(line: line)
             }
+            if let about = row.about {
+                Text(about).font(.subheadline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            }
             Text(row.source).font(.footnote).foregroundStyle(.secondary)
-            AppSecondaryButton(row.directions, small: !wide, wide: wide, action: directions)
+            if row.offersDirections {
+                AppSecondaryButton(row.directions, small: !wide, wide: wide, action: directions)
+            }
         }
         .padding(.vertical, 4)
     }
@@ -130,12 +135,14 @@ private struct AmenityDetailRow: View {
 }
 
 /// An amenity kind's glyph in ink on a neutral tile (places/amenities): never a sign's colours, the violet or the amber. As wide as a
-/// summit's swatch, so names line up down a list of places.
+/// summit's swatch, so names line up down a list of places. A graded rapid's tile holds its class numeral ("IV") bold in ink in the
+/// glyph's place, never a trail rating's colours.
 struct AmenityTile: View {
     let glyph: AmenityGlyph
+    var numeral: String?
 
     var body: some View {
-        AmenityGlyphImage(glyph: glyph, side: 16)
+        AmenityFace(glyph: glyph, numeral: numeral, side: 16, numeralFont: .system(size: 12, weight: .bold))
             .foregroundStyle(.primary)
             .frame(width: 26, height: 26)
             .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -144,15 +151,27 @@ struct AmenityTile: View {
 }
 
 /// An amenity's disc on a map (places/amenities, the cave line arrow's mark family): its glyph in ink on the surface colour with a small
-/// shadow and a hairline ring that keeps it apart from a dark map; while selected, the violet ring and a size up. The rows carry it, so
-/// VoiceOver skips it.
+/// shadow and a hairline ring that keeps it apart from a dark map, or a graded rapid's class numeral in its place; while selected, the
+/// violet ring and a size up. The rows carry it, so VoiceOver skips it.
 struct AmenityMapMark: View {
     let glyph: AmenityGlyph
     let selected: Bool
+    var numeral: String?
+
+    init(glyph: AmenityGlyph, selected: Bool, numeral: String? = nil) {
+        self.glyph = glyph
+        self.selected = selected
+        self.numeral = numeral
+    }
+
+    /// `mark`'s disc: its glyph, or its numeral.
+    init(_ mark: AmenityMark) {
+        self.init(glyph: mark.glyph, selected: mark.selected, numeral: mark.numeral)
+    }
 
     var body: some View {
         let size: CGFloat = selected ? AmenityMarks.selectedSize : AmenityMarks.size
-        AmenityGlyphImage(glyph: glyph, side: selected ? 18 : 14)
+        AmenityFace(glyph: glyph, numeral: numeral, side: selected ? 18 : 14, numeralFont: .system(size: selected ? 12 : 10, weight: .bold))
             .foregroundStyle(Color.primary)
             .frame(width: size, height: size)
             .background(Color(.systemBackground), in: Circle())
@@ -168,18 +187,71 @@ struct AmenityMapMark: View {
     }
 }
 
+/// What a tile or disc holds: a graded rapid's numeral, or its kind's glyph.
+private struct AmenityFace: View {
+    let glyph: AmenityGlyph
+    let numeral: String?
+    let side: CGFloat
+    let numeralFont: Font
+
+    var body: some View {
+        if let numeral {
+            Text(verbatim: numeral).font(numeralFont).lineLimit(1).fixedSize()
+        } else {
+            AmenityGlyphImage(glyph: glyph, side: side)
+        }
+    }
+}
+
 /// An amenity kind's glyph fitted inside a `side`-point square, so a wide symbol (the hut's lodge) keeps the same margin on its tile or
-/// disc as a narrow one rather than filling it edge to edge.
+/// disc as a narrow one rather than filling it edge to edge. A kind no SF Symbol says (put-ins, take-outs, portages and rapids, whose
+/// system arrows and walking figure read as download, upload and hike) draws the shared UI's drawable instead (`nativeDrawable`).
 private struct AmenityGlyphImage: View {
     let glyph: AmenityGlyph
     let side: CGFloat
 
     var body: some View {
-        Image(systemName: glyph.sfSymbol)
-            .resizable()
-            .fontWeight(.semibold)
-            .scaledToFit()
-            .frame(width: side, height: side)
+        if let drawable = glyph.nativeDrawable {
+            Image(drawable: drawable)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: side, height: side)
+        } else if let symbol = glyph.sfSymbol {
+            Image(systemName: symbol)
+                .resizable()
+                .fontWeight(.semibold)
+                .scaledToFit()
+                .frame(width: side, height: side)
+        }
+    }
+}
+
+/// The amenity discs a place's map draws and what a tap on one does (places/amenities): one card's (`AmenityList`), or a river page's
+/// Rapids and Along the way together, sharing one selection (`PathState.amenityMarks`, `SegmentState.amenityMarks`).
+struct MapAmenities {
+    let marks: [AmenityMark]
+    /// The open row's id, which raises the sheet.
+    let selected: String?
+    /// Where the map moves to frame the selected mark, once per request.
+    let focus: MapCameraRequest?
+    let select: (String) -> Void
+    /// Closes the open row, for a map whose card shows it (the enlarged segment map).
+    let close: (() -> Void)?
+
+    init(marks: [AmenityMark], selected: String?, focus: MapCameraRequest?, select: @escaping (String) -> Void, close: (() -> Void)? = nil)
+    {
+        self.marks = marks
+        self.selected = selected
+        self.focus = focus
+        self.select = select
+        self.close = close
+    }
+
+    init(_ list: AmenityList) {
+        self.init(
+            marks: list.shownMarks, selected: list.selected, focus: list.focus, select: { list.eventSink(list.markEvent(id: $0)) },
+            close: { list.eventSink(list.closeEvent) })
     }
 }
 
@@ -207,6 +279,24 @@ enum AmenityMarks {
         marks.compactMap { mark in place(mark.point.coordinate).map { (mark, hypot($0.x - point.x, $0.y - point.y)) } }
             .filter { $0.1 <= tapReach }
             .min { $0.1 < $1.1 }?.0
+    }
+
+    /// A mark a stand-in draws and where.
+    struct Placed {
+        let mark: AmenityMark
+        let at: CGPoint
+    }
+
+    /// Where a stand-in (a map's sketch, which has no zoom) draws `marks`, placed by `place`: every one it has room for, as the shared
+    /// preview does. By Kotlin's `AmenityMark.priority` (the selected one, then the harder rapid), a disc whose centre falls within a disc's
+    /// width of one already kept drops out rather than overlap it; the kept ones come lowest first, so the selected one lies on top.
+    static func uncrowded(_ marks: [AmenityMark], place: (AmenityMark) -> CGPoint?) -> [Placed] {
+        var kept: [Placed] = []
+        for mark in AmenityMark.Companion.shared.byPriority(marks: marks) {
+            guard let at = place(mark), !kept.contains(where: { hypot($0.at.x - at.x, $0.at.y - at.y) < size }) else { continue }
+            kept.append(Placed(mark: mark, at: at))
+        }
+        return kept.reversed()
     }
 
     private static func distance(_ mark: AmenityMark, _ centre: CLLocationCoordinate2D?) -> Double {

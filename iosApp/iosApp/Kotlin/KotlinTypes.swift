@@ -876,6 +876,11 @@ typealias TagGroup = SegmentPackage.TagGroup
 typealias WaterStepper = SegmentPackage.WaterStepper
 typealias SignSpot = SegmentPackage.SignSpot
 typealias SpotGlyph = SegmentPackage.SpotGlyph
+// A whitewater section's class tile, flow block and texts (segments/whitewater-sections).
+typealias SignClass = SegmentPackage.SignClass
+typealias RiverFlowBlock = SegmentPackage.RiverFlowBlock
+typealias FlowBar = SegmentPackage.FlowBar
+typealias RiverTexts = SegmentPackage.RiverTexts
 // An indoor venue's glyphs, sign chips and texts (sites/venues).
 typealias VenueGlyph = SegmentPackage.VenueGlyph
 typealias SignChip = SegmentPackage.SignChip

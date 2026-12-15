@@ -1662,6 +1662,17 @@
         }
       }
     },
+    "amenity_kind_egress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take-out"
+          }
+        }
+      }
+    },
     "amenity_kind_hut" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1680,6 +1691,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parking"
+          }
+        }
+      }
+    },
+    "amenity_kind_portage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portage"
+          }
+        }
+      }
+    },
+    "amenity_kind_put_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put-in"
+          }
+        }
+      }
+    },
+    "amenity_kind_put_in_egress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put-in and take-out"
+          }
+        }
+      }
+    },
+    "amenity_kind_rapid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapid"
           }
         }
       }
@@ -1801,6 +1856,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ off trail"
+          }
+        }
+      }
+    },
+    "amenity_rapid_class_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Class %1$@ rapid"
           }
         }
       }
@@ -2076,6 +2142,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nearby"
+          }
+        }
+      }
+    },
+    "amenity_title_rapids" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapids"
           }
         }
       }
@@ -31010,6 +31087,17 @@
         }
       }
     },
+    "map_browse_open_section" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open section"
+          }
+        }
+      }
+    },
     "map_browse_open_segment" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33826,6 +33914,17 @@
         }
       }
     },
+    "path_figure_gradient" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gradient"
+          }
+        }
+      }
+    },
     "path_figure_length" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33833,6 +33932,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Length"
+          }
+        }
+      }
+    },
+    "path_figure_rapids" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapids"
           }
         }
       }
@@ -37533,6 +37643,380 @@
         }
       }
     },
+    "river_class" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Class %1$@"
+          }
+        }
+      }
+    },
+    "river_class_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Class %1$@"
+          }
+        }
+      }
+    },
+    "river_class_spoken_hardest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Class %1$@, hardest rapid %2$@"
+          }
+        }
+      }
+    },
+    "river_days_ago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ day ago"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ days ago"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "river_flow_cfs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ cfs"
+          }
+        }
+      }
+    },
+    "river_flow_cms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ m³/s"
+          }
+        }
+      }
+    },
+    "river_gauge_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USGS gauge · %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "river_gauge_open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the gauge on USGS"
+          }
+        }
+      }
+    },
+    "river_gauge_unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USGS gauge · %1$@"
+          }
+        }
+      }
+    },
+    "river_gradient_imperial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ft/mi"
+          }
+        }
+      }
+    },
+    "river_gradient_metric" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ m/km"
+          }
+        }
+      }
+    },
+    "river_hours_ago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ hour ago"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ hours ago"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "river_kicker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whitewater"
+          }
+        }
+      }
+    },
+    "river_minutes_ago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ min ago"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ min ago"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "river_no_gauge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No flow gauge for this section."
+          }
+        }
+      }
+    },
+    "river_now_high" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High now"
+          }
+        }
+      }
+    },
+    "river_now_low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low now"
+          }
+        }
+      }
+    },
+    "river_now_runnable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runnable now"
+          }
+        }
+      }
+    },
+    "river_range_cfs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@ cfs"
+          }
+        }
+      }
+    },
+    "river_range_cms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@ m³/s"
+          }
+        }
+      }
+    },
+    "river_section" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section"
+          }
+        }
+      }
+    },
+    "river_stale_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last reading %1$@ · USGS gauge · %2$@"
+          }
+        }
+      }
+    },
+    "river_trend_falling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falling"
+          }
+        }
+      }
+    },
+    "river_trend_rising" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rising"
+          }
+        }
+      }
+    },
+    "river_trend_steady" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady"
+          }
+        }
+      }
+    },
+    "river_verdict_high" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        }
+      }
+    },
+    "river_verdict_low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        }
+      }
+    },
+    "river_verdict_runnable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runnable"
+          }
+        }
+      }
+    },
     "route_ascent_count" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39612,6 +40096,17 @@
         }
       }
     },
+    "segment_one_way_downstream" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downstream only"
+          }
+        }
+      }
+    },
     "segment_one_way_eastbound" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39993,6 +40488,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ downhill only"
+          }
+        }
+      }
+    },
+    "segment_sports_one_way_downstream" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ downstream only"
           }
         }
       }
@@ -49233,6 +49739,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accessibility"
+          }
+        }
+      }
+    },
+    "trail_detail_whitewater_class" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whitewater class"
           }
         }
       }

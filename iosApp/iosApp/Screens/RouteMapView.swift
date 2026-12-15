@@ -32,8 +32,11 @@ struct RouteMapView: View {
     /// Where a cave's or cavern's line arrow stands (sites/cave-dive-sites): its centre, on the live map and the sketch alike.
     var lineArrowAt: GeoPoint?
     /// The place's amenities (places/amenities): their discs under a street-level span, the selected one always, a tap on one selecting
-    /// its row, and the map moving to `AmenityList.focus` once per request. The sketch draws the selected one alone.
-    var amenities: AmenityList?
+    /// its row, and the map moving to `MapAmenities.focus` once per request. The sketch draws every one it has room for.
+    var amenities: MapAmenities?
+    /// Whether the line carries downstream chevrons (segments/segment-direction: a one-way paddle segment's), from zoom 12 on the live
+    /// map and always on the sketch.
+    var downstream = false
     /// Whether a tap away from every disc closes the open amenity (the enlarged segment map, whose card shows it).
     var tapClosesAmenity = false
 
@@ -44,7 +47,7 @@ struct RouteMapView: View {
             if liveMaps {
                 LiveRouteMap(
                     map: map, interactive: interactive, overlayTop: overlayTop, overlayBottom: overlayBottom, cut: cut, area: area,
-                    lineArrowAt: lineArrowAt, amenities: amenities, tapClosesAmenity: tapClosesAmenity)
+                    lineArrowAt: lineArrowAt, amenities: amenities, tapClosesAmenity: tapClosesAmenity, downstream: downstream)
             } else {
                 RouteSketch(area: area) { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
                     .overlay {
@@ -61,14 +64,33 @@ struct RouteMapView: View {
                         }
                     }
                     .overlay {
-                        // The selected amenity's disc where the sketch's fit puts it, as a live map at any span draws it.
-                        if let selected = amenities?.shownMarks.first(where: \.selected) {
+                        // The downstream chevrons along the line, placed by the sketch's fit (segments/segment-direction).
+                        if downstream {
+                            Canvas { context, size in
+                                for piece in map.pieces.elements(as: MapLine.self) {
+                                    let points = piece.points.elements(as: GeoPoint.self).compactMap {
+                                        map.sketchPlace(
+                                            point: $0, width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad)?.cgPoint
+                                    }
+                                    DownstreamChevrons.draw(
+                                        along: points, in: context, fill: Color(.systemBackground), edge: .primary)
+                                }
+                            }
+                            .accessibilityHidden(true)
+                        }
+                    }
+                    .overlay {
+                        // The amenity and rapid discs where the sketch's fit puts them, every one it has room for, as the shared
+                        // preview draws them (`AmenityMarks.uncrowded`).
+                        if let marks = amenities?.marks, !marks.isEmpty {
                             GeometryReader { geometry in
-                                if let at = map.sketchPlace(
-                                    point: selected.point, width: geometry.size.width, height: geometry.size.height,
-                                    pad: RouteMarkerStyle.sketchPad)
-                                {
-                                    AmenityMapMark(glyph: selected.glyph, selected: true).position(at.cgPoint)
+                                let placed = AmenityMarks.uncrowded(marks) {
+                                    map.sketchPlace(
+                                        point: $0.point, width: geometry.size.width, height: geometry.size.height,
+                                        pad: RouteMarkerStyle.sketchPad)?.cgPoint
+                                }
+                                ForEach(placed, id: \.mark.id) { item in
+                                    AmenityMapMark(item.mark).position(item.at)
                                 }
                             }
                         }
@@ -103,8 +125,9 @@ private struct LiveRouteMap: View {
     let cut: Bool
     let area: Bool
     let lineArrowAt: GeoPoint?
-    let amenities: AmenityList?
+    let amenities: MapAmenities?
     let tapClosesAmenity: Bool
+    let downstream: Bool
 
     @State private var position: MapCameraPosition = .automatic
     @State private var size: CGSize = .zero
@@ -116,16 +139,16 @@ private struct LiveRouteMap: View {
 
     var body: some View {
         let drawnMarks = AmenityMarks.drawn(
-            amenities?.shownMarks ?? [], span: region?.span.latitudeDelta ?? .infinity, centre: region?.center)
+            amenities?.marks ?? [], span: region?.span.latitudeDelta ?? .infinity, centre: region?.center)
         MapReader { proxy in
             mapContent(drawnMarks)
                 .highPriorityGesture(
                     SpatialTapGesture().onEnded { tapped in
                         guard let amenities else { return }
                         if let mark = AmenityMarks.hit(drawnMarks, at: tapped.location, place: { proxy.convert($0, to: .local) }) {
-                            amenities.eventSink(amenities.markEvent(id: mark.id))
+                            amenities.select(mark.id)
                         } else if tapClosesAmenity, amenities.selected != nil {
-                            amenities.eventSink(amenities.closeEvent)
+                            amenities.close?()
                         }
                     }, including: amenities == nil ? .subviews : .all)
         }
@@ -209,9 +232,16 @@ private struct LiveRouteMap: View {
             }
             ForEach(drawnMarks, id: \.id) { mark in
                 Annotation("", coordinate: mark.point.coordinate, anchor: .center) {
-                    AmenityMapMark(glyph: mark.glyph, selected: mark.selected)
+                    AmenityMapMark(mark)
                 }
                 .annotationTitles(.hidden)
+            }
+            if downstream {
+                let chevrons = lines.flatMap { DownstreamChevrons.along($0, region: region, width: size.width) }
+                ForEach(Array(chevrons.enumerated()), id: \.offset) { _, chevron in
+                    Annotation("", coordinate: chevron.coordinate, anchor: .center) { DownstreamChevronMark(angle: chevron.angle) }
+                        .annotationTitles(.hidden)
+                }
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))

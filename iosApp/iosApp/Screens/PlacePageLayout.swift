@@ -97,15 +97,18 @@ extension PlacePageLayout where Lines == EmptyView {
 
 extension PlacePageLayout where Docked == EmptyView, Map == PlaceRouteMap {
     /// A segment's or a dive site's page: its route map (`routeMap`, the ground's colour without one) filling the page with its
-    /// `amenities`' discs, nothing docked; an amenity selected on the map raises the sheet so its row shows.
+    /// `amenities`' discs (and a river segment's `downstream` chevrons), nothing docked; an amenity selected on the map raises the
+    /// sheet so its row shows.
     init(
-        sign: PlaceSign, routeMap: RouteMap?, lineArrowAt: GeoPoint? = nil, amenities: AmenityList? = nil,
+        sign: PlaceSign, routeMap: RouteMap?, lineArrowAt: GeoPoint? = nil, amenities: MapAmenities? = nil, downstream: Bool = false,
         @ViewBuilder lines: @escaping () -> Lines, @ViewBuilder list: @escaping () -> ListContent
     ) {
         self.init(
             sign: sign, lines: lines,
             map: {
-                PlaceRouteMap(map: routeMap, lineArrowAt: lineArrowAt, amenities: amenities, coveredTop: $0, coveredBottom: $1)
+                PlaceRouteMap(
+                    map: routeMap, lineArrowAt: lineArrowAt, amenities: amenities, downstream: downstream, coveredTop: $0,
+                    coveredBottom: $1)
             }, list: { _ in list() },
             docked: { EmptyView() }, raisesSheet: amenities?.selected)
     }
@@ -113,7 +116,7 @@ extension PlacePageLayout where Docked == EmptyView, Map == PlaceRouteMap {
 
 extension PlacePageLayout where Docked == EmptyView, Map == PlaceRouteMap, Lines == EmptyView {
     init(
-        sign: PlaceSign, routeMap: RouteMap?, lineArrowAt: GeoPoint? = nil, amenities: AmenityList? = nil,
+        sign: PlaceSign, routeMap: RouteMap?, lineArrowAt: GeoPoint? = nil, amenities: MapAmenities? = nil,
         @ViewBuilder list: @escaping () -> ListContent
     ) {
         self.init(sign: sign, routeMap: routeMap, lineArrowAt: lineArrowAt, amenities: amenities, lines: { EmptyView() }, list: list)
@@ -124,7 +127,8 @@ extension PlacePageLayout where Docked == EmptyView, Map == PlaceRouteMap, Lines
 struct PlaceRouteMap: View {
     let map: RouteMap?
     var lineArrowAt: GeoPoint?
-    var amenities: AmenityList?
+    var amenities: MapAmenities?
+    var downstream = false
     let coveredTop: CGFloat
     let coveredBottom: CGFloat
 
@@ -132,7 +136,7 @@ struct PlaceRouteMap: View {
         if let map {
             RouteMapView(
                 map: map, height: nil, interactive: true, overlayTop: coveredTop, overlayBottom: coveredBottom, lineArrowAt: lineArrowAt,
-                amenities: amenities)
+                amenities: amenities, downstream: downstream)
         } else {
             Color(.secondarySystemBackground)
         }

@@ -15,7 +15,9 @@ import SwiftUI
 /// marked and the selected one shaded (`PathProfile`), and scrubbing it marks the spot on the map. Its conditions (segments/trail-reports)
 /// head the list (`PathConditionsSection`), a closed segment's row says so under its name, and the map labels a closed line Closed. What it
 /// says is Kotlin's (`PathTexts`, `TrailReportTexts`). What's along the trail (places/amenities) is a card after the description
-/// (`AmenitySection`) and discs on the map, sharing the page's selection. Named so because `PathView` is the lexicon's.
+/// (`AmenitySection`) and discs on the map, sharing the page's selection. A whitewater section (segments/whitewater-sections) has the water
+/// sign with its class tile, its flow leading Conditions (`RiverFlowView`, on the environment's clock), and its Rapids card before Along
+/// the way, their numeral discs on the map with the line's downstream chevrons. Named so because `PathView` is the lexicon's.
 struct PathPage: View {
     let state: PathState
     @State private var memory = SegmentsMapMemory()
@@ -24,6 +26,7 @@ struct PathPage: View {
     /// The query as typed, held here so the field follows each keystroke; it edits the state's field and follows it back.
     @State private var query: TextFieldModel
     @Environment(\.stats) private var stats
+    @Environment(\.clock) private var clock
 
     init(state: PathState) {
         self.state = state
@@ -35,7 +38,8 @@ struct PathPage: View {
             if let sign = state.sign(units: stats.units) {
                 // Beside the map the profile docks under it; on a phone it is the list's first row, so everything under the map scrolls
                 // together.
-                PlacePageLayout(sign: sign, raisesSheet: state.selected?.value ?? state.amenities?.selected) { top, bottom in
+                PlacePageLayout(sign: sign, raisesSheet: state.selected?.value ?? state.rapids?.selected ?? state.amenities?.selected) {
+                    top, bottom in
                     map(coveredTop: top, coveredBottom: bottom)
                 } list: { wide in
                     list(wide: wide)
@@ -135,8 +139,8 @@ struct PathPage: View {
             onViewport: { send(PathEvent.ViewportChanged(viewport: $0)) },
             onSelect: { send(state.selectEvent(uri: $0)) },
             marker: state.profilePoint(x: scrubbed), closed: closedLines, coveredTop: coveredTop,
-            coveredBottom: coveredBottom, amenityMarks: state.amenities?.shownMarks ?? [],
-            onAmenity: { id in if let amenities = state.amenities { amenities.eventSink(amenities.markEvent(id: id)) } })
+            coveredBottom: coveredBottom, amenityMarks: state.amenityMarks.elements(as: AmenityMark.self),
+            onAmenity: { state.selectMark(id: $0) })
     }
 
     /// The lines the map marks Closed (segments/trail-reports).
@@ -165,7 +169,7 @@ struct PathPage: View {
             List {
                 if !wide {
                     // The middle detent shows the sign and the conditions, or this profile without them (ui/card-pages).
-                    profile.listRowSeparator(.hidden).leadUnless(state.conditions != nil || state.profileChart == nil)
+                    profile.listRowSeparator(.hidden).leadUnless(state.showsConditions || state.profileChart == nil)
                 }
                 // Who looks after it (segments/trail-updates), under the sign.
                 if let landManager = state.landManager {
@@ -174,18 +178,23 @@ struct PathPage: View {
                 if let steward = state.steward {
                     StewardLineView(line: steward) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
                 }
-                // Its conditions next, so a closure always shows; then the land manager's photo and description (segments/path-media)
-                // in the header. Its numbers are on the sign.
-                if let conditions = state.conditions {
+                // Its conditions next, so a closure always shows, a section's flow after its official status; then the land manager's
+                // photo and description (segments/path-media) in the header. Its numbers are on the sign.
+                if state.showsConditions {
                     PathConditionsSection(
-                        card: conditions, open: { send(state.openSegmentEvent(uri: $0)) },
+                        card: state.conditions, flow: state.flow(now: clock.now, units: stats.units),
+                        open: { send(state.openSegmentEvent(uri: $0)) },
                         openPhoto: { send(PathEvent.OpenPhoto(index: Int32($0))) },
                         openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) }, lead: true
                     )
                 }
                 header
                 RefreshStatusView(state: state.content, errorKind: .LoadPath, retry: retry).listStatusRow()
-                // What's along the way (places/amenities), after the description and before Trail details.
+                // A section's rapids down the river (segments/path-page), then what's along the way (places/amenities), after the
+                // description and before Trail details.
+                if let rapids = state.rapids {
+                    AmenitySection(list: rapids, plain: true)
+                }
                 if let amenities = state.amenities {
                     AmenitySection(list: amenities, plain: true)
                 }
@@ -231,7 +240,7 @@ struct PathPage: View {
                 // The layout raises the sheet from its lowest for it (`raisesSheet`), so its row shows.
                 withAnimation { proxy.scrollTo(selected, anchor: .center) }
             }
-            .onChange(of: state.amenities?.selected) { _, selected in
+            .onChange(of: state.rapids?.selected ?? state.amenities?.selected) { _, selected in
                 guard let selected else { return }
                 withAnimation { proxy.scrollTo(selected, anchor: .center) }
             }
@@ -402,7 +411,10 @@ private struct PathSearch: ViewModifier {
 /// with its tags and riders, Closed ones first in red with their symbol, each opening its segment, and the trail's newest photos with
 /// See all. Kotlin's `PathConditionsCard` says what each shows.
 struct PathConditionsSection: View {
-    let card: PathConditionsCard
+    /// The card's reports, status and photos; none on a section with nothing but its flow.
+    let card: PathConditionsCard?
+    /// A section's flow (segments/path-page), after any official status and before the reports.
+    var flow: RiverFlowBlock?
     let open: (String) -> Void
     let openPhoto: (Int) -> Void
     var openWorkday: (String) -> Void = { _ in }
@@ -413,16 +425,22 @@ struct PathConditionsSection: View {
     var body: some View {
         Section {
             // What the trail's steward says leads the card (segments/trail-updates).
-            if let steward = card.steward {
+            if let steward = card?.steward {
                 StewardCardRows(card: steward, openWorkday: openWorkday, lead: lead)
             }
-            if let band = card.official {
+            if let band = card?.official {
                 OfficialBandView(band: band)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .leadUnless(!lead)
             }
-            ForEach(card.shownSegments, id: \.uri) { row in
+            if let flow {
+                RiverFlowView(block: flow)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .leadUnless(!lead)
+            }
+            ForEach(card?.shownSegments ?? [], id: \.uri) { row in
                 AppListRow(background: .clear, opens: { open(row.uri) }) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: row.name).font(.body.weight(.medium))
@@ -448,9 +466,8 @@ struct PathConditionsSection: View {
                 .accessibilityAddTraits(.isButton)
                 .leadUnless(!lead)
             }
-            let photos = card.shownPhotos
-            if !photos.isEmpty {
-                TrailPhotoStrip(photos: photos, more: card.morePhotos, size: 72, open: openPhoto)
+            if let card, !card.shownPhotos.isEmpty {
+                TrailPhotoStrip(photos: card.shownPhotos, more: card.morePhotos, size: 72, open: openPhoto)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .leadUnless(!lead)
@@ -464,7 +481,7 @@ struct PathConditionsSection: View {
             }
         } header: {
             // Its heading in the system's header type, with how many of its segments have reports under it.
-            SectionHeader(Text(.trailConditionsTitle), help: card.summary.map { Text($0) })
+            SectionHeader(Text(.trailConditionsTitle), help: card?.summary.map { Text($0) })
         }
     }
 }
