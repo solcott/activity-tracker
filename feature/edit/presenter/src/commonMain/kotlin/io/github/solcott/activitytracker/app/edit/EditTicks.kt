@@ -71,13 +71,13 @@ internal class TickEdits {
         sheet = SheetDraft(route.view, route.ref, listed = true, index = null, result = null, moreOpen = false, felt = given(route.view))
     }
 
-    /** Opens the sheet on [rows]' tick at [index], as it was saved. */
     /** One tick per route: a route this activity already ticks opens that tick, any other a new one. */
     fun pick(uri: String, rows: List<TickRow>, note: TextFieldState) {
         val ticked = rows.indexOfFirst { it.listed && it.route.uri.value == uri }
         if (ticked >= 0) open(rows, ticked, note) else known[uri]?.let { open(it, note) }
     }
 
+    /** Opens the sheet on [rows]' tick at [index], as it was saved. */
     fun open(rows: List<TickRow>, index: Int, note: TextFieldState) {
         val row = rows.getOrNull(index) ?: return
         note.setTextAndPlaceCursorAtEnd(row.tick.note.orEmpty())
