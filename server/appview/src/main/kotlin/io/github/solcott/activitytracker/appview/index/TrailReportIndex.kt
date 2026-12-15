@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.PhotoBlobTable
+import io.github.solcott.activitytracker.appview.db.ReportTables
+import io.github.solcott.activitytracker.appview.db.ReportTagTable
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReportTags
@@ -62,7 +64,7 @@ internal fun JdbcTransaction.upsertTrailReport(json: JsonObject, author: Did, ur
     // A report stays on the segment it was accepted for: a rewrite naming another would skip the checks below, so it's ignored.
     if (stored != null && stored[TrailReports.segmentUri] != segment.value.take(MAX_URI_LENGTH)) return
     if (tags.isEmpty() && photos.isEmpty()) {
-        if (stored != null) deleteTrailReports(listOf(uri.value))
+        if (stored != null) deleteReports(ReportTables.TRAIL, listOf(uri.value))
         return
     }
     if (stored == null && !mayReport(segment.value, author.value, now)) return
@@ -80,11 +82,7 @@ internal fun JdbcTransaction.upsertTrailReport(json: JsonObject, author: Did, ur
         // Whether its author may post for the club is checked when read: their roles there can change.
         it[clubDid] = record.club?.value?.takeIf { did -> did.startsWith("did:") && did.length <= TrailReports.clubDid.width }
     }
-    TrailReportTags.deleteWhere { reportUri eq uri.value }
-    TrailReportTags.batchInsert(tags) { tag ->
-        this[TrailReportTags.reportUri] = uri.value
-        this[TrailReportTags.tag] = tag
-    }
+    replaceReportTags(TrailReportTags, uri.value, tags)
     replacePhotos(TrailReportBlobs, uri.value, author.value, photos)
 }
 
@@ -103,17 +101,29 @@ internal fun JdbcTransaction.replacePhotos(table: PhotoBlobTable, record: String
     }
 }
 
-/** Deleted reports, with their tags and photos. */
-internal fun JdbcTransaction.deleteTrailReports(uris: Collection<String>) {
-    if (uris.isEmpty()) return
-    TrailReportTags.deleteWhere { reportUri inList uris }
-    TrailReportBlobs.deleteWhere { reportUri inList uris }
-    TrailReports.deleteWhere { TrailReports.uri inList uris }
+/** [report]'s condition tags in [table], replaced by [tags]. */
+internal fun JdbcTransaction.replaceReportTags(table: ReportTagTable, report: String, tags: List<String>) {
+    table.deleteWhere { table.reportUri eq report }
+    table.batchInsert(tags) { tag ->
+        this[table.reportUri] = report
+        this[table.tag] = tag
+    }
 }
 
-/** [author]'s reports, for a deleted account. */
-internal fun JdbcTransaction.deleteTrailReportsBy(author: Did) =
-    deleteTrailReports(TrailReports.select(TrailReports.uri).where { TrailReports.authorDid eq author.value }.map { it[TrailReports.uri] })
+/** Deleted reports of [tables]' kind, with their tags and photos. */
+internal fun JdbcTransaction.deleteReports(tables: ReportTables, uris: Collection<String>) {
+    if (uris.isEmpty()) return
+    tables.tags.deleteWhere { tables.tags.reportUri inList uris }
+    tables.blobs.deleteWhere { tables.blobs.recordUri inList uris }
+    tables.reports.deleteWhere { tables.uri inList uris }
+}
+
+/** [author]'s reports of [tables]' kind, for a deleted account. */
+internal fun JdbcTransaction.deleteReportsBy(tables: ReportTables, author: Did) =
+    deleteReports(tables, tables.reports.select(tables.uri).where { tables.authorDid eq author.value }.map { it[tables.uri] })
+
+/** [author]'s trail reports, for a deleted account. */
+internal fun JdbcTransaction.deleteTrailReportsBy(author: Did) = deleteReportsBy(ReportTables.TRAIL, author)
 
 /**
  * Whether [did] may report on [segment] at [now]: it's an active run segment, never a lift ([suggestable]), they have an effort on it, of

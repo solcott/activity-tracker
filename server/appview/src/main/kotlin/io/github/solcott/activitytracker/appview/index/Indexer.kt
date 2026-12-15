@@ -66,6 +66,7 @@ import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RaceOptIns
 import io.github.solcott.activitytracker.appview.db.RecordShadows
+import io.github.solcott.activitytracker.appview.db.ReportTables
 import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.RouteCreations
 import io.github.solcott.activitytracker.appview.db.RouteTicks
@@ -845,10 +846,10 @@ class Indexer(
             }
 
             Nsid.FEED_TRAIL_REPORT -> {
-                if (placement.origin == Origins.REPO) deleteTrailReports(listOf(uri.value))
+                if (placement.origin == Origins.REPO) deleteReports(ReportTables.TRAIL, listOf(uri.value))
             }
             Nsid.FEED_SITE_REPORT -> {
-                if (placement.origin == Origins.REPO) deleteSiteReports(listOf(uri.value))
+                if (placement.origin == Origins.REPO) deleteReports(ReportTables.SITE, listOf(uri.value))
             }
 
             Nsid.FORMY_ACTIVITY -> {

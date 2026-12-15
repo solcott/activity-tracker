@@ -515,11 +515,7 @@ object TrailReports : Table("trail_reports") {
 }
 
 /** Each trail report's known condition tags. */
-object TrailReportTags : Table("trail_report_tags") {
-    val reportUri = varchar("report_uri", 512)
-    val tag = varchar("tag", 32)
-    override val primaryKey = PrimaryKey(reportUri, tag)
-}
+object TrailReportTags : ReportTagTable("trail_report_tags")
 
 /** Each trail report's photos in order, which `/img/media` serves while the report and its author are served. */
 object TrailReportBlobs : PhotoBlobTable("trail_report_blobs", recordColumn = "report_uri", didColumn = "author_did") {
@@ -810,11 +806,7 @@ object SiteReports : Table("site_reports") {
 }
 
 /** Each site report's known condition tags. */
-object SiteReportTags : Table("site_report_tags") {
-    val reportUri = varchar("report_uri", 512)
-    val tag = varchar("tag", 32)
-    override val primaryKey = PrimaryKey(reportUri, tag)
-}
+object SiteReportTags : ReportTagTable("site_report_tags")
 
 /** Each site report's photos in order: what the media redirect serves while the report and its author are. */
 object SiteReportBlobs : PhotoBlobTable("site_report_blobs", recordColumn = "report_uri", didColumn = "author_did") {

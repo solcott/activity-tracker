@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ReportTables
 import io.github.solcott.activitytracker.appview.db.SiteReportBlobs
 import io.github.solcott.activitytracker.appview.db.SiteReportTags
 import io.github.solcott.activitytracker.appview.db.SiteReports
@@ -30,8 +31,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.batchInsert
-import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.upsert
@@ -72,7 +71,7 @@ internal fun JdbcTransaction.upsertSiteReport(json: JsonObject, author: Did, uri
     val tags = SiteConditionGroup.keep(kind, record.conditions.orEmpty().take(SiteReportRecord.MAX_CONDITIONS))
     val waterTemp = record.waterTemp?.takeIf { SiteKind.isWater(kind) && it in SiteReportRecord.WATER_TEMPS }
     if (tags.isEmpty() && waterTemp == null && photos.isEmpty()) {
-        if (stored != null) deleteSiteReports(listOf(uri.value))
+        if (stored != null) deleteReports(ReportTables.SITE, listOf(uri.value))
         return
     }
     if (stored == null && !mayReportSite(site, author.value, now)) return
@@ -99,25 +98,12 @@ private fun JdbcTransaction.writeSiteReport(report: KeptSiteReport, stored: Resu
         it[indexedAt] = stored?.get(SiteReports.indexedAt) ?: now
         it[dayUtc] = stored?.get(SiteReports.dayUtc) ?: utcDate(now).toString()
     }
-    SiteReportTags.deleteWhere { reportUri eq report.uri }
-    SiteReportTags.batchInsert(report.content.tags) { tag ->
-        this[SiteReportTags.reportUri] = report.uri
-        this[SiteReportTags.tag] = tag
-    }
+    replaceReportTags(SiteReportTags, report.uri, report.content.tags)
     replacePhotos(SiteReportBlobs, report.uri, report.author, report.content.photos)
 }
 
-/** Deleted site reports, with their tags and photos. */
-internal fun JdbcTransaction.deleteSiteReports(uris: Collection<String>) {
-    if (uris.isEmpty()) return
-    SiteReportTags.deleteWhere { reportUri inList uris }
-    SiteReportBlobs.deleteWhere { reportUri inList uris }
-    SiteReports.deleteWhere { SiteReports.uri inList uris }
-}
-
 /** [author]'s site reports, for a deleted account. */
-internal fun JdbcTransaction.deleteSiteReportsBy(author: Did) =
-    deleteSiteReports(SiteReports.select(SiteReports.uri).where { SiteReports.authorDid eq author.value }.map { it[SiteReports.uri] })
+internal fun JdbcTransaction.deleteSiteReportsBy(author: Did) = deleteReportsBy(ReportTables.SITE, author)
 
 /**
  * Whether [did] may report on [site] at [now]: it's an active crag or water spot, they have a visit there, of any visibility, from an
