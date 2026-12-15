@@ -99,7 +99,7 @@ fun YourWeekCard(
 @Composable
 private fun Folded(spoken: String, addLabel: String, addItems: ImmutableList<AppMenuItem>, colors: ShellColors) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = FOLDED_HEIGHT).padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = FOLDED_HEIGHT).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }) {
