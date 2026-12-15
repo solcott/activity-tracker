@@ -42,6 +42,9 @@ import io.github.solcott.activitytracker.lexicon.app.SurfBreak
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The shared place row (DESIGN.md, Place row): browse's rows with their swatch and distance as value over unit, the selected one marked,
@@ -190,26 +193,48 @@ private fun VenuePlaceRows() {
     }
 }
 
-/** Amenity rows (places/amenities): one per kind, its glyph in ink on the neutral tile, the kind's word and a distance along. */
+/** Amenity rows (places/amenities): one per kind on land, its glyph in ink on the neutral tile, the kind's word and a distance along. */
 @PreviewTest
 @Preview(name = "light", widthDp = 400, heightDp = 760, device = SCREENSHOT_DEVICE)
 @Preview(name = "dark", widthDp = 400, heightDp = 760, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
 @Composable
 private fun AmenityPlaceRows() {
-    ComponentPreview {
-        Column {
-            val glyphs = AmenityGlyph.entries
-            glyphs.forEachIndexed { index, glyph ->
-                PlaceRow(
-                    AmenityTexts.kind(glyph.kind),
-                    null,
-                    Modifier.lazyCardRow(first = index == 0, last = index == glyphs.lastIndex)
-                        .highlight(selected = index == 2, placement = HighlightPlacement.Fill)
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = BrowseMark.Amenity(glyph),
-                    value = ValueParts(AppText.written("${index + 1}.2"), AppText.named("amenity_km_in")),
-                )
-            }
+    ComponentPreview { AmenityRows((AmenityGlyph.entries - RIVER_GLYPHS).toImmutableList(), selected = 2) }
+}
+
+/**
+ * A river's amenity rows (segments/whitewater-sections): put-in, take-out, the two together, portage and an ungraded rapid by their glyphs,
+ * and a graded rapid by its class numeral on the same tile.
+ */
+@PreviewTest
+@Preview(name = "light", widthDp = 400, heightDp = 460, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark", widthDp = 400, heightDp = 460, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Composable
+private fun RiverAmenityPlaceRows() {
+    ComponentPreview { AmenityRows(RIVER_GLYPHS, selected = 0, gradedRapid = 4) }
+}
+
+/** The kinds that are a river's: drawn in a preview of their own. */
+private val RIVER_GLYPHS =
+    persistentListOf(AmenityGlyph.PutIn, AmenityGlyph.Egress, AmenityGlyph.PutInEgress, AmenityGlyph.Portage, AmenityGlyph.Rapid)
+
+/** A card of one row per [glyphs], the [selected] one shaded, then a rapid of class [gradedRapid] when given. */
+@Composable
+private fun AmenityRows(glyphs: ImmutableList<AmenityGlyph>, selected: Int, gradedRapid: Int? = null) {
+    val marks =
+        glyphs.map { AmenityTexts.kind(it.kind) to BrowseMark.Amenity(it) } +
+            listOfNotNull(gradedRapid?.let { AmenityTexts.kind(AmenityGlyph.Rapid.kind) to BrowseMark.Rapid(it) })
+    Column {
+        marks.forEachIndexed { index, (title, mark) ->
+            PlaceRow(
+                title,
+                null,
+                Modifier.lazyCardRow(first = index == 0, last = index == marks.lastIndex)
+                    .highlight(selected = index == selected, placement = HighlightPlacement.Fill)
+                    .highlightInset(placement = HighlightPlacement.Fill),
+                mark = mark,
+                value = ValueParts(AppText.written("${index + 1}.2"), AppText.named("amenity_km_in")),
+            )
         }
     }
 }

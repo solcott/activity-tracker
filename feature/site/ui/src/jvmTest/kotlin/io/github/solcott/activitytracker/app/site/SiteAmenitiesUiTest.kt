@@ -59,7 +59,8 @@ class SiteAmenitiesUiTest {
         onAllNodesWithTag(TestTags.AMENITY_MAP_MARK, useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag(TestTags.AMENITY_CARD))
         onNodeWithText("Nearby · 2").assertExists()
-        assertEquals(listOf<AmenityEvent>(AmenityEvent.Select("n4001:trailhead")), events)
+        // Marks draw by priority (selected, then a rapid's class, then the rest), so the first mark tapped is the parking.
+        assertEquals(listOf<AmenityEvent>(AmenityEvent.Select("w4002:parking")), events)
         assertEquals(AmenitySamples.crag(0, 0).size, onAllNodesWithTag(TestTags.AMENITY_ROW).fetchSemanticsNodes().size)
     }
 

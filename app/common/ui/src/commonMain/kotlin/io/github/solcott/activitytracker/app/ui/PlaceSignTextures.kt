@@ -4,12 +4,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
+import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
 
 /** What each place sign has engraved or painted on its board behind its lines, in [color] (DESIGN.md "Place sign"). */
 internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color) {
@@ -23,6 +25,7 @@ internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color) {
         PlaceSignLook.Pass -> contourRings(color)
         PlaceSignLook.Crag -> crossBedding(color)
         PlaceSignLook.Water -> swellArcs(color)
+        PlaceSignLook.River -> currentLines()
         PlaceSignLook.Venue -> steelLines(color)
     }
 }
@@ -84,6 +87,36 @@ private fun DrawScope.swellArcs(color: Color) {
     }
 }
 
+/**
+ * A whitewater section's current lines: long, gently waving lines running across the board in white at about 10%, so a section reads apart
+ * from a surf spot on the same sea glass (segments/path-page).
+ */
+private fun DrawScope.currentLines() {
+    val step = CURRENT_STEP.toPx()
+    val swing = CURRENT_SWING.toPx()
+    val wave = CURRENT_WAVE.toPx()
+    val stroke = Stroke(CURRENT_LINE.toPx())
+    clipRect {
+        var y = step * CURRENT_FIRST
+        var row = 0
+        while (y < size.height + swing) {
+            val path = Path()
+            // Each line starts a little further along, so the board's lines don't crest together.
+            var x = -wave * (row % 2) / 2
+            path.moveTo(x, y)
+            var up = true
+            while (x < size.width) {
+                path.quadraticTo(x + wave / 2, y + if (up) -swing else swing, x + wave, y)
+                x += wave
+                up = !up
+            }
+            drawPath(path, PlaceSignColors.CurrentLine, style = stroke)
+            y += step
+            row++
+        }
+    }
+}
+
 /** The crag sign's cross-bedding: faint lines sloping gently across the sandstone in sets, as a sandstone face's beds run. */
 private fun DrawScope.crossBedding(color: Color) {
     val stroke = TEXTURE_LINE.toPx()
@@ -130,3 +163,9 @@ private val SWELL_STEP: Dp = 12.dp
 
 private val STEEL_STEP: Dp = 16.dp
 private val STEEL_LINE: Dp = 1.dp
+
+private val CURRENT_STEP: Dp = 28.dp
+private const val CURRENT_FIRST = 0.7f
+private val CURRENT_SWING: Dp = 5.dp
+private val CURRENT_WAVE: Dp = 96.dp
+private val CURRENT_LINE: Dp = 1.4.dp

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.SignChip
+import io.github.solcott.activitytracker.app.segment.SignClass
 import io.github.solcott.activitytracker.app.segment.SignGrades
 import io.github.solcott.activitytracker.app.segment.SignLap
 import io.github.solcott.activitytracker.app.segment.SignRating
@@ -70,6 +71,7 @@ import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.ic_boulder
 import io.github.solcott.activitytracker.composeApp.resources.ic_carabiner
+import io.github.solcott.activitytracker.composeApp.resources.ic_river
 import io.github.solcott.activitytracker.composeApp.resources.ic_spot_kite
 import io.github.solcott.activitytracker.composeApp.resources.ic_spot_swim
 import io.github.solcott.activitytracker.composeApp.resources.ic_spot_wave
@@ -86,7 +88,8 @@ fun PlaceSignLook.colors(): PlaceSignColors =
         PlaceSignLook.Summit,
         PlaceSignLook.Pass -> PlaceSignColors.Summit
         PlaceSignLook.Crag -> PlaceSignColors.Crag
-        PlaceSignLook.Water -> PlaceSignColors.Water
+        PlaceSignLook.Water,
+        PlaceSignLook.River -> PlaceSignColors.Water
         PlaceSignLook.Venue -> PlaceSignColors.Venue
         PlaceSignLook.Tartan -> PlaceSignColors.Tartan
     }
@@ -181,7 +184,7 @@ private fun Subtitle(text: String, colors: PlaceSignColors, onClick: (() -> Unit
 
 /**
  * The mark in the sign's leading slot: a lap track's lap tile, a trail's rating tile, a dive's flag, a summit's elevation tile, a crag's
- * grade tile or a water spot's glyph tile.
+ * grade tile, a water spot's glyph tile or a whitewater section's class tile.
  */
 @Composable
 private fun Mark(sign: PlaceSign, colors: PlaceSignColors) {
@@ -193,6 +196,7 @@ private fun Mark(sign: PlaceSign, colors: PlaceSignColors) {
         sign.showsGrades -> GradeTile(sign.grades, colors)
         sign.showsSpot -> sign.spot?.let { SpotTile(it, colors) }
         sign.showsRoof -> RoofTile(colors)
+        sign.showsRiverTile -> ClassTile(sign.riverClass, colors)
     }
 }
 
@@ -562,7 +566,47 @@ private val CHIP_END: Dp = 4.dp
 private val CHIP_GLYPH: Dp = 14.dp
 private val CHIP_GLYPH_GAP: Dp = 4.dp
 
-/** A water spot's glyph as a vector: the wave, the kite or the swimmer. */
+/**
+ * A whitewater section's tile (segments/path-page), the crag's grade tile in foam: [colors]' ink holding the class in Roman numerals over
+ * the hardest rapid's in parentheses ("III" over "(IV)") in the panel's sea glass, read as one phrase ("Class III, hardest rapid IV"); the
+ * river glyph alone, unread, without a class. Never a trail rating's colours.
+ */
+@Composable
+private fun ClassTile(river: SignClass?, colors: PlaceSignColors) {
+    val description = river?.spoken?.string()
+    Column(
+        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
+            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
+            .padding(TILE_PADDING)
+            .testTag(TestTags.PLACE_SIGN_TILE)
+            .then(
+                if (description != null) {
+                    Modifier.semantics(mergeDescendants = true) { contentDescription = description }
+                } else {
+                    Modifier.clearAndSetSemantics {}
+                },
+            ),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (river == null) {
+            Icon(spotGlyph(SpotGlyph.River), contentDescription = null, Modifier.size(CRAG_GLYPH_ALONE), tint = colors.panel)
+        } else {
+            Text(
+                river.value,
+                color = colors.panel,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            river.hardest?.let {
+                Text(it, color = colors.panel, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** A water spot's glyph as a vector: the wave, the kite, the swimmer, or a section's current lines. */
 @Composable
 fun spotGlyph(glyph: SpotGlyph): ImageVector =
     vectorResource(
@@ -570,6 +614,7 @@ fun spotGlyph(glyph: SpotGlyph): ImageVector =
             SpotGlyph.Wave -> Res.drawable.ic_spot_wave
             SpotGlyph.Kite -> Res.drawable.ic_spot_kite
             SpotGlyph.Swim -> Res.drawable.ic_spot_swim
+            SpotGlyph.River -> Res.drawable.ic_river
         },
     )
 

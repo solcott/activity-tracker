@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -31,16 +32,19 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
+import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.toImmutableList
 
 /** Segment browse (segments/segment-browse): the area's runs, the zoom limit, name results and their scope. */
 @OptIn(ExperimentalTestApi::class)
@@ -247,5 +251,68 @@ class SegmentBrowseUiTest {
         waitForIdle()
         results = PagedStates.end(new, Unit)
         onNodeWithText("Hogback Climb").assertIsDisplayed()
+    }
+
+    // Whitewater sections (segments/segment-browse).
+
+    @Test
+    fun runnableSection() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { SegmentBrowseUi(SegmentBrowseSamples.sections) } }
+        onNodeWithText("Section · 17.1 mi · Class III (IV) · Runnable now · 4 segments", substring = true).assertExists()
+        onNodeWithTag(TestTags.PLACE_MARK_WATER, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun staleReading() = runComposeUiTest {
+        val state = SegmentBrowseSamples.sections
+        val stale = state.area.data.rows.map { it.copy(row = RiverSamples.sectionRow.copy(verdict = null)) }
+        setContent {
+            AppPreview(units = UnitSystem.Imperial) {
+                SegmentBrowseUi(state.copy(area = ContentStates.loaded(state.area.data.copy(rows = stale.toImmutableList()))))
+            }
+        }
+        onNodeWithText("Section · 17.1 mi · Class III (IV) · 4 segments", substring = true).assertExists()
+        onNodeWithText("Runnable now", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSectionsPinnedCardReadsAsItsRow() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { SegmentBrowseUi(SegmentBrowseSamples.sectionSelected) } }
+        val inCard = hasAnyAncestor(hasTestTag(TestTags.BROWSE_SELECTION))
+        onNode(inCard and hasText("Section · 17.1 mi · Class III (IV) · Runnable now · 4 segments"), useUnmergedTree = true).assertExists()
+        onNode(inCard and hasText("Open section"), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun zoomedInOnACanyon() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { SegmentBrowseUi(SegmentBrowseSamples.canyonZoomed) } }
+        // The inspection-mode stand-in draws the rapid's numeral and the portage's disc, never listed or counted.
+        onNode(hasTestTag(TestTags.AMENITY_MAP_MARK) and hasAnyDescendant(hasText("IV")), useUnmergedTree = true).assertExists()
+        assertEquals(2, onAllNodes(hasTestTag(TestTags.AMENITY_MAP_MARK), useUnmergedTree = true).fetchSemanticsNodes().size)
+        onNode(hasTestTag(TestTags.AMENITY_ROW)).assertDoesNotExist()
+        onNodeWithText("Westwater Canyon").assertExists()
+    }
+
+    @Test
+    fun anUnselectedSectionDrawsNoChevrons() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { SegmentBrowseUi(SegmentBrowseSamples.sections) } }
+        onNodeWithTag(TestTags.DOWNSTREAM_CHEVRONS, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSelectedSectionsLineDrawsItsChevrons() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { SegmentBrowseUi(SegmentBrowseSamples.sectionSelected) } }
+        onNodeWithTag(TestTags.DOWNSTREAM_CHEVRONS, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun aRapidsPinnedCardHasItsClassAndNameAndNoDirectionsOrOpen() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { SegmentBrowseUi(SegmentBrowseSamples.canyonRapidPinned) } }
+        val inCard = hasAnyAncestor(hasTestTag(TestTags.BROWSE_SELECTION))
+        onNode(inCard and hasText("Skull"), useUnmergedTree = true).assertExists()
+        onNode(inCard and hasText("Class IV rapid"), useUnmergedTree = true).assertExists()
+        onNode(inCard and hasTestTag(TestTags.PLACE_MARK_RAPID), useUnmergedTree = true).assertExists()
+        onNode(inCard and hasText("Directions"), useUnmergedTree = true).assertDoesNotExist()
+        onNode(inCard and hasText("Open section"), useUnmergedTree = true).assertDoesNotExist()
     }
 }

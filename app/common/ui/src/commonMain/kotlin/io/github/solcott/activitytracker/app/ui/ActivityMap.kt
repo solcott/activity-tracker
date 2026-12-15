@@ -62,8 +62,9 @@ import org.maplibre.spatialk.geojson.Position
  * With [area] the line outlines a place rather than a route (a club's home area): drawn dashed in ink, as a privacy zone's ring is, never
  * the accent colour, which is for doing. [lineArrowAt] draws a cave's or cavern's line arrow at that place (cave-dive-sites). [marks] are a
  * place page's amenity discs (places/amenities), drawn from street zoom and the selected one always: a tap on one calls [onMark] with its
- * id, and on an interactive map a tap away from them calls [onMapTap]; each new [focus] request moves the map to it once. Previews and
- * tests draw [RoutePreview] instead. MapLibre's pre-1.0 API stays in these map files, so its churn stays here.
+ * id, and on an interactive map a tap away from them calls [onMapTap]; each new [focus] request moves the map to it once. With [downstream]
+ * (a one-way paddle segment) small chevrons point along the route from zoom 12 (segments/segment-direction). Previews and tests draw
+ * [RoutePreview] instead. MapLibre's pre-1.0 API stays in these map files, so its churn stays here.
  */
 @Composable
 @Suppress(
@@ -90,10 +91,26 @@ fun ActivityMap(
     onMark: (String) -> Unit = {},
     focus: MapCameraRequest? = null,
     onMapTap: (() -> Unit)? = null,
+    downstream: Boolean = false,
 ) {
     // Previews, tests and screenshot tools draw the route without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area, second, secondGaps, lineArrowAt, marks, onMark)
+        RoutePreview(
+            polyline,
+            modifier,
+            height,
+            gaps,
+            ends,
+            highlight,
+            cut,
+            area,
+            second,
+            secondGaps,
+            lineArrowAt,
+            marks,
+            onMark,
+            downstream,
+        )
         return
     }
     // What the map draws is RouteMap's (dev/shared-display-text): curves through the stored points (feed/route-line-detail), with markers
@@ -138,6 +155,8 @@ fun ActivityMap(
                     )
                 }
             }
+            // A river segment's downstream chevrons from zoom 12 (segments/segment-direction).
+            if (downstream) DownstreamChevronLayer("route-downstream", route)
             // A place page's amenities over the route (places/amenities).
             AmenityMarkLayers(marks, onMark)
         }

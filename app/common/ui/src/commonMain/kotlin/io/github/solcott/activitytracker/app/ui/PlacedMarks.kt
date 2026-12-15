@@ -12,7 +12,9 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * One [mark] centred on each point of [at], placed by the fit a preview canvas draws [fitted] with ([canvasFit] at [pad]), so a mark lands
- * where the preview draws its place: a closed run's label, a cave's line arrow.
+ * where the preview draws its place: a closed run's label, a cave's line arrow. With [apart], [at] is in priority order, highest first: a
+ * mark whose centre falls closer than [apart] to one already kept drops out, as a map's colliding symbols do, and the kept ones are drawn
+ * highest last, so it lies on top.
  */
 @Composable
 internal fun PlacedMarks(
@@ -20,6 +22,7 @@ internal fun PlacedMarks(
     fitted: ImmutableList<GeoPoint>,
     pad: Dp,
     modifier: Modifier = Modifier,
+    apart: Dp? = null,
     mark: @Composable (index: Int) -> Unit,
 ) {
     if (at.isEmpty()) return
@@ -28,8 +31,21 @@ internal fun PlacedMarks(
         val placeables = measurables.map { it.measure(Constraints()) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             if (place == null) return@layout
-            placeables.forEachIndexed { i, placeable ->
-                val centre = place(at[i])
+            val centres = at.map(place)
+            val kept =
+                if (apart == null) {
+                    at.indices.toList()
+                } else {
+                    val reach = apart.toPx()
+                    at.indices
+                        .fold(emptyList<Int>()) { kept, i ->
+                            if (kept.any { (centres[it] - centres[i]).getDistance() < reach }) kept else kept + i
+                        }
+                        .reversed()
+                }
+            kept.forEach { i ->
+                val placeable = placeables[i]
+                val centre = centres[i]
                 placeable.place((centre.x - placeable.width / 2f).roundToInt(), (centre.y - placeable.height / 2f).roundToInt())
             }
         }

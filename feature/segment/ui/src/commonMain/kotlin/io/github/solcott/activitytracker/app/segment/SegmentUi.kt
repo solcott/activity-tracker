@@ -40,7 +40,6 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.currentName
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -157,17 +156,18 @@ private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingVa
 private fun SegmentMap(state: SegmentState, coveredBottom: Dp, modifier: Modifier = Modifier) {
     val line = state.polyline ?: return
     BoxWithConstraints(modifier) {
-        val amenities = state.amenities
         ActivityMap(
             line,
             Modifier.fillMaxSize(),
             height = maxHeight,
             interactive = true,
             coveredBottom = coveredBottom,
-            // What's along the segment (places/amenities): a disc opens its row, and opening a row frames its disc.
-            marks = amenities?.marks ?: persistentListOf(),
-            onMark = { id -> amenities?.let { it.eventSink(it.markEvent(id)) } },
-            focus = amenities?.focus,
+            // Its rapids and what's along it (places/amenities): a disc opens its row, and opening a row frames its disc.
+            marks = state.amenityMarks,
+            onMark = state::selectMark,
+            focus = state.amenityFocus,
+            // A one-way paddle segment's downstream chevrons (segments/segment-direction).
+            downstream = state.downstream,
         )
     }
 }
@@ -195,7 +195,8 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
             item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = { state.eventSink(SegmentEvent.OpenWorkday(it)) }) }
         }
         state.profile?.let { profile -> item { ProfileCard(profile) } }
-        // What's along it (places/amenities), after the profile.
+        // A river segment's rapids (segments/segment-page), then what's along it (places/amenities), after the profile.
+        state.rapids?.let { rapids -> item(key = "rapids") { AmenityCard(rapids) } }
         state.amenities?.let { amenities -> item(key = "amenities") { AmenityCard(amenities) } }
         // After a recent ride, the details riders check (segments/trail-detail-suggestions).
         state.trail.quickCheck?.let { check -> item { QuickCheckCard(check, state.trail.eventSink) } }

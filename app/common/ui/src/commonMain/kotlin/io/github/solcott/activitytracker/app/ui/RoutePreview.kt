@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.RouteEnds
@@ -55,6 +56,7 @@ fun RoutePreview(
     lineArrowAt: GeoPoint? = null,
     marks: ImmutableList<AmenityMark> = persistentListOf(),
     onMark: (String) -> Unit = {},
+    downstream: Boolean = false,
 ) {
     val map =
         remember(polyline, gaps, ends, second, secondGaps) { RouteMap.of(polyline, gaps, ends, second = second, secondGaps = secondGaps) }
@@ -144,6 +146,15 @@ fun RoutePreview(
                 }
                 start?.let { drawMarker(at(it), RouteMarkers.END_RADIUS, fill = RouteMarkers.START_COLOR, ring = Color.White) }
                 end?.let { drawMarker(at(it), RouteMarkers.END_RADIUS, fill = RouteMarkers.END_COLOR, ring = Color.White) }
+            }
+        }
+        // A river segment's downstream chevrons along it (segments/segment-direction), as the map draws them from zoom 12.
+        if (downstream) {
+            val fill = MaterialTheme.colorScheme.surface
+            val edge = MaterialTheme.colorScheme.onSurface
+            Canvas(Modifier.matchParentSize().testTag(TestTags.DOWNSTREAM_CHEVRONS)) {
+                val at = canvasFit(points, size, pad = ROUTE_PAD.toPx()) ?: return@Canvas
+                curves.forEach { piece -> chevronsAlong(piece.map { at(it) }, fill, edge) }
             }
         }
         // A cave's or cavern's line arrow at its centre, placed by the canvas's fit (sites/cave-dive-sites).
