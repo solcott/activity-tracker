@@ -165,7 +165,7 @@ class PlaceRowUiTest {
             }
         }
         onNodeWithText("Rim Trailhead parking").assertIsDisplayed()
-        onNodeWithText("Charges a fee").assertIsDisplayed()
+        onNodeWithText("Fee", substring = true).assertIsDisplayed()
         onNodeWithTag(TestTags.AMENITY_DIRECTIONS).performClick()
         onNodeWithContentDescription("Clear selection").performClick()
         assertEquals(listOf(row.directionsUrl), links.opened)

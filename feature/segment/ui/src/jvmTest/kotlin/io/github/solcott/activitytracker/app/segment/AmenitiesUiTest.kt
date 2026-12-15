@@ -69,8 +69,9 @@ class AmenitiesUiTest {
         setContent { AppPreview(uriHandler = links) { PathUi(PathSamples.trailAmenitySelected) } }
         list().performScrollToNode(hasTestTag(TestTags.AMENITY_DIRECTIONS))
         onNode(hasTestTag(TestTags.AMENITY_ROW) and spoken("Drinking water")).assertIsSelected()
-        onNodeWithText("Untreated, treat before drinking").assertExists()
-        onNodeWithText("May–Oct").assertExists()
+        onNodeWithText("Treat before drinking").assertExists()
+        // The season is in the row's muted line, not said again below it.
+        onNodeWithText("May–Oct").assertDoesNotExist()
         onNodeWithText("From OpenStreetMap, updated Dec 2026").assertExists()
         onNodeWithTag(TestTags.AMENITY_DIRECTIONS).performClick()
         assertTrue(links.opened.single().startsWith("https://www.google.com/maps/dir/"), "opened ${links.opened}")
@@ -91,7 +92,7 @@ class AmenitiesUiTest {
         setContent { AppPreview(uriHandler = links) { SegmentMapUi(SegmentMapSamples.amenityPinned) } }
         val inCard = hasAnyAncestor(hasTestTag(TestTags.MAP_FIGURES))
         onNode(inCard and hasText("Distance"), useUnmergedTree = true).assertDoesNotExist()
-        onNode(inCard and hasText("Untreated, treat before drinking"), useUnmergedTree = true).assertExists()
+        onNode(inCard and hasText("Treat before drinking"), useUnmergedTree = true).assertExists()
         // The page's credit stays on the page, under the card that holds the amenity alone.
         onNode(inCard and hasText("© OpenStreetMap contributors", substring = true), useUnmergedTree = true).assertDoesNotExist()
         onNode(hasText("© OpenStreetMap contributors", substring = true), useUnmergedTree = true).assertExists()

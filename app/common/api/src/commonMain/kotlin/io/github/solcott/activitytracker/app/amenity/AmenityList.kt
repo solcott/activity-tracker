@@ -62,8 +62,8 @@ enum class AmenityCard {
 }
 
 /**
- * One key and value line of an open amenity row ("Water" over "Untreated, treat before drinking", "Hours" over "Mo-Fr 08:00-18:00"), and
- * the link it opens when tapped ([link]: a website, or a phone number as a `tel:` URL); null when it opens nothing.
+ * One key and value line of an open amenity row ("Water" over "Treat before drinking", "Hours" over "Mo-Fr 08:00-18:00"), and the link it
+ * opens when tapped ([link]: a website, or a phone number as a `tel:` URL); null when it opens nothing.
  */
 @Immutable data class AmenityDetailLine(val label: AppText, val value: AppText, val link: String? = null)
 
