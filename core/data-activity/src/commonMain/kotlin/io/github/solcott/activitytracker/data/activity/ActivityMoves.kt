@@ -122,7 +122,7 @@ class ActivityMoves(
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Visibility
 
-    private val payloads = db.movePayloads(clients.did.value, clock)
+    private val payloads: OutboxPayloads<MovePayload> = db.movePayloads(clients.did.value, clock)
 
     /** The athlete's visibility changes still queued, by activity: what their own views show until each is sent. */
     val pending: Flow<Map<AtUri, PendingMove>> =
@@ -271,7 +271,7 @@ class ActivityMoves(
 }
 
 /** [did]'s queued [ActivityMoves.KIND] operations. */
-internal fun AppDatabase.movePayloads(did: String, clock: Clock) =
+internal fun AppDatabase.movePayloads(did: String, clock: Clock): OutboxPayloads<MovePayload> =
     OutboxPayloads(this, did, clock, ActivityMoves.KIND, MovePayload.serializer())
 
 /** Queues [payload], named [label] in the upload queue. */
