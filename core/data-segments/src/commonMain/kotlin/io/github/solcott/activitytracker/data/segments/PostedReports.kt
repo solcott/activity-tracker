@@ -11,6 +11,7 @@ import kotlin.time.Instant
  */
 internal class PostedReports<R>(val pending: List<R>, val authorCounted: Boolean)
 
+@Suppress("LongParameterList") // The reports and how to read each, shared by trail, crag and spot conditions.
 internal fun <R> postedReports(
     posted: List<R>,
     deleted: Set<String>,

@@ -46,6 +46,7 @@ import kotlinx.datetime.toLocalDateTime
  * [error]. [onEvent] handles the events every host's sheet shares; a host keeps its own title, toggles and trail picks.
  */
 @Stable
+@Suppress("LongParameterList") // The draft's fields and the flags every host's sheet reads, made only by rememberTrailStatusDraft.
 class TrailStatusDraft
 internal constructor(
     val notice: TextFieldState,

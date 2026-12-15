@@ -250,6 +250,7 @@ private fun TakePickedRoute(picks: RoutePicks, crag: String?, edits: TickEdits, 
 }
 
 /** Add route's list: [crag]'s routes ([cragRoutes], null while they load) or the search's [results] for [query] (null until it answers). */
+@Suppress("LongParameterList") // What the list shows, and the ticks it marks.
 private fun addRouteList(
     crag: String?,
     hasCrag: Boolean,
