@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,11 +11,14 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
 import io.github.solcott.activitytracker.app.activitylist.showLocalLike
+import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
@@ -23,6 +27,8 @@ import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventsScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
+import io.github.solcott.activitytracker.data.clubs.RaceBoardFilters
+import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
 import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -30,6 +36,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
+import io.github.solcott.activitytracker.lexicon.app.RaceState
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
@@ -56,6 +63,7 @@ fun ClubEventPresenter(
     activities: ActivityRepository,
     auth: AuthRepository,
     signIn: ClubSignIn,
+    races: RaceOptInRepository,
     clock: Clock,
 ): ClubEventState {
     val reload = rememberReload()
@@ -76,6 +84,19 @@ fun ClubEventPresenter(
     var showingAll by rememberRetained { mutableStateOf(false) }
     var needsClubSignIn by rememberRetained { mutableStateOf(false) }
     var pendingAction by rememberRetained { mutableStateOf<ClubEventConfirm?>(null) }
+
+    // A race's band reads the clock the presenter ticks (clubs/race-events), and its Results card the board's first three once it's open.
+    val race = event?.race
+    val now = rememberRaceNow(clock, race)
+    val raceState = race?.let { ClubEventTexts.raceState(it, now) }
+    val choices by races.choices.collectAsState()
+    val choice = race?.let { r -> choices.let { races.shownOn(screen.uri, r.viewer?.shownOnResults == true, r.viewer?.optIn) } }
+    var raceRefused by rememberRetained { mutableStateOf(false) }
+    val resultsOpen = raceState == RaceState.LIVE || raceState == RaceState.RESULTS
+    val raceBoard =
+        rememberRetainedExtra(screen.uri, resultsOpen, reload.key, choice?.shown, enabled = resultsOpen) {
+            runSuspendCatching { races.board(screen.uri, RaceBoardFilters(), limit = ClubEventState.RESULTS_SHOWN) }.getOrNull()
+        }
 
     val answer = sentAnswer ?: event?.viewer?.rsvp
     val group = sentGroup ?: event?.viewer?.paceGroup
@@ -161,6 +182,12 @@ fun ClubEventPresenter(
         acting = flights.isRunning(EventActing) || signInFlow.signingIn,
         organiser = organiser,
         notFound = content.isNotFound,
+        now = now,
+        raceBoard = raceBoard,
+        raceShown = choice?.shown == true,
+        raceChoosing = flights.isRunning(RaceChoosing),
+        raceRefused = raceRefused,
+        canChooseRace = races.canChoose,
     ) { e ->
         when (e) {
             ClubEventEvent.Back -> navigator.pop()
@@ -197,6 +224,20 @@ fun ClubEventPresenter(
             ClubEventEvent.RetryActivities -> whoWent.retry()
             is ClubEventEvent.Activity -> activityEvents(e.event)
             ClubEventEvent.DismissError -> error = null
+            is ClubEventEvent.ShowOnResults -> {
+                raceRefused = false
+                error = null
+                flights.launch(RaceChoosing) {
+                    runSuspendCatching { races.setShown(screen.uri, e.shown, choice?.record) }
+                        .onFailure { failure ->
+                            val shownError = uiErrorOf(UiError.Kind.SaveRaceChoice, failure)
+                            if (shownError.kind == UiError.Kind.SignInAgain) raceRefused = true else error = shownError
+                        }
+                }
+            }
+            ClubEventEvent.OpenRaceBoard -> navigator.goTo(RaceBoardScreen(screen.club, screen.rkey, event?.name))
+            is ClubEventEvent.OpenSegment -> navigator.goTo(SegmentScreen(e.uri))
+            is ClubEventEvent.OpenResult -> navigator.goTo(ActivityDetailScreen(e.activity))
         }
     }
 }
@@ -205,6 +246,9 @@ private fun GetEvent.Output.toPage() = ClubEventPage(event, club, clubCover, att
 
 /** An answer on its way. */
 private object EventAnswering
+
+/** A choice to be shown on a race's results on its way. */
+private object RaceChoosing
 
 /** Cancel or Delete on its way. */
 private object EventActing

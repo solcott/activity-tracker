@@ -62,9 +62,14 @@ import io.github.solcott.activitytracker.app.club.ClubsView
 import io.github.solcott.activitytracker.app.club.CreateClubEvent
 import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
+import io.github.solcott.activitytracker.app.club.CreateClubTexts
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.HomeMode
 import io.github.solcott.activitytracker.app.club.PlaceSearchEvent
+import io.github.solcott.activitytracker.app.club.RaceBoardEvent
+import io.github.solcott.activitytracker.app.club.RaceBoardPresenter
+import io.github.solcott.activitytracker.app.club.RaceBoardScreen
+import io.github.solcott.activitytracker.app.club.RaceTexts
 import io.github.solcott.activitytracker.app.club.ReviewAppeal
 import io.github.solcott.activitytracker.app.club.ReviewConfirm
 import io.github.solcott.activitytracker.app.club.ReviewDetails
@@ -76,7 +81,10 @@ import io.github.solcott.activitytracker.app.club.StewardshipApplicationEvent
 import io.github.solcott.activitytracker.app.club.StewardshipApplicationPresenter
 import io.github.solcott.activitytracker.app.club.StewardshipApplicationScreen
 import io.github.solcott.activitytracker.app.club.TrailStatusEvent
+import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
+import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
+import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.VouchTexts
@@ -104,6 +112,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
 import io.github.solcott.activitytracker.data.clubs.GroupSessions
+import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
@@ -177,18 +186,28 @@ import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
+import io.github.solcott.activitytracker.lexicon.app.GetRaceBoard
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.LabelView
+import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
+import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RaceEntry
+import io.github.solcott.activitytracker.lexicon.app.RaceFinish
+import io.github.solcott.activitytracker.lexicon.app.RaceSegmentView
+import io.github.solcott.activitytracker.lexicon.app.RaceState
+import io.github.solcott.activitytracker.lexicon.app.RaceView
+import io.github.solcott.activitytracker.lexicon.app.RaceViewerState
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -235,12 +254,15 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -346,6 +368,20 @@ class ClubPresenterTest {
                         !eventsSpace &&
                         Nsid.SPACE_CLUB_EVENTS in request.url.encodedQuery ->
                         respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
+                    path.endsWith(GetRaceBoard.method.nsid) -> {
+                        raceBoardAsked += request.url.encodedQuery
+                        respond(AtJson.encodeToString(GetRaceBoard.Output.serializer(), raceBoard), HttpStatusCode.OK, json)
+                    }
+                    path.endsWith(SearchSegmentNames.method.nsid) -> {
+                        val found =
+                            courseSegments.joinToString(",") { (rkey, name) ->
+                                """{"uri":"${segmentUri(rkey)}","cid":"bafy$rkey",$carolJson,""" +
+                                    """"record":{"name":"$name","sport":"${if (rkey.startsWith("run")) "run" else "ride"}",""" +
+                                    """"line":"_p~iF","source":"athlete","license":"CC0-1.0","createdAt":"2026-10-01T00:00:00Z"},""" +
+                                    """"distanceMeters":1000}"""
+                            }
+                        respond("""{"segments":[$found]}""", HttpStatusCode.OK, json)
+                    }
                     path.endsWith(GetEvent.method.nsid) && failingEvent ->
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetEvent.method.nsid) ->
@@ -648,6 +684,7 @@ class ClubPresenterTest {
                         val put = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
                         if (Nsid.LABEL_RECORD in put) labelPuts += put
                         if (Nsid.CLUB_TRAIL_UPDATE in put) trailPuts += put
+                        if (Nsid.CLUB_EVENT_DETAILS in put) eventDetailPuts += put
                         if (Nsid.ATGRP_ROLE in put && "\"${ClubRole.STEWARD}\"" in put) hostCalls += "stewardRole"
                         respond(
                             """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafy"}""",
@@ -830,6 +867,19 @@ class ClubPresenterTest {
     private lateinit var vouches: VouchRepository
     private lateinit var segmentsRepo: SegmentRepository
 
+    /** A race's choices to be shown on its results (segments/race-boards); built with [clubs]. */
+    private lateinit var raceOptIns: RaceOptInRepository
+
+    /** What `club.getRaceBoard` serves, and each query string it was asked with. */
+    private var raceBoard = GetRaceBoard.Output(emptyList())
+    private val raceBoardAsked = CopyOnWriteArrayList<String>()
+
+    /** The segments `searchSegmentNames` finds, by rkey and name; a rkey starting `run` is a run segment. */
+    private var courseSegments = emptyList<Pair<String, String>>()
+
+    /** Every `club.eventDetails` written as the club, as the `space.putRecord` body. */
+    private val eventDetailPuts = CopyOnWriteArrayList<String>()
+
     /** Whether the club has an events space; without, its authority answers `SpaceNotFound`. */
     private var eventsSpace = true
 
@@ -915,6 +965,7 @@ class ClubPresenterTest {
     private fun wireDiscussions(clients: SessionClients, db: AppDatabase, sessions: GroupSessions, zones: TestZones) {
         discussions = ClubDiscussionRepository(clients, sessions, zones.writer, zones.outbox, feed, db, Clock.System)
         eventsRepo = ClubEventRepository(clients, sessions, Clock.System)
+        raceOptIns = RaceOptInRepository(clients, zones.writer, Clock.System)
         trailsRepo = ClubTrailRepository(clients, sessions, Clock.System)
         segmentsRepo = SegmentRepository(clients)
         val stars = SegmentStars(clients, zones.writer, zones.outbox, Clock.System)
@@ -1278,6 +1329,20 @@ class ClubPresenterTest {
             // A kind the app doesn't know reads as a club, as readers treat one.
             organization.eventSink(CreateClubEvent.KindChanged("guild"))
             assertEquals(ClubKind.CLUB, awaitUntil { it.kind != ClubKind.ORGANIZATION }.kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Create club offers Race organizer, "Puts on races or race series", whose events can be races (clubs/organization-accounts). */
+    @Test
+    fun createOffersTheRaceOrganizerKind() = runTest {
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitUntil { it.domain != null }
+            assertEquals(AppText.named("create_club_kind_raceOrganizer"), CreateClubTexts.kind(ClubKind.RACE_ORGANIZER))
+            assertTrue(CreateClubTexts.kindOptions.any { it.key == ClubKind.RACE_ORGANIZER })
+            blank.eventSink(CreateClubEvent.KindChanged(ClubKind.RACE_ORGANIZER))
+            assertEquals(ClubKind.RACE_ORGANIZER, awaitUntil { it.kind == ClubKind.RACE_ORGANIZER }.kind)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -2406,6 +2471,7 @@ class ClubPresenterTest {
             activities,
             auth,
             signIn,
+            raceOptIns,
             Clock.System,
         )
 
@@ -2497,6 +2563,270 @@ class ClubPresenterTest {
         }
     }
 
+    // Races (clubs/race-events, segments/race-boards).
+
+    /** A clock that moves with the test's virtual time, from [base], so the race page's ticks land on the window's boundaries. */
+    private fun TestScope.raceClock(base: Instant) =
+        object : Clock {
+            override fun now(): Instant = base + testScheduler.currentTime.milliseconds
+        }
+
+    /** A race of the club's, opening [opens] after [base] and closing [closes] after it, whose viewer chose nothing yet. */
+    private fun raceEvent(base: Instant, opens: Duration, closes: Duration, state: String = RaceState.UPCOMING) =
+        event("3krace")
+            .copy(
+                name = "Corner Canyon Classic",
+                startsAt = base + opens - 30.minutes,
+                endsAt = base + closes,
+                sportGroup = Sport.RIDE,
+                seriesId = null,
+                moreDates = null,
+                race =
+                    RaceView(
+                        listOf(RaceSegmentView(segmentUri("ghost"), name = "Ghost Falls", distanceMeters = 3_200)),
+                        windowStart = base + opens,
+                        windowEnd = base + closes,
+                        state = state,
+                        listedCount = 4,
+                        viewer = RaceViewerState(shownOnResults = false),
+                    ),
+            )
+
+    @Composable
+    private fun racePage(repository: ClubRepository, clock: Clock, navigator: FakeNavigator = FakeNavigator(ClubScreen("x"))) =
+        ClubEventPresenter(
+            ClubEventScreen("did:plc:lonepeak", "3krace"),
+            navigator,
+            eventsRepo,
+            repository,
+            feed,
+            activities,
+            auth,
+            signIn,
+            raceOptIns,
+            clock,
+        )
+
+    @Test
+    fun theRaceBandMovesOnAsTheWindowOpensAndClosesWithoutAReload() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val base = Instant.parse("2026-05-16T12:00:00Z")
+        upcomingEvents = listOf(raceEvent(base, opens = 2.minutes, closes = 5.minutes))
+        raceBoard = GetRaceBoard.Output(emptyList(), viewer = RaceViewerState(shownOnResults = false))
+        val repository = clubs()
+        presenterTestOf({ racePage(repository, raceClock(base)) }) {
+            val upcoming = awaitUntil { it.raceBand != null }
+            assertEquals(RaceState.UPCOMING, upcoming.raceBand?.state)
+            assertEquals(AppText.named("race_starts_in", AppText.count("duration_minutes", 2)), upcoming.raceBand?.title)
+            assertEquals(RaceTexts.resultsOpen, upcoming.resultsNote, "results open when the race starts")
+            assertTrue(raceBoardAsked.isEmpty(), "no board is read before the window opens")
+            val live = awaitUntil { it.raceBand?.state == RaceState.LIVE }
+            assertEquals(AppText.named("race_live_left", AppText.count("duration_minutes", 3)), live.raceBand?.title)
+            awaitUntil { it.raceBoard != null }
+            assertTrue(raceBoardAsked.any { "limit=3" in it }, "the Results card reads the first three")
+            val results = awaitUntil { it.raceBand?.state == RaceState.RESULTS }
+            assertEquals(RaceTexts.results, results.raceBand?.title)
+            assertEquals(
+                1,
+                queries.count { it.substringBefore('?').endsWith(GetEvent.method.nsid) },
+                "the band moved on with nothing reloaded",
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aMemberTurnsShowMeOnAndOffUnderTheBarAndItShowsAtOnce() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val base = Instant.parse("2026-05-13T12:00:00Z")
+        upcomingEvents = listOf(raceEvent(base, opens = 3.days, closes = 3.days + 7.hours))
+        val repository = clubs()
+        presenterTestOf({ racePage(repository, raceClock(base)) }) {
+            val loaded = awaitUntil { it.race != null }
+            assertTrue(loaded.showsRaceSwitch, "a member is offered the choice")
+            assertFalse(loaded.raceShown, "off by default, whatever their RSVP")
+            loaded.eventSink(ClubEventEvent.ShowOnResults(true))
+            awaitUntil { it.raceShown && !it.raceChoosing }.eventSink(ClubEventEvent.ShowOnResults(false))
+            assertFalse(awaitUntil { !it.raceShown && !it.raceChoosing }.raceShown)
+            assertTrue(raceOptIns.choices.value.isEmpty(), "off again, as the AppView says: nothing left over its answer")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aCancelledRaceOffersNoChoiceAndNoResults() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val base = Instant.parse("2026-05-13T12:00:00Z")
+        upcomingEvents =
+            listOf(
+                raceEvent(base, opens = 3.days, closes = 3.days + 7.hours, RaceState.CANCELLED)
+                    .copy(status = CalendarEventStatus.CANCELLED),
+            )
+        val repository = clubs()
+        presenterTestOf({ racePage(repository, raceClock(base)) }) {
+            val loaded = awaitUntil { it.race != null }
+            assertEquals(RaceState.CANCELLED, loaded.raceBand?.state)
+            assertFalse(loaded.showsRaceSwitch)
+            assertFalse(loaded.showsResults)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun allResultsAndACourseSegmentOpenTheirScreens() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val base = Instant.parse("2026-05-13T12:00:00Z")
+        upcomingEvents = listOf(raceEvent(base, opens = 3.days, closes = 3.days + 7.hours))
+        val repository = clubs()
+        val navigator = FakeNavigator(ClubScreen("x"))
+        presenterTestOf({ racePage(repository, raceClock(base), navigator) }) {
+            val loaded = awaitUntil { it.race != null }
+            loaded.eventSink(ClubEventEvent.OpenRaceBoard)
+            assertEquals(RaceBoardScreen("did:plc:lonepeak", "3krace", "Corner Canyon Classic"), navigator.awaitNextScreen())
+            loaded.eventSink(ClubEventEvent.OpenSegment(segmentUri("ghost").value))
+            assertEquals(SegmentScreen(segmentUri("ghost").value), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Composable
+    private fun raceBoardPage(repository: ClubRepository, navigator: FakeNavigator = FakeNavigator(ClubScreen("x"))) =
+        RaceBoardPresenter(RaceBoardScreen("did:plc:lonepeak", "3krace"), navigator, raceOptIns, eventsRepo, repository, auth)
+
+    private fun racer(rank: Int, did: String, seconds: Int) =
+        RaceEntry(
+            rank,
+            athlete = ProfileViewBasic(Did(did), handle = Handle("${did.substringAfterLast(':')}.test")),
+            finish =
+                RaceFinish(
+                    AtUri.of(Did(did), Nsid.FEED_ACTIVITY, "3kride$rank"),
+                    startedAt = Instant.parse("2026-05-16T13:12:00Z"),
+                    elapsedSeconds = seconds,
+                ),
+        )
+
+    @Test
+    fun theRaceBoardPinsTheViewersPlaceWithItsGapToFirst() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(raceEvent(Instant.parse("2026-05-16T12:00:00Z"), 1.hours, 8.hours, RaceState.RESULTS))
+        val own =
+            RaceFinish(
+                AtUri.of(Did("did:plc:alice"), Nsid.FEED_ACTIVITY, "3kmine"),
+                startedAt = Instant.parse("2026-05-16T13:20:00Z"),
+                elapsedSeconds = 6_138 + 972,
+            )
+        raceBoard =
+            GetRaceBoard.Output(
+                listOf(racer(1, "did:plc:bob", 6_138), racer(2, "did:plc:carol", 6_402)),
+                board = Sport.RIDE,
+                boards = listOf(Sport.RIDE),
+                viewer = RaceViewerState(shownOnResults = true, finish = own, rank = 12),
+            )
+        val repository = clubs()
+        val navigator = FakeNavigator(ClubScreen("x"))
+        presenterTestOf({ raceBoardPage(repository, navigator) }) {
+            val loaded = awaitUntil { it.entries.items.isNotEmpty() && it.name.isNotEmpty() }
+            assertEquals("Corner Canyon Classic", loaded.name, "named from its event when opened by link")
+            assertEquals(12, loaded.ownPlace?.rank)
+            assertEquals(AppText.named("race_gap", AppText.written("16:12")), loaded.gap)
+            assertFalse(loaded.showsNotice, "shown, so no notice")
+            loaded.eventSink(RaceBoardEvent.OpenActivity(loaded.entries.items[0].finish.activity))
+            assertEquals(ActivityDetailScreen(loaded.entries.items[0].finish.activity.value), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRacerWithAFinishWhoIsntShownSeesTheNoticeAndShowMeWritesTheirChoice() = runTest {
+        club = fakeClubView(roles = null)
+        upcomingEvents = listOf(raceEvent(Instant.parse("2026-05-16T12:00:00Z"), 1.hours, 8.hours, RaceState.RESULTS))
+        val theirs =
+            RaceFinish(
+                AtUri.of(Did("did:plc:alice"), Nsid.FEED_ACTIVITY, "3kmine"),
+                startedAt = Instant.parse("2026-05-16T13:20:00Z"),
+                elapsedSeconds = 7_110,
+            )
+        raceBoard =
+            GetRaceBoard.Output(listOf(racer(1, "did:plc:bob", 6_138)), viewer = RaceViewerState(shownOnResults = false, finish = theirs))
+        val repository = clubs()
+        presenterTestOf({ raceBoardPage(repository) }) {
+            val loaded = awaitUntil { it.entries.items.isNotEmpty() }
+            assertTrue(loaded.showsNotice)
+            assertEquals(AppText.named("race_not_shown_line", AppText.written("1:58:30")), loaded.noticeLine)
+            loaded.eventSink(RaceBoardEvent.ShowMe)
+            val shown = awaitUntil { it.shown && !it.choosing }
+            assertFalse(shown.showsNotice, "the notice goes once they chose it")
+            assertTrue(raceOptIns.choices.value.values.single().shown)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theRaceBoardsChipsAskForTheirBoard() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(raceEvent(Instant.parse("2026-05-16T12:00:00Z"), 1.hours, 8.hours, RaceState.RESULTS))
+        raceBoard = GetRaceBoard.Output(listOf(racer(1, "did:plc:bob", 6_138)), board = Sport.RIDE, boards = listOf(Sport.RIDE, "eBike"))
+        val repository = clubs()
+        presenterTestOf({ raceBoardPage(repository) }) {
+            val loaded = awaitUntil { it.entries.items.isNotEmpty() && it.filters.boards.size == 2 }
+            assertNotNull(loaded.filters.typeChoice, "two types to choose between")
+            loaded.filters.eventSink(BoardFilterEvent.AgeGroupChanged(LeaderboardAgeGroup.FROM_45))
+            awaitUntil { it.filters.ageGroup == LeaderboardAgeGroup.FROM_45 && it.entries.items.isNotEmpty() }
+            loaded.filters.eventSink(BoardFilterEvent.ScopeChanged(LeaderboardScope.FOLLOWING))
+            awaitUntil { it.filters.scope == LeaderboardScope.FOLLOWING && it.entries.items.isNotEmpty() }
+            loaded.filters.eventSink(BoardFilterEvent.AgeGroupChanged("not-an-age"))
+            assertTrue(raceBoardAsked.any { "ageGroup=45-54" in it && "scope=following" in it }, "$raceBoardAsked")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun thisIsARaceIsNotOfferedOutsideARaceOrganizersClub() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        presenterTestOf({ eventEdit(repository) }) {
+            awaitUntil { it.loaded }.fill()
+            val filled = awaitUntil { it.canSave }
+            assertFalse(filled.offersRace, "a riding club that isn't a race organizer")
+            assertFalse(filled.raceOn)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anOrganizerMarksAnEventARaceWithItsCourseInOrderAndItsWindow() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(kind = ClubKind.RACE_ORGANIZER)) }
+        courseSegments = listOf("ghost" to "Ghost Falls", "clarks" to "Clark's", "run1" to "Ghost Falls (run)")
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ eventEdit(repository) }) {
+            awaitUntil { it.loaded }.fill()
+            val filled = awaitUntil { it.canSave && it.offersRace }
+            filled.eventSink(ClubEventEditEvent.RaceChanged(true))
+            val race = awaitUntil { it.raceOn }
+            assertEquals(AppText.named("race_held_course"), race.held, "a race needs a course")
+            assertEquals(race.windowStartDate to race.windowStartMinute, race.date to race.startMinute, "the window opens at the start")
+            race.courseSearch.setTextAndPlaceCursorAtEnd("gh")
+            val found = awaitUntil { it.courseResults.size == 2 }
+            assertEquals(listOf("Ghost Falls", "Clark's"), found.courseResults.map { it.name }, "only the event's sport's segments")
+            found.eventSink(ClubEventEditEvent.AddCourseSegment(segmentUri("ghost").value))
+            race.courseSearch.setTextAndPlaceCursorAtEnd("cl")
+            awaitUntil { it.courseResults.map { r -> r.name } == listOf("Clark's") }
+                .eventSink(ClubEventEditEvent.AddCourseSegment(segmentUri("clarks").value))
+            awaitUntil { it.course.size == 2 }.eventSink(ClubEventEditEvent.MoveCourseSegment(1, up = true))
+            val ordered = awaitUntil { it.course.firstOrNull()?.name == "Clark's" }
+            ordered.eventSink(ClubEventEditEvent.WindowTimeChanged(end = true, minuteOfDay = ordered.startMinute))
+            assertEquals(AppText.named("race_held_window"), awaitUntil { it.held != null }.held, "the window must close after it opens")
+            ordered.eventSink(ClubEventEditEvent.WindowTimeChanged(end = true, minuteOfDay = ordered.startMinute + 120))
+            awaitUntil { it.canSave && it.held == null }.eventSink(ClubEventEditEvent.Save)
+            awaitUntil { eventDetailPuts.isNotEmpty() }
+            val details = eventDetailPuts.single()
+            assertTrue(details.indexOf("/clarks") in 0 until details.indexOf("/ghost"), "the course in the order chosen: $details")
+            assertTrue("windowStart" in details && "windowEnd" in details)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Composable
     private fun eventEdit(repository: ClubRepository, rkey: String? = null, navigator: FakeNavigator = FakeNavigator(ClubScreen("x"))) =
         ClubEventEditPresenter(
@@ -2506,6 +2836,7 @@ class ClubPresenterTest {
             repository,
             signIn,
             embedSources,
+            segmentsRepo,
             Clock.System,
         )
 

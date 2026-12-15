@@ -6,6 +6,7 @@ import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.club.ClubEventEditState
 import io.github.solcott.activitytracker.app.club.ClubEventEditUi
 import io.github.solcott.activitytracker.app.club.ClubEventSamples
+import io.github.solcott.activitytracker.app.club.RaceSamples
 
 /** New event (clubs/club-events): what, when, where with the pin's map, pace groups and the cap, and the Save bar naming what it posts. */
 @PreviewTest
@@ -24,3 +25,13 @@ private fun ClubEventEditStates(@PreviewParameter(ClubEventEditStates::class) st
 }
 
 class ClubEventEditStates : OtherSamples<ClubEventEditState>(ClubEventSamples.edit)
+
+/** Edit event's Race card (clubs/race-events): the course in order and the window, a course search, and the switch off. */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun RaceEditStates(@PreviewParameter(RaceEditStates::class) state: ClubEventEditState) {
+    ScreenPreview { ClubEventEditUi(state) }
+}
+
+class RaceEditStates : OtherSamples<ClubEventEditState>(RaceSamples.edit)

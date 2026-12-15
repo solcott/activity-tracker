@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.clubs.ClubEventTimes
@@ -36,8 +37,14 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.GetRaceBoard
 import io.github.solcott.activitytracker.lexicon.app.MIN_CAP
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
+import io.github.solcott.activitytracker.lexicon.app.RaceEntry
+import io.github.solcott.activitytracker.lexicon.app.RaceSegmentView
+import io.github.solcott.activitytracker.lexicon.app.RaceState
+import io.github.solcott.activitytracker.lexicon.app.RaceView
+import io.github.solcott.activitytracker.lexicon.app.RaceViewerState
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.cancelled
 import io.github.solcott.activitytracker.lexicon.app.full
@@ -49,12 +56,14 @@ import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.pagedStateOf
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -140,6 +149,21 @@ data class ClubEventState(
     val organiser: Boolean = false,
     /** Whether the AppView answered that there's no such event: deleted, or never there. */
     val notFound: Boolean = false,
+    /**
+     * The time the race's band is read at, which the presenter ticks on each minute and at the window's boundaries (clubs/race-events);
+     * null to go by the AppView's state.
+     */
+    val now: Instant? = null,
+    /** A live or finished race's first three and the viewer's own place, for the Results card; null until read, and for any other event. */
+    val raceBoard: GetRaceBoard.Output? = null,
+    /** Whether the viewer is shown on the race's results, as they last chose here or the AppView said (segments/race-boards). */
+    val raceShown: Boolean = false,
+    /** Whether their choice is on its way. */
+    val raceChoosing: Boolean = false,
+    /** Whether the last choice was refused for the session's scope: undone, with the sign-in-again note over the switch. */
+    val raceRefused: Boolean = false,
+    /** Whether the session's scope covers the choice at all; without, the switch shows the sign-in note instead. */
+    val canChooseRace: Boolean = true,
     val eventSink: (ClubEventEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded page, typed for Swift. */
@@ -341,14 +365,74 @@ data class ClubEventState(
     fun confirmBody(confirm: ClubEventConfirm): AppText =
         AppText.named(if (confirm == ClubEventConfirm.Cancel) "club_event_cancel_body" else "club_event_delete_body")
 
+    /** The event's race, or null for an event that isn't one (clubs/race-events). */
+    val race: RaceView?
+        get() = event?.race
+
+    /** The race's band under the title at [now]; null for an event that isn't a race. */
+    val raceBand: RaceBand?
+        get() = event?.let { RaceTexts.band(it, now) }
+
+    /** "Race", the mark beside the kind; null for an event that isn't a race. */
+    val raceMark: AppText?
+        get() = event?.let(ClubEventTexts::raceMark)
+
+    private val raceState: String?
+        get() = race?.let { ClubEventTexts.raceState(it, now) }
+
+    /** The course segments in race order, a copy Swift can read. */
+    val course: List<RaceSegmentView>
+        get() = race?.course.orEmpty().toList()
+
+    /** The course as the map draws it, in order, with its start and finish; null without a race or a line. */
+    val courseLine: RaceCourseLine?
+        get() = race?.let(RaceTexts::courseLine)
+
+    /** Whether the page shows the Results card: for any race that wasn't cancelled. */
+    val showsResults: Boolean
+        get() = raceState.let { it != null && it != RaceState.CANCELLED }
+
+    /** "Results open when the race starts", the Results card's line while the race is upcoming; null once it's open. */
+    val resultsNote: AppText?
+        get() = RaceTexts.resultsOpen.takeIf { raceState == RaceState.UPCOMING }
+
+    /** The Results card's first three, once the race is open and its board has been read. */
+    val topResults: List<RaceEntry>
+        get() = raceBoard?.entries.orEmpty().take(RESULTS_SHOWN).takeIf { resultsNote == null }.orEmpty()
+
+    /** The viewer's own place when the board lists them below the first three, for its own row in the Results card. */
+    val ownResult: RaceViewerState?
+        get() = raceBoard?.viewer?.takeIf { resultsNote == null && it.finish != null && (it.rank ?: 0) > RESULTS_SHOWN }
+
+    /** Whether [entry] is the viewer's own, marked as theirs. */
+    fun isOwnResult(entry: RaceEntry): Boolean = entry.athlete.did.value == viewerDid
+
+    /** "No one listed yet" when an open race's board lists no one; null otherwise. */
+    val resultsEmpty: AppText?
+        get() = RaceTexts.boardEmpty.takeIf { resultsNote == null && raceBoard != null && raceBoard.entries.isEmpty() }
+
+    /** Whether the bar offers "Show me on this race's results": to members of a race that wasn't cancelled. */
+    val showsRaceSwitch: Boolean
+        get() = isMember && showsResults
+
+    /** Whether the switch takes a tap: not while a choice is on its way, nor while the sign-in-again note shows. */
+    val canSwitchRace: Boolean
+        get() = !raceChoosing && raceSignInNotice == null
+
+    /** The sign-in-again note over the switch, after a refusal or for a session whose scope can't make the choice; null otherwise. */
+    val raceSignInNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.of(null, showsRaceSwitch && (raceRefused || !canChooseRace), UiError.Kind.SignInAgain)
+
     /** "This event isn't available": what a deleted or refused event's page says once loaded. */
     val unavailable: AppText
         get() = AppText.named("club_event_unavailable")
 
-    private companion object {
-        const val ATTENDEES_SHOWN = 8
-        const val MEETING_RADIUS_M = 60
-        const val MEETING_PAD = 6.0
+    companion object {
+        /** How many results the Results card lists. */
+        const val RESULTS_SHOWN = 3
+        private const val ATTENDEES_SHOWN = 8
+        private const val MEETING_RADIUS_M = 60
+        private const val MEETING_PAD = 6.0
     }
 }
 
@@ -391,6 +475,18 @@ sealed interface ClubEventEvent {
     data class Activity(val event: ActivityListEvent) : ClubEventEvent
 
     data object DismissError : ClubEventEvent
+
+    /** "Show me on this race's results" turned on or off (segments/race-boards). */
+    data class ShowOnResults(val shown: Boolean) : ClubEventEvent
+
+    /** Opens the race's board from All results. */
+    data object OpenRaceBoard : ClubEventEvent
+
+    /** Opens a course segment, by its URI. */
+    data class OpenSegment(val uri: String) : ClubEventEvent
+
+    /** Opens a result's activity, by its URI. */
+    data class OpenResult(val activity: String) : ClubEventEvent
 }
 
 /** The create and edit sheet (clubs/club-events): a new event in [club] (its DID), or the event [rkey] edited. */
@@ -401,6 +497,16 @@ sealed interface ClubEventEvent {
 
 /** A route the form offers: a starred segment, by its strong ref's URI and CID. */
 @Immutable data class EventRouteChoice(val uri: String, val cid: String, val name: String)
+
+/**
+ * A course segment as the Race card holds it (clubs/race-events): by its strong ref's URI and CID (empty for a stored segment, whose stored
+ * reference the save keeps), its name and its length.
+ */
+@Immutable
+data class RaceCourseField(val uri: String, val cid: String, val name: String, val distanceMeters: Long) {
+    /** Its length in [units]: "3.2 km". */
+    fun length(units: UnitSystem): AppText = StatText.distance(distanceMeters.toDouble(), units)
+}
 
 @Immutable
 data class ClubEventEditState(
@@ -445,6 +551,25 @@ data class ClubEventEditState(
     val error: UiError? = null,
     /** Whether Save waits for the organiser to sign in as the club again. */
     val needsClubSignIn: Boolean = false,
+    /**
+     * Whether the club may hold races (clubs/race-events): the edited event's `canRace`, or for a new event whether the club is a race
+     * organizer (its kind, or the organization it acts for). Only organisers reach the form, so this is also who may mark one.
+     */
+    val raceAllowed: Boolean = false,
+    /** "This is a race" turned on. */
+    val race: Boolean = false,
+    /** The course, in race order. */
+    val course: ImmutableList<RaceCourseField> = persistentListOf(),
+    /** The course picker's search, by name, among the event's sport's segments. */
+    val courseSearch: TextFieldState = textFieldStateOf(""),
+    /** What the search found, the segments already on the course left out. */
+    val courseResults: ImmutableList<RaceCourseField> = persistentListOf(),
+    val courseSearching: Boolean = false,
+    /** The window's opening and closing, as dates and minutes of the day in [timeZone]; they default to the event's start and end. */
+    val windowStartDate: LocalDate = date,
+    val windowStartMinute: Int = startMinute,
+    val windowEndDate: LocalDate = date,
+    val windowEndMinute: Int = startMinute,
     val eventSink: (ClubEventEditEvent) -> Unit = {},
 ) : CircuitUiState, PublishesNew {
     /** Every sport group, in the app's order. */
@@ -513,7 +638,80 @@ data class ClubEventEditState(
                 paceGroups.size > ClubEventDetailsRecord.MAX_PACE_GROUPS ->
                     AppText.count("club_event_held_pace_groups_many", ClubEventDetailsRecord.MAX_PACE_GROUPS)
                 !paceGroupsValid -> AppText.named("club_event_held_pace_group_names")
+                else -> raceHeld
+            }
+
+    /** Whether the form offers "This is a race": when the club may hold races, for a workout with a sport (clubs/race-events). */
+    val offersRace: Boolean
+        get() = raceAllowed && kind == ClubEventKind.WORKOUT && sportGroup != null
+
+    /** Whether the Race card shows and the race is saved with the event. */
+    val raceOn: Boolean
+        get() = race && offersRace
+
+    /** The window's opening, in [timeZone]. */
+    val windowStart: Instant
+        get() = at(windowStartDate, windowStartMinute)
+
+    /** The window's closing, in [timeZone]. */
+    val windowEnd: Instant
+        get() = at(windowEndDate, windowEndMinute)
+
+    private fun at(day: LocalDate, minute: Int): Instant =
+        LocalDateTime(day, LocalTime.fromSecondOfDay((minute * SECONDS_PER_MINUTE).toInt())).toInstant(ClubEventTimes.zoneOf(timeZone))
+
+    /** Why the race keeps Save back: no course, a window that closes before it opens, or one longer than 31 days; null when it doesn't. */
+    val raceHeld: AppText?
+        get() =
+            when {
+                !raceOn -> null
+                course.isEmpty() -> AppText.named("race_held_course")
+                windowEnd <= windowStart -> AppText.named("race_held_window")
+                windowEnd - windowStart > MAX_RACE_WINDOW -> AppText.named("race_held_window_long")
                 else -> null
+            }
+
+    /** The Course row's summary: "4 segments", or "No segments yet". */
+    val courseSummary: AppText
+        get() = RaceTexts.courseSummary(course.size)
+
+    /**
+     * The Window row's summary: "Sat, May 16 · 7:00 AM – 2:00 PM" when it opens and closes on one day, else both days, "Sat, May 16 · 7:00
+     * AM – Sun, May 17 · 2:00 PM".
+     */
+    val windowSummary: AppText
+        get() =
+            if (windowStartDate == windowEndDate) {
+                AppText.dotted(
+                    DateText.weekdayDate(windowStartDate),
+                    AppText.range(startLabel(windowStartMinute), startLabel(windowEndMinute)),
+                )
+            } else {
+                AppText.range(windowStartText, windowEndText)
+            }
+
+    /** The window's opening: "Sat, May 16 · 7:00 AM". */
+    val windowStartText: AppText
+        get() = AppText.dotted(DateText.weekdayDate(windowStartDate), startLabel(windowStartMinute))
+
+    /** The window's closing: "Sat, May 16 · 2:00 PM". */
+    val windowEndText: AppText
+        get() = AppText.dotted(DateText.weekdayDate(windowEndDate), startLabel(windowEndMinute))
+
+    /** Whether the picker offers another segment: fewer than 20 on the course. */
+    val canAddCourse: Boolean
+        get() = course.size < RaceView.MAX_COURSE
+
+    /** Whether the [index]th course segment can move earlier or later. */
+    fun canMoveUp(index: Int): Boolean = index in 1..course.lastIndex
+
+    fun canMoveDown(index: Int): Boolean = index in 0 until course.lastIndex
+
+    /** "No segments of this sport match", once a search finds nothing; null otherwise. */
+    val courseSearchEmpty: AppText?
+        get() =
+            RaceTexts.courseSearchNone.takeIf {
+                !courseSearching && courseResults.isEmpty() && courseSearch.text.trim().length >= MIN_COURSE_QUERY
             }
 
     /** The weekly toggle is offered only for a new event. */
@@ -690,6 +888,12 @@ data class ClubEventEditState(
         const val MAX_DURATION_MINUTES = 12 * 60
         private const val PIN_RADIUS_M = 60
         private const val SECONDS_PER_MINUTE = 60L
+
+        /** The longest race window: the data layer's `RaceDraft.MAX_WINDOW`. */
+        val MAX_RACE_WINDOW = 31.days
+
+        /** How much of a name the course search waits for. */
+        const val MIN_COURSE_QUERY = 2
         private val CAP_OPTIONS = listOf(5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100)
         private val RIDE_KMH = (16..40 step 2).toList()
         private val RIDE_MPH = (10..25).toList()
@@ -742,4 +946,21 @@ sealed interface ClubEventEditEvent {
     data object Retry : ClubEventEditEvent
 
     data object DismissError : ClubEventEditEvent
+
+    /** "This is a race" turned on or off; turning it on opens the window on the event's start and end. */
+    data class RaceChanged(val race: Boolean) : ClubEventEditEvent
+
+    /** A segment the search found, by its URI, added at the course's end. */
+    data class AddCourseSegment(val uri: String) : ClubEventEditEvent
+
+    /** The [index]th course segment moved one place earlier, or later when not [up]. */
+    data class MoveCourseSegment(val index: Int, val up: Boolean) : ClubEventEditEvent
+
+    data class RemoveCourseSegment(val index: Int) : ClubEventEditEvent
+
+    /** The window's opening day, or its closing day when [end]. */
+    data class WindowDateChanged(val end: Boolean, val date: LocalDate) : ClubEventEditEvent
+
+    /** The window's opening time as a minute of the day, or its closing time when [end]. */
+    data class WindowTimeChanged(val end: Boolean, val minuteOfDay: Int) : ClubEventEditEvent
 }

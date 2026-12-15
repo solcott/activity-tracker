@@ -119,6 +119,7 @@ fun ClubEventEditUi(state: ClubEventEditState, modifier: Modifier = Modifier) {
         }
         state.error?.let { ErrorText(it, card) }
         EventStrips(state, card)
+        if (state.offersRace) RaceCard(state, card)
     }
     if (state.askingScope) {
         AppAlertDialog(
