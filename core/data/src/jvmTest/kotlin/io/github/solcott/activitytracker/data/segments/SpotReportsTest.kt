@@ -24,6 +24,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
@@ -31,7 +33,7 @@ import kotlinx.coroutines.test.runTest
 class SpotReportsTest {
     private val pds = FakeAthletePds()
     private val spot = StrongRef(AtUri.of(Did("did:plc:importer"), Nsid.FEED_SITE, "osm-node-9"), Cid("bafyspot"))
-    private val now = Instant.parse("2026-12-13T08:00:00Z")
+    private var now = Instant.parse("2026-12-13T08:00:00Z")
     private val clock =
         object : Clock {
             override fun now() = now
@@ -104,5 +106,41 @@ class SpotReportsTest {
         assertEquals(245, shown.waterTemp)
         assertEquals("Fun peaks", shown.latestNote?.note)
         assertNull(view(served).cragConditions)
+    }
+
+    @Test
+    fun aReportTheAppViewCountedIsNotCountedAgainWhenTheDeviceClockRunsAhead() = runTest {
+        val site = reports()
+        site.post(spot, listOf(SiteCondition.WAIST_CHEST), note = null, photos = emptyList())
+        val served =
+            SpotConditions(
+                groups = listOf(SpotConditionLead(group = "size", value = SiteCondition.WAIST_CHEST, reporters = 1)),
+                hazards = emptyList(),
+                reporters = 1,
+                photoCount = 0,
+                latestAt = now - 30.seconds,
+            )
+        val shown = requireNotNull(site.applyTo(view(served)).spotConditions)
+        assertEquals(1, shown.reporters)
+        assertEquals(1, shown.groups.single().reporters)
+    }
+
+    @Test
+    fun aSecondReportAfterACountedOneIsTheSameReporter() = runTest {
+        val site = reports()
+        site.post(spot, listOf(SiteCondition.WAIST_CHEST), note = null, photos = emptyList())
+        val counted =
+            SpotConditions(
+                groups = listOf(SpotConditionLead(group = "size", value = SiteCondition.WAIST_CHEST, reporters = 1)),
+                hazards = emptyList(),
+                reporters = 1,
+                photoCount = 0,
+                latestAt = now,
+            )
+        now += 2.minutes
+        site.post(spot, listOf(SiteCondition.WAIST_CHEST), note = null, photos = emptyList())
+        val shown = requireNotNull(site.applyTo(view(counted)).spotConditions)
+        assertEquals(1, shown.reporters)
+        assertEquals(1, shown.groups.single().reporters)
     }
 }

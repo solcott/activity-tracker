@@ -47,7 +47,6 @@ import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -285,34 +284,31 @@ data class TrailReportChanges(
 )
 
 /**
- * [served] conditions with [changes] laid over them at [now]. A report posted within [POSTED_GRACE] that the AppView hasn't counted yet
- * (its newest counted report is older) shows at once, as the AppView would count it: the athlete is one more rider unless a report of
- * theirs from this session is counted already, its tags add to their riders, closed leads when it names it and otherwise the surface tag
- * the most riders name does (its own breaking a tie), its note becomes the latest, and its photos go first. Deleted reports' and removed
- * photos leave the strip; their counts catch up when the AppView does. A report of theirs from an earlier session isn't known here, so a
- * second report then may show one rider too many until the AppView counts it.
+ * [served] conditions with [changes] laid over them at [now]. A report the AppView hasn't counted yet ([postedReports]) shows at once, as
+ * the AppView would count it: the athlete is one more rider unless a report of theirs from this session is counted already, its tags add to
+ * their riders, closed leads when it names it and otherwise the surface tag the most riders name does (its own breaking a tie), its note
+ * becomes the latest, and its photos go first. Deleted reports' and removed photos leave the strip; their counts catch up when the AppView
+ * does. A report of theirs from an earlier session isn't known here, so a second report then may show one rider too many until the AppView
+ * counts it.
  */
 internal fun applyReportChanges(served: TrailConditions?, changes: TrailReportChanges, now: Instant): TrailConditions? {
-    val pending = changes.posted.filter { it.isUncounted(served, now) }
-    if (served == null && pending.isEmpty()) return null
+    val posted =
+        postedReports(changes.posted, changes.deleted, served?.latestAt, now, { it.indexedAt }, { it.uri.value }) {
+            it.conditions.isNotEmpty()
+        }
+    if (served == null && posted.pending.isEmpty()) return null
     val start = served ?: TrailConditions(riders = 0, tags = emptyList(), photoCount = 0)
-    var counted = changes.posted.any { it.conditions.isNotEmpty() && it !in pending && it.uri.value !in changes.deleted }
+    var counted = posted.authorCounted
     val conditions =
-        pending
-            .sortedBy { it.indexedAt }
-            .fold(start) { shown, report ->
-                shown.withPosted(report, riderCounted = counted).also { if (report.conditions.isNotEmpty()) counted = true }
-            }
+        posted.pending.fold(start) { shown, report ->
+            shown.withPosted(report, riderCounted = counted).also { if (report.conditions.isNotEmpty()) counted = true }
+        }
     val photos = conditions.photos.filterNot { it.report.value in changes.deleted || it.image.fullsize in changes.removedPhotos }
     return conditions.copy(
         photos = photos,
         latestNote = conditions.latestNote?.takeUnless { it.uri.value in changes.deleted },
     )
 }
-
-/** Whether this report, posted within [POSTED_GRACE] of [now], is newer than [served]'s newest counted one. */
-private fun TrailReportView.isUncounted(served: TrailConditions?, now: Instant): Boolean =
-    now - indexedAt < POSTED_GRACE && (served?.latestAt?.let { it < indexedAt - SKEW } ?: true)
 
 /**
  * These conditions with the posted [report] counted as the newest: a tagged one adds a rider and its tags' riders unless the athlete is
@@ -372,12 +368,6 @@ private fun TrailReportView.photoViews(): List<TrailPhotoView> = images.mapIndex
         indexedAt = indexedAt,
     )
 }
-
-/** How long a posted report shows before the AppView counts it: Jetstream takes seconds, so one still uncounted was dropped. */
-internal val POSTED_GRACE = 5.minutes
-
-/** How far the device's clock may run ahead of the AppView's when judging whether it counted a report. */
-private val SKEW = 1.minutes
 
 /** How many photos a segment's conditions show. */
 internal const val PHOTOS_SHOWN = 4
