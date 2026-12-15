@@ -46,7 +46,10 @@ struct FeedTextTests {
     }
 
     @Test func theEmptyFeedSaysWhy() throws {
-        #expect(read(FeedTexts.shared.empty(state: try sample("empty"))) == "No activities yet. Record one or follow other athletes.")
+        #expect(
+            read(FeedTexts.shared.empty(state: try sample("empty")))
+                == "Nothing from people you follow yet. Record an activity of your own, or find athletes to follow.")
+        #expect(FeedTexts.shared.emptyOffersFind(state: try sample("empty")))
         #expect(!FeedTexts.shared.emptyOffersClear(state: try sample("empty")))
         let filtered = try sample("emptyFiltered")
         #expect(read(FeedTexts.shared.empty(state: filtered)) == "No activities match these filters.")
