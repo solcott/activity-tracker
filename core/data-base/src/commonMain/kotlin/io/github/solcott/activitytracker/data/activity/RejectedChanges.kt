@@ -126,7 +126,8 @@ class RejectedChanges(
                 Nsid.FEED_SEGMENT_NAME_PROPOSAL,
                 Nsid.FEED_SEGMENT_NAME_VOTE,
                 Nsid.FEED_TRAIL_DETAIL_SUGGESTION,
-                Nsid.FEED_TRAIL_DETAIL_VOTE -> RejectedChange.Kind.Segment
+                Nsid.FEED_TRAIL_DETAIL_VOTE,
+                Nsid.FEED_RACE_RESULTS_OPT_IN -> RejectedChange.Kind.Segment
                 Nsid.FEED_SEGMENT_STAR -> RejectedChange.Kind.SegmentStar
                 Nsid.GRAPH_FOLLOW -> RejectedChange.Kind.Follow
                 Nsid.GRAPH_FOLLOW_APPROVAL,

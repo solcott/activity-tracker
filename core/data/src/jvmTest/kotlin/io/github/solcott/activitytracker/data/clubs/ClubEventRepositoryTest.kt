@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
@@ -29,6 +30,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -218,6 +220,58 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
         assertFalse(eventDraft.copy(cap = 0).isValid)
         assertFalse(eventDraft.copy(paceGroups = List(7) { PaceGroupDraft("g$it", "G$it") }).isValid)
         assertFailsWith<IllegalArgumentException> { events().save(club, eventDraft.copy(name = "")) }
+    }
+
+    private fun courseRef(rkey: String, cid: String = "bafy$rkey") = StrongRef(AtUri.of(alice, Nsid.FEED_SEGMENT, rkey), Cid(cid))
+
+    private val raceWindowStart = Instant.parse("2026-05-16T13:00:00Z")
+
+    private val raceDraft =
+        RaceDraft(
+            course = listOf(courseRef("ghost"), courseRef("clarks"), courseRef("rush"), courseRef("hollow")),
+            windowStart = raceWindowStart,
+            windowEnd = raceWindowStart + 7.hours,
+        )
+
+    @Test
+    fun anEventSavedAsARaceCarriesItsCourseInOrderAndItsWindow() = runTest {
+        repository().create("https://host.test", draft)
+        calls.clear()
+
+        events().save(club, eventDraft.copy(race = raceDraft))
+        val put = bodies("host.test", "com.atproto.space.putRecord").single { it.str("collection") == Nsid.CLUB_EVENT_DETAILS }
+        val race = assertNotNull(AtJson.decodeFromJsonElement(ClubEventDetailsRecord.serializer(), put.getValue("record")).race)
+        assertEquals(listOf("ghost", "clarks", "rush", "hollow"), race.course.map { it.uri.rkey })
+        assertEquals(raceWindowStart, race.windowStart)
+        assertEquals(raceWindowStart + 7.hours, race.windowEnd)
+    }
+
+    @Test
+    fun editingARaceKeepsTheStoredCourseRefsTheFormNamesWithoutCids() = runTest {
+        repository().create("https://host.test", draft)
+        calls.clear()
+        val events = events()
+        events.save(club, eventDraft.copy(race = raceDraft))
+        events.readingWhatWasWritten()
+        val rkey = bodies("host.test", "com.atproto.space.putRecord").first().str("rkey")
+        calls.clear()
+
+        // The form knows the stored segments by URI alone, reorders them and adds one it found by search.
+        val edited = raceDraft.copy(course = listOf(courseRef("clarks", cid = ""), courseRef("ghost", cid = ""), courseRef("canyon")))
+        events.save(club, eventDraft.copy(race = edited), editing = view(rkey))
+        val put = bodies("host.test", "com.atproto.space.putRecord").single { it.str("collection") == Nsid.CLUB_EVENT_DETAILS }
+        val race = assertNotNull(AtJson.decodeFromJsonElement(ClubEventDetailsRecord.serializer(), put.getValue("record")).race)
+        assertEquals(listOf(courseRef("clarks"), courseRef("ghost"), courseRef("canyon")), race.course)
+    }
+
+    @Test
+    fun aRaceMustBeAWorkoutWithASportACourseAndAWindowOfAtMost31Days() {
+        assertTrue(eventDraft.copy(race = raceDraft).isValid)
+        assertFalse(eventDraft.copy(race = raceDraft.copy(course = emptyList())).isValid)
+        assertFalse(eventDraft.copy(race = raceDraft.copy(windowEnd = raceWindowStart)).isValid)
+        assertFalse(eventDraft.copy(race = raceDraft.copy(windowEnd = raceWindowStart + RaceDraft.MAX_WINDOW + 1.hours)).isValid)
+        assertFalse(eventDraft.copy(race = raceDraft, sportGroup = null).isValid)
+        assertFalse(eventDraft.copy(race = raceDraft, kind = ClubEventKind.SOCIAL).isValid)
     }
 
     @Test
