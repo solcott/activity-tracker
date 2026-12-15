@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -112,6 +113,10 @@ data class CreateRouteState(
 
     /** A style's label in the Style strip's choices. */
     fun styleLabel(style: String): AppText = RouteTexts.style(style) ?: AppText.written(style)
+
+    /** The Style strip's choices, as a list of described choices draws them: each style's label, with no line. */
+    val styleOptions: List<ChoiceOption>
+        get() = styles.map { ChoiceOption(it, styleLabel(it)) }
 
     /** The grade systems offered: the chosen one first, then the rest. */
     val systems: ImmutableList<String>

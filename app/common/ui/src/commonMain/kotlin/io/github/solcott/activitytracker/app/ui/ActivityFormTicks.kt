@@ -22,8 +22,6 @@ import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -89,7 +87,7 @@ private fun AddRoute(add: AddRouteList, enabled: Boolean, send: (TicksEvent) -> 
             AppTextButton(onClick = { send(TicksEvent.CloseAdd) }) { Text(stringResource(Res.string.action_cancel)) }
         }
         StripSearch(add.query, TicksTexts.search, TicksTexts.searchHint, enabled, Modifier.fillMaxWidth())
-        val searching = add.query.text.isNotBlank()
+        val searching = add.searching(add.query.text.toString())
         when {
             searching && add.noResults -> QuietLine(TicksTexts.noResults)
             searching -> add.results.forEach { RouteRow(it, onClick = { pick(it.uri.value) }.takeIf { enabled }) }
@@ -144,11 +142,7 @@ fun TickSheetContent(sheet: TickSheet, send: (TicksEvent) -> Unit, modifier: Mod
             sheet.line(LocalUnitSystem.current)?.let { QuietLine(it) }
             Column {
                 AppSectionHeader(TicksTexts.result.string(), inset = 0.dp)
-                val choices =
-                    sheet.choices.map { choice ->
-                        AppChoice(choice.result, choice.label.string(), choice.meaning.string().takeIf { it.isNotBlank() })
-                    }
-                AppChoiceList(choices.toImmutableList(), sheet.result, onSelect = { send(TicksEvent.ChooseResult(it)) })
+                ChoiceOptions(sheet.options.toImmutableList(), sheet.result, onSelect = { send(TicksEvent.ChooseResult(it)) })
             }
             if (sheet.offersFelt) FeltLike(sheet, send)
             AppTextField(

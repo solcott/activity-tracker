@@ -49094,17 +49094,6 @@
         }
       }
     },
-    "ticks_sheet_note_count" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ / %2$@"
-          }
-        }
-      }
-    },
     "ticks_sheet_remove" : {
       "extractionState" : "manual",
       "localizations" : {

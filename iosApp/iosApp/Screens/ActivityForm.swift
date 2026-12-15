@@ -528,7 +528,7 @@ struct TickAddRows: View {
         }
         AppTextField(label: texts.search, model: query, state: add.query, layout: .row, hint: Text(texts.searchHint))
             .disabled(!enabled)
-        let searching = !query.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let searching = add.searching(typed: query.text)
         if searching && add.noResults {
             Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
         } else if searching {
@@ -586,7 +586,7 @@ struct TickSheetView: View {
                     }
                 }
                 Section {
-                    ChoiceList(Text(texts.result), options: options, selected: sheet.result ?? Self.none) {
+                    ChoiceList(Text(texts.result), options: sheet.options, selected: sheet.result ?? Self.none) {
                         send(TicksEvent.ChooseResult(result: $0))
                     }
                 } header: {
@@ -629,15 +629,6 @@ struct TickSheetView: View {
                     .disabled(!sheet.canConfirm)
                 }
             }
-        }
-    }
-
-    /// Result's choices as Kotlin lists them, each with what it means.
-    private var options: [ChoiceOption] {
-        sheet.choices.map { choice in
-            let meaning = AppStrings.string(choice.meaning)
-            return ChoiceOption(
-                key: choice.result, title: choice.label, line: meaning.isEmpty ? nil : choice.meaning, unavailable: nil)
         }
     }
 
