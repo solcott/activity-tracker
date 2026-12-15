@@ -284,6 +284,48 @@ object ClubEventRaceCourse : Table("club_event_race_course") {
 }
 
 /**
+ * An operator's decision on a race's course grant (segments/trail-updates, admin/segment-tools), keyed by the race's event: operator data
+ * like [Stewardships]. [orgDid] is the race organizer the race's club acts for, [clubDid] that club. [requestedAt] is when the request the
+ * state answers was indexed; [windowStart], [windowEnd] and [courseHash] are the race as asked, and a rewrite changing them sets the row
+ * back to waiting, keeping the last decision's [decidedAt] and [decidedBy].
+ */
+object CourseGrants : Table("course_grants") {
+    val eventUri = varchar("event_uri", 512)
+    val orgDid = varchar("org_did", 255)
+    val clubDid = varchar("club_did", 255)
+    val state = varchar("grant_state", 16)
+    val requestedAt = long("requested_at")
+    val windowStart = long("window_start")
+    val windowEnd = long("window_end")
+    val courseHash = varchar("course_hash", 64)
+    val decidedAt = long("decided_at").nullable()
+    val decidedBy = varchar("decided_by", 255).nullable()
+    override val primaryKey = PrimaryKey(eventUri)
+}
+
+/** A race's course-grant request text, written for operators and printed only on the admin site; dropped with the request or the event. */
+object CourseGrantRequests : Table("course_grant_requests") {
+    val eventUri = varchar("event_uri", 512)
+    val contact = varchar("contact", 3000)
+    val about = varchar("about", 10000).nullable()
+    /** Moves whenever the request, its window or its course changes: an operator's `seen`. */
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(eventUri)
+}
+
+/**
+ * What marks race efforts (segments/segment-leaderboards): one row per course segment of each race whose course grant is approved and not
+ * revoked, still a race and not cancelled, with the race window. Written only by `refreshCourseHolds`.
+ */
+object CourseBoardHolds : Table("course_board_holds") {
+    val eventUri = varchar("event_uri", 512)
+    val segmentUri = varchar("segment_uri", 512)
+    val startsAt = long("starts_at")
+    val endsAt = long("ends_at")
+    override val primaryKey = PrimaryKey(eventUri, segmentUri)
+}
+
+/**
  * An athlete's choice to be shown on a race's results (`feed.raceResultsOptIn`, segments/race-boards), from their `self` space only, one
  * row per record: they're shown while any row names the race. Used only to filter race boards and served only to them.
  */
@@ -499,6 +541,12 @@ object ClubTrailUpdates : Table("club_trail_updates") {
     val clubDid = varchar("club_did", 255)
     val status = varchar("status", 16).nullable()
     val reopensAt = long("reopens_at").nullable()
+    /**
+     * Its schedule (segments/trail-updates): its status applies only from [startsAt] (null: when it was indexed) to [endsAt] (null: its
+     * expiry). Both null for an update without one.
+     */
+    val startsAt = long("starts_at").nullable()
+    val endsAt = long("ends_at").nullable()
     val notice = text("notice").nullable()
     val createdAt = long("created_at")
     val expiresAt = long("expires_at")

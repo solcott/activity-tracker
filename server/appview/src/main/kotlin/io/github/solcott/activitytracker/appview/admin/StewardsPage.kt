@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.appview.segments.BrandDecision
 import io.github.solcott.activitytracker.appview.segments.BrandDecisionResult
 import io.github.solcott.activitytracker.appview.segments.BrandEntry
 import io.github.solcott.activitytracker.appview.segments.BrandReviewDecisions
+import io.github.solcott.activitytracker.appview.segments.CourseGrantDecisions
+import io.github.solcott.activitytracker.appview.segments.CourseGrantEntry
 import io.github.solcott.activitytracker.appview.segments.PickedBoundary
 import io.github.solcott.activitytracker.appview.segments.StewardBox
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecision
@@ -43,17 +45,20 @@ class StewardsPage(
     private val boundaries: BoundaryCandidateStore,
     /** The brand review (clubs/organization-accounts), listed beside the applications; none by default. */
     private val brands: BrandReviewDecisions? = null,
+    /** Race course grants (segments/trail-updates), listed beside the applications; none by default. */
+    private val courseGrants: CourseGrantDecisions? = null,
     /** An organization's name and counted outside verifications, the review's evidence beside its domain; none by default. */
     private val evidence: suspend (org: String) -> OrgEvidence? = { null },
 ) : AdminPage {
     override val path = "stewards"
     override val title = "Stewards"
 
-    override fun privacyProbes(subject: String): List<String> = listOf(path, "$path/club?did=${subject.encodeURLParameter()}")
+    override fun privacyProbes(subject: String): List<String> =
+        listOf(path, "$path/club?did=${subject.encodeURLParameter()}", "$COURSE_GRANT_PATH?event=${subject.encodeURLParameter()}")
 
     override suspend fun summary(now: Instant): List<Tile> =
         tilesOf(decisions.entries().count { it.state == ClubStewardshipState.WAITING }) +
-            listOfNotNull(brands?.let { brandTileOf(it.waiting().size) })
+            listOfNotNull(courseGrants?.let { courseGrantTileOf(it.waiting()) }, brands?.let { brandTileOf(it.waiting().size) })
 
     /** The Brands section's lists and each waiting brand's evidence; none without a brand review. */
     private suspend fun brandQueue(): BrandQueue? {
@@ -65,10 +70,12 @@ class StewardsPage(
     override fun AdminRoutes.install() {
         get(path) {
             val entries = decisions.entries()
+            val grants = courseGrantEntries()
             val brandReview = brandQueue()
             val now = now
             page(title) {
                 list(entries, now)
+                courseGrantSection(grants, now)
                 brandReview?.let { brandSection(admin, it, now) }
             }
         }
@@ -108,7 +115,54 @@ class StewardsPage(
             outcomeOf(decisions.suspend(club, admin.did.value, seenOf(params)), "Suspended.")
         }
         brandActions()
+        courseGrantPage()
+        courseGrantActions()
     }
+
+    /** The Course grants section's entries; null without a course-grant review. */
+    private suspend fun courseGrantEntries() = courseGrants?.entries()
+
+    /** The Course grants section, when the page has a course-grant review. */
+    private fun FlowContent.courseGrantSection(entries: List<CourseGrantEntry>?, now: Instant) {
+        if (entries != null) courseGrantList(entries, now)
+    }
+
+    /** A course grant's page (admin/segment-tools "Operators review course grants"). */
+    private fun AdminRoutes.courseGrantPage() {
+        val grants = courseGrants ?: return
+        get(COURSE_GRANT_PATH) {
+            val event = call.request.queryParameters["event"]?.trim().orEmpty()
+            val entry = event.takeIf { it.startsWith("at://") }?.let { grants.entry(it) }
+            val orgEvidence = entry?.let { evidence(it.org) }
+            val now = now
+            page("Course grant") {
+                if (entry == null) p { +"No course grant for ${event.ifEmpty { "(none given)" }}." }
+                else {
+                    if (admin.isOperator) outcome(OUTCOME)
+                    courseGrantPage(admin, entry, orgEvidence, now, OUTCOME)
+                }
+            }
+        }
+    }
+
+    /** Approve, Reject and Revoke a course grant, each audited with the event as its target, refusals included. */
+    private fun AdminRoutes.courseGrantActions() {
+        val grants = courseGrants ?: return
+        action("$path/course-grant-approve", "courseGrants.approve") {
+            val event = target ?: return@action missingGrant()
+            outcomeOf(grants.approve(event, admin.did.value, seenOf(params)), "Approved.")
+        }
+        action("$path/course-grant-reject", "courseGrants.reject") {
+            val event = target ?: return@action missingGrant()
+            outcomeOf(grants.reject(event, admin.did.value, seenOf(params)), "Rejected.")
+        }
+        action("$path/course-grant-revoke", "courseGrants.revoke") {
+            val event = target ?: return@action missingGrant()
+            outcomeOf(grants.revoke(event, admin.did.value, seenOf(params)), "Revoked.")
+        }
+    }
+
+    private fun missingGrant() = ActionResult.refused("not-found", "No race event given.")
 
     /** Approve, decline and revoke a brand, each audited with the handle the page showed. */
     private fun AdminRoutes.brandActions() {
@@ -499,6 +553,10 @@ class StewardsPage(
             val (minLat, minLng, maxLat, maxLng) = parts.map { checkNotNull(it) }
             return StewardBox(minLat, minLng, maxLat, maxLng).takeIf { it.isSound }
         }
+
+        /** The course-grant review's tile: grants waiting for a decision. */
+        fun courseGrantTileOf(waiting: Int): Tile =
+            Tile("Course grants waiting", "$waiting", if (waiting > 0) TileStatus.Warn else TileStatus.Ok, "/admin/stewards")
 
         /** The brand review's tile: brands waiting for a decision. */
         fun brandTileOf(waiting: Int): Tile =

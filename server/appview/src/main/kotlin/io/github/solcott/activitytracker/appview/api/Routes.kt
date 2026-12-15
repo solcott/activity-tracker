@@ -61,6 +61,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetComments
+import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GetCragRoutes
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
@@ -226,6 +227,9 @@ fun Route.clubRoutes(
         xrpcViewerQuery(GetClubGoal.method, verifier) { params, viewer -> clubGoals.goal(viewer, params) }
     }
     if (stewards != null) xrpcQuery(GetClubTrails.method, verifier) { params, viewer -> stewards.clubTrails(viewer, params) }
+    if (stewards != null) {
+        xrpcQuery(GetCourseCrossings.method, verifier) { params, viewer -> stewards.courseCrossings(viewer, params) }
+    }
     xrpcViewerQuery(GetClubs.method, verifier) { params, viewer -> clubs.clubs(viewer, params) }
     xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.named(viewer, params) }
     xrpcQuery(SearchClubs.method, verifier) { params, viewer -> clubs.search(viewer, params) }

@@ -892,6 +892,11 @@ object SegmentEfforts : Table("segment_efforts"), ActivityTierRow {
      */
     val bestLapMs = long("best_lap_ms").nullable()
     override val visibility = varchar("visibility", 16)
+    /**
+     * The narrowest of [visibility] and its activity's Start time category's: the tier a race effort is known as one at
+     * (segments/segment-leaderboards). Null on efforts matched before V131, read as Only me.
+     */
+    val raceVisibility = varchar("race_visibility", 16).nullable()
     /** The activity's local date, `YYYY-MM-DD`; served only with the effort. */
     val startedOn = varchar("started_on", 10)
     /** When the pass started, epoch milliseconds: its activity's start plus [startOffsetS]. Orders equal Mayors counts; never served. */
@@ -927,6 +932,11 @@ object SegmentBoardEfforts : Table("segment_board_efforts") {
     val startedAt = long("started_at")
     val tier = short("tier")
     val withheldUntil = long("withheld_until").nullable()
+    /**
+     * Null for an ordinary effort; for a race effort (a `course_board_holds` window holds its start), the level its race mark and the
+     * hidden board apply at: the narrowest of [tier] and its activity's Start time category's.
+     */
+    val raceTier = short("race_tier").nullable()
     override val primaryKey = PrimaryKey(id)
 }
 

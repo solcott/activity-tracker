@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.width
+import io.github.solcott.activitytracker.appview.segments.refreshCourseHoldsOfClubs
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -435,6 +436,8 @@ private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord,
     }
     // Newly an organization: the vouches the club wrote before were dropped, so read them again (clubs/delegated-verification).
     if (!wasOrganization && isOrganization(club.value)) backfillVouchesOf(club.value, now)
+    // A changed kind or link can end the club's being a race organizer, and so what its races' course grants hold (segments/trail-updates).
+    refreshCourseHoldsOfClubs(listOf(club.value), now)
     ClubSports.deleteWhere { clubDid eq club.value }
     val sports = profile.sports.map { it.take(SPORT_CHARS) }.distinct().take(ClubProfileRecord.MAX_SPORTS)
     ClubSports.batchInsert(sports) {
@@ -460,6 +463,7 @@ private fun JdbcTransaction.clearProfile(club: Did, now: Long) {
         it[membersShown] = false
         it[updatedAt] = now
     }
+    refreshCourseHoldsOfClubs(listOf(club.value), now)
     ClubSports.deleteWhere { clubDid eq club.value }
 }
 

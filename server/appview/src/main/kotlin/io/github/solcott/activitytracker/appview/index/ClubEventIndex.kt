@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.segments.EventLinker
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
+import io.github.solcott.activitytracker.appview.segments.dropCourseGrant
+import io.github.solcott.activitytracker.appview.segments.refreshCourseHolds
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -73,6 +75,7 @@ internal fun JdbcTransaction.upsertClubEvent(club: Did, rkey: String, cid: Strin
         ClubEvents.update({ row }) { clearEvent(it) }
         dropEmptyEvent(club, rkey)
         ClubEventActivities.deleteWhere { eventUri eq clubEventUri(club, rkey) }
+        refreshCourseHolds(clubEventUri(club, rkey), now)
         return
     }
     val point = event.meetingPoint?.takeIf { it.latE7 != null && it.lngE7 != null }
@@ -87,12 +90,16 @@ internal fun JdbcTransaction.upsertClubEvent(club: Did, rkey: String, cid: Strin
         it[meetingLng] = point?.lngE7
         it[meetingName] = point?.name?.take(MAX_PLACE_NAME_CHARS)
     }
+    // A cancellation, or its end, changes what the race's course grant holds on the boards.
+    refreshCourseHolds(clubEventUri(club, rkey), now)
     jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
 }
 
 /** The club's event [rkey] deleted: what its event record set, its RSVPs and its links go; its details stay until they're deleted too. */
 internal fun JdbcTransaction.deleteClubEvent(club: Did, rkey: String) {
     ClubEvents.update({ eventRow(club, rkey) }) { clearEvent(it) }
+    // Removing the event withdraws its race's course grant (segments/trail-updates).
+    dropCourseGrant(clubEventUri(club, rkey))
     dropEmptyEvent(club, rkey)
     ClubRsvps.deleteWhere { (clubDid eq club.value) and (eventRkey eq rkey) }
     ClubEventActivities.deleteWhere { eventUri eq clubEventUri(club, rkey) }
@@ -130,6 +137,7 @@ internal fun JdbcTransaction.upsertClubEventDetails(club: Did, rkey: String, rec
         it[seriesId] = details.seriesId
     }
     replaceRace(club, rkey, details.race)
+    indexCourseGrant(club, rkey, details.race?.courseGrant, now)
     jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
 }
 
@@ -146,6 +154,7 @@ internal fun JdbcTransaction.deleteClubEventDetails(club: Did, rkey: String, job
         it[seriesId] = null
     }
     dropRace(clubEventUri(club, rkey))
+    dropCourseGrant(clubEventUri(club, rkey), now)
     if (!dropEmptyEvent(club, rkey)) jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
 }
 

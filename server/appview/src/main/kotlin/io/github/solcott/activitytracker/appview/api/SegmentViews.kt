@@ -3,6 +3,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.CourseBoardHolds
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.OfficialMediaColumns
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
@@ -41,7 +42,9 @@ import io.github.solcott.activitytracker.appview.segments.effortSources
 import io.github.solcott.activitytracker.appview.segments.effortsOnSince
 import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.appview.segments.isRegular
+import io.github.solcott.activitytracker.appview.segments.knownRaceEffort
 import io.github.solcott.activitytracker.appview.segments.mayPropose
+import io.github.solcott.activitytracker.appview.segments.notKnownRaceEffort
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
 import io.github.solcott.activitytracker.appview.segments.proposerDays
 import io.github.solcott.activitytracker.appview.segments.rankableEffort
@@ -1050,20 +1053,40 @@ class SegmentViews(
         val (window, following) = filtersOf(viewer, params)
         val requested = requestedBoard(params.board)
         val brackets = bracketsOf(params.ageGroup, params.weightClass, params.gender)
+        // Race efforts hidden (segments/segment-leaderboards): every board read drops those the viewer may know as race efforts.
+        val races =
+            when (params.raceEfforts) {
+                null,
+                RACE_EFFORTS_SHOWN -> Op.TRUE
+                RACE_EFFORTS_HIDDEN -> notKnownRaceEffort(viewer)
+                else -> invalidRequest("Unknown raceEfforts ${params.raceEfforts}")
+            }
         return db.tx {
             if (requireServedPlace(SegmentPlace, viewer, params.segment.value) != SegmentStatus.ACTIVE)
                 return@tx GetSegmentLeaderboard.Output(emptyList(), board = requested, boards = listOfNotNull(requested))
-            val (served, boards) = boardsOf(viewer, params.segment.value, requested)
-            if (served == null) return@tx GetSegmentLeaderboard.Output(emptyList())
-            val board = boardOf(viewer, params.segment.value, served, window.since, following, window.until) and brackets
+            val raced = raced(params.segment.value).takeIf { it }
+            val (served, boards) = boardsOf(viewer, params.segment.value, requested, races)
+            if (served == null) return@tx GetSegmentLeaderboard.Output(emptyList(), raced = raced)
+            val board = boardOf(viewer, params.segment.value, served, window.since, following, window.until) and brackets and races
             val limit = Paging.clamp(params.limit)
             val (page, own) = placesOn(board, params.cursor, limit, viewer?.value)
             val shown = entries(viewer, board, (page + listOfNotNull(own)).distinctBy { it.athlete })
             val entries = page.mapNotNull { shown[it.athlete] }.sortedWith(compareBy({ it.rank }, { it.effort.startedOn }))
             val next = nextCursor(page, limit) { cursorOf(it.best, it.athlete) }
-            GetSegmentLeaderboard.Output(entries, viewer = own?.let { shown[it.athlete] }, cursor = next, board = served, boards = boards)
+            GetSegmentLeaderboard.Output(
+                entries,
+                viewer = own?.let { shown[it.athlete] },
+                cursor = next,
+                board = served,
+                boards = boards,
+                raced = raced,
+            )
         }
     }
+
+    /** Whether [segment] has been on a granted race's course (`course_board_holds`, past or present): its leaderboard offers the chip. */
+    private fun JdbcTransaction.raced(segment: String): Boolean =
+        !CourseBoardHolds.select(CourseBoardHolds.segmentUri).where { CourseBoardHolds.segmentUri eq segment }.limit(1).empty()
 
     /**
      * A segment's Mayors board (segments/segment-mayors): athletes by how many of their efforts a leaderboard of the same filters could
@@ -1235,13 +1258,18 @@ class SegmentViews(
      * [viewer] may see [rankable] efforts of over all time, most first, ties by token, with [requested] added when it has none. The served
      * board is null only when nothing was requested and nothing is listed.
      */
-    private fun JdbcTransaction.boardsOf(viewer: Did?, segment: String, requested: String?): Pair<String?, List<String>> {
+    private fun JdbcTransaction.boardsOf(
+        viewer: Did?,
+        segment: String,
+        requested: String?,
+        races: Op<Boolean> = Op.TRUE,
+    ): Pair<String?, List<String>> {
         val count = SegmentBoardEfforts.id.count()
         // Planned for its own parameters, as [placesOn]' board: its generic plan took 3 times as long (docs/perf, problem 3).
         val counts = customPlanned {
             rankedEfforts()
                 .select(SegmentBoardEfforts.board, count)
-                .where { (SegmentBoardEfforts.segmentUri eq segment) and boardRows(viewer) }
+                .where { (SegmentBoardEfforts.segmentUri eq segment) and boardRows(viewer) and races }
                 .groupBy(SegmentBoardEfforts.board)
                 .map { it[SegmentBoardEfforts.board] to it[count] }
         }
@@ -1334,10 +1362,24 @@ class SegmentViews(
                 .mapValues { (_, rows) -> earliestFastest(rows) }
         val efforts = effortViews(viewer, SegmentEfforts.id inList chosen.values).associateBy(::effortId)
         val athletes = basicProfiles(places.map { it.athlete }, avatars)
+        // Marked only where the viewer may know it as a race effort, naming no race (segments/segment-leaderboards).
+        val races =
+            if (chosen.isEmpty()) emptySet()
+            else
+                SegmentBoardEfforts.select(SegmentBoardEfforts.id)
+                    .where { (SegmentBoardEfforts.id inList chosen.values) and knownRaceEffort(viewer) }
+                    .mapTo(mutableSetOf()) { it[SegmentBoardEfforts.id] }
         return places
             .mapNotNull { (did, _, rank) ->
-                val effort = chosen[did]?.let(efforts::get) ?: return@mapNotNull null
-                did to LeaderboardEntry(rank, athlete = athletes[did] ?: unknownProfile(did), effort = effort)
+                val id = chosen[did]
+                val effort = id?.let(efforts::get) ?: return@mapNotNull null
+                did to
+                    LeaderboardEntry(
+                        rank,
+                        athlete = athletes[did] ?: unknownProfile(did),
+                        effort = effort,
+                        race = true.takeIf { id in races },
+                    )
             }
             .toMap()
     }
@@ -1493,6 +1535,7 @@ class SegmentViews(
             officialStatusesOf(rows.map { it[Segments.uri] }, clock.now()) { dids -> stewards?.run { verifiedOrgViews(dids) }.orEmpty() }
         val stewardships = stewards?.run { stewardshipsOf(rows.map { it[Segments.uri] }) }.orEmpty()
         val landManagers = stewards?.run { stewardshipsOf(rows.map { it[Segments.uri] }, GrantRole.LAND_MANAGER) }.orEmpty()
+        val raceOrganizers = stewards?.run { raceOrganizersOf(rows.map { it[Segments.uri] }, viewer) }.orEmpty()
         val workdays = stewards?.run { workdaysOf(rows.map { it[Segments.uri] }, viewer) }.orEmpty()
         return rows.map {
             val author = it[Segments.authorDid]
@@ -1531,6 +1574,7 @@ class SegmentViews(
                 officialStatus = official[it[Segments.uri]],
                 stewardship = stewardships[it[Segments.uri]],
                 landManager = landManagers[it[Segments.uri]],
+                raceOrganizer = raceOrganizers[it[Segments.uri]],
                 nextWorkday = workdays[it[Segments.uri]],
             )
         }
@@ -1543,6 +1587,10 @@ class SegmentViews(
         }
 
     companion object {
+        /** `getSegmentLeaderboard#raceEfforts`' values. */
+        private const val RACE_EFFORTS_SHOWN = "shown"
+        private const val RACE_EFFORTS_HIDDEN = "hidden"
+
         /** A listed segment's conditions when only its official closure lists it: no riders. */
         private val NO_CONDITIONS = TrailConditions(riders = 0, tags = emptyList(), photoCount = 0)
 

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.segments.BrandReviewDecisions
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
+import io.github.solcott.activitytracker.appview.segments.CourseGrantDecisions
 import io.github.solcott.activitytracker.appview.segments.SegmentQueue
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecisions
 import io.github.solcott.activitytracker.lexicon.Did
@@ -45,6 +46,7 @@ internal fun adminPages(
             BoundaryCandidateStore(db, config.segmentImporter),
             evidence = { IdentityAdminQueries.organization(db, it) },
             brands = BrandReviewDecisions(db, clubDomains, identity),
+            courseGrants = CourseGrantDecisions(db, clubDomains),
         ),
         accounts,
         VerifiersPage(db, identity, BoundaryCandidateStore(db, config.segmentImporter), resolveHandle),

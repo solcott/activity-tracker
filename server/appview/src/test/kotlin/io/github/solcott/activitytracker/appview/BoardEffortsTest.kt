@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.BoardScope
+import io.github.solcott.activitytracker.appview.segments.ClubDomains
+import io.github.solcott.activitytracker.appview.segments.CourseGrantDecisions
 import io.github.solcott.activitytracker.appview.segments.TIER_FOLLOWERS
 import io.github.solcott.activitytracker.appview.segments.TIER_MUTUALS
 import io.github.solcott.activitytracker.appview.segments.TIER_PUBLIC
@@ -20,12 +22,14 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.ranked
+import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -194,6 +198,52 @@ class BoardEffortsTest : BoardFixture() {
         matching(false, erin)
         assertConsistent("matching off")
         assertParity("after every writer")
+    }
+
+    @Test
+    fun everyCourseHoldWriterKeepsTheTableARebuild() {
+        seed()
+        val club = "did:plc:wasatch"
+        val day = dayOf(1)
+        val start = kotlin.time.Instant.parse("${day}T00:00:00Z")
+        val end = kotlin.time.Instant.parse("${day.plusDays(1)}T00:00:00Z")
+        val event = raceEventOf(club)
+        val grants = CourseGrantDecisions(db, ClubDomains.ANY, MutableClock(start - 1.days))
+        fun race(status: String? = null) = runBlocking {
+            db.tx { raceAskingForAGrant(club, listOf(segmentUri("3ks", carol)), start, end, indexer.segmentJobs, "ride", status) }
+        }
+        fun raceTiers() = transaction(db) { SegmentBoardEfforts.selectAll().count { it[SegmentBoardEfforts.raceTier] != null } }
+        runBlocking { db.tx { raceClub(club) } }
+        race()
+        assertConsistent("a request")
+        runBlocking { grants.approve(event, "did:plc:operator", grants.entry(event)?.seen) }
+        assertConsistent("an approval")
+        assertTrue(raceTiers() > 0, "its efforts are race efforts")
+        race(CalendarEventStatus.CANCELLED)
+        assertConsistent("a cancellation")
+        assertEquals(0, raceTiers())
+        race()
+        assertConsistent("the race back")
+        runBlocking { db.tx { raceClub(club, kind = "organization") } }
+        assertConsistent("the club no longer a race organizer")
+        assertEquals(0, raceTiers())
+        runBlocking { db.tx { raceClub(club) } }
+        assertConsistent("a race organizer again")
+        // A race effort's Start time narrowed to Only me: its tiers job re-derives the race tier with the row.
+        put(
+            alice,
+            Nsid.FEED_ACTIVITY_DETAILS,
+            "3k10",
+            """{"activity":"${activityUri("3k10")}","startedAt":"${day}T07:00:00Z","createdAt":"2026-10-05T08:00:00Z"}""",
+            Visibility.SELF,
+        )
+        assertConsistent("a Start time narrowed")
+        match()
+        assertConsistent("a race effort's tiers job")
+        runBlocking { grants.revoke(event, "did:plc:operator", grants.entry(event)?.seen) }
+        assertConsistent("a revocation")
+        assertEquals(0, raceTiers())
+        assertParity("after every course hold writer")
     }
 
     @Test

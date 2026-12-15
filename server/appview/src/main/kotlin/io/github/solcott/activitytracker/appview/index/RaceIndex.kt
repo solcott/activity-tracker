@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.ClubEventRaceCourse
 import io.github.solcott.activitytracker.appview.db.ClubEventRaces
 import io.github.solcott.activitytracker.appview.db.RaceOptIns
+import io.github.solcott.activitytracker.appview.segments.dropCourseGrant
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -71,6 +72,8 @@ internal fun JdbcTransaction.dropRacesOf(club: String) {
     if (uris.isEmpty()) return
     ClubEventRaceCourse.deleteWhere { eventUri inList uris }
     ClubEventRaces.deleteWhere { clubDid eq club }
+    // Their course grants, requests and holds go with them (segments/trail-updates).
+    uris.forEach { dropCourseGrant(it) }
 }
 
 /**

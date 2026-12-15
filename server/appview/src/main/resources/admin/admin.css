@@ -171,3 +171,5 @@ ul.measures li { white-space: nowrap; }
 .boundary-picked { display: flex; gap: 16px; align-items: center; margin: 8px 0; }
 .boundary-outline { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .boundary-outline path { fill: var(--ok-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.course-outline { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.course-outline path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
