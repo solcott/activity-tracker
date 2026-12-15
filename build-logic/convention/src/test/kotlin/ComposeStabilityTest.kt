@@ -183,6 +183,17 @@ class ComposeStabilityCheckTest {
     }
 
     @Test
+    fun `a changed stability config recompiles the compilation that writes the reports`() {
+        writeComposable("items: kotlinx.collections.immutable.ImmutableList<Item>")
+        assertEquals(TaskOutcome.SUCCESS, runner("compileKotlin").build().task(":compileKotlin")?.outcome)
+        assertEquals(TaskOutcome.UP_TO_DATE, runner("compileKotlin").build().task(":compileKotlin")?.outcome)
+
+        projectDir.resolve("config/compose/stability.conf").writeText("Item\n")
+
+        assertEquals(TaskOutcome.SUCCESS, runner("compileKotlin").build().task(":compileKotlin")?.outcome)
+    }
+
+    @Test
     fun `an iOS-only module's check reads its simulator compilation`() {
         projectDir
             .resolve("build.gradle.kts")
