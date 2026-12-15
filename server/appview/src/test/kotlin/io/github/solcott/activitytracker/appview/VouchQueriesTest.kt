@@ -97,6 +97,17 @@ class VouchQueriesTest : VouchFixture() {
                 GetVouched.Output.serializer(),
             )
         assertEquals("Park City Composite", second.organizations.single().organization.displayName)
+        assertNull(second.cursor, "the last page is exactly full: no cursor to an empty page")
+    }
+
+    @Test
+    fun getOwnVouchesHandsNoCursorPastAnExactlyFullLastPage() = testApplication {
+        start()
+        chain()
+        val response = client.query(GetOwnVouches.method.nsid, "as=${league.encodeURLParameter()}&limit=1", alice)
+        val page = decode(response.bodyAsText(), GetOwnVouches.Output.serializer())
+        assertEquals(1, page.vouches.size)
+        assertNull(page.cursor, "one vouch, a page of one: no cursor to an empty page")
     }
 
     @Test
