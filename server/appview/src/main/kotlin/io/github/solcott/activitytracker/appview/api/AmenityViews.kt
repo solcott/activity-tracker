@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.SearchAmenities
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -36,7 +37,6 @@ import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
-import kotlinx.serialization.SerializationException
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -285,11 +285,4 @@ private fun ResultRow.view(along: Int? = null, off: Int? = null, away: Int? = nu
     )
 
 /** Stored details as served; none if they no longer decode. */
-private fun detailsOf(json: String): AmenityDetails? =
-    try {
-        AtJson.decodeFromString(AmenityDetails.serializer(), json)
-    } catch (_: SerializationException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
-    }
+private fun detailsOf(json: String): AmenityDetails? = AtJson.decodeOrNull(AmenityDetails.serializer(), json)
