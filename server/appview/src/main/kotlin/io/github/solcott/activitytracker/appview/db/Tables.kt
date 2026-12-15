@@ -1607,7 +1607,7 @@ object OfficialStatusDatasets : PolledDatasetTable("official_status_datasets") {
  * A dataset a poller reads on a schedule ([OfficialStatusDatasets], [SiteClosureDatasets]): its [id], its interval, when it's next due, the
  * last complete successful read (null before one), and the failed reads since, which double the wait up to 4 intervals.
  */
-abstract class PolledDatasetTable(name: String) : Table(name) {
+open class PolledDatasetTable(name: String) : Table(name) {
     val id = varchar("id", 64)
     val intervalMs = long("interval_ms")
     val nextDueAt = long("next_due_at")

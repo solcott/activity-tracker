@@ -23,12 +23,15 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.amenity.AmenityDetailLine
 import io.github.solcott.activitytracker.app.amenity.AmenityList
 import io.github.solcott.activitytracker.app.amenity.AmenityRow
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
@@ -133,8 +137,8 @@ private fun AmenityCredit(list: AmenityList, modifier: Modifier = Modifier) {
 }
 
 /**
- * One amenity's place row, marked while open, then its open lines. The row reads as one phrase ([AmenityRow.spoken]) and opens or closes on
- * a tap; opening it brings it into view.
+ * One amenity's place row, marked while open, then its open lines. The row reads as one phrase ([AmenityRow.spoken]), says whether it's
+ * expanded, and opens or closes on a tap; opening it brings it into view.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -142,6 +146,7 @@ private fun AmenityRowItem(list: AmenityList, row: AmenityRow, modifier: Modifie
     val open = list.isSelected(row)
     val select = { list.eventSink(list.selectEvent(row)) }
     val spoken = row.spoken.string()
+    val openState = LabelText.expanded(open).string()
     val inView = remember { BringIntoViewRequester() }
     LaunchedEffect(open) { if (open) inView.bringIntoView() }
     Column(modifier.bringIntoViewRequester(inView)) {
@@ -154,10 +159,22 @@ private fun AmenityRowItem(list: AmenityList, row: AmenityRow, modifier: Modifie
                     testTag = TestTags.AMENITY_ROW
                     contentDescription = spoken
                     selected = open
+                    stateDescription = openState
                     role = Role.Button
                     onClick {
                         select()
                         true
+                    }
+                    if (open) {
+                        collapse {
+                            select()
+                            true
+                        }
+                    } else {
+                        expand {
+                            select()
+                            true
+                        }
                     }
                 }
                 .highlightInset(placement = HighlightPlacement.Fill),

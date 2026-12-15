@@ -137,7 +137,7 @@ class RaceUiTest {
         val sent = mutableListOf<RaceBoardEvent>()
         show({ RaceBoardUi(RaceSamples.boardVariants.getValue("notShown").copy(eventSink = { sent += it })) }) {
             onNodeWithText("You're not on the results").assertExists()
-            onNodeWithText("You finished in 1:58:30. Only racers who choose it are listed.").assertExists()
+            onNodeWithText("You finished in 1:58:30. Only racers who choose to be shown are listed.").assertExists()
             onNodeWithText("Show me").performClick()
         }
         assertTrue(RaceBoardEvent.ShowMe in sent)

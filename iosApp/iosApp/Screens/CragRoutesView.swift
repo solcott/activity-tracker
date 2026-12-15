@@ -76,7 +76,9 @@ struct CragRouteStyleChips: View {
     var body: some View {
         if !chips.isEmpty {
             FlowRow {
-                ChipChoices(items: Array(chips.enumerated()), id: \.offset, isChosen: { isChosen($0.element) }, choose: { choose($0.element.style) }) {
+                ChipChoices(
+                    items: Array(chips.enumerated()), id: \.offset, isChosen: { isChosen($0.element) }, choose: { choose($0.element.style) }
+                ) {
                     Text($0.element.label)
                 }
             }

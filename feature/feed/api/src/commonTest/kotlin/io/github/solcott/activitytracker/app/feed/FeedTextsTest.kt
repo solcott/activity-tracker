@@ -115,6 +115,11 @@ class FeedTextsTest {
         assertNull(FeedTexts.empty(state(content = ContentState(persistentListOf()))))
         assertEquals(AppText.named("feed_empty_can_record"), FeedTexts.empty(state()))
         assertEquals(AppText.named("feed_empty_manual_only"), FeedTexts.empty(state(canRecord = false)))
+        // Mine lists only the viewer's own, so following others is no way to fill it.
+        assertEquals(AppText.named("feed_empty_mine_can_record"), FeedTexts.empty(state(scope = FeedScope.Mine)))
+        assertEquals(AppText.named("feed_empty_mine_manual_only"), FeedTexts.empty(state(canRecord = false, scope = FeedScope.Mine)))
+        assertTrue(FeedTexts.emptyOffersFind(state()))
+        assertFalse(FeedTexts.emptyOffersFind(state(scope = FeedScope.Mine)))
         assertFalse(FeedTexts.emptyOffersClear(state()))
         val filtered = state(filter = FeedFilter(range = DateRange.ThisYear))
         assertEquals(AppText.named("feed_empty_filtered"), FeedTexts.empty(filtered))

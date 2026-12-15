@@ -6,7 +6,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -53,7 +52,8 @@ enum class AppIcon(
     /** "● Live": the dot a live race's band and its Live badge lead with; drawn small (8–10dp, SF's small scale). */
     Live(MaterialIcons.Circle, "circle.fill"),
     ManualEntry(Icons.Filled.Edit, "square.and.pencil"),
-    Import(Icons.Filled.AddCircle, "tray.and.arrow.down"),
+    /** Bringing an activity file in: a page with an arrow, so it reads apart from [Add]'s plus beside it. */
+    Import(MaterialIcons.UploadFile, "tray.and.arrow.down"),
     Settings(Icons.Filled.Settings, "gearshape"),
     Refresh(Icons.Filled.Refresh, "arrow.clockwise"),
     Send(Icons.AutoMirrored.Filled.Send, "arrow.up.circle.fill"),

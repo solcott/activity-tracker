@@ -106,6 +106,8 @@ private struct CreateRouteForm: View {
                 }
             } header: {
                 SectionHeader(Text(.routeCreateDuplicate))
+            } footer: {
+                Text(.routeCreateDuplicateWaits)
             }
         }
     }

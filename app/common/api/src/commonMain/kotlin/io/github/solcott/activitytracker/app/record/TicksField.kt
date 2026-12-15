@@ -20,9 +20,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Edit activity's Routes strip (climbing/route-ticks), offered for an outdoor climb: the activity's [ticks] in the order climbed, the Add
- * route list while the athlete is adding one ([add]), and the tick sheet while one is open ([sheet]). Everything goes to [eventSink], which
- * the strip's holder fills.
+ * Edit activity's Routes strip (climbing/route-ticks), offered for an outdoor climb: the activity's [ticks] in the order climbed (shown
+ * hardest first, [shown]), the Add route list while the athlete is adding one ([add]), and the tick sheet while one is open ([sheet]).
+ * Everything goes to [eventSink], which the strip's holder fills.
  */
 @Immutable
 data class TicksField(
@@ -39,6 +39,10 @@ data class TicksField(
 
     fun tickAt(index: Int): TickRow = ticks[index]
 
+    /** The strip's rows hardest first, as the activity's Routes card lists them, each with its [ShownTick.index] in [ticks]. */
+    val shown: List<ShownTick>
+        get() = RouteTexts.hardestFirst(ticks.map { RouteTick(it.route, it.tick.result) }).map { ShownTick(it, ticks[it]) }
+
     val tickCount: Int
         get() = ticks.size
 
@@ -47,6 +51,9 @@ data class TicksField(
         const val MAX_TICKS: Int = 100
     }
 }
+
+/** A [row] of the open strip as it's shown, with its [index] in [TicksField.ticks], which [TicksEvent.OpenTick] opens. */
+@Immutable data class ShownTick(val index: Int, val row: TickRow)
 
 /**
  * One tick in the open strip: the [tick] as it will be saved and its [route] as the AppView (or the route just added) names it. A tick
@@ -82,7 +89,12 @@ data class AddRouteList(
     /** The search has a query and found nothing. */
     val noResults: Boolean = false,
     val offersMissing: Boolean = false,
+    /** The routes this activity already ticks, with their results: one tick per route, so picking one opens its tick. */
+    val ticked: ImmutableList<RouteTick> = persistentListOf(),
 ) {
+    /** The result of this activity's tick of the route at [uri], which its row shows; null when it isn't ticked yet. */
+    fun tickedResult(uri: String): String? = ticked.firstOrNull { it.route.uri.value == uri }?.result
+
     /** The crag's routes under a heading per grade band, easiest first. */
     val bands: List<RouteBand>
         get() = RouteTexts.bands(cragRoutes, cragSystem)
@@ -180,7 +192,7 @@ sealed interface TicksEvent {
     /** Closes the Add route list. */
     data object CloseAdd : TicksEvent
 
-    /** Opens the tick sheet for a new tick of the route at [uri], from the crag's routes or the search. */
+    /** Opens the tick sheet on the route at [uri], from the crag's routes or the search: its tick when it has one, else a new tick. */
     data class PickRoute(val uri: String) : TicksEvent
 
     /** Opens the tick sheet for the tick at [index]. */

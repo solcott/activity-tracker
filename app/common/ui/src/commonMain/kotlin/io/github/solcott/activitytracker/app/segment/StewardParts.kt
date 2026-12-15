@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +34,8 @@ fun StewardLineRow(line: StewardLine, onOpen: (String) -> Unit, modifier: Modifi
     val text = line.text.string()
     Row(
         modifier
+            // A full touch target, though the line itself is shorter.
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button) { onOpen(line.club) }
             .clearAndSetSemantics {
                 contentDescription = description

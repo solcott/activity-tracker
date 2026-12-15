@@ -33,6 +33,9 @@ struct AppTextField: View {
         /// The filled box alone, its label read by VoiceOver only: a field whose hint already names it, beside its own button (a
         /// comment's field and Send).
         case bare
+        /// The text alone as a row of a grouped list, with no box of its own (the row is its box), its label read by VoiceOver only: a
+        /// field whose section header names it (the feed side pane's Find athletes).
+        case listRow
     }
 
     private let label: Text
@@ -109,6 +112,8 @@ struct AppTextField: View {
                 field(axis: .horizontal)
                     .multilineTextAlignment(.leading)
                     .fieldBox(isError: isError)
+            case .listRow:
+                field(axis: .horizontal).multilineTextAlignment(.leading)
             }
             if let warning, !isError {
                 // An HStack, not a Label: a grouped form gives a Label's icon a wide column of its own.

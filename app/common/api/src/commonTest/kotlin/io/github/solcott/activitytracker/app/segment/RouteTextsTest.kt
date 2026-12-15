@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.chart.PyramidChart
+import io.github.solcott.activitytracker.app.record.TickRow
+import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -217,6 +219,18 @@ class RouteTextsTest {
         assertEquals(1, noSends.size)
     }
 
+    /** The form's Routes strip lists its ticks as the Routes card does, hardest first, each keeping its index in the field. */
+    @Test
+    fun theTicksStripListsHardestFirst() {
+        fun row(route: RouteViewBasic, result: String) = TickRow(Tick(StrongRef(route.uri, Cid("bafy")), result = result), route)
+        val field =
+            TicksField(
+                persistentListOf(row(mary, TickResult.ONSIGHT), row(burrito, TickResult.FLASH), row(snyder, TickResult.REDPOINT)),
+            )
+        assertEquals(listOf(snyder, burrito, mary), field.shown.map { it.row.route })
+        assertEquals(listOf(2, 1, 0), field.shown.map { it.index })
+    }
+
     @Test
     fun aPyramidFoldsTheEasierGradesPastEight() {
         val grades =
@@ -245,6 +259,16 @@ class RouteTextsTest {
     fun allCountsItsRoutesAsAPlural() {
         assertEquals(AppText.Plural("route_crag_all", 1, persistentListOf(AppText.whole(1))), RouteTexts.all(1, boulderField = false))
         assertEquals(AppText.count("route_crag_all_problems", 214), RouteTexts.all(214, boulderField = true))
+    }
+
+    /** A row's ascents read "22" and are spoken as "22 ascents"; none at none. */
+    @Test
+    fun aRowsAscentsAreSpokenAsAPlural() {
+        assertEquals(AppText.whole(22), RouteTexts.ascents(22))
+        assertEquals(AppText.count("route_ascents_spoken", 22), RouteTexts.ascentsSpoken(22))
+        assertEquals(AppText.count("route_ascents_spoken", 1), RouteTexts.ascentsSpoken(1))
+        assertNull(RouteTexts.ascentsSpoken(0))
+        assertNull(RouteTexts.ascentsSpoken(null))
     }
 
     /** A route's length in the viewer's units: "25 m", or "82 ft"; none without one. */

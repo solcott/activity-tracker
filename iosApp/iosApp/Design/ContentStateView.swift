@@ -54,18 +54,26 @@ extension ContentStateView where Value == Void {
 /// rows of that list: until the first answer the load's progress or failure as a status row (`FirstLoadStatus` `inList`), then
 /// `content`'s rows, which place `RefreshStatusView` where they want it. Which of the three is Kotlin's `ContentShown`, as for
 /// `ContentStateView`; `content` reads the loaded value from its state's typed getters.
+///
+/// `compact` draws the status as a row of a small card (a side pane's section) rather than the list's own message: see
+/// `FirstLoadStatus`.
 struct ContentStateRows<Content: View>: View {
     private let shown: ContentShown
+    private let compact: Bool
     private let retry: () -> Void
     private let content: () -> Content
 
-    init(_ state: KotlinContentState, errorKind: UiError.Kind, retry: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
-        self.init(ContentShown.Companion.shared.of(state: state, errorKind: errorKind), retry: retry, content: content)
+    init(
+        _ state: KotlinContentState, errorKind: UiError.Kind, compact: Bool = false, retry: @escaping () -> Void,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.init(ContentShown.Companion.shared.of(state: state, errorKind: errorKind), compact: compact, retry: retry, content: content)
     }
 
     /// Rows over a `ContentShown` its state already gives.
-    init(_ shown: ContentShown, retry: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
+    init(_ shown: ContentShown, compact: Bool = false, retry: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
         self.shown = shown
+        self.compact = compact
         self.retry = retry
         self.content = content
     }
@@ -73,9 +81,9 @@ struct ContentStateRows<Content: View>: View {
     var body: some View {
         switch shown.sealedType() {
         case .progress:
-            FirstLoadStatus(error: nil, inList: true, retry: retry)
+            FirstLoadStatus(error: nil, inList: true, compact: compact, retry: retry)
         case .failure(let failure):
-            FirstLoadStatus(error: failure.value.error, inList: true, retry: retry)
+            FirstLoadStatus(error: failure.value.error, inList: true, compact: compact, retry: retry)
         case .content:
             content()
         }

@@ -26,10 +26,11 @@ struct FeedSideView: View {
         .cardSpacing()
     }
 
-    /// The events, or that none is coming up, under the load's progress or failure (ui/content-loading).
+    /// The events, or that none is coming up, under the load's progress or failure (ui/content-loading), the failure as a row of the
+    /// card in the pane's smaller type rather than a page's centred message.
     private var comingUp: some View {
         Section {
-            ContentStateRows(side.upcomingShown, retry: retry) {
+            ContentStateRows(side.upcomingShown, compact: true, retry: retry) {
                 ForEach(side.events, id: \.event.uri.value) { (upcoming: UpcomingClubEvent) in
                     AppItemRow(
                         Text(upcoming.event.name),
@@ -49,7 +50,7 @@ struct FeedSideView: View {
     private var findAthletes: some View {
         Section {
             AppTextField(
-                label: FeedSideTexts.shared.findAthletes(), model: find, state: side.find, layout: .bare,
+                label: FeedSideTexts.shared.findAthletes(), model: find, state: side.find, layout: .listRow,
                 options: TextFieldOptions(capitalization: .never, autocorrection: false, submitLabel: .search),
                 hint: Text(FeedSideTexts.shared.findHint())
             ) { send(FeedEvent.Find.shared) }

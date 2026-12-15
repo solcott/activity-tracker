@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,7 +67,7 @@ fun ActivityFormVenueStrip(field: VenueField, isOpen: Boolean, enabled: Boolean,
                 ChoiceOptions(VenueStripTexts.near(field, units).toImmutableList(), selected, pick, enabled = enabled)
             }
             ChoiceOptions(persistentListOf(VenueStripTexts.noneChoice), selected, pick, enabled = enabled)
-            StripSearch(field.query, VenueStripTexts.search, VenueStripTexts.searchHint, enabled)
+            StripSearch(field.query, VenueStripTexts.search, VenueStripTexts.searchHint, enabled, Modifier.fillMaxWidth())
             if (field.noResults) QuietLine(VenueStripTexts.noResults)
             if (field.results.isNotEmpty()) {
                 ChoiceOptions(VenueStripTexts.results(field, units).toImmutableList(), selected, pick, enabled = enabled)
@@ -75,29 +76,29 @@ fun ActivityFormVenueStrip(field: VenueField, isOpen: Boolean, enabled: Boolean,
     }
 }
 
-/** The Nearby row: the ask with Use my location, finding, or why there's no list (location off, nothing mapped near). */
+/**
+ * The Nearby row: the ask with Use my location under its explanation, finding, or why there's no list (location off, nothing mapped near).
+ */
 @Composable
 private fun VenueNearbyRow(field: VenueField, enabled: Boolean) {
     if (field.nearby == VenueNearby.Found) return
-    Row(
-        Modifier.testTag(ActivityFormTags.VENUE_NEARBY),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(VenueStripTexts.nearbyTitle(field).string(), style = MaterialTheme.typography.bodyMedium)
-            VenueStripTexts.nearbyLine(field)?.let { QuietLine(it) }
+    val finding = field.nearby == VenueNearby.Finding
+    Column(Modifier.testTag(ActivityFormTags.VENUE_NEARBY), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(VenueStripTexts.nearbyTitle(field).string(), style = MaterialTheme.typography.bodyMedium)
+                VenueStripTexts.nearbyLine(field)?.let { QuietLine(it) }
+            }
+            if (finding) AppProgressIndicator(small = true)
         }
-        when {
-            field.nearby == VenueNearby.Finding -> AppProgressIndicator(small = true)
-            field.offersAsk ->
-                AppSecondaryButton(
-                    { field.eventSink(VenueEvent.UseLocation) },
-                    Modifier.testTag(ActivityFormTags.VENUE_USE_LOCATION),
-                    enabled = enabled,
-                ) {
-                    Text(VenueStripTexts.useLocation.string())
-                }
+        if (!finding && field.offersAsk) {
+            AppSecondaryButton(
+                { field.eventSink(VenueEvent.UseLocation) },
+                Modifier.testTag(ActivityFormTags.VENUE_USE_LOCATION),
+                enabled = enabled,
+            ) {
+                Text(VenueStripTexts.useLocation.string())
+            }
         }
     }
 }

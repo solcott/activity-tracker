@@ -170,6 +170,9 @@ struct FeedPage: View {
         if let empty = FeedTexts.shared.empty(state: state) {
             VStack(spacing: 8) {
                 EmptyMessage(empty)
+                if FeedTexts.shared.emptyOffersFind(state: state) {
+                    AppTextButton(.feedSideFindAthletes) { send(FeedEvent.OpenFind.shared) }
+                }
                 if FeedTexts.shared.emptyOffersClear(state: state) {
                     AppTextButton(.feedFilterClear) { send(FeedEvent.ClearFilters.shared) }
                 }

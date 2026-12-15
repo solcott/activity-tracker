@@ -73,6 +73,7 @@ import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RouteRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -84,6 +85,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.pagedFooter
@@ -427,6 +429,7 @@ private fun RoutesCard(card: CragRoutesCard, eventSink: (SiteEvent) -> Unit, mod
                 modifier = Modifier.padding(horizontal = 16.dp).testTag(CragRoutesTags.ALL),
                 onClick = { eventSink(SiteEvent.OpenCragRoutes) },
                 placement = HighlightPlacement.Fill,
+                trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             )
         }
     }

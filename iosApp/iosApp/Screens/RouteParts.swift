@@ -13,19 +13,32 @@ struct RouteRow<Trailing: View>: View {
     /// With no `line` of the row's own: the viewer's best result for the route's style and length line, which needs the viewer's units.
     var routeBest: String?
     var routeLine = false
+    /// Whether the disclosure mark follows the trailing control, for a row whose control is a mark (a tick's result) and that opens a page.
+    var markAfterTrailing = false
     let opens: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.stats) private var stats
 
     var body: some View {
         let count = ascents.flatMap { RouteTexts.shared.ascents(count: $0) }
+        let spokenCount = ascents.flatMap { RouteTexts.shared.ascentsSpoken(count: $0) }
         let shownLine = line ?? (routeLine ? RouteTexts.shared.rowLine(route: route, units: stats.units, best: routeBest) : nil)
         let lines = shownLine.map { [RouteLine.text($0, best: best).font(.footnote)] } ?? []
         let title = name ?? Text(verbatim: route.name)
         if Trailing.self == EmptyView.self {
-            AppItemRow(title, lines: lines, summary: count.map { Text($0) }, opens: opens) {
+            AppItemRow(
+                title, lines: lines, summary: count.map { Text($0).accessibilityLabel(spokenCount.map { Text($0) } ?? Text($0)) },
+                opens: opens
+            ) {
                 GradeChip(grade: route.grade)
             }
+        } else if markAfterTrailing {
+            AppItemRow(title, lines: lines, opens: opens) {
+                GradeChip(grade: route.grade)
+            } trailing: {
+                trailing()
+            }
+            .disclosed()
         } else {
             AppItemRow(title, lines: lines, opens: opens) {
                 GradeChip(grade: route.grade)
@@ -33,6 +46,13 @@ struct RouteRow<Trailing: View>: View {
                 trailing()
             }
         }
+    }
+
+    /// This row with the disclosure mark after its trailing control (a tick's result chip on a row that opens the route).
+    func disclosed() -> Self {
+        var row = self
+        row.markAfterTrailing = true
+        return row
     }
 }
 

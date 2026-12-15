@@ -1,7 +1,11 @@
 package io.github.solcott.activitytracker.app.ui
 
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -29,6 +33,8 @@ class ActivityFormTicksUiTest {
         onNodeWithText("Routes at Left Flank").assertExists()
         onNodeWithText("5.10").assertExists()
         onNodeWithText("5.12").assertExists()
+        // A route this activity already ticks shows its result; Kaleidoscope isn't ticked.
+        onNodeWithText("Redpoint").assertExists()
         onNodeWithText("Kaleidoscope").performClick()
         onNodeWithTag(ActivityFormTicksTags.ADD_MISSING).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(
@@ -68,7 +74,8 @@ class ActivityFormTicksUiTest {
         onNodeWithText("Send").assertExists()
         onNodeWithText("More…").assertDoesNotExist()
         onNodeWithText("Add").assertIsNotEnabled()
-        onNodeWithTag(ActivityFormTicksTags.FELT).assertExists()
+        onNodeWithTag(ActivityFormTicksTags.FELT)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test

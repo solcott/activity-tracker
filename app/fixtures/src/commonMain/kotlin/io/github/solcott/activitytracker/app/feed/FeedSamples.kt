@@ -119,8 +119,9 @@ object FeedSamples {
     val failed: FeedState
         get() = state(ContentStates.failed(persistentListOf()))
 
+    /** Nothing to list yet, so nothing this week either: the Your week card folded (ui/app-shell). */
     val empty: FeedState
-        get() = state(ContentStates.loaded(persistentListOf()))
+        get() = state(ContentStates.loaded(persistentListOf())).copy(week = YourWeekSamples.folded)
 
     val loaded: FeedState
         get() = state(ContentStates.loaded(items))

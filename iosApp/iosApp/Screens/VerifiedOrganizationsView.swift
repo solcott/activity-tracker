@@ -98,6 +98,7 @@ struct VerifiedOrganizationsView: View {
         }
     }
 
+    /// The row, with Verify again under its flag on a stale one (a text button; Revoke is under More).
     private func row(_ vouch: OwnVouch) -> some View {
         let name = state.nameOf(vouch: vouch)
         var lines = [Text(state.rowLine(vouch: vouch))]
@@ -105,29 +106,33 @@ struct VerifiedOrganizationsView: View {
             // A stale vouch is a state, not a failure: ink, as D2's paused chip (DESIGN.md "Status Is Ink").
             lines.append(Text(flag).foregroundStyle(.primary))
         }
-        return AppItemRow(
-            Text(verbatim: name), lines: lines,
-            opens: { send(VerifiedOrganizationsEvent.Open(did: vouch.subject.value, isClub: vouch.isClub)) }
-        ) {
-            ClubAvatar(did: vouch.subject.value, name: name, avatar: vouch.avatar)
-        } trailing: {
-            Menu {
-                if state.canVerifyAgain(vouch: vouch) {
-                    Button {
-                        send(VerifiedOrganizationsEvent.VerifyAgain(vouch: vouch))
+        let avatarSize: CGFloat = 40
+        return VStack(alignment: .leading, spacing: 0) {
+            AppItemRow(
+                Text(verbatim: name), lines: lines,
+                opens: { send(VerifiedOrganizationsEvent.Open(did: vouch.subject.value, isClub: vouch.isClub)) }
+            ) {
+                ClubAvatar(did: vouch.subject.value, name: name, avatar: vouch.avatar, size: avatarSize)
+            } trailing: {
+                Menu {
+                    Button(role: .destructive) {
+                        send(VerifiedOrganizationsEvent.AskRevoke(vouch: vouch))
                     } label: {
-                        Text(VouchTexts.shared.verifyAgain)
+                        Text(VouchTexts.shared.revoke)
                     }
-                }
-                Button(role: .destructive) {
-                    send(VerifiedOrganizationsEvent.AskRevoke(vouch: vouch))
                 } label: {
-                    Text(VouchTexts.shared.revoke)
+                    Image(AppIcon.more).accessibilityLabel(Text(VouchTexts.shared.more(name: name)))
                 }
-            } label: {
-                Image(AppIcon.more).accessibilityLabel(Text(VouchTexts.shared.more(name: name)))
+                .disabled(state.saving)
             }
-            .disabled(state.saving)
+            if state.canVerifyAgain(vouch: vouch) {
+                // Under the flag, in line with the row's text past the avatar and its gap.
+                AppTextButton(VouchTexts.shared.verifyAgain) { send(VerifiedOrganizationsEvent.VerifyAgain(vouch: vouch)) }
+                    .font(.subheadline.weight(.semibold))
+                    .disabled(state.saving)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .padding(.leading, avatarSize + 12)
+            }
         }
     }
 

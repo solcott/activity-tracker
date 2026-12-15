@@ -159,7 +159,7 @@ internal suspend fun HttpClient.arcGisFeatures(query: ArcGisQuery, maxPages: Int
             check(response.status.isSuccess()) { "HTTP ${response.status.value}" }
             val body = arcGisJson.parseToJsonElement(response.bodyAsText()) as? JsonObject ?: error("not a JSON object")
             (body["error"] as? JsonObject)?.let { arcGisError -> error("ArcGIS error ${arcGisError["code"]}") }
-            val page = (body["features"] as? JsonArray ?: error("no features")).map { it as? JsonObject }
+            val page = (body["features"] as? JsonArray ?: error("no features")).map { feature -> feature as? JsonObject }
             val keyed = page.mapNotNull(keyOf)
             val added = keyed.count(keys::add)
             features += page

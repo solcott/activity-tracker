@@ -33,6 +33,7 @@ data class ReportPick(val key: String, val photo: ReportPhoto, val choice: Repor
  * since nothing refuses typing: [noteFits] holds Post back and [noteCount] shows as an error instead.
  */
 @Stable
+@Suppress("LongParameterList") // The draft's fields and limits, made only by rememberReportDraft.
 class ReportDraft
 internal constructor(
     val note: TextFieldState,

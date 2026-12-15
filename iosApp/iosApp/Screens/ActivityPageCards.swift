@@ -561,6 +561,7 @@ struct ActivityRoutesSection: View {
                     ) {
                         ResultChip(result: tick.tick.result, boulder: RouteTexts.shared.isBoulder(route: tick.route))
                     }
+                    .disclosed()
                 }
             } header: {
                 SectionHeader(Text(texts.routesTitle))

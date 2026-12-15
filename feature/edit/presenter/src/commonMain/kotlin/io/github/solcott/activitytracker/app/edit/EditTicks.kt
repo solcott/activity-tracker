@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.rememberSearchResults
 import io.github.solcott.activitytracker.app.segment.RouteTexts
+import io.github.solcott.activitytracker.app.segment.RouteTick
 import io.github.solcott.activitytracker.app.site.RoutePicks
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.TicksChange
@@ -68,6 +69,12 @@ internal class TickEdits {
     fun open(route: TickableRoute, note: TextFieldState) {
         note.clearText()
         sheet = SheetDraft(route.view, route.ref, listed = true, index = null, result = null, moreOpen = false, felt = given(route.view))
+    }
+
+    /** One tick per route: a route this activity already ticks opens that tick, any other a new one. */
+    fun pick(uri: String, rows: List<TickRow>, note: TextFieldState) {
+        val ticked = rows.indexOfFirst { it.listed && it.route.uri.value == uri }
+        if (ticked >= 0) open(rows, ticked, note) else known[uri]?.let { open(it, note) }
     }
 
     /** Opens the sheet on [rows]' tick at [index], as it was saved. */
@@ -123,7 +130,9 @@ internal class TickEdits {
                 note = written.ifEmpty { null },
             )
         val row = TickRow(tick, draft.route, draft.listed)
-        edited = draft.index?.let { i -> rows.mapIndexed { at, kept -> if (at == i) row else kept } } ?: (rows + row)
+        // One tick per route: a new tick of a route already ticked (a duplicate handed back by Tick this instead) replaces that tick.
+        val replaces = draft.index ?: rows.indexOfFirst { it.listed && it.route.uri == draft.route.uri }.takeIf { it >= 0 }
+        edited = replaces?.let { i -> rows.mapIndexed { at, kept -> if (at == i) row else kept } } ?: (rows + row)
         sheet = null
         adding = false
     }
@@ -187,7 +196,7 @@ internal fun rememberEditTicks(
             ticks = rows.toImmutableList(),
             add =
                 if (adding) {
-                    addRouteList(chosenCrag?.name, cragUri != null, cragRoutes, query, results)
+                    addRouteList(chosenCrag?.name, cragUri != null, cragRoutes, query, results, rows)
                 } else {
                     null
                 },
@@ -199,7 +208,7 @@ internal fun rememberEditTicks(
                     edits.adding = false
                     query.clearText()
                 }
-                is TicksEvent.PickRoute -> edits.known[event.uri]?.let { edits.open(it, note) }
+                is TicksEvent.PickRoute -> edits.pick(event.uri, rows, note)
                 is TicksEvent.OpenTick -> edits.open(rows, event.index, note)
                 TicksEvent.AddMissing -> chosenCrag?.let { onAddMissing(it.uri, it.name, trimmed) }
                 else -> edits.onSheetEvent(event, rows, note)
@@ -241,12 +250,14 @@ private fun TakePickedRoute(picks: RoutePicks, crag: String?, edits: TickEdits, 
 }
 
 /** Add route's list: [crag]'s routes ([cragRoutes], null while they load) or the search's [results] for [query] (null until it answers). */
+@Suppress("LongParameterList") // What the list shows, and the ticks it marks.
 private fun addRouteList(
     crag: String?,
     hasCrag: Boolean,
     cragRoutes: List<RouteView>?,
     query: TextFieldState,
     results: List<RouteView>?,
+    rows: List<TickRow>,
 ): AddRouteList {
     val listed = cragRoutes.orEmpty().map { RouteTexts.basic(it) }
     val typed = query.text.trim().isNotEmpty()
@@ -259,6 +270,7 @@ private fun addRouteList(
         results = results.orEmpty().map { RouteTexts.basic(it) }.toImmutableList(),
         noResults = typed && results?.isEmpty() == true,
         offersMissing = hasCrag,
+        ticked = rows.filter { it.listed }.map { RouteTick(it.route, it.tick.result) }.toImmutableList(),
     )
 }
 

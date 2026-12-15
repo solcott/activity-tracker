@@ -101,6 +101,7 @@ fun RouteRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val count = RouteTexts.ascents(ascents)
+    val spokenCount = RouteTexts.ascentsSpoken(ascents)
     AppItemRow(
         title = { Text(route.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier,
@@ -110,8 +111,10 @@ fun RouteRow(
             when {
                 trailing != null -> ({ trailing() })
                 count != null -> ({
+                        val spoken = spokenCount?.string()
                         Text(
                             count.string(),
+                            modifier = if (spoken != null) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

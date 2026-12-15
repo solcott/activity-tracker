@@ -589,6 +589,16 @@ class FeedPresenterTest {
     }
 
     @Test
+    fun theEmptyFeedsFindAthletesOpensSearch() = runTest {
+        val navigator = FakeNavigator(FeedScreen)
+        filterTest(navigator = navigator) {
+            awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.OpenFind)
+            assertEquals(AthleteSearchScreen, navigator.awaitResetRoot().newRoot)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun comingUpAndClubRowsOpenTheirPages() = runTest {
         val navigator = FakeNavigator(FeedScreen)
         filterTest(navigator = navigator) {

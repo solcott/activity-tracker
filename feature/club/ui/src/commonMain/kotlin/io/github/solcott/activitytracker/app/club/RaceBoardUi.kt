@@ -72,7 +72,7 @@ fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
     }
 }
 
-/** "You're not on the results", their time and that only racers who choose it are listed, with Show me, or the sign-in note. */
+/** "You're not on the results", their time and that only racers who choose to be shown are listed, with Show me, or the sign-in note. */
 @Composable
 private fun NotShownNotice(state: RaceBoardState, line: String, modifier: Modifier = Modifier) {
     Column(modifier) {

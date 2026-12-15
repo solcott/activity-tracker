@@ -2820,8 +2820,11 @@ class ClubPresenterTest {
         presenterTestOf({ eventEdit(repository) }) {
             awaitUntil { it.loaded }.fill()
             val filled = awaitUntil { it.canSave && it.offersRace }
-            filled.eventSink(ClubEventEditEvent.RaceChanged(true))
+            assertTrue(filled.offersWeekly)
+            filled.eventSink(ClubEventEditEvent.WeeklyChanged(true))
+            awaitUntil { it.weekly }.eventSink(ClubEventEditEvent.RaceChanged(true))
             val race = awaitUntil { it.raceOn }
+            assertFalse(race.offersWeekly, "a race is one day: Repeats weekly hides while it is on")
             assertEquals(AppText.named("race_held_course"), race.held, "a race needs a course")
             assertEquals(race.windowStartDate to race.windowStartMinute, race.date to race.startMinute, "the window opens at the start")
             race.courseSearch.setTextAndPlaceCursorAtEnd("gh")

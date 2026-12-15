@@ -63,8 +63,7 @@ struct YourWeekCard: View {
                 .contentShape(Capsule())
             }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
+        .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .frame(minHeight: 56)
     }

@@ -185,6 +185,9 @@ sealed interface FeedEvent {
     /** Find athletes' Return: opens the Search tab with [FeedSide.find]'s text, if it isn't blank. */
     data object Find : FeedEvent
 
+    /** The empty Following feed's Find athletes: opens the Search tab. */
+    data object OpenFind : FeedEvent
+
     /** A Coming up row: the event's page. */
     data class OpenEvent(val uri: String) : FeedEvent
 

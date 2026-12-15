@@ -222,6 +222,15 @@ fun ClubEventEditPresenter(
     fun draft(): ClubEventDraft {
         val local = LocalDateTime(date, LocalTime(startMinute / MINUTES, startMinute % MINUTES))
         val (lat, lng) = checkNotNull(pin)
+        val raceDraft =
+            RaceDraft(
+                    course = course.map { StrongRef(AtUri(it.uri), Cid(it.cid)) },
+                    windowStart = (windowStart ?: eventStart).toInstant(ClubEventTimes.zoneOf(zone)),
+                    windowEnd = (windowEnd ?: eventEnd).toInstant(ClubEventTimes.zoneOf(zone)),
+                    courseGrant =
+                        CourseGrantRequest(grantContact.text.toString(), about = grantAbout.text.toString()).takeIf { grantAsked },
+                )
+                .takeIf { race && raceAllowed && kind == ClubEventKind.WORKOUT && sportGroup != null }
         return ClubEventDraft(
             name = title.text.toString(),
             description = about.text.toString(),
@@ -234,16 +243,9 @@ fun ClubEventEditPresenter(
             route = route?.let { StrongRef(AtUri(it.uri), Cid(it.cid)) },
             paceGroups = paceGroups.map { PaceGroupDraft(it.id, it.name.text.toString(), it.pace) },
             cap = cap,
-            weekly = weekly && editing == null,
-            race =
-                RaceDraft(
-                        course = course.map { StrongRef(AtUri(it.uri), Cid(it.cid)) },
-                        windowStart = (windowStart ?: eventStart).toInstant(ClubEventTimes.zoneOf(zone)),
-                        windowEnd = (windowEnd ?: eventEnd).toInstant(ClubEventTimes.zoneOf(zone)),
-                        courseGrant =
-                            CourseGrantRequest(grantContact.text.toString(), about = grantAbout.text.toString()).takeIf { grantAsked },
-                    )
-                    .takeIf { race && raceAllowed && kind == ClubEventKind.WORKOUT && sportGroup != null },
+            // A race is held once, so Repeats weekly (hidden while one is on) never makes it a series.
+            weekly = weekly && editing == null && raceDraft == null,
+            race = raceDraft,
         )
     }
 

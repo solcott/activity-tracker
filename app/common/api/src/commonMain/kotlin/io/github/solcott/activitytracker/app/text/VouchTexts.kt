@@ -76,7 +76,7 @@ object VouchTexts {
     }
 
     /** "teams", "leagues and teams": [kinds] as plural nouns in a sentence. */
-    fun kindsList(kinds: List<String>): AppText = AppText.joined(kinds.map(::kindPlural)) ?: kindPlural(OrganizationKind.TRAIL_ORGANIZATION)
+    fun kindsList(kinds: List<String>): AppText = AppText.prose(kinds.map(::kindPlural)) ?: kindPlural(OrganizationKind.TRAIL_ORGANIZATION)
 
     /** "teams": one kind as a plural noun. */
     fun kindPlural(kind: String): AppText =

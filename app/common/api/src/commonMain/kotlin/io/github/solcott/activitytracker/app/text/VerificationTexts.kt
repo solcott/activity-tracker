@@ -74,14 +74,18 @@ object VerificationTexts {
     /** "Bluesky's verification paused": the subject's own chip in the verified chip's place. */
     fun pausedChip(paused: PausedVerification): AppText = AppText.named("verification_paused_chip", AppText.written(pausedName(paused)))
 
-    /** "Bluesky verified you as "Maya Lindqvist" (@maya.bsky.social). It shows again when…": the paused chip's sheet. */
-    fun pausedBody(paused: PausedVerification): AppText =
-        AppText.named(
-            "verification_paused_body",
-            AppText.written(pausedName(paused)),
-            AppText.written(paused.verifiedName),
-            AppText.written(paused.verifiedHandle.value),
-        )
+    /**
+     * "Bluesky verified you as "Maya Lindqvist" (@maya.bsky.social). It shows again when your name and handle match…": the paused chip's
+     * sheet. A vouch also pauses when the subject's organization kind changes, so one given for a kind names it and waits on it too.
+     */
+    fun pausedBody(paused: PausedVerification): AppText {
+        val who = AppText.written(pausedName(paused))
+        val name = AppText.written(paused.verifiedName)
+        val handle = AppText.written(paused.verifiedHandle.value)
+        val kind = paused.verifiedKind?.takeIf { paused.source == VerificationSource.VOUCH }
+        return if (kind != null) AppText.named("verification_paused_body_vouch", who, name, handle, OrganizationTexts.kind(kind))
+        else AppText.named("verification_paused_body", who, name, handle)
+    }
 
     /** Who wrote a paused verification: a vouch's delegate when one did, else the verifier. */
     private fun pausedName(paused: PausedVerification): String = paused.via?.let(::nameOf) ?: paused.name

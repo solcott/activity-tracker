@@ -1471,6 +1471,35 @@ class EditActivityPresenterTest {
         }
     }
 
+    /** One tick per route: Add route marks a route already ticked with its result, and picking it opens that tick, not a second one. */
+    @Test
+    fun pickingATickedRouteOpensItsTick() = runTest {
+        climbAtLeftFlank()
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val open = openSheetOn(routeAt("snyder"))
+            assertNotNull(open.ticks).eventSink(TicksEvent.ChooseResult(TickResult.REDPOINT))
+            assertNotNull(awaitUntil { it.ticks?.sheet?.canConfirm == true }.ticks).eventSink(TicksEvent.Confirm)
+            val added = awaitUntil { it.ticks?.tickCount == 1 && it.ticks?.sheet == null }
+
+            assertNotNull(added.ticks).eventSink(TicksEvent.OpenAdd)
+            val listed = awaitUntil { it.ticks?.add?.cragRoutes?.size == 2 }
+            val add = assertNotNull(listed.ticks?.add)
+            assertEquals(TickResult.REDPOINT, add.tickedResult(routeAt("snyder")))
+            assertNull(add.tickedResult(routeAt("bathtub")))
+
+            assertNotNull(listed.ticks).eventSink(TicksEvent.PickRoute(routeAt("snyder")))
+            val reopened = awaitUntil { it.ticks?.sheet != null }
+            val sheet = assertNotNull(reopened.ticks?.sheet)
+            assertTrue(sheet.existing, "the route's tick, not a second one")
+            assertEquals(TickResult.REDPOINT, sheet.result)
+            assertNotNull(reopened.ticks).eventSink(TicksEvent.ChooseResult(TickResult.FLASH))
+            assertNotNull(awaitUntil { it.ticks?.sheet?.result == TickResult.FLASH }.ticks).eventSink(TicksEvent.Confirm)
+            val kept = awaitUntil { it.ticks?.sheet == null && it.ticks?.tickAt(0)?.tick?.result == TickResult.FLASH }
+            assertEquals(1, kept.ticks?.tickCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** Save names Routes and writes the ticks with the activity, by their Ticks tier (the activity's here: on the record). */
     @Test
     fun savingWritesTheTicks() = runTest {

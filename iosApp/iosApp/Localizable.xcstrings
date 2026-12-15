@@ -19807,7 +19807,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No activities yet. Record one or follow other athletes."
+            "value" : "Nothing from people you follow yet. Record an activity of your own, or find athletes to follow."
           }
         }
       }
@@ -19829,7 +19829,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No activities yet. Add one manually or follow other athletes."
+            "value" : "Nothing from people you follow yet. Add an activity manually, or find athletes to follow."
+          }
+        }
+      }
+    },
+    "feed_empty_mine_can_record" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven't added any activities yet. Record one to see it here."
+          }
+        }
+      }
+    },
+    "feed_empty_mine_manual_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven't added any activities yet. Add one manually to see it here."
           }
         }
       }
@@ -37198,7 +37220,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You finished in %1$@. Only racers who choose it are listed."
+            "value" : "You finished in %1$@. Only racers who choose to be shown are listed."
           }
         }
       }
@@ -39029,6 +39051,39 @@
         }
       }
     },
+    "route_ascents_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ ascent"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ ascents"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "route_crag_all" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39223,6 +39278,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Already at this crag"
+          }
+        }
+      }
+    },
+    "route_create_duplicate_waits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publish waits for a name no route here has."
           }
         }
       }
@@ -48984,6 +49050,17 @@
         }
       }
     },
+    "text_and_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@"
+          }
+        }
+      }
+    },
     "text_arrow_pair" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -56046,6 +56123,17 @@
         }
       }
     },
+    "verification_paused_body_vouch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ verified you as “%2$@” (@%3$@ · %4$@). It shows again when your name, handle and kind match, or when %1$@ verifies you again."
+          }
+        }
+      }
+    },
     "verification_paused_chip" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -56074,7 +56162,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifiers this app trusts confirm who an account is. A verification shows while the name and handle still match what was verified."
+            "value" : "Verifiers this app trusts confirm who an account is. A verification shows while the account still matches what was verified."
           }
         }
       }
@@ -57493,7 +57581,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No activities yet"
+            "value" : "Nothing recorded this week"
           }
         }
       }
@@ -57570,7 +57658,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your week, no activities yet"
+            "value" : "Your week, nothing recorded yet"
           }
         }
       }
