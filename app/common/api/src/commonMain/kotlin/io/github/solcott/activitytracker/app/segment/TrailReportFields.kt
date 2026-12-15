@@ -456,15 +456,24 @@ object TrailReportTexts {
         )
     }
 
-    /** Each of [conditions]' tags with how many riders gave it ("Muddy · 3"). */
-    private fun tagCounts(conditions: TrailConditions?): ImmutableList<AppText> =
-        conditions?.tags.orEmpty().map { AppText.named("trail_condition_count", tag(it.value), AppText.whole(it.riders)) }.toImmutableList()
+    /** Each of [items] as its tag's name with how many gave it ("Muddy · 3"): the one line a trail's, a crag's and a spot's cards share. */
+    fun <T> tagCounts(items: List<T>?, name: (T) -> AppText, count: (T) -> Int): ImmutableList<AppText> =
+        items.orEmpty().map { AppText.named("trail_condition_count", name(it), AppText.whole(count(it))) }.toImmutableList()
 
-    /** "Last report: Muddy, 3 weeks ago", for conditions no longer current; null when none was tagged. */
-    private fun lastReport(conditions: TrailConditions, now: Instant, zone: TimeZone): AppText? {
-        val at = conditions.lastReportAt ?: return null
-        return tags(conditions.lastReportTags)?.let { AppText.named("trail_conditions_last", it, age(at, now, zone)) }
+    private fun tagCounts(conditions: TrailConditions?): ImmutableList<AppText> =
+        tagCounts(conditions?.tags, { tag(it.value) }, { it.riders })
+
+    /**
+     * "Last report: Muddy, 3 weeks ago", for conditions no longer current; null when none was reported or tagged: the line a trail's, a
+     * crag's and a spot's cards share, [tag] naming each of [tags].
+     */
+    fun lastReport(at: Instant?, tags: List<String>?, tag: (String) -> AppText, now: Instant, zone: TimeZone): AppText? {
+        if (at == null) return null
+        return AppText.joined(tags.orEmpty().map(tag))?.let { AppText.named("trail_conditions_last", it, age(at, now, zone)) }
     }
+
+    private fun lastReport(conditions: TrailConditions, now: Instant, zone: TimeZone): AppText? =
+        lastReport(conditions.lastReportAt, conditions.lastReportTags, ::tag, now, zone)
 
     /** "3 riders · latest 2 days ago". */
     fun leadLine(conditions: TrailConditions, now: Instant, zone: TimeZone): AppText? {
