@@ -30,7 +30,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -135,8 +134,7 @@ private fun LazyListScope.vouches(state: VerifiedOrganizationsState) {
     val retry = { state.eventSink(VerifiedOrganizationsEvent.Retry) }
     pagedRefreshStatus(state.vouches, UiError.Kind.LoadVouches, retry)
     if (state.vouches.items.isNotEmpty()) {
-        // Over a card on the edge the scope, the search and the card share, so its text is not set in 16dp.
-        item(key = "list-title") { AppSectionHeader(VouchTexts.listTitle.string(), inset = 0.dp, gap = AppSectionHeaderGap) }
+        item(key = "list-title") { AppSectionHeader(VouchTexts.listTitle.string()) }
     }
     val vouches = state.vouches.items
     itemsIndexed(vouches, key = { _, vouch -> "vouch:${vouch.subject.value}" }) { index, vouch ->
