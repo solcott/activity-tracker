@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PlaceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -87,22 +88,14 @@ internal fun SitesReachedCard(state: ActivityDetailPage, modifier: Modifier = Mo
 @Composable
 internal fun CragCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
     val row = remember(state.activity.site) { SitesReachedTexts.crag(state.activity) } ?: return
-    Column(modifier.fillMaxWidth().testTag(CRAG_KEY)) {
-        AppSectionHeader(SitesReachedTexts.cragTitle.string())
-        AppCard {
-            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
-                PlaceRow(
-                    row.name,
-                    row.line,
-                    Modifier.highlight(placement = HighlightPlacement.Fill)
-                        .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = BrowseMark.Crag(boulder = SitesReachedTexts.isBoulderField(state.activity)),
-                    value = row.elevation,
-                )
-            }
-        }
-    }
+    SiteReachedCard(
+        state,
+        SitesReachedTexts.cragTitle,
+        CRAG_KEY,
+        row,
+        BrowseMark.Crag(boulder = SitesReachedTexts.isBoulderField(state.activity)),
+        modifier,
+    )
 }
 
 /**
@@ -112,22 +105,14 @@ internal fun CragCard(state: ActivityDetailPage, modifier: Modifier = Modifier) 
 @Composable
 internal fun SpotCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
     val row = remember(state.activity.site, state.activity.siteInside) { SitesReachedTexts.spot(state.activity) } ?: return
-    Column(modifier.fillMaxWidth().testTag(SPOT_KEY)) {
-        AppSectionHeader(SitesReachedTexts.spotTitle.string())
-        AppCard {
-            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
-                PlaceRow(
-                    row.name,
-                    row.line,
-                    Modifier.highlight(placement = HighlightPlacement.Fill)
-                        .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = BrowseMark.Water(SitesReachedTexts.spotGlyph(state.activity)),
-                    value = row.elevation,
-                )
-            }
-        }
-    }
+    SiteReachedCard(
+        state,
+        SitesReachedTexts.spotTitle,
+        SPOT_KEY,
+        row,
+        BrowseMark.Water(SitesReachedTexts.spotGlyph(state.activity)),
+        modifier,
+    )
 }
 
 /**
@@ -160,8 +145,28 @@ internal const val SPOT_PROMPT_KEY = "spot-prompt"
 @Composable
 internal fun VenueCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
     val row = remember(state.activity.site, state.activity.siteSession) { SitesReachedTexts.venue(state.activity) } ?: return
-    Column(modifier.fillMaxWidth().testTag(VENUE_KEY)) {
-        AppSectionHeader(SitesReachedTexts.venueTitle.string())
+    SiteReachedCard(
+        state,
+        SitesReachedTexts.venueTitle,
+        VENUE_KEY,
+        row,
+        BrowseMark.Venue(SitesReachedTexts.venueGlyph(state.activity)),
+        modifier,
+    )
+}
+
+/** A card of one site's place row under its [title], tagged [tag], led by [mark]; the row opens the site. */
+@Composable
+private fun SiteReachedCard(
+    state: ActivityDetailPage,
+    title: AppText,
+    tag: String,
+    row: SiteReachedRow,
+    mark: BrowseMark,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().testTag(tag)) {
+        AppSectionHeader(title.string())
         AppCard {
             Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
                 PlaceRow(
@@ -170,7 +175,7 @@ internal fun VenueCard(state: ActivityDetailPage, modifier: Modifier = Modifier)
                     Modifier.highlight(placement = HighlightPlacement.Fill)
                         .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
                         .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = BrowseMark.Venue(SitesReachedTexts.venueGlyph(state.activity)),
+                    mark = mark,
                     value = row.elevation,
                 )
             }
