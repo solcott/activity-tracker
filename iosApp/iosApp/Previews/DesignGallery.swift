@@ -610,6 +610,38 @@
             }
         }
 
+        /// Smaller row pieces: a subheading over some of a section's rows, a lock line, choices as chips, a place's three sign swatches, the
+        /// shell's round button face and an organization's rows (one that opens its page, one that picks).
+        static var rowPieces: some View {
+            List {
+                Section {
+                    RowSubheading(Text(verbatim: "Grade 5.10"))
+                    LockLabel(Text(verbatim: "Followers see the map"), spoken: Text(verbatim: "Only followers see the map")).font(.footnote)
+                        .foregroundStyle(.secondary)
+                    FlowRow(spacing: 8, lineSpacing: 8) {
+                        ChipChoices(items: ["Ride", "Run", "Hike"], id: \.self, isChosen: { $0 == "Run" }, choose: { _ in }) {
+                            Text(verbatim: $0)
+                        }
+                    }
+                    HStack(spacing: 12) {
+                        SignSwatch(glyph: "ic_amenity_toilets", style: .crag)
+                        SignSwatch(glyph: "ic_amenity_toilets", style: .water)
+                        SignSwatch(glyph: "ic_amenity_toilets", style: .venue)
+                        SignSwatch(glyph: "ic_amenity_toilets", style: .venue, size: 16)
+                        ShellDisc(
+                            image: Image(AppIcon.add), size: 36, font: .system(size: 16, weight: .semibold), ink: ShellColors.onDusk,
+                            ground: ShellColors.selected)
+                    }
+                    OrganizationRow(
+                        did: "did:plc:utahmtb", name: "Utah High School Cycling League", avatar: nil,
+                        lines: [Text(verbatim: "League · Utah")], opens: {})
+                    OrganizationRow(
+                        did: "did:plc:utahmtb", name: "Utah High School Cycling League", avatar: nil,
+                        lines: [Text(verbatim: "League · Utah")], picks: true, opens: {})
+                }
+            }
+        }
+
         /// Tiles inset in a card: at the usual inset, and at a tighter one from top and bottom.
         static var insetTiles: some View {
             VStack(spacing: 16) {
@@ -1328,6 +1360,7 @@
     #Preview("Person rows") { DesignGallery.personRows }
     #Preview("Filter menus") { DesignGallery.menuChips }
     #Preview("Chip pieces") { DesignGallery.chipPieces }
+    #Preview("Row pieces") { DesignGallery.rowPieces }
     #Preview("Inset tiles") { DesignGallery.insetTiles }
     #Preview("Selection marks") { DesignGallery.selectionMarks }
     #Preview("Form sections") { DesignGallery.formSections }
