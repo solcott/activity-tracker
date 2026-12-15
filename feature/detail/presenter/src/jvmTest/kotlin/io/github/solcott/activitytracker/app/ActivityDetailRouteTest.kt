@@ -180,6 +180,8 @@ class ActivityDetailRouteTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.OpenMap)

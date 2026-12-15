@@ -11,13 +11,15 @@ import io.github.solcott.activitytracker.app.ui.string
 internal const val SOCIAL_KEY = "social"
 internal const val TRAINING_LOAD_KEY = "trainingLoad"
 internal const val SIGN_IN_KEY = "signIn"
+internal const val RACES_KEY = "races"
 
 /**
- * The items after the logbook panel, in both layouts' first list: the owner's lines about the recording, likes and comments (or where it
- * was shared from), the sign-in card when no one is signed in, who it was done with, and the training load. [afterPanelKeys] lists their
- * keys.
+ * The items after the logbook panel, in both layouts' first list: on the athlete's own activity the races it finished, right under the
+ * panel and its club event line (segments/race-boards), the owner's lines about the recording, likes and comments (or where it was shared
+ * from), the sign-in card when no one is signed in, who it was done with, and the training load. [afterPanelKeys] lists their keys.
  */
 internal fun LazyListScope.afterPanel(state: ActivityDetailPage, editMembers: (() -> Unit)?, compact: Boolean = false) {
+    if (state.shownRaces.isNotEmpty()) item(key = RACES_KEY) { RaceCards(state) }
     if (ActivityPageTexts.showsManageLines(state)) item(key = MANAGE_KEY) { ManageLines(state, editMembers) }
     item(key = SOCIAL_KEY) { SocialOrShared(state) }
     // Signed out (feed/signed-out-pages): the one card that asks, right after the counts it explains.
@@ -28,6 +30,7 @@ internal fun LazyListScope.afterPanel(state: ActivityDetailPage, editMembers: ((
 
 /** The keys of [afterPanel]'s items, in order. */
 internal fun afterPanelKeys(state: ActivityDetailPage): List<String> = buildList {
+    if (state.shownRaces.isNotEmpty()) add(RACES_KEY)
     if (ActivityPageTexts.showsManageLines(state)) add(MANAGE_KEY)
     add(SOCIAL_KEY)
     if (state.signedOut != null) add(SIGN_IN_KEY)

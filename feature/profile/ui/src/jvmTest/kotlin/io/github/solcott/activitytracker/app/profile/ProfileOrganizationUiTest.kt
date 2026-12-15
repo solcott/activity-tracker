@@ -63,6 +63,32 @@ class ProfileOrganizationUiTest {
         assertEquals(ProfileEvent.OpenOrganizationSettings, events.last())
     }
 
+    /**
+     * A race organizer's page (clubs/organization-accounts): its kind, then Races and Posts, opening on Races, whose cards open the race.
+     */
+    @Test
+    fun aRaceOrganizerOpensOnItsRaces() = runComposeUiTest {
+        val events = mutableListOf<ProfileEvent>()
+        val organizer = ProfileSamples.variants.getValue("raceOrganizer")
+        setContent { AppPreview { ProfileUi(organizer.copy(eventSink = { events += it })) } }
+        onNodeWithText("Race organizer", useUnmergedTree = true).assertExists()
+        onNodeWithText("Updates").assertDoesNotExist()
+        onNodeWithText("Races").assertExists()
+        val race = organizer.races.items[1]
+        onAllNodes(hasScrollAction()).onFirst().performScrollToKey("race:${race.uri.value}")
+        onNodeWithText(race.name, useUnmergedTree = true).performClick()
+        assertEquals(ProfileEvent.OpenRace(race.uri.value), events.last())
+        onNodeWithText("Posts").performClick()
+        assertEquals(ProfileEvent.SelectTab(ProfileTab.Posts), events.last())
+    }
+
+    @Test
+    fun aRaceOrganizerWithNoRacesItsViewerMaySeeSaysSo() = runComposeUiTest {
+        setContent { AppPreview { ProfileUi(ProfileSamples.variants.getValue("raceOrganizerEmpty")) } }
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("No races yet"))
+        onNodeWithText("No races yet").assertExists()
+    }
+
     @Test
     fun anAthleteKeepsActivities() = runComposeUiTest {
         setContent { AppPreview { ProfileUi(ProfileSamples.loaded) } }

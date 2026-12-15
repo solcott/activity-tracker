@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.lexicon.app.BrandReview
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -43,6 +44,7 @@ class OrganizationTextNamesTest {
                 OrganizationTexts.updatesEmpty,
                 OrganizationTexts.updatesTab,
                 OrganizationTexts.postsThrough("SLCo Parks Trails"),
+                OrganizationTexts.clubLine(OrganizationKind.RACE_ORGANIZER, "Wasatch Racing"),
             ) +
                 texts.kinds.flatMap { listOf(texts.kind(it), texts.kindHelp(it)) } +
                 OrganizationClubNotice.Reason.entries.flatMap { reason ->

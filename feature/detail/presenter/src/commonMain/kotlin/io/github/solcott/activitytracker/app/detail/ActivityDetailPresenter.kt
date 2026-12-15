@@ -57,6 +57,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.trim.TrimRules
+import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
@@ -106,6 +108,8 @@ fun ActivityDetailPresenter(
     segmentEfforts: SegmentRepository,
     diveSites: SiteRepository,
     groups: OwnGroups,
+    races: RaceOptInRepository,
+    auth: AuthRepository,
 ): ActivityDetailState {
     val uri = AtUri(screen.uri)
     var likeError by remember { mutableStateOf<UiError?>(null) }
@@ -195,6 +199,9 @@ fun ActivityDetailPresenter(
 
     val reporting = rememberReporting(reports) { author, _ -> flights.blockReported(author, blocks) { blockError = it } }
 
+    // The races the athlete's own activity finished, each with their choice to be shown on its results (segments/race-boards).
+    val raceCards = rememberActivityRaces(shown, isOwn, races, auth, flights, navigator)
+
     val view = rememberPageView()
     val lead = pageContent.cards.firstOrNull { !it.section.isTable }?.section
 
@@ -278,6 +285,10 @@ fun ActivityDetailPresenter(
             ActivityDetailEvent.LeaveGroup,
             ActivityDetailEvent.RejoinGroup,
             ActivityDetailEvent.LeaveCopyGroup -> ownCopy.on(event, ownGroup)
+
+            is ActivityDetailEvent.OpenRace,
+            is ActivityDetailEvent.ShowOnResults,
+            ActivityDetailEvent.SignInAgain -> raceCards.on(event)
         }
     }
 
@@ -342,6 +353,10 @@ fun ActivityDetailPresenter(
             copyGroupError = ownCopy.error,
             openCards = view.openCards,
             allData = view.allData,
+            races = raceCards.cards,
+            raceRefused = raceCards.refused,
+            canChooseRace = raceCards.canChoose,
+            raceError = raceCards.error,
         )
     }
     return ActivityDetailState(content.mapContent { page }, sink)

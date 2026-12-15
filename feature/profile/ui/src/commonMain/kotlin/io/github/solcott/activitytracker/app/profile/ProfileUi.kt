@@ -168,6 +168,7 @@ private fun ColumnProfile(
     LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Members && state.members.canLoadMore) {
         state.eventSink(ProfileEvent.LoadMoreMembers)
     }
+    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Races && state.races.canLoadMore) { state.eventSink(ProfileEvent.LoadMoreRaces) }
     val footer = showsWebFooter()
     ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
@@ -202,6 +203,7 @@ private fun PanedProfile(
     LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Members && state.members.canLoadMore) {
         state.eventSink(ProfileEvent.LoadMoreMembers)
     }
+    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Races && state.races.canLoadMore) { state.eventSink(ProfileEvent.LoadMoreRaces) }
     val padding = contentPadding + PaddingValues(16.dp)
     // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
     PanesThenFooter(persistentListOf(paneState, listState)) { panes ->
@@ -254,6 +256,7 @@ private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, m
                 onOpen = { did, isClub -> state.eventSink(ProfileEvent.OpenOrganization(did, isClub)) },
                 onRetry = { state.eventSink(ProfileEvent.RetryMembers) },
             )
+        ProfileTab.Races -> racesSection(state)
     }
 }
 

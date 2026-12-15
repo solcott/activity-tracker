@@ -346,17 +346,21 @@ object ProfileTexts {
             ProfileTab.Posts -> AppText.named("profile_tab_posts")
             ProfileTab.Updates -> OrganizationTexts.updatesTab
             ProfileTab.Members -> VouchTexts.tab(vouched ?: VouchedCount(count = 0, relation = VouchRelation.MEMBER))
+            ProfileTab.Races -> AppText.named("profile_tab_races")
         }
 
     /**
      * The tabs a page offers by the account's [organizationKind] (null for an athlete): an athlete's Activities and Posts; an
      * organization's Updates, then, while its counted vouches cover any ([vouched], clubs/delegated-verification), its members named by
-     * their relation ("Teams · 48"), then Posts; a brand's Posts alone, which its page lays out with no tab row.
+     * their relation ("Teams · 48"), then Posts; a race organizer's Races, then its members as an organization's, then Posts
+     * (clubs/organization-accounts); a brand's Posts alone, which its page lays out with no tab row.
      */
     fun tabs(organizationKind: String?, vouched: VouchedCount? = null): ImmutableList<ProfileTabOption> =
         when (organizationKind) {
                 null -> listOf(ProfileTab.Activities, ProfileTab.Posts)
                 OrganizationKind.BRAND -> listOf(ProfileTab.Posts)
+                OrganizationKind.RACE_ORGANIZER ->
+                    listOfNotNull(ProfileTab.Races, ProfileTab.Members.takeIf { (vouched?.count ?: 0) > 0 }, ProfileTab.Posts)
                 else -> listOfNotNull(ProfileTab.Updates, ProfileTab.Members.takeIf { (vouched?.count ?: 0) > 0 }, ProfileTab.Posts)
             }
             .map { ProfileTabOption(it, tab(it, vouched)) }

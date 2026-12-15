@@ -49,7 +49,8 @@ private fun ProfileOwnShared() {
 
 /**
  * An organization account (clubs/organization-accounts): a linked land manager with its latest updates, and its own page while its club
- * doesn't name it back, and a counted brand with its Posts under the header and no tab row; a tall phone to reach the updates.
+ * doesn't name it back, a counted brand with its Posts under the header and no tab row, and a race organizer opening on Races, with its
+ * races and with none; a tall phone to reach the updates.
  */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_600, device = SCREENSHOT_DEVICE)
@@ -60,7 +61,9 @@ private fun ProfileOrganizations(@PreviewParameter(ProfileOrganizationVariants::
 
 class ProfileOrganizationVariants :
     OtherSamples<ProfileState>(
-        ProfileSamples.variants.filterKeys { it in setOf("organization", "organizationNoUpdates", "organizationWaiting", "brand") },
+        ProfileSamples.variants.filterKeys {
+            it in setOf("organization", "organizationNoUpdates", "organizationWaiting", "brand", "raceOrganizer", "raceOrganizerEmpty")
+        },
     )
 
 /**

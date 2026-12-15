@@ -53,6 +53,8 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             val loaded = awaitLoaded()
@@ -93,6 +95,8 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             val loaded = awaitLoaded()
@@ -126,6 +130,8 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             val loaded = awaitLoaded()
@@ -159,6 +165,8 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.ToggleLikesList)
@@ -194,6 +202,8 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.ToggleLikesList)
@@ -227,6 +237,8 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             var state = awaitLoaded()
@@ -262,6 +274,8 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             var state = awaitLoaded()
@@ -294,6 +308,8 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             assertNull(awaitLoaded().charts)

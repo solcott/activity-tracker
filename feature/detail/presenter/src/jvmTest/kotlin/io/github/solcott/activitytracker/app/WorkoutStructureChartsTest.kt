@@ -38,6 +38,8 @@ class WorkoutStructureChartsTest : ActivityDetailTestBase() {
                 r.segments,
                 r.diveSites,
                 r.groups,
+                r.races,
+                r.auth,
             )
         }) {
             var state = awaitLoaded()

@@ -7,7 +7,9 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.chart.PyramidChart
+import io.github.solcott.activitytracker.app.club.ClubEventTexts
 import io.github.solcott.activitytracker.app.club.ClubTrailRow
+import io.github.solcott.activitytracker.app.club.RaceTexts
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.identity.IdentityMarks
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
@@ -30,6 +32,7 @@ import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
 import io.github.solcott.activitytracker.lexicon.app.PostView
@@ -92,6 +95,11 @@ data class ProfileState(
     val posts: PagedState<PostView, Unit> = pagedStateOf(),
     /** The organizations an organization vouches for, by relation, loaded once its members tab is chosen (clubs/delegated-verification). */
     val members: PagedState<VouchedOrganization, Unit> = pagedStateOf(),
+    /**
+     * A race organizer's races the viewer may see (clubs/organization-accounts), upcoming and live first by start, then past ones most
+     * recent first, loaded once Races is chosen.
+     */
+    val races: PagedState<ClubEventView, Unit> = pagedStateOf(),
     /**
      * An organization's latest trail updates, from the club it posts through (clubs/organization-accounts), newest first; empty for an
      * athlete, an organization with no linked club, and until they load.
@@ -279,6 +287,27 @@ data class ProfileState(
     val shownTab: ProfileTab
         get() = tabs.firstOrNull { it.tab == tab }?.tab ?: tabs.first().tab
 
+    /**
+     * Whether [race] has ended at [now], so its card in Races draws as past, as a club's past events do. Swift asks it with the clock it
+     * shows.
+     */
+    fun isPastRace(race: ClubEventView, now: Instant): Boolean = now >= race.endsAt
+
+    /**
+     * The heading over the race at [index] of Races at [now]: "Past" over the first that has ended, as a club's Events puts Past over its
+     * past events (the AppView lists upcoming and live races first, then past ones); null over every other. Swift asks it per row.
+     */
+    fun raceHeading(index: Int, now: Instant): AppText? {
+        val items = races.items
+        val race = items.getOrNull(index) ?: return null
+        val startsPast = isPastRace(race, now) && (index == 0 || !isPastRace(items[index - 1], now))
+        return ClubEventTexts.past.takeIf { startsPast }
+    }
+
+    /** "No races yet": Races once it has loaded with none the viewer may see (a members-only club's to a non-member). */
+    val racesEmpty: AppText
+        get() = RaceTexts.none
+
     /** Updates has loaded with none to show. */
     val organizationUpdatesEmpty: Boolean
         get() = organizationUpdatesLoaded && organizationUpdates.isEmpty()
@@ -352,7 +381,7 @@ data class ProfileOrganization(
                 contact = org.contact,
                 grant = org.grant?.let { OrganizationTexts.grant(it, name) },
                 club = org.club?.did?.value,
-                clubLine = org.club?.let { OrganizationTexts.postsThrough(it.displayName) },
+                clubLine = org.club?.let { OrganizationTexts.clubLine(org.kind, it.displayName) },
                 clubName = org.club?.displayName,
                 clubAvatar = org.club?.avatar,
             )
@@ -369,6 +398,9 @@ enum class ProfileTab {
 
     /** The organizations an organization vouches for, named by their relation (clubs/delegated-verification). */
     Members,
+
+    /** A race organizer's races (clubs/organization-accounts, clubs/race-events). */
+    Races,
 }
 
 /** One of a page's tabs, with what it says; a class so Swift can read a list of them (dev/ios-swift-interop). */
@@ -405,6 +437,13 @@ sealed interface ProfileEvent {
     data object LoadMoreMembers : ProfileEvent
 
     data object RetryMembers : ProfileEvent
+
+    /** Opens one of a race organizer's races, by its event's AT-URI (clubs/organization-accounts). */
+    data class OpenRace(val uri: String) : ProfileEvent
+
+    data object LoadMoreRaces : ProfileEvent
+
+    data object RetryRaces : ProfileEvent
 
     /** Opens the batch import of every shared workout from other apps not in the app yet (Bring in all; feed/formy-adoption). */
     data object BringInAll : ProfileEvent

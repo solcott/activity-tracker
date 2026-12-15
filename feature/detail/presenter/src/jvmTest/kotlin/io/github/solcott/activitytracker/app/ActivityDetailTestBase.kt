@@ -45,6 +45,8 @@ open class ActivityDetailTestBase : ActivityTestBase() {
             r.segments,
             r.diveSites,
             r.groups,
+            r.races,
+            r.auth,
         )
     }
 
