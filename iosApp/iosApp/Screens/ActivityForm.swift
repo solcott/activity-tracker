@@ -257,7 +257,8 @@ private struct StripSearchRows: View {
     let pick: (String) -> Void
 
     var body: some View {
-        AppTextField(label: label, model: model, state: state, layout: .row, hint: Text(hint))
+        // Stacked, so the box spans the strip's width (a row's text field was left a narrow trailing slot).
+        AppTextField(label: label, model: model, state: state, layout: .stacked, hint: Text(hint))
             .disabled(!enabled)
         if let noResults {
             Text(noResults).font(.footnote).foregroundStyle(.secondary)

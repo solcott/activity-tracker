@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,7 +19,7 @@ internal fun StripSearch(query: TextFieldState, label: AppText, hint: AppText, e
         placeholder = hint.string(),
         enabled = enabled,
         lineLimits = TextFieldLineLimits.SingleLine,
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
     )
 }
 

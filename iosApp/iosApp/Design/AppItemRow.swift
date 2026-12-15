@@ -92,7 +92,7 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: 2) {
             title.foregroundStyle(.primary)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                line.font(.subheadline).foregroundStyle(linesWarn ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+                line.font(.subheadline).foregroundStyle(linesWarn ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary)).lineLimit(3)
             }
         }
         // The summary or figure keeps its width, and the title and its lines wrap in what is left, as the shared row lays them out.

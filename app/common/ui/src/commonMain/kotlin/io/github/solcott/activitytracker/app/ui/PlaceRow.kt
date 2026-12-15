@@ -130,7 +130,7 @@ private fun PlaceLine(line: AppText, end: PlaceLineEnd?) {
     val style = MaterialTheme.typography.bodyMedium
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     if (end == null) {
-        Text(text, style = style, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(text, style = style, color = color, maxLines = LINE_LIMIT, overflow = TextOverflow.Ellipsis)
         return
     }
     val icon = Res.allDrawableResources[end.icon]
@@ -173,14 +173,16 @@ private fun PlaceLine(line: AppText, end: PlaceLineEnd?) {
         content,
         style = style,
         color = color,
-        // A line with an end may take two more lines rather than cut the end off: in a narrow window the end can need a line of its own.
-        maxLines = 4,
+        maxLines = LINE_LIMIT,
         overflow = TextOverflow.Ellipsis,
         inlineContent = ending,
     )
 }
 
 private const val LINE_END = "lineEnd"
+
+/** The most lines a row's muted line takes, with or without an end, as the iOS row's: room for the end to wrap onto a line of its own. */
+private const val LINE_LIMIT = 3
 
 /** The space between the end's glyph and its words, as a share of the line's font size (a no-break space's width). */
 private const val GLYPH_GAP_EM = 0.28f
