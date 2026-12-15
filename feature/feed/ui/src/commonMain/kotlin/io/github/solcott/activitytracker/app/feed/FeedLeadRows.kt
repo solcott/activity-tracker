@@ -50,7 +50,7 @@ internal fun LazyListScope.uploadRows(state: FeedState) {
     }
 }
 
-/** The Your week card, the feed's first item (ui/app-shell): its folded Add opens the shell's Add, or here the same choices. */
-internal fun LazyListScope.yourWeek(state: FeedState, week: WeekSummary) {
+/** The Your week card, the feed's first item (ui/app-shell); folded, it has no Add of its own, since the page has one. */
+internal fun LazyListScope.yourWeek(week: WeekSummary) {
     item(key = "yourWeek") { YourWeekCard(week) }
 }

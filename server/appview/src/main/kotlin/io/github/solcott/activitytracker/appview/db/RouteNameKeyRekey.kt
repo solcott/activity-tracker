@@ -64,9 +64,9 @@ internal object RouteNameKeyRekey : JavaMigration {
                     val ordered = members.filter { it.status != SegmentStatus.ARCHIVED }.sortedWith(compareBy({ it.first }, { it.uri }))
                     val original = ordered.firstOrNull { it.status != SegmentStatus.DUPLICATE } ?: continue
                     for (route in ordered.dropWhile { it !== original }.drop(1)) {
-                        marks.setString(1, SegmentStatus.DUPLICATE)
-                        marks.setString(2, original.uri)
-                        marks.setString(3, route.uri)
+                        listOf(SegmentStatus.DUPLICATE, original.uri, route.uri).forEachIndexed { i, value ->
+                            marks.setString(i + 1, value)
+                        }
                         marks.addBatch()
                     }
                 }

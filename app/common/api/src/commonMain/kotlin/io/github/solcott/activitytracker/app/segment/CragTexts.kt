@@ -110,9 +110,14 @@ object CragTexts {
      * nothing is known.
      */
     fun routesSource(climbing: SiteClimbing?, activeRoutes: Int?): AppText? {
-        val osm = climbing?.routes?.takeIf { it > 0 } ?: return null
-        val recorded = activeRoutes?.takeIf { it > 0 } ?: return AppText.named("crag_routes_from_osm")
-        return if (osm > recorded) AppText.named("crag_routes_in_osm", AppText.whole(osm)) else null
+        val osm = climbing?.routes?.takeIf { it > 0 }
+        val recorded = activeRoutes?.takeIf { it > 0 }
+        return when {
+            osm == null -> null
+            recorded == null -> AppText.named("crag_routes_from_osm")
+            osm > recorded -> AppText.named("crag_routes_in_osm", AppText.whole(osm))
+            else -> null
+        }
     }
 
     /** "64 routes", or "214 problems" at a boulder field, counted as [routes] does; null when unknown or none. */

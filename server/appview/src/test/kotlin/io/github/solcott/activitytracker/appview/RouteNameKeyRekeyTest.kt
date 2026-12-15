@@ -20,8 +20,22 @@ class RouteNameKeyRekeyTest {
 
     private fun execute(sql: String) = source.connection.use { it.createStatement().use { s -> s.execute(sql) } }
 
-    private fun route(uri: String, crag: String, name: String, key: String, status: String, first: Long, duplicateOf: String? = null) =
-        "('at://r/$uri', 'c', 'did:plc:a', 'at://$crag', 'c', '$name', '$key', 'sport', '$status', ${duplicateOf?.let { "'at://r/$it'" }}, '{}', $first, $first)"
+    /** A route row of the test's crag [crag] under the name [name], keyed as the old rule did, first indexed at [first]. */
+    private data class Row(
+        val uri: String,
+        val crag: String,
+        val name: String,
+        val key: String,
+        val status: String,
+        val first: Long,
+        val duplicateOf: String? = null,
+    ) {
+        fun sql(): String {
+            val original = duplicateOf?.let { "'at://r/$it'" }
+            return "('at://r/$uri', 'c', 'did:plc:a', 'at://$crag', 'c', '$name', '$key', 'sport', '$status', $original, '{}', " +
+                "$first, $first)"
+        }
+    }
 
     @Test
     fun accentedAndPlainNamesAtOneCragBecomeOneRouteAndItsDuplicates() {
@@ -33,17 +47,17 @@ class RouteNameKeyRekeyTest {
             .load()
             .migrate()
         execute(
-            "INSERT INTO routes (uri, cid, author_did, crag_uri, crag_cid, route_name, name_key, route_style, status, duplicate_of, record, " +
-                "first_indexed_at, indexed_at) VALUES " +
+            "INSERT INTO routes (uri, cid, author_did, crag_uri, crag_cid, route_name, name_key, route_style, status, duplicate_of, " +
+                "record, first_indexed_at, indexed_at) VALUES " +
                 listOf(
-                        route("cafe", "crag1", "Cafe", "cafe", "active", 10),
-                        route("accent", "crag1", "Café", "café", "proposed", 20),
-                        route("later", "crag1", "CAFE!", "cafe", "duplicate", 30, "cafe"),
-                        route("old", "crag1", "Café ", "café", "archived", 5),
-                        route("other", "crag2", "Café", "café", "proposed", 40),
-                        route("alone", "crag1", "Naive", "naive", "active", 50),
+                        Row("cafe", "crag1", "Cafe", "cafe", "active", 10),
+                        Row("accent", "crag1", "Café", "café", "proposed", 20),
+                        Row("later", "crag1", "CAFE!", "cafe", "duplicate", 30, "cafe"),
+                        Row("old", "crag1", "Café ", "café", "archived", 5),
+                        Row("other", "crag2", "Café", "café", "proposed", 40),
+                        Row("alone", "crag1", "Naive", "naive", "active", 50),
                     )
-                    .joinToString(", "),
+                    .joinToString(", ") { it.sql() },
         )
 
         DatabaseFactory.migrate(source)

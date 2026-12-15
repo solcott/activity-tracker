@@ -194,7 +194,7 @@ private fun Timeline(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            week?.let { yourWeek(state, it) }
+            week?.let { yourWeek(it) }
             uploadRows(state)
             item {
                 RefreshStatus(
