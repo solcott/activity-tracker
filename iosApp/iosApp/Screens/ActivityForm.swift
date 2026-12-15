@@ -332,25 +332,30 @@ struct ActivityFormVenueStrip: View {
     }
 }
 
-/// The Venue strip's Nearby row (sites/venues): "Find pools near you" over what the ask does, with Use my location; while finding, its
-/// words and a spinner; after a refusal or with nothing mapped near, why there's no list.
+/// The Venue strip's Nearby row (sites/venues): "Find pools near you" over what the ask does, with Use my location under them; while
+/// finding, its words and a spinner; after a refusal or with nothing mapped near, why there's no list.
 private struct VenueNearbyRow: View {
     let field: VenueField
     let enabled: Bool
 
     var body: some View {
         let texts = VenueStripTexts.shared
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(texts.nearbyTitle(field: field))
-                if let line = texts.nearbyLine(field: field) {
-                    Text(line).font(.footnote).foregroundStyle(.secondary)
+        let finding = field.nearby == .Finding
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(texts.nearbyTitle(field: field))
+                    if let line = texts.nearbyLine(field: field) {
+                        Text(line).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if finding {
+                    AppProgress()
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if field.nearby == .Finding {
-                AppProgress()
-            } else if field.offersAsk {
+            // Under its explanation, so the explanation keeps the row's width.
+            if !finding, field.offersAsk {
                 AppSecondaryButton(texts.useLocation) { field.eventSink(VenueEvent.UseLocation.shared) }
                     .fixedSize()
                     .disabled(!enabled)
@@ -466,12 +471,12 @@ struct ActivityFormTicksStrip: View {
     var enabled = true
 
     var body: some View {
-        let ticks = field.ticks.elements(as: TickRow.self)
+        let ticks = field.shown
         DisclosureGroup(isExpanded: $isOpen) {
-            ForEach(Array(ticks.enumerated()), id: \.offset) { index, row in
+            ForEach(ticks, id: \.index) { shown in
                 RouteRow(
-                    route: row.route, name: Text(row.name), line: row.line,
-                    opens: enabled ? { send(TicksEvent.OpenTick(index: Int32(index))) } : nil
+                    route: shown.row.route, name: Text(shown.row.name), line: shown.row.line,
+                    opens: enabled ? { send(TicksEvent.OpenTick(index: shown.index)) } : nil
                 ) { EmptyView() }
             }
             if let add = field.add {
@@ -551,8 +556,16 @@ struct TickAddRows: View {
         ForEach(routes, id: \.uri.value, content: row)
     }
 
-    private func row(_ route: RouteViewBasic) -> some View {
-        RouteRow(route: route, opens: enabled ? { send(TicksEvent.PickRoute(uri: route.uri.value)) } : nil)
+    /// A route's row, a route this activity already ticks showing its result (picking it opens that tick).
+    @ViewBuilder private func row(_ route: RouteViewBasic) -> some View {
+        let opens: (() -> Void)? = enabled ? { send(TicksEvent.PickRoute(uri: route.uri.value)) } : nil
+        if let ticked = add.tickedResult(uri: route.uri.value) {
+            RouteRow(route: route, routeLine: true, opens: opens) {
+                ResultChip(result: ticked, boulder: RouteTexts.shared.isBoulder(route: route))
+            }
+        } else {
+            RouteRow(route: route, opens: opens)
+        }
     }
 }
 

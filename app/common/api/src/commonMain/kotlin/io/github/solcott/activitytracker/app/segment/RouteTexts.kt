@@ -174,6 +174,9 @@ object RouteTexts {
     /** A row's ascents ("22"); null at none. */
     fun ascents(count: Int?): AppText? = count?.takeIf { it > 0 }?.let(AppText::whole)
 
+    /** A row's ascents as a screen reader says them ("22 ascents"); null at none. */
+    fun ascentsSpoken(count: Int?): AppText? = count?.takeIf { it > 0 }?.let { AppText.count("route_ascents_spoken", it) }
+
     /** The route sign: the crag's sandstone sign with the grade in its tile, the kicker, the crag line, and Ascents and Climbers. */
     fun sign(view: RouteView, units: UnitSystem): PlaceSign {
         val route = basic(view)
@@ -321,15 +324,18 @@ object RouteTexts {
     }
 
     /** An activity's ticks for its Routes card: hardest first (by grade index in each system, sends before others), then as climbed. */
-    fun cardOrder(ticks: List<TickView>): List<TickView> =
-        ticks
-            .withIndex()
-            .sortedWith(
-                compareByDescending<IndexedValue<TickView>> { GradeScale.index(it.value.route.gradeSystem, it.value.route.grade) ?: -1 }
-                    .thenByDescending { TickResult.isSend(it.value.tick.result) }
-                    .thenBy { it.index },
-            )
-            .map { it.value }
+    fun cardOrder(ticks: List<TickView>): List<TickView> = hardestFirst(ticks.map { RouteTick(it.route, it.tick.result) }).map { ticks[it] }
+
+    /**
+     * The indices of [ticks] hardest first, as the Routes card and the form's Routes strip list them: by grade index in each system, sends
+     * before others, then as climbed.
+     */
+    fun hardestFirst(ticks: List<RouteTick>): List<Int> =
+        ticks.indices.sortedWith(
+            compareByDescending<Int> { GradeScale.index(ticks[it].route.gradeSystem, ticks[it].route.grade) ?: -1 }
+                .thenByDescending { TickResult.isSend(ticks[it].result) }
+                .thenBy { it },
+        )
 
     /** The Routes card's figures: Routes, Hardest send (with a send) and New (above zero). */
     fun cardFigures(ticks: List<TickView>): List<SignFigure> {

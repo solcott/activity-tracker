@@ -640,8 +640,10 @@
     <string name="close_while_importing_message">Uploads stop while the app is closed and go on when you open it again. Close anyway?</string>
     <string name="feed_upload_paused">Paused by the server until %1$s</string>
     <string name="feed_upload_paused_tomorrow">Paused by the server until tomorrow at %1$s</string>
-    <string name="feed_empty_can_record">No activities yet. Record one or follow other athletes.</string>
-    <string name="feed_empty_manual_only">No activities yet. Add one manually or follow other athletes.</string>
+    <string name="feed_empty_can_record">Nothing from people you follow yet. Record an activity of your own, or find athletes to follow.</string>
+    <string name="feed_empty_manual_only">Nothing from people you follow yet. Add an activity manually, or find athletes to follow.</string>
+    <string name="feed_empty_mine_can_record">You haven't added any activities yet. Record one to see it here.</string>
+    <string name="feed_empty_mine_manual_only">You haven't added any activities yet. Add one manually to see it here.</string>
     <string name="feed_empty_filtered">No activities match these filters.</string>
     <string name="feed_filter_following">Following</string>
     <string name="feed_filter_mine">Mine</string>
@@ -3583,6 +3585,10 @@
     <string name="route_ascents_none">No ascents that you can see yet</string>
     <string name="route_ascent_you">You</string>
     <string name="route_crag_routes">Routes</string>
+    <plurals name="route_ascents_spoken">
+        <item quantity="one">%1$s ascent</item>
+        <item quantity="other">%1$s ascents</item>
+    </plurals>
     <plurals name="route_crag_all">
         <item quantity="one">%1$s route</item>
         <item quantity="other">All %1$s routes</item>
@@ -3617,6 +3623,7 @@
     <string name="route_create_publishes">Publishes the route</string>
     <string name="route_create_publish">Publish</string>
     <string name="route_create_duplicate">Already at this crag</string>
+    <string name="route_create_duplicate_waits">Publish waits for a name no route here has.</string>
     <string name="route_create_tick_instead">Tick this instead</string>
     <string name="route_create_public">Routes are public. Others can tick the route once you publish it.</string>
     <string name="route_create_limit">You've added as many routes as you can today. Try again tomorrow.</string>
@@ -4443,6 +4450,7 @@
     <string name="gear_total_hours">%1$d h</string>
     <!-- A list of names, each next one joined on: "Ride, Run". -->
     <string name="text_list_pair">%1$s, %2$s</string>
+    <string name="text_and_pair">%1$s and %2$s</string>
 
     <!-- Clubs (clubs/club-page) -->
     <string name="clubs_title">Clubs</string>
@@ -4723,7 +4731,7 @@
     <string name="race_show_me_action">Show me</string>
     <string name="race_finished_in">Finished in %1$s</string>
     <string name="race_not_shown">You're not on the results</string>
-    <string name="race_not_shown_line">You finished in %1$s. Only racers who choose it are listed.</string>
+    <string name="race_not_shown_line">You finished in %1$s. Only racers who choose to be shown are listed.</string>
     <string name="race_footnote">Only racers who chose to be shown are listed, and only rides you may see.</string>
     <string name="race_this_is">This is a race</string>
     <string name="race_this_is_line">A course of segments in order and a window. Racers choose whether they're shown on its results.</string>
@@ -5360,14 +5368,14 @@
     <string name="settings_search_sensors_keywords">bluetooth heart rate strap monitor chest hrm pair</string>
     <!-- The Your week card at the head of the feed (ui/app-shell). -->
     <string name="your_week">Your week</string>
-    <string name="your_week_nothing">No activities yet</string>
+    <string name="your_week_nothing">Nothing recorded this week</string>
     <string name="your_week_activities">Activities</string>
     <!-- This week's time: hours, then minutes as two digits ("6 h 12"). -->
     <string name="your_week_hours_minutes">%1$s h %2$s</string>
     <string name="your_week_minutes">%1$s min</string>
     <!-- What a screen reader reads for the whole card: the dates, then time, distance and activities. -->
     <string name="your_week_spoken">Your week, %1$s: %2$s, %3$s, %4$s.</string>
-    <string name="your_week_spoken_folded">Your week, no activities yet</string>
+    <string name="your_week_spoken_folded">Your week, nothing recorded yet</string>
     <string name="your_week_spoken_range">%1$s to %2$s</string>
     <string name="your_week_spoken_active">Active %1$s.</string>
     <string name="your_week_spoken_and">%1$s and %2$s</string>
@@ -5449,9 +5457,10 @@
     <string name="verification_chip">Verified by %1$s</string>
     <string name="verification_sheet_title">Verified</string>
     <string name="verification_row">%1$s verified %2$s on %3$s</string>
-    <string name="verification_sheet_note">Verifiers this app trusts confirm who an account is. A verification shows while the name and handle still match what was verified.</string>
+    <string name="verification_sheet_note">Verifiers this app trusts confirm who an account is. A verification shows while the account still matches what was verified.</string>
     <string name="verification_paused_chip">%1$s’s verification paused</string>
     <string name="verification_paused_body">%1$s verified you as “%2$s” (@%3$s). It shows again when your name and handle match, or when %1$s verifies you again.</string>
+    <string name="verification_paused_body_vouch">%1$s verified you as “%2$s” (@%3$s · %4$s). It shows again when your name, handle and kind match, or when %1$s verifies you again.</string>
     <!-- Delegated verifiers (clubs/delegated-verification): VerificationTexts' vouch lines, OrganizationTexts and VouchTexts. -->
     <string name="verification_chip_via">Verified by %1$s · %2$s</string>
     <string name="vouch_row">%1$s in %2$s, verified %3$s</string>

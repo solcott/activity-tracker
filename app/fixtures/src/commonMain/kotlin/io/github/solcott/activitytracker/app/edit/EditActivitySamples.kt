@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.record.VenueNearby
 import io.github.solcott.activitytracker.app.record.VenueNoun
 import io.github.solcott.activitytracker.app.record.VenueOption
+import io.github.solcott.activitytracker.app.segment.RouteTick
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
@@ -155,6 +156,8 @@ object EditActivitySamples {
             full.copy(
                 sport = sport(ActivityType(Sport.CLIMB), DiveTypes.None),
                 title = textFieldStateOf("Red River weekend"),
+                details =
+                    full.details?.copy(description = textFieldStateOf("Finally clipped the chains on Snyder; the shade held all morning.")),
                 crag = cragField,
                 changes = EditChange.of(setOf(EditPart.Crag)),
                 recording = recording(locked = true),
@@ -251,7 +254,10 @@ object EditActivitySamples {
     val ticksField: TicksField
         get() = TicksField(fakeAliceTicks().map { TickRow(it.tick, it.route) }.toImmutableList())
 
-    /** Add route open at Left Flank: its routes by grade under the search, Add a missing route at the foot. */
+    /**
+     * Add route open at Left Flank: its routes by grade under the search, the three already ticked showing their results, Add a missing
+     * route at the foot.
+     */
     val ticksAdding: TicksField
         get() =
             ticksField.copy(
@@ -267,6 +273,7 @@ object EditActivitySamples {
                             ),
                         cragSystem = GradeSystem.YDS,
                         offersMissing = true,
+                        ticked = ticksField.ticks.map { RouteTick(it.route, it.tick.result) }.toImmutableList(),
                     ),
             )
 

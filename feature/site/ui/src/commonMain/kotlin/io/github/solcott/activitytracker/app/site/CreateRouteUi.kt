@@ -74,6 +74,7 @@ private fun ColumnScope.Notices(state: CreateRouteState) {
     if (state.duplicates.isNotEmpty()) {
         AppBanner(AppBannerTone.Info, Modifier.fillMaxWidth().testTag(CreateRouteTags.DUPLICATES)) {
             Text(AppText.named("route_create_duplicate").string(), style = MaterialTheme.typography.titleSmall)
+            Text(AppText.named("route_create_duplicate_waits").string(), style = MaterialTheme.typography.bodyMedium)
             state.duplicates.forEach { route ->
                 val basic = RouteTexts.basic(route)
                 RouteRow(

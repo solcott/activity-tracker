@@ -14,6 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.record.AddRouteList
@@ -21,6 +24,7 @@ import io.github.solcott.activitytracker.app.record.TickSheet
 import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.TicksTexts
+import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -35,6 +39,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -55,7 +60,7 @@ fun ActivityFormTicksStrip(field: TicksField, isOpen: Boolean, enabled: Boolean,
         rowModifier = Modifier.testTag(ActivityFormTicksTags.STRIP),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            field.ticks.forEachIndexed { index, row ->
+            field.shown.forEach { (index, row) ->
                 RouteRow(
                     row.route.copy(name = row.name.string()),
                     onClick = { send(TicksEvent.OpenTick(index)) }.takeIf { enabled },
@@ -90,13 +95,13 @@ private fun AddRoute(add: AddRouteList, enabled: Boolean, send: (TicksEvent) -> 
         val searching = add.searching(add.query.text.toString())
         when {
             searching && add.noResults -> QuietLine(TicksTexts.noResults)
-            searching -> add.results.forEach { RouteRow(it, onClick = { pick(it.uri.value) }.takeIf { enabled }) }
+            searching -> add.results.forEach { AddRouteRow(it, add, enabled, pick) }
             add.loading -> AppProgressIndicator(Modifier.padding(8.dp).align(Alignment.CenterHorizontally), small = true)
             else -> {
                 add.cragTitle?.let { AppSectionHeader(it.string(), inset = 0.dp) }
                 add.bands.forEach { band ->
                     Text(band.heading.string(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                    band.routes.forEach { RouteRow(it, onClick = { pick(it.uri.value) }.takeIf { enabled }) }
+                    band.routes.forEach { AddRouteRow(it, add, enabled, pick) }
                 }
             }
         }
@@ -110,6 +115,17 @@ private fun AddRoute(add: AddRouteList, enabled: Boolean, send: (TicksEvent) -> 
             }
         }
     }
+}
+
+/** A route's row in Add route, a route this activity already ticks showing its result (picking it opens that tick). */
+@Composable
+private fun AddRouteRow(route: RouteViewBasic, add: AddRouteList, enabled: Boolean, pick: (String) -> Unit) {
+    val ticked = add.tickedResult(route.uri.value)
+    RouteRow(
+        route,
+        onClick = { pick(route.uri.value) }.takeIf { enabled },
+        trailing = ticked?.let { result -> { ResultChip(result, boulder = RouteTexts.isBoulder(route)) } },
+    )
 }
 
 /** The tick sheet over the form, committing from its header: Cancel, the route's name, Add or Done. */
@@ -162,7 +178,7 @@ fun TickSheetContent(sheet: TickSheet, send: (TicksEvent) -> Unit, modifier: Mod
     }
 }
 
-/** Felt like: − the grade + , one grade of the route's system a step, "Given 5.11c" under it. */
+/** Felt like: − the grade + , one grade of the route's system a step (the grade announced as it changes), "Given 5.11c" under it. */
 @Composable
 private fun FeltLike(sheet: TickSheet, send: (TicksEvent) -> Unit) {
     Column {
@@ -177,7 +193,8 @@ private fun FeltLike(sheet: TickSheet, send: (TicksEvent) -> Unit) {
             )
             Text(
                 sheet.felt.orEmpty(),
-                Modifier.testTag(ActivityFormTicksTags.FELT),
+                // A polite live region, so a screen reader says the grade each step of − or + lands on.
+                Modifier.testTag(ActivityFormTicksTags.FELT).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.titleMedium,
             )
             AppIconButton(
