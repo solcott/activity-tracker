@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -11,8 +10,6 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.edit.PickedPhoto
-import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.text.AppText
@@ -37,9 +34,6 @@ import io.github.solcott.activitytracker.lexicon.app.onTrail
 import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
-import io.github.solcott.activitytracker.textfield.TextFieldState
-import io.github.solcott.activitytracker.textfield.clearText
-import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -67,38 +61,29 @@ fun rememberReportFields(
 ): ReportFields {
     val flights = rememberSingleFlight()
     val zone = remember { TimeZones.device() }
-    var open by rememberRetained { mutableStateOf(false) }
-    var tags by rememberRetained { mutableStateOf<Set<String>>(emptySet()) }
-    val note: TextFieldState = rememberTextFieldState()
-    var photos by rememberRetained { mutableStateOf<List<Picked>>(emptyList()) }
-    var adding by rememberRetained { mutableStateOf(false) }
+    val draft = rememberReportDraft(TrailReportRecord.MAX_IMAGES, TrailReportRecord.MAX_NOTE_GRAPHEMES)
     var ticked by rememberRetained { mutableStateOf<Set<String>>(emptySet()) }
     var confirming by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
-    var nextKey by rememberRetained { mutableIntStateOf(0) }
     // The organizations the viewer may post for (clubs/trail-stewards), read once the sheet first opens; none until then or on a failure.
     var postAsChoices by rememberRetained { mutableStateOf<ImmutableList<PostAsClub>?>(null) }
     var asClub by rememberRetained { mutableStateOf<String?>(null) }
-    LaunchedEffect(open) {
-        if (open && postAsChoices == null) runSuspendCatching { clubs.myClubs() }.onSuccess { postAsChoices = PostAsClub.choices(it) }
+    LaunchedEffect(draft.open) {
+        if (draft.open && postAsChoices == null) runSuspendCatching { clubs.myClubs() }.onSuccess { postAsChoices = PostAsClub.choices(it) }
     }
-    val rides = rememberRides(adding, efforts, feed)
+    val rides = rememberRides(draft.adding, efforts, feed)
 
     fun reset() {
-        open = false
-        tags = emptySet()
-        note.clearText()
-        photos = emptyList()
-        adding = false
+        draft.reset()
         ticked = emptySet()
         confirming = false
         asClub = null
     }
 
     fun post(view: SegmentView) {
-        val chosen = tags
-        val text = note.text.toString()
-        val sent = photos.map { it.photo }
+        val chosen = draft.tags
+        val text = draft.note.text.toString()
+        val sent = draft.photos.map { it.photo }
         val club = asClub?.takeIf { did -> postAsChoices.orEmpty().any { it.did == did } }?.let(::Did)
         error = null
         flights.launchAction(ReportEvent.Post, UiError.Kind.PostTrailReport, onError = { error = it }) {
@@ -107,7 +92,7 @@ fun rememberReportFields(
         }
     }
 
-    val full = photos.size + ticked.size >= TrailReportRecord.MAX_IMAGES
+    val full = draft.photos.size + ticked.size >= TrailReportRecord.MAX_IMAGES
     val shownRides = rides.map { ride ->
         RidePhotos(
             ride.title,
@@ -130,69 +115,66 @@ fun rememberReportFields(
         card = remember(segment, reports.self) { TrailReportTexts.card(segment, clock.now(), zone, canWrite = true) },
         sheet =
             segment
-                ?.takeIf { open }
+                ?.takeIf { draft.open }
                 ?.let { view ->
                     ReportSheet(
                         subtitle = TrailReportTexts.subtitle(view, clock.now(), zone),
-                        surface = TrailReportTexts.toggles(TrailCondition.surface, tags),
-                        onTrail = TrailReportTexts.toggles(TrailCondition.onTrail, tags),
-                        note = note,
-                        noteCount = TrailReportTexts.noteCount(TrailReportTexts.noteLength(note.text.toString())),
-                        noteFits = TrailReportTexts.noteFits(note.text.toString()),
-                        photos = photos.map { it.choice }.toImmutableList(),
+                        surface = TrailReportTexts.toggles(TrailCondition.surface, draft.tags),
+                        onTrail = TrailReportTexts.toggles(TrailCondition.onTrail, draft.tags),
+                        note = draft.note,
+                        noteCount = draft.noteCount,
+                        noteFits = draft.noteFits,
+                        photos = draft.photos.map { it.choice }.toImmutableList(),
                         posting = flights.isRunning(ReportEvent.Post),
                         clubs = postAsChoices ?: persistentListOf(),
                         asClub = asClub,
                     )
                 },
         addPhotos =
-            if (adding)
-                AddPhotos(shownRides.toImmutableList(), photos.size + ticked.size, loading = rides.isEmpty() && efforts.isNotEmpty())
+            if (draft.adding)
+                AddPhotos(shownRides.toImmutableList(), draft.photos.size + ticked.size, loading = rides.isEmpty() && efforts.isNotEmpty())
             else null,
         confirmingShare = confirming,
         error = error,
     ) { event ->
         val view = segment ?: return@ReportFields
         when (event) {
-            ReportEvent.Open -> if (view.viewer?.canReportConditions == true) open = true
+            ReportEvent.Open -> if (view.viewer?.canReportConditions == true) draft.open = true
             ReportEvent.Close -> reset()
             is ReportEvent.Toggle ->
-                if (event.value in TrailCondition.all) tags = if (event.value in tags) tags - event.value else tags + event.value
-            is ReportEvent.AddPicked -> {
-                val room = ReportPhotoChoice.room(photos.size, TrailReportRecord.MAX_IMAGES)
-                photos = photos + event.photos.take(room).map { picked -> Picked.new("n${nextKey++}", picked) }
-            }
-            is ReportEvent.RemovePhoto -> photos = photos.filterNot { it.key == event.key }
+                if (event.value in TrailCondition.all) {
+                    draft.tags = if (event.value in draft.tags) draft.tags - event.value else draft.tags + event.value
+                }
+            is ReportEvent.AddPicked -> draft.addPicked(event.photos)
+            is ReportEvent.RemovePhoto -> draft.removePhoto(event.key)
             ReportEvent.OpenAddPhotos -> {
                 if (view.viewer?.canReportConditions != true) return@ReportFields
-                open = true
-                adding = true
+                draft.open = true
+                draft.adding = true
                 ticked = emptySet()
             }
             is ReportEvent.TogglePhoto ->
                 ticked =
                     when {
                         event.key in ticked -> ticked - event.key
-                        photos.size + ticked.size < TrailReportRecord.MAX_IMAGES -> ticked + event.key
+                        draft.photos.size + ticked.size < TrailReportRecord.MAX_IMAGES -> ticked + event.key
                         else -> ticked
                     }
             ReportEvent.AddTicked -> {
-                val chosen = rides.flatMap { it.picks }.filter { it.key in ticked && photos.none { p -> p.key == it.key } }
-                photos = (photos + chosen).take(TrailReportRecord.MAX_IMAGES)
-                adding = false
+                val chosen = rides.flatMap { it.picks }.filter { it.key in ticked && draft.photos.none { p -> p.key == it.key } }
+                draft.photos = (draft.photos + chosen).take(TrailReportRecord.MAX_IMAGES)
+                draft.adding = false
                 ticked = emptySet()
             }
             ReportEvent.CloseAddPhotos -> {
-                adding = false
+                draft.adding = false
                 ticked = emptySet()
             }
             ReportEvent.Post ->
                 when {
-                    flights.isRunning(ReportEvent.Post) ||
-                        (tags.isEmpty() && photos.isEmpty()) ||
-                        !TrailReportTexts.noteFits(note.text.toString()) -> Unit
+                    flights.isRunning(ReportEvent.Post) || !draft.postable() -> Unit
                     // A public copy of a photo from a ride that isn't public is asked about every time (segments/trail-reports).
-                    photos.any { it.choice.fromNonPublic } -> confirming = true
+                    draft.photos.any { it.choice.fromNonPublic } -> confirming = true
                     else -> post(view)
                 }
             is ReportEvent.ConfirmShare -> {
@@ -209,17 +191,8 @@ fun rememberReportFields(
     }
 }
 
-/** A photo in the sheet: what's posted and how it shows. */
-internal data class Picked(val key: String, val photo: ReportPhoto, val choice: ReportPhotoChoice) {
-    companion object {
-        fun new(key: String, picked: PickedPhoto): Picked {
-            return Picked(key, ReportPhoto.New(picked.toNewPhoto()), ReportPhotoChoice(key, null, null, picked = picked.bytes))
-        }
-    }
-}
-
 /** One of the viewer's rides with photos: its [title], [visibility] badge and what each photo posts as. */
-internal data class RideSource(val title: AppText, val visibility: AppText, val picks: List<Picked>)
+internal data class RideSource(val title: AppText, val visibility: AppText, val picks: List<ReportPick>)
 
 /**
  * The viewer's own activities behind [efforts], newest first and at most [RIDES_OFFERED], with their photos, read at once while [adding];
@@ -255,7 +228,7 @@ private fun rideOf(activity: ActivityView): RideSource? {
             images.map { image ->
                 val key = image.image.ref.link
                 val shared = ReportPhoto.Shared(image, visibility)
-                Picked(key, shared, ReportPhotoChoice(key, urls[key] ?: HeldPhotos.url(key), image.alt, shared.fromNonPublic))
+                ReportPick(key, shared, ReportPhotoChoice(key, urls[key] ?: HeldPhotos.url(key), image.alt, shared.fromNonPublic))
             },
     )
 }

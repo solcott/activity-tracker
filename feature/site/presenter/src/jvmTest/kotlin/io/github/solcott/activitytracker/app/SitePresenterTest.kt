@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
 import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
+import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.dataresult.DataError
@@ -210,6 +211,11 @@ class SitePresenterTest {
             val open = awaitUntil { it.reports.sheet != null }
             assertEquals(SiteConditionGroup.ROCK.tags, open.reports.sheet?.surface?.map { it.value })
             assertFalse(assertNotNull(open.reports.sheet).canPost)
+            // Counted against a site report's limit, not a trail report's.
+            assertEquals(
+                AppText.named("trail_report_note_count", AppText.whole(0), AppText.whole(SiteReportRecord.MAX_NOTE_GRAPHEMES)),
+                open.reports.sheet?.noteCount,
+            )
             open.reports.eventSink(ReportEvent.Toggle(SiteCondition.SEEPING))
             val chosen = awaitUntil { it.reports.sheet?.canPost == true }
             chosen.reports.eventSink(ReportEvent.Post)
