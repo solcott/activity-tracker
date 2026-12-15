@@ -163,8 +163,8 @@ internal fun RaceResultsCard(state: ClubEventState, modifier: Modifier = Modifie
 }
 
 /**
- * The viewer's own finish as a board row, when the rows loaded don't hold it: their [rank], "You", the [day] (none while the board says
- * it once) and the time, with the [gap] to first under it.
+ * The viewer's own finish as a board row, when the rows loaded don't hold it: their [rank], "You", the [day] (none while the board says it
+ * once) and the time, with the [gap] to first under it.
  */
 @Composable
 internal fun OwnFinishRow(viewerDid: String, rank: Int, finish: RaceFinish, day: String?, gap: String?, onClick: () -> Unit) {

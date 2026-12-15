@@ -50,13 +50,13 @@ import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearOption
 import io.github.solcott.activitytracker.app.segment.CragGlyph
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.LapTimeFormat
 import io.github.solcott.activitytracker.app.segment.RiverTexts
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
-import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.TrackTexts
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
@@ -129,8 +129,8 @@ import io.github.solcott.activitytracker.lexicon.app.RiverTrend
 import io.github.solcott.activitytracker.lexicon.app.RiverView
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
-import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrackType

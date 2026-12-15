@@ -17,15 +17,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,11 +34,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellColors
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
@@ -58,7 +49,8 @@ import kotlinx.collections.immutable.toImmutableList
 /**
  * The Your week card at the head of the athlete's feed (ui/app-shell): on dusk, "Your week" and the dates, this week's time, distance and
  * activities, then seven day bars with today's white. Narrow, the figures sit over the bars; wide, beside them. With no activities yet it
- * folds to one row, with no Add of its own since the page has one; the week's first activity opens it on [StripMotion]. A screen reader reads it as one sentence ([YourWeekTexts.spoken]).
+ * folds to one row, with no Add of its own since the page has one; the week's first activity opens it on [StripMotion]. A screen reader
+ * reads it as one sentence ([YourWeekTexts.spoken]).
  *
  * What it says and draws is [YourWeekTexts]', which the native card draws too.
  */
@@ -98,10 +90,9 @@ fun YourWeekCard(
 private fun Folded(spoken: String, colors: ShellColors) {
     // No Add of its own: the page's bar, the web's header or the shell's has the one (ui/app-shell).
     Column(
-        Modifier.fillMaxWidth()
-            .heightIn(min = FOLDED_HEIGHT)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clearAndSetSemantics { contentDescription = spoken },
+        Modifier.fillMaxWidth().heightIn(min = FOLDED_HEIGHT).padding(horizontal = 16.dp, vertical = 8.dp).clearAndSetSemantics {
+            contentDescription = spoken
+        },
         verticalArrangement = Arrangement.Center,
     ) {
         Kicker(colors)

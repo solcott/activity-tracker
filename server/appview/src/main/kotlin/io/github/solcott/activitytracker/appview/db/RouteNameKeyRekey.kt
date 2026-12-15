@@ -9,9 +9,9 @@ import org.flywaydb.core.api.migration.JavaMigration
 
 /**
  * V131: recomputes each route's `name_key` now that `RouteRecord.normalizedName` folds accents ("Café" and "Cafe" are one name), which SQL
- * can't do portably (H2 and Postgres fold differently), so it runs the Kotlin function itself. Two live routes at one crag that now share
- * a key are duplicates: the one first indexed stays as it was and the later one becomes a duplicate of it, as the indexer would have
- * judged them; a route already marked duplicate follows the earliest live route of its key. An archived route only gets its new key.
+ * can't do portably (H2 and Postgres fold differently), so it runs the Kotlin function itself. Two live routes at one crag that now share a
+ * key are duplicates: the one first indexed stays as it was and the later one becomes a duplicate of it, as the indexer would have judged
+ * them; a route already marked duplicate follows the earliest live route of its key. An archived route only gets its new key.
  */
 internal object RouteNameKeyRekey : JavaMigration {
     private data class Row(val uri: String, val crag: String, val name: String, val key: String, val status: String, val first: Long)
@@ -30,7 +30,16 @@ internal object RouteNameKeyRekey : JavaMigration {
             connection.createStatement().use { statement ->
                 statement.executeQuery("SELECT uri, crag_uri, route_name, name_key, status, first_indexed_at FROM routes").use { found ->
                     while (found.next()) {
-                        add(Row(found.getString(1), found.getString(2), found.getString(3), found.getString(4), found.getString(5), found.getLong(6)))
+                        add(
+                            Row(
+                                found.getString(1),
+                                found.getString(2),
+                                found.getString(3),
+                                found.getString(4),
+                                found.getString(5),
+                                found.getLong(6),
+                            ),
+                        )
                     }
                 }
             }

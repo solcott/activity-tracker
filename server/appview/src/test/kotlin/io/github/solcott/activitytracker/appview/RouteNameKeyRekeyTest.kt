@@ -36,13 +36,14 @@ class RouteNameKeyRekeyTest {
             "INSERT INTO routes (uri, cid, author_did, crag_uri, crag_cid, route_name, name_key, route_style, status, duplicate_of, record, " +
                 "first_indexed_at, indexed_at) VALUES " +
                 listOf(
-                    route("cafe", "crag1", "Cafe", "cafe", "active", 10),
-                    route("accent", "crag1", "Café", "café", "proposed", 20),
-                    route("later", "crag1", "CAFE!", "cafe", "duplicate", 30, "cafe"),
-                    route("old", "crag1", "Café ", "café", "archived", 5),
-                    route("other", "crag2", "Café", "café", "proposed", 40),
-                    route("alone", "crag1", "Naive", "naive", "active", 50),
-                ).joinToString(", "),
+                        route("cafe", "crag1", "Cafe", "cafe", "active", 10),
+                        route("accent", "crag1", "Café", "café", "proposed", 20),
+                        route("later", "crag1", "CAFE!", "cafe", "duplicate", 30, "cafe"),
+                        route("old", "crag1", "Café ", "café", "archived", 5),
+                        route("other", "crag2", "Café", "café", "proposed", 40),
+                        route("alone", "crag1", "Naive", "naive", "active", 50),
+                    )
+                    .joinToString(", "),
         )
 
         DatabaseFactory.migrate(source)

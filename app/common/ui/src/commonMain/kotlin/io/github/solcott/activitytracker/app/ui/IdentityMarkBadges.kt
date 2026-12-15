@@ -37,7 +37,8 @@ import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
  * handle. [name] is the name the header shows, which the verified sheet's rows name; [club] picks the club's wording of the reserved sheet.
  * A vouch's row (clubs/delegated-verification) says how the page belongs and who verifies its verifier, and offers [onOpen] on whoever
  * wrote it: its DID, and whether it is a club. The paused sheet offers Edit profile through [onEditProfile] where the header can open it
- * (the athlete's or an organization account's own page; null leaves the sheet text alone). Emits nothing when [marks] has no chip. iOS draws the same as `IdentityMarkBadges`.
+ * (the athlete's or an organization account's own page; null leaves the sheet text alone). Emits nothing when [marks] has no chip. iOS
+ * draws the same as `IdentityMarkBadges`.
  */
 @Composable
 fun IdentityMarkBadges(
