@@ -78,7 +78,7 @@ fun rememberCragStatus(
                 needsClubSignIn = draft.needsClubSignIn,
                 error = draft.error,
                 surfaceTitle = null,
-                // One crag, no picker.
+                // One crag: no picker, and no Schedule.
                 eventSink = { draft.onEvent(it) },
             )
         } else null

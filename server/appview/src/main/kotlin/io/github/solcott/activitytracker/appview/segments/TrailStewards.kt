@@ -226,8 +226,15 @@ internal fun JdbcTransaction.activeStewards(now: Long, role: String? = null): Li
     return rows.filter { acting[it.org] == it.club }
 }
 
-/** Which subjects' updates count for a subject: its own, and for a segment those of the trails it lies on. */
-private class Coverage(val steward: Map<String, ActiveSteward>, val aliases: Map<String, Set<String>>)
+/**
+ * Which subjects' updates count for a subject: its own, and for a segment those of the trails it lies on. With [limits] (a race organizer's
+ * grant window by subject), an update's status applies only inside it too.
+ */
+private class Coverage(
+    val steward: Map<String, ActiveSteward>,
+    val aliases: Map<String, Set<String>>,
+    val limits: Map<String, LongRange> = emptyMap(),
+)
 
 private fun isSegment(uri: String) = AtUri(uri).collection == Nsid.FEED_SEGMENT
 
@@ -316,8 +323,19 @@ internal fun aliasesOf(subjects: Collection<String>): Map<String, Set<String>> {
  * or whose area holds it, the one approved first. Subjects no grant of that role covers are left out.
  */
 private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long, role: String): Coverage {
+    val found = grantsCovering(subjects, now, role)
+    val order = compareBy<ActiveSteward>({ it.approvedAt }, { it.org })
+    return Coverage(found.covering.mapValues { (_, grants) -> grants.minWith(order) }, found.aliases)
+}
+
+/**
+ * Every active grant of [role] covering each of [subjects] (path and segment URIs), as [coverageOf] counts coverage (named, naming a trail
+ * a segment lies on, or holding it by area), with each subject's aliases; subjects none covers are left out. Who a race's course crosses
+ * (`club.getCourseCrossings`, the admin site's course-grant review) reads every one.
+ */
+internal fun JdbcTransaction.grantsCovering(subjects: Collection<String>, now: Long, role: String): Covering {
     val stewards = activeStewards(now, role)
-    if (stewards.isEmpty() || subjects.isEmpty()) return Coverage(emptyMap(), emptyMap())
+    if (stewards.isEmpty() || subjects.isEmpty()) return Covering(emptyMap(), emptyMap())
     val aliases = aliasesOf(subjects)
     val named =
         aliases.values
@@ -332,20 +350,32 @@ private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long, 
             }
             .groupBy({ it.first }, { it.second })
     val held = heldBy(stewards, subjects)
-    val order = compareBy<ActiveSteward>({ it.approvedAt }, { it.org })
-    val steward =
+    val covering =
         subjects
-            .mapNotNull { subject ->
+            .associateWith { subject ->
                 val orgs = aliases.getValue(subject).flatMap { named[it].orEmpty() }.toSet()
                 val holding = held[subject].orEmpty()
-                stewards.filter { it.org in orgs || it in holding }.minWithOrNull(order)?.let { subject to it }
+                stewards.filter { it.org in orgs || it in holding }
             }
-            .toMap()
-    return Coverage(steward, aliases)
+            .filterValues { it.isNotEmpty() }
+    return Covering(covering, aliases)
 }
 
-/** A live update's status as it applies to a subject. */
-internal data class StewardStatusRow(val state: String, val reopensAt: Long?, val setAt: Long, val update: String)
+/** The active grants covering each subject ([grantsCovering]), and each subject's aliases. */
+internal data class Covering(val covering: Map<String, List<ActiveSteward>>, val aliases: Map<String, Set<String>>)
+
+/**
+ * A live update's status as it applies to a subject: with a schedule (its own or a race organizer's grant window), from [startsAt] to
+ * [endsAt] when it has an explicit end (or a grant window), which then also serves as its reopening.
+ */
+internal data class StewardStatusRow(
+    val state: String,
+    val reopensAt: Long?,
+    val setAt: Long,
+    val update: String,
+    val startsAt: Long? = null,
+    val endsAt: Long? = null,
+)
 
 /** A live update's notice: its text and photos ([ClubTrailUpdateBlobs] rows in order). */
 internal data class StewardNoticeRow(
@@ -376,6 +406,8 @@ private data class UpdateRow(
     val notice: String?,
     val indexedAt: Long,
     val expiresAt: Long,
+    val startsAt: Long?,
+    val endsAt: Long?,
 )
 
 /**
@@ -396,6 +428,57 @@ internal fun JdbcTransaction.stewardsOn(
 internal fun JdbcTransaction.stewardSaysOn(steward: ActiveSteward, subjects: Collection<String>, now: Long): Map<String, StewardOnTrail> {
     val distinct = subjects.distinct()
     return sayingsOf(Coverage(distinct.associateWith { steward }, aliasesOf(distinct)), now)
+}
+
+/**
+ * What [stewards]' own live updates naming each subject directly say there (a race organizer's, segments/trail-updates): no path aliases,
+ * and each update's status only inside [limits] (its grant window) as well as its own schedule.
+ */
+internal fun JdbcTransaction.sayingsWithin(
+    stewards: Map<String, ActiveSteward>,
+    limits: Map<String, LongRange>,
+    now: Long,
+): Map<String, StewardOnTrail> = sayingsOf(Coverage(stewards, stewards.keys.associateWith { setOf(it) }, limits), now)
+
+/**
+ * The status [own] (one club's live updates for a subject, newest first) sets at [now] within [limit] (segments/trail-updates): of those
+ * whose status is in effect, a scheduled one leads, newest first within each; with none in effect, the scheduled one starting soonest,
+ * served ahead of it with its start.
+ */
+private fun statusOf(own: List<UpdateRow>, limit: LongRange?, now: Long): StewardStatusRow? {
+    val windows = own.filter { it.status != null }.mapNotNull { u -> windowOf(u, limit)?.let { u to it } }
+    val (update, window) =
+        windows.filter { (_, w) -> now >= w.first && now < w.last }.sortedByDescending { (u, _) -> u.scheduled }.firstOrNull()
+            ?: windows
+                .filter { (u, w) -> (u.scheduled || limit != null) && w.first > now }
+                .minWithOrNull(compareBy<Pair<UpdateRow, LongRange>> { it.second.first }.thenByDescending { it.first.indexedAt })
+            ?: return null
+    val scheduled = update.scheduled || limit != null
+    // Only an explicit end (or a race organizer's grant window) is served as the end and reopening; else the update's own reopensAt.
+    val endsAt = window.last.takeIf { update.endsAt != null || limit != null }
+    return StewardStatusRow(
+        checkNotNull(update.status),
+        reopensAt = endsAt ?: update.reopensAt,
+        setAt = update.indexedAt,
+        update = update.uri,
+        startsAt = window.first.takeIf { scheduled },
+        endsAt = endsAt,
+    )
+}
+
+/** Whether [this] update carries its own schedule. */
+private val UpdateRow.scheduled: Boolean
+    get() = startsAt != null || endsAt != null
+
+/** When [update]'s status applies, from its start to its end (exclusive), within [limit]; null when that leaves nothing. */
+private fun windowOf(update: UpdateRow, limit: LongRange?): LongRange? {
+    var start = update.startsAt ?: update.indexedAt
+    var end = minOf(update.endsAt ?: update.expiresAt, update.expiresAt)
+    if (limit != null) {
+        start = maxOf(start, limit.first)
+        end = minOf(end, limit.last)
+    }
+    return (start..end).takeIf { end > start }
 }
 
 @Suppress("LongMethod") // One query per kind of update, merged per subject.
@@ -421,7 +504,7 @@ private fun JdbcTransaction.sayingsOf(coverage: Coverage, now: Long): Map<String
         coverage.steward.mapValues { (subject, steward) ->
             val own = updates.filter { it.club == steward.club && it.subject in coverage.aliases.getValue(subject) }.distinctBy { it.uri }
             Triple(
-                own.firstOrNull { it.status != null },
+                statusOf(own, coverage.limits[subject], now),
                 own.firstOrNull { it.notice != null },
                 own.firstOrNull { it.indexedAt > tagsFrom && !tags[it.uri].isNullOrEmpty() },
             ) to own.firstOrNull()?.indexedAt
@@ -440,10 +523,7 @@ private fun JdbcTransaction.sayingsOf(coverage: Coverage, now: Long): Map<String
         val (withStatus, withNotice, withTags) = picked.first
         StewardOnTrail(
             coverage.steward.getValue(subject),
-            status =
-                withStatus?.let {
-                    StewardStatusRow(checkNotNull(it.status), reopensAt = it.reopensAt, setAt = it.indexedAt, update = it.uri)
-                },
+            status = withStatus,
             notice =
                 withNotice?.let {
                     StewardNoticeRow(
@@ -473,6 +553,8 @@ private fun updatesOn(subjects: List<String>, clubs: List<String>, now: Long): L
             ClubTrailUpdates.notice,
             ClubTrailUpdates.indexedAt,
             ClubTrailUpdates.expiresAt,
+            ClubTrailUpdates.startsAt,
+            ClubTrailUpdates.endsAt,
         )
         .where {
             (ClubTrailUpdateSubjects.subjectUri inList subjects) and
@@ -489,6 +571,8 @@ private fun updatesOn(subjects: List<String>, clubs: List<String>, now: Long): L
                 notice = it[ClubTrailUpdates.notice],
                 indexedAt = it[ClubTrailUpdates.indexedAt],
                 expiresAt = it[ClubTrailUpdates.expiresAt],
+                startsAt = it[ClubTrailUpdates.startsAt],
+                endsAt = it[ClubTrailUpdates.endsAt],
             )
         }
 

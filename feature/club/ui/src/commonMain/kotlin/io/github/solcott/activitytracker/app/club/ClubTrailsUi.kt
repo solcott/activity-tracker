@@ -32,7 +32,8 @@ import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
 
 // The club page's Our trails (clubs/trail-stewards): the trails and segments a steward club looks after in a Closed card then an Open
-// card, each row opening the trail's page and, for a member who may post, its status pill opening the status sheet on it.
+// card, then a race organizer's granted races' courses under each race's name (segments/trail-updates), each row opening the trail's page
+// and, for a member who may post, its status pill opening the status sheet on it.
 
 internal fun LazyListScope.trails(state: ClubState) {
     val retry = { state.eventSink(ClubEvent.RetryTrails) }
@@ -53,6 +54,26 @@ internal fun LazyListScope.trails(state: ClubState) {
     if (groups.open.isNotEmpty()) {
         item(key = "trails-open") { TrailGroup(state, groups.openHeading.string(), groups.open, first = groups.closed.isEmpty()) }
     }
+    // A race organizer's granted races, each course under the race's name (segments/trail-updates).
+    groups.races.forEach { race -> item(key = "trails-race-${race.event}") { RaceGroup(state, race) } }
+}
+
+/** A race's course: its name and window as the heading, with Post for the course for posters, over its card of segment rows. */
+@Composable
+private fun RaceGroup(state: ClubState, race: ClubRaceTrails) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        AppSectionHeader(
+            race.name,
+            help = race.line.string(),
+            trailing =
+                if (state.canPostTrails) {
+                    {
+                        AppTextButton(onClick = { state.eventSink(ClubEvent.PostForRace(race.event)) }) { Text(race.post.string()) }
+                    }
+                } else null,
+        )
+        AppStripCard(race.rows) { _, row -> TrailRow(state, row) }
+    }
 }
 
 /** A group's heading, with Post to several trailing the first for posters, over its card of rows. */
@@ -62,7 +83,7 @@ private fun TrailGroup(state: ClubState, heading: String, rows: ImmutableList<Cl
         AppSectionHeader(
             heading,
             trailing =
-                if (first && state.canPostTrails) {
+                if (first && state.canPostTrails && state.trailGroups.hasStewardTrails) {
                     {
                         AppTextButton(onClick = { state.eventSink(ClubEvent.PostToSeveral) }) {
                             Text(ClubStewardTexts.postToSeveral.string())
@@ -91,7 +112,11 @@ private fun TrailRow(state: ClubState, row: ClubTrailRow) {
                 onClick { state.eventSink(ClubEvent.OpenTrail(row)).let { true } }
                 if (poster) {
                     customActions =
-                        listOf(CustomAccessibilityAction(change) { state.eventSink(ClubEvent.ChangeTrailStatus(row.uri)).let { true } })
+                        listOf(
+                            CustomAccessibilityAction(change) {
+                                state.eventSink(ClubEvent.ChangeTrailStatus(row.uri, row.race)).let { true }
+                            },
+                        )
                 }
             },
         trailing = { TrailStatus(state, row) },
@@ -107,7 +132,7 @@ private fun TrailStatus(state: ClubState, row: ClubTrailRow) {
     if (state.canPostTrails) {
         Box(
             Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) {
-                state.eventSink(ClubEvent.ChangeTrailStatus(row.uri))
+                state.eventSink(ClubEvent.ChangeTrailStatus(row.uri, row.race))
             },
             contentAlignment = Alignment.Center,
         ) {

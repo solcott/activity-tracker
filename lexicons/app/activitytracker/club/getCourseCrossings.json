@@ -1,0 +1,57 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getCourseCrossings",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Who a race's course crosses (segments/trail-updates): the land managers whose grant or dataset covers a segment of the course and the stewards whose stewardship covers one, each with the course segments it covers, in course order. Grants and datasets are public, so it is the same for every signed-in viewer. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["course"],
+        "properties": {
+          "course": {
+            "type": "array",
+            "minLength": 1,
+            "maxLength": 20,
+            "items": { "type": "string", "format": "at-uri" },
+            "description": "The course's app.activitytracker.feed.segment records, in race order. Unknown or unserved ones are left out."
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["crossings"],
+          "properties": {
+            "crossings": { "type": "array", "maxLength": 100, "items": { "type": "ref", "ref": "#courseCrossing" }, "description": "Land managers first, then stewards, each by name." }
+          }
+        }
+      }
+    },
+    "courseCrossing": {
+      "type": "object",
+      "description": "One organization whose jurisdiction the course crosses.",
+      "required": ["org", "role", "segments"],
+      "properties": {
+        "org": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView" },
+        "role": { "type": "string", "knownValues": ["landManager", "steward"] },
+        "segments": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "#courseCrossingSegment" },
+          "description": "The course segments it covers, in course order."
+        }
+      }
+    },
+    "courseCrossingSegment": {
+      "type": "object",
+      "required": ["uri", "name"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 }
+      }
+    }
+  }
+}

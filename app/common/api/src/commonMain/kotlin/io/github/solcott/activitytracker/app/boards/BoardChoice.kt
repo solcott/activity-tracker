@@ -76,6 +76,23 @@ object RankBoardTexts {
 
     private const val PODIUM = 3
 
+    /**
+     * A raced segment's leaderboard's race efforts chip (segments/segment-leaderboards), last in the row, or first while [hidden] so a
+     * phone shows it: "Race efforts shown", or "Race efforts hidden", marked while [hidden]; its options' values are [RACE_EFFORTS_SHOWN]
+     * and [RACE_EFFORTS_HIDDEN].
+     */
+    fun raceEfforts(hidden: Boolean): BoardChoice =
+        BoardChoice.of(listOf(RACE_EFFORTS_SHOWN, RACE_EFFORTS_HIDDEN), if (hidden) RACE_EFFORTS_HIDDEN else RACE_EFFORTS_SHOWN, hidden) {
+            AppText.named("leaderboard_race_efforts_$it")
+        }
+
+    /** [raceEfforts]' option values, as `feed.getSegmentLeaderboard#raceEfforts` names them. */
+    const val RACE_EFFORTS_SHOWN = "shown"
+    const val RACE_EFFORTS_HIDDEN = "hidden"
+
+    /** "Race", the mark after a race effort's date on a leaderboard row, which names no race. */
+    val raceMark: AppText = AppText.named("race_badge")
+
     /** "Reached [day]": the day an entry reached its count. */
     fun reached(day: AppText): AppText = AppText.named("mayors_reached", day)
 }

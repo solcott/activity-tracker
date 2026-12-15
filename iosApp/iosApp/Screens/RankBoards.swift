@@ -62,13 +62,20 @@ struct BoardSegments: BoardChoiceView {
 }
 
 /// A segment board's choices as menus in the caller's row (`BoardFilterFields`, shared by the leaderboard and the Mayors board): the date
-/// range, the scope, the type while there are several to choose, then the age group, weight class (in `units`) and gender, each its own
-/// chip naming its choice, each choice sent to the fields' own sink.
+/// range, the scope, the type while there are several to choose, then the age group, weight class (in `units`) and gender, then race
+/// efforts on a raced segment, each its own chip naming its choice, each choice sent to the fields' own sink. While race efforts are
+/// hidden their chip leads the row instead, so a phone's narrow row never scrolls the cause of a thinner board out of sight
+/// (`raceEffortsLead`, which the row's `boardChips(resetting:)` takes so it starts over at its leading edge when the chip moves).
 struct SegmentBoardMenus: View {
     let fields: BoardFilterFields
     let units: UnitSystem
 
+    /// Whether the race efforts chip leads the row: while it hides race efforts (segments/segment-leaderboards).
+    static func raceEffortsLead(_ fields: BoardFilterFields) -> Bool { fields.raceEffortsChoice?.narrows == true }
+
     var body: some View {
+        let lead = Self.raceEffortsLead(fields)
+        if lead { raceEffortsMenu }
         BoardMenu(fields.periodChoice) { if let period = $0 { fields.eventSink(BoardFilterEvent.PeriodChanged(period: period)) } }
         BoardMenu(fields.scopeChoice) { if let scope = $0 { fields.eventSink(BoardFilterEvent.ScopeChanged(scope: scope)) } }
         if let type = fields.typeChoice {
@@ -77,20 +84,30 @@ struct SegmentBoardMenus: View {
         BoardMenu(fields.ageGroupChoice) { fields.eventSink(BoardFilterEvent.AgeGroupChanged(ageGroup: $0)) }
         BoardMenu(fields.weightClassChoice(units: units)) { fields.eventSink(BoardFilterEvent.WeightClassChanged(weightClass: $0)) }
         BoardMenu(fields.genderChoice) { fields.eventSink(BoardFilterEvent.GenderChanged(gender: $0)) }
+        if !lead { raceEffortsMenu }
+    }
+
+    /// A raced segment's leaderboard only (segments/segment-leaderboards).
+    @ViewBuilder private var raceEffortsMenu: some View {
+        if let raceEfforts = fields.raceEffortsChoice {
+            BoardMenu(raceEfforts) { fields.eventSink(fields.raceEffortsEvent(value: $0)) }
+        }
     }
 }
 
 extension View {
     /// Pins a board's `chips` in one row under the navigation bar (segments/segment-leaderboards), scrolling sideways when they don't fit
     /// and never wrapping, with the list starting right under them. The list scrolls under the row as it does under the system's bar:
-    /// with the scroll edge effect on iOS 26, and over the bar material with a hairline before it.
-    func boardChips(@ViewBuilder _ chips: () -> some View) -> some View {
+    /// with the scroll edge effect on iOS 26, and over the bar material with a hairline before it. A change of `resetting` scrolls the
+    /// row back to its leading edge (a chip that moved to lead it).
+    func boardChips(resetting: Bool = false, @ViewBuilder _ chips: () -> some View) -> some View {
         let row = ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) { chips() }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .id(resetting)
         return contentMargins(.top, 4, for: .scrollContent).pageBar { row }
     }
 }
@@ -129,6 +146,8 @@ struct RankRow: View {
     let value: String
     /// A muted line under the value (a best lap's "of 18 laps").
     var valueNote: (any AppText)?
+    /// A mark after `detail` (a race effort's Race mark, segments/segment-leaderboards).
+    var badge: (any AppText)?
     var own = false
     var note: (any AppText)?
     var crowned = false
@@ -154,12 +173,14 @@ struct RankRow: View {
                     trailing
                 }
                 .summaryNote(valueNote.map { Text($0) })
+                .lineMark(badge)
             } else {
                 AppItemRow(
                     title, lines: lines, summary: Text(verbatim: value).font(.headline.monospacedDigit()).foregroundStyle(.primary),
                     opens: opens
                 ) { leading(name) }
                 .summaryNote(valueNote.map { Text($0) })
+                .lineMark(badge)
             }
         }
         .accessibilityValue(own ? Text(.rankBoardYou) : Text(verbatim: ""))

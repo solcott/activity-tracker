@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.composeApp.resources.allPluralStringRes
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.RaceState
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -18,7 +19,7 @@ import kotlin.time.Duration.Companion.minutes
 class RaceTextNamesTest {
     @Test
     fun everyNameTheRaceTextsChooseHasItsString() {
-        val texts = bandTexts() + pageTexts() + boardTexts() + formTexts() + fixedTexts()
+        val texts = bandTexts() + pageTexts() + boardTexts() + formTexts() + fixedTexts() + grantTexts()
         val known = Res.allStringResources.keys + Res.allPluralStringResources.keys
         val missing = texts.flatMap(::names).distinct().filterNot { it in known }
         assertTrue(missing.isEmpty(), "No string for $missing")
@@ -80,6 +81,39 @@ class RaceTextNamesTest {
                 } +
                 UnitSystem.entries.flatMap { units -> form.course.map { it.length(units) } }
         }
+
+    /** The Course closures row and sheet (segments/trail-updates): every state's badge, the samples' lines and the fixed words. */
+    private fun grantTexts(): List<AppText> =
+        CourseGrantTexts.states.map { CourseGrantTexts.badge(it).text } +
+            listOf("landManager", "steward").map(CourseGrantTexts::role) +
+            CourseGrantSamples.all.values.flatMap { form ->
+                listOfNotNull(
+                    form.grantBadge.text,
+                    form.grantRowLine,
+                    form.grantWindowText,
+                    form.raceHeld,
+                    form.copy(grantAsked = true, grantContact = textFieldStateOf("")).raceHeld,
+                    form.copy(grantAsked = true, grantContact = textFieldStateOf("x".repeat(400))).raceHeld,
+                ) + form.crossings.map { it.line }
+            } +
+            listOf(
+                CourseGrantTexts.title,
+                CourseGrantTexts.intro,
+                CourseGrantTexts.verifyFirst,
+                CourseGrantTexts.verifyFirstLine,
+                CourseGrantTexts.crosses,
+                CourseGrantTexts.crossesNone,
+                CourseGrantTexts.window,
+                CourseGrantTexts.grace,
+                CourseGrantTexts.contact,
+                CourseGrantTexts.contactHint,
+                CourseGrantTexts.about,
+                CourseGrantTexts.aboutHint,
+                CourseGrantTexts.ask,
+                CourseGrantTexts.withdraw,
+                CourseGrantTexts.onSave,
+                AppText.named(ErrorTexts.kindName(UiError.Kind.LoadCourseCrossings)),
+            )
 
     private fun fixedTexts(): List<AppText> =
         listOf(

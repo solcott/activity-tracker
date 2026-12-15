@@ -64,5 +64,6 @@ private fun EntryRow(state: SegmentLeaderboardState, entry: LeaderboardEntry, on
         own = state.isOwn(entry),
         note = note,
         valueLabel = state.laps(entry)?.string(),
+        badge = SegmentBoardTexts.raceMark(entry)?.string(),
     )
 }

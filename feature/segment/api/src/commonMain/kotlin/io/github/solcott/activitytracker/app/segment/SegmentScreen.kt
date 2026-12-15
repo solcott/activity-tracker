@@ -95,6 +95,11 @@ data class SegmentState(
      */
     val amenities: AmenityList? = null,
     /**
+     * The race organizer's line under the name, between the land manager's and the steward's (segments/trail-updates): "Closed for a race
+     * until 2:00 PM, per Wasatch Trail Series", worded at the presenter's clock; null when no course grant counts here now.
+     */
+    val raceOrganizer: StewardLine? = null,
+    /**
      * A river segment's rapids in its direction (segments/segment-page): the Rapids card after the profile and before Along the way, and
      * the map's class marks, sharing [amenities]' selection. Null with none.
      */

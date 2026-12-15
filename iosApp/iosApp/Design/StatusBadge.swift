@@ -4,13 +4,22 @@ import SwiftUI
 /// then its words in `MarkBadge`'s shape, on the secondary container so a state reads apart from a role's quiet `MarkBadge`, or in red on
 /// a red tint when Kotlin says it is an alert (a closed trail, as its page's band). Never violet, amber or a trail-sign colour (DESIGN.md
 /// "Badges and audience"). On a coloured panel (a place sign) `onPanel` is the panel's ink, and the badge that ink over a faint fill of it.
+/// A `neutral` mark (Not asked) is a plain `MarkBadge` with no icon.
 struct StatusBadge: View {
     let mark: StatusMark
     var onPanel: Color?
 
     var body: some View {
+        if mark.neutral {
+            MarkBadge(text: mark.text)
+        } else {
+            badge
+        }
+    }
+
+    private var badge: some View {
         HStack(spacing: 4) {
-            Image(mark.kind.appIcon).imageScale(.small)
+            if let icon = mark.kind.appIcon { Image(icon).imageScale(.small) }
             Text(mark.text).lineLimit(1)
         }
         .foregroundStyle(onPanel.map { AnyShapeStyle($0) } ?? (mark.alert ? AnyShapeStyle(.error) : AnyShapeStyle(.primary)))
@@ -52,8 +61,8 @@ extension View {
 }
 
 extension StatusKind {
-    /// Each state's icon, as the shared UI's `StatusKind.icon()`.
-    var appIcon: AppIcon {
+    /// Each state's icon, as the shared UI's `StatusKind.icon()`; none for Not asked.
+    var appIcon: AppIcon? {
         switch self {
         case .Pending, .TimeChanged, .Proposed: .schedule
         case .Cancelled: .close
@@ -64,6 +73,7 @@ extension StatusKind {
         case .Closed: .closed
         case .Advisory: .warning
         case .Live: .live
+        case .NotAsked: nil
         }
     }
 }

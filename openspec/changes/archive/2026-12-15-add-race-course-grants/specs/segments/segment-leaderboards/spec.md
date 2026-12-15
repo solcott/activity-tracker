@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: A segment board's choices are one row of chips
-The leaderboard and the Mayors screen SHALL show every choice as its own menu chip in one row fixed under the screen's bar, which scrolls sideways when it doesn't fit and never wraps, in this order: the date range, the scope (Everyone, Following), the board's type only when two or more types are listed, then the age group, the weight class and the gender, then, on a raced segment's leaderboard only, race efforts. The first row of the board SHALL start directly under the chip row.
+The leaderboard and the Mayors screen SHALL show every choice as its own menu chip in one row fixed under the screen's bar, which scrolls sideways when it doesn't fit and never wraps, in this order: the date range, the scope (Everyone, Following), the board's type only when two or more types are listed, then the age group, the weight class and the gender, then, on a raced segment's leaderboard only, race efforts, which instead leads the row while it hides race efforts, the row scrolled back to its start so it shows on a phone. The first row of the board SHALL start directly under the chip row.
 
 #### Scenario: Narrow screen
 - **WHEN** the chips don't fit across the screen
@@ -14,6 +14,10 @@ The leaderboard and the Mayors screen SHALL show every choice as its own menu ch
 #### Scenario: Raced segment
 - **WHEN** a viewer opens the leaderboard of a segment on a granted race's course
 - **THEN** the last chip reads "Race efforts shown"
+
+#### Scenario: Race efforts hidden on a phone
+- **WHEN** a viewer on a phone scrolls the chip row to its end and hides race efforts
+- **THEN** the row starts with the "Race efforts hidden" chip, in view
 
 ## ADDED Requirements
 

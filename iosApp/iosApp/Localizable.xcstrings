@@ -10396,6 +10396,259 @@
         }
       }
     },
+    "course_grant_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
+    "course_grant_about_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How the land managers gave permission"
+          }
+        }
+      }
+    },
+    "course_grant_ask" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for a course grant"
+          }
+        }
+      }
+    },
+    "course_grant_contact" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact"
+          }
+        }
+      }
+    },
+    "course_grant_contact_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who an operator may contact about the course"
+          }
+        }
+      }
+    },
+    "course_grant_crosses" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who the course crosses"
+          }
+        }
+      }
+    },
+    "course_grant_crosses_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No land manager or steward looks after these segments."
+          }
+        }
+      }
+    },
+    "course_grant_grace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The race window and 6 hours after it"
+          }
+        }
+      }
+    },
+    "course_grant_intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask operators to let your club close the course and post notices on it during the race. They check with the land managers and stewards first."
+          }
+        }
+      }
+    },
+    "course_grant_on_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved with the event"
+          }
+        }
+      }
+    },
+    "course_grant_role_land_manager" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Land manager"
+          }
+        }
+      }
+    },
+    "course_grant_role_steward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steward"
+          }
+        }
+      }
+    },
+    "course_grant_state_approved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approved"
+          }
+        }
+      }
+    },
+    "course_grant_state_changed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed · waiting"
+          }
+        }
+      }
+    },
+    "course_grant_state_not_asked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not asked"
+          }
+        }
+      }
+    },
+    "course_grant_state_rejected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Declined"
+          }
+        }
+      }
+    },
+    "course_grant_state_revoked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoked"
+          }
+        }
+      }
+    },
+    "course_grant_state_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting"
+          }
+        }
+      }
+    },
+    "course_grant_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course closures"
+          }
+        }
+      }
+    },
+    "course_grant_verify_first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify your organization first"
+          }
+        }
+      }
+    },
+    "course_grant_verify_first_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course grants are for verified race organizers: a domain that verifies, an operator's class or an outside verification."
+          }
+        }
+      }
+    },
+    "course_grant_window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grant window"
+          }
+        }
+      }
+    },
+    "course_grant_withdraw" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Withdraw"
+          }
+        }
+      }
+    },
     "crag_about_rock" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17256,6 +17509,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load comments"
+          }
+        }
+      }
+    },
+    "error_load_course_crossings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load who the course crosses"
           }
         }
       }
@@ -29371,6 +29635,28 @@
         }
       }
     },
+    "leaderboard_race_efforts_hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Race efforts hidden"
+          }
+        }
+      }
+    },
+    "leaderboard_race_efforts_shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Race efforts shown"
+          }
+        }
+      }
+    },
     "leaderboard_scope_everyone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36521,6 +36807,39 @@
         }
       }
     },
+    "race_closed_per" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed for a race, per %1$@"
+          }
+        }
+      }
+    },
+    "race_closed_scheduled_per" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closes for a race %1$@, per %2$@"
+          }
+        }
+      }
+    },
+    "race_closed_until_per" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed for a race until %1$@, per %2$@"
+          }
+        }
+      }
+    },
     "race_course" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36572,6 +36891,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Course open %1$@"
+          }
+        }
+      }
+    },
+    "race_course_per" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a race course, per %1$@"
           }
         }
       }
@@ -36697,6 +37027,28 @@
         }
       }
     },
+    "race_held_grant_contact" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a contact for the course grant"
+          }
+        }
+      }
+    },
+    "race_held_grant_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The course grant's contact or note is too long"
+          }
+        }
+      }
+    },
     "race_held_window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36774,6 +37126,39 @@
         }
       }
     },
+    "race_named_closed_per" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed for %1$@, per %2$@"
+          }
+        }
+      }
+    },
+    "race_named_closed_scheduled_per" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closes for %1$@ %2$@, per %3$@"
+          }
+        }
+      }
+    },
+    "race_named_closed_until_per" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed for %1$@ until %2$@, per %3$@"
+          }
+        }
+      }
+    },
     "race_none" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36814,6 +37199,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You finished in %1$@. Only racers who choose it are listed."
+          }
+        }
+      }
+    },
+    "race_open_per" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open for a race, per %1$@"
           }
         }
       }
@@ -46509,6 +46905,17 @@
         }
       }
     },
+    "steward_closed_scheduled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closes %1$@"
+          }
+        }
+      }
+    },
     "steward_closed_until" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -46516,6 +46923,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Closed until %1$@"
+          }
+        }
+      }
+    },
+    "steward_day_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
           }
         }
       }
@@ -46626,6 +47044,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · verified"
+          }
+        }
+      }
+    },
+    "steward_ends" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends"
           }
         }
       }
@@ -47070,6 +47499,17 @@
         }
       }
     },
+    "steward_race_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post for the course"
+          }
+        }
+      }
+    },
     "steward_rejected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -47114,6 +47554,61 @@
         }
       }
     },
+    "steward_schedule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
+          }
+        }
+      }
+    },
+    "steward_schedule_far" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts can be at most 90 days ahead"
+          }
+        }
+      }
+    },
+    "steward_schedule_held" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends must be after Starts"
+          }
+        }
+      }
+    },
+    "steward_schedule_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The status applies only from Starts to Ends"
+          }
+        }
+      }
+    },
+    "steward_schedule_race" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept within the race window and 6 hours after it"
+          }
+        }
+      }
+    },
     "steward_section" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -47132,6 +47627,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What you post shows on those trails as the club. A land manager's closure still wins."
+          }
+        }
+      }
+    },
+    "steward_starts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts"
           }
         }
       }

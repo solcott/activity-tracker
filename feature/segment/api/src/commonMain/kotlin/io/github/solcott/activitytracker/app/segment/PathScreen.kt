@@ -167,6 +167,11 @@ data class PathState(
      */
     val amenities: AmenityList? = null,
     /**
+     * A race organizer's line under the name, between the land manager's and the steward's (segments/trail-updates), worded at the
+     * presenter's clock; null when none says anything here, which on a trail the AppView doesn't serve yet.
+     */
+    val raceOrganizer: StewardLine? = null,
+    /**
      * A section's rapids in order down the river (segments/path-page): the Rapids card before Along the way and the map's class marks,
      * sharing the page's one selection with [amenities] and the segment rows. Null with none, and on every other path.
      */

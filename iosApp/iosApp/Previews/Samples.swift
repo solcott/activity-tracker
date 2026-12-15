@@ -107,6 +107,8 @@
         static var raceBoard: [String: RaceBoardState] { ClubPackage.RaceSamples.shared.board }
         static var raceBoardVariants: [String: RaceBoardState] { ClubPackage.RaceSamples.shared.boardVariants }
         static var raceEdit: [String: ClubEventEditState] { ClubPackage.RaceSamples.shared.edit }
+        /// The Race card's Course closures row in each grant state, and its sheet (segments/trail-updates).
+        static var courseGrant: [String: ClubEventEditState] { ClubPackage.CourseGrantSamples.shared.all }
         /// A club's review (clubs/club-moderation): the queue's loading states, then each kind of subject, the history, notes, confirmations,
         /// the last report, All reviewed, failures and no session as the club.
         static var clubReview: [String: ClubReviewState] { ClubPackage.ClubReviewSamples.shared.all }

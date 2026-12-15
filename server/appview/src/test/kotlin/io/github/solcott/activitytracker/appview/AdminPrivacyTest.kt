@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.appview.reindex.ReindexState
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
+import io.github.solcott.activitytracker.appview.segments.CourseGrantDecisions
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentQueue
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecisions
@@ -105,7 +106,11 @@ class AdminPrivacyTest : AdminTestBase() {
             JobQueuesPage(SegmentQueue(db, SegmentJobs(), clock), clock),
             segments.page,
             AccountsPage(db, indexer, BskyBlockBackfill(db, indexer, unusedHttp, PdsLookup { null }), reindexer, null),
-            StewardsPage(StewardshipDecisions(db, ClubDomains.ANY, clock), BoundaryCandidateStore(db, null, clock)) {
+            StewardsPage(
+                StewardshipDecisions(db, ClubDomains.ANY, clock),
+                BoundaryCandidateStore(db, null, clock),
+                courseGrants = CourseGrantDecisions(db, ClubDomains.ANY, clock),
+            ) {
                 IdentityAdminQueries.organization(db, it)
             },
             VerifiersPage(db, IdentityOperations(db, clock = clock)) { null },

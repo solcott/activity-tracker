@@ -106,6 +106,7 @@ class RaceEventsTest : ClubFixture() {
         rkey: String = "3race",
         name: String = "Corner Canyon Classic",
         withRace: Boolean = true,
+        courseGrant: Boolean = false,
     ) {
         val statusJson = status?.let { ""","status":"$it"""" }.orEmpty()
         transaction(db) {
@@ -121,7 +122,8 @@ class RaceEventsTest : ClubFixture() {
                 now,
             )
             val courseJson = courseUris.joinToString { """{"uri":"$it","cid":"bafyc"}""" }
-            val raceJson = if (withRace) ""","race":{"course":[$courseJson],"windowStart":"$start","windowEnd":"$end"}""" else ""
+            val grantJson = if (courseGrant) ""","courseGrant":{"contact":"races@wasatchtrails.org"}""" else ""
+            val raceJson = if (withRace) ""","race":{"course":[$courseJson],"windowStart":"$start","windowEnd":"$end"$grantJson}""" else ""
             upsertClubEventDetails(
                 club,
                 rkey,
@@ -421,5 +423,20 @@ class RaceEventsTest : ClubFixture() {
         optIn(bob)
         assertEquals(true, races(bob)?.single()?.shownOnResults)
         assertNull(races(alice), "another viewer sees no Race card")
+    }
+
+    @Test
+    fun theCourseGrantsStateIsForTheClubsOrganizersAlone() = testApplication {
+        application { appView(config, db, verifier, clock = clock) }
+        series()
+        race(courseGrant = true)
+        client.eventOf(alice).event.race?.courseGrant.let {
+            assertEquals("waiting", it?.state, "the owner sees where the operator stands")
+            assertEquals(windowEnd + 6.hours, it?.windowEnd)
+        }
+        assertNull(client.eventOf(bob).event.race?.courseGrant, "A member: no course-grant state")
+        assertFalse(client.query(Nsid.CLUB_GET_EVENT, "uri=${classic.encodeURLParameter()}", alice).bodyAsText().contains("races@"))
+        race()
+        assertNull(client.eventOf(alice).event.race?.courseGrant, "withdrawn")
     }
 }

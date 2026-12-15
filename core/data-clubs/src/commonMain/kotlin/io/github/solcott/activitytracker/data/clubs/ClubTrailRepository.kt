@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.clubs
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.SpaceScopes
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -24,13 +25,16 @@ import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 /**
  * One trail update as the status sheet holds it (segments/trail-updates): [closed] null leaves the status as the club last set it,
  * [reopensAt] only with closed, [until] when it stops showing (capped at [ClubTrailUpdateRecord.MAX_LIFETIME] from posting), and up to four
- * [photos], already re-encoded without their metadata.
+ * [photos], already re-encoded without their metadata. A scheduled update carries [startsAt] and [endsAt]: its status applies only between
+ * them, and [reopensAt] is left out, the end saying when it reopens.
  */
 data class TrailUpdateDraft(
     val subjects: List<AtUri>,
@@ -41,6 +45,8 @@ data class TrailUpdateDraft(
     val conditions: List<String> = emptyList(),
     val photos: List<NewPhoto> = emptyList(),
     val until: Instant? = null,
+    val startsAt: Instant? = null,
+    val endsAt: Instant? = null,
 )
 
 /** [club]'s trails space (segments/trail-updates), key `self`: the club's trail updates, which anyone may read. */
@@ -55,9 +61,17 @@ fun clubTrailsSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_TRA
 @SingleIn(SessionScope::class)
 @Inject
 class ClubTrailRepository(private val clients: SessionClients, private val sessions: GroupSessions, private val clock: Clock) {
-    /** Every trail and segment [club] looks after, closed first, then by name; `NotSteward` while it isn't an approved steward. */
-    fun trails(club: Did): Flow<Outcome<List<ClubTrailView>>> = outcomeFlow {
-        clients.appView.query(GetClubTrails.method, GetClubTrails.Params(club)).trails
+    /**
+     * Every trail and segment [club] looks after, closed first, then by name, and a race organizer's course segments under their race (rows
+     * with `race`); `NotSteward` while it is neither an approved steward nor holds a course grant it could list. With [noneWhenNotSteward]
+     * (a race organizer's club, which may hold no grant yet) that answer reads as no trails.
+     */
+    fun trails(club: Did, noneWhenNotSteward: Boolean = false): Flow<Outcome<List<ClubTrailView>>> = outcomeFlow {
+        try {
+            clients.appView.query(GetClubTrails.method, GetClubTrails.Params(club)).trails
+        } catch (e: XrpcException) {
+            if (noneWhenNotSteward && e.error == NOT_STEWARD) emptyList() else throw e
+        }
     }
 
     /**
@@ -103,7 +117,9 @@ class ClubTrailRepository(private val clients: SessionClients, private val sessi
                 expiresAt = expiryOf(draft.until, now),
                 createdAt = now,
                 status = closed?.let { if (it) OfficialTrailState.CLOSED else OfficialTrailState.OPEN },
-                reopensAt = draft.reopensAt?.takeIf { closed == true },
+                reopensAt = draft.reopensAt?.takeIf { closed == true && draft.endsAt == null },
+                startsAt = draft.startsAt,
+                endsAt = draft.endsAt,
                 notice =
                     ActivityRecord.clampText(draft.notice.trim(), ClubTrailUpdateRecord.MAX_NOTICE_GRAPHEMES).takeIf { it.isNotEmpty() },
                 images = images,
@@ -122,6 +138,11 @@ class ClubTrailRepository(private val clients: SessionClients, private val sessi
     }
 
     companion object {
+        private const val NOT_STEWARD = "NotSteward"
+
+        /** How far ahead a scheduled status may start: later, the AppView reads it as setting no status (segments/trail-updates). */
+        val SCHEDULE_AHEAD: Duration = 90.days
+
         /** When an update posted [now] stops showing: [until], held between now and [ClubTrailUpdateRecord.MAX_LIFETIME] from now. */
         fun expiryOf(until: Instant?, now: Instant): Instant {
             val latest = now + ClubTrailUpdateRecord.MAX_LIFETIME

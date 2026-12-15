@@ -13,6 +13,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.formContent
+import io.github.solcott.activitytracker.app.of
 import io.github.solcott.activitytracker.app.readyFormContent
 import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
@@ -37,6 +38,8 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.CourseGrantRequest
+import io.github.solcott.activitytracker.lexicon.app.CourseGrantView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -107,6 +110,18 @@ fun ClubEventEditPresenter(
     var course by rememberRetained { mutableStateOf(emptyList<RaceCourseField>()) }
     var windowStart by rememberRetained { mutableStateOf<LocalDateTime?>(null) }
     var windowEnd by rememberRetained { mutableStateOf<LocalDateTime?>(null) }
+    // The race's course grant (segments/trail-updates): the organization's verification, what the AppView says of the grant, whether the
+    // race asks, the request's text, the course and window as loaded (a change sets a decided grant back to waiting), and the sheet.
+    var organizerVerified by rememberRetained { mutableStateOf(false) }
+    var servedGrant by rememberRetained { mutableStateOf<CourseGrantView?>(null) }
+    var grantAsked by rememberRetained { mutableStateOf(false) }
+    val grantContact = rememberTextFieldState()
+    val grantAbout = rememberTextFieldState()
+    var loadedRace by rememberRetained { mutableStateOf<LoadedRace?>(null) }
+    var grantSheetOpen by rememberRetained { mutableStateOf(false) }
+    var crossings by rememberRetained { mutableStateOf<List<CourseCrossingRow>?>(null) }
+    var crossingsError by rememberRetained { mutableStateOf<UiError?>(null) }
+    val crossingsReload = rememberReload()
     val reload = rememberReload()
 
     // The edited event, once: its fields fill the form. Coming back to the screen keeps what was typed; a failed load retries on Retry.
@@ -144,12 +159,43 @@ fun ClubEventEditPresenter(
                 course = served.course.map { RaceCourseField(it.uri.value, "", it.name, it.distanceMeters.toLong()) }
                 windowStart = served.windowStart.toLocalDateTime(eventZone)
                 windowEnd = served.windowEnd.toLocalDateTime(eventZone)
+                loadedRace = LoadedRace(course.map { it.uri }, windowStart, windowEnd)
+                servedGrant = served.courseGrant
+                grantAsked = served.courseGrant != null
             }
         }
     val content = if (rkey == null) readyFormContent() else loaded.formContent(seeded = editing != null)
-    // A new event may be a race when the club is a race organizer; an edited one when the AppView says so (canRace).
+    // A new event may be a race when the club is a race organizer; an edited one when the AppView says so (canRace). Either way the club's
+    // view says whether its organization is verified, which a course grant needs.
     LaunchedEffect(Unit) {
-        if (rkey == null) runSuspendCatching { clubs.club(screen.club) }.onSuccess { raceAllowed = RaceTexts.isRaceOrganizer(it.basic) }
+        runSuspendCatching { clubs.club(screen.club) }
+            .onSuccess {
+                if (rkey == null) raceAllowed = RaceTexts.isRaceOrganizer(it.basic)
+                organizerVerified = CourseGrantTexts.isVerified(it.basic)
+            }
+    }
+    // The request's contact and note, which the AppView serves to no client: read from the club's own copy of the event's details.
+    val asksGrant = editing != null && servedGrant != null
+    LaunchedEffect(asksGrant) {
+        if (asksGrant && rkey != null && grantContact.text.isEmpty()) {
+            runSuspendCatching { events.courseGrantRequest(club, rkey) }
+                .onSuccess { request ->
+                    request?.let {
+                        grantContact.setTextAndPlaceCursorAtEnd(it.contact)
+                        grantAbout.setTextAndPlaceCursorAtEnd(it.about.orEmpty())
+                    }
+                }
+        }
+    }
+    // Who the course crosses, while the sheet is open, for the course as it stands; Retry reads it again.
+    val courseUris = course.map { it.uri }
+    LaunchedEffect(grantSheetOpen, courseUris, crossingsReload.key) {
+        if (!grantSheetOpen) return@LaunchedEffect
+        crossings = null
+        crossingsError = null
+        runSuspendCatching { clubs.courseCrossings(courseUris.map(::AtUri)) }
+            .onSuccess { found -> crossings = found.map(CourseCrossingRow::of) }
+            .onFailure { crossingsError = UiError.of(UiError.Kind.LoadCourseCrossings, it) }
     }
     val courseSearch = rememberRaceCourseSearch(segments, sportGroup, pin?.first, pin?.second)
     // The route choices: the organiser's starred segments.
@@ -194,6 +240,8 @@ fun ClubEventEditPresenter(
                         course = course.map { StrongRef(AtUri(it.uri), Cid(it.cid)) },
                         windowStart = (windowStart ?: eventStart).toInstant(ClubEventTimes.zoneOf(zone)),
                         windowEnd = (windowEnd ?: eventEnd).toInstant(ClubEventTimes.zoneOf(zone)),
+                        courseGrant =
+                            CourseGrantRequest(grantContact.text.toString(), about = grantAbout.text.toString()).takeIf { grantAsked },
                     )
                     .takeIf { race && raceAllowed && kind == ClubEventKind.WORKOUT && sportGroup != null },
         )
@@ -256,12 +304,24 @@ fun ClubEventEditPresenter(
             windowStartMinute = (windowStart ?: eventStart).let { it.hour * MINUTES + it.minute },
             windowEndDate = (windowEnd ?: eventEnd).date,
             windowEndMinute = (windowEnd ?: eventEnd).let { it.hour * MINUTES + it.minute },
+            organizerVerified = organizerVerified,
+            courseGrant = servedGrant,
+            grantAsked = grantAsked,
+            grantContact = grantContact,
+            grantAbout = grantAbout,
+            grantChanged = loadedRace?.let { it.course != courseUris || it.start != windowStart || it.end != windowEnd } == true,
+            grantSheetOpen = grantSheetOpen,
+            crossings = crossings.orEmpty().toImmutableList(),
+            crossingsLoading = grantSheetOpen && crossings == null && crossingsError == null,
+            crossingsError = crossingsError,
         )
     // Reading the typed text here keeps Save's limits live as the athlete types.
     title.text
     about.text
     meetingName.text
     paceGroups.forEach { it.name.text }
+    grantContact.text
+    grantAbout.text
     return state.copy(
         eventSink = { event ->
             when (event) {
@@ -319,6 +379,16 @@ fun ClubEventEditPresenter(
                     }
                 }
                 is ClubEventEditEvent.RemoveCourseSegment -> course = course.filterIndexed { index, _ -> index != event.index }
+                ClubEventEditEvent.OpenCourseGrant -> if (state.raceOn) grantSheetOpen = true
+                ClubEventEditEvent.CloseCourseGrant -> grantSheetOpen = false
+                is ClubEventEditEvent.CourseGrantAsked ->
+                    grantAsked =
+                        when {
+                            !event.asked -> false
+                            state.offersAskGrant -> true
+                            else -> grantAsked
+                        }
+                ClubEventEditEvent.RetryCrossings -> crossingsReload.retry()
                 is ClubEventEditEvent.WindowDateChanged ->
                     if (event.end) {
                         windowEnd = LocalDateTime(event.date, (windowEnd ?: eventEnd).time)
@@ -340,6 +410,10 @@ fun ClubEventEditPresenter(
 }
 
 private const val MINUTES = 60
+
+/** The course and window as the edited event loaded them, so a change to either shows a decided grant as asking again. */
+private data class LoadedRace(val course: List<String>, val start: LocalDateTime?, val end: LocalDateTime?)
+
 private const val HOURS = 24
 
 /** A save on its way. */

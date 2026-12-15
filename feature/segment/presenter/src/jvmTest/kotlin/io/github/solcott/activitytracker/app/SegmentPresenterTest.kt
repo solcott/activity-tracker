@@ -89,10 +89,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -2147,5 +2149,73 @@ class SegmentPresenterTest {
             assertNull(expectMostRecentItem().amenities)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** Corner Canyon Classic's window: 7:00 AM to 2:00 PM MDT on May 16, 2026. */
+    private val raceStart = Instant.parse("2026-05-16T13:00:00Z")
+    private val raceEnd = Instant.parse("2026-05-16T20:00:00Z")
+
+    private fun serveRaceOrganizer(named: Boolean = false) {
+        val name = if (named) ""","name":"Corner Canyon Classic"""" else ""
+        val update = "at://did:plc:wts/app.activitytracker.club.trailUpdate/3k"
+        naming =
+            ""","raceOrganizer":{"club":{"did":"did:plc:wts","handle":"wasatchtrails.org","displayName":"Wasatch Trail Series"},""" +
+                """"role":"raceOrganizer","race":{"windowEnd":"$raceEnd"$name},""" +
+                """"status":{"state":"closed","setAt":"2026-05-15T12:00:00Z","update":"$update",""" +
+                """"startsAt":"$raceStart","endsAt":"$raceEnd","reopensAt":"$raceEnd"}}"""
+    }
+
+    /** The race organizer's line's text name through the presenter's clock at [at]; null without a line. */
+    private suspend fun TestScope.raceLineAt(at: Instant): String? {
+        val (segments, stars) = session()
+        var line: io.github.solcott.activitytracker.app.segment.StewardLine? = null
+        val clock =
+            object : Clock {
+                override fun now() = at
+            }
+        presenterTestOf({
+            SegmentPresenter(
+                screen,
+                FakeNavigator(screen),
+                segments,
+                stars,
+                names,
+                trail,
+                reports,
+                feed,
+                clubs,
+                goals,
+                units,
+                amenityRepo,
+                clock,
+            )
+        }) {
+            line = awaitUntil { it.segment != null }.raceOrganizer
+            cancelAndIgnoreRemainingEvents()
+        }
+        return (line?.text as? AppText.Named)?.name
+    }
+
+    @Test
+    fun theRaceOrganizersLineFollowsItsWindowAtEachBoundary() = runTest {
+        serveRaceOrganizer()
+        // Ahead of its start, when it applies; from its start, until when; from its end, no status but the course.
+        assertEquals("race_closed_scheduled_per", raceLineAt(raceStart - 1.minutes))
+        assertEquals("race_closed_until_per", raceLineAt(raceStart))
+        assertEquals("race_closed_until_per", raceLineAt(raceEnd - 1.minutes))
+        assertEquals("race_course_per", raceLineAt(raceEnd))
+    }
+
+    @Test
+    fun aRaceClosureNamesItsRaceOnlyWhenServedItsName() = runTest {
+        serveRaceOrganizer(named = true)
+        assertEquals("race_named_closed_until_per", raceLineAt(raceStart))
+        serveRaceOrganizer()
+        assertEquals("race_closed_until_per", raceLineAt(raceStart), "a members-only club's race, unnamed to a non-member")
+    }
+
+    @Test
+    fun aSegmentWithNoCountingGrantHasNoRaceLine() = runTest {
+        assertNull(raceLineAt(raceStart))
     }
 }

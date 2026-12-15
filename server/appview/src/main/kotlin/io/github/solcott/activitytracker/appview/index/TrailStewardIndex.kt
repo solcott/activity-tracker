@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.effectiveExpiry
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.knownStatus
+import kotlin.time.Duration.Companion.days
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
@@ -57,16 +58,21 @@ internal fun JdbcTransaction.upsertClubTrailUpdate(club: Did, rkey: String, json
         deleteClubTrailUpdates(listOf(uri))
         return
     }
-    val status = record.knownStatus
+    val stored = ClubTrailUpdates.select(ClubTrailUpdates.indexedAt).where { ClubTrailUpdates.uri eq uri }.firstOrNull()
+    val indexedAt = stored?.get(ClubTrailUpdates.indexedAt) ?: now
+    val schedule = scheduleOf(record, indexedAt)
+    // A schedule that can't hold (its end not after its start, its start over 90 days ahead) leaves the update without a status.
+    val status = record.knownStatus.takeIf { schedule != null }
     val tags = TrailCondition.known(record.conditions.take(ClubTrailUpdateRecord.MAX_CONDITIONS))
     val photos = boundedPhotos(record.images.take(ClubTrailUpdateRecord.MAX_IMAGES)).orEmpty()
-    val stored = ClubTrailUpdates.select(ClubTrailUpdates.indexedAt).where { ClubTrailUpdates.uri eq uri }.firstOrNull()
     ClubTrailUpdates.upsert {
         it[ClubTrailUpdates.uri] = uri
         it[clubDid] = club.value
         it[ClubTrailUpdates.status] = status
-        // A reopening date only means something with closed (the lexicon's `reopensAt`).
-        it[reopensAt] = record.reopensAt?.toEpochMilliseconds()?.takeIf { status == OfficialTrailState.CLOSED }
+        // A reopening date only means something with closed (the lexicon's `reopensAt`), and an end replaces it.
+        it[reopensAt] = record.reopensAt?.toEpochMilliseconds()?.takeIf { status == OfficialTrailState.CLOSED && schedule?.endsAt == null }
+        it[startsAt] = schedule?.startsAt.takeIf { status != null }
+        it[endsAt] = schedule?.endsAt.takeIf { status != null }
         it[notice] =
             record.notice
                 ?.trim()
@@ -74,7 +80,7 @@ internal fun JdbcTransaction.upsertClubTrailUpdate(club: Did, rkey: String, json
                 ?.ifEmpty { null }
         it[createdAt] = record.createdAt.toEpochMilliseconds()
         it[expiresAt] = record.effectiveExpiry.toEpochMilliseconds()
-        it[indexedAt] = stored?.get(ClubTrailUpdates.indexedAt) ?: now
+        it[ClubTrailUpdates.indexedAt] = indexedAt
     }
     ClubTrailUpdateSubjects.deleteWhere { updateUri eq uri }
     ClubTrailUpdateSubjects.batchInsert(subjects) { subject ->
@@ -88,6 +94,28 @@ internal fun JdbcTransaction.upsertClubTrailUpdate(club: Did, rkey: String, json
     }
     replacePhotos(ClubTrailUpdateBlobs, uri, club.value, photos)
 }
+
+/** An update's schedule as stored: its start and end, each null when absent (or both, for an update without one). */
+private data class UpdateSchedule(val startsAt: Long?, val endsAt: Long?)
+
+/**
+ * [record]'s schedule (segments/trail-updates): a start (absent: [indexedAt] when read) and an explicit end, capped at the expiry (absent:
+ * stored null, so a closed update keeps its `reopensAt`; the window then ends at the expiry); null when it can't hold, the end (or expiry)
+ * not after the start or the start more than [MAX_SCHEDULE_LEAD] after it was created, so the update sets no status. An update without
+ * either is unscheduled.
+ */
+private fun scheduleOf(record: ClubTrailUpdateRecord, indexedAt: Long): UpdateSchedule? {
+    val starts = record.startsAt?.toEpochMilliseconds()
+    val ends = record.endsAt?.toEpochMilliseconds()
+    if (starts == null && ends == null) return UpdateSchedule(null, null)
+    val expiry = record.effectiveExpiry.toEpochMilliseconds()
+    val end = ends?.let { minOf(it, expiry) }
+    val tooFar = starts != null && starts > record.createdAt.toEpochMilliseconds() + MAX_SCHEDULE_LEAD.inWholeMilliseconds
+    return UpdateSchedule(starts, end).takeIf { !tooFar && (end ?: expiry) > (starts ?: indexedAt) }
+}
+
+/** How far ahead of its posting an update's status may be scheduled to start. */
+private val MAX_SCHEDULE_LEAD = 90.days
 
 /** Deleted trail updates, with their subjects, tags and photos. */
 internal fun JdbcTransaction.deleteClubTrailUpdates(uris: Collection<String>) {

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
@@ -11,15 +12,21 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.segments.ActiveSteward
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.StewardNoticeRow
 import io.github.solcott.activitytracker.appview.segments.StewardOnTrail
 import io.github.solcott.activitytracker.appview.segments.aliasesOf
 import io.github.solcott.activitytracker.appview.segments.brandReviewOf
+import io.github.solcott.activitytracker.appview.segments.countingCourseGrants
+import io.github.solcott.activitytracker.appview.segments.crossingsOf
+import io.github.solcott.activitytracker.appview.segments.grantEndOf
 import io.github.solcott.activitytracker.appview.segments.grantStanding
 import io.github.solcott.activitytracker.appview.segments.linksOf
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
 import io.github.solcott.activitytracker.appview.segments.orgsActedForBy
+import io.github.solcott.activitytracker.appview.segments.raceOrganizersOn
+import io.github.solcott.activitytracker.appview.segments.sayingsWithin
 import io.github.solcott.activitytracker.appview.segments.stewardSaysOn
 import io.github.solcott.activitytracker.appview.segments.stewardedSubjects
 import io.github.solcott.activitytracker.appview.segments.stewardsOn
@@ -29,13 +36,19 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailRace
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
+import io.github.solcott.activitytracker.lexicon.app.CourseCrossing
+import io.github.solcott.activitytracker.lexicon.app.CourseCrossingSegment
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
+import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
+import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.OrganizationGrant
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
@@ -45,7 +58,9 @@ import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
 import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
+import io.github.solcott.activitytracker.lexicon.app.TrailStewardshipRace
 import io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
+import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -249,6 +264,97 @@ class TrailStewardViews(
             .toMap()
     }
 
+    /**
+     * The race organizer of each of [subjects] whose counting course grant names it now (segments/trail-updates, [raceOrganizersOn]), with
+     * what its club says there as one: the same for every viewer but its race's name and event, which go only to viewers who may see the
+     * event ([eventAudience]). Only segments: a course names them directly.
+     */
+    internal fun JdbcTransaction.raceOrganizersOf(subjects: Collection<String>, viewer: Did?): Map<String, TrailStewardship> {
+        val found = raceOrganizersOn(subjects, clock.now().toEpochMilliseconds(), domains)
+        if (found.isEmpty()) return emptyMap()
+        val clubs = trailClubViews(found.values.map { it.grant.club })
+        val events = found.values.map { it.grant.event }.distinct()
+        val names =
+            events
+                .inChunks { chunk ->
+                    ClubEvents.select(ClubEvents.uri, ClubEvents.clubDid, ClubEvents.name)
+                        .where { ClubEvents.uri inList chunk }
+                        .map {
+                            it[ClubEvents.uri] to (it[ClubEvents.clubDid] to it[ClubEvents.name].orEmpty())
+                        }
+                }
+                .toMap()
+        val seen =
+            names.values
+                .map { it.first }
+                .distinct()
+                .filter { club -> shownClubRow(club, viewer)?.let { eventAudience(it, viewer) } != null }
+                .toSet()
+        return found
+            .mapNotNull { (subject, raceOn) ->
+                val club = clubs[raceOn.grant.club] ?: return@mapNotNull null
+                val event = names[raceOn.grant.event]?.takeIf { it.first in seen }
+                val on = raceOn.on
+                subject to
+                    TrailStewardship(
+                        club,
+                        role = GrantRole.RACE_ORGANIZER,
+                        race =
+                            TrailStewardshipRace(
+                                Instant.fromEpochMilliseconds(raceOn.grant.windowEnd),
+                                name = event?.second?.let { ActivityRecord.clampText(it, TrailStewardshipRace.MAX_NAME_GRAPHEMES) },
+                                event = event?.let { AtUri(raceOn.grant.event) },
+                            ),
+                        status = statusOf(on),
+                        notice = on.notice?.let(::noticeOf),
+                        tags = on.tags,
+                        tagsAt = on.tagsAt?.let(Instant::fromEpochMilliseconds),
+                    )
+            }
+            .toMap()
+    }
+
+    /**
+     * `club.getCourseCrossings` (segments/trail-updates): who a race's course crosses, for a signed-in [viewer]. The land managers whose
+     * grant covers a course segment or whose dataset names it ([officialStatusesOf]'s verified `org`), then the stewards whose stewardship
+     * covers one, each with the segments it covers in course order, each group by name. Segments not served to the viewer are left out.
+     */
+    suspend fun courseCrossings(viewer: Did?, params: GetCourseCrossings.Params): GetCourseCrossings.Output = db.tx {
+        viewer ?: throw AuthException("Sign in to see who a course crosses")
+        if (params.course.size > GetCourseCrossings.MAX_COURSE) invalidRequest("At most ${GetCourseCrossings.MAX_COURSE} segments")
+        val course =
+            params.course.map { it.value }.filter { runCatching { AtUri(it).collection }.getOrNull() == Nsid.FEED_SEGMENT }.distinct()
+        val served =
+            course
+                .inChunks { chunk ->
+                    Segments.select(Segments.uri, Segments.currentName)
+                        .where { (Segments.uri inList chunk) and SegmentPlace.servedTo(viewer) }
+                        .map { it[Segments.uri] to it[Segments.currentName] }
+                }
+                .toMap()
+        val crossings = crossingsOf(course.filter { it in served }, clock.now().toEpochMilliseconds(), domains)
+        val views = organizationViewsOf(crossings.map { it.org }, domains, avatars, images)
+        GetCourseCrossings.Output(
+            crossings
+                .mapNotNull { crossing ->
+                    val org = views[crossing.org] ?: return@mapNotNull null
+                    CourseCrossing(
+                        org,
+                        role = crossing.role,
+                        segments =
+                            crossing.segments.map {
+                                CourseCrossingSegment(
+                                    AtUri(it),
+                                    name = ActivityRecord.clampText(served[it].orEmpty(), CourseCrossingSegment.MAX_NAME_GRAPHEMES),
+                                )
+                            },
+                    )
+                }
+                .sortedWith(compareBy({ it.role != GrantRole.LAND_MANAGER }, { (it.org.displayName ?: it.org.handle.value).lowercase() }))
+                .take(MAX_CROSSINGS),
+        )
+    }
+
     private fun statusOf(on: StewardOnTrail): StewardStatus? =
         on.status?.let {
             StewardStatus(
@@ -256,6 +362,8 @@ class TrailStewardViews(
                 setAt = Instant.fromEpochMilliseconds(it.setAt),
                 update = AtUri(it.update),
                 reopensAt = it.reopensAt?.let(Instant::fromEpochMilliseconds),
+                startsAt = it.startsAt?.let(Instant::fromEpochMilliseconds),
+                endsAt = it.endsAt?.let(Instant::fromEpochMilliseconds),
             )
         }
 
@@ -362,15 +470,26 @@ class TrailStewardViews(
 
     /**
      * `club.getClubTrails`: every trail and segment an active steward looks after, served to [viewer], each with its official status and
-     * what the club says there; closed first, then by name. `NotFound` for a club the viewer can't find, `NotSteward` without an active
-     * stewardship.
+     * what the club says there; closed first, then by name. Then the course segments of each race of the club whose course grant is
+     * approved and whose grant window hasn't ended ([raceTrailsOf]), for viewers who may see its event. `NotFound` for a club the viewer
+     * can't find, `NotSteward` with neither an active stewardship nor such a grant.
      */
     suspend fun clubTrails(viewer: Did?, params: GetClubTrails.Params): GetClubTrails.Output = db.tx {
         val club = params.club.value
-        shownClubRow(club, viewer) ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetClubTrails.NOT_FOUND, "No such club: $club")
-        val active =
-            stewardshipStanding(club, clock.now().toEpochMilliseconds())?.active
-                ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetClubTrails.NOT_STEWARD, "This club looks after no trails")
+        val row =
+            shownClubRow(club, viewer) ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetClubTrails.NOT_FOUND, "No such club: $club")
+        val now = clock.now().toEpochMilliseconds()
+        val active = stewardshipStanding(club, now)?.active
+        val races = raceTrailsOf(club, row, viewer, now)
+        if (active == null && races == null) {
+            throw XrpcError(HttpStatusCode.BadRequest.value, GetClubTrails.NOT_STEWARD, "This club looks after no trails")
+        }
+        val trails = active?.let { stewardedTrails(it, viewer, now) }.orEmpty()
+        GetClubTrails.Output(trails + races.orEmpty())
+    }
+
+    /** What [active]'s club looks after as a steward, for Our trails: closed first, then by name. */
+    private fun JdbcTransaction.stewardedTrails(active: ActiveSteward, viewer: Did?, now: Long): List<ClubTrailView> {
         // Served to the viewer before the limit, so a trail taken down never crowds out one that's served.
         val subjects = stewardedSubjects(active, viewer, MAX_TRAILS)
         val (segmentUris, pathUris) = subjects.partition { AtUri(it).collection == Nsid.FEED_SEGMENT }
@@ -381,46 +500,113 @@ class TrailStewardViews(
                         .where { Paths.uri inList chunk }
                         .map { it[Paths.uri] to Triple(ClubTrailKind.PATH, it[Paths.name], it[Paths.cid]) }
                 }
-                .toMap() +
-                segmentUris
-                    .inChunks { chunk ->
-                        Segments.select(Segments.uri, Segments.cid, Segments.currentName)
-                            .where { Segments.uri inList chunk }
-                            .map { it[Segments.uri] to Triple(ClubTrailKind.SEGMENT, it[Segments.currentName], it[Segments.cid]) }
-                    }
-                    .toMap()
+                .toMap() + segmentNames(segmentUris)
         val listed = subjects.filter { it in names }
-        val official = officialStatusesOf(listed, clock.now()) { verifiedOrgViews(it) }
+        val official = officialStatusesOf(listed, Instant.fromEpochMilliseconds(now)) { verifiedOrgViews(it) }
         // This club's own word, even where another steward approved earlier holds the trail and the trail's pages show that one's.
-        val said = stewardSaysOn(active, listed, clock.now().toEpochMilliseconds())
+        val said = stewardSaysOn(active, listed, now)
         val trails = listed.map { uri ->
             val (kind, name, cid) = names.getValue(uri)
-            val on = said[uri]
-            ClubTrailView(
-                AtUri(uri),
-                kind = kind,
-                name = name,
-                cid = Cid(cid).takeIf { kind == ClubTrailKind.SEGMENT },
-                officialStatus = official[uri],
-                status = on?.let(::statusOf),
-                notice = on?.notice?.let(::noticeOf),
-                tags = on?.tags.orEmpty(),
-                updatedAt = on?.updatedAt?.let(Instant::fromEpochMilliseconds),
-            )
+            trailView(uri, kind, name, cid, official[uri], said[uri])
         }
-        GetClubTrails.Output(
-            trails.sortedWith(
-                compareByDescending<ClubTrailView> {
-                        it.status?.state == OfficialTrailState.CLOSED || it.officialStatus?.state == OfficialTrailState.CLOSED
-                    }
-                    .thenBy { it.name.lowercase() },
-            ),
+        return trails.sortedWith(
+            compareByDescending<ClubTrailView> {
+                    it.status?.state == OfficialTrailState.CLOSED || it.officialStatus?.state == OfficialTrailState.CLOSED
+                }
+                .thenBy { it.name.lowercase() },
         )
     }
+
+    /**
+     * The course segments of [club]'s races whose course grant is approved and whose grant window hasn't ended at [now], still the race it
+     * was decided for, each listed under its race with what the club says there as its race organizer (its status within the grant window):
+     * races by window, segments in course order, served segments only, and only races whose event [viewer] may see. Null when the club
+     * holds no such grant at all, whoever views; empty when it holds one the viewer may not see.
+     */
+    @Suppress("ReturnCount") // No grant, or no event the viewer may see.
+    private fun JdbcTransaction.raceTrailsOf(club: String, row: ResultRow, viewer: Did?, now: Long): List<ClubTrailView>? {
+        val grants = countingCourseGrants(now, domains, club = club, upcoming = true)
+        if (grants.isEmpty()) return null
+        if (eventAudience(row, viewer) == null) return emptyList()
+        val names =
+            grants
+                .map { it.event }
+                .inChunks { chunk ->
+                    ClubEvents.select(ClubEvents.uri, ClubEvents.name)
+                        .where { ClubEvents.uri inList chunk }
+                        .map {
+                            it[ClubEvents.uri] to it[ClubEvents.name].orEmpty()
+                        }
+                }
+                .toMap()
+        val segments =
+            grants
+                .flatMap { it.course }
+                .distinct()
+                .inChunks { chunk ->
+                    Segments.select(Segments.uri)
+                        .where { (Segments.uri inList chunk) and SegmentPlace.servedTo(viewer) }
+                        .map {
+                            it[Segments.uri]
+                        }
+                }
+                .let { segmentNames(it) }
+        val official = officialStatusesOf(segments.keys, Instant.fromEpochMilliseconds(now)) { verifiedOrgViews(it) }
+        return grants.sortedWith(compareBy({ it.windowStart }, { it.event })).flatMap { grant ->
+            val steward = ActiveSteward(grant.org, club = club, approvedAt = grant.approvedAt, area = null, role = GrantRole.RACE_ORGANIZER)
+            val listed = grant.course.withIndex().filter { it.value in segments }.distinctBy { it.value }
+            val said = sayingsWithin(listed.associate { it.value to steward }, listed.associate { it.value to grant.grantWindow }, now)
+            val race =
+                ClubTrailRace(
+                    AtUri(grant.event),
+                    name = ActivityRecord.clampText(names[grant.event].orEmpty(), ClubTrailRace.MAX_NAME_GRAPHEMES),
+                    windowStart = Instant.fromEpochMilliseconds(grant.windowStart),
+                    windowEnd = Instant.fromEpochMilliseconds(grant.windowEnd),
+                    grantEnd = Instant.fromEpochMilliseconds(grantEndOf(grant.windowEnd)),
+                )
+            listed.map { (position, uri) ->
+                val (kind, name, cid) = segments.getValue(uri)
+                trailView(uri, kind, name, cid, official[uri], said[uri]).copy(race = race.copy(position = position))
+            }
+        }
+    }
+
+    private fun JdbcTransaction.segmentNames(uris: List<String>): Map<String, Triple<String, String, String>> =
+        uris
+            .inChunks { chunk ->
+                Segments.select(Segments.uri, Segments.cid, Segments.currentName)
+                    .where { Segments.uri inList chunk }
+                    .map { it[Segments.uri] to Triple(ClubTrailKind.SEGMENT, it[Segments.currentName], it[Segments.cid]) }
+            }
+            .toMap()
+
+    @Suppress("LongParameterList") // A trail's fields, each read apart.
+    private fun trailView(
+        uri: String,
+        kind: String,
+        name: String,
+        cid: String,
+        official: OfficialStatus?,
+        on: StewardOnTrail?,
+    ): ClubTrailView =
+        ClubTrailView(
+            AtUri(uri),
+            kind = kind,
+            name = name,
+            cid = Cid(cid).takeIf { kind == ClubTrailKind.SEGMENT },
+            officialStatus = official,
+            status = on?.let(::statusOf),
+            notice = on?.notice?.let(::noticeOf),
+            tags = on?.tags.orEmpty(),
+            updatedAt = on?.updatedAt?.let(Instant::fromEpochMilliseconds),
+        )
 
     companion object {
         /** The most trails Our trails lists (`club.getClubTrails#output.trails`). */
         const val MAX_TRAILS = 2000
+
+        /** The most organizations `club.getCourseCrossings` lists. */
+        private const val MAX_CROSSINGS = 100
     }
 }
 

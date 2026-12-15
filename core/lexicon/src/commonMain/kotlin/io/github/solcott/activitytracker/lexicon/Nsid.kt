@@ -70,6 +70,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetComments
+import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GetCragRoutes
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
@@ -592,6 +593,7 @@ object Nsid {
     const val CLUB_GET_EVENTS = GetEvents.NSID
     const val CLUB_GET_EVENT = GetEvent.NSID
     const val CLUB_GET_EVENT_ACTIVITIES = GetEventActivities.NSID
+    const val CLUB_GET_COURSE_CROSSINGS = GetCourseCrossings.NSID
     const val CLUB_GET_RACE_BOARD = GetRaceBoard.NSID
     const val CLUB_GET_RACES = GetRaces.NSID
     const val CLUB_GET_UPCOMING_EVENTS = GetUpcomingEvents.NSID

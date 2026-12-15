@@ -447,6 +447,7 @@ fun ClubPresenter(
             ClubEvent.LoadMoreSeries,
             is ClubEvent.OpenTrail,
             is ClubEvent.ChangeTrailStatus,
+            is ClubEvent.PostForRace,
             ClubEvent.PostToSeveral,
             ClubEvent.RetryTrails,
             is ClubEvent.OpenGoal,

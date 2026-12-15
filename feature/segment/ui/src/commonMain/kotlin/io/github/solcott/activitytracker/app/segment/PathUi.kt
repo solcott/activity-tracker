@@ -216,7 +216,7 @@ private fun PathList(
         item(key = "header") {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
                 // Who looks after it (segments/trail-updates), under the sign.
-                listOfNotNull(state.landManager, state.steward).forEach { line ->
+                listOfNotNull(state.landManager, state.raceOrganizer, state.steward).forEach { line ->
                     StewardLineRow(line, onOpen = { state.eventSink(PathEvent.OpenClub(it)) }, Modifier.padding(bottom = 8.dp))
                 }
                 // What its segments are like now (segments/trail-reports), at the head of the list.

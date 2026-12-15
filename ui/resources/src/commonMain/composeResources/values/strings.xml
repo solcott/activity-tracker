@@ -28,6 +28,7 @@
     <string name="error_load_area_dive_sites">Couldn't load the dive sites here</string>
     <string name="error_search_dive_sites">Couldn't search dive sites</string>
     <string name="error_load_leaderboard">Couldn't load the leaderboard</string>
+    <string name="error_load_course_crossings">Couldn't load who the course crosses</string>
     <string name="error_load_dive_site">Couldn't load the dive site</string>
     <string name="error_load_dive_site_dives">Couldn't load the dives at this site</string>
     <string name="error_load_regulars">Couldn't load the Regulars board</string>
@@ -4751,6 +4752,55 @@
     <string name="race_held_course">Add the race's course</string>
     <string name="race_held_window">The race window must end after it opens</string>
     <string name="race_held_window_long">The race window can be at most 31 days</string>
+    <!-- Course grants (segments/trail-updates): the Race card's Course closures row and its sheet. -->
+    <string name="course_grant_title">Course closures</string>
+    <string name="course_grant_state_not_asked">Not asked</string>
+    <string name="course_grant_state_waiting">Waiting</string>
+    <string name="course_grant_state_approved">Approved</string>
+    <string name="course_grant_state_rejected">Declined</string>
+    <string name="course_grant_state_revoked">Revoked</string>
+    <string name="course_grant_state_changed">Changed · waiting</string>
+    <string name="course_grant_intro">Ask operators to let your club close the course and post notices on it during the race. They check with the land managers and stewards first.</string>
+    <string name="course_grant_verify_first">Verify your organization first</string>
+    <string name="course_grant_verify_first_line">Course grants are for verified race organizers: a domain that verifies, an operator's class or an outside verification.</string>
+    <string name="course_grant_crosses">Who the course crosses</string>
+    <string name="course_grant_crosses_none">No land manager or steward looks after these segments.</string>
+    <string name="course_grant_role_land_manager">Land manager</string>
+    <string name="course_grant_role_steward">Steward</string>
+    <string name="course_grant_window">Grant window</string>
+    <string name="course_grant_grace">The race window and 6 hours after it</string>
+    <string name="course_grant_contact">Contact</string>
+    <string name="course_grant_contact_hint">Who an operator may contact about the course</string>
+    <string name="course_grant_about">About</string>
+    <string name="course_grant_about_hint">How the land managers gave permission</string>
+    <string name="course_grant_ask">Ask for a course grant</string>
+    <string name="course_grant_withdraw">Withdraw</string>
+    <string name="course_grant_on_save">Saved with the event</string>
+    <string name="race_held_grant_contact">Add a contact for the course grant</string>
+    <string name="race_held_grant_long">The course grant's contact or note is too long</string>
+    <!-- A race organizer's word on a segment's page (segments/trail-updates). -->
+    <string name="race_closed_per">Closed for a race, per %1$s</string>
+    <string name="race_closed_until_per">Closed for a race until %1$s, per %2$s</string>
+    <string name="race_closed_scheduled_per">Closes for a race %1$s, per %2$s</string>
+    <string name="race_named_closed_per">Closed for %1$s, per %2$s</string>
+    <string name="race_named_closed_until_per">Closed for %1$s until %2$s, per %3$s</string>
+    <string name="race_named_closed_scheduled_per">Closes for %1$s %2$s, per %3$s</string>
+    <string name="race_open_per">Open for a race, per %1$s</string>
+    <string name="race_course_per">On a race course, per %1$s</string>
+    <!-- Our trails' races and the status sheet's Schedule (segments/trail-updates). -->
+    <string name="steward_race_post">Post for the course</string>
+    <string name="steward_schedule">Schedule</string>
+    <string name="steward_schedule_line">The status applies only from Starts to Ends</string>
+    <string name="steward_starts">Starts</string>
+    <string name="steward_ends">Ends</string>
+    <string name="steward_schedule_held">Ends must be after Starts</string>
+    <string name="steward_schedule_far">Starts can be at most 90 days ahead</string>
+    <string name="steward_schedule_race">Kept within the race window and 6 hours after it</string>
+    <string name="steward_closed_scheduled">Closes %1$s</string>
+    <string name="steward_day_time">%1$s %2$s</string>
+    <!-- A raced segment's leaderboard (segments/segment-leaderboards). -->
+    <string name="leaderboard_race_efforts_shown">Race efforts shown</string>
+    <string name="leaderboard_race_efforts_hidden">Race efforts hidden</string>
     <plurals name="club_thread_replies">
         <item quantity="one">%1$d reply</item>
         <item quantity="other">%1$d replies</item>

@@ -379,6 +379,13 @@ data class ClubState(
     val isSteward: Boolean
         get() = ClubStewardTexts.isActive(content.data?.stewardship)
 
+    /**
+     * Whether Our trails is offered: to everyone for an approved steward, and to the organizers of a race organizer's club, whose approved
+     * course grants list their races' courses there (segments/trail-updates).
+     */
+    val offersTrails: Boolean
+        get() = isSteward || content.data?.basic?.let(ClubStewardTexts::listsRaces) == true
+
     /** "Steward of 14 trails" in the header, for an approved steward; null otherwise. */
     val stewardBadge: AppText?
         get() = ClubStewardTexts.badge(content.data?.stewardship)
@@ -622,13 +629,13 @@ data class ClubState(
             when {
                 isMember && canReadFeed ->
                     ClubTab.entries
-                        .filter { (it != ClubTab.Trails || isSteward) && (it != ClubTab.Members || vouchesAny) }
+                        .filter { (it != ClubTab.Trails || offersTrails) && (it != ClubTab.Members || vouchesAny) }
                         .toImmutableList()
                 else ->
                     listOfNotNull(
                             ClubTab.Feed.takeIf { canReadFeed },
                             ClubTab.Events.takeIf { canReadEvents },
-                            ClubTab.Trails.takeIf { isSteward },
+                            ClubTab.Trails.takeIf { offersTrails },
                             ClubTab.Members.takeIf { vouchesAny },
                         )
                         .takeIf { it.isNotEmpty() }
@@ -895,8 +902,14 @@ sealed interface ClubEvent {
     /** Opens an Our trails row's trail or segment page. */
     data class OpenTrail(val row: ClubTrailRow) : ClubEvent
 
-    /** Opens the status sheet on [uri], from its row's pill, for members who may post. */
-    data class ChangeTrailStatus(val uri: String) : ClubEvent
+    /**
+     * Opens the status sheet on [uri], from its row's pill, for members who may post; with [race] (its event's AT-URI) a race's course
+     * segment, the sheet scheduled for its window (segments/trail-updates).
+     */
+    data class ChangeTrailStatus(val uri: String, val race: String? = null) : ClubEvent
+
+    /** Opens the status sheet on every course segment of the race [event] in Our trails, scheduled for its window. */
+    data class PostForRace(val event: String) : ClubEvent
 
     /** Opens the status sheet on its trail picker, from Our trails' heading. */
     data object PostToSeveral : ClubEvent

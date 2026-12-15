@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A segment's leaderboard (segments/segment-leaderboards), drawn from the states `SegmentLeaderboardPresenter` publishes, a page at a
 /// time: the date range, the scope, the type and the age, weight and gender as one row of menus pinned under the bar, each entry with
-/// its rank, athlete, day and time (on a ranked track its best lap over its session's laps, the board titled Best laps), opening the activity, the viewer's own marked, and the viewer's own place pinned at the bottom with
+/// its rank, athlete, day (with the Race mark after a race effort's) and time (on a ranked track its best lap over its session's laps, the board titled Best laps), opening the activity, the viewer's own marked, and the viewer's own place pinned at the bottom with
 /// their gap to first when it isn't among those loaded. What each choice
 /// offers and says, which ranks are accented and how an entry reads are Kotlin's (`SegmentBoardTexts`, `SegmentLeaderboardState`), shared
 /// with the Compose page. It is pushed over the segment page; a new choice starts the board again under the row.
@@ -22,7 +22,7 @@ struct SegmentLeaderboardView: View {
         } empty: {
             EmptyMessage(.leaderboardEmpty)
         }
-        .boardChips { SegmentBoardMenus(fields: filters, units: stats.units) }
+        .boardChips(resetting: SegmentBoardMenus.raceEffortsLead(filters)) { SegmentBoardMenus(fields: filters, units: stats.units) }
         .pinnedPlace(state.viewerEntry != nil) {
             if let own = state.viewerEntry { row(own, note: state.gap) }
         }
@@ -33,7 +33,8 @@ struct SegmentLeaderboardView: View {
         RankRow(
             rank: RankBoardTexts.shared.rank(rank: entry.rank), accented: state.accents(entry: entry), athlete: entry.athlete,
             detail: SegmentBoardTexts.shared.effortDay(entry: entry), value: AppStrings.string(SegmentBoardTexts.shared.time(entry: entry)),
-            valueNote: state.laps(entry: entry), own: state.isOwn(entry: entry), note: note,
+            valueNote: state.laps(entry: entry), badge: SegmentBoardTexts.shared.raceMark(entry: entry), own: state.isOwn(entry: entry),
+            note: note,
             opens: { send(SegmentLeaderboardEvent.OpenActivity(uri: entry.effort.activity)) })
     }
 

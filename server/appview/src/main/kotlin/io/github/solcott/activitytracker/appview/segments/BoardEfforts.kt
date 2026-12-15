@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.api.admitsBySets
 import io.github.solcott.activitytracker.appview.api.labelledUntil
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.CourseBoardHolds
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
@@ -27,12 +28,15 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.div
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.exists
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.longLiteral
+import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.core.times
@@ -61,6 +65,9 @@ import org.jetbrains.exposed.v1.jdbc.select
 //   kind only re-derives what boards read with the table. Status, kind and served are read with the board, so their writers (status
 //   passes, pins, labels on segments) need no refresh.
 // - `LabelSources.trusted`: the startup rebuild ([rebuildBoardEffortsIfStale]).
+// - `course_board_holds` (`race_tier`): `refreshCourseHolds` (`CourseGrants.kt`), by segment and time range ([refreshBoardEffortsIn]),
+//   called from course-grant decisions, event and event-details indexing and deletes, and club and organization changes that can end a
+//   club's being a race organizer. `segment_efforts.race_visibility` is written with `visibility`, so the tier writers above cover it.
 //
 // Every write of these rows first holds its athletes' `actors` rows ([lockBoardAuthors]), so writers that share rows (an athlete's prefs
 // and one of their activities, the matcher and the indexer, a rebuild and anything) run one after the other.
@@ -128,6 +135,7 @@ internal fun boardRowValues(now: Long): List<Expression<*>> =
         narrowestTier(SegmentEfforts.visibility, Activities.visibility),
         withheldUntil(now),
         RANK_MS_OF_EFFORT,
+        RACE_TIER_OF_EFFORT,
     )
 
 /** Every column of `segment_board_efforts`, in the order [boardRowValues] gives them. */
@@ -144,6 +152,7 @@ internal val BOARD_COLUMNS =
         SegmentBoardEfforts.tier,
         SegmentBoardEfforts.withheldUntil,
         SegmentBoardEfforts.rankMs,
+        SegmentBoardEfforts.raceTier,
     )
 
 /**
@@ -195,6 +204,25 @@ private val RANK_MS_OF_EFFORT: Expression<Long> = run {
         .Else(SegmentEfforts.elapsedS.times(MS_PER_SECOND))
 }
 
+/**
+ * A row's race tier (segments/segment-leaderboards): when a course hold on its segment holds its start, the narrowest of its tier and its
+ * activity's Start time category's (`segment_efforts.race_visibility`, null read as Only me); else null.
+ */
+private val RACE_TIER_OF_EFFORT: Expression<Int?> = run {
+    val held =
+        exists(
+            CourseBoardHolds.select(CourseBoardHolds.segmentUri).where {
+                (CourseBoardHolds.segmentUri eq SegmentEfforts.segmentUri) and
+                    (CourseBoardHolds.startsAt lessEq SegmentEfforts.startedAt) and
+                    (CourseBoardHolds.endsAt greaterEq SegmentEfforts.startedAt)
+            },
+        )
+    val tier = narrowestTier(SegmentEfforts.visibility, Activities.visibility, SegmentEfforts.raceVisibility)
+    // Exposed types a CASE by its branches' type, which doesn't admit a nullable one; the SQL is the same either way.
+    @Suppress("UNCHECKED_CAST")
+    Case().When(held, tier).Else(Op.nullOp<Int>() as Expression<Int>) as Expression<Int?>
+}
+
 private const val MS_PER_TENTH = 100L
 private const val MS_PER_SECOND = 1000L
 
@@ -202,9 +230,12 @@ private const val MS_PER_SECOND = 1000L
  * The narrower of tiers [a] and [b] as a level, its [Visibility.rank]: the first prefix of [Visibility.all] holding both, anything else
  * (only me, unknown) the last.
  */
-private fun narrowestTier(a: Column<String>, b: Column<String>): Expression<Int> {
+private fun narrowestTier(vararg tiers: Column<*>): Expression<Int> {
     val order = Visibility.all
-    fun within(level: Int) = (a inList order.take(level + 1)) and (b inList order.take(level + 1))
+    // Every tier column holds a Visibility string; a null one (an effort's race visibility from before V131) is in no prefix.
+    @Suppress("UNCHECKED_CAST")
+    fun within(level: Int): Op<Boolean> =
+        tiers.map<Column<*>, Op<Boolean>> { (it as Column<String?>) inList order.take(level + 1) }.reduce { all, one -> all and one }
     var levels = Case().When(within(0), intLiteral(0))
     for (level in 1 until order.lastIndex) levels = levels.When(within(level), intLiteral(level))
     return levels.Else(intLiteral(order.lastIndex))

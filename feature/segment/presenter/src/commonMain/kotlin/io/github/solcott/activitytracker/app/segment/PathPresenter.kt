@@ -107,7 +107,7 @@ fun PathPresenter(
         rememberRetainedExtra(screen.uri, reload.key) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.getOrNull() }
     val official = path?.officialStatus
     // The steward's word (segments/trail-updates) comes with the path, so it shows even while the roll-up is missing.
-    val stewardship = path?.let { TrailStewardTexts.leading(it.landManager, it.stewardship, clock.now()) }
+    val stewardship = path?.let { TrailStewardTexts.leading(it.landManager, it.stewardship, clock.now(), it.raceOrganizer) }
     val workday = path?.nextWorkday
     // A section's official status leads its card over the flow even without reports (segments/path-page, "Closed section").
     val sectionStatus = path?.kind == PathKind.RIVER && official != null
@@ -188,6 +188,7 @@ fun PathPresenter(
         profileChart = profileChart,
         conditions = conditions,
         amenities = amenityList,
+        raceOrganizer = path?.raceOrganizer?.let { TrailStewardTexts.raceOrganizerLine(it, clock.now(), zone) },
         rapids = rapidList,
     ) { event ->
         if (choices.on(event)) return@PathState

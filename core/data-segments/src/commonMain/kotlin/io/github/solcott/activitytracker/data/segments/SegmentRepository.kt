@@ -104,6 +104,8 @@ class SegmentRepository(private val clients: SessionClients) {
      * One page of [segment]'s leaderboard (segments/segment-leaderboards), fastest first, with the signed-in athlete's own entry and the
      * board types as its [BoardMeta]. [board] is a `SegmentBoard` value, null for the AppView's default (the busiest type), and [brackets]
      * limits it to athletes in each bracket given (segments/leaderboard-brackets). [limit] null is the AppView's default page.
+     * [raceEffortsHidden] ranks each athlete by their fastest effort that isn't a race effort (segments/segment-leaderboards); the meta
+     * says whether the segment has been raced, so the chip is offered.
      */
     @Suppress("LongParameterList") // The board's filters.
     suspend fun leaderboardPage(
@@ -114,6 +116,7 @@ class SegmentRepository(private val clients: SessionClients) {
         cursor: String? = null,
         brackets: LeaderboardBrackets = LeaderboardBrackets(),
         limit: Int? = null,
+        raceEffortsHidden: Boolean = false,
     ): Outcome<Page<LeaderboardEntry, BoardMeta<LeaderboardEntry>>> = outcomeOf {
         val output =
             clients.appView.query(
@@ -126,11 +129,12 @@ class SegmentRepository(private val clients: SessionClients) {
                     ageGroup = brackets.ageGroup,
                     weightClass = brackets.weightClass,
                     gender = brackets.gender,
+                    raceEfforts = RACE_EFFORTS_HIDDEN.takeIf { raceEffortsHidden },
                     limit = limit,
                     cursor = cursor,
                 ),
             )
-        Page(output.entries, BoardMeta(output.viewer, output.board, output.boards), output.cursor)
+        Page(output.entries, BoardMeta(output.viewer, output.board, output.boards, raced = output.raced == true), output.cursor)
     }
 
     /**
@@ -237,3 +241,6 @@ fun wholeGroups(segments: Collection<SegmentView>, cap: Int): List<SegmentView> 
     }
     return kept
 }
+
+/** `feed.getSegmentLeaderboard#raceEfforts`'s value hiding race efforts; leaving it out shows them. */
+private const val RACE_EFFORTS_HIDDEN = "hidden"

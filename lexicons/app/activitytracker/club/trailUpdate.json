@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "What a trail organization says about trails it looks after (segments/trail-updates): their status, a notice and condition tags. Written as the club by its owners, admins or stewards with its group session into the club's app.activitytracker.space.clubTrails space, which anyone may read. The AppView applies it only to subjects within the club's approved stewardship (clubs/trail-stewards) and only until expiresAt; for each subject, the club's newest update with a status sets the status, the newest with a notice the notice, and the newest with tags the tags.",
+      "description": "What a trail organization says about trails it looks after (segments/trail-updates): their status, a notice and condition tags. Written as the club by its owners, admins or stewards with its group session into the club's app.activitytracker.space.clubTrails space, which anyone may read. The AppView applies it only to subjects within the club's approved stewardship (clubs/trail-stewards), or as a race organizer's to the course segments of a race whose course grant counts, only within that grant's window (the race window and 6 hours after), and only until expiresAt; for each subject, of the club's updates whose status is in effect (between startsAt and endsAt) a windowed one leads, then the newest with a status sets the status, the newest with a notice the notice, and the newest with tags the tags.",
       "key": "tid",
       "record": {
         "type": "object",
@@ -23,6 +23,8 @@
             "description": "Whether the subjects are open or closed. Absent leaves their status as the club last set it. An unknown value is ignored."
           },
           "reopensAt": { "type": "string", "format": "datetime", "description": "When a closed subject is expected to reopen. Ignored unless status is closed." },
+          "startsAt": { "type": "string", "format": "datetime", "description": "When status starts applying. Absent reads as when it was posted. More than 90 days after createdAt, status applies never. The notice and tags show from when it was posted whatever this says." },
+          "endsAt": { "type": "string", "format": "datetime", "description": "When status stops applying. Absent reads as expiresAt, and after it as expiresAt; not after startsAt, status applies never. With it, reopensAt is ignored and this is served as the reopening." },
           "notice": { "type": "string", "maxLength": 3000, "maxGraphemes": 300, "description": "A dated note shown at the top of the subjects' conditions until expiresAt, such as a reroute." },
           "images": {
             "type": "array",

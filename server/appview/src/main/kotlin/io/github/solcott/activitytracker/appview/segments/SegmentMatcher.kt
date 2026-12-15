@@ -549,7 +549,8 @@ class SegmentMatcher(
                         )
                     }
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
-        val visibility = effortVisibility(activityTiers(activity))
+        val tiers = activityTiers(activity)
+        val visibility = EffortTiers(effortVisibility(tiers), raceVisibility(tiers))
         val day = startedOn(activity)
         // Passes starting in the same second on one segment are one effort, and that second is part of its id.
         val efforts =
@@ -605,7 +606,7 @@ class SegmentMatcher(
         trackUri: String,
         track: TrackToMatch,
         grouped: SegmentSport.Grouped,
-        visibility: String,
+        visibility: EffortTiers,
         startedOn: String,
         activityStart: Long,
     ): List<String> {
@@ -622,7 +623,8 @@ class SegmentMatcher(
             this[SegmentEfforts.elapsedS] = elapsed
             this[SegmentEfforts.lapCount] = effort.lapCount
             this[SegmentEfforts.bestLapMs] = effort.bestLapMs
-            this[SegmentEfforts.visibility] = visibility
+            this[SegmentEfforts.visibility] = visibility.effort
+            this[SegmentEfforts.raceVisibility] = visibility.race
             this[SegmentEfforts.startedOn] = startedOn
             this[SegmentEfforts.startedAt] = activityStart + offset * MILLIS_PER_SECOND
             this[SegmentEfforts.elevationGainM] = effort.elevation?.gain
@@ -884,7 +886,11 @@ class SegmentMatcher(
         }
         val tiers = activityTiers(row)
         val visibility = effortVisibility(tiers)
-        SegmentEfforts.update({ SegmentEfforts.activityUri eq activity }) { it[SegmentEfforts.visibility] = visibility }
+        val race = raceVisibility(tiers)
+        SegmentEfforts.update({ SegmentEfforts.activityUri eq activity }) {
+            it[SegmentEfforts.visibility] = visibility
+            it[SegmentEfforts.raceVisibility] = race
+        }
         refreshBoardEfforts(BoardScope.Activity(activity))
         // A visit's tiers depend on its site's kind (a dive's conditions), and an activity may have visits to sites of several kinds.
         SiteVisits.join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
@@ -900,6 +906,16 @@ class SegmentMatcher(
 
     /** The narrowest of the activity's visibility and its Map and Pace/Speed categories', from the indexed rows. */
     private fun effortVisibility(activity: ActivityTiers): String = activity.narrowestOf(DetailCategory.MAP, DetailCategory.SPEED)
+
+    /**
+     * The tier a race effort is known as one at (segments/segment-leaderboards): the narrowest of [effortVisibility] and the Start time
+     * category's, since a mark says the effort started inside a window of hours.
+     */
+    private fun raceVisibility(activity: ActivityTiers): String =
+        activity.narrowestOf(DetailCategory.MAP, DetailCategory.SPEED, DetailCategory.START_TIME)
+
+    /** An effort's two tiers: the one it's served at, and the one its race mark is. */
+    private data class EffortTiers(val effort: String, val race: String)
 
     /** The activity's local date, from its start and UTC offset. */
     private fun startedOn(activity: ResultRow): String {

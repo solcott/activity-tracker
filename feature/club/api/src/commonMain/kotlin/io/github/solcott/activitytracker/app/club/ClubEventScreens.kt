@@ -37,6 +37,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.CourseGrantRequest
+import io.github.solcott.activitytracker.lexicon.app.CourseGrantView
 import io.github.solcott.activitytracker.lexicon.app.GetRaceBoard
 import io.github.solcott.activitytracker.lexicon.app.MIN_CAP
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
@@ -64,6 +66,7 @@ import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.pagedStateOf
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -72,6 +75,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 
 /** A club event's page (clubs/club-events). [club] is the club's DID, [rkey] the event's record key in its events space. */
 @CircuitSerializable(SessionScope::class)
@@ -570,6 +574,27 @@ data class ClubEventEditState(
     val windowStartMinute: Int = startMinute,
     val windowEndDate: LocalDate = date,
     val windowEndMinute: Int = startMinute,
+    /**
+     * Whether the club's organization is verified, so the Race card's Course closures row offers asking (segments/trail-updates):
+     * `CourseGrantTexts.isVerified` over the club's view.
+     */
+    val organizerVerified: Boolean = false,
+    /** The race's course grant as the AppView serves it to the club's organizers; null when it asks for none (or isn't saved yet). */
+    val courseGrant: CourseGrantView? = null,
+    /** Whether the race asks for a course grant, as it will be saved: Ask for a course grant turns it on, Withdraw off. */
+    val grantAsked: Boolean = false,
+    /** The request's contact and note on the land managers' permission, written for operators. */
+    val grantContact: TextFieldState = textFieldStateOf(""),
+    val grantAbout: TextFieldState = textFieldStateOf(""),
+    /** Whether the form changed the course or the window since the event loaded, which sets a decided grant back to waiting. */
+    val grantChanged: Boolean = false,
+    /** The Course closures sheet is open. */
+    val grantSheetOpen: Boolean = false,
+    /** Who the course crosses, land managers first, once the sheet has loaded them. */
+    val crossings: ImmutableList<CourseCrossingRow> = persistentListOf(),
+    val crossingsLoading: Boolean = false,
+    /** Why the crossings failed to load; the sheet offers Retry. */
+    val crossingsError: UiError? = null,
     val eventSink: (ClubEventEditEvent) -> Unit = {},
 ) : CircuitUiState, PublishesNew {
     /** Every sport group, in the app's order. */
@@ -660,7 +685,10 @@ data class ClubEventEditState(
     private fun at(day: LocalDate, minute: Int): Instant =
         LocalDateTime(day, LocalTime.fromSecondOfDay((minute * SECONDS_PER_MINUTE).toInt())).toInstant(ClubEventTimes.zoneOf(timeZone))
 
-    /** Why the race keeps Save back: no course, a window that closes before it opens, or one longer than 31 days; null when it doesn't. */
+    /**
+     * Why the race keeps Save back: no course, a window that closes before it opens, or one longer than 31 days, then a course grant
+     * request without a contact or with text over its limits; null when it doesn't.
+     */
     val raceHeld: AppText?
         get() =
             when {
@@ -668,8 +696,72 @@ data class ClubEventEditState(
                 course.isEmpty() -> AppText.named("race_held_course")
                 windowEnd <= windowStart -> AppText.named("race_held_window")
                 windowEnd - windowStart > MAX_RACE_WINDOW -> AppText.named("race_held_window_long")
+                grantAsked && grantContact.text.isBlank() -> AppText.named("race_held_grant_contact")
+                grantAsked && !grantTextsFit -> AppText.named("race_held_grant_long")
                 else -> null
             }
+
+    /** Whether the request's contact and note fit their limits, as they're saved (trimmed). */
+    val grantTextsFit: Boolean
+        get() =
+            graphemeCount(grantContact.text.toString().trim()) <= CourseGrantRequest.MAX_CONTACT_GRAPHEMES &&
+                graphemeCount(grantAbout.text.toString().trim()) <= CourseGrantRequest.MAX_ABOUT_GRAPHEMES
+
+    /** The grant's state as the Course closures row shows it, a `CourseGrantTexts` state. */
+    val grantState: String
+        get() = CourseGrantTexts.state(courseGrant, grantAsked, grantChanged)
+
+    /** The row's badge: Not asked, Waiting, Approved, Declined, Revoked or "Changed · waiting". */
+    val grantBadge: StatusMark
+        get() = CourseGrantTexts.badge(grantState)
+
+    /** Whether the sheet offers Ask for a course grant: the organization is verified and the race doesn't ask yet. */
+    val offersAskGrant: Boolean
+        get() = organizerVerified && !grantAsked
+
+    /** Whether the sheet offers Withdraw: the race asks, whatever the organization's verification now. */
+    val offersWithdrawGrant: Boolean
+        get() = grantAsked
+
+    /** Whether the row says to verify the organization first, in place of its badge: not verified, and nothing asked. */
+    val grantNeedsVerifying: Boolean
+        get() = !organizerVerified && !grantAsked
+
+    /** The row's summary: "Verify your organization first" until it's verified, else none (the badge says the state). */
+    val grantRowLine: AppText?
+        get() = CourseGrantTexts.verifyFirst.takeIf { grantNeedsVerifying }
+
+    /** Whether the sheet notes the change is saved with the event: asking or withdrawing differs from what the AppView has. */
+    val grantPending: Boolean
+        get() = grantAsked != (courseGrant != null)
+
+    /** When the grant ends: the window's close plus 6 hours, in [timeZone]. */
+    val grantEnd: Instant
+        get() = windowEnd + COURSE_GRANT_GRACE
+
+    /**
+     * The grant window, the race window and 6 hours after it, on the event's clock: "Sat, May 16 · 7:00 AM – 8:00 PM" within a day, else
+     * both days.
+     */
+    val grantWindowText: AppText
+        get() {
+            val zone = ClubEventTimes.zoneOf(timeZone)
+            val end = grantEnd.toLocalDateTime(zone)
+            val endMinute = end.hour * MINUTES_PER_HOUR + end.minute
+            return if (windowStartDate == end.date) {
+                AppText.dotted(DateText.weekdayDate(windowStartDate), AppText.range(startLabel(windowStartMinute), startLabel(endMinute)))
+            } else {
+                AppText.range(windowStartText, AppText.dotted(DateText.weekdayDate(end.date), startLabel(endMinute)))
+            }
+        }
+
+    /** The crossings, a copy Swift can read. */
+    val shownCrossings: List<CourseCrossingRow>
+        get() = crossings.toList()
+
+    /** Whether the sheet says the course crosses no one: loaded, with none. */
+    val crossesNoOne: Boolean
+        get() = !crossingsLoading && crossingsError == null && crossings.isEmpty()
 
     /** The Course row's summary: "4 segments", or "No segments yet". */
     val courseSummary: AppText
@@ -892,6 +984,9 @@ data class ClubEventEditState(
         /** The longest race window: the data layer's `RaceDraft.MAX_WINDOW`. */
         val MAX_RACE_WINDOW = 31.days
 
+        /** How long after the race window a course grant lasts (segments/trail-updates). */
+        val COURSE_GRANT_GRACE = 6.hours
+
         /** How much of a name the course search waits for. */
         const val MIN_COURSE_QUERY = 2
         private val CAP_OPTIONS = listOf(5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100)
@@ -949,6 +1044,18 @@ sealed interface ClubEventEditEvent {
 
     /** "This is a race" turned on or off; turning it on opens the window on the event's start and end. */
     data class RaceChanged(val race: Boolean) : ClubEventEditEvent
+
+    /** Opens the Race card's Course closures sheet, loading who the course crosses (segments/trail-updates). */
+    data object OpenCourseGrant : ClubEventEditEvent
+
+    /** Closes the sheet, keeping what it holds for the save. */
+    data object CloseCourseGrant : ClubEventEditEvent
+
+    /** Ask for a course grant ([asked]) or Withdraw, saved with the event. */
+    data class CourseGrantAsked(val asked: Boolean) : ClubEventEditEvent
+
+    /** Loads who the course crosses again after it failed. */
+    data object RetryCrossings : ClubEventEditEvent
 
     /** A segment the search found, by its URI, added at the course's end. */
     data class AddCourseSegment(val uri: String) : ClubEventEditEvent

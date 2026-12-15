@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -48,6 +50,29 @@ class ClubStewardUiTest {
         assertTrue(events.any { it is ClubEvent.OpenTrail && it.row.name == "Clark's Trail" })
         assertTrue(events.any { it is ClubEvent.ChangeTrailStatus })
         assertEquals(ClubEvent.PostToSeveral, events.last())
+    }
+
+    @Test
+    fun aRacesCourseIsListedUnderItsNameAndPostsForTheCourse() {
+        val events = mutableListOf<ClubEvent>()
+        val state = ClubTrailsSamples.variants.getValue("races").copy(eventSink = { events += it })
+        show({ ClubUi(state) }) {
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Corner Canyon Classic"))
+            onNodeWithText("Corner Canyon Classic").assertExists()
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Post for the course"))
+            onNodeWithText("Post for the course").performClick()
+        }
+        assertEquals(ClubEvent.PostForRace(state.trailGroups.races.single().event), events.last())
+    }
+
+    @Test
+    fun theStatusSheetOffersScheduleWithStartsAndEnds() {
+        show({ ClubUi(ClubTrailsSamples.variants.getValue("sheetRace")) }) {
+            onNodeWithText("Schedule").assertExists()
+            onAllNodesWithText("Starts").onFirst().assertExists()
+            onAllNodesWithText("Ends").onFirst().assertExists()
+            onNodeWithText("Kept within the race window and 6 hours after it").assertExists()
+        }
     }
 
     @Test

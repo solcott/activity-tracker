@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.appview.db.ClubTrailUpdates
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
+import io.github.solcott.activitytracker.appview.db.CourseGrants
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
@@ -1149,6 +1150,7 @@ class Indexer(
                 ClubDiscussionWriters to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
                 ClubEvents to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventRaces to "deleteClubRowsOf (deleteClubEventRowsOf, dropRacesOf)",
+                CourseGrants to "deleteClubRowsOf (deleteClubEventRowsOf, dropRacesOf, dropCourseGrant)",
                 ClubRsvps to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventActivities to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventWriters to "deleteClubRowsOf (deleteClubEventRowsOf)",

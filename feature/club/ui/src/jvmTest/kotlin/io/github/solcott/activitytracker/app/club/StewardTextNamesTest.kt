@@ -11,16 +11,19 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
+import io.github.solcott.activitytracker.lexicon.app.TrailStewardshipRace
 import io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -71,7 +74,8 @@ class StewardTextNamesTest {
             )
         val card = TrailStewardTexts.card(official, open, workday, now, zone)!!
         val line = TrailStewardTexts.line(closed)
-        return TrailStewardTexts.statusLines(null, closed, now, zone).flatMap { listOfNotNull(it.title, it.source) } +
+        return raceTexts(closed) +
+            TrailStewardTexts.statusLines(null, closed, now, zone).flatMap { listOfNotNull(it.title, it.source) } +
             card.lines.map { it.title } +
             listOfNotNull(card.tagsLine, card.workday?.title, card.workday?.line, card.workday?.helpOut) +
             listOfNotNull(line.text, line.spoken, line.badge, TrailStewardTexts.segmentRow(closed)) +
@@ -93,6 +97,51 @@ class StewardTextNamesTest {
                 ),
                 PostAsClub("did:plc:draper", "Draper Trail Alliance").label,
                 AppText.named("trail_report_from_club", AppText.written("Draper Trail Alliance")),
+            )
+    }
+
+    /** A race organizer's line (segments/trail-updates): ahead of its window, inside it, without an end or a status, named or not. */
+    private fun raceTexts(closed: TrailStewardship): List<AppText> {
+        val race =
+            closed.copy(
+                role = GrantRole.RACE_ORGANIZER,
+                race = TrailStewardshipRace(windowEnd = now + 3.hours),
+                status =
+                    StewardStatus(
+                        OfficialTrailState.CLOSED,
+                        setAt = now,
+                        update = update,
+                        startsAt = now - 1.hours,
+                        endsAt = now + 3.hours,
+                    ),
+            )
+        val raceAhead = race.copy(status = race.status?.copy(startsAt = now + 1.days))
+        val raceLines =
+            listOf(race, raceAhead, race.copy(status = race.status?.copy(endsAt = null)), race.copy(status = null))
+                .flatMap { listOf(it, it.copy(race = it.race?.copy(name = "Corner Canyon Classic"))) }
+                .map { TrailStewardTexts.raceOrganizerLine(it, now, zone).text } +
+                TrailStewardTexts.raceOrganizerLine(race.copy(status = race.status?.copy(state = OfficialTrailState.OPEN)), now, zone).text
+        return raceLines +
+            listOf(
+                // Scheduled and race closures (segments/trail-updates), ahead of their start, in effect, ending another day.
+                TrailStewardTexts.statusTitle(
+                    StewardStatus(
+                        OfficialTrailState.CLOSED,
+                        setAt = now,
+                        update = update,
+                        startsAt = now + 3.days,
+                        endsAt = now + 3.days + 7.hours,
+                    ),
+                    now,
+                    zone,
+                ),
+                TrailStewardTexts.statusTitle(
+                    StewardStatus(OfficialTrailState.CLOSED, setAt = now, update = update, startsAt = now - 1.hours, endsAt = now + 2.days),
+                    now,
+                    zone,
+                ),
+                ClubStewardTexts.raceWindow(now, now + 7.hours, zone),
+                ClubStewardTexts.raceWindow(now, now + 3.days, zone),
             )
     }
 
@@ -140,7 +189,17 @@ class StewardTextNamesTest {
         val trail = ApplicationTrail("at://did:plc:importer/app.activitytracker.feed.path/clark", "Clark's Trail", picked = true)
         val ready = application.copy(picked = persistentListOf(trail), textsFit = true)
         return listOf(groups.closedHeading, groups.openHeading, row.spoken, row.changeStatus) +
+            ClubTrailsSamples.variants.values.flatMap { club ->
+                club.trailGroups.races.flatMap { race -> listOf(race.line, race.post) + race.rows.map { it.line } } +
+                    listOfNotNull(club.statusSheet?.scheduleHeld, club.statusSheet?.scheduleNote)
+            } +
             listOf(
+                AppText.named("steward_schedule_far"),
+                sheet.scheduleLabel,
+                sheet.scheduleLine,
+                sheet.startsLabel,
+                sheet.endsLabel,
+                sheet.timeLabel(7 * 60),
                 sheet.openLabel,
                 sheet.closedLabel,
                 sheet.reopensLabel,

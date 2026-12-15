@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
+import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.fixtures.fakeLeaderboardEntry
 import io.github.solcott.activitytracker.app.fixtures.fakeMayorEntry
@@ -30,7 +31,8 @@ class SegmentBoardTextNamesTest {
                 listOfNotNull(SegmentBoardTexts.type("ride", listOf("ride", SegmentBoard.E_BIKE))) +
                 LeaderboardBracketTexts.ageGroup(null) +
                 UnitSystem.entries.map { LeaderboardBracketTexts.weightClass(null, it) } +
-                LeaderboardBracketTexts.gender(null)
+                LeaderboardBracketTexts.gender(null) +
+                listOf(false, true).map(RankBoardTexts::raceEfforts)
         val texts =
             choices.flatMap { choice -> choice.options.map { it.label } } +
                 SegmentBoardTexts.mayorsExplained +
@@ -38,6 +40,7 @@ class SegmentBoardTextNamesTest {
                 SegmentBoardTexts.reached(fakeMayorEntry(rank = 2)) +
                 SegmentBoardTexts.efforts(fakeMayorEntry()) +
                 SegmentBoardTexts.effortDay(fakeLeaderboardEntry()) +
+                listOfNotNull(SegmentBoardTexts.raceMark(fakeLeaderboardEntry().copy(race = true))) +
                 UnitSystem.entries.map { StarredSegmentsTexts.summary(SegmentSamples.segment, it) } +
                 StarredSegmentsTexts.summary(SegmentSamples.lift.content.data!!, UnitSystem.Metric)
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }

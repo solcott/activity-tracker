@@ -175,6 +175,10 @@ struct PathPage: View {
                 if let landManager = state.landManager {
                     StewardLineView(line: landManager) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
                 }
+                // A race organizer's line between them, while its course grant counts here.
+                if let raceOrganizer = state.raceOrganizer {
+                    StewardLineView(line: raceOrganizer) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
+                }
                 if let steward = state.steward {
                     StewardLineView(line: steward) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
                 }

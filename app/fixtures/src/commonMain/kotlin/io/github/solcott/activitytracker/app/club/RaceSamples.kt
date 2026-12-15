@@ -274,6 +274,7 @@ object RaceSamples {
                         windowStartMinute = 7 * 60,
                         windowEndDate = LocalDate(2026, 5, 16),
                         windowEndMinute = 14 * 60,
+                        organizerVerified = true,
                     )
             return mapOf(
                 "race" to form,

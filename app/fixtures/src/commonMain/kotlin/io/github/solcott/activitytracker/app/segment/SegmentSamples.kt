@@ -785,7 +785,34 @@ object SegmentLeaderboardSamples {
                     viewerEntry = viewer,
                 )
             val ownRow = SegmentLeaderboardState(name, entries = PagedStates.loaded(entries, BoardMeta(entries[1]), PagedStates.NEXT))
+            // A segment on a granted race's course (segments/segment-leaderboards): race efforts shown and marked, then hidden.
+            val racedEntries =
+                listOf(
+                    fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.BOB), elapsed = 221).copy(race = true),
+                    fakeLeaderboardEntry(2, fakeProfileBasic(Fixed.CAROL), elapsed = 230),
+                    fakeLeaderboardEntry(3, fakeProfileBasic(DAVE, displayName = "Dave"), elapsed = 244).copy(race = true),
+                    fakeLeaderboardEntry(4, fakeProfileBasic(ERIN, displayName = "Erin"), elapsed = 262),
+                )
+            val raced =
+                SegmentLeaderboardState(
+                    name,
+                    filters = BoardFilterFields(BoardKind.Leaderboard, board = SegmentSportGroup.RIDE, raced = true),
+                    entries = PagedStates.end(racedEntries, BoardMeta<LeaderboardEntry>(null, raced = true)),
+                )
+            val hiddenEntries =
+                listOf(
+                    fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.CAROL), elapsed = 230),
+                    fakeLeaderboardEntry(2, fakeProfileBasic(Fixed.BOB), elapsed = 248),
+                    fakeLeaderboardEntry(3, fakeProfileBasic(ERIN, displayName = "Erin"), elapsed = 262),
+                    fakeLeaderboardEntry(4, fakeProfileBasic(DAVE, displayName = "Dave"), elapsed = 275),
+                )
             return mapOf(
+                "raced" to raced,
+                "racedHidden" to
+                    raced.copy(
+                        filters = raced.filters.copy(raceEffortsHidden = true),
+                        entries = PagedStates.end(hiddenEntries, BoardMeta<LeaderboardEntry>(null, raced = true)),
+                    ),
                 "bestLaps" to LapTrackSamples.bestLaps,
                 "filtered" to filtered,
                 "firstPage" to filtered.copy(entries = PagedStates.loading(), viewerEntry = null),

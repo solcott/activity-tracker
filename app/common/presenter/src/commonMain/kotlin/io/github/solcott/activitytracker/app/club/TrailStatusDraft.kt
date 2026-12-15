@@ -87,9 +87,12 @@ internal constructor(
     fun postedAs(club: String, now: Instant): AppText =
         ClubStewardTexts.postedAs(club, reopensOn?.takeIf { closed == true }, now.toLocalDateTime(zone).date)
 
-    /** The update this draft posts on [subjects], carrying the condition [conditions] (the host's choice of [tags]). */
-    internal fun update(subjects: List<AtUri>, conditions: List<String>): TrailUpdateDraft {
-        val reopens = reopensOn?.takeIf { closed == true }
+    /**
+     * The update this draft posts on [subjects], carrying the condition [conditions] (the host's choice of [tags]) and, when the host
+     * schedules it, its [schedule] in place of the reopening day.
+     */
+    internal fun update(subjects: List<AtUri>, conditions: List<String>, schedule: TrailSchedule? = null): TrailUpdateDraft {
+        val reopens = reopensOn?.takeIf { closed == true && schedule == null }
         return TrailUpdateDraft(
             subjects = subjects,
             closed = closed,
@@ -97,8 +100,10 @@ internal constructor(
             notice = notice.text.toString(),
             conditions = conditions,
             photos = photos.map { it.photo.toNewPhoto() },
-            // Shown through the reopening day, so a trail reopening today still shows closed until then.
-            until = reopens?.plus(1, DateTimeUnit.DAY)?.atStartOfDayIn(zone),
+            // Shown through the reopening day, so a trail reopening today still shows closed until then; a scheduled one until it ends.
+            until = schedule?.endsAt ?: reopens?.plus(1, DateTimeUnit.DAY)?.atStartOfDayIn(zone),
+            startsAt = schedule?.startsAt,
+            endsAt = schedule?.endsAt,
         )
     }
 
@@ -114,7 +119,10 @@ internal constructor(
         onClose()
     }
 
-    /** Handles an event every host's sheet shares; false for one the host handles ([TrailStatusEvent.TogglePick], DonePicking). */
+    /**
+     * Handles an event every host's sheet shares; false for one the host handles ([TrailStatusEvent.TogglePick], DonePicking, and the
+     * Schedule events, which only Our trails offers).
+     */
     fun onEvent(event: TrailStatusEvent): Boolean {
         when (event) {
             TrailStatusEvent.Close -> close()
@@ -137,11 +145,17 @@ internal constructor(
             TrailStatusEvent.SignInAsClub -> signInFlow.start()
             TrailStatusEvent.DismissError -> error = null
             is TrailStatusEvent.TogglePick,
-            TrailStatusEvent.DonePicking -> return false
+            TrailStatusEvent.DonePicking,
+            is TrailStatusEvent.SetScheduled,
+            is TrailStatusEvent.ScheduleDateChanged,
+            is TrailStatusEvent.ScheduleTimeChanged -> return false
         }
         return true
     }
 }
+
+/** A scheduled update's Starts and Ends (segments/trail-updates), as the host that offers Schedule sets them. */
+data class TrailSchedule(val startsAt: Instant?, val endsAt: Instant?)
 
 /** A photo picked for a status update, named by [key] in events. */
 data class StatusPhoto(val key: String, val photo: PickedPhoto)
@@ -162,6 +176,7 @@ fun rememberTrailStatusDraft(
     flights: SingleFlight,
     subjects: () -> List<AtUri>,
     conditions: (Set<String>) -> List<String>,
+    schedule: () -> TrailSchedule? = { null },
     afterPost: (TrailUpdateDraft, AtUri) -> Unit = { _, _ -> },
     onClose: () -> Unit = {},
 ): TrailStatusDraft {
@@ -181,12 +196,13 @@ fun rememberTrailStatusDraft(
         }
     val currentSubjects by rememberUpdatedState(subjects)
     val currentConditions by rememberUpdatedState(conditions)
+    val currentSchedule by rememberUpdatedState(schedule)
     val posted by rememberUpdatedState(afterPost)
     draft.onClose = onClose
 
     fun post() {
         val clubDid = club ?: return
-        val update = draft.update(currentSubjects(), currentConditions(draft.tags))
+        val update = draft.update(currentSubjects(), currentConditions(draft.tags), currentSchedule())
         draft.error = null
         flights.launchAsClub(
             TrailStatusEvent.Post,

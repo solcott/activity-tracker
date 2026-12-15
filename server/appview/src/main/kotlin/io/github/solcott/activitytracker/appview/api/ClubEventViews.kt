@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.CourseGrants
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
@@ -20,7 +21,9 @@ import io.github.solcott.activitytracker.appview.db.leftGroup
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.PACE_GROUPS
 import io.github.solcott.activitytracker.appview.index.UTC
+import io.github.solcott.activitytracker.appview.segments.CourseGrantState
 import io.github.solcott.activitytracker.appview.segments.actingClubsOf
+import io.github.solcott.activitytracker.appview.segments.grantEndOf
 import io.github.solcott.activitytracker.appview.segments.linkable
 import io.github.solcott.activitytracker.appview.segments.notCancelled
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -38,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubEventViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubEventsWhen
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.CourseGrantView
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
@@ -416,6 +420,8 @@ class ClubEventViews(
         val now = clock.now().toEpochMilliseconds()
         val managing = roles.any { it in ClubRole.MANAGERS }
         val canRace = managing && raceOrganizerClubs(listOf(club)).isNotEmpty()
+        // The course grant's state goes to the club's owners, admins and moderators alone (segments/trail-updates).
+        val grants = if (managing) courseGrantViewsOf(races.keys) else emptyMap()
         return rows.map { row ->
             val rkey = row[ClubEvents.rkey]
             val cap = row[ClubEvents.cap]
@@ -447,7 +453,10 @@ class ClubEventViews(
                 canRsvp = member && status != CalendarEventStatus.CANCELLED,
                 canEdit = managing,
                 indexedAt = Instant.fromEpochMilliseconds(row[ClubEvents.indexedAt]),
-                race = races[row[ClubEvents.uri]]?.let { raceViewOf(it, row[ClubEvents.status], viewer, now) },
+                race =
+                    races[row[ClubEvents.uri]]?.let {
+                        raceViewOf(it, row[ClubEvents.status], viewer, now).copy(courseGrant = grants[row[ClubEvents.uri]])
+                    },
                 canRace = canRace.takeIf { it },
                 description = row[ClubEvents.description],
                 meetingPoint = point,
@@ -678,3 +687,23 @@ class CalendarFeedTokens(secret: String) {
         fun hash(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).toHexString()
     }
 }
+
+/**
+ * The course grants of [events] as their club's organizers see them (`club.defs#courseGrantView`): the operator's state (waiting again
+ * after a change to the course or window, `changed` while an earlier decision stands behind it) and when the grant ends. Never the
+ * request's text.
+ */
+internal fun JdbcTransaction.courseGrantViewsOf(events: Collection<String>): Map<String, CourseGrantView> =
+    if (events.isEmpty()) emptyMap()
+    else
+        CourseGrants.selectAll()
+            .where { CourseGrants.eventUri inList events.distinct() }
+            .associate {
+                val state = it[CourseGrants.state]
+                it[CourseGrants.eventUri] to
+                    CourseGrantView(
+                        state,
+                        windowEnd = Instant.fromEpochMilliseconds(grantEndOf(it[CourseGrants.windowEnd])),
+                        changed = true.takeIf { _ -> state == CourseGrantState.WAITING && it[CourseGrants.decidedAt] != null },
+                    )
+            }

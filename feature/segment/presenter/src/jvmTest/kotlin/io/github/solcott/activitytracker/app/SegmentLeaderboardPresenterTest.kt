@@ -10,12 +10,15 @@ import app.cash.turbine.Event
 import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
+import io.github.solcott.activitytracker.app.segment.SegmentBoardTexts
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardEvent
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardPresenter
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardState
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.lexicon.Did
@@ -54,6 +57,9 @@ class SegmentLeaderboardPresenterTest {
     private var failingMore = false
     /** Holds the this-year board's answer until completed, while set. */
     private var yearGate: CompletableDeferred<Unit>? = null
+    /** Whether the segment has been on a granted race's course (segments/segment-leaderboards): Bob's lead is a race effort. */
+    private var raced = false
+
     /** Each request's query parameters, in order. */
     private val requests = mutableListOf<Map<String, String>>()
 
@@ -79,8 +85,15 @@ class SegmentLeaderboardPresenterTest {
                         val params = request.url.parameters.entries().associate { it.key to it.value.single() }
                         requests += params
                         val board = params["board"] ?: "ride"
-                        val meta = """"board":"$board","boards":[$listed]"""
+                        val meta = """"board":"$board","boards":[$listed]""" + if (raced) ""","raced":true""" else ""
                         when {
+                            raced && params["raceEfforts"] == "hidden" ->
+                                respond("""{"entries":[${entry(1, "carol", 210)},${entry(2, "bob", 230)}],$meta}""", headers = json)
+                            raced ->
+                                respond(
+                                    """{"entries":[${entry(1, "bob", 200).dropLast(1)},"race":true},${entry(2, "carol", 210)}],$meta}""",
+                                    headers = json,
+                                )
                             failing -> respond("""{"error":"InternalError"}""", HttpStatusCode.InternalServerError, json)
                             params["period"] == LeaderboardPeriod.THIS_YEAR -> {
                                 yearGate?.await()
@@ -391,6 +404,57 @@ class SegmentLeaderboardPresenterTest {
             val state = awaitUntil { it.answered }
             state.eventSink(SegmentLeaderboardEvent.OpenActivity(state.entries.items.first().effort.activity))
             assertEquals(ActivityDetailScreen("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3ka"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRacedSegmentOffersTheRaceEffortsChipLastAndMarksItsRaceEfforts() = runTest {
+        raced = true
+        val segments = segments()
+        presenterTestOf({ SegmentLeaderboardPresenter(screen, FakeNavigator(screen), segments) }) {
+            val shown = awaitUntil { it.answered }
+            val chip = assertNotNull(shown.filters.raceEffortsChoice, "a raced segment offers the chip")
+            assertEquals(AppText.named("leaderboard_race_efforts_shown"), chip.label)
+            assertFalse(chip.narrows)
+            assertEquals(listOf(AppText.named("race_badge"), null), shown.entries.items.map(SegmentBoardTexts::raceMark))
+            assertNull(requests.single()["raceEfforts"], "shown is the default, left out")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun hidingRaceEffortsAsksForTheBoardWithoutThemAndKeepsTheChipMarked() = runTest {
+        raced = true
+        val segments = segments()
+        presenterTestOf({ SegmentLeaderboardPresenter(screen, FakeNavigator(screen), segments) }) {
+            val shown = awaitUntil { it.answered }
+            shown.filters.eventSink(shown.filters.raceEffortsEvent(RankBoardTexts.RACE_EFFORTS_HIDDEN))
+            val hidden = awaitUntil {
+                it.answered && it.filters.raceEffortsHidden && it.entries.items.firstOrNull()?.athlete?.handle?.value == "carol.test"
+            }
+            assertEquals("hidden", requests.last()["raceEfforts"])
+            val chip = assertNotNull(hidden.filters.raceEffortsChoice, "the chip stays while hidden")
+            assertTrue(chip.narrows, "marked while hidden")
+            assertEquals(AppText.named("leaderboard_race_efforts_hidden"), chip.label)
+            assertEquals(listOf(1, 2), hidden.entries.items.map { it.rank }, "ranks counted without race efforts")
+            cancelAndIgnoreRemainingEvents()
+        }
+        // Opened again: race efforts are shown.
+        presenterTestOf({ SegmentLeaderboardPresenter(screen, FakeNavigator(screen), segments) }) {
+            val again = awaitUntil { it.answered }
+            assertFalse(again.filters.raceEffortsHidden)
+            assertNull(requests.last()["raceEfforts"])
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anOrdinarySegmentOffersNoRaceEffortsChip() = runTest {
+        val segments = segments()
+        presenterTestOf({ SegmentLeaderboardPresenter(screen, FakeNavigator(screen), segments) }) {
+            val first = awaitUntil { it.answered }
+            assertNull(first.filters.raceEffortsChoice)
             cancelAndIgnoreRemainingEvents()
         }
     }
