@@ -212,6 +212,9 @@ class EditActivityPresenterTest {
     /** The venues `searchSiteNames` finds by name. */
     private var foundVenues = emptyList<String>()
 
+    /** Holds each `searchSiteNames` until completed, so the test sees the search in flight. */
+    private var siteSearchGate = CompletableDeferred(Unit)
+
     private fun venueView(rkey: String, name: String, lat: Int = 476120000, lng: Int = -1223350000): String =
         """{"uri":"at://did:plc:importer/${Nsid.FEED_SITE}/$rkey","cid":"bafyvenue","kind":"venue",""" +
             """"creator":{"did":"did:plc:importer","handle":"importer.test"},""" +
@@ -265,6 +268,7 @@ class EditActivityPresenterTest {
                         else respond("""{"crags":$activityCrags}""", headers = json)
 
                     "/xrpc/${Nsid.FEED_SEARCH_SITE_NAMES}" -> {
+                        siteSearchGate.await()
                         val venues = request.url.parameters.getAll("kinds").orEmpty().contains("venue")
                         respond("""{"sites":${if (venues) foundVenues else foundCrags}}""", headers = json)
                     }
@@ -1674,6 +1678,24 @@ class EditActivityPresenterTest {
             assertFalse(assertNotNull(expectMostRecentItem().ticks?.add).noResults)
             searchGate.complete(Unit)
             awaitUntil { it.ticks?.add?.noResults == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A venue search says No results only once it has answered, not while it is on its way. */
+    @Test
+    fun venueNoResultsWaitsForTheSearchsAnswer() = runTest {
+        record = poolSwim
+        permission = false
+        siteSearchGate = CompletableDeferred()
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val venue = assertNotNull(awaitUntil { it.venue?.loading == false }.venue)
+            venue.query.setTextAndPlaceCursorAtEnd("east")
+            awaitUntil { it.venue?.query?.text?.toString() == "east" }
+            testScheduler.advanceUntilIdle()
+            assertFalse(assertNotNull(expectMostRecentItem().venue).noResults)
+            siteSearchGate.complete(Unit)
+            awaitUntil { it.venue?.noResults == true }
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -1,6 +1,10 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.OnKeyChange
 import io.github.solcott.uistate.Page
@@ -36,3 +40,21 @@ fun <T, M> rememberSearchPaging(
             emit(load(cursor))
         }
     }
+
+/**
+ * The results of [search] for [query], whole rather than a page at a time, a moment after typing pauses ([SEARCH_DEBOUNCE]), restarted by a
+ * new [query] or one of [keys]: empty for a blank [query], and null while the search is on its way and after it failed, so a screen says No
+ * results only for an answer.
+ */
+@Composable
+fun <T> rememberSearchResults(query: String, vararg keys: Any?, search: suspend (query: String) -> List<T>): List<T>? {
+    val latestSearch by rememberUpdatedState(search)
+    val results by
+        produceState<List<T>?>(emptyList(), query, *keys) {
+            value = if (query.isEmpty()) emptyList() else null
+            if (query.isEmpty()) return@produceState
+            delay(SEARCH_DEBOUNCE)
+            value = runSuspendCatching { latestSearch(query) }.getOrNull()
+        }
+    return results
+}

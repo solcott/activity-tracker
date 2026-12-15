@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.record.TickSheet
 import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.TicksTexts
+import io.github.solcott.activitytracker.app.rememberSearchResults
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.site.RoutePicks
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
@@ -40,7 +41,6 @@ import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 
 /**
  * Edit activity's Routes strip (climbing/route-ticks): the field it shows, the ticks to save when the athlete changed them ([change]), and
@@ -169,7 +169,7 @@ internal fun rememberEditTicks(
     val cragUri = chosenCrag?.uri
     val adding = offered && edits.adding
     val cragRoutes = rememberCragRoutes(cragUri?.takeIf { adding }, routes)
-    val results = rememberRouteSearch(trimmed.takeIf { adding }.orEmpty(), cragUri, routes)
+    val results = rememberSearchResults(trimmed.takeIf { adding }.orEmpty(), cragUri) { routes.search(it, cragUri?.let(::AtUri)) }
     // Read in composition, so typing a note publishes a new state (Add follows its limit).
     note.text.toString()
     TakePickedRoute(picks, cragUri?.takeIf { offered }, edits, note)
@@ -278,21 +278,3 @@ private fun rememberCragRoutes(crag: String?, routes: RouteRepository): List<Rou
         }
     return listed
 }
-
-/**
- * The routes named [query], those at [crag] first, a moment after the athlete stops typing; empty for a blank query, null while the search
- * is on its way and after it failed, so No results shows only for an answer.
- */
-@Composable
-private fun rememberRouteSearch(query: String, crag: String?, routes: RouteRepository): List<RouteView>? {
-    val results by
-        produceState<List<RouteView>?>(emptyList(), query, crag) {
-            value = if (query.isEmpty()) emptyList() else null
-            if (query.isEmpty()) return@produceState
-            delay(SEARCH_DEBOUNCE_MS)
-            value = runSuspendCatching { routes.search(query, crag?.let(::AtUri)) }.getOrNull()
-        }
-    return results
-}
-
-private const val SEARCH_DEBOUNCE_MS = 300L

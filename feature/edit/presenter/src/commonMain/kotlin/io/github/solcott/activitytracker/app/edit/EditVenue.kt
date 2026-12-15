@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.record.VenueEvent
 import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.record.VenueNoun
 import io.github.solcott.activitytracker.app.record.VenueOption
+import io.github.solcott.activitytracker.app.rememberSearchResults
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.VenueChange
@@ -26,16 +27,13 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityVenues
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
-import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.admits
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
-import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 
 /**
  * Edit activity's Venue strip (sites/venues): the field it shows, the pick to save when the athlete changed it, and whether one is named.
@@ -74,7 +72,8 @@ internal fun rememberEditVenue(
     val listed = rememberActivityVenues(uri?.takeIf { offered }, picks)
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
-    val results = rememberVenueSearch(trimmed.takeIf { offered }.orEmpty(), facilities, nearby.fix, picks)
+    val results =
+        rememberSearchResults(trimmed.takeIf { offered }.orEmpty(), facilities, nearby.fix) { picks.search(it, facilities, nearby.fix) }
     val matchingOff = rememberMatchingOff(offered, segmentPrefs)
     val seeded = seededPick(shown)
     val pick = picked ?: seeded
@@ -83,7 +82,7 @@ internal fun rememberEditVenue(
     rememberPickedName(pick?.site?.takeIf { offered && it !in known }, sites)?.let(known::keep)
     if (!offered) return remember { EditVenue(null, null, false) }
 
-    val listedOptions = VenueOptions.of(listed, nearby.near, results)
+    val listedOptions = VenueOptions.of(listed, nearby.near, results.orEmpty())
     listedOptions.all.forEach(known::keep)
     val field =
         VenueField(
@@ -98,7 +97,7 @@ internal fun rememberEditVenue(
             askPermission = nearby.askPermission,
             query = query,
             results = listedOptions.results,
-            noResults = trimmed.isNotEmpty() && results.isEmpty(),
+            noResults = trimmed.isNotEmpty() && results?.isEmpty() == true,
         ) { event ->
             if (event is VenueEvent.Pick) picked = VenueChange(event.uri) else nearby.onEvent(event, flights, facilities)
         }
@@ -140,18 +139,3 @@ private fun rememberPickedName(uri: String?, sites: SiteRepository): VenueOption
         }
     return read
 }
-
-/** The venues named [query] holding any of [facilities], nearest [near] first within a match, a moment after the athlete stops typing. */
-@Composable
-private fun rememberVenueSearch(query: String, facilities: ImmutableList<String>, near: GeoPoint?, picks: VenuePicks): List<SiteView> {
-    val results by
-        produceState(emptyList<SiteView>(), query, near) {
-            value = emptyList()
-            if (query.isEmpty()) return@produceState
-            delay(SEARCH_DEBOUNCE_MS)
-            value = runSuspendCatching { picks.search(query, facilities, near) }.getOrNull().orEmpty()
-        }
-    return results
-}
-
-private const val SEARCH_DEBOUNCE_MS = 300L

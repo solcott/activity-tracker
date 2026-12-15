@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
@@ -13,6 +12,7 @@ import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.CragOption
 import io.github.solcott.activitytracker.app.record.CragSource
+import io.github.solcott.activitytracker.app.rememberSearchResults
 import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.CragChange
@@ -28,7 +28,6 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 
 /** Edit activity's Crag strip (sites/crags): the field it shows, and the pick to save when the athlete changed it. */
 internal class EditCrag(val field: CragField?, val change: CragChange?)
@@ -49,7 +48,7 @@ internal fun rememberEditCrag(shown: ActivityView?, type: ActivityType, sites: S
     val nearby = rememberNearbyCrags(uri?.takeIf { offered }, sites)
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
-    val results = rememberCragSearch(trimmed.takeIf { offered }.orEmpty(), sites)
+    val results = rememberSearchResults(trimmed.takeIf { offered }.orEmpty()) { sites.searchCrags(it) }
     if (!offered || shown == null) return remember { EditCrag(null, null) }
 
     val nearbyOptions = nearby.orEmpty().map { it.option() }
@@ -107,22 +106,6 @@ private fun sourceOf(chosen: CragOption?, pick: CragChange?): CragSource =
         else -> CragSource.Track
     }
 
-/**
- * The crags named [query], a moment after the athlete stops typing; empty for a blank query, null while the search is on its way and after
- * it failed, so No results shows only for an answer.
- */
-@Composable
-private fun rememberCragSearch(query: String, sites: SiteRepository): List<SiteView>? {
-    val results by
-        produceState<List<SiteView>?>(emptyList(), query) {
-            value = if (query.isEmpty()) emptyList() else null
-            if (query.isEmpty()) return@produceState
-            delay(SEARCH_DEBOUNCE_MS)
-            value = runSuspendCatching { sites.searchCrags(query) }.getOrNull()
-        }
-    return results
-}
-
 /** The crag an activity's visit names, as the strip lists it. */
 private fun SiteViewBasic.option(): CragOption = CragOption(uri.value, name, climbing?.area, boulder = CragTexts.isBoulderField(climbing))
 
@@ -137,5 +120,3 @@ private fun SiteView.option(distance: Int?, fromTrack: Boolean): CragOption =
         fromTrack = fromTrack,
         boulder = CragTexts.isBoulderField(record.climbing),
     )
-
-private const val SEARCH_DEBOUNCE_MS = 300L
