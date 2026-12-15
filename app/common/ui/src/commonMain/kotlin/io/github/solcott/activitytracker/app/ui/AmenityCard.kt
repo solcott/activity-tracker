@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.amenity.AmenityDetailLine
 import io.github.solcott.activitytracker.app.amenity.AmenityList
 import io.github.solcott.activitytracker.app.amenity.AmenityRow
-import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
@@ -75,9 +74,9 @@ fun LazyListScope.amenityCardItems(list: AmenityList?, side: Dp = CARD_SIDE, top
 fun amenityItemKeys(list: AmenityList?): List<String> =
     if (list == null) emptyList()
     else
-        listOf(HEADING_KEY) +
+        listOf(list.headingKey) +
             list.visibleRows.map(::amenityRowKey) +
-            listOfNotNull(SHOW_ALL_KEY.takeIf { list.showAll != null }, CREDIT_KEY.takeIf { list.credit != null })
+            listOfNotNull(list.showAllKey.takeIf { list.showAll != null }, list.creditKey.takeIf { list.credit != null })
 
 /** The lazy item key of [row] in [amenityCardItems]. */
 fun amenityRowKey(row: AmenityRow): String = "amenity:${row.id}"
@@ -86,13 +85,13 @@ fun amenityRowKey(row: AmenityRow): String = "amenity:${row.id}"
 @Composable
 private fun AmenityPart(list: AmenityList, key: String, last: Boolean, side: Dp, top: Dp = 0.dp) {
     when (key) {
-        HEADING_KEY ->
+        list.headingKey ->
             AmenityHeading(
                 list,
                 Modifier.padding(top = top).fillMaxWidth().lazyCardRow(first = true, last = last, side).padding(top = 12.dp, bottom = 4.dp),
             )
-        SHOW_ALL_KEY -> ShowAll(list, Modifier.fillMaxWidth().lazyCardRow(first = false, last = last, side))
-        CREDIT_KEY ->
+        list.showAllKey -> ShowAll(list, Modifier.fillMaxWidth().lazyCardRow(first = false, last = last, side))
+        list.creditKey ->
             AmenityCredit(list, Modifier.fillMaxWidth().lazyCardRow(first = false, last = last, side).padding(top = 8.dp, bottom = 12.dp))
         else ->
             list.visibleRows
@@ -162,7 +161,7 @@ private fun AmenityRowItem(list: AmenityList, row: AmenityRow, modifier: Modifie
                     }
                 }
                 .highlightInset(placement = HighlightPlacement.Fill),
-            mark = BrowseMark.Amenity(row.glyph),
+            mark = row.mark,
             value = row.value,
             control = row.end?.let { end -> { Text(end.string(), style = MaterialTheme.typography.titleSmall) } },
         )
@@ -173,25 +172,29 @@ private fun AmenityRowItem(list: AmenityList, row: AmenityRow, modifier: Modifie
 }
 
 /**
- * An open amenity's lines (places/amenities): each detail as its label and value (a website or phone a link), its source muted, then the
- * outlined Directions handing its point to the system's maps. The map browse card and the enlarged segment map's card show the same.
+ * An open amenity's lines (places/amenities): each detail as its label and value (a website or phone a link), OpenStreetMap's description
+ * when it has one, its source muted, then the outlined Directions handing its point to the system's maps (none for a rapid). The map browse
+ * card and the enlarged segment map's card show the same.
  */
 @Composable
 fun AmenityOpenLines(row: AmenityRow, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         row.details.forEach { DetailLine(it) }
+        row.about?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
         Text(
             row.source.string(),
             Modifier.padding(top = 4.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        AppSecondaryButton(
-            onClick = { uriHandler.openUri(row.directionsUrl) },
-            Modifier.padding(top = 4.dp).testTag(TestTags.AMENITY_DIRECTIONS),
-        ) {
-            Text(row.directions.string())
+        if (row.offersDirections) {
+            AppSecondaryButton(
+                onClick = { uriHandler.openUri(row.directionsUrl) },
+                Modifier.padding(top = 4.dp).testTag(TestTags.AMENITY_DIRECTIONS),
+            ) {
+                Text(row.directions.string())
+            }
         }
     }
 }
@@ -217,8 +220,14 @@ private fun DetailLine(line: AmenityDetailLine) {
     }
 }
 
-private const val HEADING_KEY = "amenities:heading"
-private const val SHOW_ALL_KEY = "amenities:showAll"
-private const val CREDIT_KEY = "amenities:credit"
+/** The card's own keys, apart for each card, so a page's Rapids and Along the way cards share one lazy list. */
+private val AmenityList.headingKey: String
+    get() = "amenities:$card:heading"
+
+private val AmenityList.showAllKey: String
+    get() = "amenities:$card:showAll"
+
+private val AmenityList.creditKey: String
+    get() = "amenities:$card:credit"
 
 private val CARD_SIDE = 16.dp

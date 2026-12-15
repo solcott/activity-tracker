@@ -22,7 +22,8 @@ private fun PathStates(@PreviewParameter(PathStates::class) state: PathState) {
     ScreenPreview { PathUi(state) }
 }
 
-class PathStates : OtherSamples<PathState>(PathSamples.variants)
+/** Every sample but a whitewater section's, which [WhitewaterScreenshots] renders in US units as its samples are written. */
+class PathStates : OtherSamples<PathState>(PathSamples.variants.filterKeys { it !in PathSamples.riverKeys })
 
 /** The Trail page with its segments' conditions (segments/trail-reports): the card at the head of the list and Closed on the map. */
 @PreviewTest

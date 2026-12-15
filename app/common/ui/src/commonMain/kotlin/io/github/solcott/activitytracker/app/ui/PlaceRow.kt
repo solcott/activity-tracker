@@ -90,7 +90,7 @@ fun PlaceRow(
                     // Centred on the name's first line, so a wrapped name and the line under it start under the name; as wide as a
                     // swatch, so a ring's or an unrated row's name lines up with a trail's. An amenity's tile is larger, and its rows
                     // are only ever beside other amenities', so its slot is the tile's.
-                    val amenity = mark is BrowseMark.Amenity
+                    val amenity = mark is BrowseMark.Amenity || mark is BrowseMark.Rapid
                     val nameLine = with(LocalDensity.current) { nameStyle.lineHeight.toDp() }
                     Box(
                         Modifier.align(Alignment.Top)
@@ -193,7 +193,7 @@ private val BrowseMark.draws: Boolean
 /**
  * A place's mark: a trail's rating swatch (nothing when unrated), a dive site's violet ring, holding cave diving's line arrow at a cave or
  * cavern (cave-dive-sites; decorative, since the row's line names the type), a summit's or pass's granite swatch, or an amenity's neutral
- * tile holding its glyph (places/amenities).
+ * tile holding its glyph (places/amenities), or a graded rapid's class numeral in its place.
  */
 @Composable
 fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
@@ -205,6 +205,7 @@ fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
         is BrowseMark.Water -> WaterSwatch(mark.glyph, modifier)
         is BrowseMark.Venue -> VenueSwatch(mark.glyph, modifier)
         is BrowseMark.Amenity -> AmenityTile(mark.glyph, modifier)
+        is BrowseMark.Rapid -> RapidTile(mark.numeral, modifier)
     }
 }
 

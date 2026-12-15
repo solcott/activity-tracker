@@ -36,6 +36,7 @@ internal object TrailAttributesSanitizer {
         if (trail == null) return null
         val dates = datesOf(trail.openFrom, trail.openUntil)
         val seasons = trail.seasons?.filter { it in TrailSeason.all }?.distinct()?.ifEmpty { null }
+        val whitewaterClass = trail.whitewaterClass.within(1..TrailAttributes.MAX_WHITEWATER_CLASS)
         val cleaned =
             TrailAttributes(
                 surfaces = surfacesOf(trail.surfaces),
@@ -63,6 +64,12 @@ internal object TrailAttributesSanitizer {
                 openUntil = dates?.second,
                 operator = operatorOf(trail.operator),
                 website = websiteOf(trail.website),
+                whitewaterClass = whitewaterClass,
+                // Only when harder than the class, as the lexicon defines it (segments/trail-attributes).
+                whitewaterHardest =
+                    trail.whitewaterHardest.within(2..TrailAttributes.MAX_WHITEWATER_HARDEST)?.takeIf { hardest ->
+                        whitewaterClass == null || hardest > whitewaterClass
+                    },
             )
         // Each source only for a detail still held, and only an import's (segments/trail-attributes).
         val sources =

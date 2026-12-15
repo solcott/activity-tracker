@@ -20,7 +20,7 @@ struct BrowseSelectionCard: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(MapBrowseTexts.shared.clearSelection))
             }
-            Text(selection.line).font(.subheadline).foregroundStyle(.secondary)
+            Text(selection.line).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             let figures = selection.shownFigures
             if !figures.isEmpty {
                 FigureRow(figures, columns: BrowseSelectionCard.columns, font: .headline)

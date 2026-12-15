@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.preview.SessionPreviewSubUis
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.data.units.UnitSystem
 
 /**
  * The device every screenshot renders on: 2x (320dpi), not layoutlib's default 2.625x. Comparing and writing the images costs per pixel and
@@ -82,11 +83,12 @@ annotation class PreviewCardVariants
  * and now and then crashes trying to.
  */
 @Composable
-fun ScreenPreview(isNavRoot: Boolean = false, content: @Composable () -> Unit) {
+fun ScreenPreview(isNavRoot: Boolean = false, units: UnitSystem = UnitSystem.Metric, content: @Composable () -> Unit) {
     AppPreview(
         subUis = SessionPreviewSubUis,
         width = null,
         darkTheme = isSystemInDarkTheme(),
+        units = units,
         isNavRoot = isNavRoot,
         autoFocus = false,
         content = content,

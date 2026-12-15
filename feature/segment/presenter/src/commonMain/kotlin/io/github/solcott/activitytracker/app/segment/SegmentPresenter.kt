@@ -13,6 +13,7 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.amenity.AmenityCard
+import io.github.solcott.activitytracker.app.amenity.AmenityCards
 import io.github.solcott.activitytracker.app.amenity.AmenityPlace
 import io.github.solcott.activitytracker.app.amenity.rememberAmenityPicks
 import io.github.solcott.activitytracker.app.amenity.rememberAmenityRows
@@ -148,7 +149,11 @@ fun SegmentPresenter(
     val unitSystem by units.units.collectAsState()
     val alongFound = rememberPlaceAmenities(amenities, uri, reload.key)
     val amenityRows = rememberAmenityRows(alongFound, AmenityPlace.Segment, unitSystem, segment?.distanceMeters?.toDouble())
-    val amenityList = rememberAmenityPicks().list(amenityRows, AmenityCard.AlongTheWay)
+    // A river segment's rapids make their own card after the profile, sharing the selection (segments/segment-page).
+    val picks = rememberAmenityPicks()
+    val cards = remember(amenityRows) { AmenityCards.of(amenityRows) }
+    val rapidList = picks.list(cards.rapids, AmenityCard.Rapids)
+    val amenityList = picks.list(cards.along, AmenityCard.AlongTheWay)
 
     return SegmentState(
         content = content,
@@ -169,6 +174,7 @@ fun SegmentPresenter(
         timeGoal = timeGoal,
         amenities = amenityList,
         raceOrganizer = raceOrganizerLine(segment, clock),
+        rapids = rapidList,
     ) { event ->
         when (event) {
             SegmentEvent.Back -> navigator.pop()

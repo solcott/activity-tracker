@@ -210,6 +210,10 @@ private fun SegmentsMapLibre(
     // The selected and hovered runs: one small source, so a hover rebuilds a layer of a line or two.
     val highlighted = remember(selected, hovered, hoveredLines) { hoveredLines + listOfNotNull(selected, hovered) }
     val selectedData = remember(segments, highlighted) { featuresGeoJson(segments.filter { !it.lift && it.uri in highlighted }) }
+    val downstreamData =
+        remember(segments, selected, selectionHalo) {
+            featuresGeoJson(segments.filter { it.downstream && (!selectionHalo || it.uri == selected) })
+        }
     val ratings = TrailRatingColors.current()
     val plain = MaterialTheme.colorScheme.primary
     val liftColor = MaterialTheme.colorScheme.outline
@@ -316,6 +320,8 @@ private fun SegmentsMapLibre(
                     )
                 }
             }
+            // A section's downstream chevrons from zoom 12 (segments/segment-direction): on browse only along the selected section.
+            DownstreamChevronLayer("segments-downstream", downstreamData)
             // The spot a profile's readout marks (segments/path-profile), on top of every line.
             if (marker != null) {
                 key(marker) {

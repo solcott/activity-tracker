@@ -52,7 +52,9 @@ import io.github.solcott.activitytracker.app.record.GearOption
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.LapTimeFormat
+import io.github.solcott.activitytracker.app.segment.RiverTexts
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
+import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.segment.TrackTexts
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
@@ -90,6 +92,8 @@ import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.WarnReason
 import io.github.solcott.activitytracker.data.profile.DetailGroup
+import io.github.solcott.activitytracker.data.rivers.FlowTrend
+import io.github.solcott.activitytracker.data.rivers.RiverVerdict
 import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -119,6 +123,8 @@ import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
 import io.github.solcott.activitytracker.lexicon.app.PausedVerification
+import io.github.solcott.activitytracker.lexicon.app.RiverTrend
+import io.github.solcott.activitytracker.lexicon.app.RiverView
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
@@ -126,6 +132,7 @@ import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrackType
 import io.github.solcott.activitytracker.lexicon.app.TrackView
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
@@ -566,12 +573,66 @@ class SharedTextNamesTest {
                         units
                             .mapNotNull { AmenityTexts.row(amenity, place, it, 20_000.0) }
                             .flatMap { row ->
-                                listOfNotNull(row.title, row.line, row.end, row.value?.unit, row.source, row.spoken) +
+                                listOfNotNull(row.title, row.line, row.end, row.value?.unit, row.source, row.spoken, row.about) +
                                     row.shownDetails.flatMap { listOf(it.label, it.value) }
                             }
                     }
                 }
         assertAllExist(texts)
+    }
+
+    @Test
+    fun everyRiverWordNamesAString() {
+        val now = Instant.fromEpochSeconds(100_000)
+        val gauge =
+            RiverView(
+                usgsSite = "USGS-1",
+                gaugeName = "Gauge",
+                runnableFromLps = 1_000,
+                runnableToLps = 9_000,
+                flowLps = 5_000,
+                observedAt = now - 25.minutes,
+                trend = RiverTrend.RISING,
+            )
+        val trail = TrailAttributes(whitewaterClass = 3, whitewaterHardest = 4)
+        val blocks =
+            UnitSystem.entries.flatMap { units ->
+                listOf(
+                        gauge,
+                        gauge.copy(observedAt = now - 7.hours),
+                        gauge.copy(observedAt = now - 3.days),
+                        gauge.copy(flowLps = null, observedAt = null),
+                        gauge.copy(flowLps = 500),
+                        gauge.copy(flowLps = 20_000),
+                        null,
+                    )
+                    .map { RiverTexts.block(it, now, units) }
+            }
+        val texts =
+            blocks.flatMap { block ->
+                listOfNotNull(block.word, block.figure, block.trend, block.line) +
+                    listOfNotNull(block.bar).flatMap { listOf(it.low, it.range, it.high) }
+            } +
+                UnitSystem.entries.flatMap { units ->
+                    RiverTexts.signFigures(27_520, 47.0, 0.0, 11, units).flatMap { listOf(it.value, it.label) }
+                } +
+                FlowTrend.entries.map(RiverTexts::trend) +
+                RiverVerdict.entries.flatMap { listOf(RiverTexts.word(it), RiverTexts.nowWord(it)) } +
+                listOfNotNull(
+                    RiverTexts.kicker,
+                    RiverTexts.section,
+                    RiverTexts.classLabel,
+                    RiverTexts.downstreamOnly,
+                    RiverTexts.downstreamOnly(AppText.written("Paddle")),
+                    RiverTexts.noGauge,
+                    RiverTexts.classLine(trail),
+                    RiverTexts.signClass(trail)?.spoken,
+                    RiverTexts.signClass(TrailAttributes(whitewaterClass = 2))?.spoken,
+                    AmenityTexts.classSpoken(4),
+                )
+        assertAllExist(texts)
+        val missing = SpotGlyph.entries.map { it.drawable }.filterNot { it in Res.allDrawableResources }
+        assertTrue(missing.isEmpty(), "No drawable for $missing")
     }
 
     /** One of each amenity with every detail it can carry, at the start, partway and off its line. */
@@ -586,6 +647,8 @@ class SharedTextNamesTest {
                 hut = AmenityHut.ALPINE,
                 phone = "+1 555 0100",
                 website = "https://example.com",
+                whitewaterClass = 4,
+                about = "Scout from the right bank.",
             )
         return AmenityKind.all.flatMap { kind ->
             listOf(60, 19_900, 5_000).map { along ->

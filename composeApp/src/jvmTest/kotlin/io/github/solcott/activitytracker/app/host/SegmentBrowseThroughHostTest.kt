@@ -61,6 +61,7 @@ class SegmentBrowseThroughHostTest {
                                             TrackerPlaceLocator(tracker),
                                             repos.units,
                                             AmenityRepository(repos.clients),
+                                            kotlin.time.Clock.System,
                                         )
                                     }
                                 else -> IdlePresenter

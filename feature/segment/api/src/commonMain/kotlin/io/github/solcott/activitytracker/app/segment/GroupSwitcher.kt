@@ -36,6 +36,8 @@ data class GroupDirection(
     val forward: Boolean,
     val heading: SegmentHeading,
     val direction: SegmentDirection = SegmentDirection.of(heading, null),
+    /** Whether it's a paddle group's way, which a one-way paddle segment names "Downstream only" (segments/segment-direction). */
+    val paddle: Boolean = false,
 )
 
 /**
@@ -84,7 +86,7 @@ data class GroupSwitcher(
             options
                 .filter { it.sport == shown.sport }
                 .distinctBy { it.forward }
-                .map { GroupDirection(it.forward, it.heading, it.direction) }
+                .map { GroupDirection(it.forward, it.heading, it.direction, paddle = it.sport == SegmentSportGroup.PADDLE) }
                 .sortedBy { it.heading.ordinal }
 
     /** [uri] when it is one of the segment group's segments, so the page may show it; null otherwise. */
@@ -142,6 +144,7 @@ object GroupSwitcherTexts {
     /** A direction's choice ("Uphill", "Eastbound", "Clockwise"; segments/segment-direction). */
     fun direction(direction: GroupDirection): AppText = AppText.named("segment_heading_${direction.direction.word}")
 
-    /** A one-way sport group's one direction, shown as a choice that can't be made ("Uphill only"). */
-    fun oneWay(direction: GroupDirection): AppText = AppText.named("segment_one_way_${direction.direction.word}")
+    /** A one-way sport group's one direction, shown as a choice that can't be made ("Uphill only"; a paddle group's "Downstream only"). */
+    fun oneWay(direction: GroupDirection): AppText =
+        if (direction.paddle) RiverTexts.downstreamOnly else AppText.named("segment_one_way_${direction.direction.word}")
 }

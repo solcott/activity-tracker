@@ -22,7 +22,8 @@ struct SegmentMapView: View {
         return VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 if let map = content.routeMap {
-                    RouteMapView(map: map, height: nil, interactive: true, amenities: state.amenities, tapClosesAmenity: true)
+                    RouteMapView(
+                        map: map, height: nil, interactive: true, amenities: state.amenities.map(MapAmenities.init), tapClosesAmenity: true)
                 }
                 RefreshStatusView(state: state.content, errorKind: .LoadSegment, retry: retry).padding(SegmentMapLayout.margin)
             }

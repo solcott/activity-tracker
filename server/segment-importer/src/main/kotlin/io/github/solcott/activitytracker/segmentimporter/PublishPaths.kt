@@ -12,8 +12,10 @@ import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathCredit
+import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
+import io.github.solcott.activitytracker.lexicon.app.RiverGauge
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -283,13 +285,18 @@ private data class HeldPath(
     val photo: OfficialPhoto? =
         record["photo"]?.let { runCatching { AtJson.decodeFromJsonElement(OfficialPhoto.serializer(), it) }.getOrNull() }
 
+    /** A river's gauge and range (segments/whitewater-sections), as the record holds it; null for none or one that doesn't read. */
+    val river: RiverGauge? = record["river"]?.let { runCatching { AtJson.decodeFromJsonElement(RiverGauge.serializer(), it) }.getOrNull() }
+
     /** Its credits for other sources' pieces (segments/path-import); null for none or ones that don't read. */
     val credits: List<PathCredit>? =
         record["credits"]?.let { runCatching { AtJson.decodeFromJsonElement(CREDITS, it) }.getOrNull() }?.ifEmpty { null }
 
-    /** Whether its name, line, credits, sports, sections, description or photos ([planned]) differ from [path]'s. */
+    /** Whether its name, line, credits, sports, sections, description, river gauge or photos ([planned]) differ from [path]'s. */
     fun staleFor(path: PathEntry, planned: MediaPlan): Boolean =
         name != path.name ||
+            river != path.river ||
+            (path.river == null && "river" in record) ||
             lines != path.lines ||
             credits != path.credits ||
             sports != path.sports ||
@@ -348,6 +355,7 @@ internal fun pathRecord(
                 features = path.features?.ifEmpty { null },
                 description = path.description,
                 photo = photo,
+                river = path.river?.takeIf { path.kind == PathKind.RIVER },
             ),
         )
         .let { it as JsonObject }
@@ -411,10 +419,21 @@ internal class PathIndex(paths: List<PathEntry>) {
         Envelope().apply { for (point in points) expandToInclude(point.lng, point.lat) }
 }
 
-/** Reads [path] and publishes the paths it holds that segments need, printing what happened; throws what stopped it, after the summary. */
-internal suspend fun publishPathsFile(clients: Clients, path: File, rewrite: Boolean = false) {
+/**
+ * Reads [path] and publishes the paths it holds that segments need, printing what happened; throws what stopped it, after the summary. Each
+ * river path takes its gauge and range from [gauges], the region's gauge mapping file ([RiverGauges.fileFor] unless given; none when it
+ * doesn't exist), whose refused entries are listed with why.
+ */
+internal suspend fun publishPathsFile(clients: Clients, path: File, rewrite: Boolean = false, gauges: File? = null) {
     val file = path.bufferedReader().useLines { readPaths(it) }
-    val result = publishPaths(clients, file.paths, file.region, rewrite = rewrite)
+    val gaugeFile = gauges ?: RiverGauges.fileFor(file.region).takeIf { it.isFile }
+    val links = gaugeFile?.let { RiverGauges.link(RiverGauges.read(it), file.paths) }
+    if (gaugeFile != null && links != null) {
+        println("Linked ${links.byPath.size} river paths to gauges from $gaugeFile, ${links.refused.size} entries refused")
+        for (refusal in links.refused) println("Refused gauge entry $refusal")
+    }
+    val paths = file.paths.map { it.copy(river = links?.byPath?.get(it.id)) }
+    val result = publishPaths(clients, paths, file.region, rewrite = rewrite)
     println(
         "Published ${result.published.size} of ${file.region}'s ${file.paths.size} paths, refreshed ${result.refreshed.size}, " +
             "removed ${result.removed.size} and left ${result.released.size} to the other regions listing them; " +

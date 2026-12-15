@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabeledText
+import io.github.solcott.activitytracker.data.rivers.WhitewaterClass
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -34,6 +35,17 @@ sealed interface BrowseMark {
 
     /** An amenity's [glyph] in ink on a 26px neutral tile, never a sign's colours (places/amenities). */
     @Immutable data class Amenity(val glyph: AmenityGlyph) : BrowseMark
+
+    /**
+     * A graded rapid's class (1 to 6) in Roman numerals, bold in ink on the amenity's neutral tile where its glyph would be
+     * (places/amenities); never a trail rating's colours.
+     */
+    @Immutable
+    data class Rapid(val whitewaterClass: Int) : BrowseMark {
+        /** The class as the tile writes it: "IV". */
+        val numeral: String
+            get() = WhitewaterClass.roman(whitewaterClass).orEmpty()
+    }
 }
 
 /**
@@ -53,6 +65,10 @@ data class BrowseSelection(
     /** The amenity pinned, in the card's amenity form; null for a place's row. */
     val amenity: AmenityRow? = null,
 ) {
+    /** Whether the card offers Directions: an amenity's, but not a rapid's (places/amenities). */
+    val offersDirections: Boolean
+        get() = amenity?.offersDirections == true
+
     /** Whether the card offers Open: a place's row, never an amenity. */
     val offersOpen: Boolean
         get() = amenity == null
@@ -60,6 +76,10 @@ data class BrowseSelection(
     /** The amenity's glyph when the card is in its amenity form, for a native view that can't switch over a sealed type cheaply. */
     val amenityGlyph: AmenityGlyph?
         get() = (mark as? BrowseMark.Amenity)?.glyph
+
+    /** A graded rapid's numeral ("IV") when the card pins one, for a native view, which draws it on the tile in the glyph's place. */
+    val rapidNumeral: String?
+        get() = (mark as? BrowseMark.Rapid)?.numeral
 
     /** [figures] as a list Swift reads, a copy so an empty one never reaches Swift as the library's shared instance. */
     val shownFigures: List<LabeledText>

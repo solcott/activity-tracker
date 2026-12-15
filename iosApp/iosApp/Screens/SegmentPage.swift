@@ -7,7 +7,7 @@ import SwiftUI
 /// wider window the sign and the list in a 380-point column beside the map. The sheet's list, in the shared page's order: who looks after
 /// it, the segment group's choices, the Leaderboard and Mayor cards for an active run, the viewer's efforts, its Conditions
 /// (`TrailConditionsSection`, segments/trail-reports, with the report sheet over the page), the native elevation chart (`LineChartView`)
-/// headed by its high and low points, what's along it (`AmenitySection`, places/amenities, its discs on the map), its Trail details in their cards (`TrailDetailsSection`), the names (`PlaceNamesSection`, not for a
+/// headed by its high and low points, a river segment's Rapids and what's along it (`AmenitySection`, places/amenities, their discs on the map), its Trail details in their cards (`TrailDetailsSection`), the names (`PlaceNamesSection`, not for a
 /// lift), then who created it, its data's credit and licence, and the status of a segment that isn't active with Open the original. The
 /// bar shows Star and no title, since the sign names the page; the title stays for VoiceOver. Every word and condition is Kotlin's
 /// (`SegmentPageTexts`, `TrailReportTexts`, `EffortTexts`, `PlaceTexts`, `SegmentState`'s getters and `sign`), shared with the Compose
@@ -22,7 +22,7 @@ struct SegmentPage: View {
         ContentStateView(state.content, errorKind: .LoadSegment, retry: retry) {
             // The segment is read from the typed getter, never from the content's erased value.
             if let segment = state.segment, let sign = state.sign(units: stats.units) {
-                PlacePageLayout(sign: sign, routeMap: state.routeMap, amenities: state.amenities) {
+                PlacePageLayout(sign: sign, routeMap: state.routeMap, amenities: mapAmenities, downstream: state.downstream) {
                     SegmentSignLines(state: state, style: PlaceSignStyle.of(sign.look)) { send(SegmentEvent.OpenTrail(uri: $0)) }
                 } list: {
                     list(segment)
@@ -116,7 +116,11 @@ struct SegmentPage: View {
                         SectionHeader(Text(texts.extremes(profile: profile, units: stats.units)))
                     }
                 }
-                // What's along the segment in its direction (places/amenities), after the profile.
+                // A river segment's rapids in its direction (segments/segment-page), then what's along it (places/amenities), after
+                // the profile.
+                if let rapids = state.rapids {
+                    AmenitySection(list: rapids)
+                }
                 if let amenities = state.amenities {
                     AmenitySection(list: amenities)
                 }
@@ -139,12 +143,20 @@ struct SegmentPage: View {
                     SegmentFooter(state: state, segment: segment, openOriginal: { send(SegmentEvent.OpenOriginal.shared) })
                 }
             }
-            // An amenity selected on the map scrolls its open row into view.
-            .onChange(of: state.amenities?.selected) { _, selected in
+            // An amenity or rapid selected on the map scrolls its open row into view.
+            .onChange(of: state.rapids?.selected ?? state.amenities?.selected) { _, selected in
                 guard let selected else { return }
                 withAnimation { proxy.scrollTo(selected, anchor: .center) }
             }
         }
+    }
+
+    /// The map's discs: a river segment's rapids' numerals and what's along it, sharing one selection; none with neither.
+    private var mapAmenities: MapAmenities? {
+        guard state.rapids != nil || state.amenities != nil else { return nil }
+        return MapAmenities(
+            marks: state.amenityMarks.elements(as: AmenityMark.self), selected: state.rapids?.selected ?? state.amenities?.selected,
+            focus: state.amenityFocus, select: { state.selectMark(id: $0) })
     }
 
     private func retry() {

@@ -14,11 +14,15 @@ enum PlaceMark {
     case venue(glyph: String)
     /// An amenity's glyph in ink on its neutral tile (places/amenities).
     case amenity(AmenityGlyph)
+    /// A graded rapid's class numeral ("IV") in ink on the amenity's neutral tile (places/amenities).
+    case rapid(String)
     case none
 
     /// The mark a Kotlin selection names (`BrowseMark`): its summit's or pass's swatch, its site ring, or its line's rating.
     init(_ selection: BrowseSelection) {
-        if let glyph = selection.amenityGlyph {
+        if let numeral = selection.rapidNumeral {
+            self = .rapid(numeral)
+        } else if let glyph = selection.amenityGlyph {
             self = .amenity(glyph)
         } else if let summit = selection.mark as? BrowseMark.Summit {
             self = .summit(pass: summit.pass)
@@ -30,6 +34,16 @@ enum PlaceMark {
             self = .venue(glyph: venue.glyph.drawable)
         } else {
             self = selection.isSite ? .site(overhead: selection.isOverhead) : .rating(selection.rating)
+        }
+    }
+
+    /// The mark Kotlin gives a segment browse row (`SegmentBrowseTexts.mark`): a section's sea-glass swatch holding the river glyph, else
+    /// its line's rating swatch.
+    init(line mark: BrowseMark) {
+        if let water = mark as? BrowseMark.Water {
+            self = .water(glyph: water.glyph.drawable)
+        } else {
+            self = .rating((mark as? BrowseMark.Line)?.rating)
         }
     }
 
@@ -95,6 +109,7 @@ enum PlaceMark {
         case .venue(let glyph):
             VenueSwatch(glyph: glyph)
         case .amenity(let glyph): AmenityTile(glyph: glyph)
+        case .rapid(let numeral): AmenityTile(glyph: .Rapid, numeral: numeral)
         case .none: EmptyView()
         }
     }

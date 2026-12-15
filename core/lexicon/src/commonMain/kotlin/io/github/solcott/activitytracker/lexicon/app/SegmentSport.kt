@@ -2,10 +2,11 @@ package io.github.solcott.activitytracker.lexicon.app
 
 /**
  * Which [SegmentSportGroup] an activity type can match segments in. An activity type maps to at most one group; indoor and virtual types
- * and whitewater map to none, so they never match a segment. Lift-served skiing and snowboarding are [SegmentSportGroup.ALPINE];
- * backcountry skiing is [SegmentSportGroup.SKI] and cross-country skiing [SegmentSportGroup.NORDIC]. Snowmobiling is
- * [SegmentSportGroup.SNOWMOBILE] and snowshoeing [SegmentSportGroup.HIKE]; motorcycling, karting and car track days are
- * [SegmentSportGroup.MOTOR], and motocross, ATV and overland none; nothing maps to [SegmentSportGroup.SLED] yet.
+ * map to none, so they never match a segment. Whitewater is [SegmentSportGroup.PADDLE], as kayaking is (segments/whitewater-sections).
+ * Lift-served skiing and snowboarding are [SegmentSportGroup.ALPINE]; backcountry skiing is [SegmentSportGroup.SKI] and cross-country
+ * skiing [SegmentSportGroup.NORDIC]. Snowmobiling is [SegmentSportGroup.SNOWMOBILE] and snowshoeing [SegmentSportGroup.HIKE]; motorcycling,
+ * karting and car track days are [SegmentSportGroup.MOTOR], and motocross, ATV and overland none; nothing maps to [SegmentSportGroup.SLED]
+ * yet.
  */
 object SegmentSport {
     /** An activity type's [group], and whether it's an e-bike ride (marked on its efforts). */
@@ -30,6 +31,7 @@ object SegmentSport {
             Sport.KAYAK to SegmentSportGroup.PADDLE,
             Sport.CANOE to SegmentSportGroup.PADDLE,
             Sport.SUP to SegmentSportGroup.PADDLE,
+            Sport.WHITEWATER to SegmentSportGroup.PADDLE,
             Sport.ROW to SegmentSportGroup.PADDLE,
             Sport.MOTORCYCLE to SegmentSportGroup.MOTOR,
             Sport.KARTING to SegmentSportGroup.MOTOR,

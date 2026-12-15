@@ -579,6 +579,11 @@ object Paths : BoxedLineTable("paths") {
      * null for none.
      */
     val media = OfficialMediaColumns(this)
+    /** A river path's USGS monitoring location (segments/whitewater-sections), from its record; null for none or another kind. */
+    val riverUsgsSite = varchar("river_usgs_site", 32).nullable()
+    /** Its runnable range in litres per second, from its record; both null without one. */
+    val riverRunnableFromLps = long("river_runnable_from_lps").nullable()
+    val riverRunnableToLps = long("river_runnable_to_lps").nullable()
     override val primaryKey = PrimaryKey(uri)
 }
 
@@ -1631,4 +1636,28 @@ object OfficialFeatureStatus : Table("official_feature_status") {
     /** The poll that last listed it. */
     val seenAt = long("seen_at")
     override val primaryKey = PrimaryKey(datasetId, featureKey)
+}
+
+/**
+ * Each USGS gauge an indexed river path links (segments/whitewater-sections), as
+ * [io.github.solcott.activitytracker.appview.segments.GaugePoller] polls it.
+ */
+object RiverGauges : Table("river_gauges") {
+    val usgsSite = varchar("usgs_site", 32)
+    /** Its name as USGS writes it; null until read. */
+    val name = varchar("gauge_name", 1000).nullable()
+    val nameReadAt = long("name_read_at").nullable()
+    val nextPollAt = long("next_poll_at")
+    /** Failed polls since the last success, which double the wait up to 4 intervals. */
+    val failures = integer("failures").default(0)
+    val lastSuccessAt = long("last_success_at").nullable()
+    override val primaryKey = PrimaryKey(usgsSite)
+}
+
+/** A gauge's discharge readings of the last 24 hours, in whole litres per second. */
+object RiverGaugeReadings : Table("river_gauge_readings") {
+    val usgsSite = varchar("usgs_site", 32)
+    val observedAt = long("observed_at")
+    val flowLps = long("flow_lps")
+    override val primaryKey = PrimaryKey(usgsSite, observedAt)
 }

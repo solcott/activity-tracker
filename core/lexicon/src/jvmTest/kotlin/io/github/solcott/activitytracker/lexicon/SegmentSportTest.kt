@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.PassTolerance
+import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport.Grouped
@@ -35,6 +36,7 @@ class SegmentSportTest {
             Sport.CANOE to SegmentSportGroup.PADDLE,
             Sport.SUP to SegmentSportGroup.PADDLE,
             Sport.ROW to SegmentSportGroup.PADDLE,
+            Sport.WHITEWATER to SegmentSportGroup.PADDLE,
             Sport.MOTORCYCLE to SegmentSportGroup.MOTOR,
             Sport.KARTING to SegmentSportGroup.MOTOR,
             Sport.CAR_TRACK_DAY to SegmentSportGroup.MOTOR,
@@ -83,7 +85,13 @@ class SegmentSportTest {
         assertEquals(Grouped(SegmentSportGroup.ALPINE), SegmentSport.of(Sport.SKI, SubSport.RACE))
         assertEquals(Grouped(SegmentSportGroup.ALPINE), SegmentSport.of(Sport.SNOWBOARD, null))
         assertEquals(null, SegmentSport.of(Sport.SKI, SubSport.INDOOR))
-        assertEquals(null, SegmentSport.of(Sport.WHITEWATER, null))
+    }
+
+    @Test
+    fun whitewaterIsPaddleWithItsOwnBoard() {
+        assertEquals(Grouped(SegmentSportGroup.PADDLE), SegmentSport.of(Sport.WHITEWATER, null))
+        assertEquals(Sport.WHITEWATER, SegmentBoard.of(Sport.WHITEWATER, null))
+        assertEquals(null, SegmentSport.of(Sport.WHITEWATER, SubSport.INDOOR))
     }
 
     @Test

@@ -44,6 +44,12 @@ internal class OsmData(
     val onHighway: Set<Long> = emptySet(),
     /** Named venues an unnamed lap track takes its name from ([TrackTags.isVenue]); only the trail read keeps any. */
     val venues: List<OsmVenue> = emptyList(),
+    /**
+     * Ways read only for whitewater sections (segments/trail-candidates): the `waterway=river|stream|canal` ways that share a node with a
+     * section, for which way the water runs (their other nodes may have no coordinate), and `whitewater=rapid|rapids` ways, for the hardest
+     * rapid along a section. Never trails, members or junctions.
+     */
+    val water: List<OsmWay> = emptyList(),
 )
 
 /**
@@ -51,7 +57,7 @@ internal class OsmData(
  * meet OSM's.
  */
 internal operator fun OsmData.plus(agency: AgencyData): OsmData =
-    OsmData(ways + agency.ways, relations, coords + agency.points, timestamp, agencyLines + agency.lines, nodes, onHighway, venues)
+    OsmData(ways + agency.ways, relations, coords + agency.points, timestamp, agencyLines + agency.lines, nodes, onHighway, venues, water)
 
 /** A tagged OSM node at [lat], [lng] in degrees. */
 internal class OsmNode(val id: Long, val tags: Map<String, String>, val lat: Double, val lng: Double)
@@ -297,12 +303,16 @@ internal data class AmenityRule(
 }
 
 /**
- * Which OSM elements are amenities (places/amenities), and what of their tags each keeps. [RULES] is data, so a later kind (whitewater
- * put-ins, egresses and portages) adds rows rather than code. An element matching rules of several kinds (a trailhead that is also a car
- * park) is one amenity of each kind, under the same key.
+ * Which OSM elements are amenities (places/amenities), and what of their tags each keeps. [RULES] is data, so a new kind adds rows rather
+ * than code. An element matching rules of several kinds (a trailhead that is also a car park) is one amenity of each kind, under the same
+ * key.
  */
 internal object AmenityTags {
     private val PRIVATE = mapOf("access" to setOf("private", "no"))
+
+    private const val WHITEWATER = "whitewater"
+    private val PUT_INS = mapOf(WHITEWATER to setOf("put_in", "put-in"))
+    private val EGRESSES = mapOf(WHITEWATER to setOf("egress"))
 
     /** Water OSM says isn't fit to drink. */
     private val NOT_DRINKABLE = mapOf("drinking_water" to setOf("no"))
@@ -339,7 +349,25 @@ internal object AmenityTags {
             AmenityRule("leisure", "slipway", AmenityKind.SLIPWAY),
             AmenityRule("amenity", "dive_centre", AmenityKind.DIVE_CENTRE),
             AmenityRule("shop", "scuba_diving", AmenityKind.DIVE_CENTRE),
+            // Whitewater access and rapids (places/amenities): `whitewater` holds `;`-separated values, so a `put_in;egress` is one
+            // putInEgress and neither of the others. OSM also writes it `put_in_out` and `put-in;egress`.
+            AmenityRule(WHITEWATER, "put_in", AmenityKind.PUT_IN, unless = EGRESSES),
+            AmenityRule(WHITEWATER, "put-in", AmenityKind.PUT_IN, unless = EGRESSES),
+            AmenityRule(WHITEWATER, "egress", AmenityKind.EGRESS, unless = PUT_INS),
+            AmenityRule(WHITEWATER, "put_in", AmenityKind.PUT_IN_EGRESS, needs = EGRESSES),
+            AmenityRule(WHITEWATER, "put-in", AmenityKind.PUT_IN_EGRESS, needs = EGRESSES),
+            AmenityRule(WHITEWATER, "put_in_out", AmenityKind.PUT_IN_EGRESS),
+            AmenityRule(WHITEWATER, "portage_way", AmenityKind.PORTAGE),
+            AmenityRule(WHITEWATER, "portage", AmenityKind.PORTAGE),
+            AmenityRule(WHITEWATER, "rapid", AmenityKind.RAPID),
+            AmenityRule(WHITEWATER, "rapids", AmenityKind.RAPID),
         )
+
+    /** The kinds whitewater tags make, kept only near paddle lines ([AmenityReach.PADDLE_KINDS]). */
+    val WHITEWATER_KINDS = setOf(AmenityKind.PUT_IN, AmenityKind.EGRESS, AmenityKind.PUT_IN_EGRESS, AmenityKind.PORTAGE, AmenityKind.RAPID)
+
+    /** Whether [tags] make a rapid. */
+    fun isRapid(tags: Map<String, String>): Boolean = RULES.any { it.kind == AmenityKind.RAPID && it.matches(tags) }
 
     /** Whether [tags] make any amenity: the reader keeps these elements. */
     fun isAmenity(tags: Map<String, String>): Boolean = RULES.any { it.matches(tags) }
@@ -347,19 +375,22 @@ internal object AmenityTags {
     /** The first matching rule of each kind [tags] make, in [RULES]' order. */
     fun rulesOf(tags: Map<String, String>): List<AmenityRule> = RULES.filter { it.matches(tags) }.distinctBy { it.kind }
 
-    /** The element's name, trimmed and cut to the lexicon's length; null when untagged. */
-    fun nameOf(tags: Map<String, String>): String? =
-        tags["name"]
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { clampText(it, StagedAmenity.MAX_NAME_LENGTH, StagedAmenity.MAX_NAME_GRAPHEMES) }
+    /**
+     * The element's name as an amenity of [kind], trimmed and cut to the lexicon's length: its `name`, else for a rapid its
+     * `whitewater:rapid_name`; null when untagged.
+     */
+    fun nameOf(tags: Map<String, String>, kind: String? = null): String? =
+        (tagged(tags, "name") ?: tagged(tags, "whitewater:rapid_name").takeIf { kind == AmenityKind.RAPID })?.let {
+            clampText(it, StagedAmenity.MAX_NAME_LENGTH, StagedAmenity.MAX_NAME_GRAPHEMES)
+        }
 
     /**
      * What [rule]'s amenity keeps of [tags]: the hut type; `seasonal` (`yes` when only marked seasonal, else as written, none for `no`);
      * `opening_hours` as written; `fee` (`yes` or an amount above zero, or `no`); for drinking water, `drinking_water`'s quality when it's
      * a known one; for parking, `capacity`; `website` (else `contact:website`) when it's an http(s) address that fits, `https://` added
-     * when it has no scheme; `phone` (else `contact:phone`), its first number when it fits. Texts are cut to the lexicon's lengths. Null
-     * when it keeps nothing.
+     * when it has no scheme; `phone` (else `contact:phone`), its first number when it fits; for a rapid, its class from
+     * `whitewater:rapid_grade` ([WhitewaterGrades]); for a whitewater kind, `description` as `about`. Texts are cut to the lexicon's
+     * lengths. Null when it keeps nothing.
      */
     fun detailsOf(rule: AmenityRule, tags: Map<String, String>): AmenityDetails? {
         val details =
@@ -391,6 +422,11 @@ internal object AmenityTags {
                     (tagged(tags, "phone") ?: tagged(tags, "contact:phone"))?.substringBefore(';')?.trim()?.takeIf {
                         it.isNotEmpty() && it.encodeToByteArray().size <= AmenityDetails.MAX_PHONE_LENGTH
                     },
+                whitewaterClass = WhitewaterGrades.rapidClassOf(tags)?.takeIf { rule.kind == AmenityKind.RAPID },
+                about =
+                    tagged(tags, "description")
+                        ?.takeIf { rule.kind in WHITEWATER_KINDS }
+                        ?.let { clampText(it, AmenityDetails.MAX_ABOUT_LENGTH, AmenityDetails.MAX_ABOUT_GRAPHEMES) },
             )
         return details.takeIf { it != AmenityDetails() }
     }
@@ -437,14 +473,27 @@ internal fun OsmData.amenities(): List<OsmAmenity> {
     fun amenitiesOf(type: OsmMember.Type, id: Long, tags: Map<String, String>, known: () -> List<GeoPoint>): List<OsmAmenity> {
         val rules = AmenityTags.rulesOf(tags)
         val at = (if (rules.isEmpty()) null else siteCentroid(known())) ?: return emptyList()
-        val name = AmenityTags.nameOf(tags)
-        return rules.map { OsmAmenity(type, id, it.kind, name, at, AmenityTags.detailsOf(it, tags)) }
+        return rules.map { OsmAmenity(type, id, it.kind, AmenityTags.nameOf(tags, it.kind), at, AmenityTags.detailsOf(it, tags)) }
     }
     val all =
         nodes.flatMap { amenitiesOf(OsmMember.Type.NODE, it.id, it.tags) { points.of(it) } } +
             ways.flatMap { amenitiesOf(OsmMember.Type.WAY, it.id, it.tags) { points.of(it) } } +
             relations.flatMap { amenitiesOf(OsmMember.Type.RELATION, it.id, it.tags) { points.of(it) } }
     return all.sortedWith(compareBy({ it.type }, { it.id }, { AmenityKind.all.indexOf(it.kind) }))
+}
+
+/**
+ * The graded rapids of a trail read (segments/trail-attributes): its `whitewater=rapid|rapids` nodes, and ways at their centroid, with a
+ * class from `whitewater:rapid_grade`. One without a class or a known position is left out.
+ */
+internal fun OsmData.rapids(): List<RapidPoint> {
+    val points = ElementPoints(this)
+    fun rapid(tags: Map<String, String>, known: () -> List<GeoPoint>): RapidPoint? {
+        val whitewaterClass = WhitewaterGrades.rapidClassOf(tags)?.takeIf { AmenityTags.isRapid(tags) } ?: return null
+        return siteCentroid(known())?.let { RapidPoint(it, whitewaterClass) }
+    }
+    return nodes.mapNotNull { node -> rapid(node.tags) { points.of(node) } } +
+        water.mapNotNull { way -> rapid(way.tags) { points.of(way) } }
 }
 
 /** [text] cut to whole graphemes so it fits [maxBytes] UTF-8 bytes and [maxGraphemes] graphemes, as a lexicon string's limits count. */

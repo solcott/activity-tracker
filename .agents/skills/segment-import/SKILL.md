@@ -1,6 +1,6 @@
 ---
 name: segment-import
-description: Import trails, roads, ski pistes, dive sites, summits, passes, climbing crags, surf and swim spots and indoor venues from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff), and the amenities near them (trailheads, parking, water, toilets, huts and more) as AppView reference data. Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
+description: Import trails, roads, ski pistes, dive sites, summits, passes, climbing crags, surf and swim spots, indoor venues and whitewater river sections (with their USGS gauge mapping files) from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff), and the amenities near them (trailheads, parking, water, toilets, huts, put-ins, take-outs, portages, rapids and more) as AppView reference data. Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
 ---
 
 # Segment and dive-site import
@@ -19,7 +19,7 @@ licences only.
 ./gradlew :server-segment-importer:run --args="stage build/us-vermont.ndjson"      # upload candidates to the AppView as the importer account
 ./gradlew :server-segment-importer:run --args="publish --region us-vermont"        # publish ridden candidates as feed.segment records (--all <file>: every one)
 ./gradlew :server-segment-importer:run --args="refine build/us-vermont.ndjson"     # give published segments their candidates' names and sport groups (nordic pistes once published as ski), and finer lines (same path only)
-./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
+./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails, rivers and roads (extract --paths) segments lie on; river paths take their gauges from scripts/river-gauges/<region>.json (--gauges <file> for another)
 scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
 ./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres, OSM climbing crags and boulder fields (crag) with their routes, surf and swim spots (surf, swim) and indoor venues (venue) with their facilities -> sites file; prints the routes kept and the orphans under no crag
@@ -169,20 +169,63 @@ restore without the `amenities` table, rerun `stage-amenities` for each region's
   - `hut`: `tourism=alpine_hut` (type alpine) or `wilderness_hut` (wilderness).
   - `viewpoint`: `tourism=viewpoint`; `waterfall`: `waterway=waterfall`; `bikeRepair`: `amenity=bicycle_repair_station`;
     `slipway`: `leisure=slipway`; `diveCentre`: `amenity=dive_centre` or `shop=scuba_diving`.
+  - Whitewater (`whitewater` holds `;`-separated values): `putIn`: `put_in` (or `put-in`) without `egress`; `egress`: `egress` without
+    a put-in; `putInEgress`: both (`put_in;egress`, `put-in;egress`) or `put_in_out`, one amenity and neither of the others; `portage`:
+    `portage_way` (a way, at its centroid) and `portage`; `rapid`: `rapid` and `rapids`, named by `name` else `whitewater:rapid_name`.
 - **Details kept:** name; `seasonal` (`yes` when only marked so, else as written, none for `no`); `opening_hours` as written; `fee`
   (`yes` or an amount above zero, else `no`); a water amenity's `drinking_water` quality; a car park's `capacity`; `website` (else
-  `contact:website`, http(s) only, `https://` added when it has no scheme) and `phone` (else `contact:phone`, its first number). Texts
-  are cut to the lexicon's lengths; every other tag is dropped.
+  `contact:website`, http(s) only, `https://` added when it has no scheme) and `phone` (else `contact:phone`, its first number); a
+  rapid's class from `whitewater:rapid_grade` (read as a section grade is, below); a whitewater kind's `description` as `about` (200
+  graphemes). Texts are cut to the lexicon's lengths; every other tag is dropped.
 - **What's kept** (`keptAmenities`, `AmenityReach`), from the region's candidates, paths and sites files: anything within 500 m of a
   candidate's or path's line, but parking only within 300 m of a line's end or of a kept trailhead (car parks line every street); and
   anything within a site's reach for its kind: a dive site's dive centres and slipways within 20 km and parking within 500 m; a summit's,
-  pass's or crag's trailheads, parking, water, toilets, shelters and huts within 3 km. The AppView serves them by the same reaches.
-- **More kinds:** the rule table is data. `whitewater-sections` adds its put-ins, egresses and portages (`whitewater=put_in`, `egress`,
-  `put_in;egress`, `portage`) as rows there and as known `amenityKind` values, with the site or section reach it needs; nothing else
-  changes shape. An AppView that doesn't know a kind yet rejects it at `putAmenities`, so ship the AppView first.
+  pass's or crag's trailheads, parking, water, toilets, shelters and huts within 3 km. The five whitewater kinds are kept only within
+  500 m of a candidate or path open to `paddle` (never for a bike path or road along the river, nor for a site). The AppView serves them
+  by its own reaches (whitewater ones only along paddle paths and segments).
+- **More kinds:** the rule table is data; a new kind adds rows there and a known `amenityKind` value. An AppView that doesn't know a kind
+  yet rejects it at `putAmenities`, so ship the AppView that knows it first: `putIn`, `egress`, `putInEgress`, `portage` and `rapid`
+  need the AppView release of `whitewater-sections`.
 - **Per-region check.** `extract-amenities` prints the count per kind. A kind at zero where the region surely has some (water on a desert
   trail network, dive centres on a dive coast) usually means OSM tags it another way: compare with `osmium tags-filter` counts before
   adding a rule.
+
+## Whitewater sections
+
+`extract` reads whitewater sections (segments/trail-candidates) as trails for `paddle` alone, published by `extract --paths` as paths of
+kind `river`:
+- **What's a section:** a `whitewater=section` way or relation, or a `type=route` + `route=whitewater` relation, named by `name` else
+  `whitewater:section_name`; and a `waterway=river|stream|canal` way carrying `whitewater:section_name`, named by it alone (never `name`,
+  the whole river's), adjacent ones of one section name joined as named trail ways are. Most mapped sections are the last kind. A
+  waterway with a grade and no section name is no section; an unnamed section gives nothing. A `route=canoe` along the same water stays
+  its own trail, and the usual duplicate rules choose between their candidates.
+- **Downstream:** each joined line runs the way most of the length of the waterway ways it shares nodes with runs (a waterway section's
+  own ways count); else, with `--terrain`, downhill when its terrain clearly falls (the net-change rule: 15 m and 3% of its length, which
+  few long river stretches meet); else it's a plain two-way paddle `trail`, not a `river`. A `river`'s segments are all one-way
+  downstream. The trails extract `segment-fetch.sh` filters keeps `whitewater` elements, section-named ways and rivers and canals (not
+  streams, too many) for this; `read` reads the waterways a section shares nodes with in one extra pass, only when there's a section.
+- **Class:** `whitewater:section_grade` (Roman or Arabic 1 to 6, `+`/`-` dropped, a range `II-III`, a harder value in parentheses
+  `2 (3)`; `0`, `X` and letters give none) gives the `whitewaterClass` trail attribute, the lower bound; `whitewaterHardest` is the
+  highest of the range's upper bound, the parenthesised value, the section's own `whitewater:rapid_grade` and the classes of the graded
+  `whitewater=rapid(s)` within 150 m of it, given only above the class. A `route=whitewater` relation's grades pass to its member ways.
+  The rapids come from the trails extract at `extract` time, so a path's and its segments' hardest are set there, not by
+  `extract-amenities`.
+- **Ids:** a river path's id hashes kind `river`, so a section that becomes orientable (or stops being) gets a new path. Its line's
+  `sectionElements` in the paths file (`r<id>`, `w<id>`) are what a gauge mapping entry names.
+- **Shipping order:** the AppView must know path kind `river` (and the five amenity kinds) before an import publishes river paths or
+  stages whitewater amenities; an older AppView skips the paths and rejects the amenities.
+
+### Gauge mapping files
+
+`publish-paths` gives each `river` path the USGS gauge and runnable range (`feed.path#river`, in whole litres a second: cfs × 28.316846592,
+m³/s × 1000) from `scripts/river-gauges/<region>.json` (format and rules in that folder's README; `--gauges` for another file). It lists
+each entry it refuses and why: a section no imported river path is made from (or one that couldn't be oriented), a malformed element or
+USGS site, a second entry for one section, and a range that is upside down, not above zero, in another unit or without a public http(s)
+`source` (the gauge kept without it). A republish rewrites a path whose gauge or range changed and drops `river` from one the file no
+longer lists. Review before every import: each element is the section meant (check it on openstreetmap.org), each site is the gauge on
+that stretch (`https://waterdata.usgs.gov/monitoring-location/<site>/`), and each range matches its cited public source; American
+Whitewater's data is never a source. No region has a mapped section yet (`us-utah.json` is empty: OSM maps no section in Utah as of
+2026-12-15).
 
 ## Boundary datasets (land managers' jurisdictions)
 

@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.AmenityKind
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -276,6 +277,14 @@ fun rememberMapBrowse(locator: PlaceLocator, fallback: suspend () -> GeoPoint?):
 object BrowseAmenityKinds {
     /** Trails & roads: every kind but dive centres and slipways (segments/segment-browse). */
     val trailsAndRoads: ImmutableList<String> = (AmenityKind.all - setOf(AmenityKind.DIVE_CENTRE, AmenityKind.SLIPWAY)).toImmutableList()
+
+    /** The river's kinds: put-ins, take-outs, shared ones, portages and rapids (segments/whitewater-sections). */
+    val river: Set<String> =
+        setOf(AmenityKind.PUT_IN, AmenityKind.EGRESS, AmenityKind.PUT_IN_EGRESS, AmenityKind.PORTAGE, AmenityKind.RAPID)
+
+    /** Trails & roads browsing [groups] (null for All): [trailsAndRoads], the river's kinds only with All or Paddle. */
+    fun trailsAndRoads(groups: List<String>?): ImmutableList<String> =
+        if (groups == null || SegmentSportGroup.PADDLE in groups) trailsAndRoads else (trailsAndRoads - river).toImmutableList()
 
     /** Dive sites: dive centres and slipways (sites/site-browse). */
     val diveSites: ImmutableList<String> = persistentListOf(AmenityKind.DIVE_CENTRE, AmenityKind.SLIPWAY)

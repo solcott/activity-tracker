@@ -155,10 +155,38 @@ internal object TrailTags : TrailRules {
     override fun wayGroups(tags: Map<String, String>): Set<String> =
         when {
             tags["name"].isNullOrBlank() -> emptySet()
+            isSectionWay(tags) -> if (tags["access"] in CLOSED_ACCESS) emptySet() else setOf(SegmentSportGroup.PADDLE)
             excluded(tags) ->
                 setOfNotNull(SegmentSportGroup.SNOWMOBILE.takeIf { isSnowmobileRoad(tags) && tags["snowmobile"] == "designated" })
             else -> summerGroups(tags) + winterGroups(tags)
         }
+
+    /** The `waterway` values a whitewater section runs along (segments/trail-candidates). */
+    private val SECTION_WATERWAYS = setOf("river", "stream", "canal")
+
+    private const val SECTION_NAME = "whitewater:section_name"
+
+    private fun holds(tags: Map<String, String>, key: String, value: String): Boolean =
+        tags[key]?.split(';')?.any { it.trim() == value } == true
+
+    /** Whether a way is a `waterway=river|stream|canal`, whose node order is the way the water runs. */
+    fun isWaterway(tags: Map<String, String>): Boolean = tags["waterway"] in SECTION_WATERWAYS
+
+    /**
+     * Whether a way is a whitewater section (segments/trail-candidates): tagged `whitewater=section`, or a `waterway=river|stream|canal`
+     * carrying `whitewater:section_name`. A waterway with a grade and no section name is no section: its name is the whole river's.
+     */
+    fun isSectionWay(tags: Map<String, String>): Boolean =
+        holds(tags, "whitewater", "section") || (isWaterway(tags) && !tags[SECTION_NAME].isNullOrBlank())
+
+    /** Whether a relation is a whitewater section: tagged `whitewater=section`, or a `type=route` + `route=whitewater` route. */
+    fun isSectionRelation(tags: Map<String, String>): Boolean =
+        holds(tags, "whitewater", "section") || (tags["type"] == "route" && tags["route"] == "whitewater")
+
+    /** What a route relation is named: its `name`, else, for a whitewater section, its `whitewater:section_name`; null for neither. */
+    fun relationName(tags: Map<String, String>): String? =
+        tags["name"]?.trim()?.takeIf { it.isNotEmpty() }
+            ?: tags[SECTION_NAME]?.trim()?.takeIf { it.isNotEmpty() && isSectionRelation(tags) }
 
     /** The groups a named, open way's bicycle, foot and `sac_scale`/`mtb:scale` tags make it a trail for. */
     private fun summerGroups(tags: Map<String, String>): Set<String> {
@@ -210,16 +238,26 @@ internal object TrailTags : TrailRules {
 
     /**
      * [tags] as trails read them: a downhill or sled piste with no `name` takes its `piste:name`, the name OSM pistes often carry instead,
-     * so it qualifies and is named by it.
+     * so it qualifies and is named by it; a `whitewater=section` way with no `name` takes its `whitewater:section_name`, and a waterway
+     * carrying a section name is named by it alone, never by its `name`, the whole river's (segments/trail-candidates).
      */
     fun normalized(tags: Map<String, String>): Map<String, String> {
-        val pisteName = tags["piste:name"]?.takeIf { it.isNotBlank() && tags["piste:type"] in NAMED_PISTES && tags["name"].isNullOrBlank() }
-        return if (pisteName == null) tags else tags + ("name" to pisteName)
+        val sectionName = tags[SECTION_NAME]?.trim()?.takeIf { it.isNotEmpty() }
+        val name =
+            when {
+                // A waterway's name is the whole river's; its section is named by its section name alone.
+                sectionName != null && isWaterway(tags) -> sectionName
+                sectionName != null && isSectionWay(tags) && tags["name"].isNullOrBlank() -> sectionName
+                tags["piste:type"] in NAMED_PISTES && tags["name"].isNullOrBlank() -> tags["piste:name"]?.takeIf { it.isNotBlank() }
+                else -> null
+            }
+        return if (name == null) tags else tags + ("name" to name)
     }
 
-    /** The groups a route relation is a trail for: none without a name. */
+    /** The groups a route relation is a trail for: none without a name; a whitewater section ([isSectionRelation]) paddle alone. */
     fun relationGroups(tags: Map<String, String>): Set<String> =
         when {
+            isSectionRelation(tags) -> if (relationName(tags) == null) emptySet() else setOf(SegmentSportGroup.PADDLE)
             tags["type"] != "route" || tags["name"].isNullOrBlank() -> emptySet()
             tags["route"] == "piste" -> NAMED_PISTES[tags["piste:type"]]?.let(::setOf).orEmpty()
             else -> ROUTES[tags["route"]].orEmpty()

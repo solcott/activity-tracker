@@ -129,7 +129,7 @@ data class MapBrowseState(
 
     /** The amenity marks the map draws, the pinned one flagged ([AmenityMark.drawnAtZoom] says which show at a zoom). */
     val amenityMarks: ImmutableList<AmenityMark> =
-        amenities.map { AmenityMark(it.id, it.glyph, it.point, it.id == selectedAmenity) }.toImmutableList()
+        amenities.map { AmenityMark(it.id, it.glyph, it.point, it.id == selectedAmenity, it.numeral, it.whitewaterClass) }.toImmutableList()
 
     /** [amenityMarks] as a list Swift reads. */
     val shownAmenityMarks: List<AmenityMark>

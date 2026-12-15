@@ -152,7 +152,7 @@ class AmenityTextsTest {
 
     @Test
     fun anUnknownKindMakesNoRow() {
-        assertNull(AmenityTexts.row(amenity("putIn"), AmenityPlace.Trail, UnitSystem.Metric))
+        assertNull(AmenityTexts.row(amenity("boatHire"), AmenityPlace.Trail, UnitSystem.Metric))
     }
 
     @Test

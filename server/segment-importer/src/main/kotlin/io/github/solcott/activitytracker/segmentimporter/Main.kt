@@ -56,7 +56,8 @@ Commands:
       one within 2 km of an OSM dive site of the same name is left out and listed in <sites>-wreck-review.tsv for review.
   extract-amenities <file.osm.pbf> --region <id> [--dir <dir>]
       Reads a region's whole OpenStreetMap extract for amenities (trailheads, parking, drinking water, toilets, shelters, huts,
-      viewpoints, waterfalls, bike repair stations, slipways and dive centres) and writes those near what the region imports to
+      viewpoints, waterfalls, bike repair stations, slipways, dive centres, and whitewater put-ins, take-outs, portages and rapids,
+      these only within 500 m of a line open to paddle) and writes those near what the region imports to
       <dir>/<id>-amenities.ndjson, one JSON object per line. What it imports is read from <dir>/<id>.ndjson, <id>-paths.ndjson and
       <id>-sites.ndjson, those that exist (<dir> is build/segment-import unless given): an amenity is kept within 500 m of a candidate's
       or path's line, but parking only within 300 m of a line's end or a kept trailhead; and any within a site's reach for its kind
@@ -80,11 +81,14 @@ Commands:
       Republishes the segments and sites athletes deleted or left behind while others still used them, as listed by the AppView:
       each becomes a feed.segment or a feed.site of its kind keyed by its handoff id, with source athlete, CC0-1.0 and no attribution. A handoff
       already republished is never written again.
-  publish-paths <paths.ndjson> [--rewrite]
+  publish-paths <paths.ndjson> [--rewrite] [--gauges <river-gauges.json>]
       Publishes as feed.path records the paths in the file that a live segment on no path lies on, as the AppView lists them, and
       rewrites published paths whose name, line or sports changed. Each path names the regions whose files list it: one the file no longer
       holds loses the file's region and is deleted once no region lists it. A road gets a path only once someone has made a segment on it. --rewrite rewrites every published path the file holds, for
-      an AppView that missed them.
+      an AppView that missed them. Each whitewater section (a river path) takes its USGS gauge and runnable range, in litres a second,
+      from the region's gauge mapping file, scripts/river-gauges/<region>.json unless --gauges names another; entries naming no
+      imported river section, and upside-down ranges (the gauge kept), are refused and listed, and a section the file no longer lists
+      loses its gauge.
   stage-boundaries <mapping.json>=<file.geojsonl>...
       Uploads boundary datasets (scripts/boundary-datasets/<id>.json and the GeoJSON text sequence scripts/boundary-fetch.sh wrote for it)
       to the AppView, one import run each, replacing the dataset's boundaries from earlier runs. Each feature's name and key come from the
@@ -144,7 +148,7 @@ fun main(args: Array<String>) {
         is Command.StageBoundaries -> asServiceAccount { stageBoundaryFiles(it, command.datasets) }
         is Command.Publish -> asServiceAccount { publishRegion(it, command.region, command.all) }
         is Command.Refine -> asServiceAccount { refineFile(it, command.file) }
-        is Command.PublishPaths -> asServiceAccount { publishPathsFile(it, command.file, command.rewrite) }
+        is Command.PublishPaths -> asServiceAccount { publishPathsFile(it, command.file, command.rewrite, command.gauges) }
         is Command.PublishSites -> asServiceAccount { publishSitesFile(it, command.file) }
         Command.Handoff -> asServiceAccount { handoffAll(it) }
         Command.MoveSites -> asServiceAccount { moveSitesAll(it) }
@@ -220,7 +224,8 @@ internal sealed interface Command {
 
     data class Refine(val file: File) : Command
 
-    data class PublishPaths(val file: File, val rewrite: Boolean = false) : Command
+    /** [gauges]: the region's gauge mapping file, when not scripts/river-gauges/<region>.json. */
+    data class PublishPaths(val file: File, val rewrite: Boolean = false, val gauges: File? = null) : Command
 
     data class PublishSites(val file: File) : Command
 
@@ -383,8 +388,9 @@ private class PublishCommand(found: (Command) -> Unit) : ParsedCommand("publish"
 private class PublishPathsCommand(found: (Command) -> Unit) : ParsedCommand("publish-paths", found) {
     private val file by argument().file()
     private val rewrite by option("--rewrite").flag()
+    private val gauges by option("--gauges").once()
 
-    override fun command() = Command.PublishPaths(file, rewrite)
+    override fun command() = Command.PublishPaths(file, rewrite, gauges?.let(::File))
 }
 
 /** `stage-boundaries <mapping.json>=<file.geojsonl>...`: each mapping read and checked as it's parsed. */

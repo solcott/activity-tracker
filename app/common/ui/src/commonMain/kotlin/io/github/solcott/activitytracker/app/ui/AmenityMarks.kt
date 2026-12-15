@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -31,9 +32,15 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.solcott.activitytracker.app.amenity.AmenityGlyph
 import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -41,13 +48,19 @@ import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_bike_re
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_dive_centre
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_hut
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_parking
+import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_portage
+import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_put_in
+import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_put_in_take_out
+import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_rapid
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_shelter
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_slipway
+import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_take_out
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_toilets
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_trailhead
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_viewpoint
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_water
 import io.github.solcott.activitytracker.composeApp.resources.ic_amenity_waterfall
+import io.github.solcott.activitytracker.data.rivers.WhitewaterClass
 import io.github.solcott.activitytracker.location.GeoPoint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -58,6 +71,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.vectorResource
 import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.dsl.asBoolean
+import org.maplibre.compose.expressions.dsl.asNumber
 import org.maplibre.compose.expressions.dsl.case
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.feature
@@ -91,6 +105,11 @@ fun amenityDrawable(glyph: AmenityGlyph): DrawableResource =
         AmenityGlyph.BikeRepair -> Res.drawable.ic_amenity_bike_repair
         AmenityGlyph.Slipway -> Res.drawable.ic_amenity_slipway
         AmenityGlyph.DiveCentre -> Res.drawable.ic_amenity_dive_centre
+        AmenityGlyph.PutIn -> Res.drawable.ic_amenity_put_in
+        AmenityGlyph.Egress -> Res.drawable.ic_amenity_take_out
+        AmenityGlyph.PutInEgress -> Res.drawable.ic_amenity_put_in_take_out
+        AmenityGlyph.Portage -> Res.drawable.ic_amenity_portage
+        AmenityGlyph.Rapid -> Res.drawable.ic_amenity_rapid
     }
 
 /**
@@ -111,12 +130,35 @@ fun AmenityTile(glyph: AmenityGlyph, modifier: Modifier = Modifier) {
 }
 
 /**
+ * A graded rapid's 26dp neutral tile holding its class [numeral] ("IV") bold in ink where an amenity has its glyph (places/amenities),
+ * never a trail rating's colours. Decorative: the row reads its class.
+ */
+@Composable
+fun RapidTile(numeral: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(AMENITY_TILE)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(AMENITY_TILE_CORNER))
+            .testTag(TestTags.PLACE_MARK_RAPID),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            numeral,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
  * An amenity's disc as a map's preview stand-in draws it (places/amenities' "Amenity marks on a place's map"): 24dp in the surface colour
  * with its [glyph] in ink and the small shadow of the cave line arrow's mark, edged by a hairline so it reads on a dark basemap, ringed in
  * violet while [selected]. A tap calls [onTap]. Hidden from screen readers, as the live map's are: the rows carry them.
  */
 @Composable
-fun AmenityMapMark(glyph: AmenityGlyph, selected: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
+fun AmenityMapMark(glyph: AmenityGlyph, selected: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, numeral: String? = null) {
     val disc =
         modifier
             .testTag(TestTags.AMENITY_MAP_MARK)
@@ -133,13 +175,18 @@ fun AmenityMapMark(glyph: AmenityGlyph, selected: Boolean, onTap: () -> Unit, mo
         },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(amenityGlyph(glyph), contentDescription = null, Modifier.size(DISC_GLYPH), tint = MaterialTheme.colorScheme.onSurface)
+        if (numeral != null) {
+            Text(numeral, style = DiscNumeralStyle, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        } else {
+            Icon(amenityGlyph(glyph), contentDescription = null, Modifier.size(DISC_GLYPH), tint = MaterialTheme.colorScheme.onSurface)
+        }
     }
 }
 
 /**
- * [marks] on a preview canvas fitted to [fitted] with [pad] ([PlacedMarks]), all of them since a preview has no zoom, the selected one last
- * so it draws on top; a tap on one calls [onMark] with its id.
+ * [marks] on a preview canvas fitted to [fitted] with [pad] ([PlacedMarks]), every one a preview has room for since it has no zoom: by
+ * [AmenityMark.priority] (the selected one, then the harder rapid), a disc whose centre falls within a disc's width of one kept drops out
+ * rather than overlap it, and the selected one draws on top; a tap on one calls [onMark] with its id.
  */
 @Composable
 internal fun PreviewAmenityMarks(
@@ -150,19 +197,19 @@ internal fun PreviewAmenityMarks(
     modifier: Modifier = Modifier,
 ) {
     if (marks.isEmpty()) return
-    val ordered = remember(marks) { marks.sortedBy { it.selected }.toImmutableList() }
+    val ordered = remember(marks) { AmenityMark.byPriority(marks).toImmutableList() }
     val points = remember(ordered) { ordered.map { it.point }.toImmutableList() }
-    PlacedMarks(points, fitted, pad, modifier) { i ->
+    PlacedMarks(points, fitted, pad, modifier, apart = AMENITY_DISC) { i ->
         val mark = ordered[i]
-        AmenityMapMark(mark.glyph, mark.selected, onTap = { onMark(mark.id) })
+        AmenityMapMark(mark.glyph, mark.selected, onTap = { onMark(mark.id) }, numeral = mark.numeral)
     }
 }
 
 /**
  * [marks] as two symbol layers on a MapLibre map (places/amenities): each a 24dp surface disc holding its glyph in ink with a small shadow
  * and a hairline edge (so it reads on a dark basemap), drawn from street zoom ([AmenityMark.MIN_ZOOM]) and dropped where it would collide
- * with another; the selected one, ringed in violet, at every zoom and never dropped, and placed first so the others give way to it. A tap
- * on one calls [onMark] with its id.
+ * with another, the harder rapid placed first ([AmenityMark.priority] as the sort key); the selected one, ringed in violet, at every zoom
+ * and never dropped, and placed first so the others give way to it. A tap on one calls [onMark] with its id.
  */
 @Composable
 internal fun AmenityMarkLayers(marks: ImmutableList<AmenityMark>, onMark: (String) -> Unit) {
@@ -170,14 +217,23 @@ internal fun AmenityMarkLayers(marks: ImmutableList<AmenityMark>, onMark: (Strin
     val ink = MaterialTheme.colorScheme.onSurface
     val violet = MaterialTheme.colorScheme.primary
     val edge = MaterialTheme.colorScheme.outlineVariant
-    val vectors = AmenityGlyph.entries.associateWith { rememberVectorPainter(amenityGlyph(it)) }
+    val vectors = AmenityGlyph.entries.associate { it.name to DiscFace.Glyph(rememberVectorPainter(amenityGlyph(it))) }
+    // A graded rapid's disc holds its numeral, measured once per numeral (places/amenities).
+    val measurer = rememberTextMeasurer()
+    val numerals =
+        remember(measurer, ink) {
+            (WhitewaterClass.MIN..WhitewaterClass.MAX).mapNotNull(WhitewaterClass::roman).associate { numeral ->
+                numeralKey(numeral) to DiscFace.Numeral(measurer.measure(numeral, DiscNumeralStyle.copy(color = ink)))
+            }
+        }
+    val faces = vectors + numerals
     val plain =
-        remember(vectors, surface, ink, edge) {
-            vectors.mapValues { (_, glyph) -> AmenityDiscPainter(glyph, surface, ink, ring = edge, ringWidth = DISC_EDGE) }
+        remember(faces, surface, ink, edge) {
+            faces.mapValues { (_, face) -> AmenityDiscPainter(face, surface, ink, ring = edge, ringWidth = DISC_EDGE) }
         }
     val chosen =
-        remember(vectors, surface, ink, violet) {
-            vectors.mapValues { (_, glyph) -> AmenityDiscPainter(glyph, surface, ink, ring = violet, ringWidth = SELECTED_RING) }
+        remember(faces, surface, ink, violet) {
+            faces.mapValues { (_, face) -> AmenityDiscPainter(face, surface, ink, ring = violet, ringWidth = SELECTED_RING) }
         }
     val data = remember(marks) { marksGeoJson(marks) }
     val currentOnMark by rememberUpdatedState(onMark)
@@ -194,7 +250,10 @@ internal fun AmenityMarkLayers(marks: ImmutableList<AmenityMark>, onMark: (Strin
             source = source,
             minZoom = AmenityMark.MIN_ZOOM.toFloat(),
             filter = !selected,
+            // Lowest first: a harder rapid is placed before an easier one or another kind, which give way where they'd collide.
+            sortKey = feature[SORT].asNumber(),
             iconImage = byGlyph(plain),
+            iconAllowOverlap = const(false),
             onClick = onClick,
         )
         // Above the others, so MapLibre places it first and drops any that would collide with it.
@@ -209,15 +268,28 @@ internal fun AmenityMarkLayers(marks: ImmutableList<AmenityMark>, onMark: (Strin
     }
 }
 
-/** Each feature's disc by its `glyph`, from [painters] (one per glyph). */
-private fun byGlyph(painters: Map<AmenityGlyph, Painter>): Expression<ImageValue> =
+/** Each feature's disc by its `glyph` (a glyph's name, or a rapid's numeral key), from [painters] (one per face). */
+private fun byGlyph(painters: Map<String, Painter>): Expression<ImageValue> =
     switch(
         feature[GLYPH],
-        painters.map { (glyph, painter) -> case(glyph.name, image(painter, DISC_IMAGE)) },
-        fallback = image(painters.getValue(AmenityGlyph.Trailhead), DISC_IMAGE),
+        painters.map { (face, painter) -> case(face, image(painter, DISC_IMAGE)) },
+        fallback = image(painters.getValue(AmenityGlyph.Trailhead.name), DISC_IMAGE),
     )
 
-/** A GeoJSON point per mark, carrying its `id`, its `glyph`'s name and whether it's `selected`. */
+/** The `glyph` property naming a rapid's numeral disc. */
+private fun numeralKey(numeral: String): String = "numeral:$numeral"
+
+/** What a disc holds: a kind's glyph, or a graded rapid's numeral laid out once. */
+private sealed interface DiscFace {
+    class Glyph(val painter: VectorPainter) : DiscFace
+
+    class Numeral(val layout: TextLayoutResult) : DiscFace
+}
+
+/** A rapid's numeral on its disc: bold, small enough for "III" to fit the 24dp disc. */
+private val DiscNumeralStyle = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
+
+/** A GeoJSON point per mark, carrying its `id`, its `glyph`'s name, whether it's `selected` and its `sort` key (its priority negated). */
 private fun marksGeoJson(marks: List<AmenityMark>): GeoJsonData =
     GeoJsonData.Features(
         FeatureCollection(
@@ -226,8 +298,9 @@ private fun marksGeoJson(marks: List<AmenityMark>): GeoJsonData =
                     Point(mark.point.toPosition()),
                     buildJsonObject {
                         put(ID, mark.id)
-                        put(GLYPH, mark.glyph.name)
+                        put(GLYPH, mark.numeral?.let(::numeralKey) ?: mark.glyph.name)
                         put(SELECTED, mark.selected)
+                        put(SORT, -mark.priority)
                     },
                 )
             },
@@ -236,10 +309,11 @@ private fun marksGeoJson(marks: List<AmenityMark>): GeoJsonData =
 
 /**
  * Draws an amenity's disc for the map's symbol layer: a soft shadow under a [surface] disc ringed [ringWidth] wide in [ring] (a hairline
- * edge, or the selected one's violet), holding [glyph] in [ink], centred in the image with room for the shadow.
+ * edge, or the selected one's violet), holding its [face] in [ink] (a glyph, or a rapid's numeral laid out in ink), centred in the image
+ * with room for the shadow.
  */
 private class AmenityDiscPainter(
-    private val glyph: VectorPainter,
+    private val face: DiscFace,
     private val surface: Color,
     private val ink: Color,
     private val ring: Color,
@@ -253,14 +327,25 @@ private class AmenityDiscPainter(
         drawCircle(Color.Black.copy(alpha = SHADOW_ALPHA), radius + SHADOW_SPREAD.toPx(), centre + Offset(0f, SHADOW_DROP.toPx()))
         drawCircle(surface, radius, centre)
         drawCircle(ring, radius - ringWidth.toPx() / 2, centre, style = Stroke(ringWidth.toPx()))
-        val side = DISC_GLYPH.toPx()
-        translate(centre.x - side / 2, centre.y - side / 2) { with(glyph) { draw(Size(side, side), colorFilter = ColorFilter.tint(ink)) } }
+        when (face) {
+            is DiscFace.Glyph -> {
+                val side = DISC_GLYPH.toPx()
+                translate(centre.x - side / 2, centre.y - side / 2) {
+                    with(face.painter) { draw(Size(side, side), colorFilter = ColorFilter.tint(ink)) }
+                }
+            }
+            is DiscFace.Numeral -> {
+                val text = face.layout.size
+                drawText(face.layout, topLeft = Offset(centre.x - text.width / 2f, centre.y - text.height / 2f))
+            }
+        }
     }
 }
 
 private const val ID = "id"
 private const val GLYPH = "glyph"
 private const val SELECTED = "selected"
+private const val SORT = "sort"
 
 /** The row's tile, its corner and its glyph. */
 internal val AMENITY_TILE = 26.dp

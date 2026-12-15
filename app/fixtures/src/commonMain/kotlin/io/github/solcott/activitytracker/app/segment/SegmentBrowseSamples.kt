@@ -334,6 +334,34 @@ object SegmentBrowseSamples {
     val locating: SegmentBrowseState
         get() = nowhere.withBrowse { copy(start = BrowseStart.Locating) }
 
+    /**
+     * Westwater Canyon under Paddle (segments/segment-browse): its row reads "Section · 17.1 mi · Class III (IV) · Runnable now · 4
+     * segments", its swatch sea glass holding the river glyph, its line carrying the downstream chevrons.
+     */
+    val sections: SegmentBrowseState
+        get() =
+            browsing(ContentStates.loaded(AreaRuns(persistentListOf(BrowsedRow(RiverSamples.sectionRow, 400)))))
+                .withBrowse {
+                    copy(
+                        mapLines =
+                            persistentListOf(MapSegmentLine(RiverSamples.sectionRow.key.value, RiverSamples.LINE, downstream = true)),
+                        camera = MapCameraRequest(1, RiverSamples.WESTWATER_LAT, RiverSamples.WESTWATER_LNG),
+                    )
+                }
+                .copy(sport = BrowseSport.PADDLE)
+
+    /** [sections] with the canyon tapped: its card's line reads as its row does. */
+    val sectionSelected: SegmentBrowseState
+        get() = sections.withBrowse { copy(selected = RiverSamples.sectionRow.key) }
+
+    /** Zoomed in on the canyon at Skull (segments/segment-browse): a "IV" disc and a portage's, never listed or counted in the heading. */
+    val canyonZoomed: SegmentBrowseState
+        get() = sections.withBrowse { copy(amenities = AmenitySamples.riverArea(RiverSamples.LINE)) }
+
+    /** [canyonZoomed] with Skull tapped: its card pinned with its class and name, no Directions and no Open. */
+    val canyonRapidPinned: SegmentBrowseState
+        get() = canyonZoomed.withBrowse { copy(selectedAmenity = AmenitySamples.SKULL_ID) }
+
     /** Every shared sample and the browse states beyond content loading, for the native page's previews and snapshots. */
     val variants: Map<String, SegmentBrowseState>
         get() =
@@ -356,9 +384,17 @@ object SegmentBrowseSamples {
                     "nowhere" to nowhere,
                     "locating" to locating,
                     BROWSE_AMENITY_PINNED to browseAmenityPinned,
+                    SECTIONS to sections,
+                    SECTION_SELECTED to sectionSelected,
+                    CANYON_ZOOMED to canyonZoomed,
+                    CANYON_RAPID_PINNED to canyonRapidPinned,
                 )
 
     const val BROWSE_AMENITY_PINNED = "browseAmenityPinned"
+    const val SECTIONS = "sections"
+    const val SECTION_SELECTED = "sectionSelected"
+    const val CANYON_ZOOMED = "canyonZoomed"
+    const val CANYON_RAPID_PINNED = "canyonRapidPinned"
 }
 
 private fun SegmentBrowseState.withBrowse(change: MapBrowseState.() -> MapBrowseState) = copy(browse = browse.change())

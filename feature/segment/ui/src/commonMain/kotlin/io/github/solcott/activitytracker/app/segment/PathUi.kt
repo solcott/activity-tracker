@@ -35,6 +35,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
+import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
@@ -71,7 +72,6 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.location.GeoPoint
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -102,7 +102,7 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
         if (index >= 0) listState.animateScrollToItem(index + HEADER_ROWS)
     }
     // An amenity opened on the map raises the sheet and scrolls its row into view, as a segment row does (places/amenities).
-    val amenity = state.amenities?.selectedRow
+    val amenity = state.rapids?.selectedRow ?: state.amenities?.selectedRow
     LaunchedEffect(amenity?.id) {
         val row = amenity ?: return@LaunchedEffect
         val index = visibleKeys(state).indexOf(amenityRowKey(row))
@@ -179,17 +179,18 @@ private fun PathMap(state: PathState, hover: MapBrowseHover, marker: GeoPoint?, 
         marker = marker,
         coveredBottom = coveredBottom,
         // What's along the trail (places/amenities): a tap on a disc opens its row.
-        marks = state.amenities?.marks ?: persistentListOf(),
-        onMark = { id -> state.amenities?.let { it.eventSink(it.markEvent(id)) } },
+        marks = state.amenityMarks,
+        onMark = state::selectMark,
     )
 }
 
 /**
- * The keys of the list's items below its header, in order, as [PathList] lays them out: the amenities' card, the details, the refresh
- * status, then the rows, a collapsed section's rows left out.
+ * The keys of the list's items below its header, in order, as [PathList] lays them out: the rapids' and amenities' cards, the details, the
+ * refresh status, then the rows, a collapsed section's rows left out.
  */
 private fun visibleKeys(state: PathState): List<String> =
-    amenityItemKeys(state.amenities) +
+    amenityItemKeys(state.rapids) +
+        amenityItemKeys(state.amenities) +
         listOf(DETAILS_KEY, REFRESH_KEY) +
         state.items.flatMap { item ->
             when (item) {
@@ -211,7 +212,7 @@ private fun PathList(
     LazyColumn(modifier, state = listState) {
         // Always a row, empty while the profile is docked under the map, so the rows after it keep their indexes (HEADER_ROWS).
         // The middle sheet shows the sign and the conditions card, or the profile without one (ui/card-pages).
-        item(key = "profile") { Box(if (state.conditions == null) Modifier.mapSheetLead() else Modifier) { profile() } }
+        item(key = "profile") { Box(if (!state.showsConditions) Modifier.mapSheetLead() else Modifier) { profile() } }
         item(key = "header") {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
                 // Who looks after it (segments/trail-updates), under the sign.
@@ -219,13 +220,23 @@ private fun PathList(
                     StewardLineRow(line, onOpen = { state.eventSink(PathEvent.OpenClub(it)) }, Modifier.padding(bottom = 8.dp))
                 }
                 // What its segments are like now (segments/trail-reports), at the head of the list.
-                state.conditions?.let { card -> PathConditions(card, state.eventSink, Modifier.padding(bottom = 12.dp).mapSheetLead()) }
+                // A section's flow leads it, after any official status (segments/path-page).
+                if (state.showsConditions) {
+                    PathConditions(
+                        state.conditions,
+                        state.eventSink,
+                        Modifier.padding(bottom = 12.dp).mapSheetLead(),
+                        flow = state.flow(LocalClock.current.now(), units),
+                    )
+                }
                 // The land manager's photo and description (segments/path-media); its numbers are on the sign.
                 OfficialPhoto(state, Modifier.padding(top = 12.dp))
                 OfficialDescription(state, Modifier.padding(top = 12.dp, bottom = 4.dp))
             }
         }
-        // What's along the way (places/amenities), after the description and before Trail details, a row at a time on its card.
+        // A section's rapids down the river (segments/path-page), then what's along the way (places/amenities), after the description
+        // and before Trail details, a row at a time on their cards.
+        amenityCardItems(state.rapids, top = 8.dp)
         amenityCardItems(state.amenities, top = 8.dp)
         item(key = DETAILS_KEY) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {

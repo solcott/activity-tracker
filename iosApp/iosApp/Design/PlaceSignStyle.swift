@@ -18,7 +18,7 @@ struct PlaceSignStyle {
         case .Tartan: tartan
         case .Summit, .Pass: summit
         case .Crag: crag
-        case .Water: water
+        case .Water, .River: water
         case .Venue: venue
         default: dive
         }
@@ -66,6 +66,9 @@ struct PlaceSignStyle {
     static let tartan = PlaceSignStyle(
         panel: Color(.placeSignTartanPanel), ink: Color(.placeSignTartanInk), muted: Color(.placeSignTartanMuted),
         detail: .clear, edge: .white.opacity(0.2))
+
+    /// A whitewater section's long current lines across the water sign's sea glass (segments/path-page): white at about 10%.
+    static let currentLine = Color.white.opacity(0.1)
 
     /// The paved sign's dashed centre line.
     static let centreLine = Color(.placeSignCentreLine)

@@ -28,7 +28,11 @@ class ClubStatSportCatalogTest {
     fun segmentTypesAreNotOther() {
         types
             .filter { (sport, sub) ->
-                SegmentSport.of(sport, sub)?.group.let { it != null && it != SegmentSportGroup.MOTOR } && sport != Sport.SNOWMOBILE
+                // Whitewater matches paddle segments (segments/whitewater-sections) but stays Other in club stats, which that change
+                // left as they were: moving it would re-bucket athletes' stored totals.
+                SegmentSport.of(sport, sub)?.group.let { it != null && it != SegmentSportGroup.MOTOR } &&
+                    sport != Sport.SNOWMOBILE &&
+                    sport != Sport.WHITEWATER
             }
             .forEach { (sport, sub) -> assertNotEquals(ClubStatSport.OTHER, ClubStatSport.of(sport, sub), "$sport/$sub") }
     }

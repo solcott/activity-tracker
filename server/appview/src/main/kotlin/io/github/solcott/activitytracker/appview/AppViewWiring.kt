@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.api.TrailStewardViews
 import io.github.solcott.activitytracker.appview.ops.WorkerKind
 import io.github.solcott.activitytracker.appview.ops.WorkerNames
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
+import io.github.solcott.activitytracker.appview.segments.GaugePoller
 import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SiteClosurePoller
 import io.github.solcott.activitytracker.traildatasets.StatusDatasets
@@ -30,6 +31,15 @@ internal fun startStatusPollers(supervisor: WorkerSupervisor, trailDatasetsDir: 
     supervisor.loop(WorkerNames.OFFICIAL_STATUS) { officialStatus.run(it) }
     val siteClosures = SiteClosurePoller(db, http, mappings)
     supervisor.loop(WorkerNames.SITE_CLOSURES) { siteClosures.run(it) }
+}
+
+/**
+ * River sections' USGS flow gauges (segments/whitewater-sections), always on: with no indexed `river` path linking a gauge it polls
+ * nothing.
+ */
+internal fun startGaugePoller(supervisor: WorkerSupervisor, usgs: AppViewConfig.UsgsWater, db: Database, http: HttpClient) {
+    val gauges = GaugePoller(db, http, usgs.url, usgs.apiKey)
+    supervisor.loop(WorkerNames.RIVER_GAUGES) { gauges.run(it) }
 }
 
 /** The site routes' views, with crag report photos linked through the media redirect and crags' stewards (sites/crags). */

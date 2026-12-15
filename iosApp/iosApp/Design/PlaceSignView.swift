@@ -41,6 +41,7 @@ struct PlaceSignView<Lines: View>: View {
                 case .Summit, .Pass: ContourRings(colour: style.detail)
                 case .Crag: CrossBedding(colour: style.detail)
                 case .Water: SwellArcs(colour: style.detail)
+                case .River: CurrentLines()
                 case .Venue: SteelLines(colour: style.detail)
                 default: EmptyView()
                 }
@@ -64,6 +65,7 @@ struct PlaceSignView<Lines: View>: View {
                 if sign.showsSpot, let spot = sign.spot { SpotTile(spot: spot, style: style) }
                 if sign.showsLap, let lap = sign.lap { LapTile(lap: lap, style: style) }
                 if sign.showsRoof { RoofTile(style: style) }
+                if sign.showsRiverTile { ClassTile(river: sign.riverClass, style: style) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sign.kicker).font(.footnote).foregroundStyle(style.muted)
                     Text(verbatim: sign.name)
@@ -390,6 +392,68 @@ private struct SpotTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spot.spoken.map { Text($0) } ?? Text(verbatim: ""))
         .accessibilityHidden(spot.spoken == nil)
+    }
+}
+
+/// A whitewater section's tile (segments/path-page), the crag's grade tile in foam: the sign's ink holding the class in Roman numerals
+/// over the hardest rapid's in parentheses ("III" over "(IV)") in the sea glass, read as one phrase ("Class III, hardest rapid IV"); the
+/// river glyph alone, unread, without a class. Never a trail rating's colours.
+private struct ClassTile: View {
+    let river: SignClass?
+    let style: PlaceSignStyle
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let river {
+                Text(verbatim: river.value).font(.title3.weight(.bold)).lineLimit(1)
+                if let hardest = river.hardest {
+                    Text(verbatim: hardest).font(.caption2.weight(.semibold)).lineLimit(1)
+                }
+            } else {
+                Image(drawable: SpotGlyph.River.drawable)
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 26, height: 26)
+            }
+        }
+        .foregroundStyle(style.panel)
+        .padding(4)
+        .frame(minWidth: 56, minHeight: 56)
+        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(river.map { Text($0.spoken) } ?? Text(verbatim: ""))
+        .accessibilityHidden(river == nil)
+    }
+}
+
+/// A whitewater section's current lines (segments/path-page): long, gently waving lines across the whole board every 28 points, each
+/// starting half a wave further along than the one above so they don't crest together, so a section reads apart from a surf spot on the
+/// same sea glass.
+private struct CurrentLines: View {
+    var body: some View {
+        Canvas { context, size in
+            let step: CGFloat = 28
+            let swing: CGFloat = 5
+            let wave: CGFloat = 96
+            var y = step * 0.7
+            var row = 0
+            while y < size.height + swing {
+                var x = -wave * CGFloat(row % 2) / 2
+                var path = Path()
+                path.move(to: CGPoint(x: x, y: y))
+                var up = true
+                while x < size.width {
+                    path.addQuadCurve(to: CGPoint(x: x + wave, y: y), control: CGPoint(x: x + wave / 2, y: y + (up ? -swing : swing)))
+                    x += wave
+                    up.toggle()
+                }
+                context.stroke(path, with: .color(PlaceSignStyle.currentLine), lineWidth: 1.4)
+                y += step
+                row += 1
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

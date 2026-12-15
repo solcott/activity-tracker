@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.PathView
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailSeason
@@ -117,8 +118,40 @@ object SegmentBrowseTexts {
      */
     fun pathSports(path: PathView, sports: List<String>): AppText? = pathSportParts(path, sports).let(AppText::dotted)
 
-    /** What a path is: "Trail" or "Road". */
-    fun kind(path: BrowseRow.Path): AppText = AppText.named(if (path.road) "path_kind_road" else "path_kind_trail")
+    /** What a path is: "Trail", "Road" or a whitewater "Section". */
+    fun kind(path: BrowseRow.Path): AppText =
+        when {
+            path.river -> RiverTexts.section
+            path.road -> AppText.named("path_kind_road")
+            else -> AppText.named("path_kind_trail")
+        }
+
+    /** What leads a row and its pinned card: a section's sea-glass swatch holding the river glyph, else the line's rating swatch. */
+    fun mark(row: BrowseRow): BrowseMark =
+        if ((row as? BrowseRow.Path)?.river == true) BrowseMark.Water(SpotGlyph.River) else BrowseMark.Line(row.rating)
+
+    /**
+     * A section's line (segments/segment-browse): "Section · 17.1 mi · Class III (IV) · Runnable now · 4 segments", its flow's word only
+     * while it reads so, and no sport or one-way wording.
+     */
+    private fun sectionParts(row: BrowseRow.Path, units: UnitSystem): List<AppText> =
+        listOfNotNull(
+            kind(row),
+            RiverTexts.length(row.path.lengthMeters, units),
+            RiverTexts.classLine(row.path.trail),
+            row.verdict?.let(RiverTexts::nowWord),
+            AppText.count("path_segment_count", row.shownGroupCount),
+        )
+
+    /** [row]'s line in its parts, for a section or any other path. */
+    internal fun pathParts(row: BrowseRow.Path, units: UnitSystem): List<AppText> =
+        if (row.river) {
+            sectionParts(row, units)
+        } else {
+            listOf(kind(row), StatText.distance(row.path.lengthMeters.toDouble(), units)) +
+                pathSportParts(row.path, row.shownSports) +
+                AppText.count("path_segment_count", row.shownGroupCount)
+        }
 
     /**
      * A segment group's row's name (segments/segment-groups): its shown run's current name without the direction the segment importer adds,
@@ -183,12 +216,17 @@ object SegmentBrowseTexts {
             when (row) {
                 is BrowseRow.Path -> {
                     val count = row.shownGroupCount
-                    val parts = listOf(kind(row)) + pathSportParts(row.path, row.shownSports)
+                    // A section's card reads its row's line (segments/segment-browse).
+                    val parts = if (row.river) sectionParts(row, units) else listOf(kind(row)) + pathSportParts(row.path, row.shownSports)
                     SelectionParts(
                         checkNotNull(AppText.dotted(parts)),
                         row.path.lengthMeters.toDouble(),
                         count,
-                        if (row.road) "map_browse_open_road" else "map_browse_open_trail",
+                        when {
+                            row.river -> "map_browse_open_section"
+                            row.road -> "map_browse_open_road"
+                            else -> "map_browse_open_trail"
+                        },
                     )
                 }
                 is BrowseRow.Group -> {
@@ -213,7 +251,7 @@ object SegmentBrowseTexts {
                 LabeledText(AppText.Plural("map_browse_figure_segments", count, persistentListOf()), AppText.whole(count)),
                 metersAway?.let { MapBrowseTexts.awayFigure(it, units) },
             )
-        return BrowseSelection(BrowseMark.Line(row.rating), name(row), line, figures.toImmutableList(), AppText.named(open))
+        return BrowseSelection(mark(row), name(row), line, figures.toImmutableList(), AppText.named(open))
     }
 }
 
@@ -235,12 +273,8 @@ private fun joined(row: BrowseRow, metersAway: Int?, units: UnitSystem): AppText
         is BrowseRow.Path -> {
             // With one sport group chosen, the row says what that group holds where the list knows it; else the whole path's, as served.
             val parts =
-                listOf(SegmentBrowseTexts.kind(row), StatText.distance(row.path.lengthMeters.toDouble(), units)) +
-                    pathSportParts(row.path, row.shownSports) +
-                    listOfNotNull(
-                        AppText.count("path_segment_count", row.shownGroupCount),
-                        metersAway?.let { AppText.named("segment_browse_away", StatText.distance(it.toDouble(), units)) },
-                    )
+                SegmentBrowseTexts.pathParts(row, units) +
+                    listOfNotNull(metersAway?.let { AppText.named("segment_browse_away", StatText.distance(it.toDouble(), units)) })
             checkNotNull(AppText.dotted(parts))
         }
     }
@@ -255,39 +289,64 @@ internal fun pathSportParts(path: PathView, sports: List<String>): List<AppText>
 /**
  * [ways]' sport groups with how each goes, as the parts of a line: [types] then the wording once when they all go one way, or every phrase
  * in order joined as one part (both ways, then one way by direction, with the groups that say nothing first when [plainFirst], else last).
+ * A one-way paddle group goes "Downstream only" whatever its line's direction (segments/segment-direction), after every other one way.
  */
 private fun sportsAndWays(ways: List<SportWay>, plainFirst: Boolean, types: () -> AppText?): List<AppText> {
-    val phrases = ways.groupBy { it.bothWays to it.direction }
+    val phrases = ways.groupBy { WayWording.of(it) }
     if (phrases.size <= 1) {
-        val way = ways.firstOrNull()
         val wording =
-            when {
-                way == null -> null
-                way.bothWays -> AppText.named("segment_browse_both_ways")
-                else -> way.direction?.let { AppText.named("segment_one_way_${it.word}") }
+            when (val way = ways.firstOrNull()?.let(WayWording::of)) {
+                null,
+                WayWording.Plain -> null
+                WayWording.Both -> AppText.named("segment_browse_both_ways")
+                WayWording.Downstream -> RiverTexts.downstreamOnly
+                is WayWording.OneWay -> AppText.named("segment_one_way_${way.direction.word}")
             }
         return listOfNotNull(types(), wording)
     }
     val plain = if (plainFirst) Int.MIN_VALUE else Int.MAX_VALUE
     val ordered =
-        phrases.entries.sortedBy { (key, _) ->
-            val (bothWays, direction) = key
-            when {
-                bothWays -> -1
-                direction != null -> direction.ordinal
-                else -> plain
+        phrases.entries.sortedBy { (wording, _) ->
+            when (wording) {
+                WayWording.Both -> -1
+                is WayWording.OneWay -> wording.direction.ordinal
+                WayWording.Downstream -> SegmentDirection.entries.size
+                WayWording.Plain -> plain
             }
         }
-    val parts = ordered.map { (key, phrase) ->
+    val parts = ordered.map { (wording, phrase) ->
         val sports = checkNotNull(AppText.joined(phrase.map { SegmentTexts.sportGroup(it.sport) }))
-        val (bothWays, direction) = key
-        when {
-            bothWays -> AppText.named("segment_sports_both_ways", sports)
-            direction != null -> AppText.named("segment_sports_one_way_${direction.word}", sports)
-            else -> sports
+        when (wording) {
+            WayWording.Both -> AppText.named("segment_sports_both_ways", sports)
+            is WayWording.OneWay -> AppText.named("segment_sports_one_way_${wording.direction.word}", sports)
+            WayWording.Downstream -> RiverTexts.downstreamOnly(sports)
+            WayWording.Plain -> sports
         }
     }
     return listOf(checkNotNull(AppText.dotted(parts)))
+}
+
+/** How a sport group's way is worded in a line: both ways, one way by its direction, downstream for paddle, or not at all. */
+private sealed interface WayWording {
+    data object Both : WayWording
+
+    data object Downstream : WayWording
+
+    data object Plain : WayWording
+
+    data class OneWay(val direction: SegmentDirection) : WayWording
+
+    companion object {
+        fun of(way: SportWay): WayWording {
+            val direction = way.direction
+            return when {
+                way.bothWays -> Both
+                direction == null -> Plain
+                way.sport == SegmentSportGroup.PADDLE -> Downstream
+                else -> OneWay(direction)
+            }
+        }
+    }
 }
 
 private fun joined(group: SegmentGroupRow, metersAway: Int?, units: UnitSystem): AppText {

@@ -134,7 +134,7 @@ class AmenityStore(
 
         /**
          * [details] within the lexicon's limits: free texts clamped to their lengths, and a value that would be wrong cut short (a hut
-         * type, a water quality, a website) or out of range (a capacity) dropped. Null when nothing is left.
+         * type, a water quality, a website) or out of range (a capacity, a whitewater class) dropped. Null when nothing is left.
          */
         fun cleaned(details: AmenityDetails): AmenityDetails? =
             AmenityDetails(
@@ -147,6 +147,9 @@ class AmenityStore(
                     capacity = details.capacity?.takeIf { it in 0..AmenityDetails.MAX_CAPACITY },
                     website = details.website?.trim()?.takeIf { WEB.matches(it) && it.fitsBytes(AmenityDetails.MAX_WEBSITE_LENGTH) },
                     phone = details.phone?.clamped(AmenityDetails.MAX_PHONE_LENGTH, null),
+                    // A rapid's class (segments/whitewater-sections): 1 to 6, else none.
+                    whitewaterClass = details.whitewaterClass?.takeIf { it in 1..AmenityDetails.MAX_WHITEWATER_CLASS },
+                    about = details.about?.clamped(AmenityDetails.MAX_ABOUT_LENGTH, AmenityDetails.MAX_ABOUT_GRAPHEMES),
                 )
                 .takeIf { it != AmenityDetails() }
 

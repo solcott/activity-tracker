@@ -2,7 +2,9 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -75,5 +78,23 @@ class SegmentPageUiTest {
     fun aSegmentOnNoTrailHasNoOnLine() = runComposeUiTest {
         setContent { AppPreview { SegmentUi(SegmentSamples.loaded) } }
         onNodeWithText("on").assertDoesNotExist()
+    }
+
+    /**
+     * segments/segment-page: a river segment's Rapids card follows the profile, its rapids in order, and leaves them out of Along the way.
+     */
+    @Test
+    fun segmentThroughTheCanyon() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { SegmentUi(SegmentSamples.riverSegment) } }
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Rapids · 2"))
+        onNodeWithText("Rapids · 2").assertExists()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Along the way · 1"))
+        val funnel = onNode(hasText("Funnel Falls"), useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+        val skull = onNode(hasText("Skull"), useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+        val along = onNodeWithText("Along the way · 1").fetchSemanticsNode().positionInRoot.y
+        assertTrue(funnel < skull && skull < along, "Funnel Falls, then Skull, then Along the way")
+        onNode(hasTestTag(TestTags.AMENITY_ROW) and hasContentDescription("Class IV rapid, Skull, 1.9 miles in")).assertExists()
+        // Its one-way paddle line carries the downstream chevrons on the map.
+        onNodeWithTag(TestTags.DOWNSTREAM_CHEVRONS, useUnmergedTree = true).assertExists()
     }
 }

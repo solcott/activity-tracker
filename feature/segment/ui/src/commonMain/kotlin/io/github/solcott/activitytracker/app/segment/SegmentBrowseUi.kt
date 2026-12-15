@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -145,7 +144,7 @@ private fun BrowseRowItem(state: SegmentBrowseState, hover: MapBrowseHover, row:
             onTap = { state.eventSink(state.tapRowEvent(row)) },
             onOpen = { state.eventSink(state.openEvent(row)) },
         ),
-        mark = BrowseMark.Line(row.rating),
+        mark = SegmentBrowseTexts.mark(row),
         value = away,
         lineEnd = SegmentBrowseTexts.lineEnd(row),
     )

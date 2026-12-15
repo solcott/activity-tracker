@@ -197,31 +197,36 @@ internal class SharedTread(data: OsmData) {
             fun WayFacts.hasSeason() = seasonal != null || seasons != null || open != null
             val season = pick(TrailDetail.SEASON, osm.takeIf { it.hasSeason() }, agency.takeIf { it.hasSeason() })
             return WayFacts(
-                surface = pick(TrailDetail.SURFACE, osm.surface, agency.surface),
-                smoothness = pick(TrailDetail.SMOOTHNESS, osm.smoothness, agency.smoothness),
-                sacScale = pick(TrailDetail.SAC_SCALE, osm.sacScale, agency.sacScale),
-                mtbScale = pick(TrailDetail.MTB_SCALE, osm.mtbScale, agency.mtbScale),
-                mtbScaleImba = pick(TrailDetail.MTB_SCALE_IMBA, osm.mtbScaleImba, agency.mtbScaleImba),
-                mtbScaleUphill = pick(TrailDetail.MTB_SCALE_UPHILL, osm.mtbScaleUphill, agency.mtbScaleUphill),
-                pisteDifficulty = pick(TrailDetail.PISTE_DIFFICULTY, osm.pisteDifficulty, agency.pisteDifficulty),
-                pisteGrooming = pick(TrailDetail.PISTE_GROOMING, osm.pisteGrooming, agency.pisteGrooming),
-                trailClass = pick(TrailDetail.TRAIL_CLASS, osm.trailClass, agency.trailClass),
-                difficulty = pick(TrailDetail.DIFFICULTY, osm.difficulty, agency.difficulty),
-                visibility = pick(TrailDetail.VISIBILITY, osm.visibility, agency.visibility),
-                widthCm = pick(TrailDetail.WIDTH, osm.widthCm, agency.widthCm),
-                gradePercent = pick(TrailDetail.GRADE, osm.gradePercent, agency.gradePercent),
-                lit = pick(TrailDetail.LIT, osm.lit, agency.lit),
-                dog = pick(TrailDetail.DOG, osm.dog, agency.dog),
-                horse = pick(TrailDetail.HORSE, osm.horse, agency.horse),
-                wheelchair = pick(TrailDetail.WHEELCHAIR, osm.wheelchair, agency.wheelchair),
-                snowshoe = osm.snowshoe ?: agency.snowshoe,
-                seasonal = season?.seasonal,
-                seasons = season?.seasons,
-                open = season?.open,
-                operator = pick(TrailDetail.OPERATOR, osm.operator, agency.operator),
-                website = pick(TrailDetail.WEBSITE, osm.website, agency.website),
-                detailSources = sources,
-            )
+                    surface = pick(TrailDetail.SURFACE, osm.surface, agency.surface),
+                    smoothness = pick(TrailDetail.SMOOTHNESS, osm.smoothness, agency.smoothness),
+                    sacScale = pick(TrailDetail.SAC_SCALE, osm.sacScale, agency.sacScale),
+                    mtbScale = pick(TrailDetail.MTB_SCALE, osm.mtbScale, agency.mtbScale),
+                    mtbScaleImba = pick(TrailDetail.MTB_SCALE_IMBA, osm.mtbScaleImba, agency.mtbScaleImba),
+                    mtbScaleUphill = pick(TrailDetail.MTB_SCALE_UPHILL, osm.mtbScaleUphill, agency.mtbScaleUphill),
+                    pisteDifficulty = pick(TrailDetail.PISTE_DIFFICULTY, osm.pisteDifficulty, agency.pisteDifficulty),
+                    pisteGrooming = pick(TrailDetail.PISTE_GROOMING, osm.pisteGrooming, agency.pisteGrooming),
+                    trailClass = pick(TrailDetail.TRAIL_CLASS, osm.trailClass, agency.trailClass),
+                    difficulty = pick(TrailDetail.DIFFICULTY, osm.difficulty, agency.difficulty),
+                    visibility = pick(TrailDetail.VISIBILITY, osm.visibility, agency.visibility),
+                    widthCm = pick(TrailDetail.WIDTH, osm.widthCm, agency.widthCm),
+                    gradePercent = pick(TrailDetail.GRADE, osm.gradePercent, agency.gradePercent),
+                    lit = pick(TrailDetail.LIT, osm.lit, agency.lit),
+                    dog = pick(TrailDetail.DOG, osm.dog, agency.dog),
+                    horse = pick(TrailDetail.HORSE, osm.horse, agency.horse),
+                    wheelchair = pick(TrailDetail.WHEELCHAIR, osm.wheelchair, agency.wheelchair),
+                    snowshoe = osm.snowshoe ?: agency.snowshoe,
+                    seasonal = season?.seasonal,
+                    seasons = season?.seasons,
+                    open = season?.open,
+                    operator = pick(TrailDetail.OPERATOR, osm.operator, agency.operator),
+                    website = pick(TrailDetail.WEBSITE, osm.website, agency.website),
+                    detailSources = sources,
+                )
+                .withWhitewaterOf(if (osm.whitewaterClass != null) osm else agency)
         }
     }
 }
+
+/** These facts with [from]'s whitewater class and hardest rapid, which come together from one side. */
+private fun WayFacts.withWhitewaterOf(from: WayFacts): WayFacts =
+    copy(whitewaterClass = from.whitewaterClass, whitewaterHardest = from.whitewaterHardest)

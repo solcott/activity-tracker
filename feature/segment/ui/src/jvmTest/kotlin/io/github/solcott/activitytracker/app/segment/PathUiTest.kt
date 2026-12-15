@@ -1,14 +1,17 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.app.ui.preview.RecordingUriHandler
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
@@ -246,9 +250,158 @@ class PathUiTest {
         onNodeWithTag(TestTags.PATH_DETAILS_TOGGLE).assertDoesNotExist()
     }
 
+    // Whitewater sections (segments/path-page).
+
+    private fun SemanticsNodeInteractionsProvider.inFlow(text: String) =
+        onNode(hasText(text) and hasAnyAncestor(hasTestTag(TestTags.RIVER_FLOW)), useUnmergedTree = true)
+
+    @Test
+    fun westwaterCanyonTakesTheWaterSignWithItsClass() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.section) } }
+        onNode(hasText("Whitewater · Paddle") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+        onNodeWithTag(TestTags.PLACE_SIGN_TILE)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Class III, hardest rapid IV")))
+        onNode(hasText("9 ft/mi") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun runnableAndRising() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.section) } }
+        inFlow("Runnable").assertExists()
+        inFlow("4,860 cfs").assertExists()
+        inFlow("Rising").assertExists()
+        inFlow("USGS gauge · Colorado River near CO-UT state line\u00A0·\u00A025\u00A0min\u00A0ago").assertExists()
+        onNodeWithTag(TestTags.RIVER_FLOW_BAR, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun theGaugeLineOpensItsUsgsPage() = runComposeUiTest {
+        val links = RecordingUriHandler()
+        setContent { AppPreview(units = UnitSystem.Imperial, uriHandler = links) { PathUi(PathSamples.section) } }
+        onNodeWithTag(TestTags.RIVER_GAUGE_LINE).performClick()
+        assertEquals(listOf("https://waterdata.usgs.gov/monitoring-location/USGS-09163500/"), links.opened)
+    }
+
+    @Test
+    fun closedSection() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.sectionClosed) } }
+        val flow = onNodeWithTag(TestTags.RIVER_FLOW).fetchSemanticsNode().positionInRoot.y
+        val closed =
+            onNode(hasText("Closed", substring = true) and hasAnyAncestor(hasTestTag(PATH_CONDITIONS_TAG)), useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .positionInRoot
+                .y
+        assertTrue(closed < flow, "the official status leads, then the flow")
+        inFlow("Runnable").assertExists()
+    }
+
+    @Test
+    fun lowFlow() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.sectionLow) } }
+        // The word, and the bar's label under it.
+        assertEquals(
+            2,
+            onAllNodes(hasText("Low") and hasAnyAncestor(hasTestTag(TestTags.RIVER_FLOW)), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .size,
+        )
+        inFlow("1,120 cfs").assertExists()
+        inFlow("Falling").assertExists()
+        inFlow("1,500 – 12,000 cfs").assertExists()
+        inFlow("High").assertExists()
+    }
+
+    @Test
+    fun staleReading() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.sectionStale) } }
+        inFlow("4,860 cfs").assertExists()
+        inFlow("Last reading\u00A07\u00A0hours\u00A0ago\u00A0· USGS gauge · Colorado River near CO-UT state line").assertExists()
+        inFlow("Runnable").assertDoesNotExist()
+        inFlow("Rising").assertDoesNotExist()
+        onNodeWithTag(TestTags.RIVER_FLOW_BAR, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun noRange() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.sectionNoRange) } }
+        inFlow("4,860 cfs").assertExists()
+        inFlow("Steady").assertExists()
+        inFlow("Runnable").assertDoesNotExist()
+        onNodeWithTag(TestTags.RIVER_FLOW_BAR, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun noGauge() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.sectionNoGauge) } }
+        inFlow("No flow gauge for this section.").assertExists()
+        // Its rapids still count on the sign, from the view the AppView serves without a gauge.
+        onNode(hasText("Rapids") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun theFlowTakesNoRedAmberGreenOrViolet() {
+        for (dark in listOf(false, true)) {
+            runComposeUiTest {
+                var colors: RiverFlowColors? = null
+                setContent { AppPreview(darkTheme = dark, units = UnitSystem.Imperial) { colors = RiverFlowColors.current() } }
+                waitForIdle()
+                checkNotNull(colors).all.forEach { color ->
+                    // Neutral: its channels within a few percent of each other, whatever the brand's tint.
+                    val channels = listOf(color.red, color.green, color.blue)
+                    assertTrue(channels.max() - channels.min() < NEUTRAL_SPREAD, "$color isn't neutral (dark $dark)")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun elevenRapids() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.section) } }
+        list().performScrollToNode(hasText("Rapids · 11"))
+        onNodeWithText("Rapids · 11").assertExists()
+        list().performScrollToNode(hasText("Show all 11"))
+        onNodeWithText("Show all 11").assertExists()
+        list().performScrollToNode(hasText("Along the way · 3"))
+        val rapids = onNodeWithText("Rapids · 11").fetchSemanticsNode().positionInRoot.y
+        val along = onNodeWithText("Along the way · 3").fetchSemanticsNode().positionInRoot.y
+        assertTrue(rapids < along, "the Rapids card comes before Along the way")
+        // Rapids aren't listed along the way: the put-in, the portage and the take-out.
+        list().performScrollToNode(hasTestTag(TestTags.AMENITY_ROW) and spokenStart("Cisco Landing"))
+        onNode(hasTestTag(TestTags.AMENITY_ROW) and spokenStart("Portage")).assertExists()
+    }
+
+    @Test
+    fun anOpenRapidReadsItsClassAndDescriptionWithNoDirections() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.sectionRapidSelected) } }
+        list().performScrollToNode(hasText("The Room of Doom", substring = true))
+        val skull = onNode(hasTestTag(TestTags.AMENITY_ROW) and spokenStart("Class IV rapid, Skull")).fetchSemanticsNode()
+        assertEquals("Class IV rapid, Skull, 8.6 miles in", skull.config[SemanticsProperties.ContentDescription].single())
+        onNode(hasTestTag(TestTags.AMENITY_ROW) and spokenStart("Class IV rapid, Skull")).assertIsSelected()
+        onNodeWithTag(TestTags.AMENITY_DIRECTIONS).assertDoesNotExist()
+        // Every row shows: Skull is the eighth.
+        onNodeWithText("Show all 11").assertDoesNotExist()
+    }
+
+    @Test
+    fun theMapDrawsRapidNumeralsAndChevrons() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.section) } }
+        onNodeWithTag(TestTags.DOWNSTREAM_CHEVRONS, useUnmergedTree = true).assertExists()
+        onNode(hasTestTag(TestTags.AMENITY_MAP_MARK) and hasAnyDescendant(hasText("IV")), useUnmergedTree = true).assertExists()
+    }
+
+    private fun SemanticsNodeInteractionsProvider.list() = onAllNodes(hasScrollAction()).onFirst()
+
+    private fun spokenStart(start: String) =
+        SemanticsMatcher("spoken starts with $start") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith(start) } == true
+        }
+
     /** The row named [name]: clickable, unlike the bar's title of the same name. */
     private fun androidx.compose.ui.test.SemanticsNodeInteractionsProvider.row(name: String) = onNode(hasText(name) and hasClickAction())
 
     private fun hasClickLabel(label: String) =
         SemanticsMatcher("click label $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
 }
+
+/** How far apart a neutral colour's channels may be. */
+private const val NEUTRAL_SPREAD = 0.06f
