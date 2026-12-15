@@ -45,7 +45,7 @@ fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
             state.ownPlace?.let { own ->
                 val finish = own.finish ?: return@let null
                 {
-                    OwnFinishRow(state.viewerDid, own.rank ?: 0, finish, gap = state.gap?.string()) {
+                    OwnFinishRow(state.viewerDid, own.rank ?: 0, finish, state.ownDay?.string(), gap = state.gap?.string()) {
                         state.eventSink(RaceBoardEvent.OpenActivity(finish.activity))
                     }
                 }
@@ -53,6 +53,11 @@ fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
         modifier = modifier,
         header = { RaceBoardChipRow(state.filters) },
         top = {
+            state.sharedDay?.let { day ->
+                item(key = "day") {
+                    Text(day.string(), pad, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             state.noticeLine?.let { line ->
                 item(key = "not-shown") { NotShownNotice(state, line.string(), Modifier.padding(vertical = 6.dp)) }
             }
@@ -108,7 +113,7 @@ private fun EntryRow(state: RaceBoardState, entry: RaceEntry) {
         state.rank(entry).string(),
         accented = state.accents(entry),
         entry.athlete,
-        detail = state.day(entry).string(),
+        detail = state.rowDay(entry)?.string(),
         value = state.time(entry).string(),
         onClick = { state.eventSink(RaceBoardEvent.OpenActivity(entry.finish.activity)) },
         own = state.isOwn(entry),

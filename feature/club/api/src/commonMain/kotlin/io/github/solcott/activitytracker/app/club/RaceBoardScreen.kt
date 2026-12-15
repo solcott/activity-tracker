@@ -120,6 +120,17 @@ data class RaceBoardState(
 
     fun day(entry: RaceEntry): AppText = day(entry.finish)
 
+    /** The day every finish loaded started on, said once in the board's header when the race ran on one day; null otherwise. */
+    val sharedDay: AppText?
+        get() = RaceTexts.sharedDay(entries.items.map { it.finish } + listOfNotNull(ownPlace?.finish))
+
+    /** [entry]'s day line: none while [sharedDay] says it once. */
+    fun rowDay(entry: RaceEntry): AppText? = RaceTexts.rowDay(entry.finish, sharedDay)
+
+    /** The pinned place's day line: none while [sharedDay] says it once. */
+    val ownDay: AppText?
+        get() = ownPlace?.finish?.let { RaceTexts.rowDay(it, sharedDay) }
+
     /** The day [finish] started. */
     fun day(finish: RaceFinish): AppText = RaceTexts.day(finish)
 

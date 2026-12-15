@@ -15,7 +15,7 @@ struct PostsSnapshotTests {
     ]
     nonisolated private static let reposts = ["repostedByOthers", "repostedByOne", "repostedByYou"]
     nonisolated private static let pages = [
-        "loading", "failed", "loaded", "refreshing", "refreshFailed", "notFound", "reposters", "ownQuote",
+        "loading", "failed", "loaded", "refreshing", "refreshFailed", "notFound", "reposters", "ownQuote", "signedOut",
     ]
     nonisolated private static let pageVariants = [
         "likers", "actionFailed", "noComments", "commentsLoading", "quoting", "confirmDelete", "reportable",

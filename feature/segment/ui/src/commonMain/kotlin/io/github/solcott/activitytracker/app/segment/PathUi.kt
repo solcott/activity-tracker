@@ -301,7 +301,7 @@ private fun DetailsFold(state: PathState) {
     val expanded = state.detailsExpanded
     AppStripCard(Modifier.padding(top = 12.dp)) {
         AppSummaryStrip(
-            TrailTexts.title.string(),
+            state.trailTitle.string(),
             state.detailsSummary()?.string().orEmpty(),
             expanded,
             onToggle = { state.eventSink(PathEvent.ToggleDetails) },

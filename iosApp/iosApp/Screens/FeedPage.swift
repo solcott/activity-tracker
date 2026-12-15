@@ -4,8 +4,8 @@ import SwiftUI
 /// publishes: one inset grouped list of the filter bar (the host's sub-screen, `FeedFilterBar`), the upload rows opening the queue, a
 /// refresh's failure and a failed action, the athlete's Your week card on their own feed, the segments and grouping prompts, and the timeline as native activity, import and post cards
 /// in its order under day headers (`FeedDays`), or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
-/// load's progress or failure shows under it. Its title names the scope, which only a chip leading the filters chooses (a large
-/// title shows no menu, and a menu on the inline title would offer the scope twice); Add sits in the bar, unless the tab bar's accessory
+/// load's progress or failure shows under it. Its title is the page's own name, since the scope shows once, in the chip leading the filters that
+/// alone chooses it (a large title shows no menu, and a title naming the scope would repeat the chip); Add sits in the bar, unless the tab bar's accessory
 /// shows the feed's pill (iOS 26.1, `feedPillShows`), which holds it then; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
 ///
 /// Once a side pane fits (`SidePane`), `FeedSideView` stands beside the timeline: Coming up in the athlete's clubs and Find athletes,
@@ -48,7 +48,7 @@ struct FeedPage: View {
                 send(FeedEvent.SideShown(shown: true))
             }
         }
-        .pageTitle(Text(FeedTexts.shared.title(state: state))) {
+        .pageTitle(Text(FeedTexts.shared.pageTitle)) {
             if !pillShows {
                 addMenu
             }
@@ -91,7 +91,7 @@ struct FeedPage: View {
     }
 
     /// The scopes as a chip leading the filters, the one place the scope is chosen (feed/feed-filter): a large title shows no menu, and
-    /// the inline title offers none so the scope isn't offered twice. It never fills, since a scope chooses whose activities rather than narrowing them.
+    /// the title doesn't name it again (`FeedTexts.pageTitle`). It never fills, since a scope chooses whose activities rather than narrowing them.
     private var scopeChip: some View {
         let options = FeedTexts.shared.scopes(state: state)
         return AppMenuChip(
@@ -138,11 +138,11 @@ struct FeedPage: View {
     }
 
     @ViewBuilder private var loaded: some View {
-        // The athlete's week heads their own feed (ui/app-shell), a section of its own on the page's ground; its folded Add offers
-        // Add's choices.
+        // The athlete's week heads their own feed (ui/app-shell), a section of its own on the page's ground; folded, it has no Add of
+        // its own (the bar or the pill has it).
         if let week = state.week {
             Section {
-                YourWeekCard(week: week, canRecord: state.canRecord) { send(FeedEvent.Add(kind: $0)) }
+                YourWeekCard(week: week)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }

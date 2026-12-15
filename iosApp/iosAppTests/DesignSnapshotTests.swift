@@ -81,6 +81,10 @@ struct DesignSnapshotTests {
         assertAppSnapshot(of: DesignGallery.chipPieces, size: CGSize(width: 393, height: 160), named: "chipPieces")
     }
 
+    @Test func rowPieces() {
+        assertAppSnapshot(of: DesignGallery.rowPieces, size: CGSize(width: 393, height: 420), named: "rowPieces")
+    }
+
     @Test func insetTiles() { assertAppSnapshot(of: DesignGallery.insetTiles, size: CGSize(width: 393, height: 300), named: "insetTiles") }
 
     @Test func selectionMarks() {

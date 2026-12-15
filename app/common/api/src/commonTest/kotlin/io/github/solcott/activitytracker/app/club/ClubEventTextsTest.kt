@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.club
 
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.StatusKind
 import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -11,8 +12,11 @@ import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class ClubEventTextsTest {
     private fun event(status: String) =
@@ -32,6 +36,16 @@ class ClubEventTextsTest {
             canEdit = false,
             indexedAt = Instant.fromEpochSeconds(1_799_000_000),
         )
+
+    @Test
+    fun theViewersOwnTimeIsALabelAndASpanForNativeRowsToLayOutApart() {
+        val event = event(CalendarEventStatus.SCHEDULED)
+        val pacific = TimeZone.of("America/Los_Angeles")
+        val span = assertNotNull(ClubEventTexts.ownTimeSpan(event, pacific))
+        assertEquals(AppText.named("club_event_own_time", span), ClubEventTexts.ownTime(event, pacific))
+        assertEquals(AppText.named("club_event_own_time_label"), ClubEventTexts.ownTimeLabel)
+        assertNull(ClubEventTexts.ownTimeSpan(event, TimeZone.of("America/Denver")))
+    }
 
     @Test
     fun cancelledFollowsTheCalendarStatus() {

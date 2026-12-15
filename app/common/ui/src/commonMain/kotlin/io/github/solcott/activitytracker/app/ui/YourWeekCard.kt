@@ -17,15 +17,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,14 +30,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellColors
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
@@ -57,16 +49,14 @@ import kotlinx.collections.immutable.toImmutableList
 /**
  * The Your week card at the head of the athlete's feed (ui/app-shell): on dusk, "Your week" and the dates, this week's time, distance and
  * activities, then seven day bars with today's white. Narrow, the figures sit over the bars; wide, beside them. With no activities yet it
- * folds to one row with Add, which opens the shell's Add ([LocalShellAdd]) where the shell offers one, else [addItems] in a menu; the
- * week's first activity opens it on [StripMotion]. A screen reader reads it as one sentence ([YourWeekTexts.spoken]).
+ * folds to one row, with no Add of its own since the page has one; the week's first activity opens it on [StripMotion]. A screen reader
+ * reads it as one sentence ([YourWeekTexts.spoken]).
  *
  * What it says and draws is [YourWeekTexts]', which the native card draws too.
  */
 @Composable
 fun YourWeekCard(
     week: WeekSummary,
-    addLabel: String,
-    addItems: ImmutableList<AppMenuItem>,
     modifier: Modifier = Modifier,
     /** The web feed's side column (ui/web-shell): the week's time beside small bars, in a card too narrow for the figures. */
     compact: Boolean = false,
@@ -89,7 +79,7 @@ fun YourWeekCard(
     ) {
         val wide = maxWidth >= WIDE_MIN
         when {
-            YourWeekTexts.folded(week) -> Folded(spoken, addLabel, addItems, colors)
+            YourWeekTexts.folded(week) -> Folded(spoken, colors)
             compact -> Compact(week, spoken, colors)
             else -> Full(week, spoken, wide, colors)
         }
@@ -97,41 +87,16 @@ fun YourWeekCard(
 }
 
 @Composable
-private fun Folded(spoken: String, addLabel: String, addItems: ImmutableList<AppMenuItem>, colors: ShellColors) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = FOLDED_HEIGHT).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun Folded(spoken: String, colors: ShellColors) {
+    // No Add of its own: the page's bar, the web's header or the shell's has the one (ui/app-shell).
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = FOLDED_HEIGHT).padding(horizontal = 16.dp, vertical = 8.dp).clearAndSetSemantics {
+            contentDescription = spoken
+        },
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }) {
-            Kicker(colors)
-            Text(YourWeekTexts.nothingYet().string(), style = MaterialTheme.typography.bodySmall, color = colors.onDuskMuted)
-        }
-        FoldedAdd(addLabel, addItems, colors)
-    }
-}
-
-/** The folded card's Add: the shell's own choices where it offers them, else a menu of [items]. */
-@Composable
-private fun FoldedAdd(label: String, items: ImmutableList<AppMenuItem>, colors: ShellColors) {
-    val shellAdd = LocalShellAdd.current
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            // At least 48dp to touch, the visible pill inside it.
-            Modifier.minimumInteractiveComponentSize()
-                .clip(CircleShape)
-                .background(colors.selected)
-                .clickable(role = Role.Button, onClickLabel = null) { if (shellAdd != null) shellAdd.expanded = true else open = true }
-                .handCursor()
-                .clearAndSetSemantics { contentDescription = label }
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PlatformIcon(AppIcon.Add, null, tint = colors.onDusk, size = 18.dp)
-            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.onDusk)
-        }
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
+        Kicker(colors)
+        Text(YourWeekTexts.nothingYet().string(), style = MaterialTheme.typography.bodySmall, color = colors.onDuskMuted)
     }
 }
 
@@ -159,29 +124,16 @@ private fun Full(week: WeekSummary, spoken: String, wide: Boolean, colors: Shell
     }
 }
 
-/** The side column's card: the heading, then the week's time beside the days' bars at half height. */
+/** The side column's card: the heading, the week's figures as the full card's, then the days' bars at half height. */
 @Composable
 private fun Compact(week: WeekSummary, spoken: String, colors: ShellColors) {
-    val units = LocalUnitSystem.current
-    val time = YourWeekTexts.figures(week, units).first()
     Column(
         Modifier.clearAndSetSemantics { contentDescription = spoken }.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Heading(week, colors)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    time.value.string(),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.onDusk,
-                    maxLines = 1,
-                )
-                Text(time.label.string(), style = MaterialTheme.typography.labelSmall, color = colors.onDuskMuted, maxLines = 1)
-            }
-            Spacer(Modifier.width(16.dp))
-            DayBars(YourWeekTexts.bars(week).toImmutableList(), colors, Modifier.width(COMPACT_BARS_WIDTH), barMax = COMPACT_BAR_MAX)
-        }
+        Figures(week, colors, valueStyle = MaterialTheme.typography.titleMedium)
+        DayBars(YourWeekTexts.bars(week).toImmutableList(), colors, Modifier.fillMaxWidth(), barMax = COMPACT_BAR_MAX)
     }
 }
 
@@ -196,14 +148,18 @@ private fun Heading(week: WeekSummary, colors: ShellColors) {
 
 /** Time, Distance and Activities, each value over its label. */
 @Composable
-private fun Figures(week: WeekSummary, colors: ShellColors) {
+private fun Figures(
+    week: WeekSummary,
+    colors: ShellColors,
+    valueStyle: TextStyle = MaterialTheme.typography.titleLarge,
+) {
     val units = LocalUnitSystem.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         YourWeekTexts.figures(week, units).forEach { figure ->
             Column(Modifier.weight(1f)) {
                 Text(
                     figure.value.string(),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    style = valueStyle.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.onDusk,
                     maxLines = 1,
                 )
@@ -262,7 +218,6 @@ private val CARD_SHAPE = RoundedCornerShape(20.dp)
 private val FOLDED_HEIGHT = 56.dp
 private val BAR_MAX: Dp = 48.dp
 private val COMPACT_BAR_MAX: Dp = 28.dp
-private val COMPACT_BARS_WIDTH: Dp = 140.dp
 private val EMPTY_BAR = 4.dp
 private val BAR_GAP = 6.dp
 private val BAR_SHAPE = RoundedCornerShape(4.dp)

@@ -119,7 +119,11 @@ class AmenityTextsTest {
         val park = amenity(AmenityKind.PARKING, name = "Lot A", details = AmenityDetails(capacity = 40, fee = true), along = 0)
         val row = AmenityTexts.row(park, AmenityPlace.Trail, UnitSystem.Imperial, 20_000.0)!!
         assertEquals("Parking · 40 spaces · Fee", row.line.read())
-        assertEquals(listOf("Fee: Charges a fee", "Spaces: 40"), row.shownDetails.map { "${it.label.read()}: ${it.value.read()}" })
+        assertEquals(
+            emptyList(),
+            row.shownDetails.map { "${it.label.read()}: ${it.value.read()}" },
+            "the fee and spaces are in the muted line",
+        )
     }
 
     @Test
@@ -136,7 +140,7 @@ class AmenityTextsTest {
         val row = AmenityTexts.row(water, AmenityPlace.Trail, UnitSystem.Metric, 20_000.0)!!
         assertEquals("Untreated · Seasonal · summer", row.line.read())
         assertEquals(
-            listOf("Water: Untreated, treat before drinking", "Season: summer"),
+            listOf("Water: Treat before drinking"),
             row.shownDetails.map { "${it.label.read()}: ${it.value.read()}" },
         )
     }

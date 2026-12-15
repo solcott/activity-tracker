@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
+import io.github.solcott.activitytracker.appview.db.dropReplacedListing
 import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -14,7 +15,6 @@ import io.github.solcott.activitytracker.lexicon.app.GearMount
 import io.github.solcott.activitytracker.lexicon.app.GearMounts
 import io.github.solcott.activitytracker.lexicon.app.MountGraph
 import kotlinx.serialization.json.JsonObject
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
@@ -105,11 +105,7 @@ internal fun JdbcTransaction.replaceActivityGear(
     listing: String,
     refs: List<AtUri>?,
 ) {
-    if (listing == ActivityGear.SOURCE_RECORD) {
-        ActivityGear.deleteWhere { (activityUri eq activity.value) and (listedIn eq listing) }
-    } else {
-        ActivityGear.deleteWhere { (activityUri eq activity.value) and (listedIn eq listing) and (origin eq placement.origin) }
-    }
+    dropReplacedListing(ActivityGear, activity, placement, listing)
     val kept =
         refs
             .orEmpty()

@@ -248,6 +248,33 @@ class RoutesTest : RouteTestBase() {
     }
 
     @Test
+    fun aProposedRoutesPageOpensToExactlyThoseSearchListsItTo() = testApplication {
+        // RouteViews.openTo (a page, a crag's list) and RoutePlace's listedTo (search) judge a proposed route by the same people.
+        application { appView(config, db, verifier) }
+        crag("3lf", "Left Flank")
+        route("3ra", "Crack Attack", did = alice)
+        climb("3c1", tick(routeUri("3ra", alice), result = "attempt"), did = bob, tier = Visibility.SELF)
+        for (viewer in listOf(alice, bob, carol, null)) {
+            val listed = client.xrpcOk(SearchRoutes.method, mapOf("q" to "crack"), viewer).routes.isNotEmpty()
+            val opens = client.xrpc(GetRoute.method, mapOf("uri" to routeUri("3ra", alice)), viewer).status == HttpStatusCode.OK
+            assertEquals(listed, opens, "viewer $viewer: listed $listed, page opens $opens")
+        }
+    }
+
+    @Test
+    fun aDuplicateOfAnActiveRouteOpensToAnyoneButSearchListsOnlyTheOriginal() = testApplication {
+        // The one deliberate difference between the two rules: a page opens through its original, search lists a route by its own status.
+        application { appView(config, db, verifier) }
+        crag("3lf", "Left Flank")
+        route("3r1", "Return of Chris Snyder")
+        route("3ra", "return of chris  snyder!", did = zoe)
+        val status = client.xrpcOk(GetRoute.method, mapOf("uri" to routeUri("3ra", zoe)), carol).route.status
+        assertEquals(SegmentStatus.DUPLICATE, status)
+        val names = client.xrpcOk(SearchRoutes.method, mapOf("q" to "chris snyder"), carol).routes.map { it.record.name }
+        assertEquals(listOf("Return of Chris Snyder"), names)
+    }
+
+    @Test
     fun aTickerOfADuplicateIsATickerOfTheProposedOriginal() = testApplication {
         application { appView(config, db, verifier) }
         crag("3lf", "Left Flank")

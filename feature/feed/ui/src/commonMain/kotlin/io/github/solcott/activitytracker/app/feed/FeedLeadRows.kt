@@ -8,12 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
-import io.github.solcott.activitytracker.app.shell.ShellAddChoices
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.YourWeekCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.shellAddItems
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.activity.WeekSummary
 
@@ -52,10 +50,7 @@ internal fun LazyListScope.uploadRows(state: FeedState) {
     }
 }
 
-/** The Your week card, the feed's first item (ui/app-shell): its folded Add opens the shell's Add, or here the same choices. */
-internal fun LazyListScope.yourWeek(state: FeedState, week: WeekSummary) {
-    item(key = "yourWeek") {
-        val items = shellAddItems(state.canRecord) { state.eventSink(FeedEvent.Add(it)) }
-        YourWeekCard(week, ShellAddChoices.label().string(), items)
-    }
+/** The Your week card, the feed's first item (ui/app-shell); folded, it has no Add of its own, since the page has one. */
+internal fun LazyListScope.yourWeek(week: WeekSummary) {
+    item(key = "yourWeek") { YourWeekCard(week) }
 }

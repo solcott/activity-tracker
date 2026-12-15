@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearOption
 import io.github.solcott.activitytracker.app.segment.CragGlyph
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.LapTimeFormat
@@ -129,6 +130,7 @@ import io.github.solcott.activitytracker.lexicon.app.RiverView
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrackType
@@ -566,9 +568,9 @@ class SharedTextNamesTest {
                     AmenityTexts.hut(AmenityHut.WILDERNESS),
                 ) +
                 AmenityWater.all.flatMap {
-                    listOf(
+                    listOfNotNull(
                         AmenityTexts.waterShort(it),
-                        AmenityTexts.waterLong(it),
+                        AmenityTexts.waterCaution(it),
                     )
                 } +
                 amenitySamples().flatMap { amenity ->
@@ -776,6 +778,8 @@ class SharedTextNamesTest {
                 TrackTexts.lap(400, UnitSystem.Metric).spoken,
                 TrackTexts.lap(400, UnitSystem.Metric).unit,
                 TrackTexts.lapFigure,
+                CragTexts.routesSource(SiteClimbing(routes = 142), activeRoutes = 64)!!,
+                CragTexts.routesSource(SiteClimbing(routes = 142), activeRoutes = 0)!!,
                 TrackTexts.laps(1),
                 TrackTexts.ofLaps(18),
                 TrackTexts.onTrack(1_920),

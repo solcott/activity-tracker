@@ -326,7 +326,7 @@ enum SegmentsSketchMarks {
     }
 }
 
-/// The label a closed line carries on a map (segments/trail-reports): Closed with its symbol, white on the error colour.
+/// The label a closed line carries on a map (segments/trail-reports): Closed with its symbol, `onError` on the error colour.
 struct ClosedBadge: View {
     var body: some View {
         HStack(spacing: 4) {
@@ -334,7 +334,7 @@ struct ClosedBadge: View {
             Text(.trailConditionClosed)
         }
         .font(.caption.weight(.semibold))
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.onError)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(Color.error, in: Capsule())

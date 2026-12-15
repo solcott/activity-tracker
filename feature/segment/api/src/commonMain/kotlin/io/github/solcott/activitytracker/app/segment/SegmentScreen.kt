@@ -175,6 +175,10 @@ data class SegmentState(
     fun trailGroups(): List<TrailDetailGroup> =
         TrailContributionTexts.groups(segment, rider = segment?.viewer?.canVoteOnTrailDetails == true && trail.canVoteHere)
 
+    /** The details' heading: "Section details" on a river (paddle) segment, else "Trail details". */
+    val trailTitle: AppText
+        get() = TrailTexts.title(river = segment?.record?.sport == SegmentSportGroup.PADDLE)
+
     /** "Riders confirmed these in Nov 2026", over the cards; null when no detail was confirmed by enough riders. */
     val trailLastConfirmed: AppText?
         get() = TrailContributionTexts.lastConfirmed(segment)
@@ -191,17 +195,21 @@ data class SegmentState(
     fun figures(units: UnitSystem): List<SignFigure> = segment?.let { SegmentPageTexts.figures(it, profile, units) }.orEmpty()
 
     /**
-     * The segment's sign in [units] (segments/segment-page, ui/card-pages): its look by its surface, its kicker, name and status, its
-     * rating's shape, and its figure row; null before it loads.
+     * The segment's sign in [units] (segments/segment-page, ui/card-pages): its look by its surface (a whitewater section's water sign with
+     * its class tile for a river segment), its kicker, name and status, its rating's shape, and its figure row; null before it loads.
      */
     fun sign(units: UnitSystem): PlaceSign? = segment?.let { s ->
+        val river = s.record.sport == SegmentSportGroup.PADDLE
         PlaceSign(
-            look = s.track?.let { TrackTexts.look(it, s.trail) } ?: PlaceSignLook.of(s.trail, road = false),
+            look = s.track?.let { TrackTexts.look(it, s.trail) } ?: PlaceSignLook.of(s.trail, road = false, river = river),
+            riverClass = if (river) RiverTexts.signClass(s.trail) else null,
             kicker = SegmentPageTexts.signKicker(s),
             name = s.currentName,
             status = PlaceSign.statusMark(s.status),
             ratings = listOfNotNull(TrailRating.of(s)).map(::SignRating).toImmutableList(),
-            figures = figures(units).take(PlaceSign.MAX_FIGURES).toImmutableList(),
+            // A lap track's tile already says its lap, so the figure row doesn't repeat it (segments/lap-tracks).
+            figures =
+                figures(units).filter { s.track == null || it.label != TrackTexts.lapFigure }.take(PlaceSign.MAX_FIGURES).toImmutableList(),
             original = originalName?.let(PlaceNameTexts::originally),
             lap = s.track?.let { TrackTexts.lap(s.distanceMeters, units) },
         )

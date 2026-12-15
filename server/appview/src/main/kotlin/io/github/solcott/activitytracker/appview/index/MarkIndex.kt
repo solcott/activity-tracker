@@ -2,6 +2,9 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.ActivityBestEfforts
 import io.github.solcott.activitytracker.appview.db.AthleteFtp
+import io.github.solcott.activitytracker.appview.db.ListedTierRow
+import io.github.solcott.activitytracker.appview.db.dropListing
+import io.github.solcott.activitytracker.appview.db.dropReplacedListing
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -31,11 +34,7 @@ internal fun JdbcTransaction.replaceBestEfforts(
     listing: String,
     efforts: List<BestEffort>?,
 ) {
-    if (listing == ActivityBestEfforts.SOURCE_RECORD) {
-        ActivityBestEfforts.deleteWhere { (activityUri eq activity.value) and (listedIn eq listing) }
-    } else {
-        ActivityBestEfforts.deleteWhere { (activityUri eq activity.value) and (listedIn eq listing) and (origin eq placement.origin) }
-    }
+    dropReplacedListing(ActivityBestEfforts, activity, placement, listing)
     val kept =
         efforts.orEmpty().filter { it.distance in ActivityRecord.BEST_EFFORT_DISTANCES && it.seconds >= 1 }.distinctBy { it.distance }
     ActivityBestEfforts.batchInsert(kept) { effort ->
@@ -51,9 +50,7 @@ internal fun JdbcTransaction.replaceBestEfforts(
 
 /** Drops the best efforts [activity]'s details record at [origin] listed. */
 internal fun JdbcTransaction.deleteDetailsBestEfforts(activity: AtUri, origin: String) {
-    ActivityBestEfforts.deleteWhere {
-        (activityUri eq activity.value) and (listedIn eq ActivityBestEfforts.SOURCE_DETAILS) and (ActivityBestEfforts.origin eq origin)
-    }
+    dropListing(ActivityBestEfforts, activity, ListedTierRow.DETAILS, origin)
 }
 
 /**

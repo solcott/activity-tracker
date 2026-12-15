@@ -68,6 +68,28 @@ class IdentityMarkBadgesUiTest {
     }
 
     @Test
+    fun aPausedSheetOffersEditProfileOnlyWhereTheHeaderCanOpenIt() = runComposeUiTest {
+        val paused = VerificationFakes.paused("Maya Lindqvist", "maya.test")
+        var edited = 0
+        setContent {
+            AppPreview {
+                Column { IdentityMarkBadges(IdentityMarks(paused = persistentListOf(paused)), "Maya L", onEditProfile = { edited++ }) }
+            }
+        }
+        onNodeWithText("Bluesky’s verification paused").performClick()
+        onNodeWithText("Edit profile").performClick()
+        assertEquals(1, edited)
+    }
+
+    @Test
+    fun aPausedSheetWithNoWayToEditHasNoEditProfile() = runComposeUiTest {
+        val paused = VerificationFakes.paused("Maya Lindqvist", "maya.test")
+        setContent { AppPreview { Column { IdentityMarkBadges(IdentityMarks(paused = persistentListOf(paused)), "Maya L") } } }
+        onNodeWithText("Bluesky’s verification paused").performClick()
+        onNodeWithText("Edit profile").assertDoesNotExist()
+    }
+
+    @Test
     fun theNameReservedChipExplainsInTheClubsWords() = runComposeUiTest {
         setContent {
             AppPreview { Column { IdentityMarkBadges(IdentityMarks(nameReserved = NameReservedKind.Name), "spesh.test", club = true) } }

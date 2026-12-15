@@ -129,7 +129,7 @@ struct SegmentPage: View {
                     QuickCheckSection(check: check, send: state.trail.eventSink)
                 }
                 TrailDetailsSection(
-                    groups: state.trailGroups(), lastConfirmed: state.trailLastConfirmed,
+                    groups: state.trailGroups(), title: state.trailTitle, lastConfirmed: state.trailLastConfirmed,
                     open: { state.trail.eventSink(TrailEvent.Open(key: $0)) })
                 if state.invitesTrailDetails || state.offersMissingDetail {
                     MissingDetailsSection(fields: state.trail, invite: state.invitesTrailDetails)

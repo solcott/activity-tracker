@@ -96,7 +96,7 @@ fun RankRow(
     rank: String,
     accented: Boolean,
     athlete: ProfileViewBasic,
-    detail: String,
+    detail: String?,
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -141,11 +141,11 @@ fun RankRow(
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (own) FontWeight.SemiBold else null)
             if (badge == null) {
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 // A mark after the date, such as a race effort's (segments/segment-leaderboards).
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     MarkBadge(badge)
                 }
             }

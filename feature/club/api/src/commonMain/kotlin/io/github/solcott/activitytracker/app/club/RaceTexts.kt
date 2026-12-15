@@ -173,6 +173,16 @@ object RaceTexts {
     /** The day [finish] started, "May 16, 2026", by the date it started in UTC: a board row's detail, as a segment board's effort day. */
     fun day(finish: RaceFinish): AppText = DateText.of(finish.startedAt.toLocalDateTime(TimeZone.UTC).date)
 
+    /**
+     * The one day every finish in [finishes] started, when they all started on the same day (a one-day race): a board says it once in its
+     * header instead of on each row. Null when they differ or there are none.
+     */
+    fun sharedDay(finishes: List<RaceFinish>): AppText? =
+        finishes.map { it.startedAt.toLocalDateTime(TimeZone.UTC).date }.distinct().singleOrNull()?.let(DateText::of)
+
+    /** The day [finish] started for its own row: nothing while the board says the one [shared] day above its rows. */
+    fun rowDay(finish: RaceFinish, shared: AppText?): AppText? = day(finish).takeIf { shared == null }
+
     /** How far [own] is behind [first], "+16:12". */
     fun gap(own: RaceFinish, first: RaceFinish): AppText =
         AppText.named("race_gap", AppText.written(StatText.duration((own.elapsedSeconds - first.elapsedSeconds).toLong().coerceAtLeast(0))))

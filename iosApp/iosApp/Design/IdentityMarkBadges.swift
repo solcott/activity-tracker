@@ -12,6 +12,8 @@ struct IdentityMarkBadges: View {
     let name: String
     var club = false
     var onOpen: ((String, Bool) -> Void)?
+    /// Opens profile editing from the paused sheet, where the header can; nil leaves the sheet's text alone.
+    var onEditProfile: (() -> Void)?
 
     var body: some View {
         if let verifier = marks.verifier {
@@ -21,7 +23,7 @@ struct IdentityMarkBadges: View {
         }
         if let paused = marks.pausedVerification {
             IdentityChip(text: VerificationTexts.shared.pausedChip(paused: paused), icon: nil) {
-                IdentityMarkSheet(sheet: .paused, marks: marks, name: name, club: club)
+                IdentityMarkSheet(sheet: .paused, marks: marks, name: name, club: club, onEditProfile: onEditProfile)
             }
         }
         if marks.nameReserved != nil {
@@ -68,6 +70,7 @@ struct IdentityMarkSheet: View {
     let name: String
     var club = false
     var onOpen: ((String, Bool) -> Void)?
+    var onEditProfile: (() -> Void)?
     @Environment(\.clock) private var clock
     @Environment(\.dismiss) private var dismiss
 
@@ -85,6 +88,12 @@ struct IdentityMarkSheet: View {
                     if let paused = marks.pausedVerification {
                         title(VerificationTexts.shared.pausedChip(paused: paused))
                         Text(VerificationTexts.shared.pausedBody(paused: paused))
+                        if let onEditProfile {
+                            AppTextButton(VerificationTexts.shared.editProfile) {
+                                dismiss()
+                                onEditProfile()
+                            }
+                        }
                     }
                 case .reserved:
                     title(VerificationTexts.shared.nameReservedChip)

@@ -206,7 +206,7 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
             .takeIf { it.isNotEmpty() }
             ?.let { groups ->
                 item {
-                    TrailDetailGroups(groups.toImmutableList(), lastConfirmed = state.trailLastConfirmed) {
+                    TrailDetailGroups(groups.toImmutableList(), title = state.trailTitle, lastConfirmed = state.trailLastConfirmed) {
                         state.trail.eventSink(TrailEvent.Open(it))
                     }
                 }

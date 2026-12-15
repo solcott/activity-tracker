@@ -78,10 +78,16 @@ object ClubEventTexts {
      * "Your time 8:30 AM – 10:30 AM": [event]'s span on the viewer's clock, when [viewerZone] is offset from the event's at its start; null
      * when they match.
      */
-    fun ownTime(event: ClubEventView, viewerZone: TimeZone): AppText? {
+    fun ownTime(event: ClubEventView, viewerZone: TimeZone): AppText? =
+        ownTimeSpan(event, viewerZone)?.let { AppText.named("club_event_own_time", it) }
+
+    /** "Your time": [ownTime]'s label, which a native row lets wrap beside the one-line [ownTimeSpan]. */
+    val ownTimeLabel: AppText = AppText.named("club_event_own_time_label")
+
+    /** "8:30 AM – 10:30 AM": [ownTime]'s span alone, on the viewer's clock; null when [viewerZone] matches the event's. */
+    fun ownTimeSpan(event: ClubEventView, viewerZone: TimeZone): AppText? {
         if (viewerZone.offsetAt(event.startsAt) == zone(event).offsetAt(event.startsAt)) return null
-        val span = AppText.range(AppText.Time(event.startsAt.epochSeconds), AppText.Time(event.endsAt.epochSeconds))
-        return AppText.named("club_event_own_time", span)
+        return AppText.range(AppText.Time(event.startsAt.epochSeconds), AppText.Time(event.endsAt.epochSeconds))
     }
 
     /**

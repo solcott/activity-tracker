@@ -75,18 +75,18 @@ object GoalMetMarks : Table("goal_met_marks") {
  * record, [SOURCE_RECORD], or a details record, [SOURCE_DETAILS]) at [origin], served at [visibility], that record's tier, so a Pace/Speed
  * narrower than the activity keeps them at the narrower tier only. Counted only through mark progress, never served as rows.
  */
-object ActivityBestEfforts : Table("activity_best_efforts"), ActivityTierRow, PlacedRow {
+object ActivityBestEfforts : Table("activity_best_efforts"), ListedTierRow {
     override val activityUri = varchar("activity_uri", 512)
     override val origin = varchar("origin", 512)
-    val listedIn = varchar("listed_in", 16)
+    override val listedIn = varchar("listed_in", 16)
     val distance = integer("distance_m")
     val seconds = integer("seconds")
     override val authorDid = varchar("author_did", 255)
     override val visibility = varchar("visibility", 16)
     override val primaryKey = PrimaryKey(activityUri, origin, listedIn, distance)
 
-    const val SOURCE_RECORD = "record"
-    const val SOURCE_DETAILS = "details"
+    const val SOURCE_RECORD = ListedTierRow.RECORD
+    const val SOURCE_DETAILS = ListedTierRow.DETAILS
 }
 
 /**

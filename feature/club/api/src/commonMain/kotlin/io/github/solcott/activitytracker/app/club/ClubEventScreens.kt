@@ -408,6 +408,17 @@ data class ClubEventState(
     val ownResult: RaceViewerState?
         get() = raceBoard?.viewer?.takeIf { resultsNote == null && it.finish != null && (it.rank ?: 0) > RESULTS_SHOWN }
 
+    /** The one day the Results card's finishes started on, said once under its heading for a one-day race; null otherwise. */
+    val sharedResultsDay: AppText?
+        get() = RaceTexts.sharedDay(topResults.map { it.finish } + listOfNotNull(ownResult?.finish))
+
+    /** [entry]'s day line in the Results card: none while [sharedResultsDay] says it once. */
+    fun resultDay(entry: RaceEntry): AppText? = RaceTexts.rowDay(entry.finish, sharedResultsDay)
+
+    /** The viewer's own row's day line in the Results card: none while [sharedResultsDay] says it once. */
+    val ownResultDay: AppText?
+        get() = ownResult?.finish?.let { RaceTexts.rowDay(it, sharedResultsDay) }
+
     /** Whether [entry] is the viewer's own, marked as theirs. */
     fun isOwnResult(entry: RaceEntry): Boolean = entry.athlete.did.value == viewerDid
 

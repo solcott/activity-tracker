@@ -90,7 +90,16 @@ object OrganizationSettingsSamples {
                             kind = OrganizationKind.BRAND,
                             changes = persistentListOf(OrganizationSettingsTexts.kindLabel, OrganizationSettingsTexts.clubLabel),
                         ),
-                "verifies" to declared().copy(vouchScope = VerifiedOrganizationsSamples.scope),
+                // A league verifying its teams, as NICA's scope lets a league do (a land manager verifies no leagues).
+                "verifies" to
+                    declared()
+                        .copy(
+                            kind = OrganizationKind.LEAGUE,
+                            about = textFieldStateOf("High school mountain biking across Utah."),
+                            contact = textFieldStateOf("info@utahmtb.org"),
+                            club = "did:plc:lonepeak",
+                            vouchScope = VerifiedOrganizationsSamples.scope,
+                        ),
                 "clubOwed" to
                     declared()
                         .copy(

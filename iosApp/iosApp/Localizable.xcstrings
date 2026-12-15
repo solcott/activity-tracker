@@ -1464,17 +1464,6 @@
         }
       }
     },
-    "amenity_detail_fee" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fee"
-          }
-        }
-      }
-    },
     "amenity_detail_hours" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1493,39 +1482,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Phone"
-          }
-        }
-      }
-    },
-    "amenity_detail_season" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Season"
-          }
-        }
-      }
-    },
-    "amenity_detail_spaces" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spaces"
-          }
-        }
-      }
-    },
-    "amenity_detail_type" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type"
           }
         }
       }
@@ -1581,28 +1537,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fee"
-          }
-        }
-      }
-    },
-    "amenity_fee_no" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Free"
-          }
-        }
-      }
-    },
-    "amenity_fee_yes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charges a fee"
           }
         }
       }
@@ -2190,17 +2124,6 @@
         }
       }
     },
-    "amenity_water_treated_long" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Treated, safe to drink"
-          }
-        }
-      }
-    },
     "amenity_water_untreated" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2218,23 +2141,12 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Untreated, treat before drinking"
+            "value" : "Treat before drinking"
           }
         }
       }
     },
     "amenity_water_yes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drinkable"
-          }
-        }
-      }
-    },
-    "amenity_water_yes_long" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4639,6 +4551,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your time %1$@"
+          }
+        }
+      }
+    },
+    "club_event_own_time_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your time"
           }
         }
       }
@@ -10942,6 +10865,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "crag_routes_from_osm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From OpenStreetMap"
+          }
+        }
+      }
+    },
+    "crag_routes_in_osm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in OpenStreetMap"
           }
         }
       }
@@ -52302,6 +52247,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "winter"
+          }
+        }
+      }
+    },
+    "trail_section_details_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section details"
           }
         }
       }

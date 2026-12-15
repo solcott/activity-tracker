@@ -7,9 +7,12 @@ import io.github.solcott.activitytracker.appview.api.countCreation
 import io.github.solcott.activitytracker.appview.api.isMember
 import io.github.solcott.activitytracker.appview.api.notRecording
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ListedTierRow
 import io.github.solcott.activitytracker.appview.db.RouteTicks
 import io.github.solcott.activitytracker.appview.db.Routes
 import io.github.solcott.activitytracker.appview.db.Sites
+import io.github.solcott.activitytracker.appview.db.dropListing
+import io.github.solcott.activitytracker.appview.db.dropReplacedListing
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -280,11 +283,7 @@ internal fun JdbcTransaction.replaceTicks(
     listing: String,
     ticks: List<Tick>?,
 ) {
-    if (listing == RouteTicks.SOURCE_RECORD) {
-        RouteTicks.deleteWhere { (activityUri eq activity.value) and (listedIn eq listing) }
-    } else {
-        RouteTicks.deleteWhere { (activityUri eq activity.value) and (listedIn eq listing) and (origin eq placement.origin) }
-    }
+    dropReplacedListing(RouteTicks, activity, placement, listing)
     val kept = boundedTicks(ticks).orEmpty().withIndex().filter { (_, tick) -> tick.result.isNotBlank() && namesRoute(tick) }
     RouteTicks.batchInsert(kept) { (position, tick) ->
         this[RouteTicks.activityUri] = activity.value
@@ -307,9 +306,7 @@ private fun namesRoute(tick: Tick): Boolean =
 
 /** Drops the ticks [activity]'s details record at [origin] listed. */
 internal fun JdbcTransaction.deleteDetailsTicks(activity: AtUri, origin: String) {
-    RouteTicks.deleteWhere {
-        (activityUri eq activity.value) and (listedIn eq RouteTicks.SOURCE_DETAILS) and (RouteTicks.origin eq origin)
-    }
+    dropListing(RouteTicks, activity, ListedTierRow.DETAILS, origin)
 }
 
 /**

@@ -63,8 +63,8 @@ private fun ShellAddOpen() {
 @Composable
 private fun YourWeek() {
     ComponentPreview {
-        YourWeekCard(YourWeekSamples.full, "Add activity", addItems)
-        YourWeekCard(YourWeekSamples.folded, "Add activity", addItems)
+        YourWeekCard(YourWeekSamples.full)
+        YourWeekCard(YourWeekSamples.folded)
     }
 }
 
@@ -74,7 +74,7 @@ private fun YourWeek() {
 @Preview(name = "wide-dark", widthDp = 752, heightDp = 240, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
 @Composable
 private fun YourWeekWide() {
-    ComponentPreview { YourWeekCard(YourWeekSamples.oneRun, "Add activity", addItems) }
+    ComponentPreview { YourWeekCard(YourWeekSamples.oneRun) }
 }
 
 /** You with a photo (the preview's placeholder) and without, chosen and not. */

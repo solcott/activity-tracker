@@ -94,6 +94,7 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
             title.foregroundStyle(.primary)
             ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                 let styled = line.font(.subheadline).foregroundStyle(linesWarn ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+                    .lineLimit(3)
                 if index == 0, let lineMark {
                     HStack(spacing: 6) {
                         styled

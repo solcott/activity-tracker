@@ -81,6 +81,8 @@ kotlin {
             // Goal periods (app/Goals.kt): calendar weeks, months and years, which the AppView and clients must agree on.
             api(libs.kotlinx.datetime)
             api(libs.kotlinx.serialization.json)
+            // Route names compared without accents (app/Climbing.kt's normalizedName): Unicode normalization on every target.
+            implementation(libs.normalize)
         }
         // The drift check (LexiconMirrorTest, dev/lexicon-mirror) compares the lexicons with this module's types.
         jvmTest.dependencies { implementation(projects.toolsLexicon) }

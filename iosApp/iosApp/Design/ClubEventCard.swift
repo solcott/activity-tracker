@@ -71,10 +71,7 @@ struct ClubEventCardView: View {
                 .lineLimit(2)
             EventMarks(event: event)
             Text(verbatim: clock.string(texts.timeSpan(event: event))).font(.subheadline)
-            if let own = texts.ownTime(event: event, viewerZone: clock.kotlinZone) {
-                // "Your time 6:00 – 7:30 PM" breaks only between words, never inside the range.
-                Text(verbatim: noBreaks(clock.string(own))).font(.footnote).foregroundStyle(.secondary)
-            }
+            OwnTimeLine(event: event)
             if let club {
                 HStack(spacing: 6) {
                     Avatar(url: club.avatar, name: club.displayName, size: 20)
@@ -129,6 +126,39 @@ struct ClubEventCardView: View {
     }
 }
 
+/// "Your time" with the viewer's own span of an event, when their clock differs from the event's: the span trails the label on one line, or
+/// sits under it in a column too narrow for both.
+struct OwnTimeLine: View {
+    let event: ClubEventView
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        let texts = ClubEventTexts.shared
+        if let span = texts.ownTimeSpan(event: event, viewerZone: clock.kotlinZone) {
+            let label = Text(verbatim: clock.string(texts.ownTimeLabel))
+            let own = Text(verbatim: noBreaks(clock.string(span))).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            // The span trails the label on one line where both fit; in a column too narrow for that the label sits over it, never
+            // squeezed to a letter a line.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    label.lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 8)
+                    own
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    label
+                    own
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                Text(verbatim: clock.string(texts.ownTime(event: event, viewerZone: clock.kotlinZone) ?? texts.ownTimeLabel)))
+        }
+    }
+}
+
 /// An event's marks under its name on its card, as the shared card's: a race's Race mark, then its status badges (Live while a race is
 /// open by the shown clock, then Cancelled, Time changed and Full), in one row that wraps (clubs/race-events); nothing without any.
 private struct EventMarks: View {
@@ -165,9 +195,7 @@ struct ClubEventDateRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: clock.string(texts.timeSpan(event: event)))
                     StatusBadges(marks: texts.badges(event: event))
-                    if let own = texts.ownTime(event: event, viewerZone: clock.kotlinZone) {
-                        Text(verbatim: clock.string(own)).font(.footnote).foregroundStyle(.secondary)
-                    }
+                    OwnTimeLine(event: event)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let answer = texts.answerBadge(event: event) {

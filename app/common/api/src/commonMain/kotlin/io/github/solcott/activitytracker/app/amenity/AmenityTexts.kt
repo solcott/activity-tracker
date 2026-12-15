@@ -97,15 +97,15 @@ object AmenityTexts {
     fun title(amenity: Amenity): AppText = amenity.name?.let(AppText::written) ?: kind(amenity.kind)
 
     /**
-     * The row's muted line: the kind's word when it's named (unless a hut's type says it: "Wilderness hut"), then its details ("Seasonal ·
-     * May-Oct", "Parking · 40 spaces · Fee"), then how far off the line it lies when more than [OFF_METERS] along a trail or segment
-     * ("Viewpoint · 0.1 mi off trail"); null with nothing to say.
+     * The row's muted line: the kind's word when it's named (unless a hut's type says it: "Wilderness hut", or it's a rapid, whose numeral
+     * and name already say so), then its details ("Seasonal · May-Oct", "Parking · 40 spaces · Fee"), then how far off the line it lies
+     * when more than [OFF_METERS] along a trail or segment ("Viewpoint · 0.1 mi off trail"); null with nothing to say.
      */
     fun line(amenity: Amenity, place: AmenityPlace, units: UnitSystem): AppText? {
         val parts =
-            listOfNotNull(amenity.name?.takeIf { amenity.details.hut == null }?.let { kind(amenity.kind) }) +
-                lineDetails(amenity.details) +
-                listOfNotNull(off(amenity, place, units))
+            listOfNotNull(
+                amenity.name?.takeIf { amenity.details.hut == null && amenity.kind != AmenityKind.RAPID }?.let { kind(amenity.kind) },
+            ) + lineDetails(amenity.details) + listOfNotNull(off(amenity, place, units))
         return AppText.dotted(parts)
     }
 
@@ -179,17 +179,14 @@ object AmenityTexts {
         }
     }
 
-    /** The open row's lines, each it has: water, season, hours, fee, spaces, hut, phone, website. */
+    /**
+     * The open row's lines, only what its muted [line] doesn't already say: the water's caution, hours, phone and website. The season, a
+     * car park's spaces and fee, a hut's type and the water's quality are in the muted line, so they aren't said again.
+     */
     fun details(details: AmenityDetails): List<AmenityDetailLine> =
         listOfNotNull(
-            details.water?.let { AmenityDetailLine(AppText.named("amenity_detail_water"), waterLong(it)) },
-            details.seasonal?.let { AmenityDetailLine(AppText.named("amenity_detail_season"), season(it)) },
+            details.water?.let(::waterCaution)?.let { AmenityDetailLine(AppText.named("amenity_detail_water"), it) },
             details.openingHours?.let { AmenityDetailLine(AppText.named("amenity_detail_hours"), AppText.written(it)) },
-            details.fee?.let {
-                AmenityDetailLine(AppText.named("amenity_detail_fee"), AppText.named(if (it) "amenity_fee_yes" else "amenity_fee_no"))
-            },
-            details.capacity?.let { AmenityDetailLine(AppText.named("amenity_detail_spaces"), AppText.whole(it)) },
-            details.hut?.let { AmenityDetailLine(AppText.named("amenity_detail_type"), hut(it)) },
             details.phone?.let {
                 AmenityDetailLine(AppText.named("amenity_detail_phone"), AppText.written(it), "tel:" + it.filterNot(Char::isWhitespace))
             },
@@ -214,16 +211,19 @@ object AmenityTexts {
     fun waterShort(water: String): AppText =
         if (water in AmenityWater.all) AppText.named("amenity_water_$water") else AppText.written(water)
 
-    /** The water's quality on its open line: "Untreated, treat before drinking". */
-    fun waterLong(water: String): AppText =
-        if (water in AmenityWater.all) AppText.named("amenity_water_${water}_long") else AppText.written(water)
+    /**
+     * What the open row adds to the water's quality in its muted line: the caution for untreated or conditional water; null for the rest.
+     */
+    fun waterCaution(water: String): AppText? =
+        when (water) {
+            AmenityWater.UNTREATED,
+            AmenityWater.CONDITIONAL -> AppText.named("amenity_water_${water}_long")
+            else -> null
+        }
 
     /** The season in a muted line: "Seasonal", then OpenStreetMap's value as written unless it's only yes ("Seasonal · May-Oct"). */
     fun seasonal(value: String): AppText =
         AppText.named("amenity_seasonal").let { word -> if (value == YES) word else AppText.dotted(word, AppText.written(value)) }
-
-    /** The season on its open line: OpenStreetMap's value as written, or "Seasonal" when it's only yes. */
-    fun season(value: String): AppText = if (value == YES) AppText.named("amenity_seasonal") else AppText.written(value)
 
     /**
      * [amenity] as a row measured for [place] in [units]: along a line of [lineMeters] (the path's or segment's length), from a site, or in

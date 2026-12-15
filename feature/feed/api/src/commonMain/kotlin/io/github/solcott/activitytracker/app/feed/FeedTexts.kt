@@ -50,6 +50,12 @@ object FeedTexts {
     /** The feed's title: the chosen scope's name. */
     fun title(state: FeedState): AppText = scope(state.scope)
 
+    /**
+     * The title where the scope is a chip leading the filters, so the title doesn't name it again (the iOS feed): the page's own name,
+     * "Feed". Where the title is the scope's menu ([title]), the scope shows once there.
+     */
+    val pageTitle: AppText = AppText.named("nav_feed")
+
     /** The scopes the title's menu offers, in order, the chosen one marked. */
     fun scopes(state: FeedState): List<FeedScopeOption> = state.scopes.map { FeedScopeOption(it, scope(it), chosen = it == state.scope) }
 

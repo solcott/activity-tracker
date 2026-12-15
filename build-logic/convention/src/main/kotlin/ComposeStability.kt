@@ -50,11 +50,11 @@ abstract class ComposeStabilityExtension {
 internal fun Project.configureComposeStability() {
     val extension = extensions.create<ComposeStabilityExtension>("composeStability").apply { strictClasses.convention(false) }
     val reportsDir = layout.buildDirectory.dir("compose/stability")
+    // `isolated` is incubating (Isolated Projects); re-check on Gradle upgrades.
+    @Suppress("UnstableApiUsage") val stabilityConfig = isolated.rootProject.projectDirectory.file("config/compose/stability.conf")
     extensions.configure<ComposeCompilerGradlePluginExtension> {
         metricsDestination.set(layout.buildDirectory.dir("compose/metrics"))
-        // `isolated` is incubating (Isolated Projects); re-check on Gradle upgrades.
-        @Suppress("UnstableApiUsage")
-        stabilityConfigurationFiles.add(isolated.rootProject.projectDirectory.file("config/compose/stability.conf"))
+        stabilityConfigurationFiles.add(stabilityConfig)
     }
 
     // Not the extension's reportsDestination: that has every compilation of every target write the same file names into one
@@ -71,6 +71,8 @@ internal fun Project.configureComposeStability() {
                 val reports = FilesSubpluginOption("reportsDestination", listOf(reportsDir.get().asFile))
                 pluginOptions.add(CompilerPluginConfig().apply { addPluginArgument(COMPOSE_COMPILER_PLUGIN_ID, reports) })
                 outputs.dir(reportsDir).withPropertyName("composeStabilityReports")
+                // The reports are written from this config's decisions, so a change to it must recompile (and rewrite them).
+                inputs.files(stabilityConfig).withPropertyName("composeStabilityConfig").withPathSensitivity(PathSensitivity.NONE)
             }
         }
 

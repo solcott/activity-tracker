@@ -163,6 +163,24 @@ class RaceTextsTest {
     }
 
     @Test
+    fun aOneDayRaceSaysItsDayOnceAndItsRowsNone() {
+        val first = RaceFinish(AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/1"), startedAt = opens, elapsedSeconds = 6_138)
+        val second = first.copy(startedAt = opens + 2.hours, elapsedSeconds = 6_400)
+        val shared = assertNotNull(RaceTexts.sharedDay(listOf(first, second)))
+        assertEquals(RaceTexts.day(first), shared)
+        assertNull(RaceTexts.rowDay(second, shared))
+    }
+
+    @Test
+    fun aRaceOverDaysKeepsEachRowsDay() {
+        val first = RaceFinish(AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/1"), startedAt = opens, elapsedSeconds = 6_138)
+        val later = first.copy(startedAt = opens + 2.days)
+        assertNull(RaceTexts.sharedDay(listOf(first, later)))
+        assertEquals(RaceTexts.day(later), RaceTexts.rowDay(later, null))
+        assertNull(RaceTexts.sharedDay(emptyList()))
+    }
+
+    @Test
     fun theGapToFirstReadsAsAClockTime() {
         val first = RaceFinish(AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/1"), startedAt = opens, elapsedSeconds = 6_138)
         val own = first.copy(elapsedSeconds = 6_138 + 972)

@@ -1495,6 +1495,7 @@
     <string name="path_sections_collapse_all">Collapse all</string>
     <string name="path_sections_expand_all">Expand all</string>
     <string name="trail_details_title">Trail details</string>
+    <string name="trail_section_details_title">Section details</string>
     <string name="trail_group_difficulty">Difficulty</string>
     <string name="trail_group_surface">Surface &amp; width</string>
     <string name="trail_group_access">Access &amp; season</string>
@@ -3464,6 +3465,8 @@
         <item quantity="other">%1$s problems</item>
     </plurals>
     <string name="crag_figure_routes">Routes</string>
+    <string name="crag_routes_in_osm">%1$s in OpenStreetMap</string>
+    <string name="crag_routes_from_osm">From OpenStreetMap</string>
     <string name="crag_figure_problems">Problems</string>
     <string name="crag_figure_climbers">Climbers</string>
     <string name="crag_about_rock">Rock: %1$s</string>
@@ -4603,6 +4606,7 @@
     <string name="club_events_turn_on">Turn on events</string>
     <string name="club_event_date_phrase">%1$s, %2$s %3$s</string>
     <string name="club_event_own_time">Your time %1$s</string>
+    <string name="club_event_own_time_label">Your time</string>
     <string name="club_event_time_zone">%1$s %2$s</string>
     <string name="club_event_date_line">%1$s, %2$s %3$s · %4$s</string>
     <string name="club_event_cancelled">Cancelled</string>
@@ -5617,20 +5621,12 @@
     <string name="amenity_water_treated">Treated</string>
     <string name="amenity_water_untreated">Untreated</string>
     <string name="amenity_water_conditional">Drinkable with care</string>
-    <string name="amenity_water_yes_long">Drinkable</string>
-    <string name="amenity_water_treated_long">Treated, safe to drink</string>
-    <string name="amenity_water_untreated_long">Untreated, treat before drinking</string>
+    <string name="amenity_water_untreated_long">Treat before drinking</string>
     <string name="amenity_water_conditional_long">Drinkable only at times; check before drinking</string>
     <string name="amenity_detail_water">Water</string>
-    <string name="amenity_detail_season">Season</string>
     <string name="amenity_detail_hours">Hours</string>
-    <string name="amenity_detail_fee">Fee</string>
-    <string name="amenity_detail_spaces">Spaces</string>
-    <string name="amenity_detail_type">Type</string>
     <string name="amenity_detail_phone">Phone</string>
     <string name="amenity_detail_website">Website</string>
-    <string name="amenity_fee_yes">Charges a fee</string>
-    <string name="amenity_fee_no">Free</string>
     <string name="amenity_source">From OpenStreetMap, updated %1$s</string>
     <string name="amenity_spoken_pair">%1$s, %2$s</string>
     <string name="amenity_spoken_start">at the start</string>

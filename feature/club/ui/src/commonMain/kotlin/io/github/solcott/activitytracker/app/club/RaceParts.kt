@@ -135,12 +135,15 @@ internal fun RaceResultsCard(state: ClubEventState, modifier: Modifier = Modifie
             state.resultsEmpty?.let {
                 Text(it.string(), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
             }
+            state.sharedResultsDay?.let {
+                Text(it.string(), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
+            }
             state.topResults.forEach { entry ->
                 RankRow(
                     RankBoardTexts.rank(entry.rank).string(),
                     accented = RankBoardTexts.isPodium(entry.rank),
                     entry.athlete,
-                    detail = RaceTexts.day(entry.finish).string(),
+                    detail = state.resultDay(entry)?.string(),
                     value = RaceTexts.time(entry.finish).string(),
                     onClick = { state.eventSink(ClubEventEvent.OpenResult(entry.finish.activity.value)) },
                     own = state.isOwnResult(entry),
@@ -150,7 +153,7 @@ internal fun RaceResultsCard(state: ClubEventState, modifier: Modifier = Modifie
             state.ownResult?.let { own ->
                 val finish = own.finish ?: return@let
                 AppStripDivider()
-                OwnFinishRow(state.viewerDid, own.rank ?: 0, finish, gap = null) {
+                OwnFinishRow(state.viewerDid, own.rank ?: 0, finish, state.ownResultDay?.string(), gap = null) {
                     state.eventSink(ClubEventEvent.OpenResult(finish.activity.value))
                 }
             }
@@ -160,16 +163,16 @@ internal fun RaceResultsCard(state: ClubEventState, modifier: Modifier = Modifie
 }
 
 /**
- * The viewer's own finish as a board row, when the rows loaded don't hold it: their [rank], "You", the day and the time, with the [gap] to
- * first under it.
+ * The viewer's own finish as a board row, when the rows loaded don't hold it: their [rank], "You", the [day] (none while the board says it
+ * once) and the time, with the [gap] to first under it.
  */
 @Composable
-internal fun OwnFinishRow(viewerDid: String, rank: Int, finish: RaceFinish, gap: String?, onClick: () -> Unit) {
+internal fun OwnFinishRow(viewerDid: String, rank: Int, finish: RaceFinish, day: String?, gap: String?, onClick: () -> Unit) {
     RankRow(
         RankBoardTexts.rank(rank).string(),
         accented = RankBoardTexts.isPodium(rank),
         ProfileViewBasic(Did(viewerDid), handle = Handle.INVALID, displayName = RaceTexts.you.string()),
-        detail = RaceTexts.day(finish).string(),
+        detail = day,
         value = RaceTexts.time(finish).string(),
         onClick = onClick,
         own = true,

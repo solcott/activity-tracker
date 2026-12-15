@@ -240,6 +240,10 @@ data class PathState(
     val isRiver: Boolean
         get() = path?.kind == PathKind.RIVER
 
+    /** The details' heading: "Section details" on a river section, else "Trail details". */
+    val trailTitle: AppText
+        get() = TrailTexts.title(river = isRiver)
+
     /**
      * A section's flow at [now] in [units] for the head of its Conditions card (segments/path-page): its word, figure, trend, range bar and
      * gauge line, or "No flow gauge for this section."; null on any other path. The UI passes the clock it reads, so "25 min ago" follows
