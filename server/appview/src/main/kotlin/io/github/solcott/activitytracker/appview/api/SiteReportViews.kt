@@ -217,13 +217,13 @@ internal class SiteReportPage(val rows: List<ResultRow>, val cursor: String?)
 internal fun JdbcTransaction.siteReportPage(site: String, viewer: Did?, limit: Int, cursor: String?): SiteReportPage {
     val rows =
         SiteReports.selectAll()
-            .where {
-                (SiteReports.siteUri eq site) and
-                    siteReportsListedTo(viewer) and
-                    keysetBefore(SiteReports.indexedAt, SiteReports.uri, cursor)
-            }
-            .orderBy(SiteReports.indexedAt to SortOrder.DESC, SiteReports.uri to SortOrder.DESC)
-            .limit(limit)
+            .keysetPage(
+                (SiteReports.siteUri eq site) and siteReportsListedTo(viewer),
+                SiteReports.indexedAt,
+                SiteReports.uri,
+                cursor,
+                limit,
+            )
             .toList()
     return SiteReportPage(rows, nextCursor(rows, limit) { cursorOf(it[SiteReports.indexedAt], it[SiteReports.uri]) })
 }

@@ -311,22 +311,12 @@ class SiteViews(
         val limit = Paging.clamp(params.limit)
         val kinds = kindsOf(params.kinds)
         return db.tx {
-            val rows =
-                Sites.selectAll()
-                    .where {
-                        SitePlace.shownInSearch(viewer) and
-                            (Sites.kind inList kinds) and
-                            pointInBox(
-                                Sites.latE7,
-                                Sites.lngE7,
-                                SearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng),
-                            ) and
-                            venueFacilitiesFilter(kinds, params.facilities) and
-                            keysetAfter(Sites.indexedAt, Sites.uri, params.cursor)
-                    }
-                    .orderBy(Sites.indexedAt to SortOrder.ASC, Sites.uri to SortOrder.ASC)
-                    .limit(limit)
-                    .toList()
+            val found =
+                SitePlace.shownInSearch(viewer) and
+                    (Sites.kind inList kinds) and
+                    pointInBox(Sites.latE7, Sites.lngE7, SearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)) and
+                    venueFacilitiesFilter(kinds, params.facilities)
+            val rows = Sites.selectAll().keysetPage(found, Sites.indexedAt, Sites.uri, params.cursor, limit, descending = false).toList()
             val next = nextCursor(rows, limit) { cursorOf(it[Sites.indexedAt], it[Sites.uri]) }
             SearchSites.Output(siteViews(rows, avatars), cursor = next)
         }
@@ -780,14 +770,13 @@ internal fun JdbcTransaction.siteVisitRows(
 ): List<ResultRow> =
     visitsWithActivities()
         .selectAll()
-        .where {
-            (SiteVisits.siteUri eq site) and
-                (sport?.let { Activities.sport eq it } ?: Op.TRUE) and
-                visitsVisibleTo(viewer) and
-                keysetBefore(Activities.startedAt, Activities.uri, cursor)
-        }
-        .orderBy(Activities.startedAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
-        .limit(limit)
+        .keysetPage(
+            (SiteVisits.siteUri eq site) and (sport?.let { Activities.sport eq it } ?: Op.TRUE) and visitsVisibleTo(viewer),
+            Activities.startedAt,
+            Activities.uri,
+            cursor,
+            limit,
+        )
         .toList()
 
 internal fun JdbcTransaction.siteViews(rows: List<ResultRow>, avatars: AvatarUrls): List<SiteView> {

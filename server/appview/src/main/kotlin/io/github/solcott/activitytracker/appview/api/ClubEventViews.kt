@@ -180,9 +180,8 @@ class ClubEventViews(
         val bracketed = inBrackets(all.map { it.athlete }.toSet(), params.ageGroup, params.weightClass, params.gender)
         val ordered = fastestPerAthlete(all.filter { it.board == served && it.athlete in bracketed })
         val ranks = ranksOf(ordered)
-        val limit = Paging.clamp(params.limit)
-        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-        val page = ordered.zip(ranks, ::RankedFinish).drop(offset).take(limit)
+        val paged = offsetPage(ordered.zip(ranks, ::RankedFinish), params.limit, params.cursor)
+        val page = paged.items
         val optIn = ownOptIns(viewer, listOf(race.event))[race.event]
         val own = ownFinish(race, viewer)
         val place = ordered.indexOfFirst { it.athlete == viewer.value }.takeIf { it >= 0 }
@@ -191,7 +190,7 @@ class ClubEventViews(
             entries = raceEntries(page, profiles),
             board = served,
             boards = listedBoards,
-            cursor = (offset + limit).takeIf { it < ordered.size }?.toString(),
+            cursor = paged.cursor,
             viewer =
                 RaceViewerState(
                     shownOnResults = optIn != null,
@@ -227,13 +226,8 @@ class ClubEventViews(
         val ordered =
             open.sortedBy { races.getValue(it[ClubEvents.uri]).windowStart } +
                 past.sortedByDescending { races.getValue(it[ClubEvents.uri]).windowStart }
-        val limit = Paging.clamp(params.limit)
-        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-        val page = ordered.drop(offset).take(limit)
-        GetRaces.Output(
-            eventViews(page, viewer, audience, confirmedRolesOf(row[Clubs.did], viewer)),
-            cursor = (offset + limit).takeIf { it < ordered.size }?.toString(),
-        )
+        val page = offsetPage(ordered, params.limit, params.cursor)
+        GetRaces.Output(eventViews(page.items, viewer, audience, confirmedRolesOf(row[Clubs.did], viewer)), cursor = page.cursor)
     }
 
     /** [GetUpcomingEvents]: the next uncancelled events across the clubs the viewer is a confirmed member of, soonest first. */

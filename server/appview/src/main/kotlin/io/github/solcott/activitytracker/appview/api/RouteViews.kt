@@ -115,13 +115,12 @@ class RouteViews(
                 .map { RouteStyleCount(it.key, count = it.value) }
         val chosen = params.style?.let { style -> listed.filter { it[Routes.style] == style } } ?: listed
         val limit = Paging.clamp(params.limit, GetCragRoutes.MAX_LIMIT, CRAG_ROUTES_DEFAULT_LIMIT)
-        val offset = offsetOf(params.cursor)
-        val page = chosen.drop(offset).take(limit)
+        val page = offsetPageAt(chosen, offsetOf(params.cursor), limit)
         GetCragRoutes.Output(
-            viewsOf(page, viewer, consensus = false),
+            viewsOf(page.items, viewer, consensus = false),
             styleCounts = styles,
             total = listed.size,
-            cursor = (offset + limit).takeIf { it < chosen.size }?.toString(),
+            cursor = page.cursor,
         )
     }
 
@@ -185,8 +184,8 @@ class RouteViews(
                         .thenBy { it.index },
                 )
         val limit = Paging.clamp(params.limit, GetRouteAscents.MAX_LIMIT, Paging.DEFAULT_LIMIT)
-        val offset = offsetOf(params.cursor)
-        val page = rows.drop(offset).take(limit)
+        val paged = offsetPageAt(rows, offsetOf(params.cursor), limit)
+        val page = paged.items
         val athletes = basicProfiles(page.map { it.author }, avatars)
         val goes = goesOf(page.filter { it.send }, page.associate { it.route to route }, viewer)
         GetRouteAscents.Output(
@@ -200,7 +199,7 @@ class RouteViews(
                     go = goes[it],
                 )
             },
-            cursor = (offset + limit).takeIf { it < rows.size }?.toString(),
+            cursor = paged.cursor,
         )
     }
 
