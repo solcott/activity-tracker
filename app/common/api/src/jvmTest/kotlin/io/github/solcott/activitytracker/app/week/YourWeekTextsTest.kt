@@ -106,8 +106,8 @@ class YourWeekTextsTest {
     fun mondayMorningFoldsToOneLine() {
         val week = week(today = 0, thisWeek = emptyMap(), lastWeek = mapOf(5 to did(3.hours)))
         assertTrue(YourWeekTexts.folded(week))
-        assertEquals("No activities yet", YourWeekTexts.nothingYet().read())
-        assertEquals("Your week, no activities yet", YourWeekTexts.spoken(week, UnitSystem.Imperial).read())
+        assertEquals("Nothing recorded this week", YourWeekTexts.nothingYet().read())
+        assertEquals("Your week, nothing recorded yet", YourWeekTexts.spoken(week, UnitSystem.Imperial).read())
     }
 
     @Test

@@ -47,6 +47,7 @@ struct AmenitySection: View {
             .id(row.id)
             .amenityRowBackground(selected: selected, plain: plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityValue(Text(LabelText.shared.expanded(expanded: selected)))
         }
         if let showAll = list.showAll {
             AppTextButton(showAll) { send(list.showAllEvent) }
