@@ -41,3 +41,16 @@ Mockups (working material, not committed): `.impeccable/mocks/decision/add-race-
 Planned 2026-12-14 on choice 4A, with no new round: the Race card in Edit event gains a Course closures row (state badge: Not asked, Waiting, Approved, Declined, Revoked, Changed · waiting) opening a sheet that names the land managers and stewards the course crosses, the grant window with its 6-hour grace, Contact and About, and Ask for a course grant or Withdraw. Closures are posted from Our trails' status sheet with Schedule on and the race's window filled in; any steward gets Schedule (Starts, Ends). Trail pages show the race organizer's line between the land manager's and the steward's. The operators' review of course grants is on the admin site's Stewards page, built from its view kit (badge, table, map, action forms) like the stewardship review: the admin site has no surface brief, so it took no Impeccable round. The change's finish review is recorded here.
 
 Race efforts on the leaderboard (user's pick, 2026-12-14, replacing the organizer's switch): race efforts count on every board; a raced segment's leaderboard adds a last chip, "Race efforts shown" / "Race efforts hidden" (a `BoardChoice` like the period, scope and bracket chips, marked while hidden, kept for the visit), and its rows carry the existing Race `MarkBadge` after the date. Both reuse existing pieces in their existing places, so no Impeccable round was needed.
+
+## Finish review (Dec 15, 2026)
+
+Reviewed on Compose captures (Android screenshot references) and iOS 26.0 snapshots, light and dark, against 4A, this section and DESIGN.md. Disposition: fix, not rebuild. The build keeps the 4A world: one Course closures row with its badge opening one sheet (grant window with its 6-hour grace, who the course crosses, Contact, About, Ask or Withdraw, or verify first), Our trails listing a race's course under its name with Post for the course, the race organizer's line between the land manager's and the steward's, and Race marks after the date on leaderboard rows. All of it reuses existing pieces in their places, with no banned elements or faked materials. Material fixes, applied:
+1. The race efforts chip sat off-screen in the phone's scrolling chip row, so a hidden board lost rows with no visible cause: it leads the chip row while it hides them, the row scrolled back to its start (both platforms).
+2. A scheduled closure read "Closed Thu …" beside an Open badge: ahead of its start it reads "Closes …" (the race organizer's too).
+3. Android's Course closures row used the expand-in-place chevron for a row that opens a sheet: the forward chevron, as on iOS.
+4. iOS truncated the Contact (the race director's phone): label over value, as About.
+5. Schedule repeated Starts and Ends over date and time rows: one row per end, date and time trailing.
+6. The scheduled-closure and held-schedule captures didn't show their states: tall captures added.
+7. Not asked and Waiting looked the same: Not asked is neutral with no icon, Waiting keeps the pending tone.
+
+Keep: the single Course closures row and the race organizer's line as built; don't split either into new cards or tones.

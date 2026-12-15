@@ -40,3 +40,7 @@ Verdict: ship after fixes (impeccable-finish-reviewer, against this contract, DE
 8. The Compose Trail page with a steward is captured at every screen size and in the variants (`PathStewarded`); the iOS one already was (`InteractiveMapsSnapshotTests`, stewarded and stewardDisagrees).
 
 Not taken at first, then fixed after the archive: the domain badge's check is the check icon, not a typed ✓, on both platforms; a steward's dates leave out the current year ("Until June 13", `DayText.dayThisYear`); under a steward's band the riders' lead tag steps down to a title, so the band stays the card's headline; the iOS sheets' tags (the status sheet's and the riders' report sheet's) are chips that wrap (`ConditionTagChips`); a club's report is drawn under the club's rounded-square avatar on both platforms.
+
+## Finish review (Dec 15, 2026, add-race-course-grants)
+
+Our trails' race sections (the race's name with Post for the course, its window line, its course rows) and the status sheet's Schedule were reviewed with the course grants build; the full record and fixes are in `t-activitytracker-app-club-clubeventui-kt-10f38c05.md`'s Finish review (Dec 15, 2026). Two touched this surface: a scheduled closure reads "Closes …" ahead of its start, and Starts and Ends are one row each with date and time trailing.
