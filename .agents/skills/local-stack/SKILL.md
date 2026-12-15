@@ -1,7 +1,7 @@
 ---
 name: local-stack
 description: Bring up, seed, smoke-test and troubleshoot the local ATProto network (PLC, PDS, relay, Jetstream, Postgres, the Ozone labeler) plus the AppView. Use when the user wants to run the app end to end, create test accounts, or asks why records aren't showing up in the AppView or feed, or when bumping the relay or Jetstream pin.
-argument-hint: [up | seed <name>... | check | moderate | debug | bump-pin]
+argument-hint: "[up | seed <name>... | check | moderate | debug | bump-pin]"
 ---
 
 # Local stack
