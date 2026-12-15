@@ -71,7 +71,6 @@ import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
-import io.github.solcott.activitytracker.lexicon.app.Pyramid
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
@@ -238,11 +237,8 @@ fun ProfilePresenter(
         }
     val glance = GoalGlance(shownGoals.toImmutableList(), isOwn = isSelf, today = goals.today(), units = units)
     // The pyramids of the last 12 months this viewer may see, for the Climbing card (climbing/route-ticks); best effort, so a failure
-    // shows no card.
-    val climbing by
-        produceState(emptyList<Pyramid>(), did, reload.key) {
-            value = did?.let { runSuspendCatching { routes.pyramids(it) }.getOrNull() } ?: value
-        }
+    // keeps the last card, or shows none before one; retained, so coming back shows it at once.
+    val climbing = rememberRetainedExtra(did, reload.key) { did?.let { runSuspendCatching { routes.pyramids(it) }.getOrNull() } }.orEmpty()
 
     // An organization's latest trail updates, from the club it posts through (clubs/organization-accounts). A failed read (the club not
     // yet an approved steward, say) shows none rather than an error: the page is the organization's either way.

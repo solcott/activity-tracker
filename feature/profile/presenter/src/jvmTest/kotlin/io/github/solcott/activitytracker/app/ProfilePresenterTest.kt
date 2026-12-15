@@ -467,16 +467,38 @@ class ProfilePresenterTest {
 
     @Test
     fun visibleSendsShowTheClimbingCardWhichOpensThePyramid() = runTest {
-        pyramids =
-            """{"pyramids":[{"kind":"routes","gradeSystem":"yds","sends":1,"hardest":"5.12a","grades":[{"grade":"5.12a","index":30,""" +
-                """"routes":[{"route":{"uri":"at://did:plc:importer/${Nsid.FEED_ROUTE}/k","crag":{"uri":"at://did:plc:importer/""" +
-                """${Nsid.FEED_SITE}/lf","kind":"crag","name":"Left Flank"},"name":"Kaleidoscope","style":"sport","grade":"5.12a",""" +
-                """"gradeSystem":"yds"},"result":"redpoint","startedOn":"2026-11-01","activity":"at://did:plc:bob/${Nsid.FEED_ACTIVITY}/c"}]}]}]}"""
+        pyramids = bobsPyramid
         presenterTestOf(presenter()) {
             val shown = awaitUntil { it.showsClimbing }
             assertEquals(1, shown.climbingFigures.size, "a hardest route, and no boulder")
             shown.eventSink(ProfileEvent.OpenClimbing)
             assertEquals(ClimbingPyramidScreen("did:plc:bob", "bob.test"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A send of Bob's at Left Flank, as `getPyramid` serves it. */
+    private val bobsPyramid =
+        """{"pyramids":[{"kind":"routes","gradeSystem":"yds","sends":1,"hardest":"5.12a","grades":[{"grade":"5.12a","index":30,""" +
+            """"routes":[{"route":{"uri":"at://did:plc:importer/${Nsid.FEED_ROUTE}/k","crag":{"uri":"at://did:plc:importer/""" +
+            """${Nsid.FEED_SITE}/lf","kind":"crag","name":"Left Flank"},"name":"Kaleidoscope","style":"sport","grade":"5.12a",""" +
+            """"gradeSystem":"yds"},"result":"redpoint","startedOn":"2026-11-01","activity":"at://did:plc:bob/${Nsid.FEED_ACTIVITY}/c"}]}]}]}"""
+
+    @Test
+    fun comingBackShowsTheClimbingCardAtOnce() = runTest {
+        pyramids = bobsPyramid
+        val profile = presenter()
+        val registry = RetainedStateRegistry()
+        var shown by mutableStateOf(true)
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides registry) { if (shown) profile() else ProfileState() }
+        }) {
+            awaitUntil { it.showsClimbing }
+            registry.saveAll()
+            shown = false
+            awaitUntil { it.profile == null }
+            shown = true
+            assertTrue(awaitItem().showsClimbing, "no empty card in between")
             cancelAndIgnoreRemainingEvents()
         }
     }
