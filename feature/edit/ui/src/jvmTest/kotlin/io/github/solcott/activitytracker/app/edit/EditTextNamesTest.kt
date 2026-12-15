@@ -121,7 +121,7 @@ class EditTextNamesTest {
         val sheets = listOf(EditActivitySamples.tickSheetNew, EditActivitySamples.tickSheetExisting, EditActivitySamples.tickSheetBoulder)
         val add = EditActivitySamples.ticksAdding
         return sheets.flatMap { sheet ->
-            listOfNotNull(sheet.title, sheet.line, sheet.confirmLabel, sheet.feltGiven) +
+            listOfNotNull(sheet.title, sheet.line(UnitSystem.Metric), sheet.line(UnitSystem.Imperial), sheet.confirmLabel, sheet.feltGiven) +
                 sheet.choices.flatMap { listOf(it.label, it.meaning) }
         } +
             EditActivitySamples.ticksField.ticks.flatMap { listOf(it.name, it.line) } +
