@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -68,14 +66,8 @@ fun ActivityFormVenueStrip(field: VenueField, isOpen: Boolean, enabled: Boolean,
                 ChoiceOptions(VenueStripTexts.near(field, units).toImmutableList(), selected, pick, enabled = enabled)
             }
             ChoiceOptions(persistentListOf(VenueStripTexts.noneChoice), selected, pick, enabled = enabled)
-            AppTextField(
-                state = field.query,
-                label = VenueStripTexts.search.string(),
-                placeholder = VenueStripTexts.searchHint.string(),
-                enabled = enabled,
-                lineLimits = TextFieldLineLimits.SingleLine,
-            )
-            if (field.noResults) Quiet(VenueStripTexts.noResults)
+            StripSearch(field.query, VenueStripTexts.search, VenueStripTexts.searchHint, enabled)
+            if (field.noResults) QuietLine(VenueStripTexts.noResults)
             if (field.results.isNotEmpty()) {
                 ChoiceOptions(VenueStripTexts.results(field, units).toImmutableList(), selected, pick, enabled = enabled)
             }
@@ -94,7 +86,7 @@ private fun VenueNearbyRow(field: VenueField, enabled: Boolean) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(VenueStripTexts.nearbyTitle(field).string(), style = MaterialTheme.typography.bodyMedium)
-            VenueStripTexts.nearbyLine(field)?.let { Quiet(it) }
+            VenueStripTexts.nearbyLine(field)?.let { QuietLine(it) }
         }
         when {
             field.nearby == VenueNearby.Finding -> AppProgressIndicator(small = true)
@@ -118,11 +110,6 @@ private fun VenueHeading(text: AppText) {
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-@Composable
-private fun Quiet(text: AppText) {
-    Text(text.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The row's mark for who sees the venue, Map's audience, as every detail row shows its category's; none while unknown. */

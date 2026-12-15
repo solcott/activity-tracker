@@ -88,17 +88,10 @@ private fun AddRoute(add: AddRouteList, enabled: Boolean, send: (TicksEvent) -> 
             Text(TicksTexts.addTitle.string(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             AppTextButton(onClick = { send(TicksEvent.CloseAdd) }) { Text(stringResource(Res.string.action_cancel)) }
         }
-        AppTextField(
-            state = add.query,
-            label = TicksTexts.search.string(),
-            placeholder = TicksTexts.searchHint.string(),
-            enabled = enabled,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        StripSearch(add.query, TicksTexts.search, TicksTexts.searchHint, enabled, Modifier.fillMaxWidth())
         val searching = add.query.text.isNotBlank()
         when {
-            searching && add.noResults -> Muted(TicksTexts.noResults.string())
+            searching && add.noResults -> QuietLine(TicksTexts.noResults)
             searching -> add.results.forEach { RouteRow(it, onClick = { pick(it.uri.value) }.takeIf { enabled }) }
             add.loading -> AppProgressIndicator(Modifier.padding(8.dp).align(Alignment.CenterHorizontally), small = true)
             else -> {
@@ -119,11 +112,6 @@ private fun AddRoute(add: AddRouteList, enabled: Boolean, send: (TicksEvent) -> 
             }
         }
     }
-}
-
-@Composable
-private fun Muted(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The tick sheet over the form, committing from its header: Cancel, the route's name, Add or Done. */
@@ -153,7 +141,7 @@ fun TickSheetContent(sheet: TickSheet, send: (TicksEvent) -> Unit, modifier: Mod
             Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            sheet.line(LocalUnitSystem.current)?.let { Muted(it.string()) }
+            sheet.line(LocalUnitSystem.current)?.let { QuietLine(it) }
             Column {
                 AppSectionHeader(TicksTexts.result.string(), inset = 0.dp)
                 val choices =
@@ -206,6 +194,6 @@ private fun FeltLike(sheet: TickSheet, send: (TicksEvent) -> Unit) {
                 enabled = sheet.canFeltHarder,
             )
         }
-        sheet.feltGiven?.let { Muted(it.string()) }
+        sheet.feltGiven?.let { QuietLine(it) }
     }
 }
