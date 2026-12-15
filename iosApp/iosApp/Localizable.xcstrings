@@ -54215,7 +54215,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Counts once segment matching is on"
+            "value" : "Counts with matching on"
           }
         }
       }

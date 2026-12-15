@@ -148,7 +148,8 @@ object VenueStripTexts {
     val matchingOff: AppText = AppText.named("venue_strip_matching_off")
 
     /**
-     * The closed strip's line: "Northwest Aquatics · your pick", adding "Counts once segment matching is on" with matching off; or "None".
+     * The closed strip's line: "Northwest Aquatics · your pick", adding "Counts with matching on" with matching off; or "None". The note is
+     * kept short so the whole line fits the two lines both UIs give a strip's summary.
      */
     fun summary(field: VenueField): AppText {
         val chosen = field.chosen ?: return AppText.named("venue_strip_none_chosen")
