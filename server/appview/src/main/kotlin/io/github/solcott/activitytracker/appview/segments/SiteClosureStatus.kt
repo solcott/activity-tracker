@@ -50,8 +50,7 @@ internal fun JdbcTransaction.closureStatusOf(
             }
             .filter { row ->
                 val read = row[SiteClosureDatasets.lastSuccessAt]
-                read != null &&
-                    nowMs - read <= STALE_INTERVALS * row[SiteClosureDatasets.intervalMs] &&
+                isFreshRead(read, row[SiteClosureDatasets.intervalMs], nowMs) &&
                     ClosureShape.decode(row[SiteClosureFeatures.geometry])?.holds(centre, SiteClosures.POINT_RADIUS_M) == true
             }
     val statuses = holding.mapNotNull { row -> statusOf(row, nowMs)?.let { row to it } }

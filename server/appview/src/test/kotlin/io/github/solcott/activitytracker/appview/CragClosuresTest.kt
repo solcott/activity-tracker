@@ -177,6 +177,16 @@ class CragClosuresTest : StewardTestBase() {
     }
 
     @Test
+    fun aPageOfFeaturesWithoutKeysStillPages() {
+        gorge()
+        // A page with no usable key says nothing of whether the layer pages, as for official status: only a page of known keys fails.
+        pages =
+            mapOf(0 to (listOf(Triple(" ", "Closed", square(300.0))) to true), 1 to (listOf(Triple("2", "Closed", square(300.0))) to false))
+        assertEquals(1, poll(live))
+        assertEquals(OfficialTrailState.CLOSED, view(leftFlank).officialStatus?.state)
+    }
+
+    @Test
     fun aPointFeatureClosesWhatLiesWithin100Metres() {
         gorge()
         features = listOf(Triple("1", "Closed", point(80.0, 0.0)), Triple("2", "Closed", point(5000.0, 150.0)))

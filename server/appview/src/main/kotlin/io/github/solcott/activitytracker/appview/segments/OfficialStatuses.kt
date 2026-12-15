@@ -149,7 +149,7 @@ internal fun derive(
     if (features.isEmpty()) return null
     val involved = features.map { FeatureKeys.datasetOf(it) ?: return null }.distinct()
     val sets = involved.map { datasets[it] ?: return null }
-    val reads = sets.map { set -> set.lastSuccessAt?.takeIf { nowMs - it <= STALE_INTERVALS * set.intervalMs } ?: return null }
+    val reads = sets.map { set -> set.lastSuccessAt?.takeIf { isFreshRead(it, set.intervalMs, nowMs) } ?: return null }
     val known = features.map { states[it] ?: FeatureState(OfficialState.UNKNOWN, null) }
     val closed = known.filter { it.state == OfficialState.CLOSED }
     val state =
@@ -169,6 +169,3 @@ internal fun derive(
         source = sets.first().source,
     )
 }
-
-/** How many intervals a dataset may go unread before its statuses are hidden. */
-internal const val STALE_INTERVALS = 3

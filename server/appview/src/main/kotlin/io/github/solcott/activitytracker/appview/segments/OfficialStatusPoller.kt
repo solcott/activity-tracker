@@ -4,38 +4,22 @@ import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.OfficialFeatureStatus
 import io.github.solcott.activitytracker.appview.db.OfficialStatusDatasets
 import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
-import io.github.solcott.activitytracker.appview.ops.everyRound
-import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.traildatasets.OfficialState
 import io.github.solcott.activitytracker.traildatasets.StatusDataset
 import io.github.solcott.activitytracker.traildatasets.StatusDatasetsRead
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.request.parameter
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -61,6 +45,13 @@ class OfficialStatusPoller(
 ) {
     private val log = LoggerFactory.getLogger(OfficialStatusPoller::class.java)
     private val datasets = read.datasets.associateBy { it.id }
+    private val polling =
+        DatasetPolling(db, clock, OfficialStatusDatasets, datasets, ::intervalOf, "official trail status", log, ::fetch) {
+            dataset,
+            states,
+            now ->
+            succeeded(dataset, states, now)
+        }
 
     /**
      * Records the configured datasets, keeping a known one's schedule, and forgets those no longer configured with their features' states;
@@ -70,19 +61,12 @@ class OfficialStatusPoller(
         for (refused in read.refused) log.warn("Not polling official trail status from {}: {}", refused.file, refused.reason)
         val now = clock.now().toEpochMilliseconds()
         db.tx {
-            val ids = datasets.keys.toList()
-            OfficialFeatureStatus.deleteWhere { datasetId notInList ids }
-            OfficialStatusDatasets.deleteWhere { id notInList ids }
-            val known = OfficialStatusDatasets.selectAll().associateBy { it[OfficialStatusDatasets.id] }
+            val known = with(polling) { forgetUnconfigured { ids -> OfficialFeatureStatus.deleteWhere { datasetId notInList ids } } }
             for (dataset in datasets.values) {
-                val interval = intervalOf(dataset).inWholeMilliseconds
                 OfficialStatusDatasets.upsert {
-                    it[id] = dataset.id
+                    polling.schedule(it, dataset, dataset.id, known[dataset.id], now)
                     it[setBy] = dataset.status.source.trim()
                     it[orgDid] = dataset.status.org
-                    it[intervalMs] = interval
-                    it[nextDueAt] = known[dataset.id]?.get(nextDueAt)?.coerceAtMost(now + interval) ?: now
-                    it[failures] = known[dataset.id]?.get(failures) ?: 0
                 }
             }
         }
@@ -90,69 +74,22 @@ class OfficialStatusPoller(
     }
 
     /** Polls every dataset due at the current time, one at a time; returns how many reads succeeded. */
-    suspend fun pollDue(): Int {
-        val now = clock.now().toEpochMilliseconds()
-        val due = db.tx {
-            OfficialStatusDatasets.selectAll().where { OfficialStatusDatasets.nextDueAt lessEq now }.map { it[OfficialStatusDatasets.id] }
-        }
-        var succeeded = 0
-        for (id in due) {
-            val dataset = datasets[id] ?: continue
-            val states = runSuspendCatching {
-                fetch(dataset)
-            }
-                .onFailure { e -> log.warn("Polling official trail status from {} failed: {}", dataset.id, ErrorSummary.of(e)) }
-                .getOrNull()
-            val at = clock.now().toEpochMilliseconds()
-            db.tx { if (states != null) succeeded(dataset, states, at) else failed(dataset, at) }
-            if (states != null) succeeded++
-        }
-        return succeeded
-    }
+    suspend fun pollDue(): Int = polling.pollDue()
 
     /** Configures, then polls what's due every [tick] until cancelled, reporting each round to [worker]. */
-    suspend fun run(worker: WorkerHandle = WorkerHandle.None, tick: Duration = 1.minutes): Nothing {
-        configure()
-        worker.everyRound(log, "Polling official trail status", { delay(tick) }) { pollDue() }
-    }
+    suspend fun run(worker: WorkerHandle = WorkerHandle.None, tick: Duration = 1.minutes): Nothing = polling.run(worker, tick, ::configure)
 
     /** Every feature's state by key, read a page at a time; throws on any failure, so a partial read is never taken. */
-    private suspend fun fetch(dataset: StatusDataset): Map<String, String> =
-        withTimeout(FETCH_TIMEOUT) {
-            val states = linkedMapOf<String, String>()
-            var offset = 0
-            repeat(MAX_PAGES) {
-                val response =
-                    http.get("${dataset.layerUrl}/query") {
-                        parameter("where", "1=1")
-                        parameter("outFields", "${dataset.key},${dataset.status.field}")
-                        parameter("returnGeometry", "false")
-                        parameter("orderByFields", dataset.key)
-                        parameter("resultOffset", offset)
-                        parameter("resultRecordCount", PAGE)
-                        parameter("f", "json")
-                    }
-                check(response.status.isSuccess()) { "HTTP ${response.status.value}" }
-                val body = json.parseToJsonElement(response.bodyAsText()) as? JsonObject ?: error("not a JSON object")
-                (body["error"] as? JsonObject)?.let { arcGisError -> error("ArcGIS error ${arcGisError["code"]}") }
-                val features = body["features"] as? JsonArray ?: error("no features")
-                var keyed = 0
-                var added = 0
-                for (feature in features) {
-                    val attributes =
-                        ((feature as? JsonObject)?.get("attributes") as? JsonObject).orEmpty().mapKeys { (name, _) -> name.lowercase() }
-                    val key = keyOf(dataset, attributes) ?: continue
-                    keyed++
-                    if (states.put(key, dataset.status.stateOf(attributes[dataset.status.field.lowercase()].text())) == null) added++
-                }
-                val more = (body["exceededTransferLimit"] as? JsonPrimitive)?.booleanOrNull == true
-                if (!more || features.isEmpty()) return@withTimeout states
-                // A layer that can't page ignores resultOffset and serves its first page again, which would only end at MAX_PAGES.
-                check(keyed == 0 || added > 0) { "the layer served a page again: it may not support resultOffset paging" }
-                offset += features.size
-            }
-            error("more than $MAX_PAGES pages")
+    private suspend fun fetch(dataset: StatusDataset): Map<String, String> {
+        val query = ArcGisQuery(dataset.layerUrl, dataset.key, listOf(dataset.key, dataset.status.field), geometry = false)
+        val states = linkedMapOf<String, String>()
+        for (feature in http.arcGisFeatures(query, MAX_PAGES) { keyOf(dataset, arcGisAttributes(it)) }) {
+            val attributes = arcGisAttributes(feature)
+            val key = keyOf(dataset, attributes) ?: continue
+            states[key] = dataset.status.stateOf(attributes[dataset.status.field.lowercase()].arcGisText())
         }
+        return states
+    }
 
     /**
      * Writes a complete read's [states] at [now] and schedules the next one: only the features whose state changed are rewritten, those it
@@ -187,50 +124,24 @@ class OfficialStatusPoller(
             }
         }
         OfficialFeatureStatus.deleteWhere { (datasetId eq dataset.id) and (seenAt less now - UNLISTED_RETENTION.inWholeMilliseconds) }
-        OfficialStatusDatasets.update({ OfficialStatusDatasets.id eq dataset.id }) {
-            it[lastSuccessAt] = now
-            it[failures] = 0
-            it[nextDueAt] = now + intervalOf(dataset).inWholeMilliseconds
-        }
-    }
-
-    /** Keeps every state and waits twice as long as last time, up to [MAX_BACKOFF_INTERVALS] intervals. */
-    private fun JdbcTransaction.failed(dataset: StatusDataset, now: Long) {
-        val before = OfficialStatusDatasets.selectAll().where { OfficialStatusDatasets.id eq dataset.id }.firstOrNull()
-        val failed = 1 + (before?.get(OfficialStatusDatasets.failures) ?: 0)
-        val wait = intervalOf(dataset).inWholeMilliseconds * backoffFactor(failed)
-        OfficialStatusDatasets.update({ OfficialStatusDatasets.id eq dataset.id }) {
-            it[failures] = failed
-            it[nextDueAt] = now + wait
-        }
+        with(polling) { succeeded(dataset.id, dataset, now) }
     }
 
     /** A feature's key, trimmed; null when it's blank or too long to name with its dataset. */
     private fun keyOf(dataset: StatusDataset, attributes: Map<String, JsonElement>): String? =
-        attributes[dataset.key.lowercase()].text()?.trim()?.takeIf { key ->
+        attributes[dataset.key.lowercase()].arcGisText()?.trim()?.takeIf { key ->
             key.isNotEmpty() && key.length <= OfficialFeatures.MAX_LENGTH - dataset.id.length - 1
         }
 
     /** A feature's row as held: its state, and when a read last listed it. */
     private data class Held(val state: String, val seenAt: Long)
 
-    private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
-
     companion object {
-        /** Most intervals a failing dataset waits between tries. */
-        const val MAX_BACKOFF_INTERVALS = 4
-
-        private const val PAGE = 1_000
         private const val MAX_PAGES = 50
 
         /** How long a feature no read lists is kept, as unknown, before it's forgotten. */
         val UNLISTED_RETENTION = 30.days
-        private val FETCH_TIMEOUT = 60.seconds
-        private val json = Json { ignoreUnknownKeys = true }
 
         fun intervalOf(dataset: StatusDataset): Duration = dataset.status.intervalMinutes.minutes
-
-        /** How many intervals to wait after [failures] failed reads in a row: 2, then 4, then 4. */
-        fun backoffFactor(failures: Int): Long = (1L shl failures.coerceIn(0, 2)).coerceAtMost(MAX_BACKOFF_INTERVALS.toLong())
     }
 }

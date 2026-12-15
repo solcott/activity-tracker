@@ -821,8 +821,7 @@ object SiteReportBlobs : PhotoBlobTable("site_report_blobs", recordColumn = "rep
  * Each closure-bearing dataset the AppView polls (sites/crags, `siteClosures` mappings): the kind it closes, why and who sets it, its
  * season (`MM-DD` days in [timeZone]) when it has one, and its schedule, as [OfficialStatusDatasets] keeps a status-bearing one's.
  */
-object SiteClosureDatasets : Table("site_closure_datasets") {
-    val id = varchar("id", 64)
+object SiteClosureDatasets : PolledDatasetTable("site_closure_datasets") {
     val kind = varchar("kind", 32)
     val reason = varchar("reason", 1000)
     val setBy = varchar("set_by", 1000)
@@ -830,11 +829,6 @@ object SiteClosureDatasets : Table("site_closure_datasets") {
     val seasonFrom = varchar("season_from", 5).nullable()
     val seasonTo = varchar("season_to", 5).nullable()
     val timeZone = varchar("time_zone", 64).nullable()
-    val intervalMs = long("interval_ms")
-    val nextDueAt = long("next_due_at")
-    val lastSuccessAt = long("last_success_at").nullable()
-    val failures = integer("failures").default(0)
-    override val primaryKey = PrimaryKey(id)
 }
 
 /**
@@ -1592,17 +1586,22 @@ object RecordFeatures : Table("record_features") {
 }
 
 /** Each status-bearing dataset the poller reads (segments/official-trail-status), as configured at startup, and its schedule. */
-object OfficialStatusDatasets : Table("official_status_datasets") {
-    val id = varchar("id", 64)
+object OfficialStatusDatasets : PolledDatasetTable("official_status_datasets") {
     /** Who sets it, shown as "Closed by <source>". */
     val setBy = varchar("set_by", 1000)
     /** The organization its mapping names as setting it (clubs/organization-accounts), if any. */
     val orgDid = varchar("org_did", 2048).nullable()
+}
+
+/**
+ * A dataset a poller reads on a schedule ([OfficialStatusDatasets], [SiteClosureDatasets]): its [id], its interval, when it's next due, the
+ * last complete successful read (null before one), and the failed reads since, which double the wait up to 4 intervals.
+ */
+abstract class PolledDatasetTable(name: String) : Table(name) {
+    val id = varchar("id", 64)
     val intervalMs = long("interval_ms")
     val nextDueAt = long("next_due_at")
-    /** The last complete successful poll; null before one. */
     val lastSuccessAt = long("last_success_at").nullable()
-    /** Failed polls since the last success, which double the wait up to 4 intervals. */
     val failures = integer("failures").default(0)
     override val primaryKey = PrimaryKey(id)
 }
