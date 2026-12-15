@@ -44,6 +44,7 @@ struct AmenitySection: View {
             } label: {
                 AmenityRowLabel(row: row)
             }
+            .disclosureGroupStyle(ExpandInPlaceStyle())
             .id(row.id)
             .amenityRowBackground(selected: selected, plain: plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -64,6 +65,31 @@ struct AmenitySection: View {
 
     private func send(_ event: any AmenityEvent) {
         list.eventSink(event)
+    }
+}
+
+/// A row that opens its lines under itself: the label with a down chevron that turns up while open, the lines below. The system's
+/// disclosure arrow points right, which a list reads as a push to another page.
+private struct ExpandInPlaceStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                configuration.isExpanded.toggle()
+            } label: {
+                HStack(spacing: 8) {
+                    configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: configuration.isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if configuration.isExpanded {
+                configuration.content
+            }
+        }
     }
 }
 

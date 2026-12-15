@@ -566,9 +566,9 @@ class SharedTextNamesTest {
                     AmenityTexts.hut(AmenityHut.WILDERNESS),
                 ) +
                 AmenityWater.all.flatMap {
-                    listOf(
+                    listOfNotNull(
                         AmenityTexts.waterShort(it),
-                        AmenityTexts.waterLong(it),
+                        AmenityTexts.waterCaution(it),
                     )
                 } +
                 amenitySamples().flatMap { amenity ->

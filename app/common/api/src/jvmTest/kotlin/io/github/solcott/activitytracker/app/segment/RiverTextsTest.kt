@@ -173,7 +173,7 @@ class RiverTextsTest {
         assertEquals(BrowseMark.Rapid(4), row.mark)
         assertEquals("IV", row.numeral)
         assertEquals("Skull", row.title.read())
-        assertEquals("Rapid", row.line?.read())
+        assertNull(row.line, "the numeral and the name say it is a rapid")
         assertEquals("8.6", row.value?.value?.read())
         assertEquals("mi in", row.value?.unit?.read())
         assertEquals("Class IV rapid, Skull, 8.6 miles in", row.spoken.read())
