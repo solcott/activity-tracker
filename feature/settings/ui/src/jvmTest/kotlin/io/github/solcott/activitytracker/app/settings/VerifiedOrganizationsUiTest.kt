@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,6 +30,15 @@ class VerifiedOrganizationsUiTest {
         onNodeWithContentDescription("More for Lone Peak Composite").performClick()
         onNodeWithText("Revoke").performClick()
         assertTrue(events.last() is VerifiedOrganizationsEvent.AskRevoke)
+    }
+
+    @Test
+    fun theHeadingSitsOnTheLeftEdgeOfTheScopeAndTheRows() = runComposeUiTest {
+        val state = VerifiedOrganizationsSamples.all.getValue("end")
+        setContent { AppPreview { VerifiedOrganizationsUi(state) } }
+        val heading = onNodeWithText("You verify").getUnclippedBoundsInRoot().left
+        assertEquals(onNodeWithText("Utah League").getUnclippedBoundsInRoot().left, heading, "the heading over its card")
+        assertEquals(onNodeWithText("You verify leagues", substring = true).getUnclippedBoundsInRoot().left, heading, "the scope line")
     }
 
     @Test
