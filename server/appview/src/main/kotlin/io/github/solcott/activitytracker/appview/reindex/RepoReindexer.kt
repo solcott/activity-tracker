@@ -510,8 +510,9 @@ internal fun JdbcTransaction.queueReindex(did: Did, requestedBy: Did, resyncSpac
             .orderBy(RepoReindexes.id)
             .toList()
     fun ResultRow.reads(): Set<String>? = this[RepoReindexes.collections]?.split(',')?.filter { it.isNotEmpty() }?.toSet()
-    val covering = active.firstOrNull {
-        collections == null && it.reads() == null || collections != null && covers(it.reads(), *collections.toTypedArray())
+    val covering = active.firstOrNull { row ->
+        val reads = row.reads()
+        if (collections == null) reads == null else reads == null || reads.containsAll(collections)
     }
     val queued = active.firstOrNull { it[RepoReindexes.state] == ReindexState.QUEUED.code }
     if (covering == null && queued != null) {
