@@ -139,6 +139,32 @@ struct ClubAvatar: View {
     }
 }
 
+/// An organization in a list (clubs/delegated-verification: those it verifies, a search for one to verify): its club avatar, its name and
+/// its lines. A row that opens the organization's page carries the disclosure mark; one that `picks` it into a sheet over this page (a
+/// search's match) doesn't. With no `opens` it only shows.
+struct OrganizationRow: View {
+    let did: String
+    let name: String
+    let avatar: String?
+    let lines: [Text]
+    var picks = false
+    let opens: (() -> Void)?
+
+    var body: some View {
+        if picks {
+            AppItemRow(Text(verbatim: name), lines: lines, opens: opens) {
+                ClubAvatar(did: did, name: name, avatar: avatar)
+            } trailing: {
+                EmptyView()
+            }
+        } else {
+            AppItemRow(Text(verbatim: name), lines: lines, opens: opens) {
+                ClubAvatar(did: did, name: name, avatar: avatar)
+            }
+        }
+    }
+}
+
 /// A member's club folded into one row at the top of its page (clubs/club-page, design D2), as the shared `ClubIdentityRow`: the 40-point
 /// club avatar, the name in semibold over one muted line (Kotlin's `ClubPageTexts.compactLine`), and `trailing` (the Member menu) at the
 /// end, kept on one line. The avatar, name and line read as one element, `spoken`; the trailing control stays reachable on its own.
