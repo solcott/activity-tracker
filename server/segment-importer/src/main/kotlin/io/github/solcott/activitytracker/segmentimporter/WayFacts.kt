@@ -51,6 +51,10 @@ internal data class WayFacts(
     val operator: String? = null,
     /** An http or https URL. */
     val website: String? = null,
+    /** A whitewater section's class, 1 to 6, from its `whitewater:section_grade` ([WhitewaterGrades]). */
+    val whitewaterClass: Int? = null,
+    /** Its hardest rapid's class, from its grade's upper or parenthesised value and its `whitewater:rapid_grade`, when above its class. */
+    val whitewaterHardest: Int? = null,
     /** A [io.github.solcott.activitytracker.lexicon.app.TrailSource] import value: whose data these facts are. */
     val source: String? = null,
     /**
@@ -225,27 +229,31 @@ internal object OsmFacts {
 
     fun of(tags: Map<String, String>): WayFacts =
         WayFacts(
-            surface = surfaceOf(tags["surface"]) ?: TRACK_SURFACES[tags["tracktype"]?.trim()],
-            smoothness = FactValues.word(tags["smoothness"], TrailSmoothness.all),
-            sacScale = FactValues.word(tags["sac_scale"], TrailSacScale.all),
-            mtbScale = FactValues.leadingDigit(tags["mtb:scale"], 0..TrailAttributes.MAX_MTB_SCALE),
-            mtbScaleImba = FactValues.leadingDigit(tags["mtb:scale:imba"], 0..TrailAttributes.MAX_MTB_SCALE_IMBA),
-            mtbScaleUphill = FactValues.leadingDigit(tags["mtb:scale:uphill"], 0..TrailAttributes.MAX_MTB_SCALE_UPHILL),
-            pisteDifficulty = FactValues.word(tags["piste:difficulty"], TrailPisteDifficulty.all),
-            pisteGrooming = groomingOf(tags["piste:grooming"]),
-            visibility = FactValues.word(tags["trail_visibility"], TrailVisibility.all),
-            widthCm = FactValues.widthCm(tags["width"]),
-            lit = tags["lit"]?.trim()?.takeIf { it.isNotEmpty() }?.let { it != "no" },
-            dog = DOGS[tags["dog"]?.trim()],
-            horse = HORSES[tags["horse"]?.trim()],
-            wheelchair = FactValues.word(tags["wheelchair"], TrailWheelchair.all),
-            snowshoe = true.takeIf { TrailTags.isSnowshoeRoute(tags) },
-            seasonal = seasonalOf(tags["seasonal"]),
-            seasons = seasonsOf(tags["seasonal"]),
-            open = FactDates.monthRange(tags["opening_hours"]),
-            operator = FactValues.operator(tags["operator"]),
-            website = FactValues.website(tags["website"]) ?: FactValues.website(tags["contact:website"]),
-        )
+                surface = surfaceOf(tags["surface"]) ?: TRACK_SURFACES[tags["tracktype"]?.trim()],
+                smoothness = FactValues.word(tags["smoothness"], TrailSmoothness.all),
+                sacScale = FactValues.word(tags["sac_scale"], TrailSacScale.all),
+                mtbScale = FactValues.leadingDigit(tags["mtb:scale"], 0..TrailAttributes.MAX_MTB_SCALE),
+                mtbScaleImba = FactValues.leadingDigit(tags["mtb:scale:imba"], 0..TrailAttributes.MAX_MTB_SCALE_IMBA),
+                mtbScaleUphill = FactValues.leadingDigit(tags["mtb:scale:uphill"], 0..TrailAttributes.MAX_MTB_SCALE_UPHILL),
+                pisteDifficulty = FactValues.word(tags["piste:difficulty"], TrailPisteDifficulty.all),
+                pisteGrooming = groomingOf(tags["piste:grooming"]),
+                visibility = FactValues.word(tags["trail_visibility"], TrailVisibility.all),
+                widthCm = FactValues.widthCm(tags["width"]),
+                lit = tags["lit"]?.trim()?.takeIf { it.isNotEmpty() }?.let { it != "no" },
+                dog = DOGS[tags["dog"]?.trim()],
+                horse = HORSES[tags["horse"]?.trim()],
+                wheelchair = FactValues.word(tags["wheelchair"], TrailWheelchair.all),
+                snowshoe = true.takeIf { TrailTags.isSnowshoeRoute(tags) },
+                seasonal = seasonalOf(tags["seasonal"]),
+                seasons = seasonsOf(tags["seasonal"]),
+                open = FactDates.monthRange(tags["opening_hours"]),
+                operator = FactValues.operator(tags["operator"]),
+                website = FactValues.website(tags["website"]) ?: FactValues.website(tags["contact:website"]),
+            )
+            .let { facts ->
+                val grade = WhitewaterGrades.sectionOf(tags) ?: return@let facts
+                facts.copy(whitewaterClass = grade.whitewaterClass, whitewaterHardest = grade.harder)
+            }
 
     /** A `surface` value's surface, by its first value when it lists several; `other` for one not in the table. */
     private fun surfaceOf(value: String?): String? {

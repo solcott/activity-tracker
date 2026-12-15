@@ -17,18 +17,34 @@ internal object OsmReader {
     fun read(pbf: File): OsmData {
         val relations = RelationPass { TrailTags.relationGroups(it).isNotEmpty() || TrackTags.isVenueRelation(it) }.also { pbf.process(it) }
         val (venueRelations, routes) = relations.kept.partition { TrackTags.isVenueRelation(it.tags) }
-        val members = LongSetBuilder().apply { routes.forEach { r -> r.members.forEach { if (it.type == WAY) add(it.ref) } } }.build()
+        val members = memberWays(routes)
+        val sectionMembers = memberWays(routes.filter { TrailTags.isSectionRelation(it.tags) })
         val venueMembers = LongSetBuilder().apply { venueRelations.forEach { r -> outerWays(r).forEach(::add) } }.build()
-        val ways = WayPass(members, venueMembers).also { pbf.process(it) }
+        val ways = WayPass(members, venueMembers, sectionMembers).also { pbf.process(it) }
+        val waterways = waterwaysOf(pbf, ways)
         val coords = NodeCoords(ways.nodes.build())
-        pbf.process(NodePass(coords))
+        val nodes = NodePass(coords, AmenityTags::isRapid).also { pbf.process(it) }
         val venues =
             ways.venues +
                 venueRelations.mapNotNull { r ->
                     val parts = outerWays(r).mapNotNull { ways.venueParts[it] }
                     r.name?.takeIf { parts.isNotEmpty() }?.let { OsmVenue(it, parts) }
                 }
-        return OsmData(ways.kept, routes, coords, relations.timestamp, venues = venues)
+        return OsmData(ways.kept, routes, coords, relations.timestamp, nodes = nodes.kept, venues = venues, water = ways.rapids + waterways)
+    }
+
+    /** [relations]' member ways, as a sorted id array. */
+    private fun memberWays(relations: List<OsmRelation>): LongArray =
+        LongSetBuilder().apply { relations.forEach { r -> r.members.forEach { if (it.type == WAY) add(it.ref) } } }.build()
+
+    /**
+     * The waterways a whitewater section of [ways] shares a node with, which tell which way it runs (segments/trail-candidates): read only
+     * when there is a section, in a pass of their own, since a section's ways can come after them.
+     */
+    private fun waterwaysOf(pbf: File, ways: WayPass): List<OsmWay> {
+        val sectionNodes = ways.sectionNodes.build()
+        return if (sectionNodes.isEmpty()) emptyList()
+        else WaterwayPass(sectionNodes, ways.kept.mapTo(HashSet()) { it.id }).also { pbf.process(it) }.kept
     }
 
     /** A venue multipolygon's outline ways: every way member but its inner rings. */
@@ -254,11 +270,21 @@ internal object OsmReader {
      * road open to snowmobiles for miles (segments/trail-candidates), and named roads are road paths. Closed venue ways become [venues] and
      * venue multipolygons' [venueMembers] [venueParts], their nodes collected too, for the names of unnamed tracks inside them.
      */
-    private class WayPass(private val members: LongArray, private val venueMembers: LongArray) : Pass() {
+    private class WayPass(
+        private val members: LongArray,
+        private val venueMembers: LongArray,
+        private val sectionMembers: LongArray = LongArray(0),
+    ) : Pass() {
         val kept = mutableListOf<OsmWay>()
         val nodes = LongSetBuilder()
         val venues = mutableListOf<OsmVenue>()
         val venueParts = HashMap<Long, LongArray>()
+
+        /** `whitewater=rapid|rapids` ways, for the hardest rapid along a section (segments/trail-attributes). */
+        val rapids = mutableListOf<OsmWay>()
+
+        /** The nodes of whitewater section ways and of section relations' member ways. */
+        val sectionNodes = LongSetBuilder()
 
         override fun parseWays(ways: List<Osmformat.Way>) = ways.forEach(::visit)
 
@@ -266,8 +292,15 @@ internal object OsmReader {
             val tags = TrailTags.normalized(tags(way.keysList, way.valsList))
             val keep = isTrailWay(way.id, tags) || TrailTags.marksJunctions(tags)
             val venueMember = venueMembers.binarySearch(way.id) >= 0
-            if (!keep && !venueMember && !TrackTags.isVenue(tags)) return
+            val rapid = AmenityTags.isRapid(tags)
+            val wanted = keep || venueMember || rapid || TrackTags.isVenue(tags)
+            if (!wanted) return
             val refs = refs(way)
+            if (rapid) {
+                rapids += OsmWay(way.id, tags, refs)
+                nodes.addAll(refs)
+            }
+            if (TrailTags.isSectionWay(tags) || sectionMembers.binarySearch(way.id) >= 0) sectionNodes.addAll(refs)
             val venue = keepVenue(way.id, tags, refs, venueMember)
             if (keep) {
                 // Its last edit, for the run's freshness report (segments/trail-data-quality); Geofabrik's public extracts keep it.
@@ -293,13 +326,43 @@ internal object OsmReader {
                 TrailTags.isSnowmobileRoad(tags)
     }
 
-    private class NodePass(private val coords: NodeCoords) : Pass() {
+    /** Fills in [coords], and keeps the tagged nodes [keep] accepts, when given, with their positions. */
+    private class NodePass(private val coords: NodeCoords, private val keep: ((Map<String, String>) -> Boolean)? = null) : Pass() {
+        val kept = mutableListOf<OsmNode>()
+
         override fun parseNodes(nodes: List<Osmformat.Node>) {
-            for (node in nodes) if (node.id in coords) coords.set(node.id, parseLat(node.lat), parseLon(node.lon))
+            for (node in nodes) {
+                val (lat, lng) = parseLat(node.lat) to parseLon(node.lon)
+                if (node.id in coords) coords.set(node.id, lat, lng)
+                if (keep != null) visit(node.id, lat, lng, tags(node.keysList, node.valsList))
+            }
         }
 
         override fun parseDense(nodes: Osmformat.DenseNodes) =
-            forEachDense(nodes, tagged = false) { id, lat, lng, _ -> if (id in coords) coords.set(id, lat, lng) }
+            forEachDense(nodes, tagged = keep != null) { id, lat, lng, tags ->
+                if (id in coords) coords.set(id, lat, lng)
+                visit(id, lat, lng, tags)
+            }
+
+        private fun visit(id: Long, lat: Double, lng: Double, tags: Map<String, String>) {
+            if (tags.isNotEmpty() && keep?.invoke(tags) == true) kept += OsmNode(id, tags, lat, lng)
+        }
+    }
+
+    /**
+     * Keeps the `waterway=river|stream|canal` ways not [already] kept that share a node with a whitewater section ([sectionNodes]), for
+     * which way its water runs; their nodes get no coordinates.
+     */
+    private class WaterwayPass(private val sectionNodes: LongArray, private val already: Set<Long>) : Pass() {
+        val kept = mutableListOf<OsmWay>()
+
+        override fun parseWays(ways: List<Osmformat.Way>) {
+            for (way in ways.filter { it.id !in already }) {
+                val tags = tags(way.keysList, way.valsList).takeIf(TrailTags::isWaterway) ?: continue
+                val refs = refs(way)
+                if (refs.any { sectionNodes.binarySearch(it) >= 0 }) kept += OsmWay(way.id, tags, refs)
+            }
+        }
     }
 
     /** Keeps the ways [keep] accepts (dive sites, crags and water spots by default) and relations' [members], collecting their nodes. */
