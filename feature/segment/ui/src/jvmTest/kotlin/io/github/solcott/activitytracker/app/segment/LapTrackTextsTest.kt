@@ -59,6 +59,7 @@ class LapTrackTextsTest {
         val kart = LapTrackSamples.kartCircuit.sign(UnitSystem.Metric)!!
         assertEquals(PlaceSignLook.Kerb, kart.look)
         assertTrue(kart.showsKerb)
+        assertFalse(sign.figures.any { it.label == TrackTexts.lapFigure }, "the tile says the lap once")
         assertEquals(PlaceSignLook.Trail, LapTrackSamples.pumpTrack.sign(UnitSystem.Metric)!!.look)
         assertEquals(
             listOf(TrackTexts.lapFigure),

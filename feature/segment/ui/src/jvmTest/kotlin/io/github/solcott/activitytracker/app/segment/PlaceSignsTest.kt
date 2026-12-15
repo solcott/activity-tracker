@@ -32,6 +32,17 @@ class PlaceSignsTest {
     }
 
     @Test
+    fun aSegmentOfAWhitewaterSectionTakesTheSectionsClassSign() {
+        val rapid = RiverSamples.segments[2]
+        val sign = assertNotNull(SegmentState(content = ContentStates.loaded(rapid)).sign(units))
+        assertEquals(PlaceSignLook.River, sign.look)
+        assertTrue(sign.showsRiverTile)
+        assertEquals(RiverTexts.signClass(rapid.trail), sign.riverClass)
+        assertNotNull(sign.riverClass)
+        assertTrue(sign.ratings.isEmpty())
+    }
+
+    @Test
     fun anUnratedSegmentReadsItsKindAloneWithNoRatingTile() {
         val segment = fakeSegment()
         val sign = assertNotNull(SegmentState(content = ContentStates.loaded(segment)).sign(units))
