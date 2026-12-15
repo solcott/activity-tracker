@@ -506,6 +506,7 @@
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." },
         "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "The trail organization that looks after it and what it says now (segments/trail-updates), the same for every viewer. Absent when no approved stewardship covers it." },
         "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "The land manager whose jurisdiction holds it and what it says now (segments/trail-updates), ranking with officialStatus above stewardship. The same for every viewer. Absent when no land-manager grant covers it." },
+        "raceOrganizer": { "type": "ref", "ref": "#trailStewardship", "description": "The race organizer whose counting course grant covers it now and what it says (segments/trail-updates), ranking below landManager and above stewardship; served only on a segment, which a race course names directly; on a path or crag always absent for now. The same for every viewer but its race's name and event. Absent when no course grant counts here now." },
         "nextWorkday": { "type": "ref", "ref": "#trailWorkdayView", "description": "The next club work day naming it, as the viewer may see the event (segments/trail-updates). Absent when there is none." },
         "description": { "type": "ref", "ref": "#officialTextView", "description": "As feed.path#description (segments/path-media). Absent when it has none." },
         "photo": { "type": "ref", "ref": "#officialPhotoView", "description": "As feed.path#photo (segments/path-media), linked through the AppView's media redirect. Absent when it has none." }
@@ -565,6 +566,7 @@
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." },
         "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "The trail organization that looks after it and what it says now (segments/trail-updates), the same for every viewer. Absent when no approved stewardship covers it." },
         "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "The land manager whose jurisdiction holds it and what it says now (segments/trail-updates), ranking with officialStatus above stewardship. The same for every viewer. Absent when no land-manager grant covers it." },
+        "raceOrganizer": { "type": "ref", "ref": "#trailStewardship", "description": "The race organizer whose counting course grant covers it now and what it says (segments/trail-updates), ranking below landManager and above stewardship; served only on a segment, which a race course names directly; on a path or crag always absent for now. The same for every viewer but its race's name and event. Absent when no course grant counts here now." },
         "nextWorkday": { "type": "ref", "ref": "#trailWorkdayView", "description": "The next club work day naming it, as the viewer may see the event (segments/trail-updates). Absent when there is none." }
       }
     },
@@ -643,11 +645,22 @@
       "required": ["club"],
       "properties": {
         "club": { "type": "ref", "ref": "#trailClubView" },
-        "role": { "type": "string", "knownValues": ["steward", "landManager"], "description": "The grant it speaks under. Absent reads as steward." },
+        "role": { "type": "string", "knownValues": ["steward", "landManager", "raceOrganizer"], "description": "The grant it speaks under. Absent reads as steward." },
+        "race": { "type": "ref", "ref": "#trailStewardshipRace", "description": "For a race organizer: the race its course grant is for." },
         "status": { "type": "ref", "ref": "#stewardStatus", "description": "Absent when the steward has set none." },
         "notice": { "type": "ref", "ref": "#trailNoticeView", "description": "Absent when it has none that hasn't expired." },
         "tags": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "The known condition tags of its newest update with tags, in the order of feed.trailReport#conditions, for 14 days from when it was indexed. Absent or empty when none." },
         "tagsAt": { "type": "string", "format": "datetime", "description": "When the update tags come from was indexed." }
+      }
+    },
+    "trailStewardshipRace": {
+      "type": "object",
+      "description": "The race a race organizer's course grant is for (segments/trail-updates). Every viewer sees that a closure is for a race and when its grant ends; its name and event only those who may see the event.",
+      "required": ["windowEnd"],
+      "properties": {
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The race's name, only to viewers who may see its event." },
+        "windowEnd": { "type": "string", "format": "datetime", "description": "When the race window closes." },
+        "event": { "type": "string", "format": "at-uri", "description": "The race's community.lexicon.calendar.event, only to viewers who may see it." }
       }
     },
     "stewardStatus": {
@@ -656,7 +669,9 @@
       "required": ["state", "setAt", "update"],
       "properties": {
         "state": { "type": "ref", "ref": "#officialTrailState" },
-        "reopensAt": { "type": "string", "format": "datetime", "description": "When it expects a closed trail to reopen." },
+        "reopensAt": { "type": "string", "format": "datetime", "description": "When it expects a closed trail to reopen; the update's endsAt when it has one." },
+        "startsAt": { "type": "string", "format": "datetime", "description": "When a scheduled status starts applying (club.trailUpdate#startsAt). Present only for an update with a start or an end; a status that starts later is served ahead of it, so a page can say \"Closed Sat 7:00 AM – 2:00 PM\"." },
+        "endsAt": { "type": "string", "format": "datetime", "description": "When a scheduled status stops applying." },
         "setAt": { "type": "string", "format": "datetime", "description": "When the update setting it was indexed." },
         "update": { "type": "string", "format": "at-uri", "description": "The club.trailUpdate setting it, repo-style (at://<club>/app.activitytracker.club.trailUpdate/<key>), though it is held in the club's trails space." }
       }
@@ -805,7 +820,8 @@
       "properties": {
         "rank": { "type": "integer", "minimum": 1, "description": "1 for the fastest; athletes with equal times share a rank, and the next rank skips." },
         "athlete": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
-        "effort": { "type": "ref", "ref": "#effortView" }
+        "effort": { "type": "ref", "ref": "#effortView" },
+        "race": { "type": "boolean", "description": "The effort is a race effort the viewer may know as one: it started inside a granted race's window, and the viewer may see its activity's Start time. Never names the race." }
       }
     },
     "mayorEntry": {
@@ -1326,6 +1342,7 @@
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What an agency's closure layer says about an imported crag right now (sites/crags). Absent when no mapped layer holds it, or when the layer's feed has gone quiet." },
         "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved steward says about a crag now (sites/crags), as on a segment. Absent when none covers it or it has said nothing." },
         "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "What an approved land manager says about a crag now, as on a segment. Absent when none covers it or it has said nothing." },
+        "raceOrganizer": { "type": "ref", "ref": "#trailStewardship", "description": "The race organizer whose counting course grant covers it now and what it says (segments/trail-updates), ranking below landManager and above stewardship; served only on a segment, which a race course names directly; on a path or crag always absent for now. The same for every viewer but its race's name and event. Absent when no course grant counts here now." },
         "activeRoutes": { "type": "integer", "minimum": 0, "description": "How many active feed.route records name this crag (climbing/route-records). Absent on other kinds and on a crag with none." },
         "venueSports": {
           "type": "array",

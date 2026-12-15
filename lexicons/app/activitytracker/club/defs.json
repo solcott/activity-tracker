@@ -284,7 +284,18 @@
         "windowEnd": { "type": "string", "format": "datetime" },
         "state": { "type": "string", "knownValues": ["upcoming", "live", "results", "cancelled"], "description": "From the window against the AppView's clock: upcoming before windowStart, live until windowEnd, then results; cancelled when the event is, whatever its window. Clients move it on at the window's boundaries from their own clock. A client reads an unknown value as upcoming." },
         "listedCount": { "type": "integer", "minimum": 0, "description": "How many racers the viewer's board would list over every type, before filters." },
-        "viewer": { "type": "ref", "ref": "#raceViewerState" }
+        "viewer": { "type": "ref", "ref": "#raceViewerState" },
+        "courseGrant": { "type": "ref", "ref": "#courseGrantView", "description": "The race's course grant (segments/trail-updates), to the club's owners, admins and moderators alone. Absent when the race asks for none, and for anyone else." }
+      }
+    },
+    "courseGrantView": {
+      "type": "object",
+      "description": "Where an operator stands on a race's course grant. The request's contact and note are served to no client.",
+      "required": ["state", "windowEnd"],
+      "properties": {
+        "state": { "type": "string", "knownValues": ["waiting", "approved", "rejected", "revoked"], "description": "waiting until an operator decides, and again after a change to the course or window. A client reads an unknown value as waiting." },
+        "changed": { "type": "boolean", "description": "While waiting: an operator had decided the grant before the course or window changed." },
+        "windowEnd": { "type": "string", "format": "datetime", "description": "When the grant ends: the race window's end plus 6 hours." }
       }
     },
     "raceSegmentView": {

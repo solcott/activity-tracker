@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "Our trails (clubs/club-page): every trail and segment an approved or lapsing steward club looks after, with what it and their land manager say now, the same for every viewer but for segments they may not see. Closed ones first, then open ones, each group by name.",
+      "description": "Our trails (clubs/club-page): every trail and segment an approved or lapsing steward club looks after, with what it and their land manager say now, the same for every viewer but for segments they may not see. Closed ones first, then open ones, each group by name. Then, for a race organizer's club, the course segments of each race whose course grant is approved and whose grant window hasn't ended, under the race, listed only to viewers who may see the race's event.",
       "parameters": {
         "type": "params",
         "required": ["club"],
@@ -24,7 +24,7 @@
       },
       "errors": [
         { "name": "NotFound", "description": "The club isn't indexed, or the viewer may not see it." },
-        { "name": "NotSteward", "description": "The club has no approved or lapsing stewardship." }
+        { "name": "NotSteward", "description": "The club has no approved or lapsing stewardship, and no course grant it could list." }
       ]
     },
     "clubTrailView": {
@@ -40,7 +40,21 @@
         "status": { "type": "ref", "ref": "app.activitytracker.feed.defs#stewardStatus", "description": "What the club set. Absent when it set none." },
         "notice": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailNoticeView" },
         "tags": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "As feed.defs#trailStewardship's tags." },
-        "updatedAt": { "type": "string", "format": "datetime", "description": "When the club's newest update naming it was indexed. Absent when it has none." }
+        "updatedAt": { "type": "string", "format": "datetime", "description": "When the club's newest update naming it was indexed. Absent when it has none." },
+        "race": { "type": "ref", "ref": "#clubTrailRace", "description": "Set on a race's course segment, listed for the race's course grant rather than a stewardship. Its status, notice and tags are what the club says as the race organizer." }
+      }
+    },
+    "clubTrailRace": {
+      "type": "object",
+      "description": "The race whose course grant lists a segment in Our trails.",
+      "required": ["event", "name", "windowStart", "windowEnd", "grantEnd"],
+      "properties": {
+        "event": { "type": "string", "format": "at-uri" },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+        "windowStart": { "type": "string", "format": "datetime" },
+        "windowEnd": { "type": "string", "format": "datetime" },
+        "grantEnd": { "type": "string", "format": "datetime", "description": "When the grant ends: windowEnd plus 6 hours. A race closure's start and end are kept within windowStart and this." },
+        "position": { "type": "integer", "minimum": 0, "description": "The segment's place on the course, from 0." }
       }
     }
   }

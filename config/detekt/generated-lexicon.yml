@@ -99,6 +99,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ClubThreadView
       - io.github.solcott.activitytracker.lexicon.app.ClubThreadViewerState
       - io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
+      - io.github.solcott.activitytracker.lexicon.app.ClubTrailRace
       - io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
       - io.github.solcott.activitytracker.lexicon.app.ClubTrailView
       - io.github.solcott.activitytracker.lexicon.app.ClubTrailsSpaceType
@@ -113,6 +114,10 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.CommentView
       - io.github.solcott.activitytracker.lexicon.app.CommentViewerState
       - io.github.solcott.activitytracker.lexicon.app.ConsensusGrade
+      - io.github.solcott.activitytracker.lexicon.app.CourseCrossing
+      - io.github.solcott.activitytracker.lexicon.app.CourseCrossingSegment
+      - io.github.solcott.activitytracker.lexicon.app.CourseGrantRequest
+      - io.github.solcott.activitytracker.lexicon.app.CourseGrantView
       - io.github.solcott.activitytracker.lexicon.app.CragConditionTag
       - io.github.solcott.activitytracker.lexicon.app.CragConditions
       - io.github.solcott.activitytracker.lexicon.app.CragPick
@@ -188,6 +193,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetClubViews
       - io.github.solcott.activitytracker.lexicon.app.GetClubs
       - io.github.solcott.activitytracker.lexicon.app.GetComments
+      - io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
       - io.github.solcott.activitytracker.lexicon.app.GetCragRoutes
       - io.github.solcott.activitytracker.lexicon.app.GetDiveSite
       - io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
@@ -486,6 +492,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.TrailSource
       - io.github.solcott.activitytracker.lexicon.app.TrailSources
       - io.github.solcott.activitytracker.lexicon.app.TrailStewardship
+      - io.github.solcott.activitytracker.lexicon.app.TrailStewardshipRace
       - io.github.solcott.activitytracker.lexicon.app.TrailSurface
       - io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
       - io.github.solcott.activitytracker.lexicon.app.TrailVisibility
