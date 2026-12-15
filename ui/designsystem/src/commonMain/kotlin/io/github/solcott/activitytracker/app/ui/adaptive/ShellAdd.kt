@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.FloatingActionButtonMenuScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
@@ -122,19 +123,7 @@ fun ShellAddFab(label: String, items: ImmutableList<AppMenuItem>, modifier: Modi
             }
         },
     ) {
-        items.forEach { item ->
-            FloatingActionButtonMenuItem(
-                onClick = {
-                    add.expanded = false
-                    item.onClick()
-                },
-                text = { Text(item.label) },
-                icon = { item.icon?.let { PlatformIcon(it, null, tint = colors.onDusk) } },
-                containerColor = colors.selected,
-                contentColor = colors.onDusk,
-                modifier = Modifier.handCursor(),
-            )
-        }
+        ShellAddMenuItems(items, add, colors)
     }
 }
 
@@ -235,19 +224,7 @@ fun ShellAddRailFab(label: String, items: ImmutableList<AppMenuItem>, modifier: 
             val gap = with(LocalDensity.current) { RAIL_MENU_GAP.roundToPx() }
             Popup(popupPositionProvider = remember(gap) { BesideAnchor(gap) }) {
                 FloatingActionButtonMenu(expanded = add.expanded, button = {}, horizontalAlignment = Alignment.Start) {
-                    items.forEach { item ->
-                        FloatingActionButtonMenuItem(
-                            onClick = {
-                                add.expanded = false
-                                item.onClick()
-                            },
-                            text = { Text(item.label) },
-                            icon = { item.icon?.let { PlatformIcon(it, null, tint = colors.onDusk) } },
-                            containerColor = colors.selected,
-                            contentColor = colors.onDusk,
-                            modifier = Modifier.handCursor(),
-                        )
-                    }
+                    ShellAddMenuItems(items, add, colors)
                 }
             }
         }
@@ -276,6 +253,25 @@ internal class BesideAnchor(private val gap: Int) : PopupPositionProvider {
             }.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
         val y = anchorBounds.top.coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0))
         return IntOffset(x, y)
+    }
+}
+
+/** [items] as the FAB menu's violet pills: choosing one folds [add]'s choices away and runs it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FloatingActionButtonMenuScope.ShellAddMenuItems(items: ImmutableList<AppMenuItem>, add: ShellAdd, colors: ShellColors) {
+    items.forEach { item ->
+        FloatingActionButtonMenuItem(
+            onClick = {
+                add.expanded = false
+                item.onClick()
+            },
+            text = { Text(item.label) },
+            icon = { item.icon?.let { PlatformIcon(it, null, tint = colors.onDusk) } },
+            containerColor = colors.selected,
+            contentColor = colors.onDusk,
+            modifier = Modifier.handCursor(),
+        )
     }
 }
 
