@@ -18,20 +18,17 @@ enum PlaceMark {
     case rapid(String)
     case none
 
-    /// The mark a Kotlin selection names (`BrowseMark`): its summit's or pass's swatch, its site ring, or its line's rating.
+    /// The mark a Kotlin selection names (`BrowseMark`): a rapid's numeral or an amenity's glyph, a place's swatch as a site in a list
+    /// shows it, its site ring, or its line's rating.
     init(_ selection: BrowseSelection) {
         if let numeral = selection.rapidNumeral {
             self = .rapid(numeral)
         } else if let glyph = selection.amenityGlyph {
             self = .amenity(glyph)
-        } else if let summit = selection.mark as? BrowseMark.Summit {
-            self = .summit(pass: summit.pass)
-        } else if let crag = selection.mark as? BrowseMark.Crag {
-            self = .crag(boulder: crag.boulder)
-        } else if let water = selection.mark as? BrowseMark.Water {
-            self = .water(glyph: water.glyph.drawable)
-        } else if let venue = selection.mark as? BrowseMark.Venue {
-            self = .venue(glyph: venue.glyph.drawable)
+        } else if selection.mark is BrowseMark.Summit || selection.mark is BrowseMark.Crag || selection.mark is BrowseMark.Water
+            || selection.mark is BrowseMark.Venue
+        {
+            self.init(site: selection.mark)
         } else {
             self = selection.isSite ? .site(overhead: selection.isOverhead) : .rating(selection.rating)
         }
@@ -85,29 +82,13 @@ enum PlaceMark {
                 .accessibilityHidden(true)
         // Sandstone holding the carabiner, or a boulder field's boulder, in cream (sites/crags; the summit swatch's rule).
         case .crag(let boulder):
-            Image(drawable: boulder ? "ic_boulder" : "ic_carabiner")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 15, height: 15)
-                .foregroundStyle(PlaceSignStyle.crag.ink)
-                .frame(width: 22, height: 22)
-                .background(PlaceSignStyle.crag.panel, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                .accessibilityHidden(true)
+            SignSwatch(glyph: CragTexts.shared.glyph(boulder: boulder).drawable, style: .crag)
         // Sea glass holding the spot's glyph in foam (sites/water-spots; the crag swatch's rule).
         case .water(let glyph):
-            Image(drawable: glyph)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 15, height: 15)
-                .foregroundStyle(PlaceSignStyle.water.ink)
-                .frame(width: 22, height: 22)
-                .background(PlaceSignStyle.water.panel, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                .accessibilityHidden(true)
+            SignSwatch(glyph: glyph, style: .water)
         // Steel holding the lead facility's glyph in pale ink (sites/venues; the crag swatch's rule).
         case .venue(let glyph):
-            VenueSwatch(glyph: glyph)
+            SignSwatch(glyph: glyph, style: .venue)
         case .amenity(let glyph): AmenityTile(glyph: glyph)
         case .rapid(let numeral): AmenityTile(glyph: .Rapid, numeral: numeral)
         case .none: EmptyView()
@@ -115,10 +96,11 @@ enum PlaceMark {
     }
 }
 
-/// An indoor venue's swatch (sites/venues): steel holding the lead facility's glyph in pale ink, 22 points in a row, 16 on a feed card's
-/// or story's line.
-struct VenueSwatch: View {
+/// A place's swatch (DESIGN.md "Place row"): its sign's panel holding `glyph` in the sign's ink, as a crag's sandstone, a water spot's sea
+/// glass or a venue's steel, 22 points in a row, 16 on a feed card's or story's line.
+struct SignSwatch: View {
     let glyph: String
+    let style: PlaceSignStyle
     var size: CGFloat = 22
 
     var body: some View {
@@ -127,9 +109,9 @@ struct VenueSwatch: View {
             .resizable()
             .scaledToFit()
             .frame(width: size * 15 / 22, height: size * 15 / 22)
-            .foregroundStyle(PlaceSignStyle.venue.ink)
+            .foregroundStyle(style.ink)
             .frame(width: size, height: size)
-            .background(PlaceSignStyle.venue.panel, in: RoundedRectangle(cornerRadius: size * 5 / 22, style: .continuous))
+            .background(style.panel, in: RoundedRectangle(cornerRadius: size * 5 / 22, style: .continuous))
             .accessibilityHidden(true)
     }
 }

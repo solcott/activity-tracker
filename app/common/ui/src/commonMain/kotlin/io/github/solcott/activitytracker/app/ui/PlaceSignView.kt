@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.segment.CragGlyph
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.SignChip
@@ -360,7 +362,7 @@ private fun GradeTile(grades: SignGrades?, colors: PlaceSignColors) {
     SignTile(colors, readAs(description)) {
         val glyph = if (grades?.hasRange == true) CRAG_GLYPH else CRAG_GLYPH_ALONE
         Icon(
-            vectorResource(if (grades?.boulder == true) Res.drawable.ic_boulder else Res.drawable.ic_carabiner),
+            cragGlyph(CragTexts.glyph(grades?.boulder == true)),
             contentDescription = null,
             Modifier.size(glyph),
             tint = colors.panel,
@@ -573,6 +575,16 @@ private fun ClassTile(river: SignClass?, colors: PlaceSignColors) {
         }
     }
 }
+
+/** A crag's glyph as a vector: the carabiner, or a boulder field's boulder. */
+@Composable
+fun cragGlyph(glyph: CragGlyph): ImageVector =
+    vectorResource(
+        when (glyph) {
+            CragGlyph.Carabiner -> Res.drawable.ic_carabiner
+            CragGlyph.Boulder -> Res.drawable.ic_boulder
+        },
+    )
 
 /** A water spot's glyph as a vector: the wave, the kite, the swimmer, or a section's current lines. */
 @Composable

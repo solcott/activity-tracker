@@ -51,7 +51,7 @@ struct ActivityCardView: View {
             // The indoor venue it was at, in the dive site's place: its 16-point steel swatch and name (sites/venues).
             if let venue = content.venue() {
                 HStack(spacing: 6) {
-                    VenueSwatch(glyph: content.venueGlyph().drawable, size: 16)
+                    SignSwatch(glyph: content.venueGlyph().drawable, style: .venue, size: 16)
                     Text(verbatim: venue)
                 }
                 .font(.subheadline)

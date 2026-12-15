@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.PlaceLineEnd
 import io.github.solcott.activitytracker.app.browse.ValueParts
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
@@ -57,8 +58,6 @@ import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allDrawableResources
-import io.github.solcott.activitytracker.composeApp.resources.ic_boulder
-import io.github.solcott.activitytracker.composeApp.resources.ic_carabiner
 import io.github.solcott.activitytracker.composeApp.resources.line_arrow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
@@ -230,7 +229,7 @@ private fun CragSwatch(boulder: Boolean, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            vectorResource(if (boulder) Res.drawable.ic_boulder else Res.drawable.ic_carabiner),
+            cragGlyph(CragTexts.glyph(boulder)),
             contentDescription = null,
             Modifier.size(CRAG_GLYPH),
             tint = colors.ink,

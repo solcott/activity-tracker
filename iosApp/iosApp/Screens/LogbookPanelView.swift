@@ -281,7 +281,7 @@ private struct LogbookStoryLine: View {
     private func label(_ item: LogbookStory) -> some View {
         HStack(spacing: 6) {
             if let glyph = item.venueGlyph {
-                VenueSwatch(glyph: glyph.drawable, size: 16)
+                SignSwatch(glyph: glyph.drawable, style: .venue, size: 16)
             } else {
                 icon(item.kind)
             }
