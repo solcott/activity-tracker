@@ -96,7 +96,7 @@ fun RankRow(
     rank: String,
     accented: Boolean,
     athlete: ProfileViewBasic,
-    detail: String,
+    detail: String?,
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -139,7 +139,7 @@ fun RankRow(
         Avatar(athlete.avatar, name, 36.dp)
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (own) FontWeight.SemiBold else null)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         if (trailing != null) {

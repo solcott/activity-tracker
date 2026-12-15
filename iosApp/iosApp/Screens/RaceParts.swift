@@ -89,15 +89,18 @@ struct RaceResultsSection: View {
                     if let empty = state.resultsEmpty {
                         Text(empty).font(.subheadline).foregroundStyle(.secondary)
                     }
+                    if let day = state.sharedResultsDay {
+                        Text(day).font(.subheadline).foregroundStyle(.secondary)
+                    }
                     ForEach(state.topResults, id: \.athlete.did.value) { entry in
                         RankRow(
                             rank: RankBoardTexts.shared.rank(rank: entry.rank), accented: RankBoardTexts.shared.isPodium(rank: entry.rank),
-                            athlete: entry.athlete, detail: RaceTexts.shared.day(finish: entry.finish),
+                            athlete: entry.athlete, detail: state.resultDay(entry: entry),
                             value: AppStrings.string(RaceTexts.shared.time(finish: entry.finish)), own: state.isOwnResult(entry: entry),
                             opens: { send(ClubEventEvent.OpenResult(activity: entry.finish.activity.value)) })
                     }
                     if let own = state.ownResult, let finish = own.finish {
-                        OwnFinishRow(rank: own.rank ?? 0, finish: finish, gap: nil) {
+                        OwnFinishRow(rank: own.rank ?? 0, finish: finish, day: state.ownResultDay, gap: nil) {
                             send(ClubEventEvent.OpenResult(activity: finish.activity.value))
                         }
                     }
@@ -114,11 +117,13 @@ struct RaceResultsSection: View {
     }
 }
 
-/// The viewer's own finish as a board row, when the rows shown don't hold it: their rank, "You", the day and the time, with the `gap` to
+/// The viewer's own finish as a board row, when the rows shown don't hold it: their rank, "You", the `day` and the time, with the `gap` to
 /// first under it.
 struct OwnFinishRow: View {
     let rank: Int32
     let finish: RaceFinish
+    /// The day line; nil while the board says the day once.
+    let day: (any AppText)?
     let gap: (any AppText)?
     let opens: () -> Void
 
@@ -126,7 +131,7 @@ struct OwnFinishRow: View {
         let texts = RaceTexts.shared
         RankRow(
             rank: RankBoardTexts.shared.rank(rank: rank), accented: RankBoardTexts.shared.isPodium(rank: rank), athlete: nil,
-            name: AppStrings.string(texts.you), detail: texts.day(finish: finish), value: AppStrings.string(texts.time(finish: finish)),
+            name: AppStrings.string(texts.you), detail: day, value: AppStrings.string(texts.time(finish: finish)),
             own: true, note: gap, opens: opens)
     }
 }

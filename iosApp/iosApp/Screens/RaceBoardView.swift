@@ -20,7 +20,7 @@ struct RaceBoardView: View {
         } row: { entry in
             RankRow(
                 rank: state.rank(entry: entry), accented: state.accents(entry: entry), athlete: entry.athlete,
-                detail: state.day(entry: entry), value: AppStrings.string(state.time(entry: entry)), own: state.isOwn(entry: entry),
+                detail: state.rowDay(entry: entry), value: AppStrings.string(state.time(entry: entry)), own: state.isOwn(entry: entry),
                 opens: { send(RaceBoardEvent.OpenActivity(uri: entry.finish.activity)) })
         } after: {
             Text(RaceTexts.shared.footnote).font(.footnote).foregroundStyle(.secondary).listStatusRow()
@@ -30,7 +30,7 @@ struct RaceBoardView: View {
         .boardChips { RaceBoardMenus(fields: filters, units: stats.units) }
         .pinnedPlace(state.ownPlace != nil) {
             if let own = state.ownPlace, let finish = own.finish {
-                OwnFinishRow(rank: own.rank ?? 0, finish: finish, gap: state.gap) {
+                OwnFinishRow(rank: own.rank ?? 0, finish: finish, day: state.ownDay, gap: state.gap) {
                     send(RaceBoardEvent.OpenActivity(uri: finish.activity))
                 }
             }
@@ -41,6 +41,10 @@ struct RaceBoardView: View {
     /// "You're not on the results", their time and that only racers who choose to be shown are listed, with Show me; the sign-in note over it
     /// while the session can't make the choice.
     @ViewBuilder private var notice: some View {
+        // A one-day race's day, once, over the rows that leave it out.
+        if let day = state.sharedDay {
+            Text(day).font(.subheadline).foregroundStyle(.secondary).listStatusRow()
+        }
         if let line = state.noticeLine {
             // A card of its own, lined up with the board's rows: the section is the card, so the notice draws unframed.
             Section {

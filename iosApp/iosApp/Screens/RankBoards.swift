@@ -125,7 +125,8 @@ struct RankRow: View {
     let athlete: ProfileViewBasic?
     /// A name in the athlete's place: "You" on the viewer's own pinned finish.
     var name: String?
-    let detail: any AppText
+    /// The line under the name (a day); nil when the board says it once above its rows.
+    let detail: (any AppText)?
     let value: String
     /// A muted line under the value (a best lap's "of 18 laps").
     var valueNote: (any AppText)?
@@ -145,7 +146,7 @@ struct RankRow: View {
         let name = self.name ?? athlete.map(AppPackage.getShownName) ?? ""
         let title = Text(verbatim: name).fontWeight(own ? .semibold : nil)
         // The day in the footnote's size, as the shared row's small line; it wraps beside a long count rather than shrinking.
-        let lines = [Text(detail).font(.footnote)] + noteLine
+        let lines = (detail.map { [Text($0).font(.footnote)] } ?? []) + noteLine
         Group {
             if let trailing {
                 AppItemRow(title, lines: lines, opens: opens) {
