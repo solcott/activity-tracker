@@ -122,6 +122,7 @@ object TrailReportSamples {
             photos = (1..4).map { photo(it, position = 1) },
         )
 
+    @Suppress("LongParameterList") // Each sample sets only who says what on the trail.
     private fun withConditions(
         conditions: TrailConditions?,
         viewer: SegmentViewerState? = null,
