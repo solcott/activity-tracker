@@ -333,7 +333,8 @@ struct ProfileHeader: View {
                 IdentityMarkBadges(
                     marks: state.identityMarks,
                     name: state.identityName,
-                    onOpen: { did, isClub in state.eventSink(ProfileEvent.OpenOrganization(did: did, isClub: isClub)) }
+                    onOpen: { did, isClub in state.eventSink(ProfileEvent.OpenOrganization(did: did, isClub: isClub)) },
+                    onEditProfile: { state.eventSink(ProfileEvent.EditProfile.shared) }
                 )
                 if state.followsYou {
                     MarkBadge(text: ProfileTexts.shared.followsYou)

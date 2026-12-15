@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -35,7 +36,8 @@ import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
  * a neutral [MarkBadge] that opens a short sheet: the verifiers with their dates, the pause and how it ends, or why the page shows its
  * handle. [name] is the name the header shows, which the verified sheet's rows name; [club] picks the club's wording of the reserved sheet.
  * A vouch's row (clubs/delegated-verification) says how the page belongs and who verifies its verifier, and offers [onOpen] on whoever
- * wrote it: its DID, and whether it is a club. Emits nothing when [marks] has no chip. iOS draws the same as `IdentityMarkBadges`.
+ * wrote it: its DID, and whether it is a club. The paused sheet offers Edit profile through [onEditProfile] where the header can open it
+ * (the athlete's or an organization account's own page; null leaves the sheet text alone). Emits nothing when [marks] has no chip. iOS draws the same as `IdentityMarkBadges`.
  */
 @Composable
 fun IdentityMarkBadges(
@@ -43,6 +45,7 @@ fun IdentityMarkBadges(
     name: String,
     club: Boolean = false,
     onOpen: ((did: String, isClub: Boolean) -> Unit)? = null,
+    onEditProfile: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf<IdentitySheet?>(null) }
     val verifier = marks.verifier
@@ -66,6 +69,13 @@ fun IdentityMarkBadges(
                             handler(did, isClub)
                         }
                     },
+                onEditProfile =
+                    onEditProfile?.let { handler ->
+                        {
+                            open = null
+                            handler()
+                        }
+                    },
             )
         }
     }
@@ -84,6 +94,7 @@ fun IdentityMarkSheet(
     modifier: Modifier = Modifier,
     club: Boolean = false,
     onOpen: ((did: String, isClub: Boolean) -> Unit)? = null,
+    onEditProfile: (() -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
@@ -103,6 +114,7 @@ fun IdentityMarkSheet(
                 marks.pausedVerification?.let {
                     SheetTitle(VerificationTexts.pausedChip(it))
                     Text(VerificationTexts.pausedBody(it).string(), style = MaterialTheme.typography.bodyLarge)
+                    onEditProfile?.let { edit -> AppTextButton(edit) { Text(VerificationTexts.editProfile.string()) } }
                 }
             IdentitySheet.Reserved -> {
                 SheetTitle(VerificationTexts.nameReservedChip)
