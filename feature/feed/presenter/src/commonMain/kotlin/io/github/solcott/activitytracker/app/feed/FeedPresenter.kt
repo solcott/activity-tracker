@@ -282,6 +282,8 @@ fun FeedPresenter(
                 }
             }
 
+            FeedEvent.OpenFind -> navigator.resetRoot(AthleteSearchScreen, Navigator.StateOptions(save = true, restore = true))
+
             is FeedEvent.OpenEvent -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
 
             is FeedEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))

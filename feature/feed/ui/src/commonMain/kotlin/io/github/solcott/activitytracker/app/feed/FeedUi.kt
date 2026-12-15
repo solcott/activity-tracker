@@ -216,23 +216,26 @@ private fun Timeline(
                     state.askSegments ||
                     state.askGroups
             timelineItems(state, headers, leading)
-            FeedTexts.empty(state)?.let { empty ->
-                item {
-                    Column(
-                        Modifier.fillMaxSize().padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(empty.string())
-                        if (FeedTexts.emptyOffersClear(state)) {
-                            AppTextButton(onClick = { state.eventSink(FeedEvent.ClearFilters) }) {
-                                Text(stringResource(Res.string.feed_filter_clear))
-                            }
-                        }
-                    }
-                }
-            }
+            FeedTexts.empty(state)?.let { empty -> item { EmptyFeed(empty, state) } }
             if (footer) webFooterItem(listState, 4.dp, listPadding)
+        }
+    }
+}
+
+/** The empty feed's message, with Find athletes in Following and Clear filters while the filters left nothing. */
+@Composable
+private fun EmptyFeed(message: AppText, state: FeedState, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(message.string())
+        if (FeedTexts.emptyOffersFind(state)) {
+            AppTextButton(onClick = { state.eventSink(FeedEvent.OpenFind) }) { Text(FeedSideTexts.findAthletes().string()) }
+        }
+        if (FeedTexts.emptyOffersClear(state)) {
+            AppTextButton(onClick = { state.eventSink(FeedEvent.ClearFilters) }) { Text(stringResource(Res.string.feed_filter_clear)) }
         }
     }
 }

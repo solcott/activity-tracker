@@ -66,15 +66,23 @@ object FeedTexts {
 
     /**
      * The empty feed's message, once it has loaded nothing: that nothing matches the filters, or how to start (record, or add by hand where
-     * this device can't record). Null while it lists something or is loading.
+     * this device can't record), with following others offered only in Following, since Mine lists the viewer's own alone. Null while it
+     * lists something or is loading.
      */
     fun empty(state: FeedState): AppText? =
         when {
             !state.showsEmpty -> null
             state.filter.isNarrowed -> AppText.named("feed_empty_filtered")
+            state.scope == FeedScope.Mine && state.canRecord -> AppText.named("feed_empty_mine_can_record")
+            state.scope == FeedScope.Mine -> AppText.named("feed_empty_mine_manual_only")
             state.canRecord -> AppText.named("feed_empty_can_record")
             else -> AppText.named("feed_empty_manual_only")
         }
+
+    /**
+     * Whether the empty feed offers Find athletes ([FeedSideTexts.findAthletes]): in Following with no filters, where more follows fill it.
+     */
+    fun emptyOffersFind(state: FeedState): Boolean = state.showsEmpty && !state.filter.isNarrowed && state.scope == FeedScope.Following
 
     /** Whether the empty feed offers Clear filters: only while the filters left nothing. */
     fun emptyOffersClear(state: FeedState): Boolean = state.showsEmpty && state.filter.isNarrowed
