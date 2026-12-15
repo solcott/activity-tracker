@@ -114,14 +114,11 @@ struct NewGoalView: View {
     private var sportsSection: some View {
         Section {
             FlowRow {
-                ForEach(state.sportOptions.elements(as: String.self), id: \.self) { sport in
-                    let chosen = state.isSportChosen(sport: sport)
-                    AppChip(filled: chosen) {
-                        send(NewGoalEvent.SportToggled(sport: sport))
-                    } label: {
-                        Text(state.sportName(sport: sport))
-                    }
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                ChipChoices(
+                    items: state.sportOptions.elements(as: String.self), id: \.self, isChosen: { state.isSportChosen(sport: $0) },
+                    choose: { send(NewGoalEvent.SportToggled(sport: $0)) }
+                ) {
+                    Text(state.sportName(sport: $0))
                 }
             }
             .padding(.vertical, 4)

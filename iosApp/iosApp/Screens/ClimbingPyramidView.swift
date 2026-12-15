@@ -48,14 +48,11 @@ struct ClimbingPyramidView: View {
     private var choices: some View {
         VStack(alignment: .leading, spacing: 8) {
             FlowRow {
-                ForEach(state.kinds.elements(as: String.self), id: \.self) { kind in
-                    let chosen = kind == state.shownKind
-                    AppChip(filled: chosen) {
-                        send(ClimbingPyramidEvent.SelectKind(kind: kind))
-                    } label: {
-                        Text(state.kindLabel(kind: kind))
-                    }
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                ChipChoices(
+                    items: state.kinds.elements(as: String.self), id: \.self, isChosen: { $0 == state.shownKind },
+                    choose: { send(ClimbingPyramidEvent.SelectKind(kind: $0)) }
+                ) {
+                    Text(state.kindLabel(kind: $0))
                 }
                 AppMenuChip(
                     nil, filled: false,
@@ -65,14 +62,11 @@ struct ClimbingPyramidView: View {
             }
             if state.offersSystems {
                 FlowRow {
-                    ForEach(state.systems.elements(as: String.self), id: \.self) { system in
-                        let shown = state.isShown(system: system)
-                        AppChip(filled: shown) {
-                            send(ClimbingPyramidEvent.SelectSystem(system: system))
-                        } label: {
-                            Text(state.systemLabel(system: system))
-                        }
-                        .accessibilityAddTraits(shown ? .isSelected : [])
+                    ChipChoices(
+                        items: state.systems.elements(as: String.self), id: \.self, isChosen: { state.isShown(system: $0) },
+                        choose: { send(ClimbingPyramidEvent.SelectSystem(system: $0)) }
+                    ) {
+                        Text(state.systemLabel(system: $0))
                     }
                 }
             }

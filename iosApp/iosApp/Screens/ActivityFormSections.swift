@@ -243,14 +243,11 @@ struct ActivityTypeRow: View {
         }
         if !choices.isEmpty {
             FlowRow {
-                ForEach(choices, id: \.key) { type in
-                    let chosen = type.key == selected.key
-                    AppChip(filled: chosen) {
-                        field.eventSink(ActivityTypeEvent.Select(type: type))
-                    } label: {
-                        Text(LabelText.shared.activityType(type: type))
-                    }
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                ChipChoices(
+                    items: choices, id: \.key, isChosen: { $0.key == selected.key },
+                    choose: { field.eventSink(ActivityTypeEvent.Select(type: $0)) }
+                ) {
+                    Text(LabelText.shared.activityType(type: $0))
                 }
             }
             .disabled(!enabled)
