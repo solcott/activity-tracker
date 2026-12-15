@@ -307,6 +307,46 @@ enum AmenityMarks {
     }
 }
 
+extension AmenityMarks {
+    /// The marks drawn on a map that last stopped on `region`, or every one it would draw at any span before it has stopped once.
+    static func drawn(_ marks: [AmenityMark], in region: MKCoordinateRegion?) -> [AmenityMark] {
+        drawn(marks, span: region?.span.latitudeDelta ?? .infinity, centre: region?.center)
+    }
+}
+
+/// The amenity discs a MapKit map draws (`AmenityMarks.drawn` says which), each centred on its place, untitled: the rows name them.
+struct AmenityMapMarks: MapContent {
+    let marks: [AmenityMark]
+
+    var body: some MapContent {
+        ForEach(marks, id: \.id) { mark in
+            Annotation("", coordinate: mark.point.coordinate, anchor: .center) {
+                AmenityMapMark(mark)
+            }
+            .annotationTitles(.hidden)
+        }
+    }
+}
+
+extension View {
+    /// A map's taps on its amenity discs (`drawn`, placed by `proxy`): a tap within reach of one goes to `onMark` when there is one, and
+    /// any other to `otherwise` with where it fell. Ahead of the map's own gestures: a plain or simultaneous tap gesture on a `Map` never
+    /// fires (seen on iOS 26), and a tap doesn't compete with its pan and pinch, which still work.
+    func amenityTaps(
+        _ drawn: [AmenityMark], proxy: MapProxy, including mask: GestureMask = .all, onMark: ((AmenityMark) -> Void)?,
+        otherwise: @escaping (CGPoint) -> Void
+    ) -> some View {
+        highPriorityGesture(
+            SpatialTapGesture().onEnded { tapped in
+                if let onMark, let mark = AmenityMarks.hit(drawn, at: tapped.location, place: { proxy.convert($0, to: .local) }) {
+                    onMark(mark)
+                } else {
+                    otherwise(tapped.location)
+                }
+            }, including: mask)
+    }
+}
+
 extension View {
     /// An amenity row's ground: the selected shading while open, else the list's own (clear on the trail page's plain sheet).
     @ViewBuilder fileprivate func amenityRowBackground(selected: Bool, plain: Bool) -> some View {

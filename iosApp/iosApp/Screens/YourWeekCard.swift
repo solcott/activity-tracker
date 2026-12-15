@@ -139,8 +139,8 @@ private struct DayBars: View {
                 let today = bar.day == .Today
                 VStack(spacing: 6) {
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(colour(bar))
-                        .frame(height: bar.active ? max(full * CGFloat(bar.fraction), empty) : empty)
+                        .fill(ShellColors.bar(bar))
+                        .frame(height: bar.height(full: full, empty: empty))
                         .frame(height: full, alignment: .bottom)
                     Text(bar.initial)
                         .font(.caption2.weight(today ? .bold : .regular))
@@ -150,12 +150,12 @@ private struct DayBars: View {
             }
         }
     }
+}
 
-    private func colour(_ bar: WeekBar) -> Color {
-        switch bar.day {
-        case .Today: ShellColors.barToday
-        case .Future: ShellColors.barFuture
-        default: bar.active ? ShellColors.barPast : ShellColors.barEmpty
-        }
+extension WeekBar {
+    /// The bar's height in a row `full` points tall: its share of the week's longest day, never lower than `empty`, which a day with
+    /// nothing is.
+    func height(full: CGFloat, empty: CGFloat) -> CGFloat {
+        active ? max(full * CGFloat(fraction), empty) : empty
     }
 }

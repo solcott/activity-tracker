@@ -122,10 +122,13 @@ private class Pacer(private val interval: Duration, private val timeSource: Time
 
 /** Whether [repo] already holds a record of [collection] under [rkey]. */
 internal suspend fun exists(pds: XrpcClient, repo: Did, rkey: String, collection: String): Boolean =
+    heldRecord(pds, repo, collection, rkey) != null
+
+/** The record of [collection] under [rkey] as [repo] holds it now, or null when it holds none. Any other error throws. */
+internal suspend fun heldRecord(pds: XrpcClient, repo: Did, collection: String, rkey: String): GetRecord.Output? =
     try {
         pds.query(GetRecord.method, GetRecord.Params(repo.value, collection, rkey))
-        true
     } catch (e: XrpcException) {
         if (e.error != RECORD_NOT_FOUND) throw e
-        false
+        null
     }

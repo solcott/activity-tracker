@@ -62,9 +62,7 @@ private struct CreateRouteForm: View {
                 DisclosureGroup(isExpanded: binding(.Style)) {
                     ChoiceList(
                         Text(.routeCreateStyle),
-                        options: state.styles.elements(as: String.self).map {
-                            ChoiceOption(key: $0, title: state.styleLabel(style: $0), line: nil, unavailable: nil)
-                        }, selected: state.style, enabled: enabled
+                        options: state.styleOptions, selected: state.style, enabled: enabled
                     ) { send(CreateRouteEvent.StyleChosen(style: $0)) }
                 } label: {
                     StripLabel(Text(.routeCreateStyle), summary: Text(state.styleSummary))

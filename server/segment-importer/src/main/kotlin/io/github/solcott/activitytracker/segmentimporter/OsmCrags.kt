@@ -4,12 +4,9 @@ import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
-import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.lexicon.textFits
 import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.SegmentGeometry
-import kotlin.math.roundToInt
 
 /**
  * An OSM element that is a crag or a boulder field (sites/site-import): its [type] and [id] key it, placed at [at] with a [radius] in
@@ -117,35 +114,7 @@ internal object CragRadius {
     const val MAX_M = 1000
 
     fun of(centre: GeoPoint, points: List<GeoPoint>): Int =
-        if (points.size > 1) {
-            (points.maxOf { SegmentGeometry.distanceMeters(centre, it) }.roundToInt() + SLACK_M).coerceIn(MIN_M, MAX_M)
-        } else {
-            SiteKind.boundsOf(SiteKind.CRAG).default
-        }
-}
-
-/** An OSM element's type and id. */
-internal data class ElementKey(val type: OsmMember.Type, val id: Long)
-
-/** One element of the climbing scheme, placed: its points, centre, outline rings and relation members. */
-@Suppress("LongParameterList") // A holder of what the element's OSM data says, built in one place.
-internal class ClimbingElement(
-    val type: OsmMember.Type,
-    val id: Long,
-    val tags: Map<String, String>,
-    val name: String?,
-    val points: List<GeoPoint>,
-    val centre: GeoPoint,
-    val rings: List<List<GeoPoint>>,
-    val members: Set<ElementKey>,
-) {
-    val key: ElementKey = ElementKey(type, id)
-
-    /** How far its points reach from its centre, which orders areas from the smallest. */
-    val extent: Double = points.maxOfOrNull { SegmentGeometry.distanceMeters(centre, it) } ?: 0.0
-
-    /** Whether [other] is inside it: a member of it, or centred inside one of its rings. */
-    fun holds(other: ClimbingElement): Boolean = other !== this && (other.key in members || rings.any { inRing(other.centre, it) })
+        outlineRadius(centre, points, SLACK_M, MIN_M, MAX_M) ?: SiteKind.boundsOf(SiteKind.CRAG).default
 }
 
 /**
@@ -157,30 +126,33 @@ internal fun OsmData.crags(): List<OsmCrag> {
     val elements = climbingElements()
     val areas = elements.filter { ClimbingTags.isArea(it.tags) && it.name != null }
     val crags = elements.filter { ClimbingTags.isCrag(it.tags) && it.name != null }
-    val fields = areas.filter { area -> isBoulderField(area, elements) }
-    val nameAreas = areas - fields.toSet()
-    fun areaOf(element: ClimbingElement): String? =
-        nameAreas.filter { it.holds(element) }.minByOrNull { it.extent }?.name?.let(ClimbingTags::areaName)
-    fun childRoutes(element: ClimbingElement): Int = elements.count {
-        (ClimbingTags.isRoute(it.tags) || ClimbingTags.isBoulder(it.tags)) && element.holds(it)
-    }
+    val held = HolderIndex(areas + crags).held(elements)
+    fun children(holder: PlacedElement): List<PlacedElement> = held[holder].orEmpty()
+    val fields = areas.filter { area -> isBoulderField(area, children(area)) }
+    val nameAreas = HolderIndex(areas - fields.toSet())
+    val fieldIndex = HolderIndex(fields)
+    fun areaOf(element: PlacedElement): String? = nameAreas.holdersOf(element).minByOrNull { it.extent }?.name?.let(ClimbingTags::areaName)
+    fun childRoutes(element: PlacedElement): Int =
+        children(element).count {
+            ClimbingTags.isRoute(it.tags) || ClimbingTags.isBoulder(it.tags)
+        }
 
     val fromCrags = crags.map { crag ->
         crag.toCrag(climbingOf(crag.tags, styles = ClimbingTags.stylesOf(crag.tags), childCount = childRoutes(crag), area = areaOf(crag)))
     }
     val fromFields = fields.map { field ->
-        val boulders = elements.count { ClimbingTags.isBoulder(it.tags) && field.holds(it) }
+        val boulders = children(field).count { ClimbingTags.isBoulder(it.tags) }
         field.toCrag(climbingOf(field.tags, styles = listOf(ClimbingStyle.BOULDER), childCount = boulders, area = areaOf(field)))
     }
     val lone =
         elements
-            .filter { ClimbingTags.isBoulder(it.tags) && it.name != null && fields.none { field -> field.holds(it) } }
+            .filter { ClimbingTags.isBoulder(it.tags) && it.name != null && fieldIndex.holdersOf(it).isEmpty() }
             .map { it.toCrag(climbingOf(it.tags, styles = listOf(ClimbingStyle.BOULDER), childCount = 0, area = areaOf(it))) }
     return (fromCrags + fromFields + lone).sortedWith(compareBy({ it.type }, { it.id }))
 }
 
-private fun isBoulderField(area: ClimbingElement, elements: List<ClimbingElement>): Boolean {
-    val children = elements.filter { area.holds(it) }
+/** Whether [area] is a boulder field, given the [children] it holds. */
+private fun isBoulderField(area: PlacedElement, children: List<PlacedElement>): Boolean {
     if (children.any { ClimbingTags.isCrag(it.tags) || ClimbingTags.isArea(it.tags) }) return false
     return children.any { ClimbingTags.isBoulder(it.tags) } || area.tags["climbing:boulder"]?.trim() == "yes"
 }
@@ -198,7 +170,7 @@ private fun climbingOf(tags: Map<String, String>, styles: List<String>, childCou
     )
 }
 
-private fun ClimbingElement.toCrag(climbing: SiteClimbing): OsmCrag =
+private fun PlacedElement.toCrag(climbing: SiteClimbing): OsmCrag =
     OsmCrag(
         type,
         id,
@@ -209,65 +181,4 @@ private fun ClimbingElement.toCrag(climbing: SiteClimbing): OsmCrag =
     )
 
 /** Every element of the climbing scheme with a known position, with its outline rings (closed ways) and relation members. */
-internal fun OsmData.climbingElements(): List<ClimbingElement> {
-    val waysById = ways.associateBy { it.id }
-    val nodesById = nodes.associateBy { it.id }
-    fun pointOf(id: Long): GeoPoint? = coords[id] ?: nodesById[id]?.let { GeoPoint(it.lat, it.lng) }
-    fun wayPoints(way: OsmWay): List<GeoPoint> = way.nodes.distinct().mapNotNull(::pointOf)
-    fun ringOf(way: OsmWay): List<GeoPoint>? =
-        way.nodes
-            .takeIf { it.size >= MIN_RING_NODES && it.first() == it.last() }
-            ?.toList()
-            ?.mapNotNull(::pointOf)
-            ?.takeIf { it.size >= MIN_RING_NODES }
-    fun memberPoints(member: OsmMember): List<GeoPoint> =
-        when (member.type) {
-            OsmMember.Type.WAY -> waysById[member.ref]?.let(::wayPoints).orEmpty()
-            OsmMember.Type.NODE -> listOfNotNull(pointOf(member.ref))
-            OsmMember.Type.RELATION -> emptyList()
-        }
-    fun element(
-        type: OsmMember.Type,
-        id: Long,
-        tags: Map<String, String>,
-        points: List<GeoPoint>,
-        rings: List<List<GeoPoint>> = emptyList(),
-        members: Set<ElementKey> = emptySet(),
-    ): ClimbingElement? {
-        val centre = siteCentroid(points)?.takeIf { ClimbingTags.mayBeClimbing(tags) } ?: return null
-        val name =
-            tags["name"]?.trim()?.takeIf { it.isNotEmpty() && textFits(it, SiteRecord.MAX_NAME_LENGTH, SiteRecord.MAX_NAME_GRAPHEMES) }
-        return ClimbingElement(type, id, tags, name, points, centre, rings, members)
-    }
-    return nodes.mapNotNull { element(OsmMember.Type.NODE, it.id, it.tags, listOf(GeoPoint(it.lat, it.lng))) } +
-        ways.mapNotNull { way -> element(OsmMember.Type.WAY, way.id, way.tags, wayPoints(way), listOfNotNull(ringOf(way))) } +
-        relations.mapNotNull { rel ->
-            val rings =
-                rel.members.filter { it.type == OsmMember.Type.WAY && it.role != "inner" }.mapNotNull { waysById[it.ref]?.let(::ringOf) }
-            element(
-                OsmMember.Type.RELATION,
-                rel.id,
-                rel.tags,
-                rel.members.flatMap(::memberPoints).distinct(),
-                rings,
-                rel.members.mapTo(mutableSetOf()) { ElementKey(it.type, it.ref) },
-            )
-        }
-}
-
-private const val MIN_RING_NODES = 4
-
-/** Whether [point] lies inside [ring] (closed, in degrees), by ray casting: rings here are small enough for plain degrees. */
-internal fun inRing(point: GeoPoint, ring: List<GeoPoint>): Boolean {
-    var inside = false
-    var j = ring.lastIndex
-    for (i in ring.indices) {
-        val a = ring[i]
-        val b = ring[j]
-        if ((a.lat > point.lat) != (b.lat > point.lat) && point.lng < (b.lng - a.lng) * (point.lat - a.lat) / (b.lat - a.lat) + a.lng) {
-            inside = !inside
-        }
-        j = i
-    }
-    return inside
-}
+internal fun OsmData.climbingElements(): List<PlacedElement> = placedElements(ClimbingTags::mayBeClimbing)

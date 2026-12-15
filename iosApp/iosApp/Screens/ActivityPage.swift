@@ -511,12 +511,7 @@ private struct ActivitySections {
                 .listRowBackground(Color.clear)
             } footer: {
                 if let lock {
-                    HStack(spacing: 4) {
-                        Image(.lock)
-                        Text(lock.text)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(lock.spoken))
+                    LockLabel(lock)
                 }
             }
         }
@@ -1019,13 +1014,9 @@ private struct CragSection: View {
     var body: some View {
         let texts = SitesReachedTexts.shared
         if let row = texts.crag(activity: page.activity) {
-            Section {
-                PlaceRow(
-                    mark: .crag(boulder: texts.isBoulderField(activity: page.activity)), name: Text(row.name), line: Text(row.line),
-                    value: row.elevation, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
-            } header: {
-                SectionHeader(Text(texts.cragTitle))
-            }
+            ReachedPlaceSection(
+                title: texts.cragTitle, rows: [row], mark: { _ in .crag(boulder: texts.isBoulderField(activity: page.activity)) },
+                page: page)
         }
     }
 }
@@ -1039,13 +1030,9 @@ private struct VenueSection: View {
     var body: some View {
         let texts = SitesReachedTexts.shared
         if let row = texts.venue(activity: page.activity) {
-            Section {
-                PlaceRow(
-                    mark: .venue(glyph: texts.venueGlyph(activity: page.activity).drawable), name: Text(row.name), line: Text(row.line),
-                    value: row.elevation, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
-            } header: {
-                SectionHeader(Text(texts.venueTitle))
-            }
+            ReachedPlaceSection(
+                title: texts.venueTitle, rows: [row], mark: { _ in .venue(glyph: texts.venueGlyph(activity: page.activity).drawable) },
+                page: page)
         }
     }
 }
@@ -1059,13 +1046,9 @@ private struct SpotSection: View {
     var body: some View {
         let texts = SitesReachedTexts.shared
         if let row = texts.spot(activity: page.activity) {
-            Section {
-                PlaceRow(
-                    mark: .water(glyph: texts.spotGlyph(activity: page.activity).drawable), name: Text(row.name), line: Text(row.line),
-                    value: row.elevation, opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
-            } header: {
-                SectionHeader(Text(texts.spotTitle))
-            }
+            ReachedPlaceSection(
+                title: texts.spotTitle, rows: [row], mark: { _ in .water(glyph: texts.spotGlyph(activity: page.activity).drawable) },
+                page: page)
         } else if page.canCreateSpot {
             let pageTexts = ActivityPageTexts.shared
             Section {
@@ -1139,15 +1122,28 @@ private struct SitesReachedSection: View {
     var body: some View {
         let rows = SitesReachedTexts.shared.rows(activity: page.activity, units: stats.units)
         if !rows.isEmpty {
-            Section {
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    PlaceRow(
-                        mark: .summit(pass: row.pass), name: Text(row.name), line: Text(row.line), value: row.elevation,
-                        opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
-                }
-            } header: {
-                SectionHeader(Text(SitesReachedTexts.shared.title))
+            ReachedPlaceSection(title: SitesReachedTexts.shared.title, rows: rows, mark: { .summit(pass: $0.pass) }, page: page)
+        }
+    }
+}
+
+/// A card of places the activity was at or reached, under `title`: a place row per site with the mark `mark` gives it, its name, its line
+/// and its figure trailing, each opening the site.
+private struct ReachedPlaceSection: View {
+    let title: any AppText
+    let rows: [SiteReachedRow]
+    let mark: (SiteReachedRow) -> PlaceMark
+    let page: ActivityDetailPage
+
+    var body: some View {
+        Section {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                PlaceRow(
+                    mark: mark(row), name: Text(row.name), line: Text(row.line), value: row.elevation,
+                    opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
             }
+        } header: {
+            SectionHeader(Text(title))
         }
     }
 }

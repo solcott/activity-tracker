@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.location.TimedPoint
 import io.github.solcott.activitytracker.location.TrackMath
+import io.github.solcott.activitytracker.location.pointE7
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -123,9 +124,8 @@ internal class EventLinker(private val db: Database, private val blobs: SpaceBlo
     /** Whether any point of [start] lies within [MEETING_RADIUS_M] of [event]'s meeting point. */
     private fun nearMeeting(start: List<TimedPoint>, event: Event): Boolean {
         if (event.lat == null || event.lng == null) return false
-        val la = event.lat / E7
-        val ln = event.lng / E7
-        return start.any { TrackMath.distanceMeters(it.lat, it.lng, la, ln) <= MEETING_RADIUS_M }
+        val meeting = pointE7(event.lat, event.lng)
+        return start.any { TrackMath.distanceMeters(it.lat, it.lng, meeting.lat, meeting.lng) <= MEETING_RADIUS_M }
     }
 
     /** [track]'s points in the first [MEETING_SPAN_S] of what it shows (after any privacy zone at its start), or none when unreadable. */
@@ -225,7 +225,6 @@ internal class EventLinker(private val db: Database, private val blobs: SpaceBlo
         const val MEETING_RADIUS_M = 500.0
         /** Seconds of the shown track that must pass the meeting point. */
         const val MEETING_SPAN_S = 900.0
-        private const val E7 = 1e7
 
         /** RSVP statuses that count as going to an event. */
         val ATTENDING = listOf(CalendarRsvpStatus.GOING, CalendarRsvpStatus.INTERESTED)

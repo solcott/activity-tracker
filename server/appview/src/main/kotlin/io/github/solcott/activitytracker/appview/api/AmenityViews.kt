@@ -27,17 +27,16 @@ import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.SearchAmenities
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
+import io.github.solcott.activitytracker.location.boxAround
 import io.github.solcott.activitytracker.location.pointE7
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
-import kotlinx.serialization.SerializationException
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -191,15 +190,7 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
     private fun JdbcTransaction.nearSite(centre: GeoPoint, kind: String): List<AmenityView> {
         val reach = SiteKinds.of(kind)?.amenityReach.orEmpty()
         val widest = reach.values.maxOrNull() ?: return emptyList()
-        val dLat = widest / METERS_PER_DEGREE
-        val dLng = widest / (METERS_PER_DEGREE * cos(centre.lat * PI / HALF_TURN).coerceAtLeast(MIN_COS))
-        val box =
-            SearchBox(
-                ((centre.lat - dLat) * E7).toInt(),
-                ((centre.lng - dLng) * E7).toInt(),
-                ((centre.lat + dLat) * E7).toInt(),
-                ((centre.lng + dLng) * E7).toInt(),
-            )
+        val box = boxAround(centre.lat, centre.lng, widest.toDouble())
         val rows =
             Amenities.selectAll()
                 .where { (Amenities.kind inList reach.keys.toList()) and pointInBox(Amenities.latE7, Amenities.lngE7, box) }
@@ -222,13 +213,6 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
             AmenityPlace
 
         data class Site(override val uri: String, override val cid: String, val centre: GeoPoint, val kind: String) : AmenityPlace
-    }
-
-    private companion object {
-        const val METERS_PER_DEGREE = 111_320.0
-        const val HALF_TURN = 180.0
-        const val MIN_COS = 0.01
-        const val E7 = 1e7
     }
 }
 
@@ -301,11 +285,4 @@ private fun ResultRow.view(along: Int? = null, off: Int? = null, away: Int? = nu
     )
 
 /** Stored details as served; none if they no longer decode. */
-private fun detailsOf(json: String): AmenityDetails? =
-    try {
-        AtJson.decodeFromString(AmenityDetails.serializer(), json)
-    } catch (_: SerializationException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
-    }
+private fun detailsOf(json: String): AmenityDetails? = AtJson.decodeOrNull(AmenityDetails.serializer(), json)

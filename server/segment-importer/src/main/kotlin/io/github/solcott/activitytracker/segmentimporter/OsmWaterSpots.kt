@@ -1,16 +1,12 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
-import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.SurfBreak
 import io.github.solcott.activitytracker.lexicon.app.WaterBody
 import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
-import io.github.solcott.activitytracker.lexicon.textFits
 import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.SegmentGeometry
-import kotlin.math.roundToInt
 
 /**
  * An OSM element that is a surf or swim spot (sites/site-import): its [type] and [id] key it, with its [kind], placed at [at] with a
@@ -86,32 +82,13 @@ internal object WaterSpotRadius {
 
     fun of(kind: String, sports: List<String>, centre: GeoPoint, points: List<GeoPoint>): Int {
         val bounds = SiteKind.boundsOf(kind)
-        return if (points.size > 1) {
-            (points.maxOf { SegmentGeometry.distanceMeters(centre, it) }.roundToInt() + SLACK_M).coerceIn(bounds.min, bounds.max)
-        } else {
-            when {
+        return outlineRadius(centre, points, SLACK_M, bounds.min, bounds.max)
+            ?: when {
                 kind == SiteKind.SWIM -> SWIM_M
                 sports.isNotEmpty() && sports.all { it == WaterSport.KITE || it == WaterSport.WINDSURF } -> KITE_M
                 else -> SURF_M
             }
-        }
     }
-}
-
-/** An element the water pass reads: its tags, points, centre and outline rings. */
-private class WaterElement(
-    val type: OsmMember.Type,
-    val id: Long,
-    val tags: Map<String, String>,
-    val points: List<GeoPoint>,
-    val centre: GeoPoint,
-    val rings: List<List<GeoPoint>>,
-) {
-    /** Its name, when it has one a site record can hold. */
-    val name: String? =
-        tags["name"]?.trim()?.takeIf { it.isNotEmpty() && textFits(it, SiteRecord.MAX_NAME_LENGTH, SiteRecord.MAX_NAME_GRAPHEMES) }
-
-    val extent: Double = points.maxOfOrNull { SegmentGeometry.distanceMeters(centre, it) } ?: 0.0
 }
 
 /**
@@ -119,12 +96,13 @@ private class WaterElement(
  * and a swim spot, the swim spot's id ending in `-swim` ([siteIdOf]). An element with no known coordinate is left out.
  */
 internal fun OsmData.waterSpots(): List<OsmWaterSpot> {
-    val elements = waterElements()
-    val areas = elements.filter { WaterSpotTags.isWaterArea(it.tags) && it.rings.isNotEmpty() }
-    fun waterOf(element: WaterElement): String? =
+    val elements = placedElements(WaterSpotTags::mayBeWater)
+    val areas = HolderIndex(elements.filter { WaterSpotTags.isWaterArea(it.tags) && it.rings.isNotEmpty() })
+    fun waterOf(element: PlacedElement): String? =
         WaterSpotTags.ownWaterOf(element.tags)
             ?: areas
-                .filter { it !== element && it.rings.any { ring -> inRing(element.centre, ring) } }
+                .outlining(element.centre)
+                .filter { it !== element }
                 .minByOrNull { it.extent }
                 ?.let { WaterSpotTags.ownWaterOf(it.tags) }
     val spots =
@@ -148,7 +126,7 @@ internal fun OsmData.waterSpots(): List<OsmWaterSpot> {
     return spots.sortedWith(compareBy({ it.type }, { it.id }, { it.kind }))
 }
 
-private fun WaterElement.toSpot(kind: String, sports: List<String>, water: SiteWater): OsmWaterSpot =
+private fun PlacedElement.toSpot(kind: String, sports: List<String>, water: SiteWater): OsmWaterSpot =
     OsmWaterSpot(
         type,
         id,
@@ -158,36 +136,3 @@ private fun WaterElement.toSpot(kind: String, sports: List<String>, water: SiteW
         WaterSpotRadius.of(kind, sports, centre, if (type == OsmMember.Type.NODE) emptyList() else points),
         water.takeIf { it != SiteWater() },
     )
-
-/** Every element the water pass may read with a known position, with its outline rings (closed ways). */
-private fun OsmData.waterElements(): List<WaterElement> {
-    val waysById = ways.associateBy { it.id }
-    val nodesById = nodes.associateBy { it.id }
-    fun pointOf(id: Long): GeoPoint? = coords[id] ?: nodesById[id]?.let { GeoPoint(it.lat, it.lng) }
-    fun wayPoints(way: OsmWay): List<GeoPoint> = way.nodes.distinct().mapNotNull(::pointOf)
-    fun ringOf(way: OsmWay): List<GeoPoint>? =
-        way.nodes
-            .takeIf { it.size >= MIN_RING_NODES && it.first() == it.last() }
-            ?.toList()
-            ?.mapNotNull(::pointOf)
-            ?.takeIf { it.size >= MIN_RING_NODES }
-    fun memberPoints(member: OsmMember): List<GeoPoint> =
-        when (member.type) {
-            OsmMember.Type.WAY -> waysById[member.ref]?.let(::wayPoints).orEmpty()
-            OsmMember.Type.NODE -> listOfNotNull(pointOf(member.ref))
-            OsmMember.Type.RELATION -> emptyList()
-        }
-    fun element(type: OsmMember.Type, id: Long, tags: Map<String, String>, points: List<GeoPoint>, rings: List<List<GeoPoint>>) =
-        siteCentroid(points)
-            ?.takeIf { WaterSpotTags.mayBeWater(tags) }
-            ?.let { centre -> WaterElement(type, id, tags, points, centre, rings) }
-    return nodes.mapNotNull { element(OsmMember.Type.NODE, it.id, it.tags, listOf(GeoPoint(it.lat, it.lng)), emptyList()) } +
-        ways.mapNotNull { way -> element(OsmMember.Type.WAY, way.id, way.tags, wayPoints(way), listOfNotNull(ringOf(way))) } +
-        relations.mapNotNull { rel ->
-            val rings =
-                rel.members.filter { it.type == OsmMember.Type.WAY && it.role != "inner" }.mapNotNull { waysById[it.ref]?.let(::ringOf) }
-            element(OsmMember.Type.RELATION, rel.id, rel.tags, rel.members.flatMap(::memberPoints).distinct(), rings)
-        }
-}
-
-private const val MIN_RING_NODES = 4

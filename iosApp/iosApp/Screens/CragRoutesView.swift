@@ -35,7 +35,7 @@ struct CragRoutesView: View {
                 RefreshStatusView(state: results, errorKind: .LoadCragRoutes, retry: { send(CragRoutesEvent.RetrySearch.shared) })
                     .listStatusRow()
                 if state.noResults {
-                    Text(.routeCragNoResults).foregroundStyle(.secondary).listStatusRow()
+                    EmptyMessage(.routeCragNoResults).listStatusRow()
                 }
             }
         } row: { route in
@@ -76,13 +76,8 @@ struct CragRouteStyleChips: View {
     var body: some View {
         if !chips.isEmpty {
             FlowRow {
-                ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                    AppChip(filled: isChosen(chip)) {
-                        choose(chip.style)
-                    } label: {
-                        Text(chip.label)
-                    }
-                    .accessibilityAddTraits(isChosen(chip) ? .isSelected : [])
+                ChipChoices(items: Array(chips.enumerated()), id: \.offset, isChosen: { isChosen($0.element) }, choose: { choose($0.element.style) }) {
+                    Text($0.element.label)
                 }
             }
             .padding(.vertical, 4)

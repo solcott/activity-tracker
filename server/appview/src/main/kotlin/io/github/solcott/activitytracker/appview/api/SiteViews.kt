@@ -2,7 +2,6 @@
 
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityCrags
 import io.github.solcott.activitytracker.appview.db.ActivityTierRow
@@ -83,7 +82,6 @@ import io.github.solcott.activitytracker.lexicon.app.VenueSport
 import io.github.solcott.activitytracker.lexicon.app.asDiveSite
 import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
-import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.medianOfLongs
 import io.github.solcott.activitytracker.location.pointE7
 import kotlin.time.Clock
@@ -192,7 +190,7 @@ class SiteViews(
     private fun JdbcTransaction.closureOf(row: ResultRow) =
         if (!segmentImporter.isImporter(row[Sites.authorDid])) null
         else
-            closureStatusOf(row[Sites.kind], GeoPoint(row[Sites.latE7] / E7, row[Sites.lngE7] / E7), clock.now()) { dids ->
+            closureStatusOf(row[Sites.kind], pointE7(row[Sites.latE7], row[Sites.lngE7]), clock.now()) { dids ->
                 stewards?.run { verifiedOrgViews(dids) }.orEmpty()
             }
 
@@ -213,12 +211,9 @@ class SiteViews(
      * tier, that admit its sport, most sessions first, and the venue its usable track starts in. To the activity's athlete alone:
      * `NotFound` for anyone else or an activity not indexed.
      */
-    suspend fun activityVenues(viewer: Did?, params: GetActivityVenues.Params): GetActivityVenues.Output = db.tx {
-        val caller = viewer ?: throw AuthException("Sign in to see an activity's venues")
-        val activity = params.activity
-        val row = Activities.selectAll().where { Activities.uri eq activity.value }.firstOrNull()
-        if (activity.authority != caller.value || row == null) throw notFound("Activity not found")
-        val start = trackStartVenue(activity.value, caller)
+    suspend fun activityVenues(caller: Did, params: GetActivityVenues.Params): GetActivityVenues.Output = db.tx {
+        val row = requireOwnIndexedActivity(caller, params.activity)
+        val start = trackStartVenue(params.activity.value, caller)
         GetActivityVenues.Output(
             yours = activityVenueViews(yourVenues(row, caller), avatars),
             trackStart = start?.let { siteViews(listOf(it), avatars).single() },
@@ -230,11 +225,9 @@ class SiteViews(
      * rule chose it (sites/crags): to the activity's athlete alone, empty with no track. `NotFound` for anyone else or an activity not
      * indexed.
      */
-    suspend fun activityCrags(viewer: Did?, params: GetActivityCrags.Params): GetActivityCrags.Output = db.tx {
-        val caller = viewer ?: throw AuthException("Sign in to see an activity's crags")
+    suspend fun activityCrags(caller: Did, params: GetActivityCrags.Params): GetActivityCrags.Output = db.tx {
         val activity = params.activity
-        val indexed = !Activities.select(Activities.uri).where { Activities.uri eq activity.value }.empty()
-        if (activity.authority != caller.value || !indexed) throw notFound("Activity not found")
+        requireOwnIndexedActivity(caller, activity)
         val rows =
             ActivityCrags.join(Sites, JoinType.INNER, ActivityCrags.siteUri, Sites.uri)
                 .selectAll()
@@ -242,7 +235,7 @@ class SiteViews(
                     (ActivityCrags.activityUri eq activity.value) and
                         (Sites.status inList LIVE_STATUSES) and
                         (Sites.kind eq SiteKind.CRAG) and
-                        SitePlace.servedTo(viewer) and
+                        SitePlace.servedTo(caller) and
                         knownKinds()
                 }
                 .orderBy(ActivityCrags.distanceM to SortOrder.ASC, ActivityCrags.siteUri to SortOrder.ASC)
@@ -317,22 +310,12 @@ class SiteViews(
         val limit = Paging.clamp(params.limit)
         val kinds = kindsOf(params.kinds)
         return db.tx {
-            val rows =
-                Sites.selectAll()
-                    .where {
-                        SitePlace.shownInSearch(viewer) and
-                            (Sites.kind inList kinds) and
-                            pointInBox(
-                                Sites.latE7,
-                                Sites.lngE7,
-                                SearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng),
-                            ) and
-                            venueFacilitiesFilter(kinds, params.facilities) and
-                            keysetAfter(Sites.indexedAt, Sites.uri, params.cursor)
-                    }
-                    .orderBy(Sites.indexedAt to SortOrder.ASC, Sites.uri to SortOrder.ASC)
-                    .limit(limit)
-                    .toList()
+            val found =
+                SitePlace.shownInSearch(viewer) and
+                    (Sites.kind inList kinds) and
+                    pointInBox(Sites.latE7, Sites.lngE7, SearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)) and
+                    venueFacilitiesFilter(kinds, params.facilities)
+            val rows = Sites.selectAll().keysetPage(found, Sites.indexedAt, Sites.uri, params.cursor, limit, descending = false).toList()
             val next = nextCursor(rows, limit) { cursorOf(it[Sites.indexedAt], it[Sites.uri]) }
             SearchSites.Output(siteViews(rows, avatars), cursor = next)
         }
@@ -786,14 +769,13 @@ internal fun JdbcTransaction.siteVisitRows(
 ): List<ResultRow> =
     visitsWithActivities()
         .selectAll()
-        .where {
-            (SiteVisits.siteUri eq site) and
-                (sport?.let { Activities.sport eq it } ?: Op.TRUE) and
-                visitsVisibleTo(viewer) and
-                keysetBefore(Activities.startedAt, Activities.uri, cursor)
-        }
-        .orderBy(Activities.startedAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
-        .limit(limit)
+        .keysetPage(
+            (SiteVisits.siteUri eq site) and (sport?.let { Activities.sport eq it } ?: Op.TRUE) and visitsVisibleTo(viewer),
+            Activities.startedAt,
+            Activities.uri,
+            cursor,
+            limit,
+        )
         .toList()
 
 internal fun JdbcTransaction.siteViews(rows: List<ResultRow>, avatars: AvatarUrls): List<SiteView> {
@@ -882,5 +864,3 @@ private fun notFound() = notFound("Site not found")
 
 /** Whether a site is indexed at [uri], whatever its status or labels. */
 private fun JdbcTransaction.siteIndexed(uri: String): Boolean = Sites.select(Sites.uri).where { Sites.uri eq uri }.any()
-
-private const val E7 = 1e7

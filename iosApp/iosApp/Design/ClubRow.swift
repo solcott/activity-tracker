@@ -120,11 +120,9 @@ struct ClubAvatar: View {
 
     var body: some View {
         let shape = Self.shape(size)
-        let rgb = Int(ClubRowTexts.shared.avatarRgbOf(did: did, dark: colorScheme == .dark))
+        let rgb = Int64(ClubRowTexts.shared.avatarRgbOf(did: did, dark: colorScheme == .dark))
         ZStack {
-            shape.fill(
-                Color(
-                    red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255))
+            shape.fill(Color(rgb: rgb))
             Text(AppPackage.avatarInitial(name: name))
                 .font(.system(size: size * 0.42, weight: .semibold))
                 .foregroundStyle(.primary)
@@ -138,6 +136,32 @@ struct ClubAvatar: View {
     /// A club avatar's rounded square at `size`: its corners 0.3 of its side, as the shared `clubAvatarShape`.
     static func shape(_ size: CGFloat) -> RoundedRectangle {
         RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+    }
+}
+
+/// An organization in a list (clubs/delegated-verification: those it verifies, a search for one to verify): its club avatar, its name and
+/// its lines. A row that opens the organization's page carries the disclosure mark; one that `picks` it into a sheet over this page (a
+/// search's match) doesn't. With no `opens` it only shows.
+struct OrganizationRow: View {
+    let did: String
+    let name: String
+    let avatar: String?
+    let lines: [Text]
+    var picks = false
+    let opens: (() -> Void)?
+
+    var body: some View {
+        if picks {
+            AppItemRow(Text(verbatim: name), lines: lines, opens: opens) {
+                ClubAvatar(did: did, name: name, avatar: avatar)
+            } trailing: {
+                EmptyView()
+            }
+        } else {
+            AppItemRow(Text(verbatim: name), lines: lines, opens: opens) {
+                ClubAvatar(did: did, name: name, avatar: avatar)
+            }
+        }
     }
 }
 

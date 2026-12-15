@@ -226,8 +226,7 @@ data class ReportSheet(
 @Immutable
 data class ConditionCell(val label: AppText, val value: AppText?, val temperature: Int? = null, val count: Int? = null) {
     /** The cell's answer in [units]: the value, the water in degrees ("16°"), or a dash. */
-    fun shown(units: UnitSystem): AppText =
-        value ?: temperature?.let { StatText.wholeTemperature(it.toLong(), units) } ?: AppText.named("spot_cell_none")
+    fun shown(units: UnitSystem): AppText = value ?: temperature?.let { StatText.wholeTemperature(it.toLong(), units) } ?: StatText.missing
 
     /** How many named it, under the answer; null when nobody did. */
     val countText: AppText?
@@ -505,10 +504,10 @@ object TrailReportTexts {
     fun noteLength(note: String): Int = ActivityRecord.textLength(note.trim())
 
     /**
-     * Whether [note] fits the lexicon's [TrailReportRecord.MAX_NOTE_GRAPHEMES] and its byte limit ([ActivityRecord.textFits]); nothing
-     * refuses typing, so Post is held back instead.
+     * Whether [note] fits [max] graphemes (by default a trail report's, [TrailReportRecord.MAX_NOTE_GRAPHEMES]) and its byte limit
+     * ([ActivityRecord.textFits]); nothing refuses typing, so Post is held back instead.
      */
-    fun noteFits(note: String): Boolean = ActivityRecord.textFits(note.trim(), TrailReportRecord.MAX_NOTE_GRAPHEMES)
+    fun noteFits(note: String, max: Int = TrailReportRecord.MAX_NOTE_GRAPHEMES): Boolean = ActivityRecord.textFits(note.trim(), max)
 
     /** "Last 14 days" over the [current] reports, "Older" over the rest. */
     fun heading(current: Boolean): AppText = AppText.named(if (current) "trail_reports_recent" else "trail_reports_older")
@@ -521,9 +520,9 @@ object TrailReportTexts {
     fun summary(row: TrailReportRow): AppText? =
         AppText.dotted(listOfNotNull(AppText.joined(row.tags.toList()), AppText.countOrNull("trail_report_photos", row.photos.size)))
 
-    /** "82 / 300" under the note. */
-    fun noteCount(length: Int): AppText =
-        AppText.named("trail_report_note_count", AppText.whole(length), AppText.whole(TrailReportRecord.MAX_NOTE_GRAPHEMES))
+    /** "82 / 300" under the note: its [length] against [max] graphemes, by default a trail report's. */
+    fun noteCount(length: Int, max: Int = TrailReportRecord.MAX_NOTE_GRAPHEMES): AppText =
+        AppText.named("trail_report_note_count", AppText.whole(length), AppText.whole(max))
 
     /** Whether [report] is still in the conditions window at [now]: as the AppView says, or 14 days since it was indexed. */
     fun isCurrent(report: TrailReportView, now: Instant): Boolean = report.current && now - report.indexedAt < CURRENT

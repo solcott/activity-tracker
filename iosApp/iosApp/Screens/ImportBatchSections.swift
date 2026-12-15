@@ -485,12 +485,11 @@ struct NewDeviceSection: View {
                         FlowRow {
                             ForEach(collections, id: \.rkey) { collection in
                                 let selected = chosen.contains(collection.rkey)
-                                AppChip(filled: selected) {
+                                AppChip(selected: selected) {
                                     send(NewDeviceEvent.ToggleCollection(id: id, rkey: collection.rkey))
                                 } label: {
                                     Text(verbatim: collection.name)
                                 }
-                                .accessibilityAddTraits(selected ? .isSelected : [])
                             }
                         }
                     }

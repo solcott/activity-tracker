@@ -32,7 +32,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 // Crag reports' views (sites/crags): a crag's conditions and its reports list. Reports are public, so what a viewer sees depends only on
@@ -72,32 +71,18 @@ internal fun JdbcTransaction.cragConditionsOf(
         )
     val note = summary.latestNote?.let { uri -> siteReportViews(rows.filter { it[SiteReports.uri] == uri }, now, avatars, media).single() }
     // Current reports' photos, as the summary counts current reports.
-    val photos =
-        photoRows(
-            (SiteReports.siteUri eq site) and
-                siteReportsListedTo(viewer) and
-                (SiteReports.indexedAt greaterEq now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds),
-        )
+    val photos = photoStrip(site, viewer, now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds, CragConditions.MAX_PHOTOS, media)
     return CragConditions(
         climbers = summary.riders,
         tags = summary.tags.map { CragConditionTag(it.value, climbers = it.riders) },
-        photoCount = photos.count().toInt(),
+        photoCount = photos.count,
         lead = summary.lead,
         leadClimbers = summary.leadRiders,
         latestAt = summary.latestAt?.let(Instant::fromEpochMilliseconds),
         latestNote = note,
         lastReportAt = summary.lastReportAt?.let(Instant::fromEpochMilliseconds),
         lastReportTags = summary.lastReportTags.takeIf { it.isNotEmpty() },
-        photos =
-            photos
-                .orderBy(
-                    SiteReports.indexedAt to SortOrder.DESC,
-                    SiteReports.uri to SortOrder.DESC,
-                    SiteReportBlobs.sortIndex to SortOrder.ASC,
-                )
-                .limit(CragConditions.MAX_PHOTOS)
-                .map { siteImageOf(it, media) }
-                .takeIf { it.isNotEmpty() },
+        photos = photos.images,
     )
 }
 
@@ -131,38 +116,48 @@ internal fun JdbcTransaction.spotConditionsOf(
             now,
         )
     val note = summary.latestNote?.let { uri -> siteReportViews(rows.filter { it[SiteReports.uri] == uri }, now, avatars, media).single() }
-    val photos =
-        photoRows(
-            (SiteReports.siteUri eq site) and
-                siteReportsListedTo(viewer) and
-                (SiteReports.indexedAt greaterEq now - SPOT_DAYS_WINDOW.inWholeMilliseconds),
-        )
+    val photos = photoStrip(site, viewer, now - SPOT_DAYS_WINDOW.inWholeMilliseconds, SpotConditions.MAX_PHOTOS, media)
     return SpotConditions(
         groups = summary.leads.map { SpotConditionLead(group = it.group.token, value = it.value, reporters = it.reporters) },
         hazards = summary.hazards.map { SpotConditionTag(it.tag, reporters = it.reporters) },
         reporters = summary.reporters,
-        photoCount = photos.count().toInt(),
+        photoCount = photos.count,
         waterTemp = summary.waterTemp,
         waterTempCount = summary.waterTempCount.takeIf { it > 0 },
         latestAt = summary.latestAt?.let(Instant::fromEpochMilliseconds),
         latestNote = note,
         lastReportAt = summary.lastReportAt?.let(Instant::fromEpochMilliseconds),
         lastReportTags = summary.lastReportTags.takeIf { it.isNotEmpty() },
-        photos =
-            photos
+        photos = photos.images,
+    )
+}
+
+/** A site's photo strip: how many photos there are, and the newest few, null with none. */
+private class PhotoStrip(val count: Int, val images: List<ActivityMediaView.Image>?)
+
+/**
+ * The [photoStrip] of [site]'s reports [viewer] is listed ([siteReportsListedTo]) indexed from [since]: every photo counted, the [max]
+ * newest shown, newest report first and each report's in order.
+ */
+private fun JdbcTransaction.photoStrip(site: String, viewer: Did?, since: Long, max: Int, media: MediaUrls): PhotoStrip {
+    val rows =
+        SiteReportBlobs.join(SiteReports, JoinType.INNER, SiteReportBlobs.reportUri, SiteReports.uri).selectAll().where {
+            (SiteReports.siteUri eq site) and siteReportsListedTo(viewer) and (SiteReports.indexedAt greaterEq since)
+        }
+    return PhotoStrip(
+        count = rows.count().toInt(),
+        images =
+            rows
                 .orderBy(
                     SiteReports.indexedAt to SortOrder.DESC,
                     SiteReports.uri to SortOrder.DESC,
                     SiteReportBlobs.sortIndex to SortOrder.ASC,
                 )
-                .limit(SpotConditions.MAX_PHOTOS)
+                .limit(max)
                 .map { siteImageOf(it, media) }
                 .takeIf { it.isNotEmpty() },
     )
 }
-
-private fun photoRows(where: Op<Boolean>) =
-    SiteReportBlobs.join(SiteReports, JoinType.INNER, SiteReportBlobs.reportUri, SiteReports.uri).selectAll().where { where }
 
 /** Each site report's known tags, in [SiteCondition.all]'s order. */
 private fun JdbcTransaction.siteTagsOf(reports: Collection<String>): Map<String, List<String>> {
@@ -217,27 +212,15 @@ internal class SiteReportPage(val rows: List<ResultRow>, val cursor: String?)
 internal fun JdbcTransaction.siteReportPage(site: String, viewer: Did?, limit: Int, cursor: String?): SiteReportPage {
     val rows =
         SiteReports.selectAll()
-            .where {
-                (SiteReports.siteUri eq site) and
-                    siteReportsListedTo(viewer) and
-                    keysetBefore(SiteReports.indexedAt, SiteReports.uri, cursor)
-            }
-            .orderBy(SiteReports.indexedAt to SortOrder.DESC, SiteReports.uri to SortOrder.DESC)
-            .limit(limit)
+            .keysetPage(
+                (SiteReports.siteUri eq site) and siteReportsListedTo(viewer),
+                SiteReports.indexedAt,
+                SiteReports.uri,
+                cursor,
+                limit,
+            )
             .toList()
     return SiteReportPage(rows, nextCursor(rows, limit) { cursorOf(it[SiteReports.indexedAt], it[SiteReports.uri]) })
 }
-
-/** Whether [cid] is a photo of one of [did]'s crag reports that's served to everyone, so the media redirect may send it. */
-internal fun JdbcTransaction.isServedSiteReportPhoto(did: String, cid: String): Boolean =
-    !SiteReportBlobs.join(SiteReports, JoinType.INNER, SiteReportBlobs.reportUri, SiteReports.uri)
-        .select(SiteReportBlobs.reportUri)
-        .where {
-            (SiteReportBlobs.authorDid eq did) and
-                (SiteReportBlobs.cid eq cid) and
-                servedToAll(SiteReports.authorDid, SiteReports.uri, SiteReports.cid)
-        }
-        .limit(1)
-        .empty()
 
 private fun siteImageOf(row: ResultRow, media: MediaUrls): ActivityMediaView.Image = photoImageOf(row, SiteReportBlobs, media::url)

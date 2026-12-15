@@ -106,16 +106,20 @@ fun FeedFilterUi(state: FeedFilterState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun DateChip(range: DateRange?, eventSink: (FeedFilterEvent) -> Unit) {
+    AppMenuChip(rangeLabel(range), selected = range != null, items = rangeItems(range, eventSink).toImmutableList())
+}
+
+/** The date ranges as menu items, [range]'s checked, then Custom, which opens the range dialog. */
+@Composable
+private fun rangeItems(range: DateRange?, eventSink: (FeedFilterEvent) -> Unit): List<AppMenuItem> {
     val choices = FeedFilterTexts.rangeChoices()
     val chosen = FeedFilterTexts.chosenRange(range)
-    val items =
-        choices.mapIndexed { index, choice ->
-            AppMenuItem(rangeLabel(choice.range), checked = index == chosen) { eventSink(FeedFilterEvent.SetRange(choice.range)) }
-        } +
-            AppMenuItem(stringResource(Res.string.feed_filter_custom), checked = chosen == choices.size) {
-                eventSink(FeedFilterEvent.OpenCustomRange)
-            }
-    AppMenuChip(rangeLabel(range), selected = range != null, items = items.toImmutableList())
+    return choices.mapIndexed { index, choice ->
+        AppMenuItem(rangeLabel(choice.range), checked = index == chosen) { eventSink(FeedFilterEvent.SetRange(choice.range)) }
+    } +
+        AppMenuItem(stringResource(Res.string.feed_filter_custom), checked = chosen == choices.size) {
+            eventSink(FeedFilterEvent.OpenCustomRange)
+        }
 }
 
 /** The first pick is the range's first day, the second its last; neither can be in the future, and the last can't precede the first. */
@@ -262,15 +266,7 @@ internal fun FeedFilterButton(state: FeedFilterState, modifier: Modifier = Modif
             AppMenuItem(stringResource(Res.string.feed_filter_more_types), checked = filter.types.size > 1) {
                 eventSink(FeedFilterEvent.OpenTypes)
             }
-    val choices = FeedFilterTexts.rangeChoices()
-    val chosen = FeedFilterTexts.chosenRange(filter.range)
-    val dates =
-        choices.mapIndexed { index, choice ->
-            AppMenuItem(rangeLabel(choice.range), checked = index == chosen) { eventSink(FeedFilterEvent.SetRange(choice.range)) }
-        } +
-            AppMenuItem(stringResource(Res.string.feed_filter_custom), checked = chosen == choices.size) {
-                eventSink(FeedFilterEvent.OpenCustomRange)
-            }
+    val dates = rangeItems(filter.range, eventSink)
     AppMenuChip(
         FeedFilterTexts.summary(filter).string(),
         selected = filter.isNarrowed,

@@ -322,9 +322,7 @@ private struct SidebarClubLabel: View {
             }
         }
         .environment(\.colorScheme, scheme)
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = scale
-        return renderer.uiImage?.withRenderingMode(.alwaysOriginal)
+        return YouTabImage.render(content, scale: scale)
     }
 }
 

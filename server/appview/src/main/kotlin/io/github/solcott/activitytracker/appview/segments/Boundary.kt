@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.segments
 
+import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.traildatasets.GeoJsonPolygons
 import org.locationtech.jts.geom.Coordinate
@@ -24,10 +25,10 @@ class Boundary private constructor(private val geometry: Geometry) {
         get() {
             val envelope = geometry.envelopeInternal
             return StewardBox(
-                minLat = Math.floor(envelope.minY * E7).toInt(),
-                minLng = Math.floor(envelope.minX * E7).toInt(),
-                maxLat = Math.ceil(envelope.maxY * E7).toInt(),
-                maxLng = Math.ceil(envelope.maxX * E7).toInt(),
+                minLat = Math.floor(envelope.minY * E7_PER_DEGREE).toInt(),
+                minLng = Math.floor(envelope.minX * E7_PER_DEGREE).toInt(),
+                maxLat = Math.ceil(envelope.maxY * E7_PER_DEGREE).toInt(),
+                maxLng = Math.ceil(envelope.maxX * E7_PER_DEGREE).toInt(),
             )
         }
 
@@ -64,7 +65,6 @@ class Boundary private constructor(private val geometry: Geometry) {
     }
 
     companion object {
-        private const val E7 = 1e7
         private const val MIN_SPAN = 1e-9
         private val FACTORY = GeometryFactory()
 

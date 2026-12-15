@@ -229,17 +229,9 @@ struct ActivityFormCragStrip: View {
             ChoiceList(
                 Text(texts.title), options: texts.nearby(field: field, units: stats.units), selected: selected, enabled: enabled,
                 onSelect: pick)
-            AppTextField(
-                label: texts.search, model: query, state: field.query, layout: .row, hint: Text(texts.searchHint)
-            )
-            .disabled(!enabled)
-            if field.noResults {
-                Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
-            }
-            let results = texts.results(field: field, units: stats.units)
-            if !results.isEmpty {
-                ChoiceList(Text(texts.search), options: results, selected: selected, enabled: enabled, onSelect: pick)
-            }
+            StripSearchRows(
+                label: texts.search, hint: texts.searchHint, model: query, state: field.query, noResults: field.noResults ? texts.noResults : nil,
+                results: texts.results(field: field, units: stats.units), selected: selected, enabled: enabled, pick: pick)
         } label: {
             StripLabel(Text(texts.title), summary: Text(texts.summary(field: field)))
         }
@@ -247,6 +239,31 @@ struct ActivityFormCragStrip: View {
 
     private func pick(_ key: String) {
         field.eventSink(CragStripTexts.shared.pick(key: key))
+    }
+}
+
+/// A place strip's search (the Crag and Venue strips): the field over every place by name, "No matches" when the search found nothing,
+/// then its answers as choices.
+private struct StripSearchRows: View {
+    let label: any AppText
+    let hint: any AppText
+    let model: TextFieldModel
+    let state: KotlinTextFieldState
+    let noResults: (any AppText)?
+    let results: [ChoiceOption]
+    let selected: String
+    let enabled: Bool
+    let pick: (String) -> Void
+
+    var body: some View {
+        AppTextField(label: label, model: model, state: state, layout: .row, hint: Text(hint))
+            .disabled(!enabled)
+        if let noResults {
+            Text(noResults).font(.footnote).foregroundStyle(.secondary)
+        }
+        if !results.isEmpty {
+            ChoiceList(Text(label), options: results, selected: selected, enabled: enabled, onSelect: pick)
+        }
     }
 }
 
@@ -288,15 +305,9 @@ struct ActivityFormVenueStrip: View {
                     enabled: enabled, onSelect: pick)
             }
             ChoiceList(Text(texts.title), options: [texts.noneChoice], selected: selected, enabled: enabled, onSelect: pick)
-            AppTextField(label: texts.search, model: query, state: field.query, layout: .row, hint: Text(texts.searchHint))
-                .disabled(!enabled)
-            if field.noResults {
-                Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
-            }
-            let results = texts.results(field: field, units: stats.units)
-            if !results.isEmpty {
-                ChoiceList(Text(texts.search), options: results, selected: selected, enabled: enabled, onSelect: pick)
-            }
+            StripSearchRows(
+                label: texts.search, hint: texts.searchHint, model: query, state: field.query, noResults: field.noResults ? texts.noResults : nil,
+                results: texts.results(field: field, units: stats.units), selected: selected, enabled: enabled, pick: pick)
         } label: {
             StripLabel(Text(texts.title), summary: Text(texts.summary(field: field))) {
                 // Map's audience, as every detail row marks it; nothing while it is unknown.
@@ -517,7 +528,7 @@ struct TickAddRows: View {
         }
         AppTextField(label: texts.search, model: query, state: add.query, layout: .row, hint: Text(texts.searchHint))
             .disabled(!enabled)
-        let searching = !query.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let searching = add.searching(typed: query.text)
         if searching && add.noResults {
             Text(texts.noResults).font(.footnote).foregroundStyle(.secondary)
         } else if searching {
@@ -528,10 +539,7 @@ struct TickAddRows: View {
             if let title = add.cragTitle {
                 Text(title).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
             }
-            ForEach(Array(add.bands.enumerated()), id: \.offset) { _, band in
-                Text(band.heading).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
-                routes(band.routes.elements(as: RouteViewBasic.self))
-            }
+            RouteBandRows(bands: add.bands, row: row)
         }
         if add.offersMissing {
             AppTextButton(texts.missing) { send(TicksEvent.AddMissing.shared) }
@@ -540,9 +548,11 @@ struct TickAddRows: View {
     }
 
     private func routes(_ routes: [RouteViewBasic]) -> some View {
-        ForEach(routes, id: \.uri.value) { route in
-            RouteRow(route: route, opens: enabled ? { send(TicksEvent.PickRoute(uri: route.uri.value)) } : nil)
-        }
+        ForEach(routes, id: \.uri.value, content: row)
+    }
+
+    private func row(_ route: RouteViewBasic) -> some View {
+        RouteRow(route: route, opens: enabled ? { send(TicksEvent.PickRoute(uri: route.uri.value)) } : nil)
     }
 }
 
@@ -576,7 +586,7 @@ struct TickSheetView: View {
                     }
                 }
                 Section {
-                    ChoiceList(Text(texts.result), options: options, selected: sheet.result ?? Self.none) {
+                    ChoiceList(Text(texts.result), options: sheet.options, selected: sheet.result ?? Self.none) {
                         send(TicksEvent.ChooseResult(result: $0))
                     }
                 } header: {
@@ -619,15 +629,6 @@ struct TickSheetView: View {
                     .disabled(!sheet.canConfirm)
                 }
             }
-        }
-    }
-
-    /// Result's choices as Kotlin lists them, each with what it means.
-    private var options: [ChoiceOption] {
-        sheet.choices.map { choice in
-            let meaning = AppStrings.string(choice.meaning)
-            return ChoiceOption(
-                key: choice.result, title: choice.label, line: meaning.isEmpty ? nil : choice.meaning, unavailable: nil)
         }
     }
 

@@ -36,15 +36,14 @@ import io.github.solcott.activitytracker.app.ui.YourWeekCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.shellAddItems
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
-import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The wide feed's side column (feed/feed-cards): Coming up, while the athlete has clubs, then Find athletes. On the web ([web]) Your week
@@ -56,14 +55,7 @@ internal fun FeedSideColumn(state: FeedState, web: Boolean, modifier: Modifier =
     Column(modifier.testTag(FeedSideTags.COLUMN), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (web) {
             state.week?.let { week ->
-                val items =
-                    ShellAddChoices.choices(state.canRecord)
-                        .map { choice ->
-                            AppMenuItem(choice.label.string(), addIcon(choice.kind.feedKind)) {
-                                state.eventSink(FeedEvent.Add(choice.kind))
-                            }
-                        }
-                        .toImmutableList()
+                val items = shellAddItems(state.canRecord) { state.eventSink(FeedEvent.Add(it)) }
                 YourWeekCard(
                     week,
                     ShellAddChoices.label().string(),

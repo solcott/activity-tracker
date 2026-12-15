@@ -208,13 +208,31 @@ private struct LapTile: View {
             Text(lap.value).font(.subheadline.weight(.bold)).monospacedDigit().lineLimit(1).padding(.top, 2)
             Text(lap.unit).font(.caption2).lineLimit(1)
         }
-        .foregroundStyle(style.panel)
-        .padding(4)
-        // At least the tile's size, growing with large text rather than clipping the figure.
-        .frame(minWidth: 56, minHeight: 56)
-        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(lap.spoken))
+        .signTile(style, spoken: lap.spoken)
+    }
+}
+
+/// A sign's glyph tile around its content: the sign's ink, at least 56 points square and growing with large text rather than clipping a
+/// figure, its content in the panel's colour, read as `spoken` alone, or unread without it (the kicker names the kind).
+extension View {
+    fileprivate func signTile(_ style: PlaceSignStyle, spoken: (any AppText)?) -> some View {
+        foregroundStyle(style.panel)
+            .padding(4)
+            .frame(minWidth: 56, minHeight: 56)
+            .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken.map { Text($0) } ?? Text(verbatim: ""))
+            .accessibilityHidden(spoken == nil)
+    }
+}
+
+/// A drawable glyph on a sign's tile, `side` points square, in the tile's colour.
+private struct TileGlyph: View {
+    let drawable: String
+    let side: CGFloat
+
+    var body: some View {
+        Image(drawable: drawable).renderingMode(.template).resizable().scaledToFit().frame(width: side, height: side)
     }
 }
 
@@ -328,14 +346,7 @@ private struct ElevationTile: View {
                 Text(elevation.unit).font(.caption2).lineLimit(1)
             }
         }
-        .foregroundStyle(style.panel)
-        .padding(4)
-        // At least the tile's size, growing with large text rather than clipping the figure.
-        .frame(minWidth: 56, minHeight: 56)
-        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(elevation.map { Text($0.spoken) } ?? Text(verbatim: ""))
-        .accessibilityHidden(elevation == nil)
+        .signTile(style, spoken: elevation?.spoken)
     }
 }
 
@@ -348,22 +359,12 @@ private struct GradeTile: View {
     var body: some View {
         let alone = grades?.hasRange != true
         VStack(spacing: 0) {
-            Image(drawable: grades?.boulder == true ? "ic_boulder" : "ic_carabiner")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: alone ? 26 : 16, height: alone ? 26 : 16)
+            TileGlyph(drawable: CragTexts.shared.glyph(boulder: grades?.boulder == true).drawable, side: alone ? 26 : 16)
             ForEach([grades?.firstLine, grades?.secondLine].compactMap { $0 }, id: \.self) { line in
                 Text(verbatim: line).font(.caption.weight(.bold)).lineLimit(1)
             }
         }
-        .foregroundStyle(style.panel)
-        .padding(4)
-        .frame(minWidth: 56, minHeight: 56)
-        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(grades?.spoken.map { Text($0) } ?? Text(verbatim: ""))
-        .accessibilityHidden(grades?.spoken == nil)
+        .signTile(style, spoken: grades?.spoken)
     }
 }
 
@@ -376,22 +377,12 @@ private struct SpotTile: View {
     var body: some View {
         let alone = spot.word == nil
         VStack(spacing: 0) {
-            Image(drawable: spot.glyph.drawable)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: alone ? 26 : 16, height: alone ? 26 : 16)
+            TileGlyph(drawable: spot.glyph.drawable, side: alone ? 26 : 16)
             if let word = spot.word {
                 Text(word).font(.caption.weight(.bold)).lineLimit(1)
             }
         }
-        .foregroundStyle(style.panel)
-        .padding(4)
-        .frame(minWidth: 56, minHeight: 56)
-        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spot.spoken.map { Text($0) } ?? Text(verbatim: ""))
-        .accessibilityHidden(spot.spoken == nil)
+        .signTile(style, spoken: spot.spoken)
     }
 }
 
@@ -410,20 +401,10 @@ private struct ClassTile: View {
                     Text(verbatim: hardest).font(.caption2.weight(.semibold)).lineLimit(1)
                 }
             } else {
-                Image(drawable: SpotGlyph.River.drawable)
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 26, height: 26)
+                TileGlyph(drawable: SpotGlyph.River.drawable, side: 26)
             }
         }
-        .foregroundStyle(style.panel)
-        .padding(4)
-        .frame(minWidth: 56, minHeight: 56)
-        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(river.map { Text($0.spoken) } ?? Text(verbatim: ""))
-        .accessibilityHidden(river == nil)
+        .signTile(style, spoken: river?.spoken)
     }
 }
 
@@ -464,18 +445,10 @@ private struct RoofTile: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Image(drawable: VenueGlyph.Roof.drawable)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 22, height: 22)
+            TileGlyph(drawable: VenueGlyph.Roof.drawable, side: 22)
             Text(VenueTexts.shared.tileWord).font(.caption.weight(.bold)).lineLimit(1)
         }
-        .foregroundStyle(style.panel)
-        .padding(4)
-        .frame(minWidth: 56, minHeight: 56)
-        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityHidden(true)
+        .signTile(style, spoken: nil)
     }
 }
 

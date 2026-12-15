@@ -6,10 +6,10 @@ import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.activitytracker.traildatasets.ClosureSeason
 import io.github.solcott.activitytracker.traildatasets.OfficialState
 import io.github.solcott.activitytracker.traildatasets.SiteClosures
-import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 import org.jetbrains.exposed.v1.core.JoinType
@@ -35,8 +35,8 @@ internal fun JdbcTransaction.closureStatusOf(
     now: Instant,
     orgs: ((Collection<String>) -> Map<String, OrganizationView>)? = null,
 ): OfficialStatus? {
-    val lat = (centre.lat * E7).roundToInt()
-    val lng = (centre.lng * E7).roundToInt()
+    val lat = centre.lat.toE7()
+    val lng = centre.lng.toE7()
     val nowMs = now.toEpochMilliseconds()
     val holding =
         SiteClosureFeatures.join(SiteClosureDatasets, JoinType.INNER, SiteClosureFeatures.datasetId, SiteClosureDatasets.id)
@@ -50,8 +50,7 @@ internal fun JdbcTransaction.closureStatusOf(
             }
             .filter { row ->
                 val read = row[SiteClosureDatasets.lastSuccessAt]
-                read != null &&
-                    nowMs - read <= STALE_INTERVALS * row[SiteClosureDatasets.intervalMs] &&
+                isFreshRead(read, row[SiteClosureDatasets.intervalMs], nowMs) &&
                     ClosureShape.decode(row[SiteClosureFeatures.geometry])?.holds(centre, SiteClosures.POINT_RADIUS_M) == true
             }
     val statuses = holding.mapNotNull { row -> statusOf(row, nowMs)?.let { row to it } }
@@ -102,5 +101,3 @@ private fun statusOf(row: ResultRow, nowMs: Long): OfficialStatus? {
         reason = reason.takeIf { state != OfficialTrailState.OPEN },
     )
 }
-
-private const val E7 = 1e7

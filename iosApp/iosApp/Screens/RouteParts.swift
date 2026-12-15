@@ -53,6 +53,22 @@ extension RouteRow where Trailing == EmptyView {
     }
 }
 
+/// Routes under a subheading per grade band, easiest first (climbing/route-records): a crag's Routes card, Add route's crag routes. `row`
+/// draws each route.
+struct RouteBandRows<Row: View>: View {
+    let bands: [RouteBand]
+    @ViewBuilder let row: (RouteViewBasic) -> Row
+
+    var body: some View {
+        ForEach(Array(bands.enumerated()), id: \.offset) { _, band in
+            RowSubheading(Text(band.heading))
+            ForEach(band.routes.elements(as: RouteViewBasic.self), id: \.uri.value) { route in
+                row(route)
+            }
+        }
+    }
+}
+
 /// A route row's line with the viewer's best result led by a check icon, as the shared `RouteRow` draws it: the line's text up to the
 /// best result, the check, a no-break space, then the result.
 enum RouteLine {

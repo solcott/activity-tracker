@@ -132,9 +132,9 @@ struct RankRow: View {
     var own = false
     var note: (any AppText)?
     var crowned = false
-    /// Without a rank cell the avatar leads (a route's ascents, climbing/route-ticks).
+    /// Without a rank cell the avatar leads (a route's ascents, climbing/route-ticks; the rank-less init below).
     var showsRank = true
-    /// A view in the value's place (an ascent's result chip, climbing/route-ticks); nil shows `value`.
+    /// A view in the value's place (an ascent's result chip); nil shows `value`.
     var trailing: AnyView?
     let opens: () -> Void
 
@@ -204,6 +204,19 @@ struct RankRow: View {
 
     private var noteLine: [Text] {
         note.map { [Text($0).font(.footnote)] } ?? []
+    }
+}
+
+extension RankRow {
+    /// A place with no rank, the avatar leading, whose value is a view of its own: a route's ascent with its result chip
+    /// (climbing/route-ticks).
+    init(
+        athlete: ProfileViewBasic?, detail: any AppText, own: Bool, note: (any AppText)?, opens: @escaping () -> Void,
+        @ViewBuilder trailing: () -> some View
+    ) {
+        self.init(
+            rank: AppText.Companion.shared.written(text: ""), accented: false, athlete: athlete, detail: detail, value: "", own: own,
+            note: note, showsRank: false, trailing: AnyView(trailing()), opens: opens)
     }
 }
 

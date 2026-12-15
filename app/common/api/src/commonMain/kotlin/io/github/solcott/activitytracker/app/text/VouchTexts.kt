@@ -143,7 +143,7 @@ object VouchTexts {
     fun mayVerify(kind: String): AppText = AppText.named("vouch_may_verify", kindPlural(kind))
 
     val confirm: AppText = AppText.named("vouch_confirm")
-    val cancel: AppText = AppText.named("vouch_cancel")
+    val cancel: AppText = AppText.named("action_cancel")
 
     /** The relations a vouch may give, in the confirm sheet's order. */
     val relations: ImmutableList<String> =

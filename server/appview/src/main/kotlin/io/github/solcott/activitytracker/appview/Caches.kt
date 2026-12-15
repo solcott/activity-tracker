@@ -16,10 +16,15 @@ import kotlinx.coroutines.future.future
 /**
  * A cache of at most [maxSize] entries (the least useful go first), each kept for [ttl] after it's written when one is given. It's timed by
  * the system's monotonic clock, so a step of the wall clock can't stretch or cut a TTL, unless a test passes its own [clock] to move time.
- * Eviction runs on the calling thread, so the cache is within its bound whenever a call returns.
+ * Eviction runs on the calling thread, so the cache is within its bound whenever a call returns. With [weakKeys], keys are compared by
+ * identity and an entry goes once nothing else holds its key, as for one kept per `Database`.
  */
-internal fun <K : Any, V : Any> boundedCache(maxSize: Long, ttl: Duration? = null, clock: Clock = Clock.System): Cache<K, V> =
-    builder(maxSize, ttl, clock).build()
+internal fun <K : Any, V : Any> boundedCache(
+    maxSize: Long,
+    ttl: Duration? = null,
+    clock: Clock = Clock.System,
+    weakKeys: Boolean = false,
+): Cache<K, V> = builder(maxSize, ttl, clock).apply { if (weakKeys) weakKeys() }.build()
 
 /**
  * [boundedCache]'s bounds for values that are fetched: it holds each value's future, so callers asking for one being fetched share that

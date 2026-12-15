@@ -61,8 +61,8 @@ import org.slf4j.LoggerFactory
  * [apiKey] as `X-Api-Key` only when set. Each round first makes `river_gauges` the set of linked gauges (a new one due now; one no path
  * links any more dropped with its readings), then asks for the due ones' latest readings in batches of [BATCH], one request at a time with
  * [REQUEST_PAUSE] between, and their names when first seen and daily after. A gauge is polled every [INTERVAL]; a failed request keeps
- * every reading and doubles the wait up to [OfficialStatusPoller.MAX_BACKOFF_INTERVALS] intervals, and a `Retry-After` is never polled
- * before. Readings are kept [RETENTION]. Nothing a viewer does ever reaches here: views only read the tables.
+ * every reading and doubles the wait up to [MAX_BACKOFF_INTERVALS] intervals, and a `Retry-After` is never polled before. Readings are kept
+ * [RETENTION]. Nothing a viewer does ever reaches here: views only read the tables.
  */
 class GaugePoller(
     private val db: Database,
@@ -218,7 +218,7 @@ class GaugePoller(
     private fun JdbcTransaction.failed(batch: List<Due>, now: Instant, retryAt: Instant?) {
         for (gauge in batch) {
             val failed = gauge.failures + 1
-            val wait = INTERVAL.inWholeMilliseconds * OfficialStatusPoller.backoffFactor(failed)
+            val wait = INTERVAL.inWholeMilliseconds * backoffFactor(failed)
             RiverGauges.update({ RiverGauges.usgsSite eq gauge.site }) {
                 it[failures] = failed
                 it[nextPollAt] = maxOf(now.toEpochMilliseconds() + wait, retryAt?.toEpochMilliseconds() ?: 0L)

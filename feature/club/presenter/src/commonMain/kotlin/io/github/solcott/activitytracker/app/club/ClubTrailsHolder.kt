@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -10,20 +9,14 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.SingleFlight
-import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.edit.PickedPhoto
-import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.segment.PathScreen
-import io.github.solcott.activitytracker.app.segment.ReportPhotoChoice
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
-import io.github.solcott.activitytracker.data.clubs.ClubTrailsScopeMissingException
-import io.github.solcott.activitytracker.data.clubs.TrailUpdateDraft
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
@@ -33,19 +26,13 @@ import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
 import io.github.solcott.activitytracker.lexicon.app.canPostTrailUpdates
-import io.github.solcott.activitytracker.textfield.clearText
-import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 
 /** The club page's Our trails as the presenter fills [ClubState] with them, and its handler for their events. */
 internal class ClubTrails(
@@ -121,90 +108,42 @@ internal fun rememberClubTrails(
     val content = remember(trails, loaded) { loaded.mapContent { ClubTrailGroups.of(trails, clock.now(), zone) } }
 
     // The sheet.
-    var open by rememberRetained(did) { mutableStateOf(false) }
     var subjects by rememberRetained(did) { mutableStateOf<List<String>>(emptyList()) }
     var picking by rememberRetained(did) { mutableStateOf(false) }
-    // Open or Closed as chosen, or null to leave each trail's status as the club last set it (segments/trail-updates).
-    var closed by rememberRetained(did) { mutableStateOf<Boolean?>(null) }
-    var reopensOn by rememberRetained(did) { mutableStateOf<LocalDate?>(null) }
-    val notice = rememberTextFieldState()
-    var tags by rememberRetained(did) { mutableStateOf<Set<String>>(emptySet()) }
-    var photos by rememberRetained(did) { mutableStateOf<List<Pair<String, PickedPhoto>>>(emptyList()) }
-    var nextKey by rememberRetained(did) { mutableIntStateOf(0) }
-    var needsClubSignIn by rememberRetained(did) { mutableStateOf(false) }
-    var sheetError by rememberRetained(did) { mutableStateOf<UiError?>(null) }
-
-    fun close() {
-        open = false
-        subjects = emptyList()
-        picking = false
-        closed = null
-        reopensOn = null
-        notice.clearText()
-        tags = emptySet()
-        photos = emptyList()
-        sheetError = null
-    }
-
-    fun post() {
-        val clubDid = did ?: return
-        val now = clock.now()
-        val reopens = reopensOn?.takeIf { closed == true }
-        val draft =
-            TrailUpdateDraft(
-                subjects = subjects.map(::AtUri),
-                closed = closed,
-                reopensAt = reopens?.atStartOfDayIn(zone),
-                notice = notice.text.toString(),
-                conditions = TrailStatusSheet.postable(tags),
-                photos = photos.map { it.second.toNewPhoto() },
-                // Shown through the reopening day, so a trail reopening today still shows closed until then.
-                until = reopens?.plus(1, DateTimeUnit.DAY)?.atStartOfDayIn(zone),
-            )
-        sheetError = null
-        flights.launchAsClub(
-            TrailStatusEvent.Post,
-            UiError.Kind.PostTrailUpdate,
-            ClubSignInNeed({ it is ClubTrailsScopeMissingException }) { needsClubSignIn = it },
-            onError = { sheetError = it },
-        ) {
-            // Asked first: reading whether the trails space exists needs a session as the club at all, and without one this asks for it.
-            if (!trailsRepo.canPost(clubDid)) throw ClubTrailsScopeMissingException(clubDid)
-            if (!trailsRepo.hasTrails(clubDid)) clubs.turnOnTrails(clubDid)
-            val uri = trailsRepo.post(clubDid, draft)
-            posted =
-                posted +
-                    PostedUpdate(
-                        update = uri,
-                        subjects = draft.subjects.map { it.value }.toSet(),
-                        closed = draft.closed,
-                        reopensAt = draft.reopensAt,
-                        notice = draft.notice.trim().ifEmpty { null },
-                        tags = draft.conditions,
-                        at = now,
-                        expiresAt = ClubTrailRepository.expiryOf(draft.until, now),
-                    )
-            close()
-        }
-    }
-
-    val signInFlow =
-        rememberClubSignInFlow(
+    val draft =
+        rememberTrailStatusDraft(
             did,
+            clubs,
+            trailsRepo,
             signIn,
             flights,
-            onSignedIn = {
-                needsClubSignIn = false
-                if (open) post()
+            subjects = { subjects.map(::AtUri) },
+            conditions = { TrailStatusSheet.postable(it) },
+            afterPost = { update, uri ->
+                val now = clock.now()
+                posted =
+                    posted +
+                        PostedUpdate(
+                            update = uri,
+                            subjects = update.subjects.map { it.value }.toSet(),
+                            closed = update.closed,
+                            reopensAt = update.reopensAt,
+                            notice = update.notice.trim().ifEmpty { null },
+                            tags = update.conditions,
+                            at = now,
+                            expiresAt = ClubTrailRepository.expiryOf(update.until, now),
+                        )
             },
-            onError = { sheetError = it },
+            onClose = {
+                subjects = emptyList()
+                picking = false
+            },
         )
 
     val groups = content.data
     val all = remember(groups) { groups.closed + groups.open }
-    val noticeText = notice.text.toString()
     val sheet =
-        if (open && did != null) {
+        if (draft.open && did != null) {
             TrailStatusSheet(
                 title =
                     if (subjects.size == 1) AppText.written(all.firstOrNull { it.uri == subjects[0] }?.name.orEmpty())
@@ -212,48 +151,27 @@ internal fun rememberClubTrails(
                 subjects = subjects.toImmutableList(),
                 picks = all.map { TrailPick(it.uri, it.name, it.uri in subjects) }.toImmutableList(),
                 picking = picking,
-                closed = closed,
-                reopensOn = reopensOn,
-                notice = notice,
-                noticeFits = TrailStatusSheet.noticeFits(noticeText),
-                surface = TrailStatusSheet.surfaceToggles(tags),
-                onTrail = TrailStatusSheet.onTrailToggles(tags),
-                photos = photos.map { (key, photo) -> ReportPhotoChoice(key, null, null, picked = photo.bytes) }.toImmutableList(),
-                postedAs =
-                    ClubStewardTexts.postedAs(
-                        club.basic.displayName,
-                        reopensOn?.takeIf { closed == true },
-                        clock.now().toLocalDateTime(zone).date,
-                    ),
-                posting = flights.isRunning(TrailStatusEvent.Post) || signInFlow.signingIn,
-                needsClubSignIn = needsClubSignIn,
-                error = sheetError,
+                closed = draft.closed,
+                reopensOn = draft.reopensOn,
+                notice = draft.notice,
+                noticeFits = TrailStatusSheet.noticeFits(draft.notice.text.toString()),
+                surface = TrailStatusSheet.surfaceToggles(draft.tags),
+                onTrail = TrailStatusSheet.onTrailToggles(draft.tags),
+                photos = draft.photoChoices,
+                postedAs = draft.postedAs(club.basic.displayName, clock.now()),
+                posting = draft.posting,
+                needsClubSignIn = draft.needsClubSignIn,
+                error = draft.error,
             ) { event ->
-                when (event) {
-                    TrailStatusEvent.Close -> close()
-                    is TrailStatusEvent.SetClosed -> {
-                        closed = event.closed
-                        if (!event.closed) reopensOn = null
+                if (!draft.onEvent(event)) {
+                    when (event) {
+                        is TrailStatusEvent.TogglePick ->
+                            subjects =
+                                if (event.uri in subjects) subjects - event.uri
+                                else (subjects + event.uri).take(ClubTrailUpdateRecord.MAX_SUBJECTS)
+                        TrailStatusEvent.DonePicking -> if (subjects.isNotEmpty()) picking = false
+                        else -> Unit
                     }
-                    is TrailStatusEvent.SetReopens -> {
-                        reopensOn = event.date
-                        // A reopening date is a closed trail's.
-                        if (event.date != null) closed = true
-                    }
-                    is TrailStatusEvent.Toggle -> tags = if (event.value in tags) tags - event.value else tags + event.value
-                    is TrailStatusEvent.TogglePick ->
-                        subjects =
-                            if (event.uri in subjects) subjects - event.uri
-                            else (subjects + event.uri).take(ClubTrailUpdateRecord.MAX_SUBJECTS)
-                    TrailStatusEvent.DonePicking -> if (subjects.isNotEmpty()) picking = false
-                    is TrailStatusEvent.AddPicked -> {
-                        val room = ReportPhotoChoice.room(photos.size, ClubTrailUpdateRecord.MAX_IMAGES)
-                        photos = photos + event.photos.take(room).map { "new-${nextKey++}" to it }
-                    }
-                    is TrailStatusEvent.RemovePhoto -> photos = photos.filterNot { it.first == event.key }
-                    TrailStatusEvent.Post -> if (needsClubSignIn) signInFlow.start() else post()
-                    TrailStatusEvent.SignInAsClub -> signInFlow.start()
-                    TrailStatusEvent.DismissError -> sheetError = null
                 }
             }
         } else null
@@ -264,17 +182,17 @@ internal fun rememberClubTrails(
                 navigator.goTo(if (event.row.kind == ClubTrailKind.PATH) PathScreen(event.row.uri) else SegmentScreen(event.row.uri))
             is ClubEvent.ChangeTrailStatus ->
                 if (canPost) {
-                    close()
+                    draft.close()
                     subjects = listOf(event.uri)
                     // The club's own status there, or none: the land manager's isn't the club's to post again.
-                    closed = trails.firstOrNull { it.uri.value == event.uri }?.status?.let { it.state == OfficialTrailState.CLOSED }
-                    open = true
+                    draft.closed = trails.firstOrNull { it.uri.value == event.uri }?.status?.let { it.state == OfficialTrailState.CLOSED }
+                    draft.open = true
                 }
             ClubEvent.PostToSeveral ->
                 if (canPost) {
-                    close()
+                    draft.close()
                     picking = true
-                    open = true
+                    draft.open = true
                 }
             ClubEvent.RetryTrails -> listReload.retry()
             else -> return@ClubTrails false

@@ -120,8 +120,7 @@ object RouteTexts {
         get() = ResultChoice("", AppText.named("tick_result_more"), AppText.named("tick_result_more_meaning"))
 
     /** A grade's chip: the grade as written, or a dash with none. */
-    fun gradeChip(grade: String?): AppText =
-        grade?.trim()?.takeIf { it.isNotEmpty() }?.let(AppText::written) ?: AppText.named("route_grade_none")
+    fun gradeChip(grade: String?): AppText = grade?.trim()?.takeIf { it.isNotEmpty() }?.let(AppText::written) ?: StatText.missing
 
     /** A grade chip read aloud: "Grade 5.11c", or "No grade". */
     fun gradeSpoken(grade: String?): AppText =
@@ -216,7 +215,7 @@ object RouteTexts {
         val bars = ordered.map { GradeBar(it.grade, it.climbers, it.climbers.toDouble() / top, isGiven(it.grade), it === most) }
         val line =
             when {
-                given == null -> AppText.named("route_grade_most_given", AppText.written(most.grade), AppText.named("route_grade_none"))
+                given == null -> AppText.named("route_grade_most_given", AppText.written(most.grade), StatText.missing)
                 isGiven(most.grade) -> AppText.named("route_grade_most_as_given", AppText.written(most.grade))
                 else -> AppText.named("route_grade_most_given", AppText.written(most.grade), AppText.written(given))
             }

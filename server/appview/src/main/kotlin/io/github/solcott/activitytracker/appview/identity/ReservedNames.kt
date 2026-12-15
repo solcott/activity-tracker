@@ -1,15 +1,13 @@
 package io.github.solcott.activitytracker.appview.identity
 
+import com.github.benmanes.caffeine.cache.Cache
+import io.github.solcott.activitytracker.appview.boundedCache
 import io.github.solcott.activitytracker.appview.db.NameReservationOwners
 import io.github.solcott.activitytracker.appview.db.NameReservationVariants
 import io.github.solcott.activitytracker.appview.db.NameReservations
 import io.github.solcott.activitytracker.lexicon.Handle
-import java.util.Collections
-import java.util.WeakHashMap
-import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -74,9 +72,10 @@ class ReservedNames(val reservations: List<Reservation>) {
         /** How long a process keeps its copy before reading the reservations again, so an API process sees an operator's change. */
         val REFRESH: Duration = 30.seconds
 
-        private class Loaded(val names: ReservedNames, val at: Instant)
+        /** The most databases a process keeps per-database copies for: one in service, a few more in tests. */
+        internal const val MAX_DATABASES = 64L
 
-        private val cache: MutableMap<Database, Loaded> = Collections.synchronizedMap(WeakHashMap())
+        private val cache: Cache<Database, ReservedNames> = boundedCache(MAX_DATABASES, ttl = REFRESH, weakKeys = true)
 
         /** Reads every reservation with its variants and owners, computing their keys afresh. */
         fun JdbcTransaction.loadReservedNames(): ReservedNames {
@@ -119,19 +118,11 @@ class ReservedNames(val reservations: List<Reservation>) {
          * This database's reservations: loaded at first use, again after [invalidate] (each admin change) and at most [REFRESH] after the
          * last load, so every process follows an operator's change.
          */
-        fun JdbcTransaction.reservedNames(clock: Clock = Clock.System): ReservedNames {
-            val now = clock.now()
-            cache[db]
-                ?.takeIf { now - it.at < REFRESH }
-                ?.let {
-                    return it.names
-                }
-            return loadReservedNames().also { cache[db] = Loaded(it, now) }
-        }
+        fun JdbcTransaction.reservedNames(): ReservedNames = cache.get(db) { loadReservedNames() }
 
         /** Drops [db]'s copy, so the next read loads the reservations again. */
         fun invalidate(db: Database) {
-            cache.remove(db)
+            cache.invalidate(db)
         }
     }
 }

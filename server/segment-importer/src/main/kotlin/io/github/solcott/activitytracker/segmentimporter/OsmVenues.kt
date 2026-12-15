@@ -1,11 +1,9 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
-import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
-import io.github.solcott.activitytracker.lexicon.textFits
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.math.roundToInt
@@ -129,28 +127,6 @@ internal object VenueRadius {
     }
 }
 
-/** An element the venue pass reads: its tags, points, centre, outline rings and, for a relation, its members. */
-@Suppress("LongParameterList") // What one OSM element brings, read once by the pass.
-private class VenueElement(
-    val type: OsmMember.Type,
-    val id: Long,
-    val tags: Map<String, String>,
-    val points: List<GeoPoint>,
-    val centre: GeoPoint,
-    val rings: List<List<GeoPoint>>,
-    val members: Set<Pair<OsmMember.Type, Long>>,
-) {
-    val key = type to id
-
-    /** Its name, when it has one a site record can hold. */
-    val name: String? =
-        tags["name"]?.trim()?.takeIf { it.isNotEmpty() && textFits(it, SiteRecord.MAX_NAME_LENGTH, SiteRecord.MAX_NAME_GRAPHEMES) }
-
-    val extent: Double = points.maxOfOrNull { SegmentGeometry.distanceMeters(centre, it) } ?: 0.0
-
-    fun holds(other: VenueElement): Boolean = other !== this && (other.key in members || rings.any { inRing(other.centre, it) })
-}
-
 /**
  * The venue pass (sites/site-import): each named container holding or tagged as a facility, with every facility inside it, and each named
  * pool, rink or indoor track inside no named container, sorted by type and id. A facility belongs to the smallest named container holding
@@ -168,15 +144,16 @@ internal fun OsmData.indoorVenues(): List<OsmIndoorVenue> {
 }
 
 /** Which named container holds each facility of [elements] that counts ([held]), and the named facilities no container holds. */
-private class VenuePass(elements: List<VenueElement>) {
-    private val areas = elements.filter { VenueTags.isPrivateArea(it.tags) && it.rings.isNotEmpty() }
+private class VenuePass(elements: List<PlacedElement>) {
+    private val areas = HolderIndex(elements.filter { VenueTags.isPrivateArea(it.tags) && it.rings.isNotEmpty() })
     val containers = elements.filter { VenueTags.isContainer(it.tags) && it.name != null }
-    val held = mutableMapOf<VenueElement, MutableList<VenueElement>>()
-    val standalone = mutableListOf<VenueElement>()
+    private val containerIndex = HolderIndex(containers)
+    val held = mutableMapOf<PlacedElement, MutableList<PlacedElement>>()
+    val standalone = mutableListOf<PlacedElement>()
 
     init {
         for (facility in elements.filter { VenueTags.facilityOf(it.tags) != null && !VenueTags.isContainer(it.tags) }) {
-            val container = containers.filter { it.holds(facility) }.minByOrNull { it.extent }
+            val container = containerIndex.holdersOf(facility).minByOrNull { it.extent }
             when {
                 !counts(facility, container) -> Unit
                 container != null -> held.getOrPut(container) { mutableListOf() } += facility
@@ -185,12 +162,11 @@ private class VenuePass(elements: List<VenueElement>) {
         }
     }
 
-    private fun inArea(element: VenueElement, which: (Map<String, String>) -> Boolean): Boolean = areas.any { area ->
-        area !== element && which(area.tags) && area.rings.any { inRing(element.centre, it) }
-    }
+    private fun inArea(element: PlacedElement, which: (Map<String, String>) -> Boolean): Boolean =
+        areas.outlining(element.centre).any { it !== element && which(it.tags) }
 
     /** Whether [facility] counts: anything but a pool does; a pool unless private ([VenueTags.isPrivatePool], or in a private area). */
-    private fun counts(facility: VenueElement, container: VenueElement?): Boolean {
+    private fun counts(facility: PlacedElement, container: PlacedElement?): Boolean {
         val tags = facility.tags
         if (!VenueTags.isPool(tags)) return true
         val inPrivateArea =
@@ -200,7 +176,7 @@ private class VenuePass(elements: List<VenueElement>) {
 }
 
 /** The venue [this] is with [facilities], its pool length the longest of [pools]'; null with no facility. */
-private fun VenueElement.toVenue(facilities: List<String>, pools: List<VenueElement>): OsmIndoorVenue? {
+private fun PlacedElement.toVenue(facilities: List<String>, pools: List<PlacedElement>): OsmIndoorVenue? {
     val kept = VenueFacility.all.filter { it in facilities }
     if (kept.isEmpty()) return null
     val poolLength =
@@ -217,48 +193,7 @@ private fun VenueElement.toVenue(facilities: List<String>, pools: List<VenueElem
 }
 
 /** Every container, facility and private area the venue pass may read with a known position, with its outline rings. */
-private fun OsmData.venueElements(): List<VenueElement> {
-    val waysById = ways.associateBy { it.id }
-    val nodesById = nodes.associateBy { it.id }
-    fun pointOf(id: Long): GeoPoint? = coords[id] ?: nodesById[id]?.let { GeoPoint(it.lat, it.lng) }
-    fun wayPoints(way: OsmWay): List<GeoPoint> = way.nodes.distinct().mapNotNull(::pointOf)
-    fun ringOf(way: OsmWay): List<GeoPoint>? =
-        way.nodes
-            .takeIf { it.size >= MIN_VENUE_RING_NODES && it.first() == it.last() }
-            ?.toList()
-            ?.mapNotNull(::pointOf)
-            ?.takeIf { it.size >= MIN_VENUE_RING_NODES }
-    fun memberPoints(member: OsmMember): List<GeoPoint> =
-        when (member.type) {
-            OsmMember.Type.WAY -> waysById[member.ref]?.let(::wayPoints).orEmpty()
-            OsmMember.Type.NODE -> listOfNotNull(pointOf(member.ref))
-            OsmMember.Type.RELATION -> emptyList()
-        }
-    fun element(
-        type: OsmMember.Type,
-        id: Long,
-        tags: Map<String, String>,
-        points: List<GeoPoint>,
-        rings: List<List<GeoPoint>>,
-        members: Set<Pair<OsmMember.Type, Long>> = emptySet(),
-    ) =
-        siteCentroid(points)
-            ?.takeIf { VenueTags.isVenueRead(tags) }
-            ?.let { centre -> VenueElement(type, id, tags, points, centre, rings, members) }
-    return nodes.mapNotNull { element(OsmMember.Type.NODE, it.id, it.tags, listOf(GeoPoint(it.lat, it.lng)), emptyList()) } +
-        ways.mapNotNull { way -> element(OsmMember.Type.WAY, way.id, way.tags, wayPoints(way), listOfNotNull(ringOf(way))) } +
-        relations.mapNotNull { rel ->
-            val outer = rel.members.filter { it.type == OsmMember.Type.WAY && it.role != "inner" }
-            element(
-                OsmMember.Type.RELATION,
-                rel.id,
-                rel.tags,
-                outer.flatMap(::memberPoints).distinct().ifEmpty { rel.members.flatMap(::memberPoints).distinct() },
-                outer.mapNotNull { waysById[it.ref]?.let(::ringOf) },
-                rel.members.mapTo(mutableSetOf()) { it.type to it.ref },
-            )
-        }
-}
+private fun OsmData.venueElements(): List<PlacedElement> = placedElements(VenueTags::isVenueRead, outerPointsFirst = true)
 
 /**
  * Where the venue pass needs to know what area a pool lies in: each pool its own tags keep and that isn't tagged public. The reader reads
@@ -270,5 +205,3 @@ internal fun OsmData.poolsToPlace(): List<GeoPoint> =
         .map {
             it.centre
         }
-
-private const val MIN_VENUE_RING_NODES = 4

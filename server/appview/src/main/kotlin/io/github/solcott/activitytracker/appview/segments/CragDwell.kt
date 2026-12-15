@@ -1,9 +1,10 @@
 package io.github.solcott.activitytracker.appview.segments
 
+import io.github.solcott.activitytracker.location.GeoBox
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.TimedPoint
-import kotlin.math.cos
+import io.github.solcott.activitytracker.location.boxOf
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -21,8 +22,6 @@ internal object CragDwell {
     /** The most crags listed near one track. */
     const val MAX_NEAR = 50
 
-    private const val METERS_PER_DEGREE = 111_320.0
-
     /** A live crag: its [uri], centre and radius in metres, and [order], which breaks a tie in distance as the matcher's other rules do. */
     class Crag(val uri: String, val centre: GeoPoint, val radius: Double, val order: Long = 0)
 
@@ -36,18 +35,13 @@ internal object CragDwell {
     class Placement(val near: List<Near>, val chosen: Crag?, val inside: Long? = null, val within: Set<String> = emptySet())
 
     /**
-     * The box around [pieces], widened by [reach] metres ([NEAR_M], or a kind's largest radius when wider), as south, west, north and east
-     * in degrees; null for a track with no positions.
+     * The box around [pieces], widened by [reach] metres ([NEAR_M], or a kind's largest radius when wider), which may cross the
+     * antimeridian; null for a track with no positions.
      */
-    fun searchBox(pieces: List<List<TimedPoint>>, reach: Double = NEAR_M): DoubleArray? {
+    fun searchBox(pieces: List<List<TimedPoint>>, reach: Double = NEAR_M): GeoBox? {
         val points = pieces.flatten()
         if (points.isEmpty()) return null
-        val south = points.minOf { it.lat }
-        val north = points.maxOf { it.lat }
-        val dLat = reach / METERS_PER_DEGREE
-        val widest = maxOf(kotlin.math.abs(south - dLat), kotlin.math.abs(north + dLat)).coerceAtMost(MAX_LAT)
-        val dLng = reach / (METERS_PER_DEGREE * cos(Math.toRadians(widest)))
-        return doubleArrayOf(south - dLat, points.minOf { it.lng } - dLng, north + dLat, points.maxOf { it.lng } + dLng)
+        return boxOf(points.map { it.point }).widenedBy(reach)
     }
 
     /**
@@ -97,6 +91,4 @@ internal object CragDwell {
             .zipWithNext()
             .sumOf { (a, b) -> if (a.second && b.second) (b.first.t - a.first.t).coerceAtLeast(0.0) else 0.0 }
     }
-
-    private const val MAX_LAT = 89.0
 }

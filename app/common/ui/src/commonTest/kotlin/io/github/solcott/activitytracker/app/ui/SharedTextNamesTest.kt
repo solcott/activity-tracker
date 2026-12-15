@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.app.record.GearCollectionOption
 import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearOption
+import io.github.solcott.activitytracker.app.segment.CragGlyph
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.LapTimeFormat
@@ -631,7 +632,8 @@ class SharedTextNamesTest {
                     AmenityTexts.classSpoken(4),
                 )
         assertAllExist(texts)
-        val missing = SpotGlyph.entries.map { it.drawable }.filterNot { it in Res.allDrawableResources }
+        val missing =
+            (SpotGlyph.entries.map { it.drawable } + CragGlyph.entries.map { it.drawable }).filterNot { it in Res.allDrawableResources }
         assertTrue(missing.isEmpty(), "No drawable for $missing")
     }
 

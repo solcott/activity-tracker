@@ -3,6 +3,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.PhotoBlobTable
+import io.github.solcott.activitytracker.appview.db.ReportTables
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReportTags
 import io.github.solcott.activitytracker.appview.db.TrailReports
@@ -289,17 +290,15 @@ internal fun JdbcTransaction.trailReportViews(
 }
 
 /**
- * Whether [cid] is a photo of one of [did]'s trail reports (segments/trail-reports) that carries no `!takedown`, by an account that's
- * served. Reports are public, so their photos redirect like a public activity's.
+ * Whether [cid] is a photo of one of [did]'s reports of [tables]' kind (trail reports, segments/trail-reports; crag and spot reports,
+ * sites/crags) that carries no `!takedown`, by an account that's served. Reports are public, so their photos redirect like a public
+ * activity's.
  */
-internal fun JdbcTransaction.isServedTrailReportPhoto(did: String, cid: String): Boolean =
-    !TrailReportBlobs.join(TrailReports, JoinType.INNER, TrailReportBlobs.reportUri, TrailReports.uri)
-        .select(TrailReportBlobs.reportUri)
-        .where {
-            (TrailReportBlobs.authorDid eq did) and
-                (TrailReportBlobs.cid eq cid) and
-                servedToAll(TrailReports.authorDid, TrailReports.uri, TrailReports.cid)
-        }
+internal fun JdbcTransaction.isServedReportPhoto(tables: ReportTables, did: String, cid: String): Boolean =
+    !tables.blobs
+        .join(tables.reports, JoinType.INNER, tables.blobs.recordUri, tables.uri)
+        .select(tables.blobs.recordUri)
+        .where { (tables.blobs.blobDid eq did) and (tables.blobs.cid eq cid) and servedToAll(tables.authorDid, tables.uri, tables.cid) }
         .limit(1)
         .empty()
 

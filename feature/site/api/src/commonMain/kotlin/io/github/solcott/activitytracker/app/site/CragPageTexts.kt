@@ -3,21 +3,16 @@ package io.github.solcott.activitytracker.app.site
 import io.github.solcott.activitytracker.app.segment.ConditionsCard
 import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.OfficialStatusTexts
-import io.github.solcott.activitytracker.app.segment.PhotoThumb
-import io.github.solcott.activitytracker.app.segment.ReportNote
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.TagToggle
 import io.github.solcott.activitytracker.app.segment.TrailReportTexts
 import io.github.solcott.activitytracker.app.segment.TrailStewardTexts
 import io.github.solcott.activitytracker.app.segment.morePhotos
 import io.github.solcott.activitytracker.app.segment.seeAllPhotos
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.CragConditions
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
-import io.github.solcott.activitytracker.lexicon.app.SiteReportView
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 import io.github.solcott.activitytracker.lexicon.app.closed
@@ -90,10 +85,10 @@ object CragPageTexts {
             lead = conditions?.lead?.let(::tag),
             leadLine = conditions?.takeIf { current }?.let { leadLine(it, now, zone) },
             tags = tagCounts(conditions),
-            note = conditions?.latestNote?.let { note(it, now, zone) },
+            note = conditions?.latestNote?.let { SiteReportTexts.note(it, now, zone) },
             empty = AppText.named("crag_conditions_none").takeUnless { current },
             emptyDetail = conditions?.takeUnless { current }?.let { lastReport(it, now, zone) },
-            photos = photos.map(::thumb).toImmutableList(),
+            photos = photos.map(SiteReportTexts::thumb).toImmutableList(),
             morePhotos = morePhotos(total, photos.size, STRIP),
             seeAll = seeAllPhotos(total, photos.size),
             offersReport = mayReport,
@@ -117,24 +112,11 @@ object CragPageTexts {
 
     /** Each of [conditions]' other tags with how many climbers gave it ("Damp · 2"). */
     private fun tagCounts(conditions: CragConditions?): ImmutableList<AppText> =
-        conditions
-            ?.tags
-            .orEmpty()
-            .map { AppText.named("trail_condition_count", tag(it.value), AppText.whole(it.climbers)) }
-            .toImmutableList()
+        SiteReportTexts.tagCounts(conditions?.tags, { tag(it.value) }, { it.climbers })
 
     /** "Last report: Wet, 3 weeks ago", for conditions no longer current; null when none was tagged. */
-    private fun lastReport(conditions: CragConditions, now: Instant, zone: TimeZone): AppText? {
-        val at = conditions.lastReportAt ?: return null
-        return AppText.joined(conditions.lastReportTags.orEmpty().map(::tag))?.let {
-            AppText.named("trail_conditions_last", it, TrailReportTexts.age(at, now, zone))
-        }
-    }
-
-    private fun note(report: SiteReportView, now: Instant, zone: TimeZone): ReportNote? =
-        report.note?.let { ReportNote(report.author.shownName, TrailReportTexts.age(report.indexedAt, now, zone), it) }
-
-    private fun thumb(image: ActivityMediaView.Image): PhotoThumb = PhotoThumb(image.fullsize, image.alt)
+    private fun lastReport(conditions: CragConditions, now: Instant, zone: TimeZone): AppText? =
+        SiteReportTexts.lastReport(conditions.lastReportAt, conditions.lastReportTags, ::tag, now, zone)
 
     /** The report sheet's subtitle: the crag's name. */
     fun subtitle(site: SiteView): AppText = AppText.written(site.currentName)

@@ -5,14 +5,15 @@ import io.github.solcott.activitytracker.app.segment.ResultChoice
 import io.github.solcott.activitytracker.app.segment.RouteBand
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.segment.RouteTick
+import io.github.solcott.activitytracker.app.segment.TrailReportTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.textFits
-import io.github.solcott.activitytracker.lexicon.app.textLength
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlinx.collections.immutable.ImmutableList
@@ -86,6 +87,9 @@ data class AddRouteList(
     val bands: List<RouteBand>
         get() = RouteTexts.bands(cragRoutes, cragSystem)
 
+    /** Whether the list shows the search's answers rather than the crag's routes: [typed], the field's text, isn't blank. */
+    fun searching(typed: String): Boolean = typed.isNotBlank()
+
     /** "Routes at Left Flank"; null with no crag. */
     val cragTitle: AppText?
         get() = cragName?.let { AppText.named("ticks_add_crag_routes", AppText.written(it)) }
@@ -118,7 +122,7 @@ data class TickSheet(
 
     /** The header's confirming action: Add for a new tick, Done for one being changed. */
     val confirmLabel: AppText
-        get() = AppText.named(if (existing) "ticks_sheet_done" else "ticks_sheet_add")
+        get() = AppText.named(if (existing) "action_done" else "ticks_sheet_add")
 
     /**
      * Result's choices: Onsight, Flash and Redpoint then More…, or with More… opened every route result; a boulder problem's four. A result
@@ -135,6 +139,10 @@ data class TickSheet(
                     ?.let { ResultChoice(it, RouteTexts.result(it), AppText.written("")) }
             return listed + listOfNotNull(unknown)
         }
+
+    /** Result's [choices] as described choices: each result's label, with its meaning under it when it has one. */
+    val options: List<ChoiceOption>
+        get() = choices.map { ChoiceOption(it.result, it.label, it.meaning.takeUnless { m -> m == NO_MEANING }) }
 
     /** Whether Felt like shows: only for a route graded in a known system. */
     val offersFelt: Boolean
@@ -158,6 +166,11 @@ data class TickSheet(
     /** Add or Done may be pressed: a result is chosen and the note fits. */
     val canConfirm: Boolean
         get() = result != null && noteFits
+
+    private companion object {
+        /** The meaning of a result this app doesn't know ([RouteTexts]' unknown result), which says nothing. */
+        val NO_MEANING: AppText = AppText.written("")
+    }
 }
 
 sealed interface TicksEvent {
@@ -214,13 +227,8 @@ object TicksTexts {
     /** The closed strip's line: "3 routes · hardest 5.11c", "2 routes", or "None". */
     fun summary(field: TicksField): AppText = RouteTexts.stripSummary(field.ticks.map { RouteTick(it.route, it.tick.result) })
 
-    /** "82 / 280" under the note. */
-    fun noteCount(note: String): AppText =
-        AppText.named(
-            "ticks_sheet_note_count",
-            AppText.whole(ActivityRecord.textLength(note.trim())),
-            AppText.whole(Tick.MAX_NOTE_GRAPHEMES),
-        )
+    /** "82 / 280" under the note, against a tick's limit, as a trail report's counter reads. */
+    fun noteCount(note: String): AppText = TrailReportTexts.noteCount(TrailReportTexts.noteLength(note), Tick.MAX_NOTE_GRAPHEMES)
 
     /** Whether [note] fits a tick's limit. */
     fun noteFits(note: String): Boolean = ActivityRecord.textFits(note.trim(), Tick.MAX_NOTE_GRAPHEMES)

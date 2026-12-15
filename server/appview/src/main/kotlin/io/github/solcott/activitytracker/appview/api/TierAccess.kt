@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.TierRow
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.rank
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
@@ -145,3 +146,11 @@ internal class TierTests(val public: Op<Boolean>, val followers: Op<Boolean>, va
 /** [author]'s effective follow of [subject] ([effectivelyFollows]), correlated to the outer query's columns: whose follow admits a tier. */
 private fun followExists(author: Expression<String>, subject: Expression<String>): Op<Boolean> =
     exists(Follows.select(Follows.uri).where { effectivelyFollows(author, subject) })
+
+/**
+ * The narrowest of an activity's [copies] that list something by tier (its ticks or its gear, one per origin and listing): the highest
+ * [Visibility.rank] of [visibility], a tie going to the activity record over a details record ([listedIn], `record` after `details`), then
+ * to the later [origin], so every read of the same copies picks the same one.
+ */
+internal fun <T> narrowestListing(copies: Iterable<T>, visibility: (T) -> String, listedIn: (T) -> String, origin: (T) -> String): T =
+    copies.maxWith(compareBy<T> { Visibility.rank(visibility(it)) }.thenBy(listedIn).thenBy(origin))

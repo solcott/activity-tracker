@@ -585,7 +585,7 @@ struct ConditionTagChips: View {
     var body: some View {
         FlowRow {
             ForEach(tags, id: \.value) { tag in
-                AppChip(filled: tag.selected) {
+                AppChip(selected: tag.selected) {
                     toggle(tag.value)
                 } label: {
                     HStack(spacing: 4) {
@@ -593,7 +593,6 @@ struct ConditionTagChips: View {
                         Text(tag.label)
                     }
                 }
-                .accessibilityAddTraits(tag.selected ? .isSelected : [])
             }
         }
         .padding(.vertical, 4)

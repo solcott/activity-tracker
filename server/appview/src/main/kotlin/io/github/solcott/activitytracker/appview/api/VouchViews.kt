@@ -14,7 +14,6 @@ import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
-import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
 import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
 import io.github.solcott.activitytracker.lexicon.app.VouchRelation
@@ -57,14 +56,13 @@ class VouchViews(
         if (viewer != null && isBlocked(viewer.value, actor)) actorNotFound(actor)
         val isClub = !Clubs.select(Clubs.did).where { Clubs.did eq actor }.empty()
         if (if (isClub) shownClubRow(actor, viewer) == null else !isAccountServed(actor, viewer)) actorNotFound(actor)
-        val pageSize = Paging.clamp(params.limit)
-        val offset = offsetOf(params.cursor)
         val graph = vouchGraphBy(listOf(actor)) ?: return@tx GetVouched.Output(emptyList())
-        val counted =
-            judgeVouches(graph, reservedNames())
-                .verdicts
-                .filter { it.counted && it.vouch.author == actor && (params.relation == null || it.vouch.relation == params.relation) }
-                .filter { viewer == null || !isBlocked(viewer.value, it.vouch.subject) }
+        val matching =
+            judgeVouches(graph, reservedNames()).verdicts.filter {
+                it.counted && it.vouch.author == actor && (params.relation == null || it.vouch.relation == params.relation)
+            }
+        val blocked = viewer?.let { blockedAmong(it.value, matching.map { verdict -> verdict.vouch.subject }) }.orEmpty()
+        val counted = matching.filter { it.vouch.subject !in blocked }
         val views = organizationViewsOf(counted.map { it.vouch.subject }, domains, avatars, clubImages)
         val rows =
             counted
@@ -84,8 +82,8 @@ class VouchViews(
                         { it.organization.did.value },
                     ),
                 )
-        val page = rows.drop(offset).take(pageSize)
-        GetVouched.Output(page, cursor = nextOffset(offset, pageSize, page.size))
+        val page = offsetPage(rows, params.limit, params.cursor)
+        GetVouched.Output(page.items, cursor = page.cursor)
     }
 
     /**
@@ -94,12 +92,11 @@ class VouchViews(
      */
     suspend fun ownVouches(viewer: Did, params: GetOwnVouches.Params): GetOwnVouches.Output = db.tx {
         val author = callerOf(viewer, params.`as`)
-        val pageSize = Paging.clamp(params.limit)
-        val offset = offsetOf(params.cursor)
         val graph = checkNotNull(vouchGraphBy(listOf(author), always = true))
         val judged = judgeVouches(graph, reservedNames())
         val verdicts = judged.verdicts.filter { it.vouch.author == author }.sortedByDescending { it.vouch.createdAt }
-        val page = verdicts.drop(offset).take(pageSize)
+        val paged = offsetPage(verdicts, params.limit, params.cursor)
+        val page = paged.items
         val views = organizationViewsOf(page.map { it.vouch.subject }, domains, avatars, clubImages)
         val vouches = page.map { verdict ->
             val vouch = verdict.vouch
@@ -120,7 +117,7 @@ class VouchViews(
                 mayVouch = vouch.mayVouch.takeIf { it.isNotEmpty() }?.sortedBy(::kindOrder),
             )
         }
-        GetOwnVouches.Output(vouches, scope = scopeOf(judged, author), cursor = nextOffset(offset, pageSize, page.size))
+        GetOwnVouches.Output(vouches, scope = scopeOf(judged, author), cursor = paged.cursor)
     }
 
     /**
@@ -136,10 +133,9 @@ class VouchViews(
         val graph = vouchGraphBy(listOf(author)) ?: return@tx SearchVouchable.Output(emptyList())
         val judged = judgeVouches(graph, reservedNames())
         val scope = graph.scopeOf(author) { judged.shownNames[it] } ?: return@tx SearchVouchable.Output(emptyList())
-        val found =
-            (organizationAccountsMatching(q, limit) + organizationClubsMatching(q, limit)).distinct().filter {
-                !isBlocked(viewer.value, it)
-            }
+        val matched = (organizationAccountsMatching(q, limit) + organizationClubsMatching(q, limit)).distinct()
+        val blocked = blockedAmong(viewer.value, matched)
+        val found = matched.filter { it !in blocked }
         val facts = orgFactsOf(found)
         val views = organizationViewsOf(found, domains, avatars, clubImages)
         val reserved = reservedNames()

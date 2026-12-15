@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.traildatasets
 
-import java.text.BreakIterator
 import kotlinx.serialization.Serializable
 
 /**
@@ -23,26 +22,26 @@ data class DatasetStatus(
      */
     val org: String? = null,
 ) {
-    private val table: Map<String, String> by lazy { values.entries.associate { normalized(it.key) to it.value } }
+    private val table: StateTable by lazy { StateTable(values) }
 
     /** The state [value], a feature's field as published, stands for. */
-    fun stateOf(value: String?): String = value?.let { table[normalized(it)] } ?: OfficialState.UNKNOWN
+    fun stateOf(value: String?): String = table.stateOf(value)
 
     /** The first thing wrong with this block; null when it's usable. */
     @Suppress("ReturnCount") // One check per rule of the block.
     fun problem(): String? {
         if (field.isBlank()) return "status has a blank field"
         if (source.isBlank()) return "status has no source"
-        if (graphemes(source.trim()) > MAX_SOURCE_GRAPHEMES) return "status source longer than $MAX_SOURCE_GRAPHEMES graphemes"
+        if (!DatasetChecks.sourceFits(source)) return "status source longer than $MAX_SOURCE_GRAPHEMES graphemes"
         if (values.isEmpty()) return "status has no values"
         values.values
             .firstOrNull { it !in OfficialState.all }
             ?.let {
                 return "status maps to $it, which isn't one of ${OfficialState.all.joinToString()}"
             }
-        if (intervalMinutes !in MIN_INTERVAL_MINUTES..MAX_INTERVAL_MINUTES)
+        if (!DatasetChecks.intervalFits(intervalMinutes))
             return "status interval of $intervalMinutes minutes is outside $MIN_INTERVAL_MINUTES to $MAX_INTERVAL_MINUTES"
-        if (org != null && !DID.matches(org)) return "status org $org isn't a DID"
+        if (org != null && !DatasetChecks.isDid(org)) return "status org $org isn't a DID"
         return null
     }
 
@@ -50,16 +49,6 @@ data class DatasetStatus(
         const val MAX_SOURCE_GRAPHEMES = 100
         const val MIN_INTERVAL_MINUTES = 5
         const val MAX_INTERVAL_MINUTES = 24 * 60
-        private val DID = Regex("^did:[a-z]+:[A-Za-z0-9._:%-]{1,2000}$")
-
-        private fun normalized(value: String): String = value.trim().lowercase()
-
-        private fun graphemes(text: String): Int {
-            val breaks = BreakIterator.getCharacterInstance().apply { setText(text) }
-            var count = 0
-            while (breaks.next() != BreakIterator.DONE) count++
-            return count
-        }
     }
 }
 

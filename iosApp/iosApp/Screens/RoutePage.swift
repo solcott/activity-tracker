@@ -44,13 +44,10 @@ struct RoutePage: View {
             }
         } row: { ascent in
             RankRow(
-                rank: AppText.Companion.shared.written(text: ""), accented: false, athlete: ascent.athlete,
-                detail: state.ascentDetail(ascent: ascent),
-                value: AppStrings.string(state.ascentResult(ascent: ascent)), own: state.isOwn(ascent: ascent),
-                note: state.ascentNote(ascent: ascent), showsRank: false,
-                trailing: AnyView(ResultChip(result: ascent.tick.result, boulder: state.boulder))
+                athlete: ascent.athlete, detail: state.ascentDetail(ascent: ascent), own: state.isOwn(ascent: ascent),
+                note: state.ascentNote(ascent: ascent), opens: { send(RouteEvent.OpenAscent(ascent: ascent)) }
             ) {
-                send(RouteEvent.OpenAscent(ascent: ascent))
+                ResultChip(result: ascent.tick.result, boulder: state.boulder)
             }
         } empty: {
             EmptyMessage(.routeAscentsNone)

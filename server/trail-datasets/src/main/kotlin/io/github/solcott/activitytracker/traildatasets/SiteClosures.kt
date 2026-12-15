@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.traildatasets
 
-import java.text.BreakIterator
 import java.time.DateTimeException
 import java.time.Instant
 import java.time.MonthDay
@@ -31,15 +30,16 @@ data class SiteClosures(
     @Suppress("ReturnCount", "CyclomaticComplexMethod") // One check per rule of the block.
     fun problem(): String? {
         if (kind !in KINDS) return "siteClosures kind $kind isn't one of ${KINDS.joinToString()}"
-        if (reason.isBlank() || graphemes(reason.trim()) > MAX_REASON_GRAPHEMES) return "siteClosures reason is blank or too long"
-        if (source.isBlank() || graphemes(source.trim()) > DatasetStatus.MAX_SOURCE_GRAPHEMES) {
+        if (reason.isBlank() || DatasetChecks.graphemes(reason.trim()) > MAX_REASON_GRAPHEMES)
+            return "siteClosures reason is blank or too long"
+        if (source.isBlank() || !DatasetChecks.sourceFits(source)) {
             return "siteClosures source is blank or too long"
         }
-        if (intervalMinutes !in DatasetStatus.MIN_INTERVAL_MINUTES..DatasetStatus.MAX_INTERVAL_MINUTES) {
+        if (!DatasetChecks.intervalFits(intervalMinutes)) {
             return "siteClosures interval of $intervalMinutes minutes is outside " +
                 "${DatasetStatus.MIN_INTERVAL_MINUTES} to ${DatasetStatus.MAX_INTERVAL_MINUTES}"
         }
-        if (org != null && !DID.matches(org)) return "siteClosures org $org isn't a DID"
+        if (org != null && !DatasetChecks.isDid(org)) return "siteClosures org $org isn't a DID"
         if ((status == null) == (season == null)) return "siteClosures needs exactly one of status and season"
         status?.problem()?.let {
             return it
@@ -60,24 +60,16 @@ data class SiteClosures(
 
         /** How far around a point feature it closes, in metres. */
         const val POINT_RADIUS_M = 100.0
-        private val DID = Regex("^did:[a-z]+:[A-Za-z0-9._:%-]{1,2000}$")
-
-        private fun graphemes(text: String): Int {
-            val breaks = BreakIterator.getCharacterInstance().apply { setText(text) }
-            var count = 0
-            while (breaks.next() != BreakIterator.DONE) count++
-            return count
-        }
     }
 }
 
 /** A closure layer's live status field: which [field] holds each area's state, and the table from its values to [OfficialState]s. */
 @Serializable
 data class ClosureStatus(val field: String, val values: Map<String, String>) {
-    private val table: Map<String, String> by lazy { values.entries.associate { it.key.trim().lowercase() to it.value } }
+    private val table: StateTable by lazy { StateTable(values) }
 
     /** The state [value], a feature's field as published, stands for; unlisted and blank are [OfficialState.UNKNOWN]. */
-    fun stateOf(value: String?): String = value?.let { table[it.trim().lowercase()] } ?: OfficialState.UNKNOWN
+    fun stateOf(value: String?): String = table.stateOf(value)
 
     fun problem(): String? =
         when {

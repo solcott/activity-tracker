@@ -161,17 +161,20 @@ class SiteReports(
 data class SiteReportChanges(val posted: List<SiteReportView> = emptyList(), val deleted: Set<String> = emptySet())
 
 /**
- * [served] crag conditions with [changes] laid over them at [now]: a report posted within [POSTED_GRACE] that is newer than the AppView's
- * newest counted one adds the athlete as a climber (once), its tags to their climbers and the lead to the tag most climbers name (its own
- * breaking a tie), its note as the latest, and its photos first. A deleted report's note leaves; counts and photos catch up with the
- * AppView.
+ * [served] crag conditions with [changes] laid over them at [now]: a report the AppView hasn't counted yet ([postedReports]) adds the
+ * athlete as a climber unless a report of theirs from this session is counted already, its tags to their climbers and the lead to the tag
+ * most climbers name (its own breaking a tie), its note as the latest, and its photos first. A deleted report's note leaves; counts and
+ * photos catch up with the AppView.
  */
 internal fun applySiteReportChanges(served: CragConditions?, changes: SiteReportChanges, now: Instant): CragConditions? {
-    val pending = changes.posted.filter { now - it.indexedAt < POSTED_GRACE && (served?.latestAt?.let { at -> at < it.indexedAt } ?: true) }
-    if (served == null && pending.isEmpty()) return null
+    val posted =
+        postedReports(changes.posted, changes.deleted, served?.latestAt, now, { it.indexedAt }, { it.uri.value }) {
+            it.conditions.isNotEmpty()
+        }
+    if (served == null && posted.pending.isEmpty()) return null
     var shown = served ?: CragConditions(climbers = 0, tags = emptyList(), photoCount = 0)
-    var counted = false
-    for (report in pending.sortedBy { it.indexedAt }) {
+    var counted = posted.authorCounted
+    for (report in posted.pending) {
         shown = shown.withReport(report, counted)
         if (report.conditions.isNotEmpty()) counted = true
     }

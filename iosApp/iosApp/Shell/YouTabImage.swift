@@ -10,7 +10,12 @@ enum YouTabImage {
     static let size: CGFloat = 26
 
     @MainActor static func render(_ photo: UIImage, selected: Bool, scale: CGFloat) -> UIImage? {
-        let renderer = ImageRenderer(content: YouTabAvatar(photo: photo, selected: selected))
+        render(YouTabAvatar(photo: photo, selected: selected), scale: scale)
+    }
+
+    /// `content` drawn into an image at `scale`, kept in its own colours so a tab bar or sidebar doesn't tint it (a sidebar club's logo).
+    @MainActor static func render(_ content: some View, scale: CGFloat) -> UIImage? {
+        let renderer = ImageRenderer(content: content)
         renderer.scale = scale
         return renderer.uiImage?.withRenderingMode(.alwaysOriginal)
     }

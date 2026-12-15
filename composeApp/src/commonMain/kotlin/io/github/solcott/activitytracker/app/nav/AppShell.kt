@@ -67,8 +67,6 @@ import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.ui.YouAvatar
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalContentAlignment
@@ -87,6 +85,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.shellColors
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
+import io.github.solcott.activitytracker.app.ui.shellAddItems
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -94,7 +93,6 @@ import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.data.clubs.SidebarClub
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The signed-in app's navigation chrome around [content] (the navigable screens): on phones and narrow windows an attached dusk bar
@@ -173,10 +171,7 @@ fun AppShell(
     }
     val shellAdd = rememberShellAdd()
     val addLabel = ShellAddChoices.label().string()
-    val addItems =
-        ShellAddChoices.choices(canRecord)
-            .map { choice -> AppMenuItem(choice.label.string(), addIcon(choice.kind)) { navigator.goTo(addScreen(choice.kind)) } }
-            .toImmutableList()
+    val addItems = shellAddItems(canRecord) { navigator.goTo(addScreen(it)) }
     val hideAdd = with(LocalDensity.current) { remember { AddScrollHider(ADD_HIDE_AFTER.toPx()) } }
     // A new page shows Add again, whatever the last one was scrolled to.
     SideEffect(backStack.topRecord?.key) { hideAdd.reset() }
@@ -452,14 +447,6 @@ private fun addScreen(kind: ShellAddKind): Screen =
         ShellAddKind.Record -> RecordScreen
         ShellAddKind.Manual -> ManualActivityScreen
         ShellAddKind.Import -> ImportActivityScreen()
-    }
-
-/** An Add choice's icon. */
-private fun addIcon(kind: ShellAddKind): AppIcon =
-    when (kind) {
-        ShellAddKind.Record -> AppIcon.Record
-        ShellAddKind.Manual -> AppIcon.ManualEntry
-        ShellAddKind.Import -> AppIcon.Import
     }
 
 /**

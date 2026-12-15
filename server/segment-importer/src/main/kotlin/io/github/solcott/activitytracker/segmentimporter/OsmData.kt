@@ -13,7 +13,6 @@ import io.github.solcott.activitytracker.lexicon.app.StagedAmenity
 import io.github.solcott.activitytracker.lexicon.textFits
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.location.pointE7
 import java.net.URI
@@ -153,7 +152,23 @@ internal class ElementPoints(data: OsmData) {
             }
             .distinct()
 
+    /** [way]'s outline when it's closed and has at least [MIN_RING_NODES] nodes with known positions; else null. */
+    fun ringOf(way: OsmWay): List<GeoPoint>? =
+        way.nodes
+            .takeIf { it.size >= MIN_RING_NODES && it.first() == it.last() }
+            ?.toList()
+            ?.mapNotNull(::pointOf)
+            ?.takeIf { it.size >= MIN_RING_NODES }
+
+    /** [relation]'s outer ways: its way members, but its `inner` rings, that were read. */
+    fun outerWaysOf(relation: OsmRelation): List<OsmWay> =
+        relation.members.filter { it.type == OsmMember.Type.WAY && it.role != "inner" }.mapNotNull { waysById[it.ref] }
+
     private fun pointOf(id: Long): GeoPoint? = coords[id] ?: nodesById[id]?.let { GeoPoint(it.lat, it.lng) }
+
+    private companion object {
+        const val MIN_RING_NODES = 4
+    }
 }
 
 /**
@@ -187,10 +202,7 @@ internal object DiveSiteRadius {
 
     fun of(tags: Map<String, String>, centre: GeoPoint, points: List<GeoPoint>): Int =
         when {
-            points.size > 1 -> {
-                val farthest = points.maxOf { SegmentGeometry.distanceMeters(centre, it) }
-                (farthest.roundToInt() + SLACK_M).coerceIn(MIN_OUTLINE_M, MAX_M)
-            }
+            points.size > 1 -> checkNotNull(outlineRadius(centre, points, SLACK_M, MIN_OUTLINE_M, MAX_M))
             matches(tags, WRECK) -> WRECK_M
             DiveSiteTags.typeOf(tags) != null -> CAVE_M
             matches(tags, REEF) -> REEF_M

@@ -16,3 +16,16 @@ enum RouteColors {
     static let end = Color(red: 0xE5 / 255, green: 0x39 / 255, blue: 0x35 / 255)
     static let gap = Color(red: 1, green: 0xA0 / 255, blue: 0)
 }
+
+extension Color {
+    /// An ARGB value from Kotlin (a shell colour) as an sRGB colour.
+    init(argb: Int64) {
+        func channel(_ shift: Int64) -> Double { Double((argb >> shift) & 0xFF) / 255 }
+        self.init(.sRGB, red: channel(16), green: channel(8), blue: channel(0), opacity: channel(24))
+    }
+
+    /// An opaque RGB value from Kotlin (a club's avatar colour) as an sRGB colour.
+    init(rgb: Int64) {
+        self.init(argb: 0xFF00_0000 | (rgb & 0xFF_FFFF))
+    }
+}

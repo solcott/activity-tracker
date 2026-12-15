@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
+import io.github.solcott.activitytracker.location.pointE7
 import kotlin.time.Duration.Companion.days
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
@@ -257,7 +258,7 @@ private fun JdbcTransaction.sitesAt(uris: List<String>): Map<String, Pair<Int, I
  */
 private fun JdbcTransaction.linesOf(uris: Collection<String>): Map<String, List<List<GeoPoint>>> {
     val (sites, trails) = uris.partition(::isSite)
-    val siteLines = sitesAt(sites).map { (uri, at) -> uri to listOf(listOf(GeoPoint(at.first / E7, at.second / E7))) }
+    val siteLines = sitesAt(sites).map { (uri, at) -> uri to listOf(listOf(pointE7(at.first, at.second))) }
     val (segments, paths) = trails.partition(::isSegment)
     val segmentLines = segments.inChunks { chunk ->
         Segments.select(Segments.uri, Segments.line)
@@ -275,8 +276,6 @@ private fun JdbcTransaction.linesOf(uris: Collection<String>): Map<String, List<
     }
     return (segmentLines + pathLines + siteLines).toMap()
 }
-
-private const val E7 = 1e7
 
 private fun JdbcTransaction.boxesIn(table: BoxedLineTable, uri: Column<String>, uris: List<String>): Map<String, StewardBox> =
     uris

@@ -22,8 +22,6 @@ import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -88,17 +86,10 @@ private fun AddRoute(add: AddRouteList, enabled: Boolean, send: (TicksEvent) -> 
             Text(TicksTexts.addTitle.string(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             AppTextButton(onClick = { send(TicksEvent.CloseAdd) }) { Text(stringResource(Res.string.action_cancel)) }
         }
-        AppTextField(
-            state = add.query,
-            label = TicksTexts.search.string(),
-            placeholder = TicksTexts.searchHint.string(),
-            enabled = enabled,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        val searching = add.query.text.isNotBlank()
+        StripSearch(add.query, TicksTexts.search, TicksTexts.searchHint, enabled, Modifier.fillMaxWidth())
+        val searching = add.searching(add.query.text.toString())
         when {
-            searching && add.noResults -> Muted(TicksTexts.noResults.string())
+            searching && add.noResults -> QuietLine(TicksTexts.noResults)
             searching -> add.results.forEach { RouteRow(it, onClick = { pick(it.uri.value) }.takeIf { enabled }) }
             add.loading -> AppProgressIndicator(Modifier.padding(8.dp).align(Alignment.CenterHorizontally), small = true)
             else -> {
@@ -119,11 +110,6 @@ private fun AddRoute(add: AddRouteList, enabled: Boolean, send: (TicksEvent) -> 
             }
         }
     }
-}
-
-@Composable
-private fun Muted(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The tick sheet over the form, committing from its header: Cancel, the route's name, Add or Done. */
@@ -153,14 +139,10 @@ fun TickSheetContent(sheet: TickSheet, send: (TicksEvent) -> Unit, modifier: Mod
             Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            sheet.line(LocalUnitSystem.current)?.let { Muted(it.string()) }
+            sheet.line(LocalUnitSystem.current)?.let { QuietLine(it) }
             Column {
                 AppSectionHeader(TicksTexts.result.string(), inset = 0.dp)
-                val choices =
-                    sheet.choices.map { choice ->
-                        AppChoice(choice.result, choice.label.string(), choice.meaning.string().takeIf { it.isNotBlank() })
-                    }
-                AppChoiceList(choices.toImmutableList(), sheet.result, onSelect = { send(TicksEvent.ChooseResult(it)) })
+                ChoiceOptions(sheet.options.toImmutableList(), sheet.result, onSelect = { send(TicksEvent.ChooseResult(it)) })
             }
             if (sheet.offersFelt) FeltLike(sheet, send)
             AppTextField(
@@ -206,6 +188,6 @@ private fun FeltLike(sheet: TickSheet, send: (TicksEvent) -> Unit) {
                 enabled = sheet.canFeltHarder,
             )
         }
-        sheet.feltGiven?.let { Muted(it.string()) }
+        sheet.feltGiven?.let { QuietLine(it) }
     }
 }

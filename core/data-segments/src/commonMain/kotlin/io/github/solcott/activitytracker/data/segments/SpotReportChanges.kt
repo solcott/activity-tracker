@@ -8,17 +8,20 @@ import io.github.solcott.activitytracker.lexicon.app.SpotConditions
 import kotlin.time.Instant
 
 /**
- * [served] spot conditions with [changes] laid over them at [now] (sites/water-spots): a report posted within [POSTED_GRACE] that is newer
- * than the AppView's newest counted one adds the athlete as a reporter (once), leads each group it answers that had no lead or names the
- * lead again (one more reporter), adds its hazards, gives the water temperature when none was served, and puts its note and photos first. A
- * deleted report's note leaves; the rest catches up with the AppView.
+ * [served] spot conditions with [changes] laid over them at [now] (sites/water-spots): a report the AppView hasn't counted yet
+ * ([postedReports]) adds the athlete as a reporter unless a report of theirs from this session is counted already, leads each group it
+ * answers that had no lead or names the lead again (one more reporter), adds its hazards, gives the water temperature when none was served,
+ * and puts its note and photos first. A deleted report's note leaves; the rest catches up with the AppView.
  */
 internal fun applySpotReportChanges(served: SpotConditions?, changes: SiteReportChanges, now: Instant): SpotConditions? {
-    val pending = changes.posted.filter { now - it.indexedAt < POSTED_GRACE && (served?.latestAt?.let { at -> at < it.indexedAt } ?: true) }
-    if (served == null && pending.isEmpty()) return null
+    val posted =
+        postedReports(changes.posted, changes.deleted, served?.latestAt, now, { it.indexedAt }, { it.uri.value }) {
+            it.conditions.isNotEmpty() || it.waterTemp != null
+        }
+    if (served == null && posted.pending.isEmpty()) return null
     var shown = served ?: SpotConditions(groups = emptyList(), hazards = emptyList(), reporters = 0, photoCount = 0)
-    var counted = false
-    for (report in pending.sortedBy { it.indexedAt }) {
+    var counted = posted.authorCounted
+    for (report in posted.pending) {
         shown = shown.withReport(report, counted)
         if (report.conditions.isNotEmpty() || report.waterTemp != null) counted = true
     }

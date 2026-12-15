@@ -80,14 +80,52 @@ struct AppMenuChipChevron: View {
 /// the list, or it is the one chosen), as the shared filter chip is selected or not. A chip that opens a menu is `AppMenuChip`.
 struct AppChip<Label: View>: View {
     let filled: Bool
+    /// Whether VoiceOver reads the filled chip as selected: a choice among chips, not a filter that only narrows.
+    private let marksSelected: Bool
     let action: () -> Void
-    @ViewBuilder let label: () -> Label
+    let label: () -> Label
+
+    init(filled: Bool, action: @escaping () -> Void, @ViewBuilder label: @escaping () -> Label) {
+        self.filled = filled
+        marksSelected = false
+        self.action = action
+        self.label = label
+    }
+
+    /// A chip that is one of several choices, filled while `selected` and read as selected then.
+    init(selected: Bool, action: @escaping () -> Void, @ViewBuilder label: @escaping () -> Label) {
+        filled = selected
+        marksSelected = true
+        self.action = action
+        self.label = label
+    }
 
     var body: some View {
         Button(action: action) {
             label().lineLimit(1).chipLabel(filled: filled)
         }
         .chipStyle(filled: filled)
+        .accessibilityAddTraits(marksSelected && filled ? .isSelected : [])
+    }
+}
+
+/// Choices as chips (ui/ios-design-system), one per item, each filled and read as selected while `isChosen` says so, a tap sending it to
+/// `choose`; they go in a `FlowRow`, which wraps them.
+struct ChipChoices<Item, ID: Hashable, Label: View>: View {
+    let items: [Item]
+    let id: KeyPath<Item, ID>
+    let isChosen: (Item) -> Bool
+    let choose: (Item) -> Void
+    @ViewBuilder let label: (Item) -> Label
+
+    var body: some View {
+        ForEach(items, id: id) { item in
+            AppChip(selected: isChosen(item)) {
+                choose(item)
+            } label: {
+                label(item)
+            }
+        }
     }
 }
 

@@ -437,7 +437,7 @@ private struct RecentSportChips: View {
         FlowRow {
             ForEach(field.recentChoices(outdoorOnly: true, count: 4), id: \.key) { type in
                 let chosen = type.key == field.selected.key
-                AppChip(filled: chosen) {
+                AppChip(selected: chosen) {
                     field.eventSink(ActivityTypeEvent.Select(type: type))
                 } label: {
                     Label {
@@ -447,7 +447,6 @@ private struct RecentSportChips: View {
                     }
                 }
                 .tint(chosen ? .accentColor : .primary)
-                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
             AppChip(filled: false) {
                 choosing = true

@@ -75,18 +75,21 @@ struct WeekPillView: View {
                 week.map { Text(YourWeekTexts.shared.spoken(week: $0, units: stats.units)) } ?? Text(YourWeekTexts.shared.kicker()))
             // The phone records; Record leads Add's choices.
             ShellAddMenu(canRecord: true, choose: add) {
-                Image(AppIcon.add)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(ShellColors.dusk)
-                    .frame(width: 32, height: 32)
-                    .background(ShellColors.onDusk, in: Circle())
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+                PillDisc(image: Image(AppIcon.add))
             }
         }
         .padding(.leading, 18)
         .padding(.trailing, 4)
         .duskPill()
+    }
+}
+
+/// A pill's round button: its glyph in dusk on a white disc (Add, Pause and Resume).
+private struct PillDisc: View {
+    let image: Image
+
+    var body: some View {
+        ShellDisc(image: image, size: 32, font: .system(size: 15, weight: .bold), ink: ShellColors.dusk, ground: ShellColors.onDusk)
     }
 }
 
@@ -100,19 +103,11 @@ private struct MiniBars: View {
         HStack(alignment: .bottom, spacing: 3) {
             ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in
                 Capsule()
-                    .fill(colour(bar))
-                    .frame(width: 5, height: bar.active ? max(full * CGFloat(bar.fraction), empty) : empty)
+                    .fill(ShellColors.bar(bar))
+                    .frame(width: 5, height: bar.height(full: full, empty: empty))
             }
         }
         .frame(height: full, alignment: .bottom)
-    }
-
-    private func colour(_ bar: WeekBar) -> Color {
-        switch bar.day {
-        case .Today: ShellColors.barToday
-        case .Future: ShellColors.barFuture
-        default: bar.active ? ShellColors.barPast : ShellColors.barEmpty
-        }
     }
 }
 
@@ -153,13 +148,7 @@ struct RecordingPillView: View {
             .accessibilityHint(Text(RecordingPillTexts.shared.opensRecord))
             .accessibilityAddTraits(.isButton)
             Button(action: pill.paused ? resume : pause) {
-                Image(systemName: pill.paused ? "play.fill" : "pause.fill")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(ShellColors.dusk)
-                    .frame(width: 32, height: 32)
-                    .background(ShellColors.onDusk, in: Circle())
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+                PillDisc(image: Image(systemName: pill.paused ? "play.fill" : "pause.fill"))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(RecordingPillTexts.shared.action(pill: pill)))

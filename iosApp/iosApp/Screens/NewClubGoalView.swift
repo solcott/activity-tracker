@@ -98,13 +98,11 @@ struct NewClubGoalView: View {
 
     /// One sport as a chip; nil is every club sport.
     private func sportChip(_ sport: String?) -> some View {
-        let chosen = state.isSportChosen(sport: sport)
-        return AppChip(filled: chosen) {
+        AppChip(selected: state.isSportChosen(sport: sport)) {
             send(NewClubGoalEvent.SportChosen(sport: sport))
         } label: {
             Text(state.sportName(sport: sport))
         }
-        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     private func send(_ event: any NewClubGoalEvent) {

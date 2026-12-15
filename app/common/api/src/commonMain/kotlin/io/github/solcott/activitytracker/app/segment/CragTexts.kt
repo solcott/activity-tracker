@@ -34,6 +34,15 @@ data class SignGrades(val boulder: Boolean, val low: String?, val high: String?)
             }
 }
 
+/**
+ * The glyph a crag shows on its sign's tile and its row's swatch (sites/crags): the [Carabiner], or a boulder field's [Boulder]. [drawable]
+ * names its image in both UIs' resources.
+ */
+enum class CragGlyph(val drawable: String) {
+    Carabiner("ic_carabiner"),
+    Boulder("ic_boulder"),
+}
+
 /** What the apps say about a crag's climbing (sites/crags, DESIGN.md "Place sign"): its kicker, styles, grades and counts. */
 @Suppress("TooManyFunctions") // One per line of the crag sign, row and About, which both UIs ask by name.
 object CragTexts {
@@ -43,6 +52,9 @@ object CragTexts {
     /** Whether [climbing] is a boulder field's: bouldering alone. */
     fun isBoulderField(climbing: SiteClimbing?): Boolean =
         climbing?.styles?.let { it.isNotEmpty() && it.all { s -> s == ClimbingStyle.BOULDER } } == true
+
+    /** A crag's glyph: a boulder field's boulder, else the carabiner. */
+    fun glyph(boulder: Boolean): CragGlyph = if (boulder) CragGlyph.Boulder else CragGlyph.Carabiner
 
     /** A style's name ("Sport", "Top rope"); null for a style this app doesn't know. */
     fun style(style: String): AppText? = style.takeIf { it in ClimbingStyle.all }?.let { AppText.named("climbing_style_$it") }

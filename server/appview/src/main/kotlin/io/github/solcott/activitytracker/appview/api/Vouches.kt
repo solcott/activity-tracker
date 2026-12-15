@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.VouchRelation
 import io.github.solcott.activitytracker.lexicon.app.VouchStatus
 import io.github.solcott.activitytracker.lexicon.app.VouchedCount
 import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.pointE7
 import java.text.Normalizer
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -272,7 +273,7 @@ internal fun JdbcTransaction.orgFactsOf(dids: Collection<String>): Map<String, O
         club?.let(clubs::get)?.let { row ->
             val lat = row[Clubs.homeLat]
             val lng = row[Clubs.homeLng]
-            if (lat != null && lng != null) GeoPoint(lat / E7, lng / E7) else null
+            if (lat != null && lng != null) pointE7(lat, lng) else null
         }
     return dids
         .distinct()
@@ -304,8 +305,6 @@ internal fun JdbcTransaction.orgFactsOf(dids: Collection<String>): Map<String, O
         }
         .associateBy { it.did }
 }
-
-private const val E7 = 1e7
 
 /**
  * [graph] judged with names as shown here ([judgeVouches]): [vouchedRoots], per organization, the roots whose vouches (direct or through a

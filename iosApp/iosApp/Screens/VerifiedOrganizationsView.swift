@@ -73,14 +73,10 @@ struct VerifiedOrganizationsView: View {
             let reason = state.reason(found: found)
             let org = found.organization
             let name = state.nameOf(found: found)
-            AppItemRow(
-                Text(verbatim: name), lines: [Text(reason ?? VouchTexts.shared.memberLine(org: org))],
-                opens: reason == nil ? { send(VerifiedOrganizationsEvent.Pick(found: found)) } : nil
-            ) {
-                ClubAvatar(did: org.did.value, name: name, avatar: org.avatar)
-            } trailing: {
-                EmptyView()
-            }
+            OrganizationRow(
+                did: org.did.value, name: name, avatar: org.avatar, lines: [Text(reason ?? VouchTexts.shared.memberLine(org: org))],
+                picks: true, opens: reason == nil ? { send(VerifiedOrganizationsEvent.Pick(found: found)) } : nil
+            )
             .opacity(reason == nil ? 1 : 0.6)
         } empty: {
             EmptyMessage(VouchTexts.shared.searchEmpty)

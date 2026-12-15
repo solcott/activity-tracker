@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.db.ModerationAccess
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.Paths
+import io.github.solcott.activitytracker.appview.db.ReportTables
 import io.github.solcott.activitytracker.appview.db.likeContains
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.IMAGES
@@ -229,8 +230,8 @@ private fun JdbcTransaction.isPublicActivityMedia(did: String, cid: String): Boo
                 (GearItems.visibility eq Visibility.PUBLIC) and servedToAll(GearItems.authorDid, GearItems.uri, GearItems.cid)
             }
             .empty() ||
-        isServedTrailReportPhoto(did, cid) ||
-        isServedSiteReportPhoto(did, cid) ||
+        isServedReportPhoto(ReportTables.TRAIL, did, cid) ||
+        isServedReportPhoto(ReportTables.SITE, did, cid) ||
         isServedPathPhoto(did, cid)
 
 /**

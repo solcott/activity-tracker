@@ -16,9 +16,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.index.quadtree.Quadtree
+import org.locationtech.jts.index.strtree.STRtree
+import org.maplibre.spatialk.geojson.GeoJson
+import org.maplibre.spatialk.geojson.Geometry
+import org.maplibre.spatialk.geojson.Point
 
 /** How a NOAA charted wreck is credited and licensed: NOAA chart data is a US government work, in the public domain. */
 internal const val NOAA_ATTRIBUTION = "NOAA Office of Coast Survey, Electronic Navigational Charts"
@@ -106,12 +110,12 @@ internal fun readNoaaWrecks(lines: Sequence<String>): List<NoaaWreck> =
         }
         .toList()
 
-/** A GeoJSON Point's position, or null for another geometry, none, or coordinates out of range. */
+/** A GeoJSON Point's position, read by spatialk, or null for another geometry, none, a malformed one, or coordinates out of range. */
 private fun pointOf(geometry: JsonElement?): GeoPoint? {
-    val obj = (geometry as? JsonObject)?.takeIf { (it["type"] as? JsonPrimitive)?.contentOrNull == "Point" }
-    val coords = obj?.get("coordinates")?.jsonArray?.map { it.jsonPrimitive.doubleOrNull }
-    val lng = coords?.getOrNull(0)?.takeIf { it in LONGITUDES }
-    val lat = coords?.getOrNull(1)?.takeIf { it in LATITUDES }
+    val obj = geometry as? JsonObject
+    val point = obj?.let { runCatching { GeoJson.jsonFormat.decodeFromJsonElement(Geometry.serializer(), it) }.getOrNull() } as? Point
+    val lng = point?.coordinates?.longitude?.takeIf { it in LONGITUDES }
+    val lat = point?.coordinates?.latitude?.takeIf { it in LATITUDES }
     return if (lat != null && lng != null) GeoPoint(lat, lng) else null
 }
 
@@ -181,10 +185,19 @@ internal fun noaaWreckSites(wrecks: List<NoaaWreck>, maxDepthM: Int, names: Name
             .mapNotNull { wreck -> noaaWreckName(wreck)?.let { wreck to it } }
             .sortedWith(compareBy({ it.first.band.ordinal }, { idOf(it.first.at) }))
     val kept = mutableListOf<Pair<NoaaWreck, String>>()
+    // Kept wrecks by position, grown as they're kept, so a candidate is compared only with those near it.
+    val keptIndex = Quadtree()
     for (candidate in named) {
         val (wreck, name) = candidate
-        val same = kept.any { (other, otherName) -> near(other.at, wreck.at, NOAA_SAME_NAME_M) && names.agree(name, otherName) }
-        if (!same) kept += candidate
+        val same =
+            keptIndex.query(NearBox.around(wreck.at, NOAA_SAME_NAME_M)).any { i ->
+                val (other, otherName) = kept[i as Int]
+                near(other.at, wreck.at, NOAA_SAME_NAME_M) && names.agree(name, otherName)
+            }
+        if (!same) {
+            keptIndex.insert(Envelope(wreck.at.lng, wreck.at.lng, wreck.at.lat, wreck.at.lat), kept.size)
+            kept += candidate
+        }
     }
     return kept.map { (wreck, name) ->
         SiteEntry(
@@ -219,13 +232,22 @@ internal data class WreckSplit(val kept: List<SiteEntry>, val duplicates: Int, v
  */
 internal fun noaaWrecksBesides(wrecks: List<SiteEntry>, osm: List<SiteEntry>, names: NameAgreement): WreckSplit {
     val dives = osm.filter { it.kind == SiteKind.DIVE }.map { it to it.point() }
+    val divesIndex =
+        STRtree().apply {
+            dives.forEachIndexed { i, (_, p) -> insert(Envelope(p.lng, p.lng, p.lat, p.lat), i) }
+            build()
+        }
     val kept = mutableListOf<SiteEntry>()
     val review = mutableListOf<WreckReview>()
     var duplicates = 0
     for (wreck in wrecks) {
         val at = wreck.point()
         val nearby =
-            dives
+            divesIndex
+                .query(NearBox.around(at, NOAA_SAME_NAME_M))
+                .map { it as Int }
+                .sorted()
+                .map(dives::get)
                 .filter { (_, p) -> near(p, at, NOAA_SAME_NAME_M) }
                 .map { (site, p) -> site to SegmentGeometry.distanceMeters(p, at) }
                 .filter { it.second <= NOAA_SAME_NAME_M }

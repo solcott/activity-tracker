@@ -51,7 +51,7 @@ struct ActivityCardView: View {
             // The indoor venue it was at, in the dive site's place: its 16-point steel swatch and name (sites/venues).
             if let venue = content.venue() {
                 HStack(spacing: 6) {
-                    VenueSwatch(glyph: content.venueGlyph().drawable, size: 16)
+                    SignSwatch(glyph: content.venueGlyph().drawable, style: .venue, size: 16)
                     Text(verbatim: venue)
                 }
                 .font(.subheadline)
@@ -168,14 +168,7 @@ struct ActivityCardView: View {
         if !locks.isEmpty {
             FlowRow(spacing: 12, lineSpacing: 4) {
                 ForEach(Array(locks.enumerated()), id: \.offset) { _, lock in
-                    HStack(spacing: 4) {
-                        Image(.lock)
-                        Text(lock.text)
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(lock.spoken))
+                    LockLabel(lock).font(.caption2).foregroundStyle(.secondary)
                 }
             }
         }

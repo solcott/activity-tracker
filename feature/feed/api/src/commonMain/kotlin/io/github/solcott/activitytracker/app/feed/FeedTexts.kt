@@ -22,31 +22,15 @@ import kotlinx.datetime.toLocalDateTime
 /** One of the scopes the feed's title offers, as an object, since a collection of enums can't reach Swift (dev/ios-swift-interop). */
 @Immutable data class FeedScopeOption(val scope: FeedScope, val label: AppText, val chosen: Boolean)
 
-/** What the feed's Add menu can start. */
-enum class FeedAddKind {
-    Record,
-    Manual,
-    Import,
-}
-
-/** The feed's kind for one of the shell's Add choices. */
-val ShellAddKind.feedKind: FeedAddKind
-    get() =
-        when (this) {
-            ShellAddKind.Record -> FeedAddKind.Record
-            ShellAddKind.Manual -> FeedAddKind.Manual
-            ShellAddKind.Import -> FeedAddKind.Import
-        }
-
 /** One entry of the feed's Add menu: what it starts, its words, and the event it sends. */
 @Immutable
-data class FeedAddChoice(val kind: FeedAddKind, val label: AppText) {
+data class FeedAddChoice(val kind: ShellAddKind, val label: AppText) {
     val event: FeedEvent
         get() =
             when (kind) {
-                FeedAddKind.Record -> FeedEvent.Record
-                FeedAddKind.Manual -> FeedEvent.AddManual
-                FeedAddKind.Import -> FeedEvent.Import
+                ShellAddKind.Record -> FeedEvent.Record
+                ShellAddKind.Manual -> FeedEvent.AddManual
+                ShellAddKind.Import -> FeedEvent.Import
             }
 }
 
@@ -78,7 +62,7 @@ object FeedTexts {
      */
     fun addChoices(state: FeedState, recordInMenu: Boolean): List<FeedAddChoice> =
         // The shell's rule (ui/app-shell), until the feed's own Add is gone.
-        ShellAddChoices.choices(canRecord = recordInMenu && state.canRecord).map { FeedAddChoice(it.kind.feedKind, it.label) }
+        ShellAddChoices.choices(canRecord = recordInMenu && state.canRecord).map { FeedAddChoice(it.kind, it.label) }
 
     /**
      * The empty feed's message, once it has loaded nothing: that nothing matches the filters, or how to start (record, or add by hand where

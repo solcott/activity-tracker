@@ -122,6 +122,17 @@ class GearViewsTest : GearTestBase() {
     }
 
     @Test
+    fun aTieBetweenTheRecordAndADetailsListAtOneTierGoesToTheRecord() = testApplication {
+        start()
+        item("3tarmac", Visibility.PUBLIC, "Tarmac")
+        item("3helmet", Visibility.PUBLIC, "Helmet", type = "helmet")
+        ride(Visibility.FOLLOWERS, gear = listOf(gearUri("3tarmac")))
+        gearDetails(Visibility.FOLLOWERS, listOf(gearUri("3helmet")))
+        assertEquals(listOf("Tarmac"), client.view(carol).gear?.map { it.name }, "the same pick as route ticks")
+        assertEquals(listOf("Tarmac"), client.view(alice).gear?.map { it.name })
+    }
+
+    @Test
     fun gearPhotosAreServedByTheirItemsVisibility() = testApplication {
         start()
         item("3pub", Visibility.PUBLIC, "Tarmac", extra = photo)

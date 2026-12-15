@@ -551,14 +551,7 @@ struct ActivityRoutesSection: View {
                 VStack(alignment: .leading, spacing: 8) {
                     FigureRow(texts.routeFigures(activity: page.activity), spacing: 0, font: .headline).padding(.vertical, 4)
                     if let lock = ActivityPageTexts.shared.ticksLock(page: page) {
-                        HStack(spacing: 4) {
-                            Image(.lock)
-                            Text(lock.text)
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(lock.spoken))
+                        LockLabel(lock).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in

@@ -18,14 +18,9 @@ struct VouchedOrganizationRows: View {
         ) { member in
             let org = member.organization
             let name = VouchTexts.shared.memberName(member: member)
-            AppItemRow(
-                Text(verbatim: name), lines: [Text(VouchTexts.shared.memberLine(member: member))],
-                opens: { open(org.did.value, member.isClub) }
-            ) {
-                ClubAvatar(did: org.did.value, name: name, avatar: org.avatar)
-            } trailing: {
-                EmptyView()
-            }
+            OrganizationRow(
+                did: org.did.value, name: name, avatar: org.avatar, lines: [Text(VouchTexts.shared.memberLine(member: member))],
+                opens: { open(org.did.value, member.isClub) })
         } empty: {
             EmptyMessage(VouchTexts.shared.membersEmpty)
         }

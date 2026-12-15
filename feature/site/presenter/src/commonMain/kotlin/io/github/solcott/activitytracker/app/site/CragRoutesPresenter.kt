@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
@@ -61,7 +62,7 @@ fun CragRoutesPresenter(
         if (searching) {
             produceRetainedContentState<ImmutableList<RouteView>>(persistentListOf(), trimmed, searchReload.key) {
                 flow {
-                    delay(SEARCH_DEBOUNCE_MS)
+                    delay(SEARCH_DEBOUNCE)
                     emitAll(
                         outcomeFlow { routes.search(trimmed, crag) }
                             .map { it.mapData { found -> CragRoutesState.atCrag(found, screen.crag) } },
@@ -93,5 +94,3 @@ fun CragRoutesPresenter(
         }
     }
 }
-
-private const val SEARCH_DEBOUNCE_MS = 300L

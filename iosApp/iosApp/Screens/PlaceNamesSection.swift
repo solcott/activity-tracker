@@ -51,7 +51,7 @@ struct PlaceNamesRows: View {
                 .frame(maxWidth: .infinity)
         }
         if labelled && !proposals.isEmpty {
-            Text(texts.proposals).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+            RowSubheading(Text(texts.proposals))
         }
         ForEach(proposals, id: \.uri.value) { proposal in
             row(proposal)
