@@ -93,6 +93,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetPyramid
 import io.github.solcott.activitytracker.lexicon.app.GetQuotes
+import io.github.solcott.activitytracker.lexicon.app.GetRaceBoard
+import io.github.solcott.activitytracker.lexicon.app.GetRaces
 import io.github.solcott.activitytracker.lexicon.app.GetReposts
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetRoute
@@ -239,6 +241,8 @@ fun Route.clubRoutes(
     xrpcViewerQuery(GetEvents.method, verifier) { params, viewer -> events.events(viewer, params) }
     xrpcViewerQuery(GetEvent.method, verifier) { params, viewer -> events.event(viewer, params) }
     xrpcViewerQuery(GetEventActivities.method, verifier) { params, viewer -> events.eventActivities(viewer, params) }
+    xrpcViewerQuery(GetRaceBoard.method, verifier) { params, viewer -> events.raceBoard(viewer, params) }
+    xrpcViewerQuery(GetRaces.method, verifier) { params, viewer -> events.races(viewer, params) }
     xrpcViewerQuery(GetUpcomingEvents.method, verifier) { params, viewer -> events.upcoming(viewer, params) }
     xrpcProcedure(GetCalendarFeed.method, verifier) { input, caller -> events.calendarFeed(caller, input, reset = false) }
     xrpcProcedure(ResetCalendarFeed.method, verifier) { input, caller ->

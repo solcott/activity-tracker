@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.Posts
+import io.github.solcott.activitytracker.appview.db.RaceOptIns
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
@@ -133,6 +134,7 @@ private val SPACE_RKEYS: Map<String, RkeysOf> =
         Nsid.FEED_SEGMENT_TRACK to byAuthor(SegmentTracks.uri, SegmentTracks.authorDid),
         Nsid.FEED_ACTIVITY_INVITE to invites(),
         Nsid.GOAL_PAUSE_NOTE to byOrigin(GoalPauseNotes.uri, GoalPauseNotes.origin),
+        Nsid.FEED_RACE_RESULTS_OPT_IN to byOrigin(RaceOptIns.uri, RaceOptIns.origin),
         // Only its FTP entries are kept, so it's listed while any are held from the space.
         Nsid.ACTOR_PRIVATE_DETAILS to ftpHeld(),
     ) + SELF_PREFS.associate { it.collection to singleton(it.did, it.rkey) }

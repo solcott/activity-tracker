@@ -656,6 +656,10 @@ class Views(
         val sites = sitesOf(uris, viewer)
         val ticks = ticksOf(uris, viewer)
         val clubEvents = viewer?.let { clubEventsOf(uris, it) }.orEmpty()
+        // The author's own races, on getActivity alone (segments/race-boards).
+        val races =
+            if (!withTicks || viewer == null) emptyMap()
+            else ownRacesOf(viewer, rows.filter { it[Activities.authorDid] == viewer.value }.map { it[Activities.uri] })
         // Served wherever its activity is, whatever its goal's tier: these rows are already ones the viewer may see.
         val goalsMet = goalMetMarksOf(uris)
         // Only the author learns that another app keeps a copy at their activity's rkey; named after the transaction ([named]).
@@ -682,6 +686,7 @@ class Views(
                             ActivityViewerState(
                                 like = viewerLikes[uri]?.let(::AtUri),
                                 sharedCore = SharedCore(public = true).takeIf { uri in sharedCores },
+                                races = races[uri],
                             )
                         },
                     recordings = recordings[uri],

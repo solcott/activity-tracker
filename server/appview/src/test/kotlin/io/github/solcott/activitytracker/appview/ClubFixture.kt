@@ -55,6 +55,8 @@ open class ClubFixture : SpaceSyncFixture() {
         withProfile: Boolean = true,
         membersSynced: Boolean = true,
         listed: Set<String> = if (membersShown) confirmed else emptySet(),
+        kind: String? = null,
+        org: String? = null,
     ) =
         transaction(db) {
             val club = Did(did)
@@ -67,7 +69,10 @@ open class ClubFixture : SpaceSyncFixture() {
             upsertClubRecord(meta, Nsid.ATGRP_CONFIG, "self", json("""{"${'$'}type":"org.atgrp.config","joinPolicy":"$joinPolicy"}"""), now)
             upsertClubRecord(meta, POLICY, "self", policy(metaPublic), now)
             upsertClubRecord(members, POLICY, "self", policy(false), now)
-            val homeJson = home?.let { (lat, lng) -> ""","homeLocation":{"lat":$lat,"lng":$lng,"name":"Somewhere"}""" }.orEmpty()
+            val homeJson =
+                home?.let { (lat, lng) -> ""","homeLocation":{"lat":$lat,"lng":$lng,"name":"Somewhere"}""" }.orEmpty() +
+                    kind?.let { ""","kind":"$it"""" }.orEmpty() +
+                    org?.let { ""","org":"$it"""" }.orEmpty()
             if (withProfile) {
                 upsertClubRecord(
                     clubSpace,

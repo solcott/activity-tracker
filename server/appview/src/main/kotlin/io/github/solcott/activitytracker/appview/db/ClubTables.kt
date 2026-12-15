@@ -264,6 +264,39 @@ object ClubEvents : Table("club_events") {
 }
 
 /**
+ * A club event's race (clubs/race-events): its window, in epoch millis, kept with its details only when valid. Whether the club is a race
+ * organizer is read with it ([io.github.solcott.activitytracker.appview.api.RaceViews]).
+ */
+object ClubEventRaces : Table("club_event_races") {
+    val eventUri = varchar("event_uri", 512)
+    val clubDid = varchar("club_did", 255)
+    val windowStart = long("window_start")
+    val windowEnd = long("window_end")
+    override val primaryKey = PrimaryKey(eventUri)
+}
+
+/** A race's course as written, in order from 0; which segments count is read with it. */
+object ClubEventRaceCourse : Table("club_event_race_course") {
+    val eventUri = varchar("event_uri", 512)
+    val position = integer("course_position")
+    val segmentUri = varchar("segment_uri", 512)
+    override val primaryKey = PrimaryKey(eventUri, position)
+}
+
+/**
+ * An athlete's choice to be shown on a race's results (`feed.raceResultsOptIn`, segments/race-boards), from their `self` space only, one
+ * row per record: they're shown while any row names the race. Used only to filter race boards and served only to them.
+ */
+object RaceOptIns : Table("race_opt_ins") {
+    val uri = varchar("uri", 512)
+    val origin = varchar("origin", 512)
+    val athleteDid = varchar("athlete_did", 255)
+    val eventUri = varchar("event_uri", 512)
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
+}
+
+/**
  * A member's answer to a club event, from their own copy of the club's events space: their `community.lexicon.calendar.rsvp` and
  * `club.rsvpDetails`, both keyed with the event's key. [status] is null while only the details are indexed.
  */

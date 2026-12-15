@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
 import io.github.solcott.activitytracker.appview.db.ClubCalendarTokens
 import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
 import io.github.solcott.activitytracker.appview.db.ClubEventActivities
+import io.github.solcott.activitytracker.appview.db.ClubEventRaces
 import io.github.solcott.activitytracker.appview.db.ClubEventWriters
 import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubGoals
@@ -63,6 +64,7 @@ import io.github.solcott.activitytracker.appview.db.OutsideVerifications
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
+import io.github.solcott.activitytracker.appview.db.RaceOptIns
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.RouteCreations
@@ -696,6 +698,10 @@ class Indexer(
             // Private, so from the self space only (spaceCollections); the firehose never delivers it (indexedCollections).
             // From self only (spaceCollections).
             Nsid.GOAL_PAUSE_NOTE -> upsertPauseNote(author, uri, json, placement, now)
+            // From self only (spaceCollections): whether the athlete chose to be shown on a race's results (segments/race-boards).
+            Nsid.FEED_RACE_RESULTS_OPT_IN -> {
+                if (placement.origin != Origins.REPO) upsertRaceOptIn(author, uri, json, placement, now)
+            }
 
             // From tier spaces only (spaceCollections), and only its FTP entries (goals/goal-marks); a repo copy is ignored.
             Nsid.ACTOR_PRIVATE_DETAILS -> {
@@ -1041,6 +1047,8 @@ class Indexer(
                 // Goals are placed by origin like gear items; their pause notes come from self only (goals/goal-pauses).
                 HeldRows(Goals, Goals.authorDid, Goals.origin),
                 HeldRows(GoalPauseNotes, GoalPauseNotes.authorDid, GoalPauseNotes.origin, Nsid.GOAL_PAUSE_NOTE, GoalPauseNotes.uri),
+                // Choices to be shown on race results, from self only (segments/race-boards).
+                HeldRows(RaceOptIns, RaceOptIns.athleteDid, RaceOptIns.origin, Nsid.FEED_RACE_RESULTS_OPT_IN, RaceOptIns.uri),
                 // Trusted outside verifiers' public records (identity/outside-verifications), from the repo only.
                 HeldRows(
                     OutsideVerifications,
@@ -1139,6 +1147,7 @@ class Indexer(
                 ClubPins to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
                 ClubDiscussionWriters to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
                 ClubEvents to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                ClubEventRaces to "deleteClubRowsOf (deleteClubEventRowsOf, dropRacesOf)",
                 ClubRsvps to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventActivities to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventWriters to "deleteClubRowsOf (deleteClubEventRowsOf)",
@@ -1177,7 +1186,8 @@ class Indexer(
          * `self`.
          */
         private val SEGMENT_COLLECTIONS = setOf(Nsid.FEED_SEGMENT_TRACK) + SELF_PREFS.map { it.collection }
-        private val SELF_COLLECTIONS = TIER_COLLECTIONS + SEGMENT_COLLECTIONS + Nsid.FEED_ACTIVITY_INVITE + Nsid.GOAL_PAUSE_NOTE
+        private val SELF_COLLECTIONS =
+            TIER_COLLECTIONS + SEGMENT_COLLECTIONS + Nsid.FEED_ACTIVITY_INVITE + Nsid.GOAL_PAUSE_NOTE + Nsid.FEED_RACE_RESULTS_OPT_IN
 
         /**
          * What the AppView indexes from the athlete space with key [skey]: likes, comments, comment hides, reposts, blocks, mutes and

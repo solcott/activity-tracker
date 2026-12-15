@@ -41,6 +41,7 @@ fun orgKindOfClub(kind: String?): String? =
         kind == ClubKind.LAND_MANAGER -> OrganizationKind.LAND_MANAGER
         kind == ClubKind.LEAGUE -> OrganizationKind.LEAGUE
         kind == ClubKind.TEAM -> OrganizationKind.TEAM
+        kind == ClubKind.RACE_ORGANIZER -> OrganizationKind.RACE_ORGANIZER
         else -> OrganizationKind.TRAIL_ORGANIZATION
     }
 

@@ -5,12 +5,14 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ClubCalendarTokens
 import io.github.solcott.activitytracker.appview.db.ClubEventActivities
+import io.github.solcott.activitytracker.appview.db.ClubEventRaces
 import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.Paths
+import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.groupingIn
 import io.github.solcott.activitytracker.appview.db.inChunks
@@ -18,6 +20,7 @@ import io.github.solcott.activitytracker.appview.db.leftGroup
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.PACE_GROUPS
 import io.github.solcott.activitytracker.appview.index.UTC
+import io.github.solcott.activitytracker.appview.segments.actingClubsOf
 import io.github.solcott.activitytracker.appview.segments.linkable
 import io.github.solcott.activitytracker.appview.segments.notCancelled
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -39,9 +42,12 @@ import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
+import io.github.solcott.activitytracker.lexicon.app.GetRaceBoard
+import io.github.solcott.activitytracker.lexicon.app.GetRaces
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.Paging
+import io.github.solcott.activitytracker.lexicon.app.RaceViewerState
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.rkey
@@ -150,6 +156,85 @@ class ClubEventViews(
             if (audience != EventAudience.MEMBERS) notAllowed("Who went is for members")
             Activities.uri inSubQuery eventLinksShownTo(viewer, event[ClubEvents.uri])
         }
+
+    /**
+     * [GetRaceBoard] (segments/race-boards): the racers who chose to be shown, each by their fastest finish [viewer] may see, filtered by
+     * board type, the following scope and brackets, fastest first with competition ranks, and [viewer]'s own choice, finish and place.
+     * `NotFound` for an event that isn't a race [viewer] may see, as [GetEvent] refuses.
+     */
+    suspend fun raceBoard(viewer: Did, params: GetRaceBoard.Params): GetRaceBoard.Output = db.tx {
+        val requested = requestedRaceBoard(params.board)
+        val following = followingScope(viewer, params.scope)
+        val (_, _, event) = eventShownTo(params.event, viewer)
+        val race = countedRaces(listOf(event))[event[ClubEvents.uri]] ?: throw notFound("Not a race: ${params.event}")
+        val scoped = followedOrOwn(SegmentBoardEfforts.authorDid, viewer, following)
+        val all = finishesOf(race, raceBoardRows(viewer) and scoped, athletes = optedIn(race.event))
+        val boards =
+            all.groupBy { it.board }
+                .mapValues { (_, its) -> its.map { it.athlete }.distinct().size }
+                .entries
+                .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                .map { it.key }
+        val served = requested ?: boards.firstOrNull()
+        val listedBoards = if (requested == null || requested in boards) boards else boards + requested
+        val bracketed = inBrackets(all.map { it.athlete }.toSet(), params.ageGroup, params.weightClass, params.gender)
+        val ordered = fastestPerAthlete(all.filter { it.board == served && it.athlete in bracketed })
+        val ranks = ranksOf(ordered)
+        val limit = Paging.clamp(params.limit)
+        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val page = ordered.zip(ranks).drop(offset).take(limit)
+        val optIn = ownOptIns(viewer, listOf(race.event))[race.event]
+        val own = ownFinish(race, viewer)
+        val place = ordered.indexOfFirst { it.athlete == viewer.value }.takeIf { it >= 0 }
+        val profiles = basicProfiles(page.map { it.first.athlete }, avatars)
+        GetRaceBoard.Output(
+            entries = raceEntries(page, profiles),
+            board = served,
+            boards = listedBoards,
+            cursor = (offset + limit).takeIf { it < ordered.size }?.toString(),
+            viewer =
+                RaceViewerState(
+                    shownOnResults = optIn != null,
+                    optIn = optIn?.let(::AtUri),
+                    finish = own?.toView(),
+                    rank = place?.let { ranks[it] },
+                ),
+        )
+    }
+
+    /**
+     * [GetRaces] (clubs/organization-accounts): a race organizer's races [viewer] may see, from its own club (a club of kind race
+     * organizer, or one linked to a race organizer account), upcoming and live by window start, then past ones most recent first. Empty
+     * when [viewer] may not see the club's events or the actor isn't a race organizer.
+     */
+    suspend fun races(viewer: Did, params: GetRaces.Params): GetRaces.Output = db.tx {
+        val actor = params.actor.value
+        val club = (actingClubsOf(listOf(actor))[actor] ?: actor).takeIf { raceOrganizerClubs(listOf(it)).isNotEmpty() }
+        val row = club?.let { shownClubRow(it, viewer) }
+        val audience = row?.let { eventAudience(it, viewer) } ?: return@tx GetRaces.Output(emptyList())
+        val now = clock.now().toEpochMilliseconds()
+        val rows =
+            ClubEvents.selectAll()
+                .where {
+                    (ClubEvents.clubDid eq row[Clubs.did]) and
+                        ClubEvents.cid.isNotNull() and
+                        eventNotTakenDown() and
+                        (ClubEvents.uri inSubQuery ClubEventRaces.select(ClubEventRaces.eventUri))
+                }
+                .toList()
+        val races = countedRaces(rows)
+        val (open, past) = rows.filter { it[ClubEvents.uri] in races }.partition { races.getValue(it[ClubEvents.uri]).windowEnd > now }
+        val ordered =
+            open.sortedBy { races.getValue(it[ClubEvents.uri]).windowStart } +
+                past.sortedByDescending { races.getValue(it[ClubEvents.uri]).windowStart }
+        val limit = Paging.clamp(params.limit)
+        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val page = ordered.drop(offset).take(limit)
+        GetRaces.Output(
+            eventViews(page, viewer, audience, confirmedRolesOf(row[Clubs.did], viewer)),
+            cursor = (offset + limit).takeIf { it < ordered.size }?.toString(),
+        )
+    }
 
     /** [GetUpcomingEvents]: the next uncancelled events across the clubs the viewer is a confirmed member of, soonest first. */
     suspend fun upcoming(viewer: Did, params: GetUpcomingEvents.Params): GetUpcomingEvents.Output = db.tx {
@@ -319,6 +404,7 @@ class ClubEventViews(
     }
 
     /** Views of event [rows] (all of one club) for [viewer], admitted as [audience], who holds [roles] there. */
+    @Suppress("LongMethod") // One view's fields, each read for the page and judged for the viewer.
     private fun JdbcTransaction.eventViews(
         rows: List<ResultRow>,
         viewer: Did,
@@ -332,6 +418,10 @@ class ClubEventViews(
         val routes = routesOf(rows.mapNotNull { it[ClubEvents.routeUri] })
         val labels = clubEventLabels(rows.map { it[ClubEvents.uri] })
         val member = audience == EventAudience.MEMBERS
+        val races = countedRaces(rows)
+        val now = clock.now().toEpochMilliseconds()
+        val managing = roles.any { it in ClubRole.MANAGERS }
+        val canRace = managing && raceOrganizerClubs(listOf(club)).isNotEmpty()
         return rows.map { row ->
             val rkey = row[ClubEvents.rkey]
             val cap = row[ClubEvents.cap]
@@ -361,8 +451,10 @@ class ClubEventViews(
                     },
                 goingCount = shownGoing.size,
                 canRsvp = member && status != CalendarEventStatus.CANCELLED,
-                canEdit = roles.any { it in ClubRole.MANAGERS },
+                canEdit = managing,
                 indexedAt = Instant.fromEpochMilliseconds(row[ClubEvents.indexedAt]),
+                race = races[row[ClubEvents.uri]]?.let { raceViewOf(it, row[ClubEvents.status], viewer, now) },
+                canRace = canRace.takeIf { it },
                 description = row[ClubEvents.description],
                 meetingPoint = point,
                 sportGroup = row[ClubEvents.sportGroup],
