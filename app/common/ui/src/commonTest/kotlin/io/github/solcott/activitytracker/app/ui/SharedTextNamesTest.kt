@@ -56,6 +56,7 @@ import io.github.solcott.activitytracker.app.segment.LapTimeFormat
 import io.github.solcott.activitytracker.app.segment.RiverTexts
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
+import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.TrackTexts
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
@@ -128,6 +129,7 @@ import io.github.solcott.activitytracker.lexicon.app.RiverTrend
 import io.github.solcott.activitytracker.lexicon.app.RiverView
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -776,6 +778,8 @@ class SharedTextNamesTest {
                 TrackTexts.lap(400, UnitSystem.Metric).spoken,
                 TrackTexts.lap(400, UnitSystem.Metric).unit,
                 TrackTexts.lapFigure,
+                CragTexts.routesSource(SiteClimbing(routes = 142), activeRoutes = 64)!!,
+                CragTexts.routesSource(SiteClimbing(routes = 142), activeRoutes = 0)!!,
                 TrackTexts.laps(1),
                 TrackTexts.ofLaps(18),
                 TrackTexts.onTrack(1_920),

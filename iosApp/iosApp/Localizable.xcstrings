@@ -10616,6 +10616,28 @@
         }
       }
     },
+    "crag_routes_from_osm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From OpenStreetMap"
+          }
+        }
+      }
+    },
+    "crag_routes_in_osm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in OpenStreetMap"
+          }
+        }
+      }
+    },
     "crag_site_kind" : {
       "extractionState" : "manual",
       "localizations" : {
