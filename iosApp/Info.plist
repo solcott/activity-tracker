@@ -4,8 +4,9 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- Record (IosLocationTracker), and the one-shot place reads: map browse's start and Recenter, and the Venue strip's nearby search. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location is used to record the route of your activities.</string>
+	<string>Your location is used to record the route of your activities and to find trails, pools and gyms near you.</string>
 	<!-- Record's camera (RecordView's CameraPicker); iOS ends an app that opens the camera without this. -->
 	<key>NSCameraUsageDescription</key>
 	<string>The camera is used to take photos for an activity while you record it.</string>

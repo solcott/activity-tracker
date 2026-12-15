@@ -25,7 +25,9 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
+import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.detail.ActivityDetailUi
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -202,6 +204,19 @@ class DesktopShellTest {
             // The page's actions are drawn in the toolbar, outside the page, and still leave Add to the shell (ui/app-shell).
             onNodeWithText("Shell add").assertExists()
             onNodeWithText("Own add").assertDoesNotExist()
+        }
+
+    @Test
+    fun theOwnersMenuOnTheActivityPageOpensFromTheToolbar() =
+        shell(
+            1280.dp,
+            DesktopWindow(),
+            page = { modifier -> ActivityDetailUi(checkNotNull(ActivityDetailSamples.variants["ownRide"]), modifier) },
+        ) {
+            // The page's "…" is drawn in the toolbar (ui/app-shell), and a click opens the owner's menu with Edit first.
+            onNodeWithContentDescription("More").assertExists().performClick()
+            waitForIdle()
+            onNodeWithText("Edit").assertExists()
         }
 
     private fun ComposeUiTest.panelAndToolbar(width: Dp, window: DesktopWindow) {

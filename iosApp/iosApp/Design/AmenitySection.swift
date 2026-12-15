@@ -6,41 +6,58 @@ import SwiftUI
 /// trailing figure ("3.2" over "mi in", or Start or End), folded to five rows with "Show all 8" under them, and the OpenStreetMap credit
 /// last. Each row is a disclosure: the selected one is open, with a line per detail (its link, a website or phone, tappable), its source
 /// and one outlined Directions, which opens the system's maps; tapping it again closes it. Which row is open is Kotlin's (`AmenityList`),
-/// shared with the page's map. It goes in the system's `List`, as a section of its own.
+/// shared with the page's map. It goes in the system's `List`, as a section of its own, or in a plain list as rows under a heading row.
 struct AmenitySection: View {
     let list: AmenityList
-    /// Whether this sits in a plain list (the trail page's sheet), whose rows draw on the page's ground rather than a card's.
+    /// Whether this sits in a plain list (the trail page's sheet), whose rows draw on the page's ground rather than a card's. A plain
+    /// list pins its section headers over the rows below them, which covered the row the sheet scrolls to for a disc tapped on the map,
+    /// so there the heading is a row that scrolls with the list, as `TrailDetailsSection(headingsAsRows:)` does.
     var plain = false
 
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Section {
-            ForEach(list.shownRows, id: \.id) { row in
-                let selected = list.isSelected(row: row)
-                DisclosureGroup(isExpanded: .strip(isOpen: { list.isSelected(row: row) }, toggle: { send(list.selectEvent(row: row)) })) {
-                    AmenityRowDetails(row: row) { if let url = URL(string: row.directionsUrl) { openURL(url) } }
-                        .amenityRowBackground(selected: true, plain: plain)
-                } label: {
-                    AmenityRowLabel(row: row)
-                }
-                .id(row.id)
-                .amenityRowBackground(selected: selected, plain: plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+        if plain {
+            Text(list.heading)
+                .font(.headline)
+                .foregroundStyle(.primary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 8)
+                .listRowSeparator(.hidden)
+                .amenityRowBackground(selected: false, plain: true)
+            rows
+        } else {
+            Section {
+                rows
+            } header: {
+                SectionHeader(Text(list.heading))
             }
-            if let showAll = list.showAll {
-                AppTextButton(showAll) { send(list.showAllEvent) }
-                    .amenityRowBackground(selected: false, plain: plain)
+        }
+    }
+
+    @ViewBuilder private var rows: some View {
+        ForEach(list.shownRows, id: \.id) { row in
+            let selected = list.isSelected(row: row)
+            DisclosureGroup(isExpanded: .strip(isOpen: { list.isSelected(row: row) }, toggle: { send(list.selectEvent(row: row)) })) {
+                AmenityRowDetails(row: row) { if let url = URL(string: row.directionsUrl) { openURL(url) } }
+                    .amenityRowBackground(selected: true, plain: plain)
+            } label: {
+                AmenityRowLabel(row: row)
             }
-            // The OpenStreetMap credit, on a place's own card; a trail's or segment's page credits it once for the whole page.
-            if let credit = list.credit {
-                Text(credit)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .amenityRowBackground(selected: false, plain: plain)
-            }
-        } header: {
-            SectionHeader(Text(list.heading))
+            .id(row.id)
+            .amenityRowBackground(selected: selected, plain: plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+        if let showAll = list.showAll {
+            AppTextButton(showAll) { send(list.showAllEvent) }
+                .amenityRowBackground(selected: false, plain: plain)
+        }
+        // The OpenStreetMap credit, on a place's own card; a trail's or segment's page credits it once for the whole page.
+        if let credit = list.credit {
+            Text(credit)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .amenityRowBackground(selected: false, plain: plain)
         }
     }
 
