@@ -17,6 +17,9 @@ enum class SpotGlyph(val drawable: String) {
     Wave("ic_spot_wave"),
     Kite("ic_spot_kite"),
     Swim("ic_spot_swim"),
+
+    /** A whitewater section's current lines, on its swatch in place lists (segments/path-page). */
+    River("ic_river"),
 }
 
 /**

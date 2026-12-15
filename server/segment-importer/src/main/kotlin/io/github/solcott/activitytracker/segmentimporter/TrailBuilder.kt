@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.SegmentClimb
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import java.util.PriorityQueue
 
@@ -48,7 +49,18 @@ internal class Trail(
      * section after `›` or `from`, or the `<Section>` of a trail of ways named `<Parent> - <Section>`; null for any other trail.
      */
     val section: String? = null,
+    /**
+     * The OSM elements of the whitewater section it was made from, as `r<id>` for a section relation or `w<id>` for each of its section
+     * ways (segments/trail-candidates); empty for any other trail. The gauge mapping file names a section by one of them.
+     */
+    val sectionElements: List<String> = emptyList(),
+    /** Whether it is a whitewater section oriented downstream (segments/trail-candidates), every edge travelled forward only. */
+    val river: Boolean = false,
 ) {
+    /** Whether it is a whitewater section, oriented downstream ([river]) or not. */
+    val isSection: Boolean
+        get() = sectionElements.isNotEmpty()
+
     /** The family its candidates' sections belong to, as its path is grouped by ([TrailPaths]). */
     val familyKey: String
         get() = family ?: TrailBuilder.familyOf(name)
@@ -75,7 +87,37 @@ internal class Trail(
             wayNames,
             bridged,
             section = null,
+            sectionElements = sectionElements,
+            river = river,
         )
+
+    /**
+     * This section as a river (segments/trail-candidates): its line run the other way when [reversed], and every edge travelled forward
+     * only, downstream.
+     */
+    fun downstream(reversed: Boolean): Trail {
+        val edges = edgeWays.size
+        return Trail(
+            name,
+            label,
+            rules,
+            group,
+            kind,
+            if (reversed) nodes.reversedArray() else nodes,
+            if (reversed) points.reversed() else points,
+            if (reversed) edgeWays.reversedArray() else edgeWays,
+            if (reversed) BooleanArray(edges) { !edgeReversed[edges - 1 - it] } else edgeReversed,
+            BooleanArray(edges) { true },
+            BooleanArray(edges) { false },
+            family,
+            ownWays,
+            wayNames,
+            bridged,
+            section,
+            sectionElements,
+            river = true,
+        )
+    }
 }
 
 /** Joins [OsmData]'s ways into [Trail]s per sport group (segments/trail-candidates). */
@@ -85,16 +127,75 @@ internal object TrailBuilder {
      * [data]'s trails, labelled without [words]. A trail may follow ways that carry its own ref between two of its parts for up to
      * [refBridgeM] meters.
      */
-    fun build(data: OsmData, words: GenericWords = GenericWords.ENGLISH, refBridgeM: Double = DEFAULT_REF_BRIDGE_M): List<Trail> {
+    fun build(
+        data: OsmData,
+        words: GenericWords = GenericWords.ENGLISH,
+        refBridgeM: Double = DEFAULT_REF_BRIDGE_M,
+        climbOf: ((List<GeoPoint>) -> SegmentClimb?)? = null,
+    ): List<Trail> {
         val usable = data.ways.filter { way -> way.nodes.size >= 2 && way.nodes.all { data.coords[it] != null } }.associateBy { it.id }
         val relations = relationTrails(data.relations, usable, data, words)
         // A named trail that follows exactly a route relation's ways goes by the relation's name, so its candidates read alike.
-        val relationLabels = relations.groupBy { it.ways }.mapValues { (_, trails) -> trails.minBy { it.name }.label }
+        val relationLabels =
+            relations.filter { !it.isSection }.groupBy { it.ways }.mapValues { (_, trails) -> trails.minBy { it.name }.label }
         val named =
             namedTrails(usable.values, data, words, refBridgeM).map { trail ->
-                relationLabels[trail.ways]?.takeIf { it != trail.label }?.let(trail::withLabel) ?: trail
+                if (trail.isSection) trail else relationLabels[trail.ways]?.takeIf { it != trail.label }?.let(trail::withLabel) ?: trail
             }
-        return named + relations + parentTrails(usable.values, data, words)
+        val trails = named + relations + parentTrails(usable.values, data, words)
+        if (trails.none { it.isSection }) return trails
+        val flow = WaterFlow(data)
+        return trails.map { if (it.isSection) downstream(it, flow, climbOf) else it }
+    }
+
+    /**
+     * Which way each edge of the `waterway=river|stream|canal` ways [data] holds runs, as the water does: along each way's node order
+     * (segments/trail-candidates).
+     */
+    private class WaterFlow(data: OsmData) {
+        private val downstream = HashSet<Pair<Long, Long>>()
+
+        init {
+            for (way in data.ways.asSequence() + data.water.asSequence()) {
+                if (way.rules !== TrailTags || !TrailTags.isWaterway(way.tags)) continue
+                for (i in 1 until way.nodes.size) downstream += way.nodes[i - 1] to way.nodes[i]
+            }
+        }
+
+        /** Whether going from [a] to [b] runs with the water (true), against it (false), or along no waterway (null). */
+        fun with(a: Long, b: Long): Boolean? =
+            when {
+                (a to b) in downstream -> true
+                (b to a) in downstream -> false
+                else -> null
+            }
+    }
+
+    /**
+     * [trail], a whitewater section, run downstream (segments/trail-candidates): the way most of the length of the waterway ways it follows
+     * runs; else, along none or as much each way, downhill when [climbOf] finds its terrain clearly descends one way (segments/segment-
+     * direction's net-change rule). A section neither settles stays as it is, travelled as its tags allow, and is no river.
+     */
+    private fun downstream(trail: Trail, flow: WaterFlow, climbOf: ((List<GeoPoint>) -> SegmentClimb?)?): Trail {
+        var along = 0.0
+        var against = 0.0
+        for (edge in 0 until trail.nodes.lastIndex) {
+            val with = flow.with(trail.nodes[edge], trail.nodes[edge + 1]) ?: continue
+            val meters = SegmentGeometry.distanceMeters(trail.points[edge], trail.points[edge + 1])
+            if (with) along += meters else against += meters
+        }
+        val reversed =
+            when {
+                along > against -> false
+                against > along -> true
+                else ->
+                    when (climbOf?.invoke(trail.points)) {
+                        SegmentClimb.Downhill -> false
+                        SegmentClimb.Uphill -> true
+                        null -> null
+                    }
+            }
+        return reversed?.let(trail::downstream) ?: trail
     }
 
     /** How far along roads or other trails a trail may follow them as shared tread, in meters. */
@@ -186,8 +287,14 @@ internal object TrailBuilder {
                 else bridged(list, dangling.getValue(key), SharedTread(waysAt, data, group, label, words, refBridgeM))
             joined.map { chain ->
                 val name = chain.filter { !it.bridge }.maxBy { lengthOf(listOf(it), data) }.way.name.orEmpty()
-                val section = label.substringAfter(SECTION, "").trim().ifEmpty { null }
-                trail(name, label, group, TrailKind.NAMED, chain, data, section = section)
+                val sectionWays = chain.filter { !it.bridge && isSectionWay(it.way) }.map { "w${it.way.id}" }.distinct()
+                if (sectionWays.isNotEmpty()) {
+                    // A whitewater section's name is the river stretch's own, never a family's section.
+                    trail(name, label, group, TrailKind.NAMED, chain, data, sectionElements = sectionWays)
+                } else {
+                    val section = label.substringAfter(SECTION, "").trim().ifEmpty { null }
+                    trail(name, label, group, TrailKind.NAMED, chain, data, section = section)
+                }
             }
         }
     }
@@ -413,8 +520,9 @@ internal object TrailBuilder {
      */
     private fun relationTrails(relations: List<OsmRelation>, ways: Map<Long, OsmWay>, data: OsmData, words: GenericWords): List<Trail> =
         relations.flatMap { relation ->
-            val name = relation.name ?: return@flatMap emptyList()
+            val name = TrailTags.relationName(relation.tags) ?: return@flatMap emptyList()
             val groups = TrailTags.relationGroups(relation.tags)
+            val elements = if (TrailTags.isSectionRelation(relation.tags)) listOf("r${relation.id}") else emptyList()
             val members =
                 relation.members
                     .filter { it.type == OsmMember.Type.WAY }
@@ -436,7 +544,11 @@ internal object TrailBuilder {
             stretches
                 .map { trimmed(it, family, words) }
                 .filter { it.isNotEmpty() }
-                .flatMap { chain -> groups.map { group -> trail(name, words.shorten(name), group, TrailKind.RELATION, chain, data) } }
+                .flatMap { chain ->
+                    groups.map { group ->
+                        trail(name, words.shorten(name), group, TrailKind.RELATION, chain, data, sectionElements = elements)
+                    }
+                }
         }
 
     /** Whether a relation of [groups] keeps [way] as its own member ([TrailTags.isMember] for OSM ways). */
@@ -479,7 +591,7 @@ internal object TrailBuilder {
      */
     private fun parentTrails(ways: Collection<OsmWay>, data: OsmData, words: GenericWords): List<Trail> =
         ways
-            .filter { it.rules == TrailTags }
+            .filter { it.rules == TrailTags && !TrailTags.isSectionWay(it.tags) }
             .flatMap { way ->
                 way.name?.let { name -> way.rules.wayGroups(way.tags).map { group -> Triple(group, familyOf(name), way) } }.orEmpty()
             }
@@ -545,6 +657,9 @@ internal object TrailBuilder {
         return if (via != null) "via" to via.substringAfter(" - ") else sections.firstOrNull()?.let { "from" to it.substringAfter(" - ") }
     }
 
+    /** Whether [way] is an OSM whitewater section way ([TrailTags.isSectionWay]). */
+    private fun isSectionWay(way: OsmWay): Boolean = way.rules === TrailTags && TrailTags.isSectionWay(way.tags)
+
     private fun lengthOf(path: List<Placed>, data: OsmData): Double =
         path.flatMap { it.nodes }.mapNotNull { data.coords[it] }.zipWithNext().sumOf { (a, b) -> SegmentGeometry.distanceMeters(a, b) }
 
@@ -582,6 +697,7 @@ internal object TrailBuilder {
         family: String? = null,
         ownWays: Set<Long> = emptySet(),
         section: String? = null,
+        sectionElements: List<String> = emptyList(),
     ): Trail {
         val nodes = mutableListOf<Long>()
         val edgeWays = mutableListOf<Long>()
@@ -617,6 +733,7 @@ internal object TrailBuilder {
             wayNames = if (family == null) emptyMap() else chain.associate { it.way.id to it.way.name.orEmpty() },
             bridged = chain.filter { it.bridge }.mapTo(mutableSetOf()) { it.way.id },
             section = section,
+            sectionElements = sectionElements,
         )
     }
 }

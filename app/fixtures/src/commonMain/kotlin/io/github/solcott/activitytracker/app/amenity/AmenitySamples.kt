@@ -22,6 +22,7 @@ import kotlinx.collections.immutable.toImmutableList
  * Amenities beside the sample places (places/amenities): the eight along Ann's trail, the two along the sample segment, the dive centres,
  * boat launch and parking near the dive site, and the trailhead and parking near the crag, as the pages' cards and maps take them.
  */
+@Suppress("TooManyFunctions") // One builder per sample place, the river's three among them.
 object AmenitySamples {
     /** When the samples' amenities were imported. */
     val IMPORTED: Instant = Instant.parse("2026-12-03T00:00:00Z")
@@ -140,6 +141,62 @@ object AmenitySamples {
     fun trailList(selected: String? = null, line: String = Fixed.POLYLINE): AmenityList =
         list(AmenityCard.AlongTheWay, rows(trail(line), AmenityPlace.Trail, TRAIL_METERS), selected)
 
+    /** Westwater Canyon's length, 17.1 mi (segments/whitewater-sections). */
+    const val SECTION_METERS: Double = 27_520.0
+
+    /** The id of Skull, the section's eighth rapid, a class IV 8.6 mi down. */
+    const val SKULL_ID: String = "n5108:rapid"
+
+    /**
+     * Westwater Canyon's rapids and access along a section of [SECTION_METERS] drawn on [line], in order down the river: the put-in at the
+     * ranger station, eleven named rapids from Little Dolores (II) to Last Chance (III) with Funnel Falls (III) seventh and Skull (IV)
+     * eighth, an unnamed portage beside Skull, and the take-out at the end.
+     */
+    fun river(line: String): List<Amenity> {
+        fun rapid(key: String, name: String, grade: Int, miles: Double, about: String? = null) =
+            along(
+                line,
+                Spot(key, AmenityKind.RAPID, name, AmenityDetails(whitewaterClass = grade, about = about)),
+                (miles * METERS_PER_MILE).roundToInt(),
+                SECTION_METERS,
+            )
+        return listOf(
+            along(line, Spot("n5001", AmenityKind.PUT_IN, "Westwater Ranger Station", AmenityDetails(fee = true)), 30, SECTION_METERS),
+            rapid("n5101", "Little Dolores", 2, 1.1),
+            rapid("n5102", "Marble Canyon", 2, 2.2),
+            rapid("n5103", "Little Hole", 2, 3.4),
+            rapid("n5104", "Staircase", 2, 4.5),
+            rapid("n5105", "Big Hummer", 3, 5.6),
+            rapid("n5106", "Wild Horse", 2, 6.5),
+            rapid("n5107", "Funnel Falls", 3, 7.9),
+            rapid("n5108", "Skull", 4, 8.6, about = "The Room of Doom eddy waits on river left; scout from the right bank."),
+            along(line, Spot("w5201", AmenityKind.PORTAGE), (8.6 * METERS_PER_MILE).roundToInt() + 40, SECTION_METERS, off = 10),
+            rapid("n5109", "Bowling Alley", 3, 11.0),
+            rapid("n5110", "Sock-it-to-Me", 3, 11.6),
+            rapid("n5111", "Last Chance", 3, 12.4),
+            along(line, Spot("n5002", AmenityKind.EGRESS, "Cisco Landing"), 27_480, SECTION_METERS),
+        )
+    }
+
+    /**
+     * Browse zoomed in on the canyon at Skull (segments/segment-browse, "Zoomed in on a canyon"): Skull's "IV" and the portage beside it,
+     * each with how far it is from the map's centre.
+     */
+    fun riverArea(line: String): ImmutableList<AmenityRow> =
+        rows(
+            river(line)
+                .filter { it.id == SKULL_ID || it.kind == AmenityKind.PORTAGE }
+                .mapIndexed { i, amenity -> amenity.copy(along = null, off = null, away = 40 + i * 30) },
+            AmenityPlace.Area,
+            units = UnitSystem.Imperial,
+        )
+
+    /** [river]'s stretch from [startMeters] to [endMeters], measured from its start, as a segment along it sees it. */
+    fun riverStretch(line: String, startMeters: Int, endMeters: Int): List<Amenity> =
+        river(line).mapNotNull { amenity ->
+            amenity.along?.takeIf { it in startMeters..endMeters }?.let { amenity.copy(along = it - startMeters) }
+        }
+
     /** A sample amenity's own fields: its [key] (`Amenity.id`), [kind], [name] (null for an unnamed one) and [details]. */
     private data class Spot(val key: String, val kind: String, val name: String? = null, val details: AmenityDetails = AmenityDetails())
 
@@ -176,6 +233,8 @@ object AmenitySamples {
     }
 
     private const val E7 = 1e7
+
+    private const val METERS_PER_MILE = 1_609.344
 
     /** The trail's and segment's untreated, seasonal water. */
     private val SEASONAL_WATER = AmenityDetails(water = AmenityWater.UNTREATED, seasonal = "May–Oct")

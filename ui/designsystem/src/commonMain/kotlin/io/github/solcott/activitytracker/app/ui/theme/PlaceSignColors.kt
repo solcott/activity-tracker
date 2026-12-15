@@ -81,6 +81,9 @@ class PlaceSignColors private constructor(val panel: Color, val ink: Color, val 
                 edge = Color(0x33FFFFFF),
             )
 
+        /** A whitewater section's long current lines across [Water]'s board: white at about 10% (segments/path-page). */
+        val CurrentLine: Color = Color(0x1AFFFFFF)
+
         /**
          * Steel blue-grey with light lettering and faint horizontal lines: an indoor venue (sites/venues). Its roof tile and facility chips
          * are [ink] holding their glyphs and words in [panel].

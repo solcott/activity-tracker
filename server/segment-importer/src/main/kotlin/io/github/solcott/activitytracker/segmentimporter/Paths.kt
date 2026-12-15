@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
+import io.github.solcott.activitytracker.lexicon.app.RiverGauge
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
@@ -22,7 +23,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The paths file's format; bump it when what a line holds changes. */
-internal const val PATHS_VERSION = 10
+internal const val PATHS_VERSION = 11
 
 /** The first line of a paths file. */
 @Serializable internal data class PathsHeader(val region: String, val pathsVersion: Int)
@@ -78,6 +79,16 @@ internal data class PathEntry(
      * (segments/path-import, [PathStretches]); null for none. Files written before credits read as none.
      */
     val credits: List<PathCredit>? = null,
+    /**
+     * The OSM elements of the whitewater sections it was made from, `r<id>` or `w<id>` (segments/whitewater-sections), which a gauge
+     * mapping file names a section by; null for any other path. Files written before sections read as none.
+     */
+    val sectionElements: List<String>? = null,
+    /**
+     * A river path's gauge and runnable range (segments/whitewater-sections), from the region's gauge mapping file at `publish-paths`
+     * ([RiverGauges]); never written to a paths file.
+     */
+    val river: RiverGauge? = null,
 )
 
 /**
@@ -168,6 +179,7 @@ internal object TrailPaths {
         precedence: DatasetPrecedence = DatasetPrecedence.NONE,
         media: Map<String, FeatureMedia> = emptyMap(),
         words: GenericWords = GenericWords.ENGLISH,
+        rapids: List<RapidPoint> = emptyList(),
     ): List<PathEntry> {
         // Each agency candidate by the first feature it follows, so an agency path finds the ones on it ([PathFolds.membersOf]).
         val byFeature = candidates.filter { it.agencyFeatures.isNotEmpty() }.groupBy { it.agencyFeatures.first() }
@@ -181,17 +193,21 @@ internal object TrailPaths {
         val kinds = mutableMapOf<String, String>()
         val entries =
             trails
-                .groupBy { trail -> trail.familyKey to ((trail.rules as? AgencyRules)?.kind ?: trail.rules.source) }
-                .flatMap { (key, family) ->
+                // A river is a path of its own, never folded with a same-named trail or with a section that couldn't be oriented.
+                .groupBy { trail -> Triple(trail.familyKey, (trail.rules as? AgencyRules)?.kind ?: trail.rules.source, trail.river) }
+                .flatMap { (triple, family) ->
+                    val key = triple.first to triple.second
                     touching(family).mapNotNull { near ->
                         val sections = PathMemberLists.sectionsOf(near, sectioned[key].orEmpty(), agencyKeys)
                         val path =
                             entry(key.first, near, agencyKeys)
-                                ?.copy(
-                                    sections = sections,
-                                    segments = PathMemberLists.unsectionedOf(near, byFamily[key].orEmpty(), agencyKeys, sections),
-                                    trail = attributesOf(near, ways, tread),
-                                )
+                                ?.let { path ->
+                                    path.copy(
+                                        sections = sections,
+                                        segments = PathMemberLists.unsectionedOf(near, byFamily[key].orEmpty(), agencyKeys, sections),
+                                        trail = attributesOf(near, ways, tread).withRapidsOf(path, near, rapids),
+                                    )
+                                }
                                 ?.withMediaOf(near, agencyKeys, media)
                         (near.first().rules as? AgencyRules)?.let { rules ->
                             path?.let {
@@ -416,9 +432,11 @@ internal object TrailPaths {
         fun end(way: Long) = agencyKeys[way] ?: "w$way"
         val order = SegmentSportGroup.all
         val first = trails.first()
+        // A section that couldn't be oriented downstream is a plain paddle trail (segments/trail-candidates).
+        val kind = if (trails.all { it.river }) PathKind.RIVER else PathKind.TRAIL
         return PathEntry(
-            id = PathIds.of(PathKind.TRAIL, name, end(ways.min()), end(ways.max())),
-            kind = PathKind.TRAIL,
+            id = PathIds.of(kind, name, end(ways.min()), end(ways.max())),
+            kind = kind,
             name = CandidateCutter.truncate(name),
             lines = lines,
             lengthMeters = PathPieces.lengthOf(lines),
@@ -426,6 +444,7 @@ internal object TrailPaths {
             license = first.rules.license,
             attribution = first.rules.attribution,
             sports = trails.map { it.group }.distinct().sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size },
+            sectionElements = trails.flatMap { it.sectionElements }.distinct().sorted().ifEmpty { null },
         )
     }
 
@@ -452,6 +471,17 @@ internal object TrailPaths {
         return runs.filter { it.size >= 2 }.sortedByDescending { SegmentGeometry.lengthMeters(it) }.flatMap(PathPieces::of)
     }
 }
+
+/**
+ * These attributes of [path] made from [trails] with the hardest of the graded [rapids] along its line when it is a whitewater section
+ * (segments/trail-attributes).
+ */
+private fun TrailAttributes?.withRapidsOf(path: PathEntry, trails: List<Trail>, rapids: List<RapidPoint>): TrailAttributes? =
+    if (rapids.isEmpty() || trails.none { it.isSection }) this
+    else
+        path.lines.mapNotNull(SegmentGeometry::decodePolyline).fold(this) { trail, piece ->
+            WhitewaterGrades.withRapids(trail, piece, rapids)
+        }
 
 /**
  * This path with the description and photo of the first of [absorbed] that has each, where it has none, still credited to that path's

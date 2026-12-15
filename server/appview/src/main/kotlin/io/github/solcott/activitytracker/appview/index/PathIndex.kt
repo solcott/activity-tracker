@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
+import io.github.solcott.activitytracker.lexicon.app.RiverGauge
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -72,7 +73,11 @@ internal fun JdbcTransaction.upsertPath(
     val pieces = validPieces(record.lines)
     val attribution = runCatching { validAttribution(record.attribution) }.getOrNull()
     val all = pieces.flatten()
-    val sports = record.sports?.filter { sport -> sport in SegmentSportGroup.all }?.distinct()?.joinToString(",")?.ifEmpty { null }
+    // A river is open to paddle alone, whatever its record says (segments/whitewater-sections).
+    val sports =
+        if (record.kind == PathKind.RIVER) SegmentSportGroup.PADDLE
+        else record.sports?.filter { sport -> sport in SegmentSportGroup.all }?.distinct()?.joinToString(",")?.ifEmpty { null }
+    val river = RiverLinks.of(record)
     val old = Paths.select(Paths.lines, Paths.sports).where { Paths.uri eq uri.value }.firstOrNull()
     // Membership depends only on the line and the sports: a rename or a rewrite of the same line leaves it as it is.
     val moved = old == null || old[Paths.lines] != record.lines.joinToString("\n") || old[Paths.sports] != sports
@@ -94,6 +99,9 @@ internal fun JdbcTransaction.upsertPath(
         it[credits] = PathCredits.encoded(record.credits, pieces.size)
         it[indexedAt] = now
         Paths.media.write(it, record.description?.let(::validDescription), record.photo?.let(::validPhoto))
+        it[riverUsgsSite] = river?.usgsSite
+        it[riverRunnableFromLps] = river?.runnableFromLps?.toLong()
+        it[riverRunnableToLps] = river?.runnableToLps?.toLong()
     }
     replaceSections(uri, author, record.sections.orEmpty())
     val membersChanged = replaceMembers(uri, author, record.sections.orEmpty(), record.segments.orEmpty())
@@ -278,4 +286,22 @@ internal object PathCredits {
     /** The credits [encoded] stored; empty for none, or for a value that no longer reads. */
     fun decoded(stored: String?): List<PathCredit> =
         stored?.let { runCatching { AtJson.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
+}
+
+/** A river path's gauge as indexed (segments/whitewater-sections). */
+internal object RiverLinks {
+    /** A USGS monitoring location id: the agency, a dash and its site number. */
+    private val SITE = Regex("USGS-[0-9]{8,15}")
+
+    /**
+     * [record]'s gauge when it is a river naming a well-formed USGS site, with its runnable range only when both ends are given and the low
+     * is below the high; null for any other path, so a republish that drops the gauge clears it.
+     */
+    fun of(record: PathRecord): RiverGauge? {
+        val gauge = record.river?.takeIf { record.kind == PathKind.RIVER && SITE.matches(it.usgsSite) } ?: return null
+        val from = gauge.runnableFromLps
+        val to = gauge.runnableToLps
+        val ranged = from != null && to != null && from >= 0 && to > from
+        return if (ranged) gauge else RiverGauge(gauge.usgsSite)
+    }
 }

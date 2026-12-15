@@ -58,33 +58,48 @@ internal object TrailAttributeCombiner {
         val open = line.agreed { it.open }
         val attributes =
             TrailAttributes(
-                surfaces = line.surfaces(),
-                smoothness = line.hardest(TrailSmoothness.all) { it.smoothness },
-                sacScale = line.hardest(TrailSacScale.all) { it.sacScale },
-                mtbScale = line.hardest { it.mtbScale },
-                mtbScaleImba = line.hardest { it.mtbScaleImba },
-                mtbScaleUphill = line.hardest { it.mtbScaleUphill },
-                pisteDifficulty = line.hardest(TrailPisteDifficulty.all) { it.pisteDifficulty },
-                pisteGrooming = line.longest { it.pisteGrooming },
-                // The least developed class is the hardest.
-                trailClass = line.hardest { it.trailClass?.unaryMinus() }?.unaryMinus(),
-                difficulty = line.hardest(TrailDifficulty.all) { it.difficulty },
-                visibility = line.hardest(TrailVisibility.all) { it.visibility },
-                widthCm = line.medianWidth(),
-                gradePercent = line.hardest { it.gradePercent },
-                lit = line.lit(),
-                dog = line.strictest(TrailDog.all, strict = setOf(TrailDog.NO)) { it.dog },
-                horse = line.strictest(TrailHorse.all) { it.horse },
-                wheelchair = line.wheelchair(),
-                snowshoe = true.takeIf { line.covered { facts -> facts.snowshoe } },
-                seasons = seasons?.toList(),
-                seasonal = true.takeIf { seasonal == true && seasons == null && open == null },
-                openFrom = open?.from,
-                openUntil = open?.until,
-                operator = line.longest { it.operator },
-                website = line.longest { it.website },
-            )
+                    surfaces = line.surfaces(),
+                    smoothness = line.hardest(TrailSmoothness.all) { it.smoothness },
+                    sacScale = line.hardest(TrailSacScale.all) { it.sacScale },
+                    mtbScale = line.hardest { it.mtbScale },
+                    mtbScaleImba = line.hardest { it.mtbScaleImba },
+                    mtbScaleUphill = line.hardest { it.mtbScaleUphill },
+                    pisteDifficulty = line.hardest(TrailPisteDifficulty.all) { it.pisteDifficulty },
+                    pisteGrooming = line.longest { it.pisteGrooming },
+                    // The least developed class is the hardest.
+                    trailClass = line.hardest { it.trailClass?.unaryMinus() }?.unaryMinus(),
+                    difficulty = line.hardest(TrailDifficulty.all) { it.difficulty },
+                    visibility = line.hardest(TrailVisibility.all) { it.visibility },
+                    widthCm = line.medianWidth(),
+                    gradePercent = line.hardest { it.gradePercent },
+                    lit = line.lit(),
+                    dog = line.strictest(TrailDog.all, strict = setOf(TrailDog.NO)) { it.dog },
+                    horse = line.strictest(TrailHorse.all) { it.horse },
+                    wheelchair = line.wheelchair(),
+                    snowshoe = true.takeIf { line.covered { facts -> facts.snowshoe } },
+                    seasons = seasons?.toList(),
+                    seasonal = true.takeIf { seasonal == true && seasons == null && open == null },
+                    openFrom = open?.from,
+                    openUntil = open?.until,
+                    operator = line.longest { it.operator },
+                    website = line.longest { it.website },
+                )
+                .withWhitewater(line)
         return attributes.takeUnless { it.isEmpty }?.let { it.copy(sources = line.sources(it)) }
+    }
+
+    /**
+     * These attributes with the line's whitewater class (segments/trail-attributes): the class along the most of the line (the lower on a
+     * tie), when the ways giving one cover enough of it, and its hardest, the highest class or hardest rapid any of its ways gives, only
+     * when above the class.
+     */
+    private fun TrailAttributes.withWhitewater(line: Line): TrailAttributes {
+        val whitewaterClass = line.mostAlong { it.whitewaterClass } ?: return this
+        val hardest =
+            line.stretches
+                .maxOfOrNull { maxOf(it.facts.whitewaterClass ?: 0, it.facts.whitewaterHardest ?: 0) }
+                ?.takeIf { it > whitewaterClass }
+        return copy(whitewaterClass = whitewaterClass, whitewaterHardest = hardest)
     }
 
     /** What each [TrailDetail] reads from a way, to find which source gave it. */
@@ -185,6 +200,19 @@ internal object TrailAttributeCombiner {
                     along >= hardestAlong
                 }
                 ?.key
+        }
+
+        /** The number along the most of the line, the lowest on a tie, when the ways giving one cover enough of it. */
+        fun mostAlong(value: (WayFacts) -> Int?): Int? {
+            val given = given(value)
+            if (!covers(given.sumOf { it.second })) return null
+            return given
+                .groupBy({ it.first }, { it.second })
+                .mapValues { it.value.sum() }
+                .entries
+                .sortedWith(compareByDescending<Map.Entry<Int, Double>> { it.value }.thenBy { it.key })
+                .first()
+                .key
         }
 
         /** The value along the most of the line, the first by its own order on a tie. */

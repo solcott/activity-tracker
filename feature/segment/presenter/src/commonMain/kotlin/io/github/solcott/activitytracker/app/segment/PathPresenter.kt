@@ -14,8 +14,10 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.amenity.AmenityCard
+import io.github.solcott.activitytracker.app.amenity.AmenityCards
 import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.amenity.AmenityPlace
+import io.github.solcott.activitytracker.app.amenity.AmenityRow
 import io.github.solcott.activitytracker.app.amenity.rememberAmenityPicks
 import io.github.solcott.activitytracker.app.amenity.rememberAmenityRows
 import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
@@ -33,6 +35,7 @@ import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
+import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.clearText
@@ -106,14 +109,17 @@ fun PathPresenter(
     // The steward's word (segments/trail-updates) comes with the path, so it shows even while the roll-up is missing.
     val stewardship = path?.let { TrailStewardTexts.leading(it.landManager, it.stewardship, clock.now()) }
     val workday = path?.nextWorkday
+    // A section's official status leads its card over the flow even without reports (segments/path-page, "Closed section").
+    val sectionStatus = path?.kind == PathKind.RIVER && official != null
     val conditions =
-        remember(rollUp, official, stewardship, workday) {
-            (rollUp ?: NO_REPORTS.takeIf { stewardship != null || workday != null })?.let {
+        remember(rollUp, official, stewardship, workday, sectionStatus) {
+            (rollUp ?: NO_REPORTS.takeIf { stewardship != null || workday != null || sectionStatus })?.let {
                 PathConditionsTexts.card(it, clock.now(), zone, official, stewardship, workday)
             }
         }
     val closed = remember(conditions) { conditions?.segments.orEmpty().filter { it.closed }.map { it.uri }.toSet() }
 
+    // A section's own line carries the downstream chevrons (segments/path-page; BrowseRow.mapSegmentLines), its segments drawn over it.
     val mapLines =
         remember(content.data.path, shown, closed) {
             (content.data.path?.let { BrowseRow.Path(it).mapSegmentLines() }.orEmpty().map { it.muted() } +
@@ -143,14 +149,17 @@ fun PathPresenter(
     val alongFound = rememberPlaceAmenities(amenities, AtUri(screen.uri), reload.key)
     val amenityRows = rememberAmenityRows(alongFound, AmenityPlace.Trail, unitSystem, path?.lengthMeters?.toDouble())
     val picks = rememberAmenityPicks()
-    // One selection with the segment rows: opening an amenity clears a selected row, and the page's own camera frames its mark.
-    val amenityList =
-        picks.list(amenityRows, AmenityCard.AlongTheWay, cardFocus = false) { row ->
-            if (row != null) {
-                selection.selected = null
-                selection.reveal(row.point, AmenityMark.FOCUS_ZOOM)
-            }
+    // One selection with the segment rows: opening an amenity clears a selected row, and the page's own camera frames its mark. A paddle
+    // line's rapids make their own card, sharing it (segments/path-page).
+    val cards = remember(amenityRows) { AmenityCards.of(amenityRows) }
+    val onAmenity = { row: AmenityRow? ->
+        if (row != null) {
+            selection.selected = null
+            selection.reveal(row.point, AmenityMark.FOCUS_ZOOM)
         }
+    }
+    val rapidList = picks.list(cards.rapids, AmenityCard.Rapids, cardFocus = false, onSelected = onAmenity)
+    val amenityList = picks.list(cards.along, AmenityCard.AlongTheWay, cardFocus = false, onSelected = onAmenity)
 
     fun open(uri: AtUri) = navigator.goTo(SegmentScreen(uri.value))
 
@@ -179,6 +188,7 @@ fun PathPresenter(
         profileChart = profileChart,
         conditions = conditions,
         amenities = amenityList,
+        rapids = rapidList,
     ) { event ->
         if (choices.on(event)) return@PathState
         // Selecting a segment row closes an open amenity (places/amenities).

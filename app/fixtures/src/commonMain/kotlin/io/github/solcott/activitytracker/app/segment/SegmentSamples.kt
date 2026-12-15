@@ -613,6 +613,10 @@ object SegmentSamples {
     val segmentAmenitySelected: SegmentState
         get() = loaded.copy(amenities = segmentAmenities(selected = AmenitySamples.WATER_ID))
 
+    /** A segment of Westwater Canyon: its Rapids card after the profile (segments/segment-page; [RiverSamples.riverSegment]). */
+    val riverSegment: SegmentState
+        get() = RiverSamples.riverSegment
+
     private fun segmentAmenities(selected: String?): AmenityList =
         AmenitySamples.list(
             AmenityCard.AlongTheWay,
@@ -648,6 +652,7 @@ object SegmentSamples {
                     ),
                 SEGMENT_WITH_AMENITIES to segmentWithAmenities,
                 SEGMENT_AMENITY_SELECTED to segmentAmenitySelected,
+                RIVER_SEGMENT to riverSegment,
             )
 
     const val RENAMED = "renamed"
@@ -671,6 +676,7 @@ object SegmentSamples {
     const val PUMP_TRACK = "pumpTrack"
     const val SEGMENT_WITH_AMENITIES = "segmentWithAmenities"
     const val SEGMENT_AMENITY_SELECTED = "segmentAmenitySelected"
+    const val RIVER_SEGMENT = "riverSegment"
 }
 
 object SegmentMapSamples {

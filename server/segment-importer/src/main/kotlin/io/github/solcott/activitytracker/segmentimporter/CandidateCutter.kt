@@ -111,6 +111,9 @@ internal class CandidateCutter(
     /** Each trail's edges' pieces along the other source's ways ([SharedTread.piecesOf]), found once per trail. */
     private val treadPieces = IdentityHashMap<Trail, List<List<TreadPiece>>>()
 
+    /** The graded rapids [data] holds, which raise the hardest of the whitewater sections they lie along (segments/trail-attributes). */
+    private val rapids: List<RapidPoint> by lazy { data.rapids() }
+
     private fun factsOf(way: OsmWay, group: String): WayFacts = facts.getOrPut(way.id to group) { way.rules.facts(way.tags, group) }
 
     fun cut(trail: Trail): List<Candidate> {
@@ -267,7 +270,7 @@ internal class CandidateCutter(
             climb = climbOf(trail, reversed) { ownClimb },
             section = sectionOf(trail, piece),
             family = trail.familyKey,
-            trail = attributesOf(trail, piece.range),
+            trail = attributesOf(trail, piece.range, line),
             dataset = datasetOf(trail.rules),
         )
     }
@@ -276,6 +279,9 @@ internal class CandidateCutter(
      * What the ways along [range] of [trail] say about it, each weighted by the length of its edges there, merged with what the other
      * source's ways sharing their tread say ([SharedTread]) (segments/trail-attributes).
      */
+    private fun attributesOf(trail: Trail, range: IntRange, line: List<GeoPoint>): TrailAttributes? =
+        attributesOf(trail, range).let { if (trail.isSection) WhitewaterGrades.withRapids(it, line, rapids) else it }
+
     private fun attributesOf(trail: Trail, range: IntRange): TrailAttributes? {
         val pieces = treadPieces.getOrPut(trail) { tread.piecesOf(trail, count = true) }
         val agency = trail.rules is AgencyRules

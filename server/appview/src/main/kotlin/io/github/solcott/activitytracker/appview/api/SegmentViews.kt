@@ -531,7 +531,7 @@ class SegmentViews(
                 },
             )
         GetPath.Output(
-            pathViews(viewer, listOf(row)).single(),
+            pathViews(viewer, listOf(row), rapids = true).single(),
             segments = views,
             sections = sectionsOf(params.uri, views.map { it.uri }),
             profile = profile,
@@ -843,8 +843,11 @@ class SegmentViews(
     /** Segments on a path that [viewer] may find: what [nameListed] admits without a sport or a box. */
     private fun onPathListed(viewer: Did?): Op<Boolean> = nameListed(viewer, sports = null, box = null)
 
-    /** [rows] of [Paths] as [viewer] sees them: what the segments on each that search lists to them cover. */
-    private fun JdbcTransaction.pathViews(viewer: Did?, rows: List<ResultRow>): List<PathView> {
+    /**
+     * [rows] of [Paths] as [viewer] sees them: what the segments on each that search lists to them cover, and a river's gauge and flow (the
+     * same for everyone), with its rapids counted when [rapids] (`getPath` alone).
+     */
+    private fun JdbcTransaction.pathViews(viewer: Did?, rows: List<ResultRow>, rapids: Boolean = false): List<PathView> {
         if (rows.isEmpty()) return emptyList()
         val covered =
             Segments.join(PathSegments, JoinType.INNER, Segments.uri, PathSegments.segmentUri)
@@ -857,6 +860,7 @@ class SegmentViews(
         val stewardships = stewards?.run { stewardshipsOf(rows.map { it[Paths.uri] }) }.orEmpty()
         val landManagers = stewards?.run { stewardshipsOf(rows.map { it[Paths.uri] }, GrantRole.LAND_MANAGER) }.orEmpty()
         val workdays = stewards?.run { workdaysOf(rows.map { it[Paths.uri] }, viewer) }.orEmpty()
+        val rivers = riverViewsOf(rows, clock.now(), rapids)
         return rows.map { row ->
             val on = covered[row[Paths.uri]].orEmpty()
             PathView(
@@ -881,6 +885,7 @@ class SegmentViews(
                 stewardship = stewardships[row[Paths.uri]],
                 landManager = landManagers[row[Paths.uri]],
                 nextWorkday = workdays[row[Paths.uri]],
+                river = rivers[row[Paths.uri]],
             )
         }
     }

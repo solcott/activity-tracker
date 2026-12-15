@@ -195,4 +195,65 @@ class AmenityTagsTest {
         assertTrue(graphemeCount(amenity.name!!) <= 100)
         assertEquals(AmenityDetails.MAX_OPENING_HOURS_GRAPHEMES, amenity.details?.openingHours?.length)
     }
+
+    private fun kinds(vararg whitewater: String) = whitewater.map { value -> node(mapOf("whitewater" to value)).map { it.kind } }
+
+    @Test
+    fun sharedPutInAndTakeOut() {
+        assertEquals(listOf(listOf(AmenityKind.PUT_IN_EGRESS)), kinds("put_in;egress"), "one amenity, neither a put-in nor an egress")
+        assertEquals(listOf(listOf(AmenityKind.PUT_IN_EGRESS)), kinds("egress;put_in"))
+        assertEquals(listOf(listOf(AmenityKind.PUT_IN), listOf(AmenityKind.EGRESS)), kinds("put_in", "egress"))
+    }
+
+    @Test
+    fun otherSpellings() {
+        assertEquals(
+            listOf(listOf(AmenityKind.PUT_IN_EGRESS), listOf(AmenityKind.PUT_IN_EGRESS), listOf(AmenityKind.RAPID)),
+            kinds("put_in_out", "put-in;egress", "rapids"),
+        )
+        assertEquals(listOf(listOf(AmenityKind.PORTAGE)), kinds("portage"))
+        assertEquals(listOf(emptyList<String>()), kinds("hazard"), "hazards aren't amenities")
+    }
+
+    @Test
+    fun portagePath() {
+        val data = osm {
+            node(1, 39.1, -109.1)
+            node(2, 39.1, -109.098)
+            node(3, 39.102, -109.098)
+            way(10, 1, 2, 3, tags = mapOf("whitewater" to "portage_way", "highway" to "path"))
+        }
+        val portage = data.amenities().single()
+        assertEquals("w10" to AmenityKind.PORTAGE, portage.key to portage.kind)
+        assertEquals(39.1 + 0.002 / 3, portage.at.lat, 1e-6, "at its centroid")
+    }
+
+    @Test
+    fun gradedRapid() {
+        val description = "Lateral waves push left onto the Skull Rock eddy; scout from river right."
+        val skull =
+            node(mapOf("whitewater" to "rapid", "name" to "Skull", "whitewater:rapid_grade" to "IV", "description" to description)).single()
+        assertEquals(
+            OsmAmenity(
+                OsmMember.Type.NODE,
+                1,
+                AmenityKind.RAPID,
+                name = "Skull",
+                at = GeoPoint(40.0, -111.0),
+                details = AmenityDetails(whitewaterClass = 4, about = description),
+            ),
+            skull,
+        )
+        val unnamed =
+            node(mapOf("whitewater" to "rapid", "whitewater:rapid_name" to "Sock-it-to-Me", "whitewater:rapid_grade" to "3+")).single()
+        assertEquals("Sock-it-to-Me" to 3, unnamed.name to unnamed.details?.whitewaterClass, "named by its rapid name")
+        assertNull(node(mapOf("whitewater" to "rapid", "whitewater:rapid_grade" to "X")).single().details, "X gives no class")
+        val long = node(mapOf("whitewater" to "put_in", "description" to "a".repeat(300))).single().details?.about
+        assertEquals(200, long?.let(::graphemeCount), "cut to 200 graphemes")
+        assertNull(
+            node(mapOf("amenity" to "toilets", "description" to "Vault toilet")).single().details,
+            "only whitewater kinds keep a description",
+        )
+        assertNull(node(mapOf("whitewater" to "put_in", "whitewater:rapid_name" to "Skull")).single().name, "only a rapid takes it")
+    }
 }

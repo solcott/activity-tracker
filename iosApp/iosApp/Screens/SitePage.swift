@@ -23,7 +23,7 @@ struct SitePage: View {
             // The site is read from the typed getter, never from the content's erased value.
             if let site = state.site, let sign = state.sign(units: stats.units) {
                 PlacePageLayout(
-                    sign: sign, routeMap: state.routeMap, lineArrowAt: state.lineArrowAt, amenities: state.amenities
+                    sign: sign, routeMap: state.routeMap, lineArrowAt: state.lineArrowAt, amenities: state.amenities.map(MapAmenities.init)
                 ) { list(site) }
             }
         }

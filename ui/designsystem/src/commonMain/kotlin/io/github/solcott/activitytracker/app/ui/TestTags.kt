@@ -148,6 +148,21 @@ object TestTags {
     /** An amenity's neutral tile holding its glyph (places/amenities). */
     const val PLACE_MARK_AMENITY = "placeMarkAmenity"
 
+    /** A graded rapid's neutral tile holding its class numeral (places/amenities). */
+    const val PLACE_MARK_RAPID = "placeMarkRapid"
+
+    /** A whitewater section's flow at the head of its Conditions card (segments/path-page). */
+    const val RIVER_FLOW = "riverFlow"
+
+    /** The flow's range bar: its track, its runnable range and the reading's marker. */
+    const val RIVER_FLOW_BAR = "riverFlowBar"
+
+    /** The flow's gauge line, which opens the gauge's USGS page. */
+    const val RIVER_GAUGE_LINE = "riverGaugeLine"
+
+    /** A downstream chevron along a river line on a map's preview stand-in (segments/segment-direction). */
+    const val DOWNSTREAM_CHEVRONS = "downstreamChevrons"
+
     /** A page's card of amenities ("Along the way", "Dive centres nearby", "Nearby"). */
     const val AMENITY_CARD = "amenityCard"
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.MapSegmentLine
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.TrackMath
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -98,11 +100,39 @@ internal fun SegmentsPreview(
             }
             marker?.let { drawMarker(at(it), highlight, ringColor) }
         }
+        DownstreamChevrons(segments, map, selected, selectionHalo, Modifier.matchParentSize())
         ClosedLabels(segments, map, Modifier.matchParentSize())
         LineArrows(segments, map, Modifier.matchParentSize())
         val allPoints = remember(map) { map.allPoints.toImmutableList() }
         PreviewAmenityMarks(marks, allPoints, PREVIEW_PAD, onMark, Modifier.matchParentSize())
         if (legend) RatingLegend(map.legend, Modifier.align(Alignment.TopStart).padding(8.dp))
+    }
+}
+
+/**
+ * A section's downstream chevrons (segments/segment-direction) along each downstream line, placed by the same fit the canvas draws the
+ * lines with; on browse ([selectionHalo]) only along the [selected] one, as the map draws them.
+ */
+@Composable
+private fun DownstreamChevrons(
+    segments: ImmutableList<MapSegmentLine>,
+    map: SegmentsMap,
+    selected: String?,
+    selectionHalo: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val downstream =
+        remember(segments, selected, selectionHalo) {
+            segments
+                .filter { it.downstream && (!selectionHalo || it.uri == selected) }
+                .mapNotNull { TrackMath.decodePolylineOrNull(it.polyline)?.takeIf { points -> points.size >= 2 } }
+        }
+    if (downstream.isEmpty()) return
+    val fill = MaterialTheme.colorScheme.surface
+    val edge = MaterialTheme.colorScheme.onSurface
+    Canvas(modifier.testTag(TestTags.DOWNSTREAM_CHEVRONS)) {
+        val at = canvasFit(map.allPoints, size, pad = PREVIEW_PAD.toPx()) ?: return@Canvas
+        downstream.forEach { line -> chevronsAlong(line.map { at(it) }, fill, edge) }
     }
 }
 

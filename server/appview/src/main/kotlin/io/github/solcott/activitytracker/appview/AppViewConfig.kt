@@ -113,6 +113,11 @@ data class AppViewConfig(
      */
     val placeSearch: PlaceSearchConfig? = null,
     /**
+     * USGS's Water Data OGC API, which `GaugePoller` reads river gauges from (segments/whitewater-sections): `USGS_WATER_URL` (default
+     * [UsgsWater.DEFAULT_URL]) and an optional api.data.gov key, `USGS_API_KEY`, sent as `X-Api-Key` to raise the rate limit.
+     */
+    val usgsWater: UsgsWater = UsgsWater(),
+    /**
      * Whether hosts learned from DID documents and handles may be private, loopback or link-local addresses
      * (`APPVIEW_ALLOW_PRIVATE_ADDRESSES=true`; identity/outbound-requests). Local dev only, where every PDS and `did:web` is `localhost`.
      */
@@ -243,6 +248,21 @@ data class AppViewConfig(
         }
     }
 
+    /** USGS's Water Data API at [url], asked with [apiKey] when set (segments/whitewater-sections). */
+    data class UsgsWater(val url: String = DEFAULT_URL, val apiKey: String? = null) {
+        override fun toString() = "UsgsWater($url, key ${if (apiKey == null) "unset" else "set"})"
+
+        companion object {
+            const val DEFAULT_URL = "https://api.waterdata.usgs.gov/ogcapi/v1"
+
+            fun fromEnv(env: Map<String, String>): UsgsWater =
+                UsgsWater(
+                    url = env["USGS_WATER_URL"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_URL,
+                    apiKey = env["USGS_API_KEY"]?.trim()?.takeIf { it.isNotEmpty() },
+                )
+        }
+    }
+
     /** Service id athletes' spaces name as their `managingApp`; PDSes call `checkAccess` on it. */
     val managingAppService: String
         get() = "$serviceDid#$MANAGING_APP_FRAGMENT"
@@ -364,6 +384,7 @@ data class AppViewConfig(
                 terrainTiles = terrainTiles(env),
                 trailDatasetsDir = env["TRAIL_DATASETS_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
                 placeSearch = PlaceSearchConfig.fromEnv(env),
+                usgsWater = UsgsWater.fromEnv(env),
                 allowPrivateAddresses = flag(env["APPVIEW_ALLOW_PRIVATE_ADDRESSES"]),
                 sharedDevDatabase = flag(env["APPVIEW_SHARED_DEV_DATABASE"]),
                 androidPackage = env["ANDROID_APP_PACKAGE"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ANDROID_PACKAGE,

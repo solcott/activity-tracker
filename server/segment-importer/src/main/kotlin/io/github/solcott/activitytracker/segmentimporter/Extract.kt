@@ -119,7 +119,8 @@ internal fun extract(
     println(QualityReport.trackSummary(data))
     paths?.let { file ->
         val media = agencyData?.media.orEmpty()
-        val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence, media), matcher)
+        val climbOf = terrain?.let(::climbByTerrain)
+        val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence, media, climbOf), matcher)
         file.bufferedWriter().use { writePaths(it, region, entries) }
         val kinds = entries.groupingBy { it.kind }.eachCount().toSortedMap()
         println("Wrote ${entries.size} paths for $region to $file: ${kinds.entries.joinToString { (k, n) -> "$n $k" }}")
@@ -168,7 +169,7 @@ internal fun candidatesOf(
     precedence: DatasetPrecedence = DatasetPrecedence.NONE,
 ): List<Candidate> {
     val cutter = CandidateCutter(data, words, climbOf, tread)
-    val built = ImportProgress.step("Building trails") { TrailBuilder.build(data, words, refBridgeM) }
+    val built = ImportProgress.step("Building trails") { TrailBuilder.build(data, words, refBridgeM, climbOf) }
     val trails = RouteClimbs.inherit(built.mapCounted("Cutting trails into candidates", cutter::cut).flatten())
     // A track is one way's own loop, so it is never deduplicated: a two-way circuit's two candidates follow one line.
     val tracks = TrackCandidates.of(data).filter(closures::keep)
@@ -177,7 +178,8 @@ internal fun candidatesOf(
 
 /**
  * [data]'s trail paths and road paths (segments/path-import), sorted by id; a road and a trail never share an id. Trail paths list the
- * sections of the kept [candidates] on them.
+ * sections of the kept [candidates] on them. Whitewater sections run downstream by their waterways, else by [climbOf]'s terrain
+ * (segments/trail-candidates).
  */
 @Suppress("LongParameterList") // The data, the options trails are built with, and what paths are read against.
 internal fun pathsOf(
@@ -188,12 +190,14 @@ internal fun pathsOf(
     tread: SharedTread = SharedTread(data),
     precedence: DatasetPrecedence = DatasetPrecedence.NONE,
     media: Map<String, FeatureMedia> = emptyMap(),
+    climbOf: ((List<GeoPoint>) -> SegmentClimb?)? = null,
 ): List<PathEntry> {
     val agencyKeys = data.ways.mapNotNull { way -> way.tags[AgencyRules.KEY]?.let { way.id to it } }.toMap()
     val ways = data.ways.associateBy { it.id }
-    val trails = ImportProgress.step("Building trails for paths") { TrailBuilder.build(data, words, refBridgeM) }
+    val trails = ImportProgress.step("Building trails for paths") { TrailBuilder.build(data, words, refBridgeM, climbOf) }
+    val rapids = data.rapids()
     return ImportProgress.step("Building paths") {
-            TrailPaths.of(trails, agencyKeys, candidates, ways, tread, precedence, media, words) + RoadPaths.of(data)
+            TrailPaths.of(trails, agencyKeys, candidates, ways, tread, precedence, media, words, rapids) + RoadPaths.of(data)
         }
         .distinctBy { it.id }
         .sortedBy { it.id }

@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.FinishAmenities
 import io.github.solcott.activitytracker.lexicon.app.PutAmenities
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.StagedAmenity
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -69,18 +70,27 @@ internal object AmenityReach {
 internal data class AmenitySite(val kind: String, val at: GeoPoint)
 
 /**
- * What a region imports, for [keptAmenities]: the [lines] of its segment candidates and paths (each path piece a line of its own) and its
- * [sites].
+ * What a region imports, for [keptAmenities]: the [lines] of its segment candidates and paths (each path piece a line of its own), its
+ * [sites], and of those lines the ones open to `paddle` ([paddleLines]).
  */
-internal data class RegionPlaces(val lines: List<List<GeoPoint>>, val sites: List<AmenitySite>)
+internal data class RegionPlaces(
+    val lines: List<List<GeoPoint>>,
+    val sites: List<AmenitySite>,
+    val paddleLines: List<List<GeoPoint>> = emptyList(),
+)
 
 /**
  * [amenities] that are useful to something [places] holds, in their order: any within [AmenityReach.LINE_M] of a line, but parking only
- * within [AmenityReach.PARKING_END_M] of a line's end or of a trailhead kept here; and any within a site's reach for its kind.
+ * within [AmenityReach.PARKING_END_M] of a line's end or of a trailhead kept here, and the whitewater kinds only within
+ * [AmenityReach.LINE_M] of a line open to `paddle` (not of a bike path along the river); and any within a site's reach for its kind.
  */
 internal fun keptAmenities(amenities: List<OsmAmenity>, places: RegionPlaces): List<OsmAmenity> {
     val lines = places.lines.filter { it.size >= 2 }
     val nearLine = StretchIndex(lines.mapIndexed { i, line -> TaggedLine(i, line) }, AmenityReach.LINE_M)
+    val paddleLines = places.paddleLines.filter { it.size >= 2 }
+    val nearPaddle =
+        if (paddleLines.isEmpty()) null else StretchIndex(paddleLines.mapIndexed { i, line -> TaggedLine(i, line) }, AmenityReach.LINE_M)
+    fun nearPaddleLine(amenity: OsmAmenity) = nearPaddle?.within(amenity.at, AmenityReach.LINE_M)?.isNotEmpty() == true
     val sites = Reaches(places.sites.mapNotNull { site -> AmenityReach.widest(site.kind)?.let { Reach(site.at, it, site) } })
     fun nearSite(amenity: OsmAmenity) =
         sites.any(amenity.at) { site, meters ->
@@ -88,7 +98,11 @@ internal fun keptAmenities(amenities: List<OsmAmenity>, places: RegionPlaces): L
         }
     val kept =
         amenities.filterTo(mutableSetOf()) {
-            it.kind != AmenityKind.PARKING && (nearLine.within(it.at, AmenityReach.LINE_M).isNotEmpty() || nearSite(it))
+            when (it.kind) {
+                AmenityKind.PARKING -> false
+                in AmenityTags.WHITEWATER_KINDS -> nearPaddleLine(it)
+                else -> nearLine.within(it.at, AmenityReach.LINE_M).isNotEmpty() || nearSite(it)
+            }
         }
     val anchors = lines.flatMap { listOf(it.first(), it.last()) } + kept.filter { it.kind == AmenityKind.TRAILHEAD }.map { it.at }
     val parkingReach = Reaches(anchors.map { Reach(it, AmenityReach.PARKING_END_M, Unit) })
@@ -191,15 +205,24 @@ internal fun regionPlaces(files: RegionFiles): RegionPlaces {
     }
     fun checkRegion(file: File, region: String) = require(region == files.region) { "$file is of $region, not ${files.region}" }
     val lines = mutableListOf<List<GeoPoint>>()
+    val paddleLines = mutableListOf<List<GeoPoint>>()
     if (files.candidates.isFile) {
         val read = files.candidates.bufferedReader().useLines { readCandidates(it) }
         checkRegion(files.candidates, read.region)
-        read.candidates.mapNotNullTo(lines) { SegmentGeometry.decodePolyline(it.line) }
+        for (candidate in read.candidates) {
+            val line = SegmentGeometry.decodePolyline(candidate.line) ?: continue
+            lines += line
+            if (candidate.sport == SegmentSportGroup.PADDLE) paddleLines += line
+        }
     }
     if (files.paths.isFile) {
         val read = files.paths.bufferedReader().useLines { readPaths(it) }
         checkRegion(files.paths, read.region)
-        read.paths.flatMap { it.lines }.mapNotNullTo(lines) { SegmentGeometry.decodePolyline(it) }
+        for (path in read.paths) {
+            val pieces = path.lines.mapNotNull { SegmentGeometry.decodePolyline(it) }
+            lines += pieces
+            if (SegmentSportGroup.PADDLE in path.sports.orEmpty()) paddleLines += pieces
+        }
     }
     val sites =
         if (files.sites.isFile) {
@@ -207,7 +230,7 @@ internal fun regionPlaces(files: RegionFiles): RegionPlaces {
             checkRegion(files.sites, read.region)
             read.sites.map { AmenitySite(it.kind, GeoPoint(it.lat.e7ToDegrees(), it.lon.e7ToDegrees())) }
         } else emptyList()
-    return RegionPlaces(lines, sites)
+    return RegionPlaces(lines, sites, paddleLines)
 }
 
 /**
@@ -222,7 +245,8 @@ internal fun extractAmenities(pbf: File, files: RegionFiles) {
     files.amenities.bufferedWriter().use { writeAmenities(it, AmenitiesFile(files.region, kept.map(::stagedOf), data.timestamp)) }
     val byKind = kept.groupingBy { it.kind }.eachCount()
     println(
-        "Wrote ${kept.size} of ${all.size} amenities near ${places.lines.size} lines and ${places.sites.size} sites for ${files.region} " +
+        "Wrote ${kept.size} of ${all.size} amenities near ${places.lines.size} lines (${places.paddleLines.size} open to paddle) and " +
+            "${places.sites.size} sites for ${files.region} " +
             "to ${files.amenities}: " +
             AmenityKind.all.joinToString { "${byKind[it] ?: 0} $it" },
     )

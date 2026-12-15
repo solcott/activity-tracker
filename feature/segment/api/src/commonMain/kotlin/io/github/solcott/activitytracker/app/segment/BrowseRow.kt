@@ -1,10 +1,13 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.data.rivers.RiverFlow
+import io.github.solcott.activitytracker.data.rivers.RiverVerdict
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -41,11 +44,20 @@ sealed interface BrowseRow {
 
     /**
      * A trail or road (segments/segment-paths), with the segment groups on it that this list knows of ([groups]: the area's, after the
-     * sport filter; none for a name result), and the sport group the list is narrowed to ([sport]), if any.
+     * sport filter; none for a name result), and the sport group the list is narrowed to ([sport]), if any. A whitewater section's row
+     * carries what its flow reads now ([verdict]), which the presenter asks of `RiverFlow` with its clock (segments/segment-browse).
      */
     @Immutable
-    data class Path(val path: PathView, val groups: ImmutableList<SegmentGroupRow> = persistentListOf(), val sport: String? = null) :
-        BrowseRow {
+    data class Path(
+        val path: PathView,
+        val groups: ImmutableList<SegmentGroupRow> = persistentListOf(),
+        val sport: String? = null,
+        val verdict: RiverVerdict? = null,
+    ) : BrowseRow {
+        /** Whether it's a whitewater section, whose row says "Section", its class and today's flow. */
+        val river: Boolean
+            get() = path.kind == PathKind.RIVER
+
         override val key: AtUri
             get() = path.uri
 
@@ -94,3 +106,7 @@ sealed interface BrowseRow {
         }
     }
 }
+
+/** [this] row with what a section's flow reads at [now] (segments/whitewater-sections); any other row as it is. */
+fun BrowseRow.withVerdict(now: Instant): BrowseRow =
+    if (this is BrowseRow.Path && river) copy(verdict = RiverFlow.of(path.river)?.verdict(now)) else this

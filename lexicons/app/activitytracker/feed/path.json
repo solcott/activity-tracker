@@ -56,6 +56,7 @@
           "features": { "type": "array", "maxLength": 256, "items": { "type": "string", "maxLength": 128 }, "description": "As feed.segment#features: the mapped datasets' features the path lies along (segments/official-trail-status). Honoured only for the segment importer's records." },
           "description": { "type": "ref", "ref": "#officialText", "description": "Its land manager's own description of the trail (segments/path-media): plain text from a mapped dataset whose licence covers it. Honoured only for the segment importer's records." },
           "photo": { "type": "ref", "ref": "#officialPhoto", "description": "Its land manager's photo of the trail (segments/path-media), re-encoded without metadata and stored in the importer's repo; a record never names where it was fetched from. Honoured only for the segment importer's records." },
+          "river": { "type": "ref", "ref": "#riverGauge", "description": "A river path's USGS flow gauge and runnable range (segments/whitewater-sections), from the importer's operator-reviewed gauge mapping file. Public data only. Honoured only on a path of kind river from the segment importer's records." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }
@@ -104,6 +105,16 @@
           "ref": "#officialPhoto",
           "description": "The land manager's photo of this section, its alt text the section's name (segments/path-media). Absent when none."
         }
+      }
+    },
+    "riverGauge": {
+      "type": "object",
+      "description": "The USGS monitoring location measuring a whitewater section's flow, and the flows it runs between, both public.",
+      "required": ["usgsSite"],
+      "properties": {
+        "usgsSite": { "type": "string", "maxLength": 32, "description": "The USGS monitoring location's id: USGS- followed by its site number, such as USGS-09163500." },
+        "runnableFromLps": { "type": "integer", "minimum": 0, "description": "The lowest runnable flow in whole litres per second. Given only with runnableToLps, and below it." },
+        "runnableToLps": { "type": "integer", "minimum": 1, "description": "The highest runnable flow in whole litres per second. Given only with runnableFromLps." }
       }
     },
     "credit": {

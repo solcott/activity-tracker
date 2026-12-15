@@ -14,8 +14,13 @@ object PathTexts {
     /** The page's title before the path loads. */
     val title: AppText = AppText.named("path_title")
 
-    /** What the path is: "Trail" or "Road". */
-    fun kind(path: PathView): AppText = AppText.named(if (path.kind == PathKind.ROAD) "path_kind_road" else "path_kind_trail")
+    /** What the path is: "Trail", "Road", or "Section" for a whitewater section. */
+    fun kind(path: PathView): AppText =
+        when (path.kind) {
+            PathKind.ROAD -> AppText.named("path_kind_road")
+            PathKind.RIVER -> RiverTexts.section
+            else -> AppText.named("path_kind_trail")
+        }
 
     /**
      * The sign's kicker (segments/path-page): what it is and its sport groups, as its summary names them, then "Snowshoe route" for a

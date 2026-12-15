@@ -9,6 +9,7 @@ internal class OsmBuilder {
     private val ways = mutableListOf<OsmWay>()
     private val relations = mutableListOf<OsmRelation>()
     private val tagged = mutableListOf<OsmNode>()
+    private val water = mutableListOf<OsmWay>()
 
     /** A node; one with [tags] is also a tagged node, as the dive-site read keeps. */
     fun node(id: Long, lat: Double, lng: Double, tags: Map<String, String> = emptyMap()) {
@@ -18,6 +19,11 @@ internal class OsmBuilder {
 
     fun way(id: Long, vararg nodes: Long, tags: Map<String, String>, editedAt: Long? = null) {
         ways += OsmWay(id, tags, nodes, editedAt = editedAt)
+    }
+
+    /** A way read only for whitewater sections ([OsmData.water]): a waterway a section shares nodes with, or a rapid way. */
+    fun water(id: Long, vararg nodes: Long, tags: Map<String, String>) {
+        water += OsmWay(id, tags, nodes)
     }
 
     fun relation(id: Long, vararg ways: Long, tags: Map<String, String>) {
@@ -45,7 +51,7 @@ internal class OsmBuilder {
                 venueRelations.map { r ->
                     OsmVenue(r.name!!, r.members.filter { it.role != "inner" }.mapNotNull { byId[it.ref]?.nodes })
                 }
-        return OsmData(ways.toList(), routes, coords, nodes = tagged.toList(), venues = venues)
+        return OsmData(ways.toList(), routes, coords, nodes = tagged.toList(), venues = venues, water = water.toList())
     }
 }
 

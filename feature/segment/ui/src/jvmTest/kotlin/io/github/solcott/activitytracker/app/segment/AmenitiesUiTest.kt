@@ -52,12 +52,13 @@ class AmenitiesUiTest {
         setContent { AppPreview() { PathUi(PathSamples.trailWithAmenities.copy(amenities = list)) } }
         list().performScrollToNode(hasTestTag(TestTags.AMENITY_ROW) and spoken("Drinking water"))
         onNode(hasTestTag(TestTags.AMENITY_ROW) and spoken("Drinking water")).performClick()
-        // The map's preview draws every disc, unselected first: the first is the trailhead's.
+        // The map's preview draws every disc it has room for, lowest priority first; with none selected and no rapids, the last one along
+        // the trail comes first: the car park's.
         onAllNodesWithTag(TestTags.AMENITY_MAP_MARK, useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         list().performScrollToNode(hasText("Show all 8"))
         onNode(hasText("Show all 8") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(
-            listOf(AmenityEvent.Select(AmenitySamples.WATER_ID), AmenityEvent.Select("n2001:trailhead"), AmenityEvent.ShowAll),
+            listOf(AmenityEvent.Select(AmenitySamples.WATER_ID), AmenityEvent.Select("w1008:parking"), AmenityEvent.ShowAll),
             events,
         )
     }

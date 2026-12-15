@@ -4,8 +4,10 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.amenity.AmenityList
+import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
@@ -92,11 +94,34 @@ data class SegmentState(
      * sheet's lead card is unchanged by it.
      */
     val amenities: AmenityList? = null,
+    /**
+     * A river segment's rapids in its direction (segments/segment-page): the Rapids card after the profile and before Along the way, and
+     * the map's class marks, sharing [amenities]' selection. Null with none.
+     */
+    val rapids: AmenityList? = null,
     val eventSink: (SegmentEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s segment: the last loaded, or null before the first. */
     val segment: SegmentView?
         get() = content.data
+
+    /** Every amenity mark the map draws: the rapids' numerals and what's along the way, sharing one selection. */
+    val amenityMarks: ImmutableList<AmenityMark>
+        get() = (rapids?.marks.orEmpty() + amenities?.marks.orEmpty()).toImmutableList()
+
+    /** Where the map moves to frame the selected mark, whichever card holds it: the cards share one request. */
+    val amenityFocus: MapCameraRequest?
+        get() = rapids?.focus ?: amenities?.focus
+
+    /** A tap on the map's mark [id]: opens its row in the Rapids card or Along the way, whichever holds it. */
+    fun selectMark(id: String) {
+        val list = listOfNotNull(rapids, amenities).firstOrNull { list -> list.rows.any { it.id == id } } ?: return
+        list.eventSink(list.markEvent(id))
+    }
+
+    /** Whether the map draws downstream chevrons along the line: a one-way paddle segment's (segments/segment-direction). */
+    val downstream: Boolean
+        get() = segment?.let { it.oneWay == true && it.record.sport == SegmentSportGroup.PADDLE } == true
 
     /** "Looked after by Draper Trail Alliance" under the name, for a stewarded segment (segments/trail-updates); null for none. */
     val steward: StewardLine?

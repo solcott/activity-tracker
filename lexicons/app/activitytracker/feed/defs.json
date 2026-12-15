@@ -364,6 +364,8 @@
         "snowshoe": { "type": "boolean", "description": "True when it is a marked snowshoe route along at least 25% of the line." },
         "operator": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who maintains it, as the source writes it." },
         "website": { "type": "string", "format": "uri", "maxLength": 512, "description": "An http or https URL about it. Clients open it only in the system browser and only after checking its scheme." },
+        "whitewaterClass": { "type": "integer", "minimum": 1, "maximum": 6, "description": "A whitewater section's class on the international scale, I to VI as 1 to 6, from OSM whitewater:section_grade (its value, or a range's lower bound) with any + or - dropped (segments/trail-attributes)." },
+        "whitewaterHardest": { "type": "integer", "minimum": 2, "maximum": 6, "description": "A whitewater section's hardest rapid's class: the highest of its grade range's upper bound, its own whitewater:rapid_grade and the classes of the rapids along it, given only when above whitewaterClass." },
         "sources": { "type": "ref", "ref": "#trailSources", "description": "Where the importer took each attribute from: the source giving it along the most of the line (segments/trail-attributes). Absent from records extracted before sources were kept." }
       }
     },
@@ -484,6 +486,20 @@
         "license": { "type": "string", "maxLength": 64, "description": "An SPDX identifier, such as CC-BY-4.0." }
       }
     },
+    "riverView": {
+      "type": "object",
+      "description": "A whitewater section's USGS flow gauge and what it last read (segments/whitewater-sections): public US government data the AppView polls on its own schedule and keeps for 24 hours, never fetched for a viewer. Served for every river path; without usgsSite it has no gauge.",
+      "properties": {
+        "usgsSite": { "type": "string", "maxLength": 32, "description": "The USGS monitoring location's id, such as USGS-09163500. Absent when the section has no gauge, and so no other field but rapidCount." },
+        "gaugeName": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The monitoring location's name as USGS writes it. Absent until the AppView has read it." },
+        "runnableFromLps": { "type": "integer", "minimum": 0, "description": "The low end of the runnable range in litres per second, as the record gives it. Absent with no range." },
+        "runnableToLps": { "type": "integer", "minimum": 1, "description": "The high end of the runnable range in litres per second. Absent with no range." },
+        "flowLps": { "type": "integer", "minimum": 0, "description": "The latest reading's discharge in whole litres per second. Absent when the gauge hasn't been read in the last 24 hours." },
+        "observedAt": { "type": "string", "format": "datetime", "description": "When USGS observed the latest reading. Given with flowLps." },
+        "trend": { "type": "ref", "ref": "#riverTrend", "description": "Absent with fewer than two readings in the six hours before the latest." },
+        "rapidCount": { "type": "integer", "minimum": 0, "description": "How many rapids lie along it (places/amenities). Served by getPath only." }
+      }
+    },
     "pathView": {
       "type": "object",
       "description": "A trail or road (segments/segment-paths) as a viewer sees it.",
@@ -508,7 +524,8 @@
         "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "The land manager whose jurisdiction holds it and what it says now (segments/trail-updates), ranking with officialStatus above stewardship. The same for every viewer. Absent when no land-manager grant covers it." },
         "nextWorkday": { "type": "ref", "ref": "#trailWorkdayView", "description": "The next club work day naming it, as the viewer may see the event (segments/trail-updates). Absent when there is none." },
         "description": { "type": "ref", "ref": "#officialTextView", "description": "As feed.path#description (segments/path-media). Absent when it has none." },
-        "photo": { "type": "ref", "ref": "#officialPhotoView", "description": "As feed.path#photo (segments/path-media), linked through the AppView's media redirect. Absent when it has none." }
+        "photo": { "type": "ref", "ref": "#officialPhotoView", "description": "As feed.path#photo (segments/path-media), linked through the AppView's media redirect. Absent when it has none." },
+        "river": { "type": "ref", "ref": "#riverView", "description": "A river path's gauge and its latest flow (segments/whitewater-sections), the same for every viewer, signed out included. Absent when it is not a river." }
       }
     },
     "segmentView": {
@@ -1642,9 +1659,10 @@
     "segmentClimb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "Whether a line, travelled in the direction it is drawn, climbs (uphill) or descends (downhill)." },
     "trailCondition": { "type": "string", "maxLength": 32, "knownValues": ["dry", "tacky", "wet", "muddy", "snow", "ice", "downedTree", "overgrown", "washedOut", "closed"], "description": "A trail condition tag: its surface (dry, tacky, wet, muddy, snow, ice), an obstacle (downedTree, overgrown, washedOut) or closed." },
     "trailDetailVoteDirection": { "type": "string", "maxLength": 16, "knownValues": ["up", "down", "still", "changed"], "description": "A vote on a trail detail suggestion (up or down), or a confirmation that a detail's value in effect is still true (still) or has changed (changed)." },
-    "pathKind": { "type": "string", "maxLength": 16, "knownValues": ["trail", "road"], "description": "A path's kind: a trail or a road." },
+    "pathKind": { "type": "string", "maxLength": 16, "knownValues": ["trail", "road", "river"], "description": "A path's kind: a trail, a road, or a river: a whitewater section, open to paddle alone and run downstream from its put-in to its take-out (segments/whitewater-sections)." },
+    "riverTrend": { "type": "string", "maxLength": 16, "knownValues": ["rising", "falling", "steady"], "description": "Which way a gauge's flow is going: rising or falling when the latest reading is at least 10% above or below the reading nearest six hours before it, else steady (segments/whitewater-sections)." },
     "segmentNameVoteDirection": { "type": "string", "maxLength": 16, "knownValues": ["up", "down"], "description": "A vote on a segment name proposal: up or down." },
-    "amenityKind": { "type": "string", "maxLength": 32, "knownValues": ["trailhead", "parking", "drinkingWater", "toilets", "shelter", "hut", "viewpoint", "waterfall", "bikeRepair", "slipway", "diveCentre"], "description": "What an amenity is (places/amenities). An open enum: the AppView refuses to load a kind it doesn't know, and a client leaves out one it doesn't know." },
+    "amenityKind": { "type": "string", "maxLength": 32, "knownValues": ["trailhead", "parking", "drinkingWater", "toilets", "shelter", "hut", "viewpoint", "waterfall", "bikeRepair", "slipway", "diveCentre", "putIn", "egress", "putInEgress", "portage", "rapid"], "description": "What an amenity is (places/amenities). An open enum: the AppView refuses to load a kind it doesn't know, and a client leaves out one it doesn't know." },
     "amenityWater": { "type": "string", "maxLength": 32, "knownValues": ["yes", "treated", "untreated", "conditional"], "description": "How fit to drink a drinking water amenity's water is, from OpenStreetMap's drinking_water tag: yes, treated, untreated (treat before drinking) or conditional." },
     "amenityDetails": {
       "type": "object",
@@ -1657,7 +1675,9 @@
         "water": { "type": "ref", "ref": "#amenityWater" },
         "capacity": { "type": "integer", "minimum": 0, "maximum": 100000, "description": "A car park's number of spaces." },
         "website": { "type": "string", "format": "uri", "maxLength": 500, "description": "Its website." },
-        "phone": { "type": "string", "maxLength": 64, "description": "Its phone number as written." }
+        "phone": { "type": "string", "maxLength": 64, "description": "Its phone number as written." },
+        "whitewaterClass": { "type": "integer", "minimum": 1, "maximum": 6, "description": "A rapid's whitewater class on the international scale, from whitewater:rapid_grade with any + or - dropped (places/amenities)." },
+        "about": { "type": "string", "maxLength": 2000, "maxGraphemes": 200, "description": "OpenStreetMap's description as written, such as a rapid's line." }
       }
     },
     "amenityView": {
