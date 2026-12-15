@@ -35,6 +35,7 @@ class ClubEventTextNamesTest {
                 block.phrase,
                 ClubEventTexts.timeSpan(event),
                 ClubEventTexts.ownTime(event, TimeZone.of("America/Los_Angeles")),
+                ClubEventTexts.ownTimeSpan(event, TimeZone.of("America/Los_Angeles")),
                 ClubEventTexts.dateLine(event),
                 ClubEventTexts.answerBadge(event),
                 ClubEventTexts.seriesEvery(event),
@@ -48,6 +49,7 @@ class ClubEventTextNamesTest {
             listOf(
                 ClubEventTexts.cancelled,
                 ClubEventTexts.going,
+                ClubEventTexts.ownTimeLabel,
                 ClubEventTexts.waitlistPlace(2),
                 ClubEventTexts.meetHere,
                 ClubEventTexts.upcoming,

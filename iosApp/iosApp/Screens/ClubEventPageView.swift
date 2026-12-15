@@ -144,9 +144,7 @@ struct ClubEventPageView: View {
             if let line = state.dateLine {
                 Text(verbatim: clock.string(line)).font(.body)
             }
-            if let own = texts.ownTime(event: event, viewerZone: clock.kotlinZone) {
-                Text(verbatim: noBreaks(clock.string(own))).font(.footnote).foregroundStyle(.secondary)
-            }
+            OwnTimeLine(event: event)
             if let place = event.meetingPoint?.name {
                 Button {
                     if let url = state.directionsUrl.flatMap(URL.init(string:)) { openURL(url) }

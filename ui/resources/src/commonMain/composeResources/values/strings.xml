@@ -4602,6 +4602,7 @@
     <string name="club_events_turn_on">Turn on events</string>
     <string name="club_event_date_phrase">%1$s, %2$s %3$s</string>
     <string name="club_event_own_time">Your time %1$s</string>
+    <string name="club_event_own_time_label">Your time</string>
     <string name="club_event_time_zone">%1$s %2$s</string>
     <string name="club_event_date_line">%1$s, %2$s %3$s · %4$s</string>
     <string name="club_event_cancelled">Cancelled</string>
