@@ -10,6 +10,8 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.toE7
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
+import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.index.strtree.STRtree
 
 /** One route of a crag in the sites file, to publish as a `feed.route` under [id] naming its crag (climbing/route-records). */
 @Serializable
@@ -52,24 +54,15 @@ internal const val OSM_CREDIT = "© OpenStreetMap contributors"
 internal fun OsmData.routes(crags: List<OsmCrag>): OsmRoutes {
     val elements = climbingElements()
     val cragsByKey = crags.associateBy { ElementKey(it.type, it.id) }
-    val holders = elements.filter { it.key in cragsByKey }
+    val holders = HolderIndex(elements.filter { it.key in cragsByKey })
+    val reaches = CragReaches(crags)
     val routes = elements.filter { it.name != null && RouteTags.isRoute(it.tags) }
     var orphans = 0
     val byCrag = mutableMapOf<String, MutableList<RouteEntry>>()
     for (route in routes.sortedWith(compareBy({ it.type }, { it.id }))) {
         val foot = route.points.first()
-        val held =
-            holders
-                .filter { route.key in it.members || it.rings.any { ring -> inRing(foot, ring) } }
-                .minByOrNull { it.extent }
-                ?.let { cragsByKey.getValue(it.key) }
-        val crag =
-            held
-                ?: crags
-                    .map { it to SegmentGeometry.distanceMeters(it.at, foot) }
-                    .filter { (crag, distance) -> distance <= crag.radius }
-                    .minByOrNull { it.second }
-                    ?.first
+        val held = holders.holdersAt(route.key, foot).minByOrNull { it.extent }?.let { cragsByKey.getValue(it.key) }
+        val crag = held ?: reaches.nearest(foot)
         if (crag == null) {
             orphans++
         } else {
@@ -79,11 +72,31 @@ internal fun OsmData.routes(crags: List<OsmCrag>): OsmRoutes {
     return OsmRoutes(byCrag, orphans)
 }
 
+/** [crags] in an STR-tree by the boxes their radii reach ([NearBox]), so a route's foot is measured only against those that may hold it. */
+private class CragReaches(private val crags: List<OsmCrag>) {
+    private val tree =
+        STRtree().apply {
+            crags.forEachIndexed { i, crag -> insert(NearBox.around(crag.at, crag.radius.toDouble()), i) }
+            build()
+        }
+
+    /** The nearest crag whose radius holds [foot], the first of [crags] on a tie; null when none does. */
+    fun nearest(foot: GeoPoint): OsmCrag? =
+        tree
+            .query(Envelope(foot.lng, foot.lng, foot.lat, foot.lat))
+            .map { it as Int }
+            .sorted()
+            .map { crags[it] to SegmentGeometry.distanceMeters(crags[it].at, foot) }
+            .filter { (crag, distance) -> distance <= crag.radius }
+            .minByOrNull { it.second }
+            ?.first
+}
+
 /** [crags] as sites file entries, each carrying its [routes]. */
 internal fun entriesOf(crags: List<OsmCrag>, routes: OsmRoutes): List<SiteEntry> =
     crags.map(::entryOf).map { entry -> routes.routes[entry.id]?.let { entry.copy(routes = it) } ?: entry }
 
-private fun routeEntryOf(route: ClimbingElement, foot: GeoPoint, crag: OsmCrag): RouteEntry {
+private fun routeEntryOf(route: PlacedElement, foot: GeoPoint, crag: OsmCrag): RouteEntry {
     val grade = RouteTags.gradeOf(route.tags, crag.climbing.gradeSystem)
     return RouteEntry(
         id = siteIdOf(route.type, route.id),
