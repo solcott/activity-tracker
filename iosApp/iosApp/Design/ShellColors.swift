@@ -23,12 +23,15 @@ enum ShellColors {
         color(ShellAddChoices.shared.palette(dark: scheme == .dark).onDuskMuted)
     }
 
-    /// An ARGB value from Kotlin as a colour.
-    static func color(_ argb: Int64) -> Color {
-        Color(.sRGB, red: channel(argb, 16), green: channel(argb, 8), blue: channel(argb, 0), opacity: channel(argb, 24))
+    /// A day's bar in the Your week card and the pill: today white, later days faint, past days violet, a day with nothing a low bar's
+    /// colour.
+    static func bar(_ bar: WeekBar) -> Color {
+        switch bar.day {
+        case .Today: barToday
+        case .Future: barFuture
+        default: bar.active ? barPast : barEmpty
+        }
     }
 
-    static func channel(_ argb: Int64, _ shift: Int64) -> Double {
-        Double((argb >> shift) & 0xFF) / 255
-    }
+    private static func color(_ argb: Int64) -> Color { Color(argb: argb) }
 }

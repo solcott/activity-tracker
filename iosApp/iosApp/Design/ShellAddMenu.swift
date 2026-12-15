@@ -43,11 +43,27 @@ struct ShellAddLabel: View {
     var size: CGFloat = 36
 
     var body: some View {
-        Image(AppIcon.add)
-            .font(.system(size: size * 0.45, weight: .semibold))
-            .foregroundStyle(ShellColors.onDusk)
+        ShellDisc(
+            image: Image(AppIcon.add), size: size, font: .system(size: size * 0.45, weight: .semibold), ink: ShellColors.onDusk,
+            ground: ShellColors.selected)
+    }
+}
+
+/// A shell control's round button face: `image` in `ink` on a `size`-point disc of `ground`, in a tap target of at least 44 points (Add's
+/// violet disc, the dusk pill's white one).
+struct ShellDisc: View {
+    let image: Image
+    let size: CGFloat
+    let font: Font
+    let ink: Color
+    let ground: Color
+
+    var body: some View {
+        image
+            .font(font)
+            .foregroundStyle(ink)
             .frame(width: size, height: size)
-            .background(ShellColors.selected, in: Circle())
+            .background(ground, in: Circle())
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
     }

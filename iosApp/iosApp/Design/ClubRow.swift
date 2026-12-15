@@ -120,11 +120,9 @@ struct ClubAvatar: View {
 
     var body: some View {
         let shape = Self.shape(size)
-        let rgb = Int(ClubRowTexts.shared.avatarRgbOf(did: did, dark: colorScheme == .dark))
+        let rgb = Int64(ClubRowTexts.shared.avatarRgbOf(did: did, dark: colorScheme == .dark))
         ZStack {
-            shape.fill(
-                Color(
-                    red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255))
+            shape.fill(Color(rgb: rgb))
             Text(AppPackage.avatarInitial(name: name))
                 .font(.system(size: size * 0.42, weight: .semibold))
                 .foregroundStyle(.primary)
