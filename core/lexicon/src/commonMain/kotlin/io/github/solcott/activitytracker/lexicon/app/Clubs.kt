@@ -24,7 +24,8 @@ fun ClubKind.of(kind: String?): String = kind?.takeIf { it in all } ?: CLUB
 val ClubKind.organizationKinds: Set<String>
     get() = ORGANIZATION_KINDS
 
-private val ORGANIZATION_KINDS = setOf(ClubKind.ORGANIZATION, ClubKind.LAND_MANAGER, ClubKind.LEAGUE, ClubKind.TEAM)
+private val ORGANIZATION_KINDS =
+    setOf(ClubKind.ORGANIZATION, ClubKind.LAND_MANAGER, ClubKind.LEAGUE, ClubKind.TEAM, ClubKind.RACE_ORGANIZER)
 
 /** The role keys clubs made here start with (design D2). Other apps' clubs may name others. */
 object ClubRole {

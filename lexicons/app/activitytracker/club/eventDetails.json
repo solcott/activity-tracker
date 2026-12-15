@@ -35,8 +35,25 @@
           "cap": { "type": "integer", "minimum": 1, "maximum": 500, "description": "How many may be Going; later Going answers wait on the waitlist. Absent means no cap." },
           "timeZone": { "type": "string", "maxLength": 64, "description": "The meeting point's IANA time zone, such as America/Denver, in which the event's times are shown." },
           "seriesId": { "type": "string", "maxLength": 64, "description": "Shared by the occurrences of one weekly series. Absent for a one-off event." },
+          "race": { "type": "ref", "ref": "#race", "description": "Makes a workout a race (clubs/race-events). The AppView counts it only while the club is a race organizer (its kind is raceOrganizer, or it has a counted link to a raceOrganizer account); otherwise the event reads as the workout it is." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
+      }
+    },
+    "race": {
+      "type": "object",
+      "description": "A race's course and window (clubs/race-events). A finish is one activity with ranked efforts on every course segment in order, the first starting inside the window (segments/race-boards).",
+      "required": ["course", "windowStart", "windowEnd"],
+      "properties": {
+        "course": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "com.atproto.repo.strongRef" },
+          "description": "The course's app.activitytracker.feed.segment records, in race order. The AppView drops any that is missing, unranked or of another sport group than the event's; a course left empty reads as no race."
+        },
+        "windowStart": { "type": "string", "format": "datetime", "description": "When racing opens. Independent of the event's own start, so a meeting time can precede it." },
+        "windowEnd": { "type": "string", "format": "datetime", "description": "When racing closes: after windowStart and at most 31 days later, or the AppView reads no race." }
       }
     },
     "paceGroup": {

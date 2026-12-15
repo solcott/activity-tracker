@@ -406,6 +406,14 @@
         }
       }
     },
+    "app.activitytracker.club.defs#raceView": {
+      "fields": {
+        "state": {
+          "constants": "RaceState",
+          "reason": "A race's states, read by the race page's band and the event cards' badges."
+        }
+      }
+    },
     "app.activitytracker.club.defs#eventView": {
       "kotlin": "ClubEventView",
       "reason": "Named for the club it belongs to, as the club types are.",
@@ -569,6 +577,10 @@
           "reason": "The kinds of club event, shared with the event view's kind."
         }
       }
+    },
+    "app.activitytracker.club.eventDetails#race": {
+      "kotlin": "ClubEventDetailsRecord.Race",
+      "reason": "Nested in the details record it belongs to."
     },
     "app.activitytracker.club.eventDetails#paceGroup": {
       "kotlin": "ClubEventDetailsRecord.PaceGroup",

@@ -1,0 +1,30 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getRaces",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A race organizer's races (clubs/organization-accounts): the races of its club (a club of kind raceOrganizer itself, or the club a raceOrganizer account counts a link with) that the viewer may see, upcoming and live first by window start, then past ones most recent first. Empty when the viewer may not see the club's events or the actor isn't a race organizer. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["actor"],
+        "properties": {
+          "actor": { "type": "string", "format": "did", "description": "The race organizer account or club." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["races"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "races": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.club.defs#eventView" } }
+          }
+        }
+      }
+    }
+  }
+}

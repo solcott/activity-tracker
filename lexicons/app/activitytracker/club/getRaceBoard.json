@@ -1,0 +1,46 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getRaceBoard",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A race's board (segments/race-boards): each racer who chose to be shown, by their fastest finish the viewer may see, fastest first. A finish is one activity with board efforts on every course segment in order, the first starting inside the window; it is shown only when the viewer may see every one of its efforts, and never across a block. Served exactly to those who may see the event (as app.activitytracker.club.getEvent); NotFound otherwise. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["event"],
+        "properties": {
+          "event": { "type": "string", "format": "at-uri", "description": "The race's community.lexicon.calendar.event." },
+          "board": {
+            "type": "string",
+            "knownValues": ["ride", "handcycle", "run", "hike", "walk", "rucking", "snowshoe", "xcSki", "ski", "snowboard", "kayak", "canoe", "sup", "row", "eBike"],
+            "description": "As getSegmentLeaderboard's board. Absent means the listed type with the most finishes."
+          },
+          "scope": { "type": "string", "knownValues": ["everyone", "following"], "default": "everyone", "description": "following: only the viewer and the athletes they effectively follow." },
+          "ageGroup": { "type": "string", "knownValues": ["0-19", "20-24", "25-34", "35-44", "45-54", "55-64", "65-69", "70-74", "75+"], "description": "As getSegmentLeaderboard's." },
+          "weightClass": { "type": "string", "knownValues": ["0-54", "55-64", "65-74", "75-84", "85-94", "95-104", "105-114", "115+"], "description": "As getSegmentLeaderboard's." },
+          "gender": { "type": "string", "knownValues": ["female", "male", "nonBinary"], "description": "As getSegmentLeaderboard's." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["entries"],
+          "properties": {
+            "board": { "type": "string", "description": "The board type served; absent when there are no finishes to list." },
+            "boards": { "type": "array", "items": { "type": "string" }, "description": "The board types with finishes the viewer may see, most first; a requested type is listed even with none." },
+            "cursor": { "type": "string" },
+            "entries": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.club.defs#raceEntry" } },
+            "viewer": { "type": "ref", "ref": "app.activitytracker.club.defs#raceViewerState", "description": "The viewer's own choice, fastest finish and place on this board." }
+          }
+        }
+      },
+      "errors": [
+        { "name": "NotFound", "description": "The event isn't a race the viewer may see." },
+        { "name": "InvalidRequest", "description": "An unknown board, scope, age group, weight class or gender." }
+      ]
+    }
+  }
+}

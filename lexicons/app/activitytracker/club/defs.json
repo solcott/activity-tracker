@@ -34,7 +34,7 @@
         "avatar": { "type": "string", "format": "uri" },
         "sports": { "type": "array", "items": { "type": "string" }, "description": "Empty when the club has no club.profile." },
         "homeLocation": { "type": "ref", "ref": "#place" },
-        "kind": { "type": "string", "knownValues": ["club", "organization", "landManager", "league", "team"] },
+        "kind": { "type": "string", "knownValues": ["club", "organization", "landManager", "league", "team", "raceOrganizer"] },
         "joinPolicy": { "type": "string", "knownValues": ["open", "approval", "invite"], "description": "org.atgrp.config's. An unknown value means invite." },
         "visibility": { "type": "string", "knownValues": ["public", "unlisted", "private"] },
         "memberCount": { "type": "integer", "minimum": 0, "description": "Confirmed members, the AppView never among them." },
@@ -269,7 +269,64 @@
         "viewer": { "type": "ref", "ref": "#eventViewerState" },
         "canRsvp": { "type": "boolean", "description": "The viewer is a confirmed member and the event is upcoming and not cancelled." },
         "canEdit": { "type": "boolean", "description": "The viewer is the club's owner, admin or moderator." },
+        "race": { "type": "ref", "ref": "#raceView", "description": "When the event is a race the AppView counts (clubs/race-events). Absent otherwise." },
+        "canRace": { "type": "boolean", "description": "The viewer may mark the event a race: canEdit, and the club is a race organizer." },
         "indexedAt": { "type": "string", "format": "datetime" }
+      }
+    },
+    "raceView": {
+      "type": "object",
+      "description": "A race's course, window and state (clubs/race-events), served with its event to exactly those who may see the event.",
+      "required": ["course", "windowStart", "windowEnd", "state", "listedCount"],
+      "properties": {
+        "course": { "type": "array", "maxLength": 20, "items": { "type": "ref", "ref": "#raceSegmentView" }, "description": "The course segments the AppView counts, in race order." },
+        "windowStart": { "type": "string", "format": "datetime" },
+        "windowEnd": { "type": "string", "format": "datetime" },
+        "state": { "type": "string", "knownValues": ["upcoming", "live", "results", "cancelled"], "description": "From the window against the AppView's clock: upcoming before windowStart, live until windowEnd, then results; cancelled when the event is, whatever its window. Clients move it on at the window's boundaries from their own clock. A client reads an unknown value as upcoming." },
+        "listedCount": { "type": "integer", "minimum": 0, "description": "How many racers the viewer's board would list over every type, before filters." },
+        "viewer": { "type": "ref", "ref": "#raceViewerState" }
+      }
+    },
+    "raceSegmentView": {
+      "type": "object",
+      "description": "One course segment, for the race page's map and Course card.",
+      "required": ["uri", "name", "distanceMeters"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+        "distanceMeters": { "type": "integer", "minimum": 0 },
+        "line": { "type": "string", "description": "The segment's line as a Google encoded polyline at precision 5." }
+      }
+    },
+    "raceViewerState": {
+      "type": "object",
+      "description": "To the signed-in viewer alone (segments/race-boards): whether they chose to be shown on the race's results, and their own fastest finish whether or not they're shown.",
+      "required": ["shownOnResults"],
+      "properties": {
+        "shownOnResults": { "type": "boolean", "description": "They have a feed.raceResultsOptIn naming the race in their self space." },
+        "optIn": { "type": "string", "format": "at-uri", "description": "That record's URI, for turning the choice off." },
+        "finish": { "type": "ref", "ref": "#raceFinish", "description": "Their fastest finish in the window. Absent when they have none." },
+        "rank": { "type": "integer", "minimum": 1, "description": "Their place on this board, when listed on it." }
+      }
+    },
+    "raceFinish": {
+      "type": "object",
+      "description": "One activity over the race's full course, started in its window.",
+      "required": ["activity", "startedAt", "elapsedSeconds"],
+      "properties": {
+        "activity": { "type": "string", "format": "at-uri" },
+        "startedAt": { "type": "string", "format": "datetime", "description": "When its first course effort started." },
+        "elapsedSeconds": { "type": "integer", "minimum": 0, "description": "Seconds from the first course effort's start to the last one's end." }
+      }
+    },
+    "raceEntry": {
+      "type": "object",
+      "description": "One racer on a race board (app.activitytracker.club.getRaceBoard): their fastest finish the viewer may see.",
+      "required": ["rank", "athlete", "finish"],
+      "properties": {
+        "rank": { "type": "integer", "minimum": 1, "description": "1 for the fastest; equal times share a rank, and the next rank skips." },
+        "athlete": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "finish": { "type": "ref", "ref": "#raceFinish" }
       }
     },
     "meetingPoint": {

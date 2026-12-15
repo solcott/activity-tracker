@@ -217,7 +217,20 @@
       "type": "object",
       "properties": {
         "like": { "type": "string", "format": "at-uri", "description": "URI of the viewer's like record, if any. A like on a non-public activity is stored in the giver's interactions space, under the same repo-style URI." },
-        "sharedCore": { "type": "ref", "ref": "#sharedCore", "description": "Only for the activity's author: another app's space.for-my.activity record at this activity's rkey (feed/formy-adoption), which stays as that app wrote it whatever visibility is chosen here. Absent when there is none, when our app wrote it, or when it names no app." }
+        "sharedCore": { "type": "ref", "ref": "#sharedCore", "description": "Only for the activity's author: another app's space.for-my.activity record at this activity's rkey (feed/formy-adoption), which stays as that app wrote it whatever visibility is chosen here. Absent when there is none, when our app wrote it, or when it names no app." },
+        "races": { "type": "array", "maxLength": 10, "items": { "type": "ref", "ref": "#activityRace" }, "description": "Only for the activity's author: the races they may see whose full course this activity finished in the window (segments/race-boards). Absent when none." }
+      }
+    },
+    "activityRace": {
+      "type": "object",
+      "description": "A race the author's activity finished, with their choice to be shown on its results.",
+      "required": ["event", "name", "elapsedSeconds", "shownOnResults"],
+      "properties": {
+        "event": { "type": "string", "format": "at-uri", "description": "The race's community.lexicon.calendar.event." },
+        "name": { "type": "string", "maxLength": 1200, "maxGraphemes": 120 },
+        "elapsedSeconds": { "type": "integer", "minimum": 0, "description": "This activity's time over the course." },
+        "shownOnResults": { "type": "boolean" },
+        "optIn": { "type": "string", "format": "at-uri", "description": "The author's feed.raceResultsOptIn for the race, when shown." }
       }
     },
     "sharedCore": {
