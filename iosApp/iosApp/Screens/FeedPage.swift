@@ -117,7 +117,7 @@ struct FeedPage: View {
                     Label {
                         Text(choice.label)
                     } icon: {
-                        Image(Self.icon(choice.kind))
+                        Image(ShellAddMenu<EmptyView>.icon(choice.kind))
                     }
                 }
             }
@@ -125,15 +125,6 @@ struct FeedPage: View {
             AppIconLabel(.add)
         }
         .accessibilityLabel(Text(FeedTexts.shared.add()))
-    }
-
-    private static func icon(_ kind: FeedAddKind) -> AppIcon {
-        switch kind {
-        case .Record: .record
-        case .Manual: .manualEntry
-        case .Import: .import
-        default: .add
-        }
     }
 
     // MARK: The list

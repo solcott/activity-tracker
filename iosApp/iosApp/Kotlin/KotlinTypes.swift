@@ -706,7 +706,6 @@ typealias FeedSideTexts = FeedPackage.FeedSideTexts
 typealias FeedScopeOption = FeedPackage.FeedScopeOption
 typealias FeedUploadTexts = FeedPackage.FeedUploadTexts
 typealias FeedAddChoice = FeedPackage.FeedAddChoice
-typealias FeedAddKind = FeedPackage.FeedAddKind
 typealias ImportCardTexts = FeedPackage.ImportCardTexts
 typealias TimelineItem = LexiconAppPackage.TimelineItem
 typealias ImportCardView = LexiconAppPackage.ImportCardView

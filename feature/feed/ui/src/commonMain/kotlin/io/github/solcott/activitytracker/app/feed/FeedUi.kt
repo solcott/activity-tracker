@@ -51,7 +51,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppPullToRefresh
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -64,6 +63,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
+import io.github.solcott.activitytracker.app.ui.shellAddItems
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
@@ -86,7 +86,6 @@ import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.uistate.isLoading
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
@@ -290,22 +289,12 @@ private fun GroupsPrompt(state: FeedState, modifier: Modifier = Modifier) {
 @Composable
 internal fun AddActivityMenu(state: FeedState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    val items =
-        FeedTexts.addChoices(state, recordInMenu = false)
-            .map { choice -> AppMenuItem(choice.label.string(), addIcon(choice.kind)) { state.eventSink(choice.event) } }
-            .toImmutableList()
+    val items = shellAddItems(canRecord = false) { state.eventSink(FeedEvent.Add(it)) }
     Box(modifier) {
         AppIconButton(AppIcon.Add, FeedTexts.add().string(), onClick = { open = true })
         AppMenu(expanded = open, onDismiss = { open = false }, items = items)
     }
 }
-
-internal fun addIcon(kind: FeedAddKind): AppIcon =
-    when (kind) {
-        FeedAddKind.Record -> AppIcon.Record
-        FeedAddKind.Manual -> AppIcon.ManualEntry
-        FeedAddKind.Import -> AppIcon.Import
-    }
 
 /**
  * The timeline's activities, import cards, posts and reposted posts, in their order, each day's first under its day ([headers]): the

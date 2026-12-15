@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.feed
 import io.github.solcott.activitytracker.app.feedfilter.DateRange
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
+import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.UploadSummary
@@ -61,15 +62,15 @@ class FeedTextsTest {
     @Test
     fun recordIsInTheMenuOnlyWhereAskedAndPossible() {
         assertEquals(
-            listOf(FeedAddKind.Record, FeedAddKind.Manual, FeedAddKind.Import),
+            listOf(ShellAddKind.Record, ShellAddKind.Manual, ShellAddKind.Import),
             FeedTexts.addChoices(state(), recordInMenu = true).map { it.kind },
         )
-        assertEquals(listOf(FeedAddKind.Manual, FeedAddKind.Import), FeedTexts.addChoices(state(), recordInMenu = false).map { it.kind })
+        assertEquals(listOf(ShellAddKind.Manual, ShellAddKind.Import), FeedTexts.addChoices(state(), recordInMenu = false).map { it.kind })
         assertEquals(
-            listOf(FeedAddKind.Manual, FeedAddKind.Import),
+            listOf(ShellAddKind.Manual, ShellAddKind.Import),
             FeedTexts.addChoices(state(canRecord = false), recordInMenu = true).map { it.kind },
         )
-        assertEquals(FeedEvent.Import, FeedAddChoice(FeedAddKind.Import, AppText.written("")).event)
+        assertEquals(FeedEvent.Import, FeedAddChoice(ShellAddKind.Import, AppText.written("")).event)
     }
 
     @Test

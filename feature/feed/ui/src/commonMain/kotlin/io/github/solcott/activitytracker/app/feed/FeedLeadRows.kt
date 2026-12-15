@@ -12,11 +12,10 @@ import io.github.solcott.activitytracker.app.shell.ShellAddChoices
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.YourWeekCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.shellAddItems
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.activity.WeekSummary
-import kotlinx.collections.immutable.toImmutableList
 
 /** The upload rows over the timeline (data/outbox): the changes the server refused, and what is uploading with its pauses. */
 internal fun LazyListScope.uploadRows(state: FeedState) {
@@ -56,12 +55,7 @@ internal fun LazyListScope.uploadRows(state: FeedState) {
 /** The Your week card, the feed's first item (ui/app-shell): its folded Add opens the shell's Add, or here the same choices. */
 internal fun LazyListScope.yourWeek(state: FeedState, week: WeekSummary) {
     item(key = "yourWeek") {
-        val items =
-            ShellAddChoices.choices(state.canRecord)
-                .map { choice ->
-                    AppMenuItem(choice.label.string(), addIcon(choice.kind.feedKind)) { state.eventSink(FeedEvent.Add(choice.kind)) }
-                }
-                .toImmutableList()
+        val items = shellAddItems(state.canRecord) { state.eventSink(FeedEvent.Add(it)) }
         YourWeekCard(week, ShellAddChoices.label().string(), items)
     }
 }
