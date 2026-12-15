@@ -73,6 +73,13 @@ sealed interface AppText {
         /** [texts] as a list, each next one joined on by `text_list_pair` ("Ride, Run, Swim"); null for none. */
         fun joined(texts: List<AppText>): AppText? = texts.reduceOrNull { list, next -> named("text_list_pair", list, next) }
 
+        /**
+         * [texts] as a list inside a sentence ("leagues", "leagues and teams", "leagues, teams and race organizers"): each next one joined
+         * on by `text_list_pair`, the last by `text_and_pair`; null for none.
+         */
+        fun prose(texts: List<AppText>): AppText? =
+            if (texts.size < 2) texts.firstOrNull() else named("text_and_pair", joined(texts.dropLast(1)) ?: texts.first(), texts.last())
+
         /** [texts] on one line, each next one joined on by `text_dot_pair` ("Ride · 12 km · Draper"); null for none. */
         fun dotted(texts: List<AppText>): AppText? = texts.reduceOrNull { line, next -> named(DOT_PAIR, line, next) }
 

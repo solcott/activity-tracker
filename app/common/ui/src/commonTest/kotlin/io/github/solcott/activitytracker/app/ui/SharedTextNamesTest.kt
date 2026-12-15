@@ -330,6 +330,7 @@ class SharedTextNamesTest {
             VerificationTexts.sheetNote,
             VerificationTexts.pausedChip(paused),
             VerificationTexts.pausedBody(paused),
+            VerificationTexts.pausedBody(paused.copy(source = VerificationSource.VOUCH, verifiedKind = OrganizationKind.TEAM)),
             VerificationTexts.nameReservedChip,
             VerificationTexts.fieldWarning("Specialized", club = true),
             VerificationTexts.fieldWarning("Specialized", club = false, handle = "spesh.test"),
@@ -485,6 +486,7 @@ class SharedTextNamesTest {
             (SportTypeGroups.allTypes(SportUsage.None) + SportTypeGroups.gearSports(SportUsage.None)).map { it.label } +
                 listOfNotNull(
                     AppText.joined(listOf(AppText.written("Ride"), AppText.written("Run"))),
+                    AppText.prose(listOf(AppText.written("Ride"), AppText.written("Run"), AppText.written("Swim"))),
                     AppText.sentences(listOf(AppText.written("One."), AppText.written("Two."))),
                     AppText.paragraphs(listOf(AppText.written("One."), AppText.written("Two."))),
                     LabelText.bullet,

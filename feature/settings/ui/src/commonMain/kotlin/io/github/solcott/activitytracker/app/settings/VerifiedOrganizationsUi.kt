@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.lazyCardRow
@@ -47,8 +48,9 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Verified organizations (clubs/delegated-verification): what the scope covers, the search with each match allowed or dimmed with why,
- * then, with nothing typed, the organizations verified, a stale one flagged with Verify again where that mends it, each with Revoke.
- * Picking a match or Verify again opens the confirm sheet; Revoke asks first. iOS draws the same as `VerifiedOrganizationsView`.
+ * then, with nothing typed, the organizations verified, a stale one flagged with Verify again under its flag where that mends it, each with
+ * Revoke under More. Picking a match or Verify again opens the confirm sheet; Revoke asks first. iOS draws the same as
+ * `VerifiedOrganizationsView`.
  */
 @CircuitInject(VerifiedOrganizationsScreen::class, SessionScope::class)
 @Composable
@@ -151,17 +153,13 @@ private fun VouchRow(vouch: OwnVouch, state: VerifiedOrganizationsState) {
         onClick = { state.eventSink(VerifiedOrganizationsEvent.Open(vouch.subject.value, vouch.isClub)) },
         leading = { ClubAvatar(vouch.subject.value, name, vouch.avatar, AVATAR) },
         trailing = {
-            // Verify again where it mends the row, and Revoke, under one More so a flagged name keeps its width.
-            val verifyAgain = VouchTexts.verifyAgain.string()
+            // Revoke under More, so a flagged name keeps its width; Verify again is on the stale row itself, under its flag.
             val revoke = VouchTexts.revoke.string()
             AppMoreMenu(
                 VouchTexts.more(name).string(),
-                buildList {
-                    if (state.canVerifyAgain(vouch))
-                        add(AppMenuItem(verifyAgain) { state.eventSink(VerifiedOrganizationsEvent.VerifyAgain(vouch)) })
-                    add(AppMenuItem(revoke, destructive = true) { state.eventSink(VerifiedOrganizationsEvent.AskRevoke(vouch)) })
-                }
-                    .toImmutableList(),
+                persistentListOf(
+                    AppMenuItem(revoke, destructive = true) { state.eventSink(VerifiedOrganizationsEvent.AskRevoke(vouch)) },
+                ),
                 enabled = !state.saving,
             )
         },
@@ -170,6 +168,17 @@ private fun VouchRow(vouch: OwnVouch, state: VerifiedOrganizationsState) {
         state.flag(vouch)?.let {
             // A stale vouch is a state, not a failure: ink, as D2's paused chip (DESIGN.md "Status Is Ink").
             Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
+        if (state.canVerifyAgain(vouch)) {
+            // A quiet link under the flag, its highlight bleeding past the text so it lines up with the lines above.
+            Text(
+                VouchTexts.verifyAgain.string(),
+                Modifier.then(
+                    if (state.saving) Modifier else Modifier.quietLink { state.eventSink(VerifiedOrganizationsEvent.VerifyAgain(vouch)) },
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = if (state.saving) DIMMED else 1f),
+            )
         }
     }
 }

@@ -23,11 +23,10 @@ class VerifiedOrganizationsUiTest {
         onNodeWithText("You verify").assertExists()
         onNodeWithText("Utah League").assertExists()
         onNodeWithText("Renamed from Park City MTB · Not shown").assertExists()
-        onNodeWithContentDescription("More for Park City Composite").performClick()
+        // Verify again is a text button under the stale row's flag, on that row only; Revoke stays under More.
         onNodeWithText("Verify again").performClick()
         assertTrue(events.last() is VerifiedOrganizationsEvent.VerifyAgain)
         onNodeWithContentDescription("More for Lone Peak Composite").performClick()
-        onNodeWithText("Verify again").assertDoesNotExist()
         onNodeWithText("Revoke").performClick()
         assertTrue(events.last() is VerifiedOrganizationsEvent.AskRevoke)
     }
