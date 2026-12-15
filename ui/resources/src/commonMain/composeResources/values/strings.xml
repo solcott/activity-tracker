@@ -3565,7 +3565,6 @@
         <item quantity="one">%1$s pitch</item>
         <item quantity="other">%1$s pitches</item>
     </plurals>
-    <string name="route_grade_none">–</string>
     <string name="route_grade_spoken">Grade %1$s</string>
     <string name="route_grade_none_spoken">No grade</string>
     <string name="route_figure_ascents">Ascents</string>
@@ -3649,7 +3648,6 @@
     <string name="ticks_sheet_felt_harder">Harder</string>
     <string name="ticks_sheet_note">Note (optional)</string>
     <string name="ticks_sheet_add">Add</string>
-    <string name="ticks_sheet_done">Done</string>
     <string name="ticks_sheet_remove">Remove</string>
     <string name="ticks_add_title">Add route</string>
     <string name="ticks_add_search">Search all routes</string>
@@ -3827,7 +3825,6 @@
     <string name="spot_condition_algae">Algae</string>
     <string name="spot_condition_jellyfish">Jellyfish</string>
     <string name="spot_condition_closurePosted">Closure posted</string>
-    <string name="spot_cell_none">–</string>
     <string name="spot_cell_spoken">%1$s, %2$s, from %3$s</string>
     <string name="spot_cell_spoken_none">%1$s, no reports</string>
     <plurals name="spot_conditions_surfers">
@@ -5518,7 +5515,6 @@
     <string name="vouch_confirm_relation">Belongs to you as</string>
     <string name="vouch_may_verify">May verify its own %1$s</string>
     <string name="vouch_confirm">Verify</string>
-    <string name="vouch_cancel">Cancel</string>
     <string name="name_reserved_chip">Name reserved</string>
     <string name="name_reserved_body_account">This account’s name is reserved for an organization that hasn’t confirmed it owns this account, so it shows as its handle. Nothing else about the account changes.</string>
     <string name="name_reserved_body_club">This club’s name is reserved for an organization that hasn’t confirmed it owns this club, so it shows as its handle. Nothing else about the club changes.</string>

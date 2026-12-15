@@ -118,7 +118,7 @@ data class TickSheet(
 
     /** The header's confirming action: Add for a new tick, Done for one being changed. */
     val confirmLabel: AppText
-        get() = AppText.named(if (existing) "ticks_sheet_done" else "ticks_sheet_add")
+        get() = AppText.named(if (existing) "action_done" else "ticks_sheet_add")
 
     /**
      * Result's choices: Onsight, Flash and Redpoint then More…, or with More… opened every route result; a boulder problem's four. A result

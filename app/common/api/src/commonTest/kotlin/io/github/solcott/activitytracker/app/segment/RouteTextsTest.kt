@@ -87,7 +87,7 @@ class RouteTextsTest {
 
     @Test
     fun anUngradedRoutesChipIsADash() {
-        assertEquals(AppText.named("route_grade_none"), RouteTexts.gradeChip(null))
+        assertEquals(AppText.named("value_missing"), RouteTexts.gradeChip(null))
         assertEquals(AppText.written("5.11c"), RouteTexts.gradeChip("5.11c"))
     }
 

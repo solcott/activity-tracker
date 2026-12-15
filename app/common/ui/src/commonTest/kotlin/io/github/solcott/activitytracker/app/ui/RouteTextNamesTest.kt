@@ -167,7 +167,6 @@ class RouteTextNamesTest {
                 "ticks_sheet_felt_harder",
                 "ticks_sheet_note",
                 "ticks_sheet_add",
-                "ticks_sheet_done",
                 "ticks_sheet_remove",
                 "ticks_add_title",
                 "ticks_add_search",

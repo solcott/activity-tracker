@@ -226,8 +226,7 @@ data class ReportSheet(
 @Immutable
 data class ConditionCell(val label: AppText, val value: AppText?, val temperature: Int? = null, val count: Int? = null) {
     /** The cell's answer in [units]: the value, the water in degrees ("16°"), or a dash. */
-    fun shown(units: UnitSystem): AppText =
-        value ?: temperature?.let { StatText.wholeTemperature(it.toLong(), units) } ?: AppText.named("spot_cell_none")
+    fun shown(units: UnitSystem): AppText = value ?: temperature?.let { StatText.wholeTemperature(it.toLong(), units) } ?: StatText.missing
 
     /** How many named it, under the answer; null when nobody did. */
     val countText: AppText?

@@ -39062,17 +39062,6 @@
         }
       }
     },
-    "route_grade_none" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "–"
-          }
-        }
-      }
-    },
     "route_grade_none_spoken" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44782,17 +44771,6 @@
         }
       }
     },
-    "spot_cell_none" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "–"
-          }
-        }
-      }
-    },
     "spot_cell_spoken" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -49057,17 +49035,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add"
-          }
-        }
-      }
-    },
-    "ticks_sheet_done" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
           }
         }
       }
@@ -55888,17 +55855,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No one else"
-          }
-        }
-      }
-    },
-    "vouch_cancel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel"
           }
         }
       }
