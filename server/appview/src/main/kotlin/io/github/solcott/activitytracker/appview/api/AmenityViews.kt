@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.MAX_NEAR_SITE
 import io.github.solcott.activitytracker.lexicon.app.MAX_RESULTS
 import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.SearchAmenities
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
@@ -76,9 +77,9 @@ class PlaceAmenityCache(clock: Clock = Clock.System) {
  */
 class AmenityViews(private val db: Database, private val cache: PlaceAmenityCache) {
     /**
-     * The amenities of the path, segment or site [GetPlaceAmenities.Params.subject] names: along a line, those within [LINE_REACH_M] of it
-     * and trailheads and parking within [END_REACH_M] of a piece's end, ordered along it; near a site, those within its kind's reach
-     * (`SiteKindSettings.amenityReach`), nearest first.
+     * The amenities of the path, segment or site [GetPlaceAmenities.Params.subject] names: along a line, those within 150 m of it and
+     * trailheads, parking, put-ins and take-outs within 300 m of a piece's end (the whitewater kinds only along a line open to paddle),
+     * ordered along it; near a site, those within its kind's reach (`SiteKindSettings.amenityReach`), nearest first.
      */
     suspend fun placeAmenities(viewer: Did?, params: GetPlaceAmenities.Params): GetPlaceAmenities.Output {
         val place = db.tx { placeOf(viewer, params.subject.value) } ?: throw notFound("Place not found")
@@ -134,7 +135,7 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
     private fun JdbcTransaction.placeOf(viewer: Did?, uri: String): AmenityPlace? =
         when (AtUri.parseOrNull(uri)?.collection) {
             Nsid.FEED_PATH ->
-                Paths.select(Paths.uri, Paths.cid, Paths.lines)
+                Paths.select(Paths.uri, Paths.cid, Paths.lines, Paths.sports)
                     .where { (Paths.uri eq uri) and pathServed() }
                     .firstOrNull()
                     ?.let { row ->
@@ -142,12 +143,14 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
                             row[Paths.uri],
                             row[Paths.cid],
                             row[Paths.lines].split('\n').mapNotNull(SegmentGeometry::decodePolyline).filter { it.size >= 2 },
+                            // A path without sports (a road, or one indexed before sports) is never open to paddle.
+                            paddle = row[Paths.sports]?.split(',')?.contains(SegmentSportGroup.PADDLE) == true,
                         )
                     }
             Nsid.FEED_SEGMENT -> {
                 val indexed = { u: String -> Segments.select(Segments.uri).where { Segments.uri eq u }.any() }
                 val resolved = uri.takeIf(indexed) ?: resolveHandoff(uri, indexed) ?: uri
-                Segments.select(Segments.uri, Segments.cid, Segments.line)
+                Segments.select(Segments.uri, Segments.cid, Segments.line, Segments.sport)
                     .where { (Segments.uri eq resolved) and SegmentPlace.servedTo(viewer) }
                     .firstOrNull()
                     ?.let { row ->
@@ -155,6 +158,7 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
                             row[Segments.uri],
                             row[Segments.cid],
                             listOfNotNull(SegmentGeometry.decodePolyline(row[Segments.line])).filter { it.size >= 2 },
+                            paddle = row[Segments.sport] == SegmentSportGroup.PADDLE,
                         )
                     }
             }
@@ -179,38 +183,9 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
 
     private fun JdbcTransaction.amenitiesOf(place: AmenityPlace): List<AmenityView> =
         when (place) {
-            is AmenityPlace.Line -> alongLine(place.pieces)
+            is AmenityPlace.Line -> amenitiesAlong(place.pieces, place.paddle)
             is AmenityPlace.Site -> nearSite(place.centre, place.kind)
         }
-
-    /**
-     * Amenities along [pieces] (a path's line pieces in its record's order, or a segment's one line), measured in the line's own direction:
-     * `along` is the pieces before the nearest one's lengths plus how far along it the nearest point lies, `off` the distance to it. Read
-     * from the cells the pieces cover with [CELL_MARGIN_M], kept within [LINE_REACH_M] of the line, or for a trailhead or parking within
-     * [END_REACH_M] of a piece's end.
-     */
-    private fun JdbcTransaction.alongLine(pieces: List<List<GeoPoint>>): List<AmenityView> {
-        if (pieces.isEmpty()) return emptyList()
-        val cells = pieces.flatMapTo(mutableSetOf()) { SegmentCells.cellsOf(it, CELL_MARGIN_M) }
-        val rows = cells.inChunks { chunk ->
-            Amenities.selectAll().where { (Amenities.cell inList chunk) and (Amenities.kind inList AmenityKind.known) }.toList()
-        }
-        val starts = pieces.runningFold(0.0) { before, piece -> before + SegmentGeometry.lengthMeters(piece) }
-        val ends = pieces.flatMap { listOf(it.first(), it.last()) }
-        return onceEach(rows)
-            .mapNotNull { row ->
-                val point = pointE7(row[Amenities.latE7], row[Amenities.lngE7])
-                val (index, nearest) =
-                    pieces
-                        .mapIndexedNotNull { i, piece -> SegmentGeometry.nearestAlong(point, piece)?.let { i to it } }
-                        .minByOrNull { it.second.offMeters } ?: return@mapNotNull null
-                val nearEnd = row[Amenities.kind] in END_KINDS && ends.any { SegmentGeometry.distanceMeters(point, it) <= END_REACH_M }
-                if (nearest.offMeters > LINE_REACH_M && !nearEnd) return@mapNotNull null
-                row.view(along = (starts[index] + nearest.alongMeters).roundToInt(), off = nearest.offMeters.roundToInt())
-            }
-            .sortedWith(compareBy<AmenityView>({ it.along }, { it.off }, { it.key }, { it.kind }))
-            .take(GetPlaceAmenities.MAX_ALONG_LINE)
-    }
 
     /** Amenities of the kinds a site of [kind] lists, each within its reach of [centre], nearest first; none for a kind with no reach. */
     private fun JdbcTransaction.nearSite(centre: GeoPoint, kind: String): List<AmenityView> {
@@ -242,28 +217,65 @@ class AmenityViews(private val db: Database, private val cache: PlaceAmenityCach
         val uri: String
         val cid: String
 
-        data class Line(override val uri: String, override val cid: String, val pieces: List<List<GeoPoint>>) : AmenityPlace
+        /** A path's pieces or a segment's line, and whether it is open to `paddle`, which alone lists the whitewater kinds. */
+        data class Line(override val uri: String, override val cid: String, val pieces: List<List<GeoPoint>>, val paddle: Boolean) :
+            AmenityPlace
 
         data class Site(override val uri: String, override val cid: String, val centre: GeoPoint, val kind: String) : AmenityPlace
     }
 
     private companion object {
-        /** How near a line an amenity must lie to be along it. */
-        const val LINE_REACH_M = 150.0
-
-        /** How near a piece's end a trailhead or parking must lie to be listed with the line, however far off it. */
-        const val END_REACH_M = 300.0
-
-        /** The cells read around a line: as far as anything listed with it can lie. */
-        const val CELL_MARGIN_M = END_REACH_M
-
-        val END_KINDS = setOf(AmenityKind.TRAILHEAD, AmenityKind.PARKING)
-
         const val METERS_PER_DEGREE = 111_320.0
         const val HALF_TURN = 180.0
         const val MIN_COS = 0.01
         const val E7 = 1e7
     }
+}
+
+/** How near a line an amenity must lie to be along it. */
+private const val LINE_REACH_M = 150.0
+
+/** How near a piece's end a trailhead, parking, put-in or take-out must lie to be listed with the line, however far off it. */
+private const val END_REACH_M = 300.0
+
+/** The cells read around a line: as far as anything listed with it can lie. */
+private const val CELL_MARGIN_M = END_REACH_M
+
+private val END_KINDS = setOf(AmenityKind.TRAILHEAD, AmenityKind.PARKING, AmenityKind.PUT_IN, AmenityKind.EGRESS, AmenityKind.PUT_IN_EGRESS)
+
+/** The access points and rapids of whitewater (segments/whitewater-sections), listed only along lines open to `paddle`. */
+private val WHITEWATER_KINDS =
+    setOf(AmenityKind.PUT_IN, AmenityKind.EGRESS, AmenityKind.PUT_IN_EGRESS, AmenityKind.PORTAGE, AmenityKind.RAPID)
+
+/**
+ * Amenities along [pieces] (a path's line pieces in its record's order, or a segment's one line), measured in the line's own direction:
+ * `along` is the pieces before the nearest one's lengths plus how far along it the nearest point lies, `off` the distance to it. Read from
+ * the cells the pieces cover with [CELL_MARGIN_M], kept within [LINE_REACH_M] of the line, or for a trailhead, parking, put-in or take-out
+ * within [END_REACH_M] of a piece's end. The whitewater kinds are listed only when the line is open to [paddle], so a bike trail along a
+ * river lists no put-in. Also how `getPath` counts a section's rapids.
+ */
+internal fun JdbcTransaction.amenitiesAlong(pieces: List<List<GeoPoint>>, paddle: Boolean): List<AmenityView> {
+    if (pieces.isEmpty()) return emptyList()
+    val kinds = if (paddle) AmenityKind.known else AmenityKind.known.filterNot { it in WHITEWATER_KINDS }
+    val cells = pieces.flatMapTo(mutableSetOf()) { SegmentCells.cellsOf(it, CELL_MARGIN_M) }
+    val rows = cells.inChunks { chunk ->
+        Amenities.selectAll().where { (Amenities.cell inList chunk) and (Amenities.kind inList kinds) }.toList()
+    }
+    val starts = pieces.runningFold(0.0) { before, piece -> before + SegmentGeometry.lengthMeters(piece) }
+    val ends = pieces.flatMap { listOf(it.first(), it.last()) }
+    return onceEach(rows)
+        .mapNotNull { row ->
+            val point = pointE7(row[Amenities.latE7], row[Amenities.lngE7])
+            val (index, nearest) =
+                pieces
+                    .mapIndexedNotNull { i, piece -> SegmentGeometry.nearestAlong(point, piece)?.let { i to it } }
+                    .minByOrNull { it.second.offMeters } ?: return@mapNotNull null
+            val nearEnd = row[Amenities.kind] in END_KINDS && ends.any { SegmentGeometry.distanceMeters(point, it) <= END_REACH_M }
+            if (nearest.offMeters > LINE_REACH_M && !nearEnd) return@mapNotNull null
+            row.view(along = (starts[index] + nearest.alongMeters).roundToInt(), off = nearest.offMeters.roundToInt())
+        }
+        .sortedWith(compareBy<AmenityView>({ it.along }, { it.off }, { it.key }, { it.kind }))
+        .take(GetPlaceAmenities.MAX_ALONG_LINE)
 }
 
 /** [rows] with each OSM key and kind once (a key in two regions' extracts is stored under each): the most recently imported copy. */

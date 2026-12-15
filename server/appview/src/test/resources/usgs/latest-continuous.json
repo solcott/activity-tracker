@@ -1,0 +1,72 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "monitoring_location_id": "USGS-09163500",
+                "time": "2026-12-15T09:45:00+00:00",
+                "value": "1810",
+                "unit_of_measure": "ft^3/s"
+            },
+            "id": "e7b2c4d3-cbc5-4d83-ba2c-c15e100e50a1",
+            "geometry": null
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "monitoring_location_id": "USGS-13317000",
+                "time": "2026-12-15T09:45:00+00:00",
+                "value": "3450",
+                "unit_of_measure": "ft^3/s"
+            },
+            "id": "ecda46f1-1540-4577-8928-53617f8dba53",
+            "geometry": null
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "monitoring_location_id": "USGS-09180000",
+                "time": "2026-12-15T10:15:00+00:00",
+                "value": "206",
+                "unit_of_measure": "ft^3/s"
+            },
+            "id": "edde6b7c-7101-4366-8ef4-2a4be7ac6a62",
+            "geometry": null
+        }
+    ],
+    "numberReturned": 3,
+    "links": [
+        {
+            "type": "application/geo+json",
+            "rel": "self",
+            "title": "This document as GeoJSON",
+            "href": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=USGS-09163500,USGS-09180000,USGS-13317000,USGS-00000000&parameter_code=00060&properties=monitoring_location_id,time,value,unit_of_measure&skipGeometry=true&limit=1000"
+        },
+        {
+            "rel": "alternate",
+            "type": "application/ld+json",
+            "title": "This document as RDF (JSON-LD)",
+            "href": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=jsonld&monitoring_location_id=USGS-09163500,USGS-09180000,USGS-13317000,USGS-00000000&parameter_code=00060&properties=monitoring_location_id,time,value,unit_of_measure&skipGeometry=true&limit=1000"
+        },
+        {
+            "type": "text/html",
+            "rel": "alternate",
+            "title": "This document as HTML",
+            "href": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=html&monitoring_location_id=USGS-09163500,USGS-09180000,USGS-13317000,USGS-00000000&parameter_code=00060&properties=monitoring_location_id,time,value,unit_of_measure&skipGeometry=true&limit=1000"
+        },
+        {
+            "type": "text/csv; charset=utf-8",
+            "rel": "alternate",
+            "title": "This document as CSV",
+            "href": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=csv&monitoring_location_id=USGS-09163500,USGS-09180000,USGS-13317000,USGS-00000000&parameter_code=00060&properties=monitoring_location_id,time,value,unit_of_measure&skipGeometry=true&limit=1000"
+        },
+        {
+            "type": "application/json",
+            "title": "Latest continuous",
+            "rel": "collection",
+            "href": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous"
+        }
+    ],
+    "timeStamp": "2026-12-15T10:23:32.669975Z"
+}

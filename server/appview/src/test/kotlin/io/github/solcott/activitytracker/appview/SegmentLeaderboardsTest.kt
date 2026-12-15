@@ -292,6 +292,21 @@ class SegmentLeaderboardsTest : SegmentTestBase() {
         assertEquals(listOf(dave to 1), client.board(null, "board" to "handcycle").entries.places)
     }
 
+    /** Running a section (segments/whitewater-sections): a whitewater activity gets an effort on a paddle segment, on its own board. */
+    @Test
+    fun runningASection() = testApplication {
+        start()
+        segment("3ks", did = carol, sport = "paddle")
+        effort(alice, "3ka", speed = 3.0, sport = "whitewater")
+        effort(bob, "3kb", speed = 2.5, sport = "kayak")
+        matchActive()
+
+        assertEquals(setOf(activityUri("3ka"), activityUri("3kb", bob)), efforts().map { it.activity }.toSet())
+        val whitewater = client.board(null, "board" to "whitewater")
+        assertEquals(listOf(alice to 1), whitewater.entries.places)
+        assertEquals(setOf("whitewater", "kayak"), whitewater.boards.toSet())
+    }
+
     @Test
     fun theTypeListIgnoresPeriodScopeAndBrackets() = testApplication {
         start()

@@ -40,13 +40,15 @@ class AmenitiesTest : SiteTestBase() {
 
     private fun pathUri(rkey: String) = "at://$importer/${Nsid.FEED_PATH}/$rkey"
 
-    private fun path(rkey: String, vararg pieces: List<Pair<Double, Double>>) {
+    private fun path(rkey: String, vararg pieces: List<Pair<Double, Double>>, kind: String = "trail", sports: List<String>? = null) {
         val lines = pieces.joinToString(",") { "\"${lineOf(it)}\"" }
+        val open = sports?.joinToString(",", prefix = ",\"sports\":[", postfix = "]") { "\"$it\"" }.orEmpty()
         commit(
             importer,
             Nsid.FEED_PATH,
             rkey,
-            """{"name":"Ridge","kind":"trail","lines":[$lines],"source":"osm","license":"ODbL-1.0","createdAt":"2026-10-01T00:00:00Z"}""",
+            """{"name":"Ridge","kind":"$kind","lines":[$lines],"source":"osm","license":"ODbL-1.0"$open,""" +
+                """"createdAt":"2026-10-01T00:00:00Z"}""",
         )
     }
 
@@ -119,7 +121,8 @@ class AmenitiesTest : SiteTestBase() {
         application { appView(withImporter, db, verifier) }
         val (status, rejected) =
             client.put(
-                amenity("n1", "putIn", 0.0, 100.0),
+                // A kind this AppView doesn't know, as `putIn` was to one before segments/whitewater-sections.
+                amenity("n1", "boatHouse", 0.0, 100.0),
                 amenity("n2", AmenityKind.DRINKING_WATER, 0.0, 200.0),
                 amenity("x3", AmenityKind.TOILETS, 0.0, 300.0),
                 amenity("n4", AmenityKind.TOILETS, 0.0, 300.0).copy(lat = 950_000_000),
@@ -127,6 +130,71 @@ class AmenitiesTest : SiteTestBase() {
         assertEquals(HttpStatusCode.OK, status)
         assertEquals(listOf("n1", "x3", "n4"), rejected)
         assertEquals(listOf("n2"), stored())
+    }
+
+    @Test
+    fun theWhitewaterKindsAreKnown() = testApplication {
+        application { appView(withImporter, db, verifier) }
+        val kinds = listOf(AmenityKind.PUT_IN, AmenityKind.EGRESS, AmenityKind.PUT_IN_EGRESS, AmenityKind.PORTAGE, AmenityKind.RAPID)
+        val (_, rejected) = client.put(*kinds.mapIndexed { i, kind -> amenity("n$i", kind, 0.0, 100.0 * i) }.toTypedArray())
+        assertEquals(emptyList(), rejected)
+        assertEquals(kinds.indices.map { "n$it" }, stored())
+    }
+
+    @Test
+    fun riversideBikeTrail() = testApplication {
+        application { appView(withImporter, db, verifier) }
+        path("bike", trail, sports = listOf("ride"))
+        path("road", trail, kind = "road")
+        path("river", trail, kind = "river", sports = listOf("paddle"))
+        client.put(
+            amenity("n1", AmenityKind.PUT_IN, 50.0, 0.0),
+            amenity("n2", AmenityKind.RAPID, -30.0, 4000.0),
+            amenity("n3", AmenityKind.TOILETS, 50.0, 10.0),
+        )
+        assertEquals(listOf("n3"), client.amenitiesOf(pathUri("bike")).map { it.key }, "a ride trail lists no put-in or rapid")
+        assertEquals(listOf("n3"), client.amenitiesOf(pathUri("road")).map { it.key }, "nor a path with no sports")
+        assertEquals(listOf("n1", "n3", "n2"), client.amenitiesOf(pathUri("river")).map { it.key })
+        segment("3ka", path = listOf(0.0 to 3000.0, 0.0 to 5000.0), sport = "ride")
+        segment("3kb", path = listOf(0.0 to 3000.0, 0.0 to 5000.0), sport = "paddle")
+        assertEquals(emptyList(), client.amenitiesOf(segmentUri("3ka")), "a ride segment lists no rapid")
+        assertEquals(listOf("n2"), client.amenitiesOf(segmentUri("3kb")).map { it.key })
+    }
+
+    @Test
+    fun takeOutUpTheBank() = testApplication {
+        application { appView(withImporter, db, verifier) }
+        path("river", trail, kind = "river", sports = listOf("paddle"))
+        client.put(
+            // A take-out 220 m past the end, kept by the end rule; a portage and a rapid as far off aren't.
+            amenity("n1", AmenityKind.EGRESS, 0.0, 10_220.0),
+            amenity("w2", AmenityKind.PORTAGE, 220.0, 10_000.0),
+            amenity("n3", AmenityKind.RAPID, 220.0, 5_000.0),
+            amenity("n4", AmenityKind.PUT_IN_EGRESS, -250.0, 0.0),
+            amenity("n5", AmenityKind.PUT_IN, 400.0, 0.0),
+        )
+        val served = client.amenitiesOf(pathUri("river"))
+        assertEquals(listOf("n4", "n1"), served.map { it.key })
+        assertNear(10_000, served[1].along, "the take-out at the end")
+        assertNear(220, served[1].off, "up the bank")
+    }
+
+    @Test
+    fun aRapidIsServedWithItsClass() = testApplication {
+        application { appView(withImporter, db, verifier) }
+        path("river", trail, kind = "river", sports = listOf("paddle"))
+        val about = "Big hole river left; " + "scout from the right bank. ".repeat(20)
+        client.put(
+            amenity("n1", AmenityKind.RAPID, 20.0, 3000.0)
+                .copy(name = "Skull", details = AmenityDetails(whitewaterClass = 4, about = about)),
+            amenity("n2", AmenityKind.RAPID, 20.0, 4000.0).copy(details = AmenityDetails(whitewaterClass = 9)),
+        )
+        val (skull, unclassed) = client.amenitiesOf(pathUri("river"))
+        assertEquals("Skull", skull.name)
+        assertEquals(4, skull.details?.whitewaterClass)
+        val kept = skull.details!!.about!!
+        assertTrue(kept.startsWith("Big hole river left") && kept.length <= AmenityDetails.MAX_ABOUT_GRAPHEMES, "clamped: $kept")
+        assertNull(unclassed.details, "a class past 6 is no class")
     }
 
     @Test

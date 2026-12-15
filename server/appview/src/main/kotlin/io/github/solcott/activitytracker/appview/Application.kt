@@ -412,6 +412,7 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
         // Operators' reindexes (admin/repo-reindex); each run is launched in the supervisor's scope and outlives the round that started it.
         supervisor.loop(WorkerNames.REPO_REINDEXER) { reindexer.run(supervisor.scope, it) }
         startStatusPollers(supervisor, config.trailDatasetsDir, db, outbound.http)
+        startGaugePoller(supervisor, config.usgsWater, db, outbound.http)
         StartedWorkers(jetstream, labels)
     }
 

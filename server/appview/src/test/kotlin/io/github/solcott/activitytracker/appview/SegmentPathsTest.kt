@@ -117,10 +117,10 @@ class SegmentPathsTest : SegmentTestBase() {
         application { appView(config, db, verifier) }
         segment("3ka", path = listOf(0.0 to 1000.0, 0.0 to 2200.0))
         commit(bob, Nsid.FEED_PATH, "anns", pathJson(anns))
-        path("river", anns, kind = "river")
+        path("lake", anns, kind = "lake")
         assertEquals(emptyList(), client.pathsOf("3ka"))
         assertEquals(emptyList(), client.xrpcOk(GetPaths.method, mapOf("uris" to pathUri("anns", bob))).paths)
-        assertEquals("NotFound", client.xrpcError(GetPath.method, mapOf("uri" to pathUri("river")), viewer = carol))
+        assertEquals("NotFound", client.xrpcError(GetPath.method, mapOf("uri" to pathUri("lake")), viewer = carol))
     }
 
     /** A path of Ann's and Hogback whose record holds [credits], JSON. */
