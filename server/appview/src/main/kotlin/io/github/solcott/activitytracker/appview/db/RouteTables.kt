@@ -48,10 +48,10 @@ object RouteCreations : Table("route_creations") {
  * combined-member rules and its sport (an outdoor climb) apply too. [routeUri] is the route as the tick names it; a tick of a duplicate
  * counts for its original when read.
  */
-object RouteTicks : Table("route_ticks"), ActivityTierRow, PlacedRow {
+object RouteTicks : Table("route_ticks"), ListedTierRow {
     override val activityUri = varchar("activity_uri", 512)
     override val origin = varchar("origin", 512)
-    val listedIn = varchar("listed_in", 16)
+    override val listedIn = varchar("listed_in", 16)
     val tickIndex = integer("tick_index")
     override val authorDid = varchar("author_did", 255)
     val routeUri = varchar("route_uri", 512)
@@ -63,6 +63,6 @@ object RouteTicks : Table("route_ticks"), ActivityTierRow, PlacedRow {
     override val visibility = varchar("visibility", 16)
     override val primaryKey = PrimaryKey(activityUri, origin, listedIn, tickIndex)
 
-    const val SOURCE_RECORD = "record"
-    const val SOURCE_DETAILS = "details"
+    const val SOURCE_RECORD = ListedTierRow.RECORD
+    const val SOURCE_DETAILS = ListedTierRow.DETAILS
 }

@@ -1383,18 +1383,18 @@ object GearMountRows : Table("gear_mounts") {
  * The gear an activity lists: one row per reference to its author's own `gear.item`, by the [origin] and kind ([listedIn]) of the record
  * listing it (the activity record, [SOURCE_RECORD], or a details record, [SOURCE_DETAILS]), served at [visibility], that record's tier.
  */
-object ActivityGear : Table("activity_gear"), ActivityTierRow {
+object ActivityGear : Table("activity_gear"), ListedTierRow {
     override val activityUri = varchar("activity_uri", 512)
-    val origin = varchar("origin", 512)
-    val listedIn = varchar("listed_in", 16)
+    override val origin = varchar("origin", 512)
+    override val listedIn = varchar("listed_in", 16)
     val gearUri = varchar("gear_uri", 512)
     val position = integer("sort_index")
     override val authorDid = varchar("author_did", 255)
     override val visibility = varchar("visibility", 16)
     override val primaryKey = PrimaryKey(activityUri, origin, listedIn, gearUri)
 
-    const val SOURCE_RECORD = "record"
-    const val SOURCE_DETAILS = "details"
+    const val SOURCE_RECORD = ListedTierRow.RECORD
+    const val SOURCE_DETAILS = ListedTierRow.DETAILS
 }
 
 /** Decoded `activityStreams#streamData`, cached by the blob's CID. */

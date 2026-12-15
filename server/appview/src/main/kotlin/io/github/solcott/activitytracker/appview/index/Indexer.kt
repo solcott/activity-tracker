@@ -56,6 +56,7 @@ import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
 import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.Likes
+import io.github.solcott.activitytracker.appview.db.ListedTierRow
 import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.OrgClasses
 import io.github.solcott.activitytracker.appview.db.Organizations
@@ -96,6 +97,7 @@ import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.VouchMayVouch
 import io.github.solcott.activitytracker.appview.db.Vouches
+import io.github.solcott.activitytracker.appview.db.dropListing
 import io.github.solcott.activitytracker.appview.db.likeStartsWith
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.BoardScope
@@ -790,11 +792,9 @@ class Indexer(
                         Activities.deleteWhere { (Activities.uri eq uri.value) and (Activities.origin eq placement.origin) }
                         ActivityMediaBlobs.deleteWhere { activityUri eq uri.value }
                         ActivityMembers.deleteWhere { combinedUri eq uri.value }
-                        ActivityGear.deleteWhere { (activityUri eq uri.value) and (listedIn eq ActivityGear.SOURCE_RECORD) }
-                        ActivityBestEfforts.deleteWhere {
-                            (activityUri eq uri.value) and (listedIn eq ActivityBestEfforts.SOURCE_RECORD)
-                        }
-                        RouteTicks.deleteWhere { (activityUri eq uri.value) and (listedIn eq RouteTicks.SOURCE_RECORD) }
+                        dropListing(ActivityGear, uri, ListedTierRow.RECORD, origin = null)
+                        dropListing(ActivityBestEfforts, uri, ListedTierRow.RECORD, origin = null)
+                        dropListing(RouteTicks, uri, ListedTierRow.RECORD, origin = null)
                     }
                     Nsid.GEAR_ITEM -> deleteHeldGear(uri)
                     Nsid.GOAL_GOAL -> deleteHeldGoal(uri)
@@ -815,9 +815,7 @@ class Indexer(
             Nsid.FEED_ACTIVITY_DETAILS -> {
                 ActivityDetails.deleteWhere { (ActivityDetails.uri eq uri.value) and (origin eq placement.origin) }
                 val activity = AtUri.of(Did(uri.authority), Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))
-                ActivityGear.deleteWhere {
-                    (activityUri eq activity.value) and (listedIn eq ActivityGear.SOURCE_DETAILS) and (origin eq placement.origin)
-                }
+                dropListing(ActivityGear, activity, ListedTierRow.DETAILS, placement.origin)
                 deleteDetailsBestEfforts(activity, placement.origin)
                 deleteDetailsTicks(activity, placement.origin)
             }
