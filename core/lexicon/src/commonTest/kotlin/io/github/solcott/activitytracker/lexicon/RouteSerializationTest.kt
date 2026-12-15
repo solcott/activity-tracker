@@ -83,4 +83,13 @@ class RouteSerializationTest {
         assertEquals(RouteRecord.normalizedName("Return of Chris Snyder"), RouteRecord.normalizedName("return-of chris  snyder."))
         assertFalse(RouteRecord.normalizedName("Chris Snyder") == RouteRecord.normalizedName("Return of Chris Snyder"))
     }
+
+    @Test
+    fun namesNormalizeIgnoringAccents() {
+        assertEquals(RouteRecord.normalizedName("Cafe Crack"), RouteRecord.normalizedName("Caf\u00E9 Crack"))
+        // A name typed already decomposed (e + combining acute) folds the same.
+        assertEquals(RouteRecord.normalizedName("Cafe"), RouteRecord.normalizedName("Cafe\u0301"))
+        assertEquals("uber", RouteRecord.normalizedName("\u00DCber"))
+        assertFalse(RouteRecord.normalizedName("Cafe") == RouteRecord.normalizedName("Cafes"))
+    }
 }

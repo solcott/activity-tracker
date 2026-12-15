@@ -1,5 +1,8 @@
 package io.github.solcott.activitytracker.lexicon.app
 
+import doist.x.normalize.Form
+import doist.x.normalize.normalize
+
 // Helpers beside the generated route and tick types (feed.route, feed.activity#tick, feed.defs#tickResult, #gradeSystem): what both the
 // apps and the AppView read of routes and ticks (climbing/route-records, climbing/route-ticks).
 
@@ -40,10 +43,12 @@ fun ActivityRecord.Companion.takesTicks(sport: String?, subSport: String?): Bool
 fun GradeSystem.isBoulder(system: String?): Boolean = system == GradeSystem.V_SCALE || system == GradeSystem.FONT
 
 /**
- * [name] as the AppView compares route names at one crag for duplicates: lower case, with whitespace and punctuation stripped, so "Return
- * of Chris Snyder" and "return-of chris snyder." match.
+ * [name] as the AppView and the clients compare route names at one crag for duplicates: lower case, accents folded (decomposed, NFD, with
+ * the combining marks dropped), with whitespace and punctuation stripped, so "Return of Chris Snyder" and "return-of chris snyder." match,
+ * and so do "Café" and "Cafe".
  */
-fun RouteRecord.Companion.normalizedName(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }
+fun RouteRecord.Companion.normalizedName(name: String): String =
+    name.lowercase().normalize(Form.NFD).filter { it.category != CharCategory.NON_SPACING_MARK && it.isLetterOrDigit() }
 
 /**
  * One ordered scale per known grade system (climbing/route-records), shared by the apps and the AppView: each grade's whole-number sort
