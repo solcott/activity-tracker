@@ -3,18 +3,15 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckRoutes
 import io.github.solcott.activitytracker.lexicon.app.RouteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
-import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import kotlin.time.Clock
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonObject
 
 /**
  * What a run publishing routes did: [created] new routes, [updated] ones rewritten in place, [unchanged] ones skipped, and [cragless] left
@@ -87,28 +84,11 @@ internal fun RoutesResult.report(region: String) {
 
 /** A strongRef to the crag [id] as [repo] holds it now, or null when it holds none. */
 private suspend fun cragRef(pds: XrpcClient, repo: Did, id: String): StrongRef? =
-    getRecord(pds, repo, Nsid.FEED_SITE, id)?.let { held -> held.cid?.let { StrongRef(held.uri, it) } }
+    heldRecord(pds, repo, Nsid.FEED_SITE, id)?.let { held -> held.cid?.let { StrongRef(held.uri, it) } }
 
 /** The route [id] as [repo] holds it, or null when it holds none or none that reads as a route. */
 private suspend fun heldRoute(pds: XrpcClient, repo: Did, id: String): RouteRecord? =
-    getRecord(pds, repo, Nsid.FEED_ROUTE, id)?.value?.let(::decodeRoute)
-
-private fun decodeRoute(value: JsonObject): RouteRecord? =
-    try {
-        AtJson.decodeFromJsonElement(RouteRecord.serializer(), value)
-    } catch (_: SerializationException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
-    }
-
-private suspend fun getRecord(pds: XrpcClient, repo: Did, collection: String, rkey: String): GetRecord.Output? =
-    try {
-        pds.query(GetRecord.method, GetRecord.Params(repo.value, collection, rkey))
-    } catch (e: XrpcException) {
-        if (e.error != RECORD_NOT_FOUND) throw e
-        null
-    }
+    heldRecord(pds, repo, Nsid.FEED_ROUTE, id)?.value?.let { AtJson.decodeOrNull(RouteRecord.serializer(), it) }
 
 private fun draft(id: String, record: RouteRecord) =
     Draft(Nsid.FEED_ROUTE, id, AtJson.encodeToJsonElement(RouteRecord.serializer(), record))
