@@ -121,7 +121,10 @@ struct BoardMenu: BoardChoiceView {
 struct RankRow: View {
     let rank: any AppText
     let accented: Bool
-    let athlete: ProfileViewBasic
+    /// Whose place it is; nil for the viewer's own place a board holds apart from its rows (a race's finish), named by `name`.
+    let athlete: ProfileViewBasic?
+    /// A name in the athlete's place: "You" on the viewer's own pinned finish.
+    var name: String?
     let detail: any AppText
     let value: String
     /// A muted line under the value (a best lap's "of 18 laps").
@@ -139,7 +142,7 @@ struct RankRow: View {
     @ScaledMetric(relativeTo: .headline) private var crownSize: CGFloat = 26
 
     var body: some View {
-        let name = AppPackage.getShownName(athlete)
+        let name = self.name ?? athlete.map(AppPackage.getShownName) ?? ""
         let title = Text(verbatim: name).fontWeight(own ? .semibold : nil)
         // The day in the footnote's size, as the shared row's small line; it wraps beside a long count rather than shrinking.
         let lines = [Text(detail).font(.footnote)] + noteLine
@@ -183,7 +186,7 @@ struct RankRow: View {
                     .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
             // The shared row's size, leaving the day line room beside a count.
-            Avatar(url: athlete.avatar, name: name, size: 36)
+            Avatar(url: athlete?.avatar, name: name, size: 36)
         }
     }
 

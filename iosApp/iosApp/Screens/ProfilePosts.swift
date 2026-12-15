@@ -42,3 +42,29 @@ struct ProfilePosts: View {
         }
     }
 }
+
+/// A race organizer's races the viewer may see (clubs/organization-accounts), a page at a time, as the club's event cards with their Race
+/// and Live marks, past ones muted with no answer under a Past heading by the shown clock (`ProfileState.isPastRace`, `raceHeading`);
+/// "No races yet" with none.
+struct ProfileRaces: View {
+    let state: ProfileState
+    let send: (any ProfileEvent) -> Void
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        if state.showsActivities {
+            PagedRows(
+                state.races, items: state.races.items.compactMap { $0 as? ClubEventView }, errorKind: .LoadClubEvents,
+                id: { $0.uri.value }, retry: { send(ProfileEvent.RetryRaces.shared) },
+                loadMore: { send(ProfileEvent.LoadMoreRaces.shared) },
+                heading: { state.raceHeading(index: Int32($0), now: clock.now) }
+            ) { race in
+                ClubEventCardView(event: race, past: state.isPastRace(race: race, now: clock.now)) {
+                    send(ProfileEvent.OpenRace(uri: race.uri.value))
+                }
+            } empty: {
+                EmptyMessage(state.racesEmpty)
+            }
+        }
+    }
+}

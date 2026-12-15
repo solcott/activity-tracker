@@ -575,3 +575,42 @@ struct ActivityRoutesSection: View {
         }
     }
 }
+
+/// The races the athlete's own activity finished (segments/race-boards, design 3B), as the shared `RaceCards`: under a "Race" heading, a
+/// card per race, its first row naming the race and the time ("Finished in 1:58:30") and opening the race page, its second "Show me on
+/// this race's results", the same choice as the race page's RSVP bar and the board's notice. While the session can't make the choice, the
+/// sign-in-again note sits over the cards and the switches don't take a tap. Nothing on anyone else's activity (`shownRaces`).
+struct ActivityRaceSections: View {
+    let page: ActivityDetailPage
+
+    var body: some View {
+        let races = page.shownRaces.elements(as: ActivityRaceCard.self)
+        if let first = races.first {
+            if let notice = page.raceSignInNotice {
+                Section {
+                    SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(ActivityDetailEvent.SignInAgain.shared) }
+                } header: {
+                    SectionHeader(first.heading)
+                }
+            }
+            ForEach(Array(races.enumerated()), id: \.element.event) { index, race in
+                Section {
+                    AppItemRow(
+                        Text(verbatim: race.name), lines: [Text(race.finished)],
+                        opens: { send(ActivityDetailEvent.OpenRace(event: race.event)) })
+                    SettingSwitchRow(title: Text(race.showMe), isOn: race.shown, enabled: page.canSwitch(race: race), note: nil) {
+                        send(ActivityDetailEvent.ShowOnResults(event: race.event, shown: $0))
+                    }
+                } header: {
+                    if index == 0 && page.raceSignInNotice == nil { SectionHeader(race.heading) }
+                } footer: {
+                    if index == races.count - 1, let error = page.raceError { ErrorMessage(error, layout: .row) }
+                }
+            }
+        }
+    }
+
+    private func send(_ event: any ActivityDetailEvent) {
+        page.eventSink(event)
+    }
+}

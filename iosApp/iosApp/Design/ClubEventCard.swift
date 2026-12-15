@@ -21,10 +21,10 @@ struct EventDateBlock: View {
     }
 }
 
-/// An event's card (DESIGN.md "Card pages"), as the shared `ClubEventCard`: the date block, then the name, the Cancelled or Time changed
-/// badges, the time, the viewer's own time when their zone differs, the meeting place (or, given `club`, the club with its avatar, as
-/// Coming up shows it), and a series' "Every Tuesday" with its more dates; at the trailing edge the Going count and the viewer's answer. At
-/// the largest text sizes the date block stacks above the rest.
+/// An event's card (DESIGN.md "Card pages"), as the shared `ClubEventCard`: the date block, then the name, a race's Race and Live marks
+/// and the Cancelled or Time changed badges, the time, the viewer's own time when their zone differs, the meeting place (or, given `club`,
+/// the club with its avatar, as Coming up shows it), and a series' "Every Tuesday" with its more dates; at the trailing edge the Going
+/// count and the viewer's answer. At the largest text sizes the date block stacks above the rest.
 struct ClubEventCardView: View {
     let event: ClubEventView
     var past = false
@@ -69,7 +69,7 @@ struct ClubEventCardView: View {
                 .font(.headline)
                 .foregroundStyle(texts.cancelled(event: event) ? Color.secondary : Color.primary)
                 .lineLimit(2)
-            StatusBadges(marks: texts.badges(event: event))
+            EventMarks(event: event)
             Text(verbatim: clock.string(texts.timeSpan(event: event))).font(.subheadline)
             if let own = texts.ownTime(event: event, viewerZone: clock.kotlinZone) {
                 // "Your time 6:00 – 7:30 PM" breaks only between words, never inside the range.
@@ -123,8 +123,29 @@ struct ClubEventCardView: View {
         if !texts.cancelled(event: event) {
             StatBlock(value: Text(texts.goingCount(event: event)), label: Text(texts.going), alignment: alignment, font: .title3)
         }
-        if let answer = texts.answerBadge(event: event) {
+        if let answer = texts.answerBadge(event: event, past: past) {
             MarkBadge(text: answer)
+        }
+    }
+}
+
+/// An event's marks under its name on its card, as the shared card's: a race's Race mark, then its status badges (Live while a race is
+/// open by the shown clock, then Cancelled, Time changed and Full), in one row that wraps (clubs/race-events); nothing without any.
+private struct EventMarks: View {
+    let event: ClubEventView
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        let texts = ClubEventTexts.shared
+        let race = texts.raceMark(event: event)
+        let marks = [texts.liveMark(event: event, now: clock.now)].compactMap { $0 } + texts.badges(event: event)
+        if race != nil || !marks.isEmpty {
+            FlowRow(spacing: 6) {
+                if let race {
+                    MarkBadge(text: race)
+                }
+                ForEach(marks.indices, id: \.self) { StatusBadge(mark: marks[$0]) }
+            }
         }
     }
 }

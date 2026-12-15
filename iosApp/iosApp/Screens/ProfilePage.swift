@@ -100,7 +100,7 @@ struct ProfilePage: View {
         ProfileAbout(state: state)
     }
 
-    /// The page's tabs (an athlete's Activities and Posts, an organization's Updates and Posts) and the chosen list.
+    /// The page's tabs (an athlete's Activities and Posts, an organization's Updates and Posts, a race organizer's Races) and the chosen list.
     @ViewBuilder private var lists: some View {
         ProfileTabPicker(state: state, send: send)
         switch state.shownTab {
@@ -111,6 +111,7 @@ struct ProfilePage: View {
                 members: state.members, retry: { send(ProfileEvent.RetryMembers.shared) },
                 loadMore: { send(ProfileEvent.LoadMoreMembers.shared) },
                 open: { send(ProfileEvent.OpenOrganization(did: $0, isClub: $1)) })
+        case .Races: ProfileRaces(state: state, send: send)
         default: activities
         }
     }

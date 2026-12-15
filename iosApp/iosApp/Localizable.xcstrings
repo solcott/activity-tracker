@@ -11353,6 +11353,28 @@
         }
       }
     },
+    "create_club_kind_raceOrganizer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Race organizer"
+          }
+        }
+      }
+    },
+    "create_club_kind_raceOrganizer_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts on races or race series. Its events can be races, with a course and results."
+          }
+        }
+      }
+    },
     "create_club_kind_team" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17535,6 +17557,17 @@
         }
       }
     },
+    "error_load_race_board" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the results"
+          }
+        }
+      }
+    },
     "error_load_regulars" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18180,6 +18213,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save profile"
+          }
+        }
+      }
+    },
+    "error_save_race_choice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save your choice"
           }
         }
       }
@@ -32506,6 +32550,17 @@
         }
       }
     },
+    "org_kind_race_organizer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Race organizer"
+          }
+        }
+      }
+    },
     "org_kind_team" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32579,6 +32634,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "These details are public, as every profile is. Give the organization's own contact, never a personal one."
+          }
+        }
+      }
+    },
+    "org_races_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holds its races in %1$@"
           }
         }
       }
@@ -32766,6 +32832,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A league or governing body that teams or chapters belong to, such as a state cycling league."
+          }
+        }
+      }
+    },
+    "org_settings_kind_race_organizer_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts on races or race series."
           }
         }
       }
@@ -35861,6 +35938,17 @@
         }
       }
     },
+    "profile_tab_races" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Races"
+          }
+        }
+      }
+    },
     "profile_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36286,6 +36374,468 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Post unavailable"
+          }
+        }
+      }
+    },
+    "race_all_results" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All results"
+          }
+        }
+      }
+    },
+    "race_badge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Race"
+          }
+        }
+      }
+    },
+    "race_board_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one is on the results yet"
+          }
+        }
+      }
+    },
+    "race_course" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course"
+          }
+        }
+      }
+    },
+    "race_course_add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add %1$@"
+          }
+        }
+      }
+    },
+    "race_course_down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %1$@ down"
+          }
+        }
+      }
+    },
+    "race_course_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No segments yet"
+          }
+        }
+      }
+    },
+    "race_course_open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course open %1$@"
+          }
+        }
+      }
+    },
+    "race_course_remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %1$@"
+          }
+        }
+      }
+    },
+    "race_course_search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search segments"
+          }
+        }
+      }
+    },
+    "race_course_search_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No segments of this sport match"
+          }
+        }
+      }
+    },
+    "race_course_segments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ segment"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ segments"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "race_course_up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %1$@ up"
+          }
+        }
+      }
+    },
+    "race_finished_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished in %1$@"
+          }
+        }
+      }
+    },
+    "race_footnote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only racers who chose to be shown are listed, and only rides you may see."
+          }
+        }
+      }
+    },
+    "race_gap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$@"
+          }
+        }
+      }
+    },
+    "race_held_course" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the race's course"
+          }
+        }
+      }
+    },
+    "race_held_window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The race window must end after it opens"
+          }
+        }
+      }
+    },
+    "race_held_window_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The race window can be at most 31 days"
+          }
+        }
+      }
+    },
+    "race_listed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ racer listed"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ racers listed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "race_live" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        }
+      }
+    },
+    "race_live_left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live · %1$@ left"
+          }
+        }
+      }
+    },
+    "race_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No races yet"
+          }
+        }
+      }
+    },
+    "race_none_listed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one listed yet"
+          }
+        }
+      }
+    },
+    "race_not_shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're not on the results"
+          }
+        }
+      }
+    },
+    "race_not_shown_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You finished in %1$@. Only racers who choose it are listed."
+          }
+        }
+      }
+    },
+    "race_results" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results"
+          }
+        }
+      }
+    },
+    "race_results_open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results open when the race starts"
+          }
+        }
+      }
+    },
+    "race_show_me" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show me on this race's results"
+          }
+        }
+      }
+    },
+    "race_show_me_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show me"
+          }
+        }
+      }
+    },
+    "race_starts_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts in %1$@"
+          }
+        }
+      }
+    },
+    "race_this_is" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a race"
+          }
+        }
+      }
+    },
+    "race_this_is_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A course of segments in order and a window. Racers choose whether they're shown on its results."
+          }
+        }
+      }
+    },
+    "race_window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window"
+          }
+        }
+      }
+    },
+    "race_window_ends" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Racing closes"
+          }
+        }
+      }
+    },
+    "race_window_point" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ %3$@, %4$@"
+          }
+        }
+      }
+    },
+    "race_window_starts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Racing opens"
+          }
+        }
+      }
+    },
+    "race_you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
           }
         }
       }
@@ -54986,6 +55536,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "leagues"
+          }
+        }
+      }
+    },
+    "vouch_kinds_raceOrganizer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "race organizers"
           }
         }
       }
