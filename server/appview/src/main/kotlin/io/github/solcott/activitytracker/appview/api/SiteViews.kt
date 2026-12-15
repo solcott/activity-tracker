@@ -82,7 +82,6 @@ import io.github.solcott.activitytracker.lexicon.app.VenueSport
 import io.github.solcott.activitytracker.lexicon.app.asDiveSite
 import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
-import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.medianOfLongs
 import io.github.solcott.activitytracker.location.pointE7
 import kotlin.time.Clock
@@ -191,7 +190,7 @@ class SiteViews(
     private fun JdbcTransaction.closureOf(row: ResultRow) =
         if (!segmentImporter.isImporter(row[Sites.authorDid])) null
         else
-            closureStatusOf(row[Sites.kind], GeoPoint(row[Sites.latE7] / E7, row[Sites.lngE7] / E7), clock.now()) { dids ->
+            closureStatusOf(row[Sites.kind], pointE7(row[Sites.latE7], row[Sites.lngE7]), clock.now()) { dids ->
                 stewards?.run { verifiedOrgViews(dids) }.orEmpty()
             }
 
@@ -865,5 +864,3 @@ private fun notFound() = notFound("Site not found")
 
 /** Whether a site is indexed at [uri], whatever its status or labels. */
 private fun JdbcTransaction.siteIndexed(uri: String): Boolean = Sites.select(Sites.uri).where { Sites.uri eq uri }.any()
-
-private const val E7 = 1e7

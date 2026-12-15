@@ -9,7 +9,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
-import kotlin.math.roundToInt
+import io.github.solcott.activitytracker.location.toE7
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.Column
@@ -84,20 +84,17 @@ data class Box(val west: Double, val south: Double, val east: Double, val north:
 
     /** Segments whose box touches this one. */
     internal fun touched(): Op<Boolean> =
-        (Segments.maxLatE7 greaterEq e7(south)) and
-            (Segments.minLatE7 lessEq e7(north)) and
-            (Segments.maxLngE7 greaterEq e7(west)) and
-            (Segments.minLngE7 lessEq e7(east))
+        (Segments.maxLatE7 greaterEq south.toE7()) and
+            (Segments.minLatE7 lessEq north.toE7()) and
+            (Segments.maxLngE7 greaterEq west.toE7()) and
+            (Segments.minLngE7 lessEq east.toE7())
 
     override fun toString() = "$west,$south,$east,$north"
 
     companion object {
         private const val MAX_LAT = 90.0
         private const val MAX_LNG = 180.0
-        private const val E7 = 1e7
         private const val SIDES = 4
-
-        private fun e7(degrees: Double) = (degrees * E7).roundToInt()
 
         /** `west,south,east,north`, or null when it isn't four numbers. */
         fun parse(text: String): Box? {

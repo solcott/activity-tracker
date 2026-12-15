@@ -12,9 +12,10 @@ import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath
+import io.github.solcott.activitytracker.location.boxAround
+import io.github.solcott.activitytracker.location.pointE7
+import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.uistate.pageOf
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -39,8 +40,8 @@ class VenuePicks(private val clients: SessionClients) {
                 SearchSiteNames.method,
                 SearchSiteNames.Params(
                     query,
-                    nearLat = at?.let { e7(it.lat) },
-                    nearLng = at?.let { e7(it.lng) },
+                    nearLat = at?.lat?.toE7(),
+                    nearLng = at?.lng?.toE7(),
                     kinds = listOf(SiteKind.VENUE),
                     facilities = facilities,
                     limit = limit,
@@ -55,27 +56,30 @@ class VenuePicks(private val clients: SessionClients) {
      */
     suspend fun near(fix: GeoPoint, facilities: List<String>): List<NearVenue> {
         val at = rounded(fix)
-        val dLat = NEARBY_RADIUS_M / METRES_PER_DEGREE
-        val dLng = dLat / cos(at.lat * PI / HALF_TURN_DEGREES).coerceAtLeast(MIN_COS)
-        val box =
-            SearchSites.Params(
-                minLat = e7((at.lat - dLat).coerceAtLeast(-MAX_LAT)),
-                minLng = e7((at.lng - dLng).coerceAtLeast(-MAX_LNG)),
-                maxLat = e7((at.lat + dLat).coerceAtMost(MAX_LAT)),
-                maxLng = e7((at.lng + dLng).coerceAtMost(MAX_LNG)),
-                kinds = listOf(SiteKind.VENUE),
-                facilities = facilities,
-                limit = Paging.MAX_LIMIT,
-            )
+        // A box across the antimeridian is read as its two sides, since a search box can't wrap.
         val read =
-            readArea(NEARBY_CAP, NEARBY_MAX_REQUESTS, keyOf = SiteView::uri) { cursor ->
-                val page = clients.appView.query(SearchSites.method, box.copy(cursor = cursor))
-                pageOf(page.sites, page.cursor)
+            boxAround(at.lat, at.lng, NEARBY_RADIUS_M).parts().flatMap { part ->
+                val box =
+                    SearchSites.Params(
+                        minLat = part.south.toE7(),
+                        minLng = part.west.toE7(),
+                        maxLat = part.north.toE7(),
+                        maxLng = part.east.toE7(),
+                        kinds = listOf(SiteKind.VENUE),
+                        facilities = facilities,
+                        limit = Paging.MAX_LIMIT,
+                    )
+                readArea(NEARBY_CAP, NEARBY_MAX_REQUESTS, keyOf = SiteView::uri) { cursor ->
+                        val page = clients.appView.query(SearchSites.method, box.copy(cursor = cursor))
+                        pageOf(page.sites, page.cursor)
+                    }
+                    .items
             }
-        return read.items
+        return read
+            .distinctBy { it.uri }
             .map { site ->
-                val d = TrackMath.distanceMeters(at.lat, at.lng, site.record.lat / E7, site.record.lng / E7)
-                NearVenue(site, d.roundToInt())
+                val venue = pointE7(site.record.lat, site.record.lng)
+                NearVenue(site, TrackMath.distanceMeters(at.lat, at.lng, venue.lat, venue.lng).roundToInt())
             }
             .sortedBy { it.distance }
             .take(NEARBY_CAP)
@@ -98,14 +102,6 @@ class VenuePicks(private val clients: SessionClients) {
 /** A venue near a location fix, [distance] whole metres from it. */
 data class NearVenue(val site: SiteView, val distance: Int)
 
-private fun e7(degrees: Double): Int = (degrees * E7).roundToLong().toInt()
-
-private const val E7 = 1e7
 private const val HUNDREDTHS = 100.0
-private const val METRES_PER_DEGREE = 111_320.0
-private const val HALF_TURN_DEGREES = 180.0
-private const val MIN_COS = 0.01
-private const val MAX_LAT = 90.0
-private const val MAX_LNG = 180.0
 private const val SEARCH_LIMIT = 10
 private const val NEARBY_MAX_REQUESTS = 2

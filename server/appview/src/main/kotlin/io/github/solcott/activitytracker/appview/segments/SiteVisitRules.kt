@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.segments
 
+import io.github.solcott.activitytracker.appview.api.pointInBox
 import io.github.solcott.activitytracker.appview.db.SiteCells
 import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.Sites
@@ -8,6 +9,7 @@ import io.github.solcott.activitytracker.appview.index.siteCentre
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.location.GeoBox
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -55,6 +57,15 @@ private fun liveSitesIn(cells: Collection<Long>, kinds: List<String>): List<Resu
         .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
         .where { (SiteCells.cell inList cells) and (Sites.status inList LIVE_STATUSES) and (Sites.kind inList kinds) }
         .withDistinct()
+        .toList()
+
+/**
+ * The live sites of [kinds] whose centre lies in [box], on either side of the antimeridian it may cross: their URI, kind, centre, radius
+ * and when first indexed, as [liveSitesIn] reads them.
+ */
+internal fun liveSitesInBox(box: GeoBox, kinds: List<String>): List<ResultRow> =
+    Sites.select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
+        .where { (Sites.status inList LIVE_STATUSES) and (Sites.kind inList kinds) and pointInBox(Sites.latE7, Sites.lngE7, box) }
         .toList()
 
 /**

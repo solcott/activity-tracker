@@ -17,10 +17,9 @@ import io.github.solcott.activitytracker.lexicon.app.radiusOf
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.TimedPoint
-import kotlin.math.roundToLong
+import io.github.solcott.activitytracker.location.boxAround
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -105,16 +104,8 @@ internal fun JdbcTransaction.recordVenueStart(activity: String, trackUri: String
     ActivityVenueStarts.deleteWhere { activityUri eq activity }
     val start = attempt.pieces.firstOrNull { it.isNotEmpty() }?.first() ?: return
     val point = GeoPoint(start.lat, start.lng)
-    val box = CragDwell.searchBox(listOf(listOf(start)), MAX_VENUE_RADIUS) ?: return
-    val (south, west, north, east) = box.map { (it * E7).roundToLong().toInt() }
     val holding =
-        Sites.select(Sites.uri, Sites.latE7, Sites.lngE7, Sites.radiusM)
-            .where {
-                (Sites.kind eq SiteKind.VENUE) and
-                    (Sites.status inList LIVE_STATUSES) and
-                    Sites.latE7.between(south, north) and
-                    Sites.lngE7.between(west, east)
-            }
+        liveSitesInBox(boxAround(start.lat, start.lng, MAX_VENUE_RADIUS), listOf(SiteKind.VENUE))
             .map { it to SegmentGeometry.distanceMeters(it.siteCentre(), point) }
             .filter { (row, distance) -> distance <= row[Sites.radiusM] }
     if (holding.isEmpty()) return
@@ -142,5 +133,3 @@ internal fun JdbcTransaction.venueFacilitiesOf(venues: Collection<String>): Map<
 
 /** The widest venue radius, in metres: how far from a track's start a venue's centre may lie and still hold it. */
 private val MAX_VENUE_RADIUS = requireNotNull(SiteKind.radiusOf(SiteKind.VENUE)).max.toDouble()
-
-private const val E7 = 1e7
