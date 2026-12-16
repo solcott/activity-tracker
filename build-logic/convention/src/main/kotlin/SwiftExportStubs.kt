@@ -198,6 +198,9 @@ abstract class SwiftContractsExtension(
  *
  * The task reads what the build's export tasks (`<target>SwiftExport`) generate, so it runs after them. Those tasks exist only when Gradle
  * is run from Xcode's build phase: run anywhere else, the task fails saying so, not passing on nothing.
+ *
+ * It also has the export's copy into Xcode's products directory keep the time of a module file it rewrites unchanged
+ * ([keepUnchangedTimestamps]), so Xcode recompiles the app's Swift only when what Kotlin exports changed.
  */
 class SwiftExportConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -215,6 +218,12 @@ class SwiftExportConventionPlugin : Plugin<Project> {
                 failOn.addAll(contracts.map { it.swiftName })
                 report.set(layout.buildDirectory.file("reports/swift-export/stubs.txt"))
             }
+            // The Kotlin plugin's last export step copies the library and every Swift module file into Xcode's products directory on
+            // each build, and Xcode goes by a file's time: after a Kotlin edit that changed no exported declaration it recompiled all
+            // of the app's Swift against module files with the same content. The library is left out: it is large, and only linked.
+            tasks
+                .named { it.startsWith("copy") && it.endsWith("SPMIntermediates") }
+                .configureEach { keepUnchangedTimestamps(skip = { it.extension == "a" }) }
             // The native UI's strings, icons and sport images, generated from the shared UI's sources (dev/ios-native-resources). Both
             // tasks read and write text only, so the check is in `check` on every machine.
             val root = isolated.rootProject.projectDirectory
