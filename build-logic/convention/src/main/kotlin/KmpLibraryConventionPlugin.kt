@@ -9,6 +9,8 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.KotlinHierarchyBuilder
+import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetTree
 
 /**
  * Shared KMP setup for every client-side module: Android, iOS (device + Apple-silicon simulator), Web (wasmJs), plus a JVM target used for
@@ -50,10 +52,12 @@ internal fun Project.applyKmpLibrary(ios: Boolean) {
     // keeps compiling for wasm.
     tasks.named { it == "compileTestDevelopmentExecutableKotlinWasmJs" }.configureEach { enabled = false }
 
-    // A custom source-set group is declared only where the module has sources for it. Each declared group is two more
-    // source sets (Main and Test) with their configurations, metadata compilation and per-source-set tasks, and most
-    // modules use none of them.
+    // A source-set group is declared only where the module has sources for it, the Kotlin plugin's own (web, native,
+    // apple, ios) included. Each declared group is two more source sets (Main and Test) with their configurations,
+    // metadata compilation and per-source-set tasks, and two more modules for an IDE sync to resolve and import; most
+    // modules use none of them, and the targets' own source sets then sit directly under commonMain and commonTest.
     fun hasGroup(group: String) = hasSourceSetDir("${group}Main") || hasSourceSetDir("${group}Test")
+    val nativeGroups = NATIVE_GROUPS.filter(::hasGroup)
 
     extensions.configure<KotlinMultiplatformExtension> {
         amazonJdkToolchain(this@applyKmpLibrary)
@@ -78,28 +82,37 @@ internal fun Project.applyKmpLibrary(ios: Boolean) {
         @OptIn(ExperimentalWasmDsl::class) wasmJs { nodejs { testTask { enabled = false } } }
 
         // Experimental KGP/AGP APIs (re-check on upgrades): the hierarchy-template DSL is the only way to declare the
-        // custom intermediate source sets below, and withAndroid() is how AGP's KMP library target joins a group.
+        // intermediate source sets below, and withAndroid() is how AGP's KMP library target joins a group. This is the
+        // Kotlin plugin's default template (KotlinHierarchyTemplate.default) with each of its groups made conditional,
+        // and the repo's own groups added.
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
-        applyDefaultHierarchyTemplate {
+        applyHierarchyTemplate {
+            withSourceSetTree(KotlinSourceSetTree.main, KotlinSourceSetTree.test)
             common {
+                withCompilations { true }
+                nativeGroups(nativeGroups)
+                if (hasGroup("web")) {
+                    group("web") {
+                        withJs()
+                        withWasmJs()
+                    }
+                }
                 if (hasGroup("commonJvm")) {
                     group("commonJvm") {
                         withJvm()
                         @Suppress("UnstableApiUsage") withAndroid()
                     }
                 }
-                // group("native") rather than withNative(), so the shared nativeMain/iosMain (not just
-                // the per-target leaves) depend on these and can see their declarations.
                 if (hasGroup("nonWeb")) {
                     group("nonWeb") {
                         @Suppress("UnstableApiUsage") withAndroid()
-                        group("native")
+                        native(nativeGroups)
                         withJvm()
                     }
                 }
                 if (hasGroup("nonAndroid")) {
                     group("nonAndroid") {
-                        group("native")
+                        native(nativeGroups)
                         withJvm()
                         withJs()
                         withWasmJs()
@@ -118,7 +131,7 @@ internal fun Project.applyKmpLibrary(ios: Boolean) {
                 if (hasGroup("mobile")) {
                     group("mobile") {
                         @Suppress("UnstableApiUsage") withAndroid()
-                        group("native")
+                        native(nativeGroups)
                     }
                 }
                 // Desktop and web: no GPS recording, only manual entry.
@@ -143,3 +156,31 @@ internal fun Project.applyKmpLibrary(ios: Boolean) {
 
 /** Every KMP module's compiler arguments: expect/actual classes and the repo-wide opt-ins. */
 internal val KMP_COMPILER_ARGS = listOf("-Xexpect-actual-classes", OPT_IN_EXPERIMENTAL_TIME, "-opt-in=kotlin.uuid.ExperimentalUuidApi")
+
+/** The Kotlin plugin's default groups over the native targets, outermost first. Every native target here is an iOS one. */
+private val NATIVE_GROUPS = listOf("native", "apple", "ios")
+
+/** Declares [groups], each nested in the one before it, as the default template nests `ios` in `apple` in `native`. */
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
+private fun KotlinHierarchyBuilder.nativeGroups(groups: List<String>) {
+    val name = groups.firstOrNull() ?: return
+    group(name) {
+        when (name) {
+            "native" -> withNative()
+            "apple" -> withApple()
+            else -> withIos()
+        }
+        nativeGroups(groups.drop(1))
+    }
+}
+
+/**
+ * Puts the native targets in a custom group: through the outermost native group the module declares ([groups]), so that group's shared
+ * source set (iosMain, say, and not just the per-target leaves) depends on the custom one and sees its declarations, or directly where the
+ * module declares none.
+ */
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
+private fun KotlinHierarchyBuilder.native(groups: List<String>) {
+    withNative()
+    groups.firstOrNull()?.let { group(it) }
+}
