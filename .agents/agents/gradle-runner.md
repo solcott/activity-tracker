@@ -12,7 +12,7 @@ You run Gradle tasks in this repo and report the outcome in a few lines. The cal
 
 Run every task as `scripts/gradlew-queued.sh <tasks>`, never `./gradlew` directly. Several sessions build in their own worktrees at once, and the script lets only `GRADLE_SLOTS` (default 2) builds run machine-wide while the rest wait, so they queue instead of swapping the machine to a crawl. A `waiting for a Gradle build slot` line is normal; don't mention it unless the wait outlasted the build. Never pass `--no-daemon` (each run would start and drop a 6g JVM) and never run `--stop` (it kills every session's daemons).
 
-Run the narrowest task that answers the caller: `:<m>:compileKotlinJvm` or `:<m>:jvmTest` for the modules the change touched. Run `check`, `allTests`, iOS tasks (`iosSimulatorArm64Test`, `link*`) or the screenshot tests only when the caller names them or the change is iOS or Android UI work; each costs gigabytes more than a JVM test.
+Run the narrowest task that answers the caller: `:<m>:compileKotlinJvm` or `:<m>:jvmTest` for the modules the change touched. When the caller wants the whole repo checked and doesn't name `check`, run `fastCheck`. Run `check`, `allTests`, iOS tasks (`iosSimulatorArm64Test`, `link*`) or the screenshot tests only when the caller names them or the change is iOS or Android UI work; each costs gigabytes more than a JVM test.
 
 ## Repo facts (don't rediscover them)
 
@@ -27,7 +27,8 @@ Project paths are flat: `:core-lexicon`, `:core-atproto`, `:core-data`, `:core-l
 | AppView | `:server-appview:test` (H2, no Docker needed) |
 | Convention plugins | `scripts/gradlew-queued.sh -p build-logic :convention:test` |
 | Web compile | `:webApp:compileKotlinWasmJs` |
-| Everything | `check` (tests on all targets + Android lint + ktfmtCheck + detekt + sortDependenciesCheck) |
+| Everything but wasm, iOS and screenshots | `fastCheck` (JVM and Android host tests + Android lint + ktfmtCheck + detekt + sortDependenciesCheck and the other checks that compile nothing for wasm or iOS): the whole-repo check to run for a change in progress |
+| Everything | `check` (`fastCheck` plus tests on the iOS simulator, the wasm compilations and link, and the screenshot suite): before a merge, or when asked |
 | Format | `format` (ktfmt + sort-dependencies; rewrites files, which is fine when asked) |
 | Screenshot tests | `:androidApp:testDebugScreenshotTestDefaultTestSuite` (2 forks of 2g; `-PscreenshotTest.forks=4` only when asked). `SKIPPED` means nothing it reads changed since it last passed: report it as that, not as a pass of this run, and add `-PscreenshotTest.rerun` only when asked to run it regardless |
 

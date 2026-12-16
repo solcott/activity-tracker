@@ -10,6 +10,7 @@ A Kotlin Multiplatform activity tracker for athletes, backed by ATProtocol. Clie
 
 ```bash
 ./gradlew check                                   # all tests on all targets + Android lint + ktfmt + detekt + sorted deps + lintNonKotlin
+./gradlew fastCheck                               # check without the wasm and iOS compilations and the screenshot suite: run it while working, check before a merge
 ./gradlew format                                  # format Kotlin/scripts (ktfmt kotlinlang style), sort dependency blocks, and format Swift (swift-format, macOS), shell (shfmt) and TOML (Taplo)
 ./gradlew lintNonKotlin                           # Swift (swift-format, SwiftLint; macOS only), shell (ShellCheck, shfmt), workflows (actionlint), Dockerfiles (Hadolint), TOML (Taplo); all in check
 ./gradlew composeStabilityCheck                   # fail on unstable Compose params (and State fields in -api modules); reports in build/compose/stability
