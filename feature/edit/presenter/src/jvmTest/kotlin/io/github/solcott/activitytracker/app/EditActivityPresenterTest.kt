@@ -1091,7 +1091,8 @@ class EditActivityPresenterTest {
             // Map joins Who sees it once the pick is composed, a frame after the pick itself: Save from that frame's sink.
             val picked = awaitUntil { it.venue?.chosen?.uri == northwest && it.offersMap() }
             picked.eventSink(EditActivityEvent.Save)
-            awaitUntil { it.saving }
+            // A venue pick alone only queues a move, so Save may start and end between frames: wait for it to leave, not for saving.
+            navigator.awaitPop()
             val rows = db.outbox().pending(alice.value)
             assertTrue(rows.isNotEmpty())
             rows.forEach { row ->
@@ -1099,7 +1100,6 @@ class EditActivityPresenterTest {
                 assertFalse(stored.contains("47.61") || stored.contains("4761") || stored.contains("-122.33"), stored)
             }
             gate.complete(Unit)
-            navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(0, outbox.drain())
