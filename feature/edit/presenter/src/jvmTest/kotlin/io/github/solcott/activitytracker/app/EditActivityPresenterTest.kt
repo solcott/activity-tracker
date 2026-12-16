@@ -1088,7 +1088,8 @@ class EditActivityPresenterTest {
             assertFalse(boxQueries.single().contains("476123"), "the box is built around the rounded fix")
 
             found.venue?.eventSink?.invoke(VenueEvent.Pick(northwest))
-            val picked = awaitUntil { it.venue?.chosen?.uri == northwest }
+            // Map joins Who sees it once the pick is composed, a frame after the pick itself: Save from that frame's sink.
+            val picked = awaitUntil { it.venue?.chosen?.uri == northwest && it.offersMap() }
             picked.eventSink(EditActivityEvent.Save)
             awaitUntil { it.saving }
             val rows = db.outbox().pending(alice.value)
