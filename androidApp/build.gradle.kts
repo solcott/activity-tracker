@@ -118,6 +118,16 @@ tasks
 // AGP doesn't add the suite to check.
 addToCheck("testDebugScreenshotTestDefaultTestSuite")
 
+// AGP marks the suite never up to date, so every check rendered and compared every screenshot again, 4 to 5 minutes with nothing changed.
+// It is skipped until what it reads changes: its classes and classpath, the references, or the two files that set its engine, threshold
+// and dependencies. -PscreenshotTest.rerun runs it regardless, and a run narrowed by --tests always runs.
+skipWhenUnchanged(
+    "testDebugScreenshotTestDefaultTestSuite",
+    "screenshotTest.rerun",
+    layout.projectDirectory.file("build.gradle.kts"),
+    isolated.rootProject.projectDirectory.file("gradle/libs.versions.toml"),
+)
+
 // The ktfmt plugin formats AGP's classic source sets, not a test suite's.
 val screenshotTestSources = fileTree("src/screenshotTest/kotlin")
 val ktfmtCheckScreenshotTest = tasks.register<KtfmtCheckTask>("ktfmtCheckScreenshotTest") { source = screenshotTestSources }

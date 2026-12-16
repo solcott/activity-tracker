@@ -29,7 +29,7 @@ Project paths are flat: `:core-lexicon`, `:core-atproto`, `:core-data`, `:core-l
 | Web compile | `:webApp:compileKotlinWasmJs` |
 | Everything | `check` (tests on all targets + Android lint + ktfmtCheck + detekt + sortDependenciesCheck) |
 | Format | `format` (ktfmt + sort-dependencies; rewrites files, which is fine when asked) |
-| Screenshot tests | `:androidApp:testDebugScreenshotTestDefaultTestSuite` (2 forks of 2g; `-PscreenshotTest.forks=4` only when asked) |
+| Screenshot tests | `:androidApp:testDebugScreenshotTestDefaultTestSuite` (2 forks of 2g; `-PscreenshotTest.forks=4` only when asked). `SKIPPED` means nothing it reads changed since it last passed: report it as that, not as a pass of this run, and add `-PscreenshotTest.rerun` only when asked to run it regardless |
 
 Test results land in `<module>/build/test-results/<task>/*.xml`.
 
