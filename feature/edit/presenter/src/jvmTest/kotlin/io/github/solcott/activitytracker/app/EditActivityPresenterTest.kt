@@ -1011,7 +1011,6 @@ class EditActivityPresenterTest {
         record = poolSwim
         yourVenues = listOf("""{"site":${venueView("eastside", "Eastside Pool")},"sessions":14}""")
         trackStartVenue = venueView("northwest", "Northwest Aquatics")
-        gate = CompletableDeferred()
         val navigator = FakeNavigator(EditActivityScreen(uri))
         presenterTestOf(presenter(navigator)) {
             val loaded = awaitUntil { it.venue?.loading == false }
@@ -1031,10 +1030,10 @@ class EditActivityPresenterTest {
             assertEquals(listOf(EditPart.Venue), picked.changes.map { it.part })
             assertTrue(picked.offersMap(), "a venue is map data")
             assertEquals(picked.visibility?.audienceOf(DetailCategory.MAP), picked.venue?.audience, "the row shows Map's audience")
+            // A venue pick alone only queues a move, so Save may start and end between frames and saving may never show: tap twice at
+            // once instead. The first save registers before it runs, so the second tap finds it in flight.
             picked.eventSink(EditActivityEvent.Save)
-            awaitUntil { it.saving }
             picked.eventSink(EditActivityEvent.Save)
-            gate.complete(Unit)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
