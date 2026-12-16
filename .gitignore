@@ -16,8 +16,6 @@ iosApp/build/
 xcuserdata/
 *.xcworkspace/xcuserdata/
 DerivedData/
-# A failed snapshot comparison's image, written beside its reference (dev/ios-snapshot-tests).
-iosApp/iosAppTests/__Snapshots__/**/*.failed-*.png
 
 # Local stack secrets, and scripts/dev.sh logs
 docker/.env
