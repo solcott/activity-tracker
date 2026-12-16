@@ -233,7 +233,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :iosExport:embedSwiftExportForXcode :iosExport:checkSwiftExportStubs\n";
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n# Experimental: the link keeps each project module's machine code and rebuilds only what an edit changed (90 s down to\n# about 20). Debug only, and off in CI, where nothing is kept between runs and it makes the link slower. If a build\n# ever links stale code, delete iosExport/build/kotlin-native-ic-cache and, if it comes back, this flag.\nincremental=\"\"\nif [ -z \"$CI\" ] && [ \"$CONFIGURATION\" = \"Debug\" ]; then\n  incremental=\"-Pkotlin.incremental.native=true\"\nfi\n./gradlew :iosExport:embedSwiftExportForXcode :iosExport:checkSwiftExportStubs $incremental\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
