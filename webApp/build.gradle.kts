@@ -45,5 +45,6 @@ kotlin {
     }
 }
 
-// One link of the app, so check (and CI) proves the web app still links. Nothing else in check needs the executable.
-addToCheck("compileDevelopmentExecutableKotlinWasmJs")
+// One link of the app, so check (and CI) proves the web app still links. Nothing else in check needs the executable, and fastCheck
+// leaves it out with every other wasm compilation.
+addToFullCheck("compileDevelopmentExecutableKotlinWasmJs")

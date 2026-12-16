@@ -9,8 +9,8 @@ import org.gradle.kotlin.dsl.withType
 const val FORMAT_TASK_NAME = "format"
 
 /**
- * ktfmt in the repo's style, plus the [FORMAT_TASK_NAME] lifecycle task. build-logic's own build script repeats it, since it can't apply
- * its own plugin.
+ * ktfmt in the repo's style, plus the [FORMAT_TASK_NAME] and [FAST_CHECK_TASK_NAME] lifecycle tasks. build-logic's own build script repeats
+ * the style, since it can't apply its own plugin.
  */
 class KtfmtConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -20,6 +20,10 @@ class KtfmtConventionPlugin : Plugin<Project> {
                 kotlinLangStyle()
                 maxWidth.set(140)
             }
+            // The plugin wires each source set's check into `check` as it meets the source set, which misses one a test suite adds
+            // (the Android app's screenshotTest). The task over all of them is in both checks instead. Every project applies this
+            // plugin, so this is also what gives every project a fastCheck.
+            addToCheck("ktfmtCheck")
             tasks.register(FORMAT_TASK_NAME) {
                 group = "formatting"
                 description = "Formats this project's sources and build scripts."

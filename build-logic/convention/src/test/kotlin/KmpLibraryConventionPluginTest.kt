@@ -40,6 +40,13 @@ class KmpLibraryConventionPluginTest {
                         doLast { println("lintRunsAfter=${'$'}{after.get()}") }
                     }
 
+                    // What fastCheck depends on directly. A dry run would go on to the compilations, whose JDK toolchain
+                    // can't be provisioned here either.
+                    tasks.register("printFastCheck") {
+                        val checks = provider { tasks.getByName("fastCheck").let { t -> t.taskDependencies.getDependencies(t).map { it.name }.sorted() } }
+                        doLast { println("fastCheck=${'$'}{checks.get()}") }
+                    }
+
                     tasks.register("printSourceSets") {
                         val names = provider { kotlin.sourceSets.names.sorted() }
                         doLast { println("sourceSets=${'$'}{names.get()}") }
@@ -104,6 +111,20 @@ class KmpLibraryConventionPluginTest {
         val result = runner(":lib:printWasmTestLink").build()
 
         assertContains(result.output, "wasmTestLinkEnabled=false")
+    }
+
+    @Test
+    fun `fastCheck runs the JVM target's tests, not every target's`() {
+        val result = runner(":lib:printFastCheck").build()
+
+        val fastCheck =
+            result.output.lineSequence().single { it.startsWith("fastCheck=") }.removePrefix("fastCheck=[").removeSuffix("]").split(", ")
+        listOf("jvmTest", "ktfmtCheck", "detektAll", "checkSortDependencies", "checkModuleBoundaries").forEach {
+            assertContains(fastCheck, it)
+        }
+        // check's allTests adds the iOS simulator's tests and commonTest's wasm compilation.
+        val native = fastCheck.filter { task -> listOf("allTests", "Wasm", "Ios", "Native").any { it in task } }
+        assertFalse(native.any(), "fastCheck runs $native")
     }
 
     private fun sourceSets(): List<String> =

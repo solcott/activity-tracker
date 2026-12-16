@@ -24,12 +24,14 @@ import org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile
 
 const val COMPOSE_STABILITY_CHECK_TASK_NAME = "composeStabilityCheck"
 
+/** The ones of [REPORT_COMPILE_TASKS] that `fastCheck` runs anyway, for its tests. */
+private val JVM_REPORT_COMPILE_TASKS = listOf("compileKotlinJvm", "compileKotlin", "compileDebugKotlin")
+
 /**
  * The main compilation that writes the reports the check reads, first match wins: a KMP module's JVM target, a JVM module, the Android
  * app's debug variant, then wasm for a module with no JVM target (`:webApp`), then the iOS simulator for an iOS-only one.
  */
-private val REPORT_COMPILE_TASKS =
-    listOf("compileKotlinJvm", "compileKotlin", "compileDebugKotlin", "compileKotlinWasmJs", "compileKotlinIosSimulatorArm64")
+private val REPORT_COMPILE_TASKS = JVM_REPORT_COMPILE_TASKS + listOf("compileKotlinWasmJs", "compileKotlinIosSimulatorArm64")
 
 private const val COMPOSE_COMPILER_PLUGIN_ID = "androidx.compose.compiler.plugins.kotlin"
 
@@ -87,7 +89,12 @@ internal fun Project.configureComposeStability() {
             strictClasses.set(extension.strictClasses)
             marker.set(layout.buildDirectory.file("compose/stabilityCheck.txt"))
         }
-    addToCheck(stabilityCheck)
+    addToFullCheck(stabilityCheck)
+    // fastCheck runs it where a JVM or Android compilation writes the reports, not for :webApp's wasm one or an iOS-only module's.
+    val fastStabilityCheck = reportTask.map {
+        if (it in JVM_REPORT_COMPILE_TASKS) listOf(COMPOSE_STABILITY_CHECK_TASK_NAME) else emptyList()
+    }
+    fastCheck.configure { dependsOn(fastStabilityCheck) }
 }
 
 @CacheableTask

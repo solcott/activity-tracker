@@ -115,8 +115,8 @@ tasks
     .matching { "UnitTest" in it.name }
     .configureEach { jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED") }
 
-// AGP doesn't add the suite to check.
-addToCheck("testDebugScreenshotTestDefaultTestSuite")
+// AGP doesn't add the suite to check. Not in fastCheck: it runs for 4 to 5 minutes after any change the app's classpath sees.
+addToFullCheck("testDebugScreenshotTestDefaultTestSuite")
 
 // AGP marks the suite never up to date, so every check rendered and compared every screenshot again, 4 to 5 minutes with nothing changed.
 // It is skipped until what it reads changes: its classes and classpath, the references, or the two files that set its engine, threshold

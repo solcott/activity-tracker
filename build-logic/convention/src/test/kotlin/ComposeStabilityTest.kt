@@ -217,6 +217,20 @@ class ComposeStabilityCheckTest {
 
         assertContains(result.output, ":compileKotlinIosSimulatorArm64 SKIPPED")
         assertFalse(":compileKotlinIosArm64 SKIPPED" in result.output, result.output)
+
+        // Which fastCheck leaves to check, with every other Kotlin/Native compilation.
+        val fastCheck = runner(FAST_CHECK_TASK_NAME, "--dry-run").build()
+        assertFalse(":$TASK SKIPPED" in fastCheck.output, fastCheck.output)
+        assertFalse("compileKotlinIos" in fastCheck.output, fastCheck.output)
+        assertContains(runner("check", "--dry-run").build().output, ":$TASK SKIPPED")
+    }
+
+    @Test
+    fun `fastCheck runs the check of a module whose JVM compilation writes the reports`() {
+        val result = runner(FAST_CHECK_TASK_NAME, "--dry-run").build()
+
+        assertContains(result.output, ":compileKotlin SKIPPED")
+        assertContains(result.output, ":$TASK SKIPPED")
     }
 
     private fun writeComposable(params: String) {
