@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -69,21 +68,21 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.vectorResource
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.asBoolean
-import org.maplibre.compose.expressions.dsl.asNumber
-import org.maplibre.compose.expressions.dsl.case
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.image
-import org.maplibre.compose.expressions.dsl.not
-import org.maplibre.compose.expressions.dsl.switch
-import org.maplibre.compose.expressions.value.ImageValue
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.dsl.asBoolean
+import org.maplibre.compose.expression.dsl.asNumber
+import org.maplibre.compose.expression.dsl.branch
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.feature
+import org.maplibre.compose.expression.dsl.image
+import org.maplibre.compose.expression.dsl.match
+import org.maplibre.compose.expression.dsl.not
+import org.maplibre.compose.expression.value.ImageValue
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.layers.FeaturesClickHandler
-import org.maplibre.compose.layers.SymbolLayer
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.interaction.FeatureClickHandler
+import org.maplibre.compose.layer.SymbolLayer
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
 import org.maplibre.spatialk.geojson.Point
@@ -237,43 +236,36 @@ internal fun AmenityMarkLayers(marks: ImmutableList<AmenityMark>, onMark: (Strin
         }
     val data = remember(marks) { marksGeoJson(marks) }
     val currentOnMark by rememberUpdatedState(onMark)
-    val onClick: FeaturesClickHandler = { features ->
-        features.firstNotNullOfOrNull { it.properties?.get(ID)?.jsonPrimitive?.content }?.let(currentOnMark)
+    val onClick = FeatureClickHandler { event ->
+        event.hits.firstNotNullOfOrNull { it.feature.properties?.get(ID)?.jsonPrimitive?.content }?.let(currentOnMark)
         ClickResult.Consume
     }
     val selected = feature[SELECTED].asBoolean()
-    // MapLibre Compose can't replace a source's data, so new marks make a new source and layers, in this place in the order.
-    key(data) {
-        val source = rememberGeoJsonSource(data)
-        SymbolLayer(
-            id = "amenities",
-            source = source,
-            minZoom = AmenityMark.MIN_ZOOM.toFloat(),
-            filter = !selected,
-            // Lowest first: a harder rapid is placed before an easier one or another kind, which give way where they'd collide.
-            sortKey = feature[SORT].asNumber(),
-            iconImage = byGlyph(plain),
-            iconAllowOverlap = const(false),
-            onClick = onClick,
-        )
-        // Above the others, so MapLibre places it first and drops any that would collide with it.
-        SymbolLayer(
-            id = "amenities-selected",
-            source = source,
-            filter = selected,
-            iconImage = byGlyph(chosen),
-            iconAllowOverlap = const(true),
-            onClick = onClick,
-        )
+    val source = rememberGeoJsonSource(data)
+    SymbolLayer(id = "amenities", source = source) {
+        minZoom = AmenityMark.MIN_ZOOM.toFloat()
+        filter = !selected
+        // Lowest first: a harder rapid is placed before an easier one or another kind, which give way where they'd collide.
+        sortKey = feature[SORT].asNumber()
+        iconImage = byGlyph(plain)
+        iconAllowOverlap = const(false)
+        interactions { onClick(handler = onClick) }
+    }
+    // Above the others, so MapLibre places it first and drops any that would collide with it.
+    SymbolLayer(id = "amenities-selected", source = source) {
+        filter = selected
+        iconImage = byGlyph(chosen)
+        iconAllowOverlap = const(true)
+        interactions { onClick(handler = onClick) }
     }
 }
 
 /** Each feature's disc by its `glyph` (a glyph's name, or a rapid's numeral key), from [painters] (one per face). */
 private fun byGlyph(painters: Map<String, Painter>): Expression<ImageValue> =
-    switch(
+    match(
         feature[GLYPH],
-        painters.map { (face, painter) -> case(face, image(painter, DISC_IMAGE)) },
-        fallback = image(painters.getValue(AmenityGlyph.Trailhead.name), DISC_IMAGE),
+        painters.map { (face, painter) -> branch(face, image(painter, size = DISC_IMAGE)) },
+        fallback = image(painters.getValue(AmenityGlyph.Trailhead.name), size = DISC_IMAGE),
     )
 
 /** The `glyph` property naming a rapid's numeral disc. */

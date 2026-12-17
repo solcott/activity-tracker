@@ -17,7 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapSnapshotException
 import org.maplibre.compose.map.MapSnapshotter
-import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.style.BaseStyle
 
 /**

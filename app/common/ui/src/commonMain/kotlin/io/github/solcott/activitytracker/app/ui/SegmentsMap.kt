@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,27 +66,27 @@ import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.asString
-import org.maplibre.compose.expressions.dsl.case
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.eq
-import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.neq
-import org.maplibre.compose.expressions.dsl.switch
-import org.maplibre.compose.expressions.value.ColorValue
-import org.maplibre.compose.expressions.value.LineCap
-import org.maplibre.compose.expressions.value.LineJoin
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.dsl.asString
+import org.maplibre.compose.expression.dsl.branch
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.eq
+import org.maplibre.compose.expression.dsl.feature
+import org.maplibre.compose.expression.dsl.match
+import org.maplibre.compose.expression.dsl.neq
+import org.maplibre.compose.expression.value.ColorValue
+import org.maplibre.compose.expression.value.LineCap
+import org.maplibre.compose.expression.value.LineJoin
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.layer.LineLayer
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.MapOverlay
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
 import org.maplibre.spatialk.geojson.LineString
@@ -227,106 +226,79 @@ private fun SegmentsMapLibre(
     val style = rememberAppMapStyle()
     val mapState =
         rememberMapState(baseStyle = style) {
-            // MapLibre Compose can't replace a source's data, so new lines make a new source and layer, in this place in the order.
-            key(liftsData) {
-                LineLayer(
-                    id = "segments-lifts",
-                    source = rememberGeoJsonSource(liftsData),
-                    color = const(liftColor),
-                    width = const(2.dp),
-                    // MapLibre measures dashes in line widths.
-                    dasharray = const(listOf(LIFT_DASH, LIFT_GAP)),
-                    cap = const(LineCap.Butt),
-                )
+            LineLayer(id = "segments-lifts", source = rememberGeoJsonSource(liftsData)) {
+                color = const(liftColor)
+                width = const(2.dp)
+                // MapLibre measures dashes in line widths.
+                dasharray = const(listOf(LIFT_DASH, LIFT_GAP))
+                cap = const(LineCap.Butt)
             }
-            key(runsData) {
-                val runs = rememberGeoJsonSource(runsData)
-                // Each run in its rating level's colour on that level's casing (segments/trail-ratings), by its feature's `level`; a line
-                // that isn't a trail (a dive site's outline) is the accent colour alone, with no casing (DESIGN.md "Map lines").
-                LineLayer(
-                    id = "segments-runs-casing",
-                    source = runs,
-                    filter = isTrail,
-                    color = byLevel(plainColor = Color.White) { ratings.casing(it) },
-                    width = const(LINE_WIDTH + CASING_EXTRA),
-                    cap = const(LineCap.Round),
-                    join = const(LineJoin.Round),
-                )
-                LineLayer(
-                    id = RUNS_LAYER,
-                    source = runs,
-                    color = byLevel(plainColor = plain) { ratings.line(it) },
-                    width = const(LINE_WIDTH),
-                    cap = const(LineCap.Round),
-                    join = const(LineJoin.Round),
-                )
-                // An Extreme run's thin centre line, which makes its black a double line.
-                LineLayer(
-                    id = "segments-runs-extreme",
-                    source = runs,
-                    filter = isExtreme,
-                    color = const(TrailRatingColors.EXTREME_CENTRE),
-                    width = const(LINE_WIDTH / EXTREME_CENTRE_SHARE),
-                    cap = const(LineCap.Round),
-                    join = const(LineJoin.Round),
-                )
+            val runs = rememberGeoJsonSource(runsData)
+            // Each run in its rating level's colour on that level's casing (segments/trail-ratings), by its feature's `level`; a line
+            // that isn't a trail (a dive site's outline) is the accent colour alone, with no casing (DESIGN.md "Map lines").
+            LineLayer(id = "segments-runs-casing", source = runs) {
+                filter = isTrail
+                color = byLevel(plainColor = Color.White) { ratings.casing(it) }
+                width = const(LINE_WIDTH + CASING_EXTRA)
+                cap = const(LineCap.Round)
+                join = const(LineJoin.Round)
             }
-            key(selectedData, selectionHalo) {
-                val chosen = rememberGeoJsonSource(selectedData)
-                if (selectionHalo) {
-                    // Browse: the run's own colour on its casing, over a wide violet halo (DESIGN.md "Map browse").
-                    LineLayer(
-                        id = "segments-selected-halo",
-                        source = chosen,
-                        color = const(plain.copy(alpha = SELECTION_HALO_ALPHA)),
-                        width = const(SELECTION_HALO_WIDTH),
-                        cap = const(LineCap.Round),
-                        join = const(LineJoin.Round),
-                    )
-                    LineLayer(
-                        id = "segments-selected-casing",
-                        source = chosen,
-                        filter = isTrail,
-                        color = byLevel(plainColor = Color.White) { ratings.casing(it) },
-                        width = const(LINE_WIDTH + CASING_EXTRA),
-                        cap = const(LineCap.Round),
-                        join = const(LineJoin.Round),
-                    )
-                    LineLayer(
-                        id = "segments-selected",
-                        source = chosen,
-                        color = byLevel(plainColor = plain) { ratings.line(it) },
-                        width = const(LINE_WIDTH),
-                        cap = const(LineCap.Round),
-                        join = const(LineJoin.Round),
-                    )
-                    LineLayer(
-                        id = "segments-selected-extreme",
-                        source = chosen,
-                        filter = isExtreme,
-                        color = const(TrailRatingColors.EXTREME_CENTRE),
-                        width = const(LINE_WIDTH / EXTREME_CENTRE_SHARE),
-                        cap = const(LineCap.Round),
-                        join = const(LineJoin.Round),
-                    )
-                } else {
-                    LineLayer(
-                        id = "segments-selected",
-                        source = chosen,
-                        color = const(selectedColor),
-                        width = const(5.dp),
-                        cap = const(LineCap.Round),
-                        join = const(LineJoin.Round),
-                    )
+            LineLayer(id = RUNS_LAYER, source = runs) {
+                color = byLevel(plainColor = plain) { ratings.line(it) }
+                width = const(LINE_WIDTH)
+                cap = const(LineCap.Round)
+                join = const(LineJoin.Round)
+            }
+            // An Extreme run's thin centre line, which makes its black a double line.
+            LineLayer(id = "segments-runs-extreme", source = runs) {
+                filter = isExtreme
+                color = const(TrailRatingColors.EXTREME_CENTRE)
+                width = const(LINE_WIDTH / EXTREME_CENTRE_SHARE)
+                cap = const(LineCap.Round)
+                join = const(LineJoin.Round)
+            }
+            val chosen = rememberGeoJsonSource(selectedData)
+            if (selectionHalo) {
+                // Browse: the run's own colour on its casing, over a wide violet halo (DESIGN.md "Map browse").
+                LineLayer(id = "segments-selected-halo", source = chosen) {
+                    color = const(plain.copy(alpha = SELECTION_HALO_ALPHA))
+                    width = const(SELECTION_HALO_WIDTH)
+                    cap = const(LineCap.Round)
+                    join = const(LineJoin.Round)
+                }
+                LineLayer(id = "segments-selected-casing", source = chosen) {
+                    filter = isTrail
+                    color = byLevel(plainColor = Color.White) { ratings.casing(it) }
+                    width = const(LINE_WIDTH + CASING_EXTRA)
+                    cap = const(LineCap.Round)
+                    join = const(LineJoin.Round)
+                }
+                LineLayer(id = "segments-selected", source = chosen) {
+                    color = byLevel(plainColor = plain) { ratings.line(it) }
+                    width = const(LINE_WIDTH)
+                    cap = const(LineCap.Round)
+                    join = const(LineJoin.Round)
+                }
+                LineLayer(id = "segments-selected-extreme", source = chosen) {
+                    filter = isExtreme
+                    color = const(TrailRatingColors.EXTREME_CENTRE)
+                    width = const(LINE_WIDTH / EXTREME_CENTRE_SHARE)
+                    cap = const(LineCap.Round)
+                    join = const(LineJoin.Round)
+                }
+            } else {
+                LineLayer(id = "segments-selected", source = chosen) {
+                    color = const(selectedColor)
+                    width = const(5.dp)
+                    cap = const(LineCap.Round)
+                    join = const(LineJoin.Round)
                 }
             }
             // A section's downstream chevrons from zoom 12 (segments/segment-direction): on browse only along the selected section.
             DownstreamChevronLayer("segments-downstream", downstreamData)
             // The spot a profile's readout marks (segments/path-profile), on top of every line.
             if (marker != null) {
-                key(marker) {
-                    MarkerLayer("segments-marker", persistentListOf(marker), MARKER_RADIUS, selectedColor, markerRing, MARKER_RING)
-                }
+                MarkerLayer("segments-marker", persistentListOf(marker), MARKER_RADIUS, selectedColor, markerRing, MARKER_RING)
             }
             // Amenities' discs over everything (places/amenities).
             AmenityMarkLayers(marks, onMark)
@@ -349,9 +321,9 @@ private fun SegmentsMapLibre(
                 // What's drawn over the map hides at most three quarters of it, so a box is never framed in a sliver.
                 val covered = coveredBottom.value.toDouble().coerceIn(0.0, height * MAX_COVERED)
                 val frame = camera.frame(measured?.width?.value?.toDouble() ?: 0.0, height, bottom = covered)
-                mapState.setCameraPosition(frame.toCameraPosition())
+                mapState.moveCamera(frame.toCameraUpdate())
             }
-            left != null -> mapState.setCameraPosition(left)
+            left != null -> mapState.moveCamera(left.toCameraUpdate())
         }
     }
     // What the map shows, once it has a viewport and then whenever the camera stops.
@@ -368,20 +340,11 @@ private fun SegmentsMapLibre(
     val scope = rememberCoroutineScope()
     val interactions =
         remember(mapState) {
-            // North-up, like every other map in the app.
-            MapInteractions(MapInteractions.Standard) {
-                camera {
-                    rotate { enabled = false }
-                    pitch { enabled = false }
-                }
-                callbacks {
-                    click {
-                        // The run nearest a tap within a finger's width, or none, which clears the choice.
-                        onUnhandled { event ->
-                            scope.launch { currentOnSelect(mapState.runAt(event.screenOffset, TAP_SLOP)) }
-                            ClickResult.Pass
-                        }
-                    }
+            MapInteractions {
+                // The run nearest a tap within a finger's width, or none, which clears the choice.
+                onUnhandledClick { event ->
+                    scope.launch { currentOnSelect(mapState.runAt(event.screenOffset, TAP_SLOP)) }
+                    ClickResult.Pass
                 }
             }
         }
@@ -391,6 +354,8 @@ private fun SegmentsMapLibre(
     MaplibreMap(
         modifier.onSizeChanged { size = with(density) { it.toSize().toDpSize() } }.pointerInput(Unit) { watchMouse(pointer) },
         state = mapState,
+        // North-up, like every other map in the app.
+        gestureOptions = NorthUpGestures,
         interactions = interactions,
         overlay = {
             closed.forEach { at -> ClosedMapLabel(Modifier.placedAt(Position(at.lng, at.lat))) }
@@ -449,13 +414,13 @@ internal suspend fun MapState.zoomBy(steps: Double) {
 
 /** The box the map shows and its centre, in 1e-7 degrees; null while it has no viewport. */
 private fun MapState.viewportNow(): MapViewport? {
-    val bounds = viewport?.visibleBounds ?: return null
+    val bounds = viewport?.visibleBounds() ?: return null
     val target = cameraPosition.center
     return MapViewport.ofDegrees(
-        south = bounds.south,
-        west = bounds.west,
-        north = bounds.north,
-        east = bounds.east,
+        south = bounds.southwest.latitude,
+        west = bounds.southwest.longitude,
+        north = bounds.northeast.latitude,
+        east = bounds.northeast.longitude,
         centerLat = target.latitude,
         centerLng = target.longitude,
     )
@@ -523,8 +488,8 @@ private val isExtreme = feature["level"].asString() eq const(TrailRating.EXTREME
  * [plainColor] for a line that isn't a trail.
  */
 private fun byLevel(plainColor: Color, color: (Int?) -> Color): Expression<ColorValue> =
-    switch(
+    match(
         feature["level"],
-        TrailRating.entries.map { case(it.name, const(color(it.ordinal))) } + case(PLAIN, const(plainColor)),
+        TrailRating.entries.map { branch(it.name, const(color(it.ordinal))) } + branch(PLAIN, const(plainColor)),
         fallback = const(color(null)),
     )

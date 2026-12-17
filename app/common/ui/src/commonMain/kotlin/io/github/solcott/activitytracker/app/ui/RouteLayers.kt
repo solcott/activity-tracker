@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -9,13 +8,13 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.location.GeoPoint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.LineCap
-import org.maplibre.compose.expressions.value.LineJoin
-import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.layers.LineLayer
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.LineCap
+import org.maplibre.compose.expression.value.LineJoin
+import org.maplibre.compose.layer.CircleLayer
+import org.maplibre.compose.layer.LineLayer
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.spatialk.geojson.MultiLineString
 import org.maplibre.spatialk.geojson.MultiPoint
 import org.maplibre.spatialk.geojson.Position
@@ -38,41 +37,34 @@ internal fun RouteLayers(
 ) {
     if (second != null) {
         val secondSource = rememberGeoJsonSource(second)
-        LineLayer(
-            id = "route-second",
-            source = secondSource,
-            color = const(secondColor),
-            width = const(SECOND_WIDTH),
-            dasharray = const(listOf(SECOND_DASH, SECOND_SPACE)),
-            cap = const(LineCap.Butt),
-            join = const(LineJoin.Round),
-        )
+        LineLayer(id = "route-second", source = secondSource) {
+            this.color = const(secondColor)
+            width = const(SECOND_WIDTH)
+            dasharray = const(listOf(SECOND_DASH, SECOND_SPACE))
+            cap = const(LineCap.Butt)
+            join = const(LineJoin.Round)
+        }
     }
     val routeSource = rememberGeoJsonSource(route)
     if (second != null) {
-        LineLayer(
-            id = "route-casing",
-            source = routeSource,
-            color = const(Color.White),
-            width = const(CASED_WIDTH + CASING * 2),
-            cap = const(LineCap.Round),
-            join = const(LineJoin.Round),
-        )
+        LineLayer(id = "route-casing", source = routeSource) {
+            this.color = const(Color.White)
+            width = const(CASED_WIDTH + CASING * 2)
+            cap = const(LineCap.Round)
+            join = const(LineJoin.Round)
+        }
     }
-    LineLayer(
-        id = "route",
-        source = routeSource,
-        color = const(color),
-        width = const(if (second != null) CASED_WIDTH else 3.dp),
+    LineLayer(id = "route", source = routeSource) {
+        this.color = const(color)
+        width = const(if (second != null) CASED_WIDTH else 3.dp)
         // MapLibre measures dashes in line widths: short dashes with room between, as a trim's cut parts are drawn. A solid line has no
-        // dash array at all: MapLibre GL JS (the web) draws nothing for an empty one, where MapLibre Native draws it solid.
-        dasharray = if (dashed) const(listOf(CUT_DASH, CUT_SPACE)) else null,
-        cap = const(LineCap.Round),
-        join = const(LineJoin.Round),
-    )
+        // dash array at all.
+        dasharray = if (dashed) const(listOf(CUT_DASH, CUT_SPACE)) else null
+        cap = const(LineCap.Round)
+        join = const(LineJoin.Round)
+    }
     above()
-    // MapLibre Compose can't replace a source's data, so markers that move (a trim's kept ends) make new sources.
-    markers?.let { key(it) { RouteMarkerLayers(it) } }
+    markers?.let { RouteMarkerLayers(it) }
 }
 
 /**
@@ -83,11 +75,9 @@ internal fun RouteLayers(
 private fun RouteMarkerLayers(markers: RouteMarkers<GeoPoint>) {
     val connectorData = remember(markers.breaks) { lineGeoJson(markers.breaks.map { listOf(it.stop, it.resume) }) }
     val connectors = rememberGeoJsonSource(connectorData)
-    LineLayer(
-        id = "route-break-connectors",
-        source = connectors,
-        color = const(RouteMarkers.BREAK_COLOR),
-        width = const(RouteMarkers.CONNECTOR_WIDTH),
+    LineLayer(id = "route-break-connectors", source = connectors) {
+        this.color = const(RouteMarkers.BREAK_COLOR)
+        width = const(RouteMarkers.CONNECTOR_WIDTH)
         // MapLibre measures dashes in line widths.
         dasharray =
             const(
@@ -95,9 +85,9 @@ private fun RouteMarkerLayers(markers: RouteMarkers<GeoPoint>) {
                     RouteMarkers.CONNECTOR_DASH / RouteMarkers.CONNECTOR_WIDTH,
                     RouteMarkers.CONNECTOR_SPACE / RouteMarkers.CONNECTOR_WIDTH,
                 ),
-            ),
-        cap = const(LineCap.Butt),
-    )
+            )
+        cap = const(LineCap.Butt)
+    }
     val stops = remember(markers.breaks) { markers.breaks.map { it.stop }.toImmutableList() }
     val resumes = remember(markers.breaks) { markers.breaks.map { it.resume }.toImmutableList() }
     MarkerLayer("route-break-stops", stops, RouteMarkers.BREAK_RADIUS, fill = RouteMarkers.BREAK_COLOR, ring = Color.White)
@@ -126,15 +116,13 @@ internal fun MarkerLayer(
     ring: Color,
     ringWidth: Dp = RouteMarkers.RING,
 ) {
-    val source = rememberGeoJsonSource(pointsGeoJson(at))
-    CircleLayer(
-        id = id,
-        source = source,
-        color = const(fill),
-        radius = const(radius - ringWidth),
-        strokeColor = const(ring),
-        strokeWidth = const(ringWidth),
-    )
+    val source = rememberGeoJsonSource(remember(at) { pointsGeoJson(at) })
+    CircleLayer(id = id, source = source) {
+        this.color = const(fill)
+        this.radius = const(radius - ringWidth)
+        strokeColor = const(ring)
+        strokeWidth = const(ringWidth)
+    }
 }
 
 /** A GeoJSON MultiPoint of [points]. */

@@ -50,8 +50,8 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
-import org.maplibre.compose.desktop.ProvideMapPresentationHost
-import org.maplibre.compose.desktop.rememberAwtComposeMapPresentationHost
+import org.maplibre.compose.map.ProvideDesktopMapPresentationHost
+import org.maplibre.compose.map.rememberDesktopAwtMapPresentationHost
 
 fun main() {
     // The menus in the system menu bar, under the app's name (ui/desktop-window); read when AWT starts, so before the window.
@@ -100,7 +100,7 @@ fun main() {
             }
             CompositionLocalProvider(LocalDesktopWindow provides desktop) {
                 // MapLibre draws into this window's graphics context.
-                ProvideMapPresentationHost(host = rememberAwtComposeMapPresentationHost(window)) {
+                ProvideDesktopMapPresentationHost(host = rememberDesktopAwtMapPresentationHost(window)) {
                     App(graph, onImportsActive = { importsActive = it })
                 }
             }

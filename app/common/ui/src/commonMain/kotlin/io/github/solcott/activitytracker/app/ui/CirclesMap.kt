@@ -32,14 +32,14 @@ import io.github.solcott.activitytracker.app.MapBounds
 import io.github.solcott.activitytracker.app.MapCircle
 import io.github.solcott.activitytracker.app.MapFrame
 import kotlinx.collections.immutable.ImmutableList
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.LineCap
-import org.maplibre.compose.expressions.value.LineJoin
-import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.LineCap
+import org.maplibre.compose.expression.value.LineJoin
+import org.maplibre.compose.interaction.GestureOptions
+import org.maplibre.compose.layer.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.rememberGeoJsonSource
 
 /**
  * [circles] on a static map fitted to [bounds], each a dashed ink ring with its label at its centre (privacy zones, profile/privacy-zones).
@@ -65,16 +65,14 @@ fun CirclesMap(
     val mapState =
         rememberMapState(baseStyle = style) {
             val source = rememberGeoJsonSource(rings)
-            LineLayer(
-                id = "circles",
-                source = source,
-                color = const(ink),
-                width = const(2.dp),
+            LineLayer(id = "circles", source = source) {
+                color = const(ink)
+                width = const(2.dp)
                 // MapLibre measures dashes in line widths.
-                dasharray = const(listOf(MAP_DASH, MAP_GAP)),
-                cap = const(LineCap.Butt),
-                join = const(LineJoin.Round),
-            )
+                dasharray = const(listOf(MAP_DASH, MAP_GAP))
+                cap = const(LineCap.Butt)
+                join = const(LineJoin.Round)
+            }
         }
     val measured = rememberMapSize()
     val size = measured.value
@@ -85,7 +83,7 @@ fun CirclesMap(
         MaplibreMap(
             Modifier.fillMaxWidth().height(height).mapSize(measured),
             state = mapState,
-            interactions = MapInteractions.None,
+            gestureOptions = GestureOptions.None,
             overlay = { RouteMapOverlay(mapState) },
         )
         val shown = size

@@ -26,7 +26,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.overlay.AttributionDefaults
-import org.maplibre.compose.overlay.AttributionLinks
+import org.maplibre.compose.overlay.BasicAttributionLinks
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.MapOverlayScope
 import org.maplibre.compose.overlay.MaplibreLogo
@@ -86,7 +86,7 @@ private fun CollapsingAttribution(mapState: MapState, modifier: Modifier = Modif
             enter = expandHorizontally(expandFrom = Alignment.End),
             exit = shrinkHorizontally(shrinkTowards = Alignment.End),
         ) {
-            AttributionLinks(attributions, Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp))
+            BasicAttributionLinks(attributions, Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp))
         }
         AttributionDefaults.button {
             expanded = !expanded

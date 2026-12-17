@@ -16,6 +16,8 @@
             :root { --surface: #141316; --primary: #CABEFF; --track: #48454E; }
         }
         html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--surface); }
+        /* The app handles its own pinches and drags, so a pinch over a map zooms the map rather than the page. */
+        body { touch-action: none; }
         /* Shown until the app starts; web/main.kt removes it. */
         #loading {
             position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;

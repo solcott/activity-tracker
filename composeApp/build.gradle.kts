@@ -42,10 +42,8 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.browser)
             implementation(libs.coil.network.httpengine)
+            // The map runtime ships inside the Android artifact (every graphics API; Vulkan by default).
             implementation(libs.maplibre.compose)
-            // Vulkan, like desktop off macOS and MapLibre Android's default. Tested on the arm64 emulator and a Pixel 9 Pro XL. It costs
-            // about 3 MB more per ABI than OpenGL, mostly the glslang shader compiler (see BACKLOG.md).
-            runtimeOnly(libs.maplibre.compose.runtime.vulkan.android)
         }
         wasmJsMain.dependencies { implementation(libs.kotlinx.browser) }
         jvmTest.dependencies {

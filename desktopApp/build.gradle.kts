@@ -102,15 +102,18 @@ tasks.withType<JavaExec>().configureEach {
     }
 }
 
-/** MapLibre's native renderer for the OS building the app (like compose.desktop.currentOs): Metal on macOS, Vulkan elsewhere. */
+/**
+ * MapLibre's native runtime for the OS building the app (like compose.desktop.currentOs). Each bundles every graphics API for its platform
+ * and picks one at runtime: Metal on macOS, Vulkan elsewhere.
+ */
 fun maplibreDesktopRuntime(): String {
     val os = System.getProperty("os.name").lowercase()
     val arch = if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "arm64" else "x64"
     val platform =
         when {
-            os.startsWith("mac") -> "metal-macos-arm64"
-            os.startsWith("windows") -> "vulkan-windows-$arch"
-            else -> "vulkan-linux-$arch"
+            os.startsWith("mac") -> "macos-arm64"
+            os.startsWith("windows") -> "windows-$arch"
+            else -> "linux-$arch"
         }
     return "org.maplibre.compose:maplibre-compose-runtime-$platform:${libs.versions.maplibreCompose.get()}"
 }

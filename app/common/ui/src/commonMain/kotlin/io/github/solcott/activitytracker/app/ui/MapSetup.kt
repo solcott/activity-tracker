@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.toSize
 import io.github.solcott.activitytracker.app.MapFrame
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.style.BaseStyle
 
@@ -60,7 +61,13 @@ internal fun FrameCamera(
     val currentFrame by rememberUpdatedState(frame)
     val sizeKey: Any? = if (followSize) size else size != null
     DisposableEffect(mapState, key1, key2, sizeKey) {
-        size?.let(currentFrame)?.let { mapState.setCameraPosition(it.toCameraPosition()) }
+        size?.let(currentFrame)?.let { mapState.moveCamera(it.toCameraUpdate()) }
         onDispose {}
     }
+}
+
+/** Pan and zoom only: every map in the app stays north-up and flat. */
+internal val NorthUpGestures: GestureOptions = GestureOptions {
+    rotate { enabled = false }
+    pitch { enabled = false }
 }

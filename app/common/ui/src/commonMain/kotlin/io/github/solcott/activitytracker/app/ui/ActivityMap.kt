@@ -8,7 +8,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,15 +37,16 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.CameraAnimation
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.LineCap
-import org.maplibre.compose.expressions.value.LineJoin
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.LineCap
+import org.maplibre.compose.expression.value.LineJoin
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.layer.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -135,24 +135,18 @@ fun ActivityMap(
     val highlightColor = if (cut) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
     val highlightData =
         remember(highlight) {
-            highlight?.let(TrackMath::decodePolylineOrNull)?.takeIf { it.size >= 2 }?.let { lineGeoJson(listOf(RouteCurve.smooth(it))) }
+            lineGeoJson(listOfNotNull(highlight?.let(TrackMath::decodePolylineOrNull)?.takeIf { it.size >= 2 }?.let(RouteCurve::smooth)))
         }
     val style = rememberAppMapStyle()
     val mapState =
         rememberMapState(baseStyle = style) {
             RouteLayers(route, markers, color, dashed = cut || area, second = secondRoute, secondColor = ink) {
-                // MapLibre Compose can't replace a source's data, so a new stretch makes a new source and layer, in this place in the
-                // order.
-                key(highlightData) {
-                    val stretch = rememberGeoJsonSource(highlightData ?: lineGeoJson(emptyList()))
-                    LineLayer(
-                        id = "route-highlight",
-                        source = stretch,
-                        color = const(highlightColor),
-                        width = const(if (cut) 3.dp else 5.dp),
-                        cap = const(LineCap.Round),
-                        join = const(LineJoin.Round),
-                    )
+                val stretch = rememberGeoJsonSource(highlightData)
+                LineLayer(id = "route-highlight", source = stretch) {
+                    this.color = const(highlightColor)
+                    width = const(if (cut) 3.dp else 5.dp)
+                    cap = const(LineCap.Round)
+                    join = const(LineJoin.Round)
                 }
             }
             // A river segment's downstream chevrons from zoom 12 (segments/segment-direction).
@@ -185,32 +179,20 @@ fun ActivityMap(
     val interactions =
         remember(interactive, onExpand != null) {
             when {
-                // North-up, so the route reads as it does everywhere else; a tap away from the amenity marks closes an open one.
+                // A tap away from the amenity marks closes an open one.
                 interactive ->
-                    MapInteractions(MapInteractions.Standard) {
-                        camera {
-                            rotate { enabled = false }
-                            pitch { enabled = false }
-                        }
-                        callbacks {
-                            click {
-                                onUnhandled {
-                                    currentOnMapTap?.invoke()
-                                    ClickResult.Pass
-                                }
-                            }
+                    MapInteractions {
+                        onUnhandledClick {
+                            currentOnMapTap?.invoke()
+                            ClickResult.Pass
                         }
                     }
-                // Static inside the detail list, so a drag scrolls the page instead of panning the map; a tap opens the enlarged one.
+                // A tap on the static map opens the enlarged one.
                 onExpand != null ->
-                    MapInteractions(MapInteractions.None) {
-                        callbacks {
-                            click {
-                                onEvent {
-                                    currentOnExpand?.invoke()
-                                    ClickResult.Consume
-                                }
-                            }
+                    MapInteractions {
+                        onClick {
+                            currentOnExpand?.invoke()
+                            ClickResult.Consume
                         }
                     }
                 else -> MapInteractions.None
@@ -219,6 +201,9 @@ fun ActivityMap(
     MaplibreMap(
         modifier.fillMaxWidth().height(height).mapSize(measured),
         state = mapState,
+        // North-up, so the route reads as it does everywhere else. Static inside the detail list, so a drag scrolls the page instead of
+        // panning the map.
+        gestureOptions = if (interactive) NorthUpGestures else GestureOptions.None,
         interactions = interactions,
         overlay = {
             lineArrowAt?.let { LineArrowMapMark(Modifier.placedAt(Position(it.lng, it.lat))) }

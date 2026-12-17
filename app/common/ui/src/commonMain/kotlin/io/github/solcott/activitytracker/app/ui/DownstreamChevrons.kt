@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -20,35 +19,31 @@ import io.github.solcott.activitytracker.app.MapSegmentLine
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.image
-import org.maplibre.compose.expressions.value.IconRotationAlignment
-import org.maplibre.compose.expressions.value.SymbolPlacement
-import org.maplibre.compose.layers.SymbolLayer
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.image
+import org.maplibre.compose.expression.value.IconRotationAlignment
+import org.maplibre.compose.expression.value.SymbolPlacement
+import org.maplibre.compose.layer.SymbolLayer
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 
 /**
  * Small chevrons along a whitewater section's or one-way paddle segment's line on a MapLibre map (segments/segment-direction, DESIGN.md's
  * downstream chevrons): in the surface colour edged in ink, pointing the way the line is drawn (downstream), spaced along it and drawn from
- * [MapSegmentLine.DOWNSTREAM_MIN_ZOOM]. [data] holds the lines; a new one makes a new source and layer in this place in the order.
+ * [MapSegmentLine.DOWNSTREAM_MIN_ZOOM]. [data] holds the lines.
  */
 @Composable
 internal fun DownstreamChevronLayer(id: String, data: GeoJsonData) {
     val fill = MaterialTheme.colorScheme.surface
     val edge = MaterialTheme.colorScheme.onSurface
     val chevron = remember(fill, edge) { ChevronPainter(fill, edge) }
-    key(data) {
-        SymbolLayer(
-            id = id,
-            source = rememberGeoJsonSource(data),
-            minZoom = MapSegmentLine.DOWNSTREAM_MIN_ZOOM.toFloat(),
-            placement = const(SymbolPlacement.Line),
-            spacing = const(CHEVRON_SPACING),
-            iconImage = image(chevron, CHEVRON_IMAGE),
-            iconRotationAlignment = const(IconRotationAlignment.Map),
-            iconAllowOverlap = const(true),
-        )
+    SymbolLayer(id = id, source = rememberGeoJsonSource(data)) {
+        minZoom = MapSegmentLine.DOWNSTREAM_MIN_ZOOM.toFloat()
+        placement = const(SymbolPlacement.Line)
+        spacing = const(CHEVRON_SPACING)
+        iconImage = image(chevron, size = CHEVRON_IMAGE)
+        iconRotationAlignment = const(IconRotationAlignment.Map)
+        iconAllowOverlap = const(true)
     }
 }
 

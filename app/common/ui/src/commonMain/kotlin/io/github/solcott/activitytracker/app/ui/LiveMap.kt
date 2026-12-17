@@ -7,7 +7,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -27,15 +26,14 @@ import io.github.solcott.activitytracker.location.GeoPoint
 import kotlin.math.max
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.LineCap
-import org.maplibre.compose.expressions.value.LineJoin
-import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.LineCap
+import org.maplibre.compose.expression.value.LineJoin
+import org.maplibre.compose.layer.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.rememberGeoJsonSource
 
 /**
  * A live recording's map (DESIGN.md "Live capture"): the [route] so far in the route colour from its start, the athlete's [position], and a
@@ -63,33 +61,27 @@ fun LiveMap(
     val highlight = route?.highlight
     val style = rememberAppMapStyle()
     val markers = remember(route) { route?.let { RouteMarkers.of(it) } }
+    // Each new fix passes the sources new data, which MapLibre redraws in place.
+    val line = remember(route) { lineGeoJson(route?.pieces?.map { it.points }.orEmpty()) }
+    val highlightLine = remember(highlight) { lineGeoJson(listOfNotNull(highlight?.points)) }
+    val here = remember(position) { listOfNotNull(position).toImmutableList() }
     val mapState =
         rememberMapState(baseStyle = style) {
-            // MapLibre Compose can't replace a source's data, so each new point makes the line's source again.
-            key(route) {
-                RouteLayers(lineGeoJson(route?.pieces?.map { it.points }.orEmpty()), markers?.copy(end = null), color) {
-                    key(highlight) {
-                        val stretch = rememberGeoJsonSource(lineGeoJson(listOfNotNull(highlight?.points)))
-                        LineLayer(
-                            id = "route-highlight",
-                            source = stretch,
-                            color = const(highlightColor),
-                            width = const(HIGHLIGHT_WIDTH),
-                            cap = const(LineCap.Round),
-                            join = const(LineJoin.Round),
-                        )
-                    }
-                    MarkerLayer("photo-pins", pins, PIN_RADIUS, fill = color, ring = Color.White)
+            RouteLayers(line, markers?.copy(end = null), color) {
+                LineLayer(id = "route-highlight", source = rememberGeoJsonSource(highlightLine)) {
+                    this.color = const(highlightColor)
+                    width = const(HIGHLIGHT_WIDTH)
+                    cap = const(LineCap.Round)
+                    join = const(LineJoin.Round)
                 }
+                MarkerLayer("photo-pins", pins, PIN_RADIUS, fill = color, ring = Color.White)
             }
-            key(position) {
-                MarkerLayer("position", listOfNotNull(position).toImmutableList(), POSITION_RADIUS, fill = color, ring = Color.White)
-            }
+            MarkerLayer("position", here, POSITION_RADIUS, fill = color, ring = Color.White)
         }
     // Follows the athlete without animating every fix: the camera is set, not flown.
     DisposableEffect(mapState, following, position) {
         if (following && position != null) {
-            mapState.setCameraPosition(CameraPosition(center = position.toPosition(), zoom = FOLLOW_ZOOM))
+            mapState.moveCamera(CameraUpdate(center = position.toPosition(), zoom = FOLLOW_ZOOM))
         }
         onDispose {}
     }
@@ -105,13 +97,7 @@ fun LiveMap(
             }
         },
         state = mapState,
-        interactions =
-            MapInteractions(MapInteractions.Standard) {
-                camera {
-                    rotate { enabled = false }
-                    pitch { enabled = false }
-                }
-            },
+        gestureOptions = NorthUpGestures,
         // The attribution collapses on its own and sits above what the sheet covers.
         overlay = { RouteMapOverlay(mapState, bottom = coveredBottom) },
     )
