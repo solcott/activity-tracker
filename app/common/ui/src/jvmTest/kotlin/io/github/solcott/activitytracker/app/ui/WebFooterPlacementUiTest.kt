@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -95,6 +96,28 @@ class WebFooterPlacementUiTest {
     fun aListWithOneRowHasTheFooterAtTheWindowsFoot() = runComposeUiTest {
         framed { ListScreen(title = "Blocked accounts", onBack = {}) { item { Text("alice.test") } } }
         assertFooterAtFoot()
+    }
+
+    /**
+     * A first row with nothing in it (a settled refresh status) counts as scrolled past once the gap fills the window, which once took the
+     * gap away and gave it back on alternate frames: the footer stays at the foot, frame after frame.
+     */
+    @Test
+    fun anEmptyFirstRowLeavesTheFooterStillAtTheWindowsFoot() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        framed {
+            // No padding over the list, as Clubs has none under its view picker.
+            val listState = rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                item(key = "refresh") {}
+                item { Text("alice.test") }
+                webFooterItem(listState, 16.dp, PaddingValues())
+            }
+        }
+        repeat(6) {
+            mainClock.advanceTimeByFrame()
+            assertFooterAtFoot()
+        }
     }
 
     @Test

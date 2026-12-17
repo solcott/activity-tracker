@@ -217,13 +217,15 @@ private fun ListFooter(listState: LazyListState, minGap: Dp, startPadding: Dp, e
         computedStateOf {
             val info = listState.layoutInfo
             val item = info.visibleItemsInfo.lastOrNull()?.takeIf { it.key == WEB_FOOTER_KEY }
-            // Only while the list starts at its first row is the footer's offset the height of everything before it.
-            if (item == null || footerHeight == 0 || listState.firstVisibleItemIndex != 0) {
+            if (item == null || footerHeight == 0) {
                 0
             } else {
-                val before = item.offset + listState.firstVisibleItemScrollOffset
+                // The room under the footer's offset, whatever the scroll: on a list that fits, its offset is everything before it; on a
+                // scrolled one the footer already reaches the window's foot, so this is never more than the gap it has. Never ask whether
+                // the list is scrolled: an empty first row (a settled refresh status) counts as scrolled past once the gap fills the
+                // window, which took the gap away and brought it back each frame.
                 val room = info.viewportEndOffset - info.afterContentPadding
-                (room - before - footerHeight).coerceAtLeast(0)
+                (room - item.offset - footerHeight).coerceAtLeast(0)
             }
         }
     }
