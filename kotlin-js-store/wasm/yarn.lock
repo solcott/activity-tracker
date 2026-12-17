@@ -17,10 +17,10 @@
   resolved "https://registry.yarnpkg.com/@js-joda/timezone/-/timezone-2.22.0.tgz#dc0eea2b33c6bac4404240ce91095573543f5d3e"
   integrity sha512-9UNXxEztbcofD6XvV7xPrbzB2nE/AWaHr/XfugRZgVqg2vCZOVPnD8QI7GW164EFIWMw0c97Gs6STJ5dh0J99Q==
 
-"@sqlite.org/sqlite-wasm@^3.50.1-build1":
-  version "3.50.1-build1"
-  resolved "https://registry.yarnpkg.com/@sqlite.org/sqlite-wasm/-/sqlite-wasm-3.50.1-build1.tgz#67dd9944b0e37ddb0ef2c8b195baa74ece838e44"
-  integrity sha512-yH4M/SHN98NibniIwTVk6rwTJjy7n39l7zwWY3u+qsfZBGTi4lC1uEl2NDvIlkzsFtfCBvHBJJFJ1iuU3UzzEQ==
+"@sqlite.org/sqlite-wasm@^3.55.0-build1":
+  version "3.55.0-build1"
+  resolved "https://registry.yarnpkg.com/@sqlite.org/sqlite-wasm/-/sqlite-wasm-3.55.0-build1.tgz#a06c7a5552aa99f2f698ee5cf455e484c0544047"
+  integrity sha512-2ajHNbyUy2uYQRSRJzHOV/AofeV2Cf0EuXg/3oCvlvJa7QXurx2BEn5YiDsCpnUcilXbtc178Tf5um1ZpYZ5BA==
 
 format-util@^1.0.5:
   version "1.0.5"
@@ -30,7 +30,7 @@ format-util@^1.0.5:
 "sqlite-wasm-worker@file:../../web/sqlite-worker/worker":
   version "0.0.0"
   dependencies:
-    "@sqlite.org/sqlite-wasm" "^3.50.1-build1"
+    "@sqlite.org/sqlite-wasm" "^3.55.0-build1"
 
 ws@8.18.0:
   version "8.18.0"
