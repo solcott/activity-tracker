@@ -111,14 +111,22 @@ private struct DrawnPixels: Equatable {
 /// inside a screen, and not pushed down under a status bar it never sits under.
 ///
 /// The key window is never the scene's only visible one while it draws (`CompanionWindow`).
+///
+/// `animated: false` draws with UIKit's animations off, for a view the system starts animating as it is drawn: the layer's stopped
+/// time doesn't hold an animation the system steps a draw at a time, so the image caught it a step in, and which step depended on
+/// how fast the process was (the iPad sidebar's dimming of the page beside it, in dark). With animations off there is no step to
+/// catch. It is asked for by the snapshot, not set for all: a sheet a screen presents is drawn differently without them.
 @MainActor
 func assertAppSnapshot(
-    of view: some View, size: CGSize = Snapshots.screen, named name: String, pad: Bool = false,
+    of view: some View, size: CGSize = Snapshots.screen, named name: String, pad: Bool = false, animated: Bool = true,
     fileID: StaticString = #fileID, file filePath: StaticString = #filePath, testName: String = #function, line: UInt = #line,
     column: UInt = #column
 ) {
     let companion = CompanionWindow()
     defer { companion.close() }
+    let animations = UIView.areAnimationsEnabled
+    if !animated { UIView.setAnimationsEnabled(false) }
+    defer { UIView.setAnimationsEnabled(animations) }
     for (style, appearance) in [(UIUserInterfaceStyle.light, "light"), (UIUserInterfaceStyle.dark, "dark")] {
         // Two pixels a point whatever the simulator, so the same references serve any device of the recorded OS. Two show every
         // line a layout draws, at under half the pixels of a phone's three to draw, compare and keep.
@@ -195,10 +203,10 @@ private func controller(in view: UIView, depth: Int) -> UIViewController? {
 /// (dev/ios-snapshot-tests).
 ///
 /// Every snapshot shows the same window. A hidden window stays in its scene for a long while, so one made for each snapshot left a
-/// full run's process with over 1,300 of them and slowed it, and the two dark iPad sidebar images, which catch the dimming of the page
-/// beside the sidebar a step into its animation, then settled a step further on (the page's title at 151 of 255 where the reference
-/// has 142): they failed in two of five runs of the whole suite as one process, and whenever they were drawn again late in a run
-/// that still made the windows.
+/// full run's process with over 1,300 of them and slowed it, and the two dark iPad sidebar images, which then caught the dimming of
+/// the page beside the sidebar a step into its animation, settled a step further on (the page's title at 151 of 255 where the
+/// reference had 142): they failed in two of five runs of the whole suite as one process, and whenever they were drawn again late
+/// in a run that still made the windows. Those two are since drawn with animations off (`assertAppSnapshot`'s `animated`).
 @MainActor
 struct CompanionWindow {
     private static var shared: UIWindow?

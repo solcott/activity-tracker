@@ -38,10 +38,12 @@ struct ShellSnapshotTests {
     }
 
     /// The iPad sidebar, drawn on the iPhone simulator with the pad idiom and regular size classes (`pad: true`). Its dark image
-    /// shows the sidebar as an overlay (the page dimmed, no Your clubs header) wherever dark is drawn: an artifact of faking the
-    /// idiom on a phone, which the light image, drawn first, doesn't have.
+    /// shows the sidebar as an overlay (no Your clubs header) wherever dark is drawn: an artifact of faking the idiom on a phone,
+    /// which the light image, drawn first, doesn't have. With the clubs, and beside Settings on a large iPad, the overlay also
+    /// starts dimming the page beside it, and the image caught that a step in, further on in a slow process; those two are drawn
+    /// with animations off (`animated: false`), which leaves the page undimmed as the other two and the light images have it.
     @Test func sidebarWithBadges() {
-        assertAppSnapshot(of: DesignGallery.shellTabs(sidebar: true), size: large, named: "sidebar-clubs", pad: true)
+        assertAppSnapshot(of: DesignGallery.shellTabs(sidebar: true), size: large, named: "sidebar-clubs", pad: true, animated: false)
     }
 
     @Test func sidebarWithNoClubs() {
@@ -49,7 +51,8 @@ struct ShellSnapshotTests {
     }
 
     @Test func settingsBesideTheSidebarOnALargeIPad() {
-        assertAppSnapshot(of: DesignGallery.settingsBesideSidebar(), size: large, named: "settings-13inchLandscape", pad: true)
+        assertAppSnapshot(
+            of: DesignGallery.settingsBesideSidebar(), size: large, named: "settings-13inchLandscape", pad: true, animated: false)
     }
 
     @Test func settingsBesideTheSidebarOnASmallIPad() {
