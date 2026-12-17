@@ -193,20 +193,27 @@ private func controller(in view: UIView, depth: Int) -> UIViewController? {
 /// a device and through most of a full run (`ActivityDataScrollTests` shows a page in a window of its own for seconds), it is drawn at the
 /// snapshot's two. So sign-in, whose field holds a handle, failed run alone and passed in a full run; it now draws the same either way
 /// (dev/ios-snapshot-tests).
+///
+/// Every snapshot shows the same window. A hidden window stays in its scene for a long while, so one made for each snapshot left a
+/// full run's process with over 1,300 of them and slowed it, and the two dark iPad sidebar images, which catch the dimming of the page
+/// beside the sidebar a step into its animation, then settled a step further on (the page's title at 151 of 255 where the reference
+/// has 142): they failed in two of five runs of the whole suite as one process, and whenever they were drawn again late in a run
+/// that still made the windows.
 @MainActor
 struct CompanionWindow {
+    private static var shared: UIWindow?
+
     private let window: UIWindow?
 
     init() {
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
-            window = nil
-            return
+        if Self.shared == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: Snapshots.screen)
+            window.rootViewController = UIViewController()
+            Self.shared = window
         }
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(origin: .zero, size: Snapshots.screen)
-        window.rootViewController = UIViewController()
-        window.isHidden = false
-        self.window = window
+        window = Self.shared
+        window?.isHidden = false
     }
 
     func close() {
