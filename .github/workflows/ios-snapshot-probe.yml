@@ -1,9 +1,12 @@
 name: iOS snapshot probe
 
-# Temporary, and on the ci-snapshot-probe branch only: finds out whether the hosted runner can compare the iOS snapshots at all
-# (dev/ios-snapshot-tests). Its image has only iOS 27 simulators, so every snapshot suite skips in CI. This installs the iOS 26.0
-# simulator the references were recorded on, runs a few suites to see whether the runner draws them as a developer's Mac does,
-# and, if it does, times the whole suite as one process. Never merged to main.
+# Temporary, and on the ci-snapshot-probe branch only; never merged to main. Two questions about the hosted runner:
+#
+# - boot: where the minutes before CI's first Swift test go. Boots the image's own simulator, the one CI tests on, and a new one of
+#   the same kind, with the system's boot progress printed.
+# - snapshots: whether the runner can compare the iOS snapshots (dev/ios-snapshot-tests). Its image has only iOS 27 simulators, so
+#   every snapshot suite skips in CI. This installs the iOS 26.0 simulator the references were recorded on and runs a few suites.
+#   A first run went silent 90 seconds into drawing, so each test step has a time limit and the job keeps what says why.
 on:
   push:
     branches: [ci-snapshot-probe]
@@ -12,9 +15,54 @@ permissions:
   contents: read
 
 jobs:
-  probe:
+  boot:
     runs-on: xcode-27
-    timeout-minutes: 240
+    timeout-minutes: 60
+    steps:
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.1.app
+
+      # Picked as ci.yml picks it: the first iPhone of the newest runtime.
+      - name: Pick the image's own simulator
+        run: |
+          picked=$(xcrun simctl list devices available --json | jq -r '
+            .devices | to_entries
+            | map(select(.key | test("iOS-(1[89]|[2-9][0-9])")))
+            | map(.value |= map(select(.name | startswith("iPhone"))))
+            | map(select(.value | length > 0))
+            | sort_by(.key) | last | "\(.key) \(.value[0].udid) \(.value[0].deviceTypeIdentifier)"')
+          read -r runtime udid kind <<<"$picked"
+          echo "Runtime $runtime, device $kind, simulator $udid"
+          {
+            echo "SIM_RUNTIME=$runtime"
+            echo "SIM_OWN=$udid"
+            echo "SIM_KIND=$kind"
+          } >>"$GITHUB_ENV"
+
+      - name: Boot the image's own simulator, twice
+        timeout-minutes: 20
+        run: |
+          for boot in first second; do
+            start=$SECONDS
+            xcrun simctl bootstatus "$SIM_OWN" -b
+            echo "The image's own simulator, $boot boot: $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+            xcrun simctl shutdown "$SIM_OWN"
+          done
+
+      - name: Boot a new simulator of the same kind, twice
+        timeout-minutes: 20
+        run: |
+          udid=$(xcrun simctl create "Boot probe" "$SIM_KIND" "$SIM_RUNTIME")
+          for boot in first second; do
+            start=$SECONDS
+            xcrun simctl bootstatus "$udid" -b
+            echo "A new simulator, $boot boot: $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+            xcrun simctl shutdown "$udid"
+          done
+
+  snapshots:
+    runs-on: xcode-27
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
@@ -26,15 +74,12 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           kotlin-daemon-heap: 2g
 
-      # How long the download takes and how much disk it needs is half of what this probe is for.
       - name: Install the iOS 26.0 simulator
         run: |
-          df -h /
           start=$SECONDS
-          xcodebuild -downloadPlatform iOS -buildVersion 26.0.1 || xcodebuild -downloadPlatform iOS -buildVersion 26.0
+          xcodebuild -downloadPlatform iOS -buildVersion 26.0.1 | grep -v 'Downloading iOS' || true
           echo "Simulator download and install: $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
           xcrun simctl runtime list
-          df -h /
 
       - name: Create a simulator
         run: |
@@ -47,74 +92,110 @@ jobs:
           fi
           udid=$(xcrun simctl create "Snapshot probe" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime")
           echo "Simulator: $udid on $runtime"
-          echo "IOS_SIMULATOR=$udid" >> "$GITHUB_ENV"
+          echo "IOS_SIMULATOR=$udid" >>"$GITHUB_ENV"
 
       - name: Build the iOS app
         run: |
           start=$SECONDS
-          status=0
+          result=0
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- build-for-testing \
-            >"$RUNNER_TEMP/build.log" 2>&1 || status=$?
-          echo "Build: $((SECONDS - start)) s, xcodebuild exit $status" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [[ $status -ne 0 ]]; then
-            grep -E 'error:|FAILED' "$RUNNER_TEMP/build.log" | head -40 || true
-            tail -40 "$RUNNER_TEMP/build.log"
+            >"$RUNNER_TEMP/build.log" 2>&1 || result=$?
+          echo "Build: $((SECONDS - start)) s, xcodebuild exit $result" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ $result -ne 0 ]]; then
+            grep -E 'error:|FAILED' "$RUNNER_TEMP/build.log" | cut -c1-300 | head -40 || true
+            tail -40 "$RUNNER_TEMP/build.log" | cut -c1-300
           fi
-          exit "$status"
+          exit "$result"
 
-      # A screen with a text field, one with a bar and an iPad layout, a card, a page with a map and charts, and the design system's
-      # controls. A failed comparison leaves the image it drew under SNAPSHOT_ARTIFACTS, which the last step uploads.
-      - name: Compare a few suites
-        id: few
-        continue-on-error: true
-        env:
-          TEST_RUNNER_SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshot-artifacts/few
+      # Booted here, after the build and before the tests, so the boot's time is apart from the test step's own wait.
+      - name: Boot the simulator
+        timeout-minutes: 15
         run: |
-          set -o pipefail
           start=$SECONDS
-          status=0
+          xcrun simctl bootstatus "$IOS_SIMULATOR" -b
+          echo "Boot of the iOS 26.0 simulator: $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Memory and the busiest processes every 20 seconds, for the rest of the job.
+      - name: Start sampling the machine
+        run: |
+          cat >"$RUNNER_TEMP/sample.sh" <<'EOF'
+          #!/bin/bash
+          while :; do
+            {
+              date -u +%H:%M:%S
+              vm_stat | grep -E 'Pages (free|active|wired down|occupied by compressor)|Swapouts'
+              sysctl -n vm.swapusage
+              ps -Ao pid,pcpu,pmem,rss,etime,comm -r | head -12 | cut -c1-150
+              echo
+            } >>"$1" 2>&1
+            sleep 20
+          done
+          EOF
+          chmod +x "$RUNNER_TEMP/sample.sh"
+          nohup "$RUNNER_TEMP/sample.sh" "$RUNNER_TEMP/sampler.log" >/dev/null 2>&1 &
+
+      # One small suite alone first (26 images): the quickest answer to whether the runner draws as a developer's Mac does. A failed
+      # comparison leaves the image it drew under SNAPSHOT_ARTIFACTS.
+      - name: Compare the sign-in suite
+        id: one
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          TEST_RUNNER_SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshot-artifacts/one
+        run: |
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- test-without-building \
+            -only-testing:iosAppTests/LoginSnapshotTests \
+            -resultBundlePath "$RUNNER_TEMP/one.xcresult" >"$RUNNER_TEMP/one.log" 2>&1
+
+      # The five the first probe ran: a screen with a text field, one with a bar and an iPad layout, a card, a page with a map and
+      # charts, and the design system's controls.
+      - name: Compare five suites
+        id: five
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          TEST_RUNNER_SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshot-artifacts/five
+        run: |
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- test-without-building \
             -only-testing:iosAppTests/LoginSnapshotTests -only-testing:iosAppTests/SettingsSnapshotTests \
             -only-testing:iosAppTests/ActivityCardSnapshotTests -only-testing:iosAppTests/ActivityPageSnapshotTests \
             -only-testing:iosAppTests/DesignSnapshotTests \
-            -resultBundlePath "$RUNNER_TEMP/few.xcresult" >"$RUNNER_TEMP/few.log" 2>&1 || status=$?
-          grep -E 'Test run with|recorded an issue|skipped' "$RUNNER_TEMP/few.log" | cut -c1-400 | head -200 || true
-          {
-            echo "Five suites: $((SECONDS - start)) s, xcodebuild exit $status"
-            echo "Issues: $(grep -c 'recorded an issue' "$RUNNER_TEMP/few.log" || true)"
-            grep -E 'Test run with' "$RUNNER_TEMP/few.log" || true
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          # Skipped suites pass: that would be the wrong simulator, not a match.
-          if grep -q 'Snapshot references were recorded' "$RUNNER_TEMP/few.log"; then
-            echo "The snapshot suites were skipped: not an iOS 26.0 simulator" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          exit "$status"
+            -resultBundlePath "$RUNNER_TEMP/five.xcresult" >"$RUNNER_TEMP/five.log" 2>&1
 
-      # Only when the few matched: with most images apart, every one of 3,208 would be drawn to its limit and kept.
-      - name: Compare every suite, as one process
-        id: all
-        if: steps.few.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 150
+      - name: Sum up and gather what says why
+        if: always()
         env:
-          TEST_RUNNER_SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshot-artifacts/all
+          ONE: ${{ steps.one.outcome }}
+          FIVE: ${{ steps.five.outcome }}
         run: |
-          set -o pipefail
-          start=$SECONDS
-          status=0
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
-            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- test-without-building \
-            -resultBundlePath "$RUNNER_TEMP/all.xcresult" >"$RUNNER_TEMP/all.log" 2>&1 || status=$?
-          grep -E 'Test run with|recorded an issue' "$RUNNER_TEMP/all.log" | cut -c1-400 | head -200 || true
           {
-            echo "Every suite: $((SECONDS - start)) s, xcodebuild exit $status"
-            echo "Issues: $(grep -c 'recorded an issue' "$RUNNER_TEMP/all.log" || true)"
-            grep -E 'Test run with' "$RUNNER_TEMP/all.log" || true
+            echo "Sign-in suite: $ONE. Five suites: $FIVE."
+            for run in one five; do
+              log="$RUNNER_TEMP/$run.log"
+              [[ -f $log ]] || continue
+              echo "$run: $(grep -c '^✔ Test' "$log" || true) tests passed, $(grep -c '^✘ Test' "$log" || true) failed," \
+                "$(grep -c 'recorded an issue' "$log" || true) issues, $(grep -c 'Snapshot references were recorded' "$log" || true) skipped"
+              grep -E 'Test run with|Test run started|IDETestOperationsObserverDebug' "$log" | cut -c1-200 || true
+            done
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+          for run in one five; do
+            grep -m 5 'recorded an issue' "$RUNNER_TEMP/$run.log" 2>/dev/null | cut -c1-400 || true
+          done
+          mkdir -p "$RUNNER_TEMP/diagnostics"
+          cp -R ~/Library/Logs/DiagnosticReports "$RUNNER_TEMP/diagnostics/" 2>/dev/null || true
+          find "$RUNNER_TEMP/diagnostics/DiagnosticReports" -type f 2>/dev/null | head -40 || true
+          for run in one five; do
+            if [[ -d $RUNNER_TEMP/$run.xcresult ]]; then
+              ditto -c -k "$RUNNER_TEMP/$run.xcresult" "$RUNNER_TEMP/diagnostics/$run.xcresult.zip" || true
+            fi
+          done
+          xcrun simctl spawn "$IOS_SIMULATOR" log show --last 70m --style compact \
+            --predicate 'process == "ActivityTracker" AND messageType >= 16' 2>/dev/null |
+            tail -c 2000000 >"$RUNNER_TEMP/diagnostics/app-errors.log" || true
 
       - name: Keep the logs and the images that differed
         if: always()
@@ -123,8 +204,10 @@ jobs:
           name: ios-snapshot-probe
           path: |
             ${{ runner.temp }}/build.log
-            ${{ runner.temp }}/few.log
-            ${{ runner.temp }}/all.log
+            ${{ runner.temp }}/one.log
+            ${{ runner.temp }}/five.log
+            ${{ runner.temp }}/sampler.log
+            ${{ runner.temp }}/diagnostics
             ${{ runner.temp }}/snapshot-artifacts
           if-no-files-found: ignore
           retention-days: 7
