@@ -2143,10 +2143,11 @@ class SegmentPresenterTest {
         val (segments, _) = session()
         val mapScreen = SegmentMapScreen(uri)
         presenterTestOf({ SegmentMapPresenter(mapScreen, FakeNavigator(mapScreen), segments, units, amenityRepo) }) {
-            awaitUntil { it.content.data != null }
+            val loaded = awaitUntil { it.content.data != null }
             places.answered.await()
             testScheduler.runCurrent()
-            assertNull(expectMostRecentItem().amenities)
+            // An empty answer changes nothing the page shows, so no state need follow the loaded one.
+            assertNull(mostRecentItemOr(loaded).amenities)
             cancelAndIgnoreRemainingEvents()
         }
     }
