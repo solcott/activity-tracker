@@ -24,12 +24,15 @@ private const val STAMP_FIELDS = 3
  * whose outputs a tool outside Gradle reads by time: Gradle itself compares content, so it needs none of this.
  *
  * [skip] names outputs to leave out, for one large enough that hashing it twice costs more than a new time on it does.
+ *
+ * The outputs are read when the task runs, from the task its action is handed, never held by the action: the configuration cache stores
+ * what an action holds by resolving it before any task has run, and a task may only know its outputs once the tasks before it have (the
+ * export's copy reads them from a list its export step writes, so a first build of a checkout failed to store).
  */
 internal fun Task.keepUnchangedTimestamps(skip: (File) -> Boolean = { false }) {
-    val outputFiles = outputs.files.asFileTree
     val stampsFile = temporaryDir.resolve("timestamps.txt")
     doFirst {
-        val stamps = fileStamps(outputFiles.files.filterNot(skip))
+        val stamps = fileStamps(this.outputs.files.asFileTree.files.filterNot(skip))
         stampsFile.writeText(stamps.entries.joinToString("\n") { (file, stamp) -> "${stamp.modified}\t${stamp.hash}\t${file.path}" })
     }
     doLast {

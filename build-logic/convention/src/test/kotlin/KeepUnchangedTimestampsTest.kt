@@ -27,6 +27,24 @@ class KeepUnchangedTimestampsTest {
                         from("exported")
                         into(layout.buildDirectory.dir("products"))
                     }
+
+                    // The real copy knows its outputs only from a list the export step before it writes, read each time they are asked
+                    // for: a getter, which the configuration cache doesn't store.
+                    abstract class CopyListed : DefaultTask() {
+                        @get:InputFile abstract val list: RegularFileProperty
+                        @get:Internal abstract val into: DirectoryProperty
+                        @get:OutputFiles val copies: List<File> get() = list.get().asFile.readLines().map { into.get().file(it).asFile }
+                        @TaskAction fun copy() = copies.forEach { it.parentFile.mkdirs(); it.writeText(it.name) }
+                    }
+                    val listModules = tasks.register("listModules") {
+                        val list = layout.buildDirectory.file("modules.txt")
+                        outputs.file(list)
+                        doLast { list.get().asFile.writeText("Contract.swiftmodule\nShell.swiftmodule") }
+                    }
+                    tasks.register<CopyListed>("copyListedSPMIntermediates") {
+                        list.fileProvider(listModules.map { it.outputs.files.singleFile })
+                        into.set(layout.buildDirectory.dir("listed"))
+                    }
                     """
                         .trimIndent(),
                 )
@@ -45,14 +63,10 @@ class KeepUnchangedTimestampsTest {
         projectDir.deleteRecursively()
     }
 
-    private fun copy() {
+    private fun copy(task: String = "copyDebugSPMIntermediates") {
         val result =
-            GradleRunner.create()
-                .withProjectDir(projectDir)
-                .withPluginClasspath()
-                .withArguments("copyDebugSPMIntermediates", "--configuration-cache")
-                .build()
-        assertEquals(TaskOutcome.SUCCESS, result.task(":copyDebugSPMIntermediates")?.outcome)
+            GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(task, "--configuration-cache").build()
+        assertEquals(TaskOutcome.SUCCESS, result.task(":$task")?.outcome)
     }
 
     @Test
@@ -88,5 +102,12 @@ class KeepUnchangedTimestampsTest {
         assertEquals("contract 2", contract.readText())
         assertNotEquals(LONG_AGO, contract.lastModified())
         assertEquals(LONG_AGO, shell.lastModified())
+    }
+
+    @Test
+    fun `a first build stores the configuration cache when the copy knows its outputs only once the task before it has run`() {
+        copy("copyListedSPMIntermediates")
+
+        assertEquals("Shell.swiftmodule", projectDir.resolve("build/listed/Shell.swiftmodule").readText())
     }
 }
