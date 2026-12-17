@@ -115,9 +115,8 @@ jobs:
             | sort_by(.key) | last | .value[0].udid')
           echo "Simulator: $udid"
           echo "IOS_SIMULATOR=$udid" >> "$GITHUB_ENV"
-          # Started now, so it boots while the app builds: the tests waited minutes for a runner's simulator to boot for the first time.
-          # The test step boots it itself when this fails.
-          xcrun simctl boot "$udid" || echo "::warning::The simulator did not start early"
+          # Not booted here: a simulator booting beside the build starved it on the runner (xcodebuild -version alone took three
+          # minutes, and a cold build ran past the job's hour). The test step boots it.
 
       # The app and its tests, built once. Its build phase runs :iosExport:embedSwiftExportForXcode and :iosExport:checkSwiftExportStubs,
       # then Xcode compiles the generated Swift and the app's own. The ad-hoc signature needs no team and no secret.
