@@ -1,0 +1,130 @@
+name: iOS snapshot probe
+
+# Temporary, and on the ci-snapshot-probe branch only: finds out whether the hosted runner can compare the iOS snapshots at all
+# (dev/ios-snapshot-tests). Its image has only iOS 27 simulators, so every snapshot suite skips in CI. This installs the iOS 26.0
+# simulator the references were recorded on, runs a few suites to see whether the runner draws them as a developer's Mac does,
+# and, if it does, times the whole suite as one process. Never merged to main.
+on:
+  push:
+    branches: [ci-snapshot-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.1.app
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          kotlin-daemon-heap: 2g
+
+      # How long the download takes and how much disk it needs is half of what this probe is for.
+      - name: Install the iOS 26.0 simulator
+        run: |
+          df -h /
+          start=$SECONDS
+          xcodebuild -downloadPlatform iOS -buildVersion 26.0.1 || xcodebuild -downloadPlatform iOS -buildVersion 26.0
+          echo "Simulator download and install: $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          xcrun simctl runtime list
+          df -h /
+
+      - name: Create a simulator
+        run: |
+          runtime=$(xcrun simctl list runtimes available --json |
+            jq -r '[.runtimes[] | select(.identifier | endswith(".iOS-26-0"))][0].identifier // empty')
+          if [[ -z $runtime ]]; then
+            echo "No iOS 26.0 runtime after the download"
+            xcrun simctl list runtimes
+            exit 1
+          fi
+          udid=$(xcrun simctl create "Snapshot probe" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime")
+          echo "Simulator: $udid on $runtime"
+          echo "IOS_SIMULATOR=$udid" >> "$GITHUB_ENV"
+
+      - name: Build the iOS app
+        run: |
+          start=$SECONDS
+          status=0
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- build-for-testing \
+            >"$RUNNER_TEMP/build.log" 2>&1 || status=$?
+          echo "Build: $((SECONDS - start)) s, xcodebuild exit $status" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ $status -ne 0 ]]; then
+            grep -E 'error:|FAILED' "$RUNNER_TEMP/build.log" | head -40 || true
+            tail -40 "$RUNNER_TEMP/build.log"
+          fi
+          exit "$status"
+
+      # A screen with a text field, one with a bar and an iPad layout, a card, a page with a map and charts, and the design system's
+      # controls. A failed comparison leaves the image it drew under SNAPSHOT_ARTIFACTS, which the last step uploads.
+      - name: Compare a few suites
+        id: few
+        continue-on-error: true
+        env:
+          TEST_RUNNER_SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshot-artifacts/few
+        run: |
+          set -o pipefail
+          start=$SECONDS
+          status=0
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- test-without-building \
+            -only-testing:iosAppTests/LoginSnapshotTests -only-testing:iosAppTests/SettingsSnapshotTests \
+            -only-testing:iosAppTests/ActivityCardSnapshotTests -only-testing:iosAppTests/ActivityPageSnapshotTests \
+            -only-testing:iosAppTests/DesignSnapshotTests \
+            -resultBundlePath "$RUNNER_TEMP/few.xcresult" >"$RUNNER_TEMP/few.log" 2>&1 || status=$?
+          grep -E 'Test run with|recorded an issue|skipped' "$RUNNER_TEMP/few.log" | cut -c1-400 | head -200 || true
+          {
+            echo "Five suites: $((SECONDS - start)) s, xcodebuild exit $status"
+            echo "Issues: $(grep -c 'recorded an issue' "$RUNNER_TEMP/few.log" || true)"
+            grep -E 'Test run with' "$RUNNER_TEMP/few.log" || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          # Skipped suites pass: that would be the wrong simulator, not a match.
+          if grep -q 'Snapshot references were recorded' "$RUNNER_TEMP/few.log"; then
+            echo "The snapshot suites were skipped: not an iOS 26.0 simulator" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          exit "$status"
+
+      # Only when the few matched: with most images apart, every one of 3,208 would be drawn to its limit and kept.
+      - name: Compare every suite, as one process
+        id: all
+        if: steps.few.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 150
+        env:
+          TEST_RUNNER_SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshot-artifacts/all
+        run: |
+          set -o pipefail
+          start=$SECONDS
+          status=0
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- test-without-building \
+            -resultBundlePath "$RUNNER_TEMP/all.xcresult" >"$RUNNER_TEMP/all.log" 2>&1 || status=$?
+          grep -E 'Test run with|recorded an issue' "$RUNNER_TEMP/all.log" | cut -c1-400 | head -200 || true
+          {
+            echo "Every suite: $((SECONDS - start)) s, xcodebuild exit $status"
+            echo "Issues: $(grep -c 'recorded an issue' "$RUNNER_TEMP/all.log" || true)"
+            grep -E 'Test run with' "$RUNNER_TEMP/all.log" || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Keep the logs and the images that differed
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-snapshot-probe
+          path: |
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/few.log
+            ${{ runner.temp }}/all.log
+            ${{ runner.temp }}/snapshot-artifacts
+          if-no-files-found: ignore
+          retention-days: 7

@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    # On this branch only: the probe runs alone (ios-snapshot-probe.yml).
+    branches-ignore: [ci-snapshot-probe]
   pull_request:
 
 permissions:
