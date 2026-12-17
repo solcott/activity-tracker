@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.runtime.Composable
@@ -11,9 +12,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * A page's bar as a shell that draws it takes it over: the web's pinned bar ([WebChrome]) and desktop's toolbar ([DesktopChrome]) show its
@@ -93,3 +101,33 @@ internal fun ScrollAwayHeading(barState: TopAppBarState?, modifier: Modifier = M
         layout(placeable.width, (full + offset).coerceAtLeast(0)) { placeable.place(0, offset) }
     }
 }
+
+/**
+ * Brings the shown page's heading all the way back on a wheel or trackpad scroll up that nothing under the pointer took (ui/web-shell,
+ * ui/app-shell). A list at its top drops a wheel scroll up rather than passing it on, so the heading, which comes back only with what the
+ * list leaves over, stayed part hidden whenever the list reached its top with none to spare, or the bar settled it shut there.
+ */
+fun Modifier.revealHeadingOnScrollUp(holder: ShellPageHolder): Modifier =
+    pointerInput(holder) {
+        coroutineScope {
+            var opening: Job? = null
+            awaitPointerEventScope {
+                while (true) {
+                    // After the page's own scrollables, which have taken any scroll they could use.
+                    val event = awaitPointerEvent(PointerEventPass.Main)
+                    val bar = holder.page?.barState?.takeIf { event.opensHeading(it) } ?: continue
+                    event.changes.forEach { it.consume() }
+                    if (opening?.isActive != true) {
+                        opening = launch { animate(bar.heightOffset, 0f) { value, _ -> bar.heightOffset = value } }
+                    }
+                }
+            }
+        }
+    }
+
+/** A scroll up that nothing took, while [bar]'s heading is part or all hidden. */
+private fun PointerEvent.opensHeading(bar: TopAppBarState): Boolean =
+    type == PointerEventType.Scroll &&
+        changes.none { it.isConsumed } &&
+        changes.sumOf { it.scrollDelta.y.toDouble() } < 0 &&
+        bar.heightOffset < 0f

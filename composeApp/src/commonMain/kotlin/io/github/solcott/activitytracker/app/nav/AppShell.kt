@@ -83,6 +83,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberShellAdd
+import io.github.solcott.activitytracker.app.ui.adaptive.revealHeadingOnScrollUp
 import io.github.solcott.activitytracker.app.ui.adaptive.shellColors
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
 import io.github.solcott.activitytracker.app.ui.shellAddItems
@@ -211,6 +212,7 @@ fun AppShell(
                         ) {
                             screens(
                                 Modifier.weight(1f)
+                                    .revealHeadingOnScrollUp(chrome)
                                     .consumeWindowInsets(PaddingValues(bottom = if (showBar) barHeight else 0.dp))
                                     .nestedScroll(hideAdd),
                             )
@@ -262,6 +264,7 @@ fun AppShell(
                         ) {
                             screens(
                                 Modifier.weight(1f)
+                                    .revealHeadingOnScrollUp(chrome)
                                     .consumeWindowInsets(
                                         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                                     ),

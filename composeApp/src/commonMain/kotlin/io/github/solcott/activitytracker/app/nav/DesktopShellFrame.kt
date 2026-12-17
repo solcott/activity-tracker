@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
+import io.github.solcott.activitytracker.app.ui.adaptive.revealHeadingOnScrollUp
 import io.github.solcott.activitytracker.data.clubs.SidebarClub
 import kotlinx.collections.immutable.ImmutableList
 
@@ -145,7 +146,7 @@ internal fun DesktopShellPanel(
                     // With the panel hidden, the traffic lights sit at the toolbar's start.
                     startInset = if (form == PanelForm.Hidden && window.fullWindowContent) TRAFFIC_LIGHTS_WIDTH else 0.dp,
                 )
-                screens(Modifier.weight(1f))
+                screens(Modifier.weight(1f).revealHeadingOnScrollUp(desktopChrome))
             }
         }
     }
