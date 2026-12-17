@@ -86,6 +86,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -147,18 +148,17 @@ class EditActivityPresenterTest {
     /** Public streams the AppView serves with these channels, when set. */
     private var servedChannels: List<String>? = null
 
-    /** The places holding the activity record: where [visibility] says, until a save moves it. */
-    private val held = mutableSetOf<String>()
-    private var heldSeeded = false
-
-    private fun held(): MutableSet<String> {
-        if (!heldSeeded) held += if (visibility == Visibility.PUBLIC) "repo" else visibility
-        heldSeeded = true
-        return held
+    /**
+     * The places holding the activity record: where [visibility] says, until a save moves it. A move reads every place at once, each on a
+     * thread of the mock engine's, so it's seeded once and safe to ask from several: a read that found it half seeded answered that the
+     * record was nowhere, and the move then wrote nothing.
+     */
+    private val held: MutableSet<String> by lazy {
+        ConcurrentHashMap.newKeySet<String>().apply { add(if (visibility == Visibility.PUBLIC) "repo" else visibility) }
     }
 
     private fun MockRequestHandleScope.activityAt(place: String, collection: String?) =
-        if (collection == Nsid.FEED_ACTIVITY && place in held()) {
+        if (collection == Nsid.FEED_ACTIVITY && place in held) {
             respond("""{"uri":"$uri","cid":"bafyact","value":$record}""", headers = headersOf("Content-Type", "application/json"))
         } else {
             respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, headersOf("Content-Type", "application/json"))
@@ -376,7 +376,7 @@ class EditActivityPresenterTest {
                         val input = AtJson.parseToJsonElement(body(request)).jsonObject
                         val place = input["space"]?.jsonPrimitive?.content?.substringAfterLast('/') ?: "repo"
                         if (input["collection"]?.jsonPrimitive?.content == Nsid.FEED_ACTIVITY) {
-                            if (input["record"] != null) held() += place else held() -= place
+                            if (input["record"] != null) held += place else held -= place
                         }
                         writes += (if (input["record"] != null) "put " else "delete ") + place
                         respond("""{"uri":"$uri","cid":"bafyrec"}""", headers = json)
@@ -388,7 +388,7 @@ class EditActivityPresenterTest {
                         val collection = body.jsonObject["collection"]?.jsonPrimitive?.content
                         if (collection == Nsid.FEED_ACTIVITY) {
                             putRecords += AtJson.decodeFromJsonElement(ActivityRecord.serializer(), body.jsonObject.getValue("record"))
-                            held() += "repo"
+                            held += "repo"
                             writes += "put"
                         } else {
                             writes += "put repo $collection"
@@ -931,7 +931,6 @@ class EditActivityPresenterTest {
     fun aClimbsCragStripListsTheTracksCragsAndSavesAPickOnce() = runTest {
         record = climb
         activityCrags = listOf(cragView("leftflank", "Left Flank", 40, chosen = true), cragView("driveby", "Drive-By Crag", 310))
-        gate = CompletableDeferred()
         val navigator = FakeNavigator(EditActivityScreen(uri))
         presenterTestOf(presenter(navigator)) {
             val loaded = awaitUntil { it.crag?.nearby?.size == 2 }
@@ -945,10 +944,10 @@ class EditActivityPresenterTest {
             val picked = awaitUntil { it.crag?.chosen?.uri == driveBy }
             assertEquals(CragSource.Pick, picked.crag?.source)
             assertEquals(listOf(EditPart.Crag), picked.changes.map { it.part })
+            // A crag pick alone only queues a move, so Save may start and end between frames and saving may never show: tap twice at
+            // once instead. The first save registers before it runs, so the second tap finds it in flight.
             picked.eventSink(EditActivityEvent.Save)
-            awaitUntil { it.saving }
             picked.eventSink(EditActivityEvent.Save)
-            gate.complete(Unit)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
