@@ -141,12 +141,47 @@ func assertAppSnapshot(
         hosting.view.layer.speed = 0
         // A component lays out in its whole frame; a stack inside still reads the kept safe area from UIKit.
         hosting.safeAreaRegions = []
+        dismissLeftPresentations()
         assertSnapshot(
             of: KeptSafeArea(hosting),
             // Drawn in the app's window, where lists and materials look as they do on screen; off screen a list's rows draw apart.
             as: .settledImage(precision: 1, perceptualPrecision: 0.98, size: size, traits: traits),
             named: "\(name).\(appearance)", fileID: fileID, file: filePath, testName: testName, line: line, column: column)
     }
+}
+
+/// Takes out of the key window what views drawn earlier presented and left in it (their alerts), so that none is there while a view draws.
+///
+/// The library draws a view under a root controller of its own and drops that controller without dismissing what the view presented,
+/// and UIKit puts an alert up a run-loop turn after a view asks for it. So the alert of a screen that shows one lands in the key
+/// window after the screen's snapshot and stays for the rest of the run. No image shows it: an image is the drawn view's own
+/// hierarchy. But a window with an alert in it has keyboard focus on once the simulator's hardware keyboard has connected, which it
+/// does some seconds to a couple of minutes into a test process, and with focus on the system draws the chosen row of the iPad
+/// sidebar in the label's colour where it is otherwise tinted. The three sidebar snapshots failed whenever they came after both,
+/// about half of the runs that take minutes, and never run alone, which takes ten seconds (dev/ios-snapshot-tests). Taking the
+/// alerts out turns focus off again at once.
+@MainActor
+private func dismissLeftPresentations() {
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter(\.isKeyWindow)
+    for window in windows {
+        for container in window.subviews {
+            guard let presenter = controller(in: container, depth: 4)?.presentingViewController else { continue }
+            presenter.dismiss(animated: false)
+            // The presenter left the window with its snapshot, so the dismissal may leave what it presented where it is.
+            if container.superview != nil { container.removeFromSuperview() }
+        }
+    }
+}
+
+/// The controller of `view` or of the first view inside it that has one, looking `depth` levels down.
+@MainActor
+private func controller(in view: UIView, depth: Int) -> UIViewController? {
+    if let controller = view.next as? UIViewController { return controller }
+    guard depth > 0 else { return nil }
+    for subview in view.subviews {
+        if let found = controller(in: subview, depth: depth - 1) { return found }
+    }
+    return nil
 }
 
 /// An empty window shown in the app's scene beside the key window while a snapshot draws, never key, so the key window is never the
