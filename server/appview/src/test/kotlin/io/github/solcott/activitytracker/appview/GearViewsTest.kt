@@ -49,6 +49,7 @@ class GearViewsTest : GearTestBase() {
                 PdsLookup { "http://pds.test" },
                 spaceBlobs = spaceBlobs,
                 mediaTokens = PrivateMediaTokens(TEST_SIGNING_KEY, MutableClock(Instant.parse("2026-10-15T12:00:01Z"))),
+                thumbnails = testThumbnails(),
             )
         }
         // Carol follows Alice; Dave is a stranger.
@@ -145,6 +146,7 @@ class GearViewsTest : GearTestBase() {
             "http://pds.test/xrpc/com.atproto.sync.getBlob?did=${alice.encodeURLParameter()}&cid=$photoCid",
             response.headers[HttpHeaders.Location],
         )
+        createClient { followRedirects = false }.assertThumbnail(public.removePrefix(config.publicUrl), admitted = true)
     }
 
     @Test
@@ -162,5 +164,12 @@ class GearViewsTest : GearTestBase() {
             HttpStatusCode.NotFound,
             client.get(url.replace(carol.encodeURLParameter(), dave.encodeURLParameter()).removePrefix(config.publicUrl)).status,
         )
+        client.assertThumbnail(url.removePrefix(config.publicUrl), admitted = true, "carol's signed URL")
+        client.assertThumbnail(
+            url.replace(carol.encodeURLParameter(), dave.encodeURLParameter()).removePrefix(config.publicUrl),
+            admitted = false,
+            "carol's URL with dave as its viewer",
+        )
+        client.assertThumbnail("/img/media/$alice/$photoCid", admitted = false, "the unsigned private photo")
     }
 }

@@ -29,8 +29,11 @@ import io.github.solcott.activitytracker.appview.api.MemberSpaceBlobs
 import io.github.solcott.activitytracker.appview.api.ModerationAccessLog
 import io.github.solcott.activitytracker.appview.api.PdsBlobStreamSource
 import io.github.solcott.activitytracker.appview.api.PdsLookup
+import io.github.solcott.activitytracker.appview.api.PdsPublicBlobs
+import io.github.solcott.activitytracker.appview.api.PhotoThumbnails
 import io.github.solcott.activitytracker.appview.api.PlaceAmenityCache
 import io.github.solcott.activitytracker.appview.api.PrivateMediaTokens
+import io.github.solcott.activitytracker.appview.api.PublicThumbnails
 import io.github.solcott.activitytracker.appview.api.ResolvingPdsLookup
 import io.github.solcott.activitytracker.appview.api.RouteViews
 import io.github.solcott.activitytracker.appview.api.SegmentCandidateViews
@@ -254,6 +257,16 @@ fun main() {
                 serveApi = AppViewRole.API in config.roles,
                 clubDomains = clubDomains,
                 formyClients = FormyClients(guarded),
+                thumbnails =
+                    PublicThumbnails(
+                        PhotoThumbnails(
+                            cacheBytes = config.thumbnailCacheMb * BYTES_PER_MB,
+                            failures = { reason ->
+                                metrics?.registry?.counter("appview.thumbnail.failures", "reason", reason)?.increment()
+                            },
+                        ),
+                        PdsPublicBlobs(guarded, pds),
+                    ),
             )
             metrics?.bind(workers, started)
         }
@@ -493,6 +506,8 @@ fun Application.appView(
     clubDomains: ClubDomains = ClubDomains(config.clubHandleDomains),
     /** The apps that wrote shared activities (feed/formy-activities); with none, each is "Another app". */
     formyClients: FormyClients? = null,
+    /** Resizes images for the image routes' `size` (feed/photo-thumbnails); with none, `size` is ignored. */
+    thumbnails: PublicThumbnails? = null,
 ) {
     // Labels from these sources apply to what's served; with none configured, none do.
     LabelSources.trusted = config.trustedLabelers
@@ -542,6 +557,7 @@ fun Application.appView(
                     clock,
                     clubDomains,
                     formyClients,
+                    thumbnails,
                 )
         }
     }
@@ -575,6 +591,7 @@ private fun Route.publicRoutes(
     clock: Clock,
     clubDomains: ClubDomains,
     formyClients: FormyClients?,
+    thumbnails: PublicThumbnails?,
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
@@ -612,8 +629,8 @@ private fun Route.publicRoutes(
     routeRoutes(RouteViews(db, avatars, clock, config.segmentImporter), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
-    avatarRoutes(db, pds)
-    mediaRoutes(db, pds, spaceBlobs, mediaTokens)
+    avatarRoutes(db, pds, thumbnails)
+    mediaRoutes(db, pds, spaceBlobs, mediaTokens, thumbnails)
     val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid), stewards)
     val discussions = ClubDiscussionViews(db, views, avatars, MediaUrls(config.publicUrl, mediaTokens))
     val events =
@@ -634,3 +651,5 @@ private fun Route.publicRoutes(
     placeRoutes(places, verifier)
     goalRoutes(GoalViews(db, clock, clubGoals), verifier)
 }
+
+private const val BYTES_PER_MB = 1024L * 1024

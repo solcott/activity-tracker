@@ -135,6 +135,9 @@ jsoup = "1.24.1"
 # A trail's official photo turned upright by its EXIF orientation, scaled and re-encoded without metadata by the importer
 # (segments/path-media). MIT.
 thumbnailator = "0.4.21"
+# Reads WebP photos through ImageIO, so the AppView can resize the photos clients upload (feed/photo-thumbnails). BSD-3-Clause,
+# pure Java.
+twelvemonkeys = "3.15.3"
 # The segment importer's command line: its commands, flags and help. Apache-2.0.
 clikt = "5.2.1"
 # The segment importer's spatial indexes: STR-trees and quadtrees over line stretches, paths and candidates. EPL-2.0/EDL-1.0.
@@ -286,6 +289,7 @@ icu4j = { module = "com.ibm.icu:icu4j", version.ref = "icu4j" }
 osmpbf = { module = "org.openstreetmap.pbf:osmpbf", version.ref = "osmpbf" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 thumbnailator = { module = "net.coobird:thumbnailator", version.ref = "thumbnailator" }
+twelvemonkeys-imageio-webp = { module = "com.twelvemonkeys.imageio:imageio-webp", version.ref = "twelvemonkeys" }
 clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
 jts-core = { module = "org.locationtech.jts:jts-core", version.ref = "jts" }
 spatialk-geojson = { module = "org.maplibre.spatialk:geojson", version.ref = "spatialk" }

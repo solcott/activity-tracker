@@ -178,6 +178,8 @@ data class AppViewConfig(
      * it (dev/appview-roles, `AdminPlacement`); null elsewhere, where every process serves its own admin site.
      */
     val flyMachineId: String? = null,
+    /** How much memory resized images may take (`APPVIEW_THUMBNAIL_CACHE_MB`, 64 by default; feed/photo-thumbnails). */
+    val thumbnailCacheMb: Int = DEFAULT_THUMBNAIL_CACHE_MB,
 ) {
     /** The labelers whose labels apply (`LabelSources`): the app's own and Bluesky's, when configured. */
     val trustedLabelers: List<String>
@@ -307,6 +309,8 @@ data class AppViewConfig(
         /** A day of `SpaceNotFound` before a synced space is dropped (clubs/club-records). */
         val DEFAULT_SPACE_NOT_FOUND_GRACE = 24.hours
 
+        const val DEFAULT_THUMBNAIL_CACHE_MB = 64
+
         /** Terrarium tiles' deepest zoom. */
         const val MAX_TERRAIN_ZOOM = TerrainTiles.MAX_ZOOM
 
@@ -404,6 +408,7 @@ data class AppViewConfig(
                 rateLimits = RateLimits.fromEnv(env),
                 roles = AppViewRole.parse(env["APPVIEW_ROLES"]),
                 flyMachineId = nonBlank(env, "FLY_MACHINE_ID"),
+                thumbnailCacheMb = thumbnailCacheMb(env),
             )
         }
 
@@ -424,6 +429,10 @@ data class AppViewConfig(
                 ?: handleResolvers(env).keys
 
         /** `SPACE_NOT_FOUND_GRACE`, a positive Kotlin duration, else [DEFAULT_SPACE_NOT_FOUND_GRACE]. */
+        /** `APPVIEW_THUMBNAIL_CACHE_MB`, a positive whole number, else [DEFAULT_THUMBNAIL_CACHE_MB]. */
+        private fun thumbnailCacheMb(env: Map<String, String>): Int =
+            env["APPVIEW_THUMBNAIL_CACHE_MB"]?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: DEFAULT_THUMBNAIL_CACHE_MB
+
         private fun spaceNotFoundGrace(env: Map<String, String>): Duration =
             env["SPACE_NOT_FOUND_GRACE"]?.trim()?.let(Duration::parseOrNull)?.takeIf { it.isPositive() } ?: DEFAULT_SPACE_NOT_FOUND_GRACE
 

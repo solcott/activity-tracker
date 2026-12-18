@@ -152,11 +152,13 @@ class ModeratorSubjectsTest : ModerationTestBase() {
         val photo = (output.activity!!.media!!.single() as ActivityMediaView.Image).fullsize
         assertTrue(photo.contains("viewer=${moderator.encodeURLParameter()}"), "signed for the moderator: $photo")
         assertEquals(HttpStatusCode.OK, client.get(photo.removePrefix(config.publicUrl)).status, "and it works")
+        client.assertThumbnail(photo.removePrefix(config.publicUrl), admitted = true, "the moderator's signed photo")
         assertEquals(listOf(listOf(moderator, activityUri(bob, "3kf"), "7")), audit(), "logged without any of its content")
 
         // Past the URL's lifetime the link stops working, as viewers' do.
         mediaClock.now += 31.minutes
         assertEquals(HttpStatusCode.NotFound, client.get(photo.removePrefix(config.publicUrl)).status)
+        client.assertThumbnail(photo.removePrefix(config.publicUrl), admitted = false, "the moderator's expired photo")
     }
 
     @Test
@@ -184,6 +186,9 @@ class ModeratorSubjectsTest : ModerationTestBase() {
         // The shoes are on no activity the moderator opened; the same link works for bob, so only the grant is missing.
         assertEquals(HttpStatusCode.NotFound, client.get(signedPath(shoesCid, moderator)).status, "the shoes' photo is refused")
         assertEquals(HttpStatusCode.OK, client.get(signedPath(shoesCid, bob)).status)
+        client.assertThumbnail(photo.removePrefix(config.publicUrl), admitted = true, "the bike's photo")
+        client.assertThumbnail(signedPath(shoesCid, moderator), admitted = false, "the shoes' photo, ungranted")
+        client.assertThumbnail(signedPath(shoesCid, bob), admitted = true, "the shoes' photo, for bob")
 
         mediaClock.now += 31.minutes
         assertEquals(HttpStatusCode.NotFound, client.get(photo.removePrefix(config.publicUrl)).status, "and the bike's expires")

@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.ImageSizes
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.isDid
@@ -30,6 +31,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLBuilder
 import io.ktor.http.appendPathSegments
+import io.ktor.server.response.ApplicationResponse
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
@@ -129,27 +131,44 @@ class ResolvingPdsLookup(private val resolver: IdentityResolver, clock: Clock = 
  * `GET /img/avatar/{did}/{cid}` redirects to `com.atproto.sync.getBlob` on the athlete's PDS. Only the athlete's current avatar is served,
  * so this can't be used to fetch arbitrary blobs. A CID names immutable content, so clients may cache the redirect.
  */
-fun Route.avatarRoutes(db: Database, pds: PdsLookup) =
-    blobRedirect(AvatarUrls.PATH, pds) { did, cid -> db.tx { isCurrentAvatar(did, cid) } }
+fun Route.avatarRoutes(db: Database, pds: PdsLookup, thumbnails: PublicThumbnails? = null) =
+    blobRedirect(AvatarUrls.PATH, pds, thumbnails) { did, cid -> db.tx { isCurrentAvatar(did, cid) } }
 
 /**
  * `GET /img/media/{did}/{cid}`: a photo on one of the athlete's indexed activities. On a public activity it redirects like [avatarRoutes].
  * Otherwise the URL must be signed for a viewer ([MediaUrls.privateUrl]) who may still see the activity; the AppView then fetches the photo
  * from the athlete's tier space with its own credential and serves it as private, never redirecting to the PDS.
+ *
+ * Both routes take a `size` ([ImageSizes]; feed/photo-thumbnails): once the request passes the same checks, the image is served resized
+ * instead (public for a public image, private until the URL expires otherwise), or as without a size when it can't be.
  */
-fun Route.mediaRoutes(db: Database, pds: PdsLookup, spaceBlobs: SpaceBlobs? = null, tokens: PrivateMediaTokens? = null) {
-    blobRedirect(MediaUrls.PATH, pds, private = { did, cid -> privateMedia(db, spaceBlobs, tokens, did, cid) }) { did, cid ->
+fun Route.mediaRoutes(
+    db: Database,
+    pds: PdsLookup,
+    spaceBlobs: SpaceBlobs? = null,
+    tokens: PrivateMediaTokens? = null,
+    thumbnails: PublicThumbnails? = null,
+) {
+    blobRedirect(
+        MediaUrls.PATH,
+        pds,
+        thumbnails,
+        private = { did, cid, size -> privateMedia(db, spaceBlobs, tokens, thumbnails?.thumbnails, did, cid, size) },
+    ) { did, cid ->
         db.tx { isPublicActivityMedia(did, cid) }
     }
 }
 
 /** Serves a photo of a non-public activity if the request is signed for a viewer who may see it. True if it was served. */
+@Suppress("LongParameterList") // What the route checks with, then the image and the size it asks for.
 private suspend fun RoutingContext.privateMedia(
     db: Database,
     blobs: SpaceBlobs?,
     tokens: PrivateMediaTokens?,
+    thumbnails: PhotoThumbnails?,
     did: String,
     cid: String,
+    size: Int?,
 ): Boolean {
     val query = call.request.queryParameters
     val signed =
@@ -163,19 +182,35 @@ private suspend fun RoutingContext.privateMedia(
     if (signed != null && blob != null) {
         // Never cached past the URL's expiry.
         call.response.header(HttpHeaders.CacheControl, "private, max-age=${signed.expiresIn.inWholeSeconds}")
-        // Served from the AppView's own origin, so nothing the athlete uploaded may run there: an image type or opaque bytes, never
-        // sniffed.
-        call.response.header("X-Content-Type-Options", "nosniff")
-        call.response.header("Content-Security-Policy", "default-src 'none'; sandbox")
-        call.respondBytes(blob.bytes, servedImageType(blob.contentType))
+        // Resized only after every check above, from the bytes already checked against the CID (feed/photo-thumbnails).
+        val thumbnail = size?.let { thumbnails?.thumbnail(did, cid, it) { blob.bytes } }
+        call.response.sealImage()
+        if (thumbnail != null) call.respondBytes(thumbnail.bytes, thumbnail.contentType)
+        else call.respondBytes(blob.bytes, servedImageType(blob.contentType))
     }
     return blob != null
 }
 
+/**
+ * Images served from the AppView's own origin, so nothing an athlete uploaded may run there: an image type or opaque bytes, never sniffed.
+ */
+private fun ApplicationResponse.sealImage() {
+    header("X-Content-Type-Options", "nosniff")
+    header("Content-Security-Policy", "default-src 'none'; sandbox")
+}
+
+/**
+ * Resizing for the image routes (feed/photo-thumbnails): [thumbnails] does it, and [blobs] fetches a public image from the athlete's PDS to
+ * resize, which the route would otherwise redirect to.
+ */
+class PublicThumbnails(val thumbnails: PhotoThumbnails, val blobs: PublicBlobs)
+
+@Suppress("CyclomaticComplexMethod") // Each check of the request, in order, before the redirect or the resized image.
 private fun Route.blobRedirect(
     path: String,
     pds: PdsLookup,
-    private: suspend RoutingContext.(did: String, cid: String) -> Boolean = { _, _ -> false },
+    thumbnails: PublicThumbnails?,
+    private: suspend RoutingContext.(did: String, cid: String, size: Int?) -> Boolean = { _, _, _ -> false },
     isServed: suspend (did: String, cid: String) -> Boolean,
 ) {
     get("$path/{did}/{cid}") {
@@ -185,8 +220,17 @@ private fun Route.blobRedirect(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
+        // A size changes only how many pixels come back, never who gets them: every check below runs first, the same with or without it.
+        val size = thumbnails?.let { ImageSizes.parse(call.request.queryParameters[ImageSizes.PARAM]) }
         if (!isServed(did, cid)) {
-            if (!private(did, cid)) call.respond(HttpStatusCode.NotFound)
+            if (!private(did, cid, size)) call.respond(HttpStatusCode.NotFound)
+            return@get
+        }
+        val thumbnail = size?.let { thumbnails.thumbnails.thumbnail(did, cid, it) { thumbnails.blobs.fetch(Did(did), cid) } }
+        if (thumbnail != null) {
+            call.response.header(HttpHeaders.CacheControl, "public, max-age=86400")
+            call.response.sealImage()
+            call.respondBytes(thumbnail.bytes, thumbnail.contentType)
             return@get
         }
         val host = pds.pdsFor(Did(did))

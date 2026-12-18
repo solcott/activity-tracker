@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 class TrailReportMediaTest : TrailReportTestBase() {
     @Test
     fun servesATrailPhotoAndRefusesATakenDownOne() = testApplication {
-        application { appView(config, db, verifier, PdsLookup { "http://pds.test" }) }
+        application { appView(config, db, verifier, PdsLookup { "http://pds.test" }, thumbnails = testThumbnails()) }
         activeSegment()
         effort(alice)
         report("3kr", photos = listOf(photoCid(1)))
@@ -25,16 +25,19 @@ class TrailReportMediaTest : TrailReportTestBase() {
             "http://pds.test/xrpc/com.atproto.sync.getBlob?did=did%3Aplc%3Aalice&cid=${photoCid(1)}",
             redirect.headers[HttpHeaders.Location],
         )
+        noRedirects.assertThumbnail("/img/media/$alice/${photoCid(1)}", admitted = true)
+        noRedirects.assertThumbnail("/img/media/$bob/${photoCid(1)}", admitted = false, "another athlete's")
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$alice/bafkunknown").status, "an unknown CID")
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$bob/${photoCid(1)}").status, "another athlete's")
 
         label(reportUri("3kr"), LabelValues.TAKEDOWN)
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$alice/${photoCid(1)}").status, "a taken-down report's photo")
+        noRedirects.assertThumbnail("/img/media/$alice/${photoCid(1)}", admitted = false, "a taken-down report's photo")
     }
 
     @Test
     fun aTakenDownAuthorsTrailPhotosAreRefused() = testApplication {
-        application { appView(config, db, verifier, PdsLookup { "http://pds.test" }) }
+        application { appView(config, db, verifier, PdsLookup { "http://pds.test" }, thumbnails = testThumbnails()) }
         activeSegment()
         effort(alice)
         report("3kr", photos = listOf(photoCid(1)))
@@ -43,5 +46,6 @@ class TrailReportMediaTest : TrailReportTestBase() {
         assertEquals(HttpStatusCode.Found, noRedirects.get("/img/media/$alice/${photoCid(1)}").status)
         label(alice, LabelValues.TAKEDOWN)
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$alice/${photoCid(1)}").status)
+        noRedirects.assertThumbnail("/img/media/$alice/${photoCid(1)}", admitted = false, "a taken-down author's photo")
     }
 }

@@ -194,6 +194,9 @@ dependencies {
     implementation(libs.logback)
     implementation(libs.micrometer.registry.prometheus)
     implementation(libs.postgresql)
+    // Photo thumbnails (feed/photo-thumbnails): ImageIO reads WebP with TwelveMonkeys, Thumbnailator scales and writes JPEG or PNG.
+    implementation(libs.thumbnailator)
+    implementation(libs.twelvemonkeys.imageio.webp)
 
     testImplementation(libs.garmin.fit)
     testImplementation(libs.h2)

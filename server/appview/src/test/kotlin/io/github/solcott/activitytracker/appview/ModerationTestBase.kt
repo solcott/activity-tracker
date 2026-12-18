@@ -67,7 +67,9 @@ open class ModerationTestBase {
         mediaTokens: PrivateMediaTokens? = null,
     ) {
         val signing = if (mediaTokens != null) config.copy(signingKey = TEST_SIGNING_KEY) else config
-        application { appView(signing, db, verifier, spaceBlobs = spaceBlobs, mediaTokens = mediaTokens, ozone = ozone) }
+        application {
+            appView(signing, db, verifier, spaceBlobs = spaceBlobs, mediaTokens = mediaTokens, ozone = ozone, thumbnails = testThumbnails())
+        }
     }
 
     protected fun commit(did: String, collection: String, rkey: String, record: String?, cid: String = "bafy$rkey") = runBlocking {

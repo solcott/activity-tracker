@@ -361,6 +361,7 @@ class ClubDiscussionViewsTest : ClubFixture() {
                 verifier,
                 spaceBlobs = blobs,
                 mediaTokens = PrivateMediaTokens(TEST_SIGNING_KEY, mediaClock),
+                thumbnails = testThumbnails(),
             )
         }
         riders()
@@ -378,6 +379,8 @@ class ClubDiscussionViewsTest : ClubFixture() {
         val path = alices.removePrefix(config.publicUrl)
         assertEquals(HttpStatusCode.OK, noRedirects.get(path).status)
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$bob/$photoCid").status, "unsigned")
+        noRedirects.assertThumbnail(path, admitted = true, "a member's signed thread photo")
+        noRedirects.assertThumbnail("/img/media/$bob/$photoCid", admitted = false, "the unsigned thread photo")
         assertEquals(
             HttpStatusCode.NotFound,
             noRedirects.get(path.replace(alice.encodeURLParameter(), carol.encodeURLParameter())).status,
@@ -387,6 +390,7 @@ class ClubDiscussionViewsTest : ClubFixture() {
         // Alice leaves the club: her URL, still unexpired, no longer serves.
         transaction(db) { ClubMembers.deleteWhere { (clubDid eq CLUB) and (memberDid eq alice) } }
         assertEquals(HttpStatusCode.NotFound, noRedirects.get(path).status)
+        noRedirects.assertThumbnail(path, admitted = false, "a former member's thread photo")
 
         // Bob's own, once expired.
         val bobs =

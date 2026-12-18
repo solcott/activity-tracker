@@ -44,7 +44,7 @@ class PathMediaTest : SegmentTestBase() {
 
     @Test
     fun aTrailViewCarriesItsDescriptionAndPhoto() = testApplication {
-        application { appView(withImporter, db, verifier, PdsLookup { "http://pds.test" }) }
+        application { appView(withImporter, db, verifier, PdsLookup { "http://pds.test" }, thumbnails = testThumbnails()) }
         commit(importer, Nsid.FEED_PATH, "oak", oakVista())
         val view = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("oak")), viewer = carol).path
         assertEquals(
@@ -62,13 +62,15 @@ class PathMediaTest : SegmentTestBase() {
         assertEquals(HttpStatusCode.Found, redirect.status)
         assertTrue(redirect.headers[HttpHeaders.Location].orEmpty().startsWith("http://pds.test/xrpc/com.atproto.sync.getBlob"))
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$alice/$photoCid").status, "only the path's own repo")
+        noRedirects.assertThumbnail("/img/media/$importer/$photoCid", admitted = true)
+        noRedirects.assertThumbnail("/img/media/$alice/$photoCid", admitted = false, "another repo's")
     }
 
     @Test
     fun aTakenDownPathIsServedNowhere() = testApplication {
         val labeler = "did:plc:labeler"
         val labelled = withImporter.copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test"))
-        application { appView(labelled, db, verifier, PdsLookup { "http://pds.test" }) }
+        application { appView(labelled, db, verifier, PdsLookup { "http://pds.test" }, thumbnails = testThumbnails()) }
         commit(importer, Nsid.FEED_PATH, "oak", oakVista())
         assertEquals("Oak Vista Trail", client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("oak")), viewer = carol).path.name)
         runBlocking { LabelStore(db, labeler, null).apply(labeler, 1, listOf(testLabel(labeler, pathUri("oak"), "!takedown"))) }
@@ -78,6 +80,7 @@ class PathMediaTest : SegmentTestBase() {
         assertEquals("NotFound", client.xrpcError(GetPathConditions.method, mapOf("path" to pathUri("oak")), viewer = carol))
         val noRedirects = createClient { followRedirects = false }
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$importer/$photoCid").status, "its photo isn't redirected")
+        noRedirects.assertThumbnail("/img/media/$importer/$photoCid", admitted = false, "a taken-down path's photo")
     }
 
     @Test
@@ -125,7 +128,7 @@ class PathMediaTest : SegmentTestBase() {
 
     @Test
     fun aSectionViewCarriesItsMedia() = testApplication {
-        application { appView(withImporter, db, verifier, PdsLookup { "http://pds.test" }) }
+        application { appView(withImporter, db, verifier, PdsLookup { "http://pds.test" }, thumbnails = testThumbnails()) }
         importerSegment("lime", 0.0)
         importerSegment("twelve", 2000.0)
         commit(importer, Nsid.FEED_PATH, "rush", rush())
@@ -145,11 +148,13 @@ class PathMediaTest : SegmentTestBase() {
 
         val noRedirects = createClient { followRedirects = false }
         assertEquals(HttpStatusCode.Found, noRedirects.get("/img/media/$importer/$photoCid").status, "a section's photo redirects")
+        noRedirects.assertThumbnail("/img/media/$importer/$photoCid", admitted = true, "a section's photo")
 
         commit(importer, Nsid.FEED_PATH, "rush", rush(withMedia = false))
         val again = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("rush")), viewer = carol)
         assertNull(again.sections.single { it.name == "Limelight" }.description, "a rewrite without media clears them")
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$importer/$photoCid").status)
+        noRedirects.assertThumbnail("/img/media/$importer/$photoCid", admitted = false, "a cleared section photo")
     }
 
     @Test
