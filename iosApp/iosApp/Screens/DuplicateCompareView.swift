@@ -330,17 +330,19 @@ private struct LaneSwatch: View {
 /// A filled ink check, or a hollow grey ring: never the accent colour, which would read as selected.
 private struct ChannelMark: View {
     let has: Bool
+    @ScaledMetric(relativeTo: .caption2) private var glyph: CGFloat = 10
+    @ScaledMetric(relativeTo: .caption2) private var disc: CGFloat = 18
 
     var body: some View {
         Group {
             if has {
                 Image(.check)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: glyph, weight: .bold))
                     .foregroundStyle(Color(.systemBackground))
-                    .frame(width: 18, height: 18)
+                    .frame(width: disc, height: disc)
                     .background(Circle().fill(Color.primary))
             } else {
-                Circle().strokeBorder(Color(.systemGray3), lineWidth: 1.5).frame(width: 18, height: 18)
+                Circle().strokeBorder(Color(.systemGray3), lineWidth: 1.5).frame(width: disc, height: disc)
             }
         }
         .accessibilityHidden(true)

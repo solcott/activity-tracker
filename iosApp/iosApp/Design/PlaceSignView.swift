@@ -131,10 +131,11 @@ extension PlaceSignView where Lines == EmptyView {
 private struct OverheadBand: View {
     let warning: PlaceSignWarning
     let ink: Color
+    @ScaledMetric(relativeTo: .subheadline) private var glyph: CGFloat = 17
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(AppIcon.warning).font(.system(size: 17)).foregroundStyle(ink).padding(.top, 1)
+            Image(AppIcon.warning).font(.system(size: glyph)).foregroundStyle(ink).padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
                 Text(warning.title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
                 Text(warning.line).font(.footnote).foregroundStyle(PlaceSignStyle.overheadLine)
