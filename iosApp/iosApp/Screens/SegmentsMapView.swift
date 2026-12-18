@@ -56,7 +56,7 @@ struct SegmentsMapView: View {
         .overlay(alignment: .bottomTrailing) {
             if let onRecenter, let recenterLabel {
                 AppIconButton(.recenter, label: recenterLabel, action: onRecenter)
-                    .background(.regularMaterial, in: Circle())
+                    .floatingControl(in: Circle())
                     .padding(8)
                     .padding(.bottom, coveredBottom)
             }

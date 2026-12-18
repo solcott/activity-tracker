@@ -150,7 +150,7 @@ private struct LiveRouteMap: View {
             if interactive {
                 VStack(spacing: 0) {
                     MapButton(.recenter, label: .mapRecenter) {
-                        withAnimation { frame() }
+                        withMotion { frame() }
                     }
                     MapZoomButtons(shown: shown, position: $position)
                 }
@@ -260,7 +260,7 @@ private struct LiveRouteMap: View {
     private func focus() {
         guard let request = amenities?.focus, request.id != focused, size.width > 0, size.height > 0 else { return }
         focused = request.id
-        withAnimation { position = .rect(MapCamera.rect(request, size: size, top: overlayTop, bottom: overlayBottom)) }
+        withMotion { position = .rect(MapCamera.rect(request, size: size, top: overlayTop, bottom: overlayBottom)) }
     }
 }
 
@@ -301,7 +301,7 @@ struct MapButton: View {
 
     var body: some View {
         AppIconButton(icon, label: label, action: action)
-            .background(.regularMaterial, in: Circle())
+            .floatingControl(in: Circle())
             .padding(8)
     }
 }
@@ -320,7 +320,7 @@ struct MapZoomButtons: View {
     private func zoom(by factor: Double) {
         guard var camera = shown else { return }
         camera.distance = min(max(camera.distance * factor, 50), 40_000_000)
-        withAnimation { position = .camera(camera) }
+        withMotion { position = .camera(camera) }
     }
 }
 
