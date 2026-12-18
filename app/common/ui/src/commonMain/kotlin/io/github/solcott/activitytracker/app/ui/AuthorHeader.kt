@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +48,12 @@ fun AuthorHeader(
     Row(
         modifier.then(
             if (onClick != null) {
-                Modifier.highlight(placement = HighlightPlacement.Bleed).clickable(onClick = onClick).highlightInset(compact = true)
+                // A line of its own, not running text, so it keeps the minimum touch height (48dp on a phone) while its padding stays
+                // compact beside the avatar.
+                Modifier.highlight(placement = HighlightPlacement.Bleed)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .heightIn(min = LocalMinimumInteractiveComponentSize.current)
+                    .highlightInset(compact = true)
             } else {
                 Modifier
             },
