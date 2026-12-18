@@ -10,8 +10,6 @@ import io.github.solcott.activitytracker.app.NetworkConfigs
 import io.github.solcott.activitytracker.app.PENDING_LINK_KEY
 import io.github.solcott.activitytracker.app.di.AppGraph
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.app_name
 import io.github.solcott.activitytracker.data.auth.parseRedirectParams
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -19,7 +17,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.configureWebResources
-import org.jetbrains.compose.resources.getString
 import org.w3c.dom.events.Event
 
 @OptIn(ExperimentalWasmJsInterop::class)
@@ -57,8 +54,7 @@ fun main() {
 
     val history = BrowserHistorySync(graph.linkRequests)
 
-    // index.html's <title> only covers loading; the shared string takes over once the app starts.
-    MainScope().launch { document.title = getString(Res.string.app_name) }
+    // index.html's <title> only covers loading; once the app starts, each shell names the tab after the shown page (WebDocumentTitle).
     // The browser's safe areas and on-screen keyboard reach the shared UI as WindowInsets, as Android's do; index.html's
     // viewport-fit=cover lets the page draw under them.
     ComposeViewport(document.body!!, configure = { enableBrowserWindowInsets = true }) {

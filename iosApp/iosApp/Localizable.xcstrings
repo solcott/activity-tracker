@@ -57212,6 +57212,17 @@
         }
       }
     },
+    "web_document_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        }
+      }
+    },
     "web_footer_about" : {
       "extractionState" : "manual",
       "localizations" : {

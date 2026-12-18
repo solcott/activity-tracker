@@ -689,6 +689,7 @@
     </plurals>
     <string name="comments_view_all">View all</string>
     <string name="comments_loading">Loading comments…</string>
+    <string name="web_document_title">%1$s – %2$s</string>
     <string name="progress_loading">Loading</string>
     <string name="posted_just_now">Just now</string>
     <plurals name="posted_minutes_ago">

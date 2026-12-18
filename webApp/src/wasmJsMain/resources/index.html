@@ -29,10 +29,32 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
         @media (prefers-reduced-motion: reduce) { #loading::after { animation-duration: 3s; } }
+        /* Said in place of the spinner when the app can't start: scripts off, or a browser without WebAssembly GC. */
+        .failed {
+            position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
+            font: 16px/1.5 system-ui, sans-serif; text-align: center; color: CanvasText;
+        }
+        .failed p { max-width: 28em; margin: 0; }
     </style>
 </head>
 <body>
 <div id="loading" role="progressbar" aria-label="Loading"></div>
+<noscript><div class="failed"><p>Activity Tracker needs JavaScript. Turn it on for this site, then reload the page.</p></div></noscript>
+<script>
+    // If the app fails before it draws (the spinner still up), say so rather than spinning for ever. The usual cause is a browser too old
+    // for WebAssembly GC, which the app is built on.
+    (function () {
+        function failed() {
+            var loading = document.getElementById("loading");
+            if (!loading) return;
+            loading.outerHTML = '<div class="failed" role="alert"><p>Activity Tracker couldn\'t start in this browser. ' +
+                'It needs a recent Chrome, Edge, Firefox or Safari (18.2 or later). Update your browser, then reload the page.</p></div>';
+        }
+        window.addEventListener("error", failed);
+        window.addEventListener("unhandledrejection", failed);
+        if (typeof WebAssembly !== "object") window.addEventListener("DOMContentLoaded", failed);
+    })();
+</script>
 <!-- Absolute, so a link's nested path (/profile/…/activity/…) loads the same script (ui/web-history). -->
 <script type="application/javascript" src="/webApp.js"></script>
 </body>

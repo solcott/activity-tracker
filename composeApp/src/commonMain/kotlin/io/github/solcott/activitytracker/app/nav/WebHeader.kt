@@ -71,6 +71,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeTitle
+import io.github.solcott.activitytracker.app.ui.adaptive.WebDocumentTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.collectIsFocusVisibleAsState
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
@@ -115,10 +116,11 @@ internal sealed interface WebHeaderMode {
  * the shown page's title once its heading has scrolled under it ([WebChromeTitle]), then Add activity and You; in a [compact] window, the
  * wordmark, Add and a menu of the destinations. Signed out ([WebHeaderMode.SignedOut]): the wordmark, Sign in as a white link and Create an
  * account as the white pill where Add activity and You go; in a [compact] window, the wordmark and a Sign in pill. It casts a shadow once
- * the page's sky has gone, since the page then passes under it.
+ * the page's sky has gone, since the page then passes under it. It also names the browser tab after the shown page ([WebDocumentTitle]).
  */
 @Composable
 internal fun WebHeader(mode: WebHeaderMode, chrome: WebChrome, compact: Boolean, modifier: Modifier = Modifier) {
+    WebDocumentTitle(chrome)
     val colors = webChromeColors()
     val shadow = 6.dp
     Box(
