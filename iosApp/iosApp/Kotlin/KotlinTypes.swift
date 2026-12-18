@@ -985,6 +985,7 @@ typealias ChartSource = DetailPackage.ChartSource
 // The activity page's mosaic, logbook panel and All data (feed/activity-page-layout): which tiles the mosaic holds, the panel's lines and
 // story, the section bar's jumps and words, and All data's screen, what it shows and its words.
 typealias MediaMosaic = AppPackage.media.MediaMosaic
+typealias PhotoSizes = AppPackage.media.PhotoSizes
 typealias ActivityLogbook = DetailPackage.ActivityLogbook
 typealias LogbookStory = DetailPackage.LogbookStory
 typealias LogbookStoryKind = DetailPackage.LogbookStoryKind

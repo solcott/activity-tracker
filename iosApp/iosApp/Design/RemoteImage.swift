@@ -63,7 +63,9 @@ enum RemoteImages {
     }
 
     /// What Nuke is asked for to show `url`: the held bytes for a held photo, the URL otherwise; nil for no URL or one that isn't one.
-    /// With `maxSize` (points, drawn at `scale` pixels a point) the picture is scaled down to fill it, keeping its shape.
+    /// With `maxSize` (points, drawn at `scale` pixels a point) the picture is scaled down to fill it, keeping its shape, and an
+    /// AppView photo or avatar is asked for at that size (Kotlin's `PhotoSizes`, feed/photo-thumbnails), so it downloads no more than
+    /// it draws. Without one (a gallery's photo) the full picture comes.
     static func request(for url: String?, maxSize: CGSize? = nil, scale: CGFloat = 1) -> ImageRequest? {
         guard let url, !url.isEmpty else { return nil }
         let processors: [any ImageProcessing] =
@@ -77,7 +79,8 @@ enum RemoteImages {
             // Kotlin's session state is the main thread's, so the bytes are read there; the request's id keys Nuke's cache.
             return ImageRequest(id: url, data: { try await MainActor.run { try heldBytes(url) } }, processors: processors)
         }
-        return URL(string: url).map { ImageRequest(url: $0, processors: processors) }
+        let sized = maxSize.map { PhotoSizes.shared.sized(url: url, pixels: Int32(max($0.width, $0.height) * scale)) } ?? url
+        return URL(string: sized).map { ImageRequest(url: $0, processors: processors) }
     }
 
     /// The bytes of the held photo at `url`, or an error when the session doesn't hold it (or no one is signed in).
