@@ -77,6 +77,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScroll
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
+import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.skyWeekOf
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.vouchedOrganizations
@@ -124,6 +125,8 @@ private fun ProfileLayouts(state: ProfileState, paned: Boolean, contentPadding: 
     val sizes = remember { LayoutSizes() }
     val enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
     val exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
+    // Under reduced motion the two layouts only cross-fade: nothing glides between them.
+    val reduced = reducesMotion()
     SharedTransitionLayout(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = paned,
@@ -136,7 +139,7 @@ private fun ProfileLayouts(state: ProfileState, paned: Boolean, contentPadding: 
             // frame while it lays out against the panes it replaces, so that change is a crossfade: the column joins the shared motion
             // only while it's the layout leaving.
             val leaving = transition.targetState == EnterExitState.PostExit
-            val motion = if (isPaned || leaving) ProfileLayoutMotion(this@SharedTransitionLayout, this) else null
+            val motion = if ((isPaned || leaving) && !reduced) ProfileLayoutMotion(this@SharedTransitionLayout, this) else null
             // Each layout gets list states of its own, started where the other layout's list was, so no state carries a list it no longer
             // lays out into the change.
             Box(with(sizes) { Modifier.holdingLastSize(isPaned, this@AnimatedContent) }) {

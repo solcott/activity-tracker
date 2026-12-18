@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -90,7 +91,7 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
             // What the page holds, as iOS puts it over the groups: help with no heading of its own, since each group names itself.
             item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(vertical = 8.dp)) }
             items(groups, key = { "group/${it.sport}" }) { group ->
-                GroupCard(group, state, Modifier.padding(bottom = 12.dp).animateContentSize())
+                GroupCard(group, state, Modifier.padding(bottom = 12.dp).animateContentSize(StripMotion.size))
             }
             item { Spacer(Modifier.heightIn(min = 16.dp)) }
         }

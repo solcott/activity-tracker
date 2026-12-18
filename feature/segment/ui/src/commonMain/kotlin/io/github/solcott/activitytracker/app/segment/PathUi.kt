@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -61,9 +62,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.amenityCardItems
 import io.github.solcott.activitytracker.app.ui.amenityItemKeys
 import io.github.solcott.activitytracker.app.ui.amenityRowKey
+import io.github.solcott.activitytracker.app.ui.bringToTop
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.mapBrowseHover
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
+import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
 import io.github.solcott.activitytracker.app.ui.string
@@ -93,13 +96,14 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
     val sheet = rememberMapSheetState()
     // Keyed on the selection alone: collapsing or expanding another section leaves the list where it is. A selection that expands its
     // section changes both at once, so the row's index here is already the expanded one.
+    val reduced = reducesMotion()
     LaunchedEffect(state.selected) {
         val selected = state.selected?.value ?: return@LaunchedEffect
         val index = visibleKeys(state).indexOf(selected)
         // A selection made on the map raises a phone's lowered sheet so its row shows.
         if (sheet.detent == MapSheetDetent.Peek) sheet.moveTo(MapSheetDetent.Middle)
         // The profile and header rows come first.
-        if (index >= 0) listState.animateScrollToItem(index + HEADER_ROWS)
+        if (index >= 0) listState.bringToTop(index + HEADER_ROWS, reduced = reduced)
     }
     // An amenity opened on the map raises the sheet and scrolls its row into view, as a segment row does (places/amenities).
     val amenity = state.rapids?.selectedRow ?: state.amenities?.selectedRow
@@ -107,7 +111,7 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
         val row = amenity ?: return@LaunchedEffect
         val index = visibleKeys(state).indexOf(amenityRowKey(row))
         if (sheet.detent == MapSheetDetent.Peek) sheet.moveTo(MapSheetDetent.Middle)
-        if (index >= 0) listState.animateScrollToItem(index + HEADER_ROWS)
+        if (index >= 0) listState.bringToTop(index + HEADER_ROWS, reduced = reduced)
     }
     AppScaffold(
         modifier = modifier,
@@ -382,7 +386,9 @@ private fun SectionRow(
             Modifier.fillMaxWidth()
                 .highlight(hovered = hover.uri == section.key, placement = HighlightPlacement.Gutter)
                 .mapBrowseHover(hover, section.key)
-                .clickable(onClickLabel = PathTexts.toggleLabel(section, expanded).string()) { state.eventSink(state.toggleEvent(section)) }
+                .clickable(role = Role.Button, onClickLabel = PathTexts.toggleLabel(section, expanded).string()) {
+                    state.eventSink(state.toggleEvent(section))
+                }
                 .testTag(TestTags.PATH_SECTION)
                 .highlightInset(),
             verticalAlignment = Alignment.CenterVertically,

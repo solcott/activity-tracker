@@ -117,10 +117,11 @@ fun <T : Any> MapBrowseNameResults(
 @Composable
 fun MapBrowseListPosition(browse: MapBrowseState, listState: LazyListState, firstResult: String?, indexOf: (AtUri) -> Int) {
     val currentIndexOf by rememberUpdatedState(indexOf)
+    val reduced = reducesMotion()
     LaunchedEffect(browse.selected) {
         val selected = browse.selected ?: return@LaunchedEffect
         val index = currentIndexOf(selected)
-        if (index >= 0) listState.animateScrollToItem(index)
+        if (index >= 0) listState.bringToTop(index, reduced = reduced)
     }
     OpenNewResultsAtTop(listState, firstResult)
 }

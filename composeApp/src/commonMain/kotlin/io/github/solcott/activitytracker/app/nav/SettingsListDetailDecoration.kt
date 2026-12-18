@@ -1,5 +1,13 @@
 package io.github.solcott.activitytracker.app.nav
 
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
@@ -43,6 +51,9 @@ import com.slack.circuit.foundation.CircuitContent
 import com.slack.circuit.foundation.NavDecoration
 import com.slack.circuit.foundation.ProvideRecordLifecycle
 import com.slack.circuit.foundation.animation.AnimatedNavDecoration
+import com.slack.circuit.foundation.animation.AnimatedNavDecorator
+import com.slack.circuit.foundation.animation.AnimatedNavEvent
+import com.slack.circuit.foundation.animation.AnimatedNavState
 import com.slack.circuit.runtime.ExperimentalCircuitApi
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.navigation.NavArgument
@@ -80,10 +91,47 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
-/** The signed-in app's decoration: [SettingsListDetailDecoration] around the gesture navigation one (Android's predictive back). */
+/**
+ * The signed-in app's decoration: [SettingsListDetailDecoration] around the gesture navigation one (Android's predictive back). When the
+ * viewer asks for less motion ([reducedMotion]) pages cross-fade instead of sliding, and no screen's own transform applies; the back
+ * gesture still works.
+ */
 @OptIn(ExperimentalCircuitApi::class)
-internal fun appNavDecoration(circuit: Circuit): NavDecoration =
-    SettingsListDetailDecoration(AnimatedNavDecoration(circuit.animatedScreenTransforms, GestureNavigationDecorationFactory()))
+internal fun appNavDecoration(circuit: Circuit, reducedMotion: Boolean = false): NavDecoration =
+    SettingsListDetailDecoration(
+        if (reducedMotion) {
+            AnimatedNavDecoration(emptyMap(), CrossFadeDecoratorFactory(GestureNavigationDecorationFactory()))
+        } else {
+            AnimatedNavDecoration(circuit.animatedScreenTransforms, GestureNavigationDecorationFactory())
+        },
+    )
+
+/** [inner]'s decorators, with every page change a short cross-fade in place of its slide. */
+private class CrossFadeDecoratorFactory(private val inner: AnimatedNavDecorator.Factory) : AnimatedNavDecorator.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : NavArgument> create(): AnimatedNavDecorator<T, *> =
+        CrossFadeDecorator(inner.create<T>() as AnimatedNavDecorator<T, AnimatedNavState>)
+}
+
+private class CrossFadeDecorator<T : NavArgument>(private val inner: AnimatedNavDecorator<T, AnimatedNavState>) :
+    AnimatedNavDecorator<T, AnimatedNavState> {
+    override fun updateNavigator(navigator: Navigator) = inner.updateNavigator(navigator)
+
+    override fun targetState(args: NavStackList<T>): AnimatedNavState = inner.targetState(args)
+
+    @Composable override fun updateTransition(args: NavStackList<T>): Transition<AnimatedNavState> = inner.updateTransition(args)
+
+    override fun AnimatedContentTransitionScope<AnimatedNavState>.transitionSpec(animatedNavEvent: AnimatedNavEvent): ContentTransform =
+        fadeIn(tween(REDUCED_NAV_FADE_MS)) togetherWith fadeOut(tween(REDUCED_NAV_FADE_MS))
+
+    @Composable
+    override fun AnimatedContentScope.Decoration(targetState: AnimatedNavState, innerContent: @Composable (T) -> Unit) {
+        with(inner) { Decoration(targetState, innerContent) }
+    }
+}
+
+/** How long a page takes to cross-fade into the next under reduced motion. */
+private const val REDUCED_NAV_FADE_MS = 150
 
 /**
  * Lays Settings out beside the page it opened on a wide window (ui/settings-layout), and hands everything else to [delegate] (the gesture

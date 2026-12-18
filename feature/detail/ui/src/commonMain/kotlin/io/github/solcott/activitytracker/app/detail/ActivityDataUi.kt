@@ -37,6 +37,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.bringToTop
+import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.toImmutableList
@@ -110,6 +112,7 @@ internal fun ActivityDataList(
         )
     val chosen = rememberChosenSection(listState)
     val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 } }
+    val reduced = reducesMotion()
     // The bar stays above the list rather than in it, so it shows wherever it opened.
     Column(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().padding(top = top).padding(sides)) {
@@ -117,7 +120,7 @@ internal fun ActivityDataList(
             SectionBar(
                 sections.map { it.label }.toImmutableList(),
                 current = chosen.index ?: sections.indexOfFirst { it.section == current }.coerceAtLeast(0),
-                onChoose = { i -> scope.launch { chosen.jump(i) { listState.animateScrollToItem(i) } } },
+                onChoose = { i -> scope.launch { chosen.jump(i) { listState.bringToTop(i, reduced = reduced) } } },
                 scrolledUnder = scrolled,
             )
         }

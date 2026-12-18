@@ -83,6 +83,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
+import io.github.solcott.activitytracker.app.ui.bringToTop
+import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.rememberFileHandOff
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
@@ -225,8 +227,9 @@ private fun ColumnPage(
     val gone = rememberHeadlineGone(listState, panelIndex, title.bottom, coveredTop)
     SideEffect { headline.source = gone }
     val scope = rememberCoroutineScope()
+    val reduced = reducesMotion()
     val onJump = { key: String ->
-        keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { listState.animateScrollToItem(it) } }
+        keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { listState.bringToTop(it, reduced = reduced) } }
         Unit
     }
     val footer = showsWebFooter()
@@ -321,12 +324,13 @@ private fun PanedPage(
     val dataOpen = remember { mutableStateOf(true) }
     SideEffect { headline.source = if (state.allData != null) dataOpen else paneGone }
     val scope = rememberCoroutineScope()
+    val reduced = reducesMotion()
     val onJump = { key: String ->
         val inCards = cardsKeys.indexOf(key)
         val inPane = paneKeys.indexOf(key)
         when {
-            inCards >= 0 -> scope.launch { cardsState.animateScrollToItem(inCards) }
-            inPane >= 0 -> scope.launch { paneState.animateScrollToItem(inPane) }
+            inCards >= 0 -> scope.launch { cardsState.bringToTop(inCards, reduced = reduced) }
+            inPane >= 0 -> scope.launch { paneState.bringToTop(inPane, reduced = reduced) }
         }
         Unit
     }

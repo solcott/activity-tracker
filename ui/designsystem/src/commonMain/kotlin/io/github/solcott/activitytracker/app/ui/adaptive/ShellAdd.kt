@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app.ui.adaptive
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,6 +54,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.shell_add_close
 import io.github.solcott.activitytracker.composeApp.resources.shell_add_more
@@ -97,6 +100,29 @@ val LocalShellAdd = staticCompositionLocalOf<ShellAdd?> { null }
 val LocalShellFabInset = compositionLocalOf { 0.dp }
 
 @Composable fun rememberShellAdd(): ShellAdd = remember { ShellAdd() }
+
+/**
+ * [ShellAddFab] while [visible], rising from the bottom edge as it comes and sinking as it goes (a page scrolling down hides it), or only
+ * fading when the system asks for reduced motion.
+ */
+@Composable
+fun ShellAddFabSlot(
+    visible: Boolean,
+    label: String,
+    items: ImmutableList<AppMenuItem>,
+    modifier: Modifier = Modifier,
+    add: ShellAdd = rememberShellAdd(),
+) {
+    val reduced = reducesMotion()
+    AnimatedVisibility(
+        visible,
+        modifier,
+        enter = if (reduced) fadeIn() else slideInVertically { it } + fadeIn(),
+        exit = if (reduced) fadeOut() else slideOutVertically { it } + fadeOut(),
+    ) {
+        ShellAddFab(label, items, add = add)
+    }
+}
 
 /**
  * Add on an Android phone (ui/app-shell): Material 3 Expressive's FAB menu. The violet Add turns into a close button and [items] rise above

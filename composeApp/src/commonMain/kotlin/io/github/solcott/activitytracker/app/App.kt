@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalIsNavRoot
 import io.github.solcott.activitytracker.app.ui.logToKermit
 import io.github.solcott.activitytracker.app.ui.onRouteImageSession
+import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.theme.AppTheme
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
@@ -236,7 +237,7 @@ private fun SessionContent(
             providedValues = rootFlags(backStack),
             // Settings beside its page on a wide window; otherwise Android's predictive back, and the
             // default transition elsewhere.
-            decoration = remember(circuit) { appNavDecoration(circuit) },
+            decoration = reducesMotion().let { reduced -> remember(circuit, reduced) { appNavDecoration(circuit, reduced) } },
         )
     }
 }

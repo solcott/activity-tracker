@@ -40,6 +40,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.bringToTop
+import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.string
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
@@ -69,6 +71,7 @@ internal fun StickyJumps(
     val latest by rememberUpdatedState(state)
     val latestPositionOf by rememberUpdatedState(positionOf)
     val chosen = rememberChosenSection(listState)
+    val reduced = reducesMotion()
     val top = JumpPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset + 1)
     val selected = chosen.index?.takeIf { it in jumps.indices } ?: jumps.indexOfLast { (_, at) -> at <= top }
     ReadableList(rememberLazyListState(), modifier.fillMaxWidth()) { padding ->
@@ -92,7 +95,7 @@ internal fun StickyJumps(
                                     withFrameNanos {}
                                     latestPositionOf(jump)
                                 } ?: at
-                        listState.animateScrollToItem(target.index, target.offset)
+                        listState.bringToTop(target.index, target.offset, reduced = reduced)
                     }
                 }
             },

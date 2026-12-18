@@ -1,10 +1,5 @@
 package io.github.solcott.activitytracker.app.nav
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -75,8 +70,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellFabInset
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.ProvideFocusVisibility
-import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddFab
+import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddFabSlot
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddRailFab
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddScrim
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
@@ -222,16 +216,15 @@ fun AppShell(
                         }
                     }
                     ShellAddScrim(shellAdd)
-                    AnimatedVisibility(
+                    ShellAddFabSlot(
                         showAdd,
+                        addLabel,
+                        addItems,
                         Modifier.align(Alignment.BottomEnd)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .padding(end = ADD_MARGIN, bottom = barHeight + ADD_MARGIN),
-                        enter = slideInVertically { it } + fadeIn(),
-                        exit = slideOutVertically { it } + fadeOut(),
-                    ) {
-                        ShellAddFab(addLabel, addItems, add = shellAdd)
-                    }
+                        add = shellAdd,
+                    )
                 }
             }
             NavigationStyle.Rail ->
@@ -244,32 +237,29 @@ fun AppShell(
                         ShellAddScrim(shellAdd)
                     }
                 }
-            // Rings show for keyboard focus only, as a browser's :focus-visible (ui/web-shell).
             NavigationStyle.Website ->
-                ProvideFocusVisibility(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize()) {
-                        // Over the page, so its shadow falls on the content passing under it.
-                        WebHeader(
-                            WebHeaderMode.SignedIn(current, select, navigator, shellAdd),
-                            chrome,
-                            compact = compact,
-                            Modifier.zIndex(1f),
+                Column(Modifier.fillMaxSize()) {
+                    // Over the page, so its shadow falls on the content passing under it.
+                    WebHeader(
+                        WebHeaderMode.SignedIn(current, select, navigator, shellAdd),
+                        chrome,
+                        compact = compact,
+                        Modifier.zIndex(1f),
+                    )
+                    // The header offers Add, so the pages don't (ui/app-shell); a wide page's column stands under its heading
+                    // (ui/web-shell).
+                    CompositionLocalProvider(
+                        LocalWebChrome provides chrome,
+                        LocalShellAdd provides shellAdd,
+                        LocalContentAlignment provides ContentAlignment.Start(webChromeMargin(compact = false)),
+                    ) {
+                        screens(
+                            Modifier.weight(1f)
+                                .revealHeadingOnScrollUp(chrome)
+                                .consumeWindowInsets(
+                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                                ),
                         )
-                        // The header offers Add, so the pages don't (ui/app-shell); a wide page's column stands under its heading
-                        // (ui/web-shell).
-                        CompositionLocalProvider(
-                            LocalWebChrome provides chrome,
-                            LocalShellAdd provides shellAdd,
-                            LocalContentAlignment provides ContentAlignment.Start(webChromeMargin(compact = false)),
-                        ) {
-                            screens(
-                                Modifier.weight(1f)
-                                    .revealHeadingOnScrollUp(chrome)
-                                    .consumeWindowInsets(
-                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                                    ),
-                            )
-                        }
                     }
                 }
             NavigationStyle.Panel ->
