@@ -403,7 +403,7 @@ struct ClubTakeDownSheet: View {
                     Button(role: .destructive) {
                         send(ClubReviewEvent.Confirm.shared)
                     } label: {
-                        Text(texts.confirmButton(answer: .TAKE_DOWN)).foregroundStyle(.red)
+                        Text(texts.confirmButton(answer: .TAKE_DOWN)).foregroundStyle(.error)
                     }
                     .disabled(state.answering)
                 }
