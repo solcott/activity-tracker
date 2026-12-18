@@ -12,6 +12,8 @@ struct LeaveView: View {
     /// The handle as typed, held here so Leave follows each keystroke. It starts on the state's field and the field moves it when the
     /// presenter replaces that.
     @State private var typed: TextFieldModel
+    /// The clock the time a paused run carries on at is read on, so a preview's or a snapshot's fixed clock words it too.
+    @Environment(\.clock) private var clock
 
     init(state: LeaveState) {
         self.state = state
@@ -157,7 +159,7 @@ struct LeaveView: View {
                     Text(deleted)
                 }
                 if let paused = LeaveTexts.shared.paused(run: run) {
-                    Text(paused)
+                    clock.text(paused)
                 }
                 Text(LeaveTexts.shared.runNote(run: run))
                 if run.error != nil {

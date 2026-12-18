@@ -163,6 +163,8 @@ struct StatusBand: View {
     let title: any AppText
     let detail: (any AppText)?
     let detailTinted: Bool
+    /// The clock its times of day are read on ("Checked 5:40 AM"), so a preview's or a snapshot's fixed clock words them too.
+    @Environment(\.clock) private var clock
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -170,9 +172,9 @@ struct StatusBand: View {
                 .foregroundStyle(closed ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold))
+                clock.text(title).font(.subheadline.weight(.semibold))
                 if let detail {
-                    Text(detail).font(.footnote).foregroundStyle(detailStyle)
+                    clock.text(detail).font(.footnote).foregroundStyle(detailStyle)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

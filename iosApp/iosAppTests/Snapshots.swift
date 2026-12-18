@@ -140,11 +140,13 @@ func assertAppSnapshot(
             }
         }
         // A spinner draws still: the system's steps on a clock of its own, which the layer's stopped time below doesn't hold. A bar's
-        // items sit on no glass: its backdrop is captured apart from the draw.
+        // items sit on no glass: its backdrop is captured apart from the draw. The clock is the samples', never the Mac's own time and
+        // time zone, unless the view sets another.
         let hosting = UIHostingController(
             rootView: view.frame(width: size.width, height: size.height)
                 .environment(\.liveSpinners, false)
-                .environment(\.liveGlass, false))
+                .environment(\.liveGlass, false)
+                .environment(\.clock, Samples.clock))
         // Time stands still in the view, so whatever animates on the layer's time is drawn at the same point on every run.
         hosting.view.layer.speed = 0
         // A component lays out in its whole frame; a stack inside still reads the kept safe area from UIKit.
