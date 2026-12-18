@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.PointerSelectable
 import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
@@ -224,7 +225,7 @@ private fun CommentRow(
         Column(Modifier.weight(1f).alpha(if (hidden) HIDDEN_ALPHA else 1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             CommentAuthorLine(author, createdAt)
             ModerationNotice(decision, isOwn = false)
-            Text(text, style = MaterialTheme.typography.bodyMedium)
+            PointerSelectable { Text(text, style = MaterialTheme.typography.bodyMedium) }
             if (hidden) {
                 Text(
                     CommentsTexts.hiddenNote(state).string(),

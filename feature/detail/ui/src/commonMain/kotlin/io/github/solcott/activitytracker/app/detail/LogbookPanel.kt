@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.PointerSelectable
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
@@ -92,7 +93,7 @@ internal fun LogbookPanel(
                 ClubEventLine(state, Modifier.padding(top = 2.dp))
                 DiveSiteLine(state, Modifier.padding(top = 2.dp))
                 state.activity.record.description?.let {
-                    Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = ink)
+                    PointerSelectable(Modifier.padding(top = 4.dp)) { Text(it, style = MaterialTheme.typography.bodyMedium, color = ink) }
                 }
             }
             if (logbook.figures.isNotEmpty()) {
