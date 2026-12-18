@@ -1,0 +1,48 @@
+# Proposal
+
+## Why
+
+The guidelines say to reuse an existing lexicon where one fits, extend it where it nearly fits, and define a new one only when neither works, so that data written by one app is readable by others. We already reuse Lexicon Community's calendar events and RSVPs for club events, for-my.space's activity and the Atmosphere Groups spec. But several of our own lexicons overlap community ones that exist now or are proposed, and each overlap was decided before those community lexicons existed or without a written reason. `track-upstream-lexicons` brings Lexicon Community up to `b756f8f4` and reports its new lexicons and open pull requests weekly; this change decides, lexicon by lexicon, what to do with them.
+
+## What Changes
+
+A review, then the adoptions it settles. Each candidate ends as **adopt** (write or read the community lexicon), **extend** (keep ours, embed or reference theirs), or **keep ours** (with the reason written into our lexicon's description):
+
+- **Places and pins.** `community.lexicon.location.place` and `location.pin` against our `feed.site`, `feed.diveSite` and their coordinates (integers in 1e-7 degrees, where `location.geo` uses decimal strings). Likely extend: our sites keep their own records and gain a `location` holding the community `geo`/`address`/`place` refs so other apps can read where they are, and `calendar.event`'s new place field is read for club events that set it.
+- **Calendar permission set.** `community.lexicon.calendar.authFull` against the club-events `space:` grants, once `oauth-permission-sets` lands: adopt it if it covers what club events write.
+- **Links.** `community.lexicon.meta.links` for the links on profiles and clubs, if their shapes match.
+- **AI preference: adopted.** `community.lexicon.preference.ai` lets an account declare, publicly, whether AI may use its public data for training, inference (retrieval into a model's context), synthetic content and embeddings. It is a declaration for AI services that choose to read it, not enforcement. We adopt it, scoped to the app's own data:
+  - **A Privacy setting.** One switch, "Allow AI to use my public activities", sets all four uses at once; an "Advanced" disclosure shows the four separately. Unset is a state of its own ("No preference"), distinct from allow and deny.
+  - **Our collections only.** The setting writes collection-scoped records (`collectionScope`) for the app's collections, starting with `feed.activity` and the athlete's other public activity data, never the account-wide `self` record: the account is shared with Bluesky and other apps, and a fitness app changing its global default would surprise people. An existing `self` record is shown read-only ("Set for your whole account by another app"), and a collection record the athlete didn't make here is read and shown, not overwritten without the athlete changing the setting.
+  - **Written like any record.** Through the outbox, public like every repo record (the lexicon intends that), deleted when the athlete sets "No preference".
+  - **Honoured by us.** The AppView indexes the records and exposes the effective preference per athlete and collection, so any future AI feature (semantic search, summaries) must skip athletes who denied that use. The enforcement rule (`atproto-guidelines-enforcement`) names this. Today the app has no AI features, so nothing else changes.
+- **Likes.** `community.lexicon.interaction.like` against our `feed.like`: likely keep ours (likes can live in tier spaces and carry our subject kinds), with the reason written.
+- **Proposed lexicons.** Open pull requests (`rating.*`, `interaction.reaction`, `story`) are recorded as "revisit when merged", since the weekly watch will report them; `rating.*` is the candidate for trail ratings.
+
+Each adoption carries its lexicon change through every layer, as `lexicon-change` requires, with reads of the community record from other apps' repos where it applies.
+
+Out of scope: replacing our follow, comment, post, repost or profile records with Bluesky's (a separate product choice from the audit); proposing our own lexicons to Lexicon Community (after the namespace decision); vendoring and bumping (that's `track-upstream-lexicons`).
+
+## Design round
+
+Yes for the AI preference setting (the switch, the Advanced uses, the read-only account-wide state); and other apps' event places on club events if that adoption shows them. Run the Impeccable round for those when design and specs are written.
+
+## Capabilities
+
+### New Capabilities
+- `profile/ai-preference`: the setting, which records it writes and never writes, how another app's records are shown, and how the AppView exposes the effective preference to any AI feature.
+- `dev/lexicon-reuse`: the decision recorded for each overlapping community lexicon (adopt, extend, keep ours, revisit) and where its reason lives.
+
+### Modified Capabilities
+- `sites/site-records`: sites carry community location data.
+- `clubs/club-events`: events read a community place.
+- `ui/privacy-page`: the AI preference setting.
+- `segments/trail-ratings`: noted for `rating.*` once merged.
+
+## Impact
+
+- **Lexicons:** new vendored community lexicons (through `track-upstream-lexicons`' bump), changes to `feed.site`, `feed.diveSite` and others per decision, descriptions giving reasons for each "keep ours".
+- **Kotlin, AppView, clients:** per adoption, through `lexicon-change`.
+- **Depends on:** `track-upstream-lexicons` (bump and watch); `oauth-permission-sets` for `calendar.authFull`.
+- **AppView:** an index of AI preference records for athletes it serves, and the privacy catalogue entry.
+- **App behaviour:** data readable by other apps where adopted; a new AI preference setting in Privacy.
