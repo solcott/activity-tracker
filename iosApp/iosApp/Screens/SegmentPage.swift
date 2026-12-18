@@ -146,7 +146,7 @@ struct SegmentPage: View {
             // An amenity or rapid selected on the map scrolls its open row into view.
             .onChange(of: state.rapids?.selected ?? state.amenities?.selected) { _, selected in
                 guard let selected else { return }
-                withAnimation { proxy.scrollTo(selected, anchor: .center) }
+                withMotion { proxy.scrollTo(selected, anchor: .center) }
             }
         }
     }

@@ -68,7 +68,7 @@ struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>:
         }
         .onChange(of: raisesSheet) { _, raise in
             if raise != nil, detent == .peek {
-                withAnimation { detent = .middle }
+                withMotion { detent = .middle }
             }
         }
     }

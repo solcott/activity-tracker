@@ -72,7 +72,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
                     header()
                     SectionBar(labels: options.map(\.label), selected: selected, scrolledUnder: scrolled) { index in
                         follow.choose(options[index].key)
-                        withAnimation { proxy.scrollTo(Self.key(options[index].section), anchor: .top) }
+                        withMotion { proxy.scrollTo(Self.key(options[index].section), anchor: .top) }
                     }
                 }
                 .background(.bar)

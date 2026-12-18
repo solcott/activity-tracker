@@ -30,7 +30,7 @@ struct YourWeekCard: View {
         } action: {
             width = $0
         }
-        .animation(.snappy, value: YourWeekTexts.shared.folded(week: week))
+        .motionAnimation(.snappy, value: YourWeekTexts.shared.folded(week: week))
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 20, style: .continuous) }

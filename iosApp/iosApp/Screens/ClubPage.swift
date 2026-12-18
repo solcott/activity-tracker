@@ -765,7 +765,7 @@ struct ClubViewRow: View {
             .sidewaysEdgeFades()
             .onAppear { proxy.scrollTo(selected, anchor: .center) }
             .onChange(of: selected) { _, now in
-                withAnimation { proxy.scrollTo(now, anchor: .center) }
+                withMotion { proxy.scrollTo(now, anchor: .center) }
             }
         }
     }

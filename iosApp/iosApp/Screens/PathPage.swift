@@ -242,11 +242,11 @@ struct PathPage: View {
             .onChange(of: state.selected?.value) { _, selected in
                 guard let selected else { return }
                 // The layout raises the sheet from its lowest for it (`raisesSheet`), so its row shows.
-                withAnimation { proxy.scrollTo(selected, anchor: .center) }
+                withMotion { proxy.scrollTo(selected, anchor: .center) }
             }
             .onChange(of: state.rapids?.selected ?? state.amenities?.selected) { _, selected in
                 guard let selected else { return }
-                withAnimation { proxy.scrollTo(selected, anchor: .center) }
+                withMotion { proxy.scrollTo(selected, anchor: .center) }
             }
         }
     }

@@ -193,7 +193,7 @@ struct MapBrowseList<Names: View, Area: View>: View {
             .background(Color(uiColor: .systemGroupedBackground))
             .onChange(of: browse.selected?.value) { _, selected in
                 guard let selected else { return }
-                withAnimation { proxy.scrollTo(selected, anchor: .center) }
+                withMotion { proxy.scrollTo(selected, anchor: .center) }
             }
         }
     }

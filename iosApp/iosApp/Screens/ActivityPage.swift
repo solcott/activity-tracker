@@ -204,7 +204,7 @@ private struct ActivityColumn: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: pinned)
+            .motionAnimation(.easeInOut(duration: 0.2), value: pinned)
         }
     }
 
@@ -339,7 +339,7 @@ extension View {
         task(id: pending.wrappedValue) {
             guard let key = pending.wrappedValue else { return }
             for _ in 0..<40 {
-                withAnimation { proxy.scrollTo(key, anchor: .top) }
+                withMotion { proxy.scrollTo(key, anchor: .top) }
                 try? await Task.sleep(for: .milliseconds(100))
                 if reached(key) { break }
             }
