@@ -36367,6 +36367,17 @@
         }
       }
     },
+    "progress_loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading"
+          }
+        }
+      }
+    },
     "pyramid_bar_spoken" : {
       "extractionState" : "manual",
       "localizations" : {

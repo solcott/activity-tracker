@@ -11,6 +11,8 @@ struct ErrorMessage: View {
     }
 
     private let text: Text
+    /// What VoiceOver announces when the failure appears, so a save that fails is heard wherever focus is.
+    private let spoken: String
     private let layout: Layout
     private let font: Font?
     private let retry: (() -> Void)?
@@ -21,39 +23,44 @@ struct ErrorMessage: View {
 
     /// For a failure whose text the screen has already built.
     init(text: String, layout: Layout = .stacked, font: Font? = nil, retry: (() -> Void)? = nil) {
-        self.init(message: Text(verbatim: text), layout: layout, font: font, retry: retry)
+        self.init(message: Text(verbatim: text), spoken: text, layout: layout, font: font, retry: retry)
     }
 
     /// For a failure Kotlin words itself (a save that failed, an overlap).
     init(_ text: any AppText, layout: Layout = .stacked, font: Font? = nil, retry: (() -> Void)? = nil) {
-        self.init(message: Text(text), layout: layout, font: font, retry: retry)
+        self.init(message: Text(text), spoken: AppStrings.string(text), layout: layout, font: font, retry: retry)
     }
 
     /// For a failure only the iOS app words (a limit reached).
     init(_ text: LocalizedStringResource, layout: Layout = .stacked, font: Font? = nil, retry: (() -> Void)? = nil) {
-        self.init(message: Text(text), layout: layout, font: font, retry: retry)
+        self.init(message: Text(text), spoken: String(localized: text), layout: layout, font: font, retry: retry)
     }
 
-    private init(message: Text, layout: Layout, font: Font?, retry: (() -> Void)?) {
+    private init(message: Text, spoken: String, layout: Layout, font: Font?, retry: (() -> Void)?) {
         text = message
+        self.spoken = spoken
         self.layout = layout
         self.font = font
         self.retry = retry
     }
 
     var body: some View {
-        switch layout {
-        case .stacked:
-            VStack(spacing: 8) {
-                message.multilineTextAlignment(.center)
-                retryButton
-            }
-        case .row:
-            HStack(spacing: 8) {
-                message.frame(maxWidth: .infinity, alignment: .leading)
-                retryButton
+        Group {
+            switch layout {
+            case .stacked:
+                VStack(spacing: 8) {
+                    message.multilineTextAlignment(.center)
+                    retryButton
+                }
+            case .row:
+                HStack(spacing: 8) {
+                    message.frame(maxWidth: .infinity, alignment: .leading)
+                    retryButton
+                }
             }
         }
+        .onAppear { AccessibilityNotification.Announcement(spoken).post() }
+        .onChange(of: spoken) { _, now in AccessibilityNotification.Announcement(now).post() }
     }
 
     // Only a given font: `.font(nil)` would put back the default, not keep the one around the message.

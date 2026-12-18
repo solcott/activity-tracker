@@ -13,6 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
@@ -45,7 +48,13 @@ fun AppBanner(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leading?.invoke()
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+                // Read out when it appears or changes, as the save bar's status is: a failure at once, news when the reader is free.
+                val live = if (tone == AppBannerTone.Error) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                Column(
+                    Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = live },
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = content,
+                )
                 action?.invoke()
             }
         }
