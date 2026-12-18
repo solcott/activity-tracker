@@ -40,6 +40,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Size
 import com.github.panpf.zoomimage.CoilZoomAsyncImage
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -192,8 +195,11 @@ fun ZoomablePhoto(url: String, contentDescription: String, zoomed: Boolean, onTa
         // A fresh zoom state each time, so leaving zoom mode resets the scale.
         CoilZoomAsyncImage(url, contentDescription = contentDescription, modifier = modifier.fillMaxSize(), onTap = { onTap() })
     } else {
+        // The original, never a thumbnail (feed/photo-thumbnails): this is where the photo is looked at, and zooming reuses it.
+        val context = LocalPlatformContext.current
+        val original = remember(url, context) { ImageRequest.Builder(context).data(url).size(Size.ORIGINAL).build() }
         AsyncImage(
-            url,
+            original,
             contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
             modifier =

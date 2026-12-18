@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
 import io.github.solcott.activitytracker.app.ui.HeldPhotoFetcher
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.ThumbnailInterceptor
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalIsNavRoot
 import io.github.solcott.activitytracker.app.ui.logToKermit
 import io.github.solcott.activitytracker.app.ui.onRouteImageSession
@@ -170,6 +171,7 @@ internal fun UseHeldPhotoImageLoader() {
         ImageLoader.Builder(context)
             .logToKermit("Images")
             .components {
+                add(ThumbnailInterceptor())
                 add(HeldPhotoFetcher.Factory())
                 addPlatformNetworkFetcher()
             }
