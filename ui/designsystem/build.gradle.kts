@@ -17,6 +17,8 @@ kotlin {
             // The shell's Add menu closes on Back (ShellAddFab).
             implementation(libs.navigationevent.compose)
         }
+        // ReportDrawnWhen's Android side.
+        androidMain.dependencies { implementation(libs.androidx.activity.compose) }
     }
 }
 

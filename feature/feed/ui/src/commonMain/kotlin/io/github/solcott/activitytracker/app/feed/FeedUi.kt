@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.ReportDrawnWhen
 import io.github.solcott.activitytracker.app.ui.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -87,6 +88,7 @@ import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.isLoading
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
@@ -159,6 +161,8 @@ internal fun FeedList(
                     .padding(top = 8.dp),
         )
         val refresh = { state.eventSink(FeedEvent.Refresh) }
+        // The app is up once the feed has loaded, not at its first frame: Android's startup time and the startup benchmark run to here.
+        ReportDrawnWhen { state.content.hasLoaded }
         ContentStateLayout(state.content, UiError.Kind.LoadFeed, onRetry = refresh, contentPadding = listPadding) {
             if (LocalUiPlatform.current.isMobile) {
                 AppPullToRefresh(
