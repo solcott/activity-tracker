@@ -223,6 +223,32 @@ class WebFooterPlacementUiTest {
         assertTrue(footer >= foot - 1.dp, "the footer waits for the cards to end, at $footer")
     }
 
+    /**
+     * A pane whose first row is empty (a settled refresh status) and whose rows exactly fill the room above the footer counts that row as
+     * scrolled past, which once took the panes' room away and gave it back on alternate frames: the footer stays at the foot.
+     */
+    @Test
+    fun aPaneExactlyFillingTheRoomWithAnEmptyFirstRowLeavesTheFooterStill() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var rowHeight by mutableIntStateOf(100)
+        framed {
+            val list = rememberLazyListState()
+            PanesThenFooter(persistentListOf(list)) { modifier ->
+                LazyColumn(modifier, state = list) {
+                    item(key = "refresh") {}
+                    item { Box(Modifier.height(rowHeight.dp)) }
+                }
+            }
+        }
+        mainClock.advanceTimeByFrame()
+        val band = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot()
+        rowHeight = (window - (band.bottom - band.top)).value.toInt()
+        repeat(6) {
+            mainClock.advanceTimeByFrame()
+            assertFooterAtFoot()
+        }
+    }
+
     /** Two columns scrolling on their own, as the activity page's pane and cards do. */
     @Composable
     private fun Panes(rows: Int) {

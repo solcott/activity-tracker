@@ -70,14 +70,16 @@ fun PanesThenFooter(lists: ImmutableList<LazyListState>, modifier: Modifier = Mo
 private fun LazyListState.contentHeight(): Int? {
     val info = layoutInfo
     val rows = info.visibleItemsInfo
+    val end = rows.lastOrNull()?.let { it.offset + it.size } ?: 0
+    // An empty first row (a settled refresh status) drops out of the visible rows once the list exactly fills its viewport, as if scrolled
+    // past: rows that start at the top and end inside the viewport are still the whole list, or the panes' height flips every frame.
+    val fromTop =
+        rows.isNotEmpty() &&
+            (rows.first().index == 0 || rows.first().offset == 0 && end + info.afterContentPadding <= info.viewportEndOffset)
     val whole =
         rows.isEmpty() && info.totalItemsCount == 0 ||
-            rows.isNotEmpty() &&
-                rows.first().index == 0 &&
-                rows.last().index == info.totalItemsCount - 1 &&
-                firstVisibleItemScrollOffset == 0
+            fromTop && rows.last().index == info.totalItemsCount - 1 && firstVisibleItemScrollOffset == 0
     if (!whole) return null
-    val end = rows.lastOrNull()?.let { it.offset + it.size } ?: 0
     return info.beforeContentPadding + end + info.afterContentPadding
 }
 
