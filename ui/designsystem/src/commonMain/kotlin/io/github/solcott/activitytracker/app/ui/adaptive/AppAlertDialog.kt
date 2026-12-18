@@ -5,7 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,10 +36,18 @@ fun AppAlertDialog(
     modifier: Modifier = Modifier,
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
+        // The theme's extra-large corners: Material's 28dp on Android, the pointer platforms' tighter 16dp on desktop and web.
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall)
-                Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // A long message scrolls between the title and the buttons, so the actions stay on screen in a short window or at a
+                // large font size.
+                Text(
+                    message,
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 // One action sits beside Cancel, as Material lays out a confirmation; more stack, end-aligned, as it does buttons too long
                 // to share a row.
                 if (actions.size == 1) {

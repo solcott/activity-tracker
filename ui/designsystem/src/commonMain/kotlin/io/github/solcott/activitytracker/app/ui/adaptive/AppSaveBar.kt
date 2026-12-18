@@ -5,10 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -70,7 +74,13 @@ fun AppSaveBar(
         Surface(modifier.fillMaxWidth().testTag(AppSaveBarTags.BAR), color = MaterialTheme.colorScheme.surface) {
             Column {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                content(Modifier.navigationBarsPadding().then(column).padding(horizontal = 16.dp, vertical = 12.dp))
+                // Above the keyboard while one is up, so Save stays in reach of the field being typed in; over the navigation bar
+                // otherwise. What the shell already consumed (a bottom bar's height) isn't counted twice.
+                content(
+                    Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                        .then(column)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                )
             }
         }
     }
