@@ -75,7 +75,7 @@ struct ActivityPhotoTiles: View {
         let media = fields.media.elements(as: (any EditMedia).self)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.tile), spacing: 8)], alignment: .leading, spacing: 8) {
             ForEach(media.indices, id: \.self) { index in
-                PhotoTile(media: media[index]) {
+                PhotoTile(media: media[index], number: media.count > 1 ? index + 1 : nil) {
                     fields.eventSink(DetailsEvent.RemoveMedia(index: Int32(index)))
                 }
                 .disabled(!enabled)
@@ -99,13 +99,20 @@ struct ActivityPhotoTiles: View {
 /// One of the form's photos with its Remove button.
 private struct PhotoTile: View {
     let media: any EditMedia
+    /// Its place among several, so VoiceOver tells their Remove buttons apart; nil when it's the only one.
+    let number: Int?
     let remove: () -> Void
 
     var body: some View {
-        RemovablePhotoTile(size: 88, label: Text(.detailsPhoto), removeLabel: Text(.detailsRemovePhoto), remove: remove) {
+        RemovablePhotoTile(size: 88, label: Text(.detailsPhoto), removeLabel: removePhotoLabel(number), remove: remove) {
             PhotoPicture(media: media, size: 88)
         }
     }
+}
+
+/// A photo's Remove label: numbered among several ("Remove photo 2"), as the shared form's.
+func removePhotoLabel(_ number: Int?) -> Text {
+    number.map { Text(.detailsRemovePhotoNumbered(String($0))) } ?? Text(.detailsRemovePhoto)
 }
 
 /// One of the form's photos at `size`: a saved one from its URL, a picked one from its bytes, a grey square while either loads.

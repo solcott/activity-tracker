@@ -2540,6 +2540,7 @@
     <string name="details_add_photos">Add photos</string>
     <string name="details_preparing_photos">Preparing photos…</string>
     <string name="details_remove_photo">Remove photo</string>
+    <string name="details_remove_photo_numbered">Remove photo %1$s</string>
     <plurals name="details_photos_count">
         <item quantity="one">%1$d of %2$d photo</item>
         <item quantity="other">%1$d of %2$d photos</item>

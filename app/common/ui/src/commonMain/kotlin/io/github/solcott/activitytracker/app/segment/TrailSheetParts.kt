@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo_numbered
 import io.github.solcott.activitytracker.composeApp.resources.trail_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_remove_picked
 import kotlinx.collections.immutable.ImmutableList
@@ -70,9 +71,10 @@ fun PickedPhotoTiles(
             gap(8.dp)
         },
     ) {
-        photos.forEach { photo ->
+        photos.forEachIndexed { index, photo ->
             RemovablePhotoTile(
-                stringResource(Res.string.trail_report_remove_picked),
+                if (photos.size > 1) stringResource(Res.string.details_remove_photo_numbered, (index + 1).toString())
+                else stringResource(Res.string.trail_report_remove_picked),
                 onRemove = { onRemove(photo.key) },
                 size = SHEET_PHOTO_TILE,
             ) {

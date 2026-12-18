@@ -14488,6 +14488,17 @@
         }
       }
     },
+    "details_remove_photo_numbered" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove photo %1$@"
+          }
+        }
+      }
+    },
     "details_title_label" : {
       "extractionState" : "manual",
       "localizations" : {

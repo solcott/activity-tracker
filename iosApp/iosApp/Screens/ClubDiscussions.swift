@@ -238,7 +238,7 @@ struct ClubThreadSheet: View {
                 ForEach(chosen.indices, id: \.self) { index in
                     RemovablePhotoTile(
                         size: Self.tile, cornerStyle: .continuous, inset: 2, label: Text(.clubThreadPhotos),
-                        removeLabel: Text(.detailsRemovePhoto)
+                        removeLabel: removePhotoLabel(chosen.count > 1 ? index + 1 : nil)
                     ) {
                         send(ClubThreadDraftEvent.RemovePhoto(index: Int32(index)))
                     } picture: {

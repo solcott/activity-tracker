@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.composeApp.resources.details_descriptio
 import io.github.solcott.activitytracker.composeApp.resources.details_description_placeholder
 import io.github.solcott.activitytracker.composeApp.resources.details_dive_site_label
 import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo
+import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo_numbered
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -190,7 +191,13 @@ fun PhotoTilesRow(
     val inspecting = LocalInspectionMode.current
     val tiles: @Composable () -> Unit = {
         repeat(count) { index ->
-            RemovablePhotoTile(stringResource(Res.string.details_remove_photo), { onRemove(index) }, enabled = enabled) {
+            RemovablePhotoTile(
+                // Each tile says which photo it removes, so a screen reader's list of Remove buttons can be told apart.
+                if (count > 1) stringResource(Res.string.details_remove_photo_numbered, (index + 1).toString())
+                else stringResource(Res.string.details_remove_photo),
+                { onRemove(index) },
+                enabled = enabled,
+            ) {
                 if (!inspecting) image(index)
             }
         }
