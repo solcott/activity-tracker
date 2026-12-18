@@ -1980,6 +1980,7 @@
     <string name="record_start_without_gps">Start without GPS</string>
     <string name="record_more_sports">More sports</string>
     <string name="record_paused">Paused</string>
+    <string name="record_announce_recording">Recording</string>
     <string name="record_save_ride">Save ride</string>
     <string name="record_save_run">Save run</string>
     <string name="record_save_activity">Save activity</string>

@@ -6,11 +6,21 @@ import UIKit
 enum RecordSheetHeight: CaseIterable {
     case down, middle, up
 
-    var detent: PresentationDetent {
+    /// The sheet's detent. On a phone held sideways (`compact`, a compact vertical size class) the window is under 450 points tall, so
+    /// the lower heights shrink to leave the map in sight.
+    func detent(compact: Bool) -> PresentationDetent {
         switch self {
-        case .down: .height(150)
-        case .middle: .height(400)
         case .up: .large
+        default: .height(points(compact: compact))
+        }
+    }
+
+    /// The sheet's height in points at the lower two detents, and a stand-in for the top one where a preview draws it in place.
+    func points(compact: Bool) -> CGFloat {
+        switch self {
+        case .down: compact ? 110 : 150
+        case .middle: compact ? 220 : 400
+        case .up: 620
         }
     }
 }
@@ -37,13 +47,14 @@ struct RecordView: View {
     @State private var takingPhoto = false
     @Environment(\.stats) private var stats
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     init(state: RecordState, sheet: RecordSheetHeight? = nil, locationRefused: Bool? = nil) {
         self.state = state
         sheetInPlace = sheet
         refusedOverride = locationRefused
         _refused = State(initialValue: locationRefused ?? false)
-        _height = State(initialValue: (sheet ?? .middle).detent)
+        _height = State(initialValue: (sheet ?? .middle).detent(compact: false))
     }
 
     var body: some View {
@@ -66,10 +77,27 @@ struct RecordView: View {
             // Back from Settings, where the athlete may have allowed it.
             if phase == .active { readAccess() }
         }
+        // VoiceOver hears the recording start, pause and resume, and the GPS signal's notice change, as the shared screen's live regions say them.
+        .onChange(of: state.phase) { _, _ in announce(RecordTexts.shared.phaseAnnouncement(state: state)) }
+        .onChange(of: RecordTexts.shared.signalNotice(state: state).map { AppStrings.string($0) }) { _, _ in
+            announce(RecordTexts.shared.signalNotice(state: state))
+        }
+        // Turning the phone keeps the sheet at the same step, moved to that step's height for the new shape.
+        .onChange(of: compact) { was, now in
+            let step = RecordSheetHeight.allCases.first { $0.detent(compact: was) == height } ?? .middle
+            height = step.detent(compact: now)
+        }
     }
 
     private var shownHeight: RecordSheetHeight {
-        RecordSheetHeight.allCases.first { $0.detent == height } ?? .middle
+        RecordSheetHeight.allCases.first { $0.detent(compact: compact) == height } ?? .middle
+    }
+
+    private var compact: Bool { verticalSizeClass == .compact }
+
+    private func announce(_ text: (any AppText)?) {
+        guard let text else { return }
+        AccessibilityNotification.Announcement(AppStrings.string(text)).post()
     }
 
     private var live: some View {
@@ -90,8 +118,8 @@ struct RecordView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: .constant(sheetInPlace == nil)) {
                 RecordSheet(state: state, height: shownHeight, perform: perform)
-                    .presentationDetents(Set(RecordSheetHeight.allCases.map(\.detent)), selection: $height)
-                    .presentationBackgroundInteraction(.enabled(upThrough: RecordSheetHeight.middle.detent))
+                    .presentationDetents(Set(RecordSheetHeight.allCases.map { $0.detent(compact: compact) }), selection: $height)
+                    .presentationBackgroundInteraction(.enabled(upThrough: RecordSheetHeight.middle.detent(compact: compact)))
                     .presentationCornerRadius(28)
                     .interactiveDismissDisabled()
                     .sensorsSheet(state)
@@ -109,11 +137,7 @@ struct RecordView: View {
     }
 
     private func inPlaceHeight(_ height: RecordSheetHeight) -> CGFloat {
-        switch height {
-        case .down: 150
-        case .middle: 400
-        case .up: 620
-        }
+        height.points(compact: compact)
     }
 
     /// Back, the sport (once recording) and the status pill, floating over the map's top edge.
@@ -125,16 +149,14 @@ struct RecordView: View {
                 Image(.back).font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
-            .background(Color(.systemBackground), in: Circle())
-            .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+            .floatingControl(in: Circle())
             .accessibilityLabel(Text(.actionBack))
             if state.phase != .Ready {
                 Text(LabelText.shared.activityType(type: state.type.selected))
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 14)
                     .frame(minHeight: 36)
-                    .background(Color(.systemBackground), in: Capsule())
-                    .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+                    .floatingControl(in: Capsule())
             }
             Spacer()
             // One button for the whole pill: it opens Sensors (record/sensors).
@@ -220,8 +242,7 @@ private struct MapRoundButton: View {
             Image(icon, filled: true).font(.body.weight(.semibold)).frame(width: 48, height: 48)
         }
         .buttonStyle(.plain)
-        .background(Color(.systemBackground), in: Circle())
-        .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+        .floatingControl(in: Circle())
         .accessibilityLabel(label)
     }
 }
@@ -232,6 +253,9 @@ private struct RecordSheet: View {
     let height: RecordSheetHeight
     let perform: (RecordAction) -> Void
     @Environment(\.stats) private var stats
+    /// The timer's size, 60 points (44 beside a segment card) at the default text size, growing and shrinking with Dynamic Type.
+    @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 60
+    @ScaledMetric(relativeTo: .largeTitle) private var smallTimerSize: CGFloat = 44
 
     var body: some View {
         let texts = RecordTexts.shared
@@ -324,7 +348,7 @@ private struct RecordSheet: View {
     private func timer(label: (any AppText)? = nil, small: Bool = false) -> some View {
         VStack(spacing: 2) {
             Text(RecordTexts.shared.elapsed(state: state))
-                .font(.system(size: small ? 44 : 60, weight: .semibold, design: .rounded))
+                .font(.system(size: small ? smallTimerSize : timerSize, weight: .semibold, design: .rounded))
                 .foregroundStyle(state.phase == .Paused ? .secondary : .primary)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -593,6 +617,7 @@ private struct RecordSegmentCard: View {
 /// A segment just finished: what it is, then its time leading with the name beside it, and how it compared with the athlete's best.
 private struct RecordSegmentDoneCard: View {
     let row: DoneSegmentRow
+    @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 36
 
     var body: some View {
         let texts = RecordTexts.shared
@@ -600,7 +625,7 @@ private struct RecordSegmentDoneCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(texts.segmentDone).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(texts.segmentTime(row: row)).font(.system(size: 36, weight: .semibold, design: .rounded)).monospacedDigit()
+                    Text(texts.segmentTime(row: row)).font(.system(size: timeSize, weight: .semibold, design: .rounded)).monospacedDigit()
                     Text(row.name).font(.headline).lineLimit(2)
                     Spacer(minLength: 0)
                 }
@@ -692,7 +717,7 @@ private struct RecordLiveMap: View {
                 if !camera.followsUserLocation { following = false }
             }
             .onChange(of: following) { _, now in
-                if now { withAnimation { camera = .userLocation(fallback: .automatic) } }
+                if now { withMotion { camera = .userLocation(fallback: .automatic) } }
             }
         } else {
             RouteSketch { size in state.route?.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }

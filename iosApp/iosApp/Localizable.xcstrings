@@ -37346,6 +37346,17 @@
         }
       }
     },
+    "record_announce_recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording"
+          }
+        }
+      }
+    },
     "record_choose_figure" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -75,6 +75,17 @@ object RecordTexts {
     /** Said in the sheet while the recording is paused, with the time drawn muted; null otherwise. */
     fun pausedNotice(state: RecordState): AppText? = AppText.named("record_paused").takeIf { state.phase == RecordPhase.Paused }
 
+    /**
+     * What a screen reader says when the recording starts, resumes or pauses, which the native screen announces as the phase changes (the
+     * shared screen's paused notice is a live region instead): null in the other phases.
+     */
+    fun phaseAnnouncement(state: RecordState): AppText? =
+        when (state.phase) {
+            RecordPhase.Recording -> AppText.named("record_announce_recording")
+            RecordPhase.Paused -> AppText.named("record_paused")
+            else -> null
+        }
+
     val lapLabel: AppText = AppText.named("record_lap")
     val lapsTitle: AppText = AppText.named("record_laps")
     val recenter: AppText = AppText.named("record_recenter")
