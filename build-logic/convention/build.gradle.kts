@@ -55,6 +55,10 @@ gradlePlugin {
             id = "activitytracker.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("androidTest") {
+            id = "activitytracker.android.test"
+            implementationClass = "AndroidTestConventionPlugin"
+        }
         register("kmpLibrary") {
             id = "activitytracker.kmp.library"
             implementationClass = "KmpLibraryConventionPlugin"

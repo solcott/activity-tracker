@@ -1,10 +1,15 @@
+import com.android.build.api.dsl.CompileOptions
 import com.android.build.api.dsl.CompileSdkSpec
+import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.jvm.toolchain.JvmVendorSpec
+import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 
 internal const val OPT_IN_EXPERIMENTAL_TIME = "-opt-in=kotlin.time.ExperimentalTime"
@@ -45,4 +50,18 @@ internal fun Project.hasSourceSetDir(sourceSet: String): Boolean = layout.projec
 internal fun KotlinBaseExtension.amazonJdkToolchain(project: Project) = jvmToolchain {
     languageVersion.set(JavaLanguageVersion.of(project.libs.version("jdk").toInt()))
     vendor.set(JvmVendorSpec.AMAZON)
+}
+
+/** Java sources compile to [ANDROID_BYTECODE_LEVEL], as Kotlin does ([configureAndroidKotlin]). */
+internal fun CompileOptions.androidBytecodeLevel() {
+    sourceCompatibility = JavaVersion.toVersion(ANDROID_BYTECODE_LEVEL)
+    targetCompatibility = JavaVersion.toVersion(ANDROID_BYTECODE_LEVEL)
+}
+
+/** The `kotlin` extension AGP 9's built-in Kotlin registers in an Android application or test module: the toolchain and bytecode level. */
+internal fun Project.configureAndroidKotlin() {
+    extensions.configure<KotlinAndroidProjectExtension> {
+        amazonJdkToolchain(this@configureAndroidKotlin)
+        compilerOptions { jvmTarget.set(JvmTarget.fromTarget("$ANDROID_BYTECODE_LEVEL")) }
+    }
 }
