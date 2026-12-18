@@ -48,6 +48,7 @@ struct RecordView: View {
     @Environment(\.stats) private var stats
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.liveCamera) private var liveCamera
 
     init(state: RecordState, sheet: RecordSheetHeight? = nil, locationRefused: Bool? = nil) {
         self.state = state
@@ -183,7 +184,7 @@ struct RecordView: View {
                 ) {
                     takingPhoto = true
                 }
-                .disabled(!state.canTakePhoto || !UIImagePickerController.isSourceTypeAvailable(.camera))
+                .disabled(!state.canTakePhoto || (liveCamera && !UIImagePickerController.isSourceTypeAvailable(.camera)))
             }
         }
     }
@@ -838,4 +839,10 @@ extension View {
             question: SubScreenQuestion(
                 title: Text(verbatim: ""), asked: false, dismissed: {}, actions: { EmptyView() }, message: { EmptyView() }))
     }
+}
+
+extension EnvironmentValues {
+    /// Whether Record's camera button asks the device for a camera: everywhere but snapshots, which draw it as on a device that has
+    /// one. A simulator has a camera only on a Mac with one, so the button came out greyed on a CI runner (dev/ios-snapshot-tests).
+    @Entry var liveCamera = true
 }
