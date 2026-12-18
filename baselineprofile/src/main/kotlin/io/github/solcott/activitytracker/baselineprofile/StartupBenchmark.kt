@@ -15,7 +15,8 @@ import org.junit.runner.RunWith
  * minified `benchmarkRelease` with the local stack up: `./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
  * -Pandroid.testInstrumentationRunnerArguments.class=io.github.solcott.activitytracker.baselineprofile.StartupBenchmark`. On an emulator,
  * which Macrobenchmark refuses unless told, add `-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`
- * and read only the difference between the two.
+ * and read only the difference between the two. Its time to full display runs to the loaded feed, which the feed reports
+ * (`ReportDrawnWhen`); time to initial display is only the first frame.
  */
 @RunWith(AndroidJUnit4::class)
 class StartupBenchmark {
