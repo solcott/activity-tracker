@@ -7,6 +7,15 @@ struct TextFieldOptions {
     var autocorrection = true
     var contentType: UITextContentType?
     var submitLabel: SubmitLabel = .done
+
+    /// Whether the keyboard has no Return key of its own (the number and phone pads), so the field adds a Done above it to put it
+    /// away.
+    var needsDoneBar: Bool {
+        switch keyboard {
+        case .numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad: true
+        default: false
+        }
+    }
 }
 
 /// A text field over a Kotlin text field state, with its label and, when there is some, the text under it that explains it
@@ -23,6 +32,10 @@ struct TextFieldOptions {
 /// The screen holds the model, so the rest of it can read the text as it is typed (a button enabled only once there is some). The
 /// field keeps the model on the state it is given: when a presenter replaces the state object, the model moves to the new one.
 struct AppTextField: View {
+    /// Whether this field has the keyboard, so only its own Done shows over a number pad (each field's keyboard bar item would
+    /// otherwise show at once).
+    @FocusState private var focused: Bool
+
     enum Layout {
         /// The label above a filled box, for a field on its own.
         case stacked
@@ -155,6 +168,18 @@ struct AppTextField: View {
             .textContentType(options.contentType)
             .submitLabel(options.submitLabel)
             .onSubmit(onSubmit)
+            .focused($focused)
+            .toolbar {
+                if options.needsDoneBar && focused {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button(.actionDone) {
+                            focused = false
+                            onSubmit()
+                        }
+                    }
+                }
+            }
     }
 }
 
