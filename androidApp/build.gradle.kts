@@ -8,6 +8,7 @@ plugins {
     id("activitytracker.android.application")
     alias(libs.plugins.kotlin.compose)
     id("activitytracker.native.oauth")
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 // Every feature's UI, for the screenshot tests: their suite's dependency block takes dependencies, not projects.
@@ -49,6 +50,9 @@ android {
 }
 
 androidComponents {
+    // The baselineprofile plugin's nonMinifiedRelease, which the generator runs, copies release's R8 setup and turns it off the old way,
+    // which AGP 9's optimization block overrides: obfuscated, the profile names classes R8 renames differently in each release.
+    finalizeDsl { android -> android.buildTypes.named { it == "nonMinifiedRelease" }.configureEach { optimization { enable = false } } }
     // AGP registers Compose Preview tasks for every variant, not only the suite's, and they fail to configure without unit tests.
     beforeVariants(selector().withBuildType("release")) { variant -> variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true }
     onVariants { variant ->
@@ -74,15 +78,22 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.process)
+    // Installs the Baseline Profile (src/release/generated/baselineProfiles) where Play doesn't: sideloaded and benchmarked builds.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.work.runtime)
     implementation(libs.compose.components.resources)
+
     // Composables and the state writes behind each recomposition in system traces (scripts/compose-trace.sh). Debug only: its
     // receiver is exported without a permission, and it brings tracing-wire, Wire and okio.
     debugImplementation(libs.compose.runtime.tracing)
+
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+
+    // The journeys the Baseline Profile is generated from (:baselineprofile).
+    baselineProfile(projects.baselineprofile)
 }
 
 // Layoutlib renders a test JVM's screenshots in that JVM, which outgrows Test's default 512m heap. Forks split the suite's classes and
