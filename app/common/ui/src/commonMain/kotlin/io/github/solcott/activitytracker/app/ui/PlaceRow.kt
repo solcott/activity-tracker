@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -274,7 +275,9 @@ fun Modifier.selectablePlace(
     return this.highlight(selected = selected, hovered = hover.uri == key, placement = HighlightPlacement.Fill)
         .mapBrowseHover(hover, key)
         .semantics { this.selected = selected }
-        .clickable(onClickLabel = MapBrowseTexts.rowAction(selected, touch).string()) { if (touch) onTap() else onOpen() }
+        .clickable(role = Role.Button, onClickLabel = MapBrowseTexts.rowAction(selected, touch).string()) {
+            if (touch) onTap() else onOpen()
+        }
         .highlightInset(placement = HighlightPlacement.Fill)
 }
 

@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -199,7 +200,7 @@ private fun AccountCard(state: SettingsState, selected: Boolean, onClick: () -> 
         Modifier.fillMaxWidth()
             .highlight(selected = selected, placement = HighlightPlacement.Fill)
             .semantics(mergeDescendants = true) { this.selected = selected }
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .highlightInset(placement = HighlightPlacement.Fill),
         summary = SettingsTexts.accountSummary(state)?.string(),
     ) {

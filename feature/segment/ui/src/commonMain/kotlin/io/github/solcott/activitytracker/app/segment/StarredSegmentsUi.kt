@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.browse.BrowseMark
@@ -78,7 +79,7 @@ private fun StarredRow(starred: StarredSegment, canOpen: Boolean, removing: Bool
         segment?.let { AppText.written(it.currentName) } ?: AppText.named("starred_segment_unavailable"),
         segment?.let(StarredSegmentsTexts::line),
         Modifier.highlight(placement = HighlightPlacement.Fill)
-            .clickable(enabled = canOpen, onClick = onOpen)
+            .clickable(role = Role.Button, enabled = canOpen, onClick = onOpen)
             .highlightInset(clickable = canOpen, placement = HighlightPlacement.Fill),
         mark = segment?.let { BrowseMark.Line(StarredSegmentsTexts.rating(it)) },
         value = segment?.let { StarredSegmentsTexts.lengthParts(it, units) },

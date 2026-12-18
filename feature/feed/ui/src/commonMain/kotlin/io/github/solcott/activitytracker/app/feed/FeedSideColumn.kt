@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -153,7 +154,7 @@ private fun ClubLine(club: ClubViewBasic, onClick: () -> Unit) {
         Modifier.fillMaxWidth()
             .highlight(hovered = hovered, placement = HighlightPlacement.Fill)
             .hoverable(interactions)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .highlightInset(placement = HighlightPlacement.Fill),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

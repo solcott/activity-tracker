@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.DateText
@@ -43,7 +44,11 @@ fun EffortRow(
     showKind: Boolean = false,
 ) {
     Row(
-        modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Bleed).clickable(onClick = onClick).highlightInset(),
+        modifier
+            .fillMaxWidth()
+            .highlight(placement = HighlightPlacement.Bleed)
+            .clickable(role = Role.Button, onClick = onClick)
+            .highlightInset(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

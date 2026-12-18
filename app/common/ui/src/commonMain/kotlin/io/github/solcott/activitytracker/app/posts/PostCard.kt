@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -109,7 +110,9 @@ private fun RepostedBy(content: PostCardContent, text: String, onEvent: (PostEve
     Row(
         Modifier.testTag(TestTags.POST_REPOSTED_BY)
             .highlight(placement = HighlightPlacement.Bleed)
-            .clickable(onClickLabel = PostCardContent.openReposter().string()) { onEvent(PostEvent.OpenReposter(reposter)) }
+            .clickable(role = Role.Button, onClickLabel = PostCardContent.openReposter().string()) {
+                onEvent(PostEvent.OpenReposter(reposter))
+            }
             .highlightInset(compact = true),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -234,7 +237,7 @@ private fun QuotedPost(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
     Column(
         framed
             .testTag(TestTags.QUOTED_POST)
-            .clickable(onClickLabel = openLabel) { onEvent(PostEvent.OpenQuoted(quoted.uri)) }
+            .clickable(role = Role.Button, onClickLabel = openLabel) { onEvent(PostEvent.OpenQuoted(quoted.uri)) }
             .handCursor()
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -253,7 +256,7 @@ private fun QuotedPost(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
                 content.quotedLinkText().string(),
                 Modifier.testTag(TestTags.QUOTED_POST_LINK)
                     .highlight(placement = HighlightPlacement.Bleed)
-                    .clickable(onClickLabel = openLabel) { onEvent(PostEvent.OpenQuoted(link)) }
+                    .clickable(role = Role.Button, onClickLabel = openLabel) { onEvent(PostEvent.OpenQuoted(link)) }
                     .highlightInset(compact = true),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
@@ -302,7 +305,9 @@ private fun Proposal(content: PostCardContent, embed: PostEmbedView.Proposal, on
                 Text(
                     content.place()?.string().orEmpty(),
                     Modifier.highlight(placement = HighlightPlacement.Bleed)
-                        .clickable(onClickLabel = PostCardContent.openPlace().string()) { onEvent(PostEvent.Open(post)) }
+                        .clickable(role = Role.Button, onClickLabel = PostCardContent.openPlace().string()) {
+                            onEvent(PostEvent.Open(post))
+                        }
                         .highlightInset(compact = true),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.primary,

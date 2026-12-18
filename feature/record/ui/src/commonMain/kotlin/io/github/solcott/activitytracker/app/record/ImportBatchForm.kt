@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.calendar.MonthGrid
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
@@ -218,7 +219,7 @@ private fun BatchRow(
             Column(
                 Modifier.weight(1f)
                     .highlight()
-                    .clickable(enabled = enabled) { eventSink(ImportActivityEvent.ItemOpened(row.index)) }
+                    .clickable(role = Role.Button, enabled = enabled) { eventSink(ImportActivityEvent.ItemOpened(row.index)) }
                     .highlightInset(clickable = enabled),
             ) {
                 Text(ImportActivityTexts.rowTitle(row).string(), style = MaterialTheme.typography.bodyLarge)

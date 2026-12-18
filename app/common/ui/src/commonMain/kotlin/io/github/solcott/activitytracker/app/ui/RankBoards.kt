@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -117,7 +118,7 @@ fun RankRow(
             .highlight(placement = placement)
             // The athlete's own place: a "you" marker, not a selection, so it keeps its own tint inside the highlight's shape.
             .then(if (own) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = OWN_ROW_TINT)) else Modifier)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { if (own) stateDescription = you }
             .highlightInset(placement = if (placement == HighlightPlacement.Fill) placement else HighlightPlacement.Inside),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -286,7 +287,7 @@ private fun Reasons(detail: ReviewDetail) {
 @Composable
 private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null) {
     Row(
-        Modifier.fillMaxWidth().highlight().clickable(onClick = onClick).highlightInset(),
+        Modifier.fillMaxWidth().highlight().clickable(role = Role.Button, onClick = onClick).highlightInset(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

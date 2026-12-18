@@ -154,7 +154,7 @@ private fun AmenityRowItem(list: AmenityList, row: AmenityRow, modifier: Modifie
             row.title,
             row.line,
             Modifier.highlight(selected = open, placement = HighlightPlacement.Fill)
-                .clickable(onClick = select)
+                .clickable(role = Role.Button, onClick = select)
                 .clearAndSetSemantics {
                     testTag = TestTags.AMENITY_ROW
                     contentDescription = spoken

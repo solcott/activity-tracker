@@ -361,7 +361,7 @@ fun PhotoThumbTile(photo: PhotoThumb, onOpen: (() -> Unit)?, modifier: Modifier 
             Box(
                 Modifier.fillMaxSize()
                     .background(Color.Black.copy(alpha = COVER_ALPHA))
-                    .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier),
+                    .then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier),
                 Alignment.Center,
             ) {
                 Text(cover.string(), style = MaterialTheme.typography.titleMedium, color = Color.White)

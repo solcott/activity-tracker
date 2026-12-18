@@ -17,6 +17,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -63,7 +64,9 @@ fun SelectableRow(
             .highlight(selected = selected, hovered = hover.uri == key, placement = HighlightPlacement.Gutter)
             .mapBrowseHover(hover, key)
             .semantics { this.selected = selected }
-            .clickable(onClickLabel = MapBrowseTexts.rowAction(selected, touch).string()) { if (touch) onTap() else onOpen() }
+            .clickable(role = Role.Button, onClickLabel = MapBrowseTexts.rowAction(selected, touch).string()) {
+                if (touch) onTap() else onOpen()
+            }
             .highlightInset()
             .padding(start = indent),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

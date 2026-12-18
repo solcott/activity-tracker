@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -165,7 +166,7 @@ fun AmenityMapMark(glyph: AmenityGlyph, selected: Boolean, onTap: () -> Unit, mo
             .size(AMENITY_DISC)
             .shadow(MARK_SHADOW, CircleShape)
             .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .clickable(onClick = onTap)
+            .clickable(role = Role.Button, onClick = onTap)
     Box(
         if (selected) {
             disc.border(SELECTED_RING, MaterialTheme.colorScheme.primary, CircleShape)

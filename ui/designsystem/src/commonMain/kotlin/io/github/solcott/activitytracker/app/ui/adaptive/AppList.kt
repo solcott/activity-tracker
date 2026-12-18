@@ -68,7 +68,7 @@ fun AppListRow(
             .fillMaxWidth()
             .highlight(selected = selected, placement = placement)
             .semantics { this.selected = selected }
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier),
         destructive = destructive,
     ) {
         trailing?.invoke()

@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -228,7 +229,7 @@ private fun CategoryFoldRow(
         Row(
             Modifier.fillMaxWidth()
                 .highlight(placement = HighlightPlacement.Gutter)
-                .clickable(onClick = onToggle)
+                .clickable(role = Role.Button, onClick = onToggle)
                 .handCursor()
                 .semantics { stateDescription = stateText }
                 .highlightInset()

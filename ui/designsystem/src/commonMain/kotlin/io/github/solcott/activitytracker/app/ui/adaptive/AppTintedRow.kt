@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 /**
@@ -35,7 +36,7 @@ fun AppTintedRow(
             .padding(horizontal = 16.dp)
             .padding(top = 8.dp)
             .background(MaterialTheme.colorScheme.primary.copy(alpha = TINT), RoundedCornerShape(16.dp))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .then(contentModifier),
         horizontalArrangement = horizontalArrangement,

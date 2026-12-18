@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -35,11 +36,16 @@ fun AppItemRow(
 ) {
     val row =
         when {
-            placement == null -> modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            placement == null ->
+                modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             onClick == null ->
                 modifier.fillMaxWidth().highlight(placement = placement).highlightInset(clickable = false, placement = placement)
             else ->
-                modifier.fillMaxWidth().highlight(placement = placement).clickable(onClick = onClick).highlightInset(placement = placement)
+                modifier
+                    .fillMaxWidth()
+                    .highlight(placement = placement)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .highlightInset(placement = placement)
         }
     Row(row, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         leading?.invoke(this)

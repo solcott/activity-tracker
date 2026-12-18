@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -93,7 +94,7 @@ private fun TrailDetailRow(row: TrailDetail, onOpen: (String) -> Unit, onOpenSeg
     val tap =
         if (row.opens && key != null) {
             Modifier.highlight(placement = HighlightPlacement.Bleed)
-                .clickable(onClickLabel = row.label.string()) { onOpen(key) }
+                .clickable(role = Role.Button, onClickLabel = row.label.string()) { onOpen(key) }
                 .highlightInset()
         } else {
             Modifier
