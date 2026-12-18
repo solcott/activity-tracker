@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.nav.DesktopWindow
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_back
 import io.github.solcott.activitytracker.composeApp.resources.desktop_about
+import io.github.solcott.activitytracker.composeApp.resources.desktop_actual_size
 import io.github.solcott.activitytracker.composeApp.resources.desktop_close_window
 import io.github.solcott.activitytracker.composeApp.resources.desktop_copy
 import io.github.solcott.activitytracker.composeApp.resources.desktop_cut
@@ -38,6 +39,8 @@ import io.github.solcott.activitytracker.composeApp.resources.desktop_settings
 import io.github.solcott.activitytracker.composeApp.resources.desktop_show_sidebar
 import io.github.solcott.activitytracker.composeApp.resources.desktop_undo
 import io.github.solcott.activitytracker.composeApp.resources.desktop_zoom
+import io.github.solcott.activitytracker.composeApp.resources.desktop_zoom_in
+import io.github.solcott.activitytracker.composeApp.resources.desktop_zoom_out
 import io.github.solcott.activitytracker.composeApp.resources.nav_clubs
 import io.github.solcott.activitytracker.composeApp.resources.nav_feed
 import io.github.solcott.activitytracker.composeApp.resources.nav_search
@@ -54,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
  * are the app menu's ([installMacAppMenu]); elsewhere Settings… is under File and About under Help.
  */
 @Composable
-fun FrameWindowScope.AppMenuBar(desktop: DesktopWindow, state: WindowState, onClose: () -> Unit, onAbout: () -> Unit) {
+fun FrameWindowScope.AppMenuBar(desktop: DesktopWindow, state: WindowState, zoom: TextZoom, onClose: () -> Unit, onAbout: () -> Unit) {
     val commands = desktop.commands
     val mac = desktop.mac
 
@@ -103,6 +106,26 @@ fun FrameWindowScope.AppMenuBar(desktop: DesktopWindow, state: WindowState, onCl
                 DesktopCommand.ToggleSidebar,
                 // ⌃⌘S on macOS, Ctrl+Alt+S elsewhere.
                 if (mac) KeyShortcut(Key.S, ctrl = true, meta = true) else KeyShortcut(Key.S, ctrl = true, alt = true),
+            )
+            Separator()
+            // Text size, as a browser's zoom: ⌘+ (the = key, + unshifted), ⌘− and ⌘0.
+            Item(
+                stringResource(Res.string.desktop_zoom_in),
+                enabled = zoom.canZoomIn,
+                shortcut = shortcut(Key.Equals, mac),
+                onClick = zoom::zoomIn,
+            )
+            Item(
+                stringResource(Res.string.desktop_zoom_out),
+                enabled = zoom.canZoomOut,
+                shortcut = shortcut(Key.Minus, mac),
+                onClick = zoom::zoomOut,
+            )
+            Item(
+                stringResource(Res.string.desktop_actual_size),
+                enabled = !zoom.isActualSize,
+                shortcut = shortcut(Key.Zero, mac),
+                onClick = zoom::actualSize,
             )
         }
         Menu(stringResource(Res.string.desktop_menu_go)) {

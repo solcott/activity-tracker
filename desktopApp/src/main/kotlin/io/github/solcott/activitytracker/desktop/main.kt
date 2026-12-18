@@ -12,6 +12,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
@@ -67,6 +69,7 @@ fun main() {
     val saved = prefs.load()
     val opening = DesktopWindowPrefs.opening(saved, DesktopWindowPrefs.displays())
     val desktop = DesktopWindow(mac = isMac, fullWindowContent = isMac, sidebarHidden = saved?.sidebarHidden ?: false)
+    val zoom = TextZoom(dirs.data.resolve("text-zoom.properties"))
 
     application {
         // Uploads go on only while the app is open: closing mid-import asks first, unless the athlete paused imports (data/upload-queue).
@@ -95,10 +98,15 @@ fun main() {
             awtWindow = window
             SetUpWindow(state, desktop, appName)
             KeepWindowPlace(state, desktop, prefs, saved)
-            AppMenuBar(desktop, state, onClose = { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) }) {
+            AppMenuBar(desktop, state, zoom, onClose = { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) }) {
                 showAbout(appName)
             }
-            CompositionLocalProvider(LocalDesktopWindow provides desktop) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDesktopWindow provides desktop,
+                // View > Zoom scales text over the system's own font scale.
+                LocalDensity provides Density(density.density, density.fontScale * zoom.scale),
+            ) {
                 // MapLibre draws into this window's graphics context.
                 ProvideDesktopMapPresentationHost(host = rememberDesktopAwtMapPresentationHost(window)) {
                     App(graph, onImportsActive = { importsActive = it })
