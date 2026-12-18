@@ -28,6 +28,8 @@ struct ZoneStripBar: View {
 struct ZoneTimesView: View {
     let heading: any AppText
     let rows: [ZoneRow]
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -46,6 +48,7 @@ struct ZoneTimesView: View {
                         Capsule().fill(Color(.secondarySystemFill))
                             .overlay(alignment: .leading) {
                                 Capsule().fill(ZoneColors.color(row.tone))
+                                    .overlay { Capsule().strokeBorder(ZoneColors.edge(scheme), lineWidth: 1 / displayScale) }
                                     .frame(width: max(4, geometry.size.width * row.fraction))
                             }
                     }

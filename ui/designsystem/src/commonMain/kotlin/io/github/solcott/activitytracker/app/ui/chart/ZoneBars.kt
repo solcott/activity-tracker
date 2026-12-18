@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.ui.chart
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.data.chart.ZoneTone
 import kotlinx.collections.immutable.ImmutableList
@@ -51,7 +53,10 @@ fun ZoneBars(zones: ImmutableList<ZoneBar>, modifier: Modifier = Modifier) {
                         Box(
                             Modifier.fillMaxHeight()
                                 .fillMaxWidth(zone.fraction.coerceIn(MIN_BAR, 1f))
-                                .background(color, RoundedCornerShape(3.dp)),
+                                .background(color, RoundedCornerShape(3.dp))
+                                .then(
+                                    palette.edge?.let { Modifier.border(Dp.Hairline, it, RoundedCornerShape(3.dp)) } ?: Modifier,
+                                ),
                         )
                 }
                 Text(zone.time, Modifier.width(TIME_WIDTH.dp), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
@@ -94,7 +99,7 @@ fun ZoneStrip(fractions: ImmutableList<Float>, modifier: Modifier = Modifier) {
  * Training zones' fixed palette (DESIGN.md "Training zones"): Material's 400 tones on a light surface and its 300 tones on a dark one, as
  * the grade bands step, so each zone stays distinct from the surface in both themes. The iOS app's catalog colours are the same.
  */
-private class ZonePalette(private val colors: Map<ZoneTone, Color>) {
+private class ZonePalette(private val colors: Map<ZoneTone, Color>, val edge: Color? = null) {
     /** Zone [index] (0 the lowest) of [count], in the tone `ZoneTone` gives it. */
     fun color(index: Int, count: Int): Color = color(ZoneTone.of(index, count))
 
@@ -114,6 +119,9 @@ private class ZonePalette(private val colors: Map<ZoneTone, Color>) {
                     ZoneTone.Red to Color(0xFFEF5350),
                     ZoneTone.Purple to Color(0xFFAB47BC),
                 ),
+                // The lighter tones (yellow, green, grey) sit under 3:1 against a light surface, so on one each bar takes a hairline edge
+                // that does, and its length still reads (WCAG 1.4.11). The iOS app's `ZoneColors.edge` is the same.
+                edge = Color(0x73000000),
             )
 
         private val ON_DARK =

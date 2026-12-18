@@ -15,4 +15,8 @@ enum ZoneColors {
         case .Purple: Color(.zonePurple)
         }
     }
+
+    /// The hairline a zone's bar or dot takes on a light surface, where the lighter tones (yellow, green, grey) sit under 3:1 against it,
+    /// so its edge still reads (WCAG 1.4.11): black at 45%, as the shared `ZoneBars` draws it. None on a dark one.
+    static func edge(_ scheme: ColorScheme) -> Color { scheme == .light ? Color.black.opacity(0.45) : .clear }
 }

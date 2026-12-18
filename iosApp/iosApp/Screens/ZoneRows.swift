@@ -10,6 +10,7 @@ enum ZoneRows {
         let tone: ZoneTone
         let kind: ZoneKind
         let paceUnit: PaceUnit
+        @Environment(\.colorScheme) private var scheme
 
         var body: some View {
             ViewThatFits(in: .horizontal) {
@@ -33,7 +34,8 @@ enum ZoneRows {
         /// The label in the plain text colour, its zone's colour as a swatch: a yellow label wouldn't read (DESIGN.md "The Zone Palette Rule").
         private var label: some View {
             HStack(spacing: 8) {
-                Circle().fill(ZoneColors.color(tone)).frame(width: 10, height: 10)
+                Circle().fill(ZoneColors.color(tone)).overlay { Circle().strokeBorder(ZoneColors.edge(scheme), lineWidth: 0.5) }.frame(
+                    width: 10, height: 10)
                 Text(ZoneTexts.shared.label(zone: zone)).font(.subheadline.weight(.semibold))
             }
             .frame(minWidth: 56, alignment: .leading)
