@@ -8,13 +8,13 @@ enum MapSheetDetent: CaseIterable {
     /// How tall the sheet stands at this detent, from the screen's bottom, on a screen [height] points tall whose bars take [top] and
     /// [bottom] of it; [peek] is what shows at the lowest, the sheet's head when it has one. [lead] is how far a place page's lead card
     /// reaches below the sheet's top, head included (ui/card-pages): the middle detent then shows it and the top of what follows, between
-    /// the lowest detent and three quarters of the screen, so the map keeps a quarter; without one it's half the screen.
+    /// the lowest detent and three quarters of the screen, so the map keeps a quarter (nearly half on a screen under 500 points, a phone held sideways); without one it's half the screen.
     func height(in height: CGFloat, top: CGFloat, bottom: CGFloat, peek: CGFloat = MapSheetStyle.peek, lead: CGFloat? = nil) -> CGFloat {
         switch self {
         case .peek: peek + bottom
         case .middle:
             if let lead {
-                min(max(lead + MapSheetStyle.leadGap, peek + bottom), height * (1 - MapSheetStyle.minMapShare))
+                min(max(lead + MapSheetStyle.leadGap, peek + bottom), height * (1 - MapSheetStyle.mapShare(height: height)))
             } else {
                 height * MapSheetStyle.middleShare
             }
@@ -36,6 +36,13 @@ enum MapSheetStyle {
     static let leadGap: CGFloat = 60
     /// The least share of the screen the map keeps above a middle sheet sized to its lead card.
     static let minMapShare: CGFloat = 0.25
+    /// The share the map keeps on a short screen (a phone held sideways, under `shortScreen` points), where a quarter would leave only a
+    /// strip under the bars.
+    static let shortMapShare: CGFloat = 0.45
+    static let shortScreen: CGFloat = 500
+
+    /// The least share of a screen [height] points tall the map keeps above the middle detent.
+    static func mapShare(height: CGFloat) -> CGFloat { height < shortScreen ? shortMapShare : minMapShare }
     /// How far past the list's top a pull goes before the sheet follows it down.
     static let pullSlack: CGFloat = 4
     static var cornerRadius: CGFloat {
@@ -191,7 +198,7 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
                 guard moving == true else { return }
                 let landing = detentHeight(detent) - value.predictedEndTranslation.height
                 let next = MapSheetDetent.allCases.min { abs(detentHeight($0) - landing) < abs(detentHeight($1) - landing) }
-                withAnimation(.snappy) {
+                withMotion(.snappy) {
                     detent = next ?? detent
                     dragged = 0
                 }
@@ -200,7 +207,7 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
 
     /// The grabber's action for VoiceOver: up a detent, and from the top back to the bottom.
     private func cycle() {
-        withAnimation(.snappy) {
+        withMotion(.snappy) {
             detent =
                 switch detent {
                 case .peek: .middle

@@ -239,17 +239,22 @@ private fun peekPx(peekHeight: Dp?, headPx: Int?, density: Density): Float =
 /**
  * The middle sheet's top in pixels from the space's top: [middleHeight] when the screen sets one, else the head and its lead card
  * ([leadPx], the lead's bottom below the sheet's top) with [LEAD_GAP] of what follows, else [MIDDLE_SHARE] of the space. It stays at or
- * above the lowest height and leaves the map at least [MIN_MAP_SHARE].
+ * above the lowest height and leaves the map at least [MIN_MAP_SHARE], or [LIVE_MAP_SHARE] for a set height.
  */
 private fun middlePx(middleHeight: Dp?, leadPx: Int?, height: Float, peek: Float, density: Density): Float =
     with(density) {
         when {
-            middleHeight != null -> (height - middleHeight.toPx()).coerceIn(0f, height - peek)
-            leadPx != null ->
-                (height - leadPx - LEAD_GAP.toPx()).coerceIn(height * MIN_MAP_SHARE, (height - peek).coerceAtLeast(height * MIN_MAP_SHARE))
+            // A live screen's set height leaves the map a larger share, so a phone on its side or a short window still shows where
+            // the athlete is above Record's middle sheet.
+            middleHeight != null ->
+                (height - middleHeight.toPx()).coerceIn(height * LIVE_MAP_SHARE, (height - peek).coerceAtLeast(height * LIVE_MAP_SHARE))
+            leadPx != null -> (height - leadPx - LEAD_GAP.toPx()).coerceIn(height * MIN_MAP_SHARE, mapFloor(height, peek))
             else -> height * MIDDLE_SHARE
         }
     }
+
+/** The lowest the middle sheet's top goes: the lowest sheet's top, unless that would leave the map less than [MIN_MAP_SHARE]. */
+private fun mapFloor(height: Float, peek: Float): Float = (height - peek).coerceAtLeast(height * MIN_MAP_SHARE)
 
 /** Reports a lead card's place to the [MapSheetLayout] whose sheet holds it; null outside one (a wide window's pane). */
 private val LocalMapSheetLead = staticCompositionLocalOf<((LayoutCoordinates) -> Unit)?> { null }
@@ -345,6 +350,9 @@ private val LEAD_GAP = 24.dp
 
 /** The least share of the space the map keeps above a middle sheet sized to its lead card. */
 private const val MIN_MAP_SHARE = 0.25f
+
+/** The least of the space a live capture screen's map keeps above its middle sheet (Record's, in a short window). */
+private const val LIVE_MAP_SHARE = 0.45f
 
 /** How far down the map the sheet's middle height comes, as a share of the space: half, the map above and the list below. */
 private const val MIDDLE_SHARE = 0.5f
