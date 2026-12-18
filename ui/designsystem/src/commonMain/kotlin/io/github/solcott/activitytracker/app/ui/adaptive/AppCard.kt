@@ -11,6 +11,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 
@@ -37,7 +38,17 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @Composable
 fun AppCard(onClick: () -> Unit, modifier: Modifier = Modifier, onClickLabel: String? = null, content: @Composable () -> Unit) {
     Surface(
-        modifier.fillMaxWidth().clip(CardShape).clickable(onClickLabel = onClickLabel, onClick = onClick).handCursor(),
+        modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .clickable(
+                interactionSource = null,
+                indication = FocusRing.indication(CardShape),
+                onClickLabel = onClickLabel,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .handCursor(),
         shape = CardShape,
         color = AppCardColors.container,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

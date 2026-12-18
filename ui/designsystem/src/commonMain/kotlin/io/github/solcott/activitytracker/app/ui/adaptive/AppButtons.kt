@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
@@ -32,7 +33,8 @@ import kotlinx.coroutines.delay
 @Composable
 @NonRestartableComposable
 fun AppButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
-    Button(onClick, modifier, enabled = enabled, content = content)
+    val source = rememberFocusRingSource()
+    Button(onClick, modifier.focusRing(source, ButtonDefaults.shape), enabled = enabled, interactionSource = source, content = content)
 }
 
 /** A secondary action beside or instead of an [AppButton]: Edit profile, Following, Pick a file. */
@@ -44,7 +46,14 @@ fun AppSecondaryButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    OutlinedButton(onClick, modifier, enabled = enabled, content = content)
+    val source = rememberFocusRingSource()
+    OutlinedButton(
+        onClick,
+        modifier.focusRing(source, ButtonDefaults.outlinedShape),
+        enabled = enabled,
+        interactionSource = source,
+        content = content,
+    )
 }
 
 /**
@@ -59,10 +68,12 @@ fun AppDestructiveButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val error = MaterialTheme.colorScheme.error
+    val source = rememberFocusRingSource()
     OutlinedButton(
         onClick,
-        modifier,
+        modifier.focusRing(source, ButtonDefaults.outlinedShape),
         enabled = enabled,
+        interactionSource = source,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = error),
         border = BorderStroke(1.dp, if (enabled) error else error.copy(alpha = DISABLED_OUTLINE_ALPHA)),
         content = content,
@@ -78,7 +89,14 @@ fun AppTextButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    TextButton(onClick, modifier, enabled = enabled, content = content)
+    val source = rememberFocusRingSource()
+    TextButton(
+        onClick,
+        modifier.focusRing(source, ButtonDefaults.textShape),
+        enabled = enabled,
+        interactionSource = source,
+        content = content,
+    )
 }
 
 /** An icon-only action. */
@@ -92,7 +110,8 @@ fun AppIconButton(
     filled: Boolean = false,
     tint: Color = Color.Unspecified,
 ) {
-    IconButton(onClick, modifier, enabled = enabled) {
+    val source = rememberFocusRingSource()
+    IconButton(onClick, modifier.focusRing(source, CircleShape), enabled = enabled, interactionSource = source) {
         PlatformIcon(icon, contentDescription, filled = filled, tint = if (tint.isSpecified) tint else LocalContentColor.current)
     }
 }
@@ -128,7 +147,12 @@ fun AppRepeatIconButton(
             delay(REPEAT_EVERY_MS)
         }
     }
-    IconButton(onClick = { if (!held.value) step(0) }, modifier, enabled = enabled, interactionSource = source) {
+    IconButton(
+        onClick = { if (!held.value) step(0) },
+        modifier.focusRing(source, CircleShape),
+        enabled = enabled,
+        interactionSource = source,
+    ) {
         PlatformIcon(icon, contentDescription, tint = LocalContentColor.current)
     }
 }

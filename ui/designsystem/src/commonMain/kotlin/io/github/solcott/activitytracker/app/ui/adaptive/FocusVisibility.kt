@@ -44,24 +44,29 @@ val LocalFocusVisibility = staticCompositionLocalOf<FocusVisibility?> { null }
 @Composable
 fun ProvideFocusVisibility(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val visibility = remember { FocusVisibility() }
-    Box(
-        modifier
-            .pointerInput(visibility) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.type == PointerEventType.Press) visibility.fromKeyboard = false
-                    }
-                }
-            }
-            .onPreviewKeyEvent {
-                if (it.type == KeyEventType.KeyDown) visibility.fromKeyboard = true
-                false
-            },
-    ) {
+    Box(modifier.tracksFocusVisibility(visibility)) {
         CompositionLocalProvider(LocalFocusVisibility provides visibility) { content() }
     }
 }
+
+/**
+ * Follows key and pointer presses anywhere inside this element for [visibility] (its pointer presses seen before any child takes them),
+ * with no layout of its own, so a theme can put it on the surface it already draws; [visibility] is then provided as
+ * [LocalFocusVisibility].
+ */
+fun Modifier.tracksFocusVisibility(visibility: FocusVisibility): Modifier =
+    pointerInput(visibility) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.type == PointerEventType.Press) visibility.fromKeyboard = false
+                }
+            }
+        }
+        .onPreviewKeyEvent {
+            if (it.type == KeyEventType.KeyDown) visibility.fromKeyboard = true
+            false
+        }
 
 /**
  * Whether this source's control has focus that should show (`:focus-visible`): focused, and moved there by the keyboard rather than a
