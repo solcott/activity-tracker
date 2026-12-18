@@ -15,7 +15,8 @@ import UIKit
 /// Tapping or dragging sideways across it marks the nearest point and shows Kotlin's readout for it over the chart, staying where the
 /// finger left it, or inside a band the band's own ("Paused 4:12 · 56:20–1:00:32"); a mostly vertical drag scrolls the page instead and
 /// hides it (`ChartScrub`, through a UIKit pan that begins only sideways, since a
-/// SwiftUI drag over a list row takes the list's scroll). VoiceOver reads it as one element, Kotlin's description.
+/// SwiftUI drag over a list row takes the list's scroll). VoiceOver reads it as one element, Kotlin's description, and its swipe up
+/// and down steps along the line reading each point's readout.
 ///
 /// Everything it shows is the value's; this only lays it out, so a page passes a chart and a height and nothing else.
 struct LineChartView: View, Equatable {
@@ -121,6 +122,38 @@ struct LineChartView: View, Equatable {
         .frame(height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(chart.spoken))
+        // VoiceOver's swipe up and down steps along the line, reading each point's readout, as a tap or drag shows it.
+        .accessibilityValue(Text(verbatim: spokenReadout(points)))
+        .accessibilityAdjustableAction { direction in
+            guard interactive else { return }
+            step(direction, count: points.count)
+        }
+    }
+
+    /// The marked point's readout, for VoiceOver to read after the description; empty until one is marked.
+    private func spokenReadout(_ points: [LinePoint]) -> String {
+        guard let selected, Int(selected) < points.count else { return "" }
+        return AppStrings.string(chart.readouts.elements(as: (any AppText).self)[Int(selected)])
+    }
+
+    /// Moves the marked point a twentieth of the line along (at least one point), from its start or end when none is marked yet.
+    private func step(_ direction: AccessibilityAdjustmentDirection, count: Int) {
+        guard count > 0 else { return }
+        let distance = max(1, count / ChartAccessibility.steps)
+        let current = selected.map { Int($0) }
+        let next: Int
+        switch direction {
+        case .increment: next = current.map { min(count - 1, $0 + distance) } ?? 0
+        case .decrement: next = current.map { max(0, $0 - distance) } ?? count - 1
+        @unknown default: return
+        }
+        inBreak = nil
+        selected = Int32(next)
+    }
+
+    private enum ChartAccessibility {
+        /// How many steps VoiceOver takes from one end of the line to the other.
+        static let steps = 20
     }
 
     private var shape: InterpolationMethod { chart.steps ? .stepEnd : .linear }
