@@ -182,13 +182,23 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
-    fun anInviteeWithNoInboxIsToldToOpenClubsFirst() = runTest {
+    fun theInviteesInboxIsNotAskedAboutFirst() = runTest {
         val repository = repository()
         repository.create("https://host.test", draft)
-        // Their PDS has no inbox to give a credential for; the host would have taken the invite anyway and answered 200.
+        // Their PDS answers a refused reader SpaceNotFound whether or not the inbox exists, so asking would turn every invite away.
         failingWith["com.atproto.space.authorizeSpaceSync" to ""] = "SpaceNotFound"
+        val sent = repository.invite(club, bob, "Come ride")
+        assertFalse(calls.any { it.second == "com.atproto.space.getDelegationToken" && Nsid.ATGRP_INBOX in it.third }, "no inbox lookup")
+        assertTrue(calls.any { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_INVITE in it.third }, "the invite is written")
+        assertEquals(listOf(sent), repository.sentInvites(club))
+    }
+
+    @Test
+    fun aHostThatRefusesAnInviteForNoInboxSaysSo() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        failingWith["com.atproto.space.putRecord" to Nsid.ATGRP_INVITE] = "SpaceNotFound"
         assertFailsWith<ClubInboxMissingException> { repository.invite(club, bob, "Come ride") }
-        assertFalse(calls.any { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_INVITE in it.third }, "nothing written")
         assertEquals(emptyList(), repository.sentInvites(club), "nothing remembered for an invite never written")
     }
 

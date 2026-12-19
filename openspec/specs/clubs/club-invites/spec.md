@@ -14,15 +14,19 @@ An owner, admin or moderator SHALL be able to invite an athlete by handle, with 
 - **THEN** Bob's inbox space holds an invite from the club, and no repo holds a record of it
 
 ### Requirement: Who can't be invited
-The app SHALL NOT offer to invite someone already a member, or someone in a block with the inviter. For someone with no inbox space, it SHALL instead say they need to open Clubs in the app first.
+The app SHALL NOT offer to invite someone already a member, or someone in a block with the inviter. It SHALL NOT ask the invitee's PDS whether their inbox space exists before inviting: a PDS answers anyone its policy refuses `SpaceNotFound` whether or not the space exists, so asking would turn away athletes who have one. When the club's host refuses the invite because there is no inbox, the app SHALL say they need to open Clubs in the app first.
 
 #### Scenario: Already a member
 - **WHEN** Alice searches for Bob, who is already in her club, to invite
 - **THEN** the app doesn't offer to invite him
 
-#### Scenario: No inbox
-- **WHEN** Alice invites an athlete who has never opened Clubs
-- **THEN** the app says they need to open Clubs first, and no invite is written
+#### Scenario: Inbox not looked for
+- **WHEN** Alice invites Carol, who has opened Clubs, and Carol's PDS refuses Alice a credential for her inbox with `SpaceNotFound`
+- **THEN** the invite is written, and the app shows it as sent
+
+#### Scenario: Host refuses for no inbox
+- **WHEN** Alice invites an athlete who has never opened Clubs, and the club's host refuses the invite with `SpaceNotFound`
+- **THEN** the app says they need to open Clubs first, and no invite is remembered
 
 ### Requirement: The inbox is created on first use
 The first time a signed-in athlete opens Clubs, the app SHALL create their `org.atgrp.inbox` space, writable by anyone and readable only by them, unless it already exists. Failing to create it SHALL NOT block the rest of Clubs.

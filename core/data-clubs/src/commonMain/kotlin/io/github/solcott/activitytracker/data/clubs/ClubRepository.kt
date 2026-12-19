@@ -639,14 +639,14 @@ class ClubRepository(
 
     /**
      * Invites [invitee] into [club]: an `org.atgrp.invite` written as the club into their inbox, with [message] cut to the record's
-     * [InviteRecord.MAX_MESSAGE_GRAPHEMES]. Returns its URI for revoking. Their inbox is looked for first: the club's host stores the
-     * invite and answers 200 even when the invitee's PDS has no inbox to take it, so without the check an invite to someone who never
-     * opened Clubs would look sent and never arrive.
+     * [InviteRecord.MAX_MESSAGE_GRAPHEMES]. Returns its URI for revoking. Nothing asks first whether their inbox exists: their PDS answers
+     * anyone its policy refuses `SpaceNotFound`, whether or not it does, so a missing inbox and one that exists read alike, and the club's
+     * host stores the invite and answers 200 either way. An invite to someone who never opened Clubs looks sent and never arrives; only a
+     * host that refuses the write with `SpaceNotFound` makes it [ClubInboxMissingException].
      */
     suspend fun invite(club: Did, invitee: Did, message: String? = null): String {
         val rkey = Tid.next(clock)
         val inbox = spaceOf(invitee, Nsid.ATGRP_INBOX)
-        if (clients.spaces.exists(inbox) is SpaceRead.NotFound) throw ClubInboxMissingException(invitee)
         val text = message?.trim()?.let { ActivityRecord.clampText(it, InviteRecord.MAX_MESSAGE_GRAPHEMES) }?.ifEmpty { null }
         val record = InviteRecord(clock.now(), message = text)
         try {
@@ -660,7 +660,7 @@ class ClubRepository(
 
     /**
      * Invites [invitee] into [club] ([invite]) and remembers it on this account for [sentInvites]. Throws [ClubInboxMissingException] when
-     * they have no inbox yet.
+     * their host says they have no inbox yet.
      */
     suspend fun invite(club: Did, invitee: ProfileViewBasic, message: String?): SentClubInvite {
         val uri = invite(club, invitee.did, message)
