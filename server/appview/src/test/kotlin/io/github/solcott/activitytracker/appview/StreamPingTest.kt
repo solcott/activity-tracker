@@ -27,7 +27,7 @@ class StreamPingTest {
                 .use { http ->
                     val ended = runCatching {
                         withTimeout(10.seconds) {
-                            http.webSocket("ws://127.0.0.1:${server.port}/xrpc/stream") { for (frame in incoming) Unit }
+                            http.webSocket("ws://127.0.0.1:${server.port}/xrpc/stream") { for (ignored in incoming) Unit }
                         }
                     }
                     assertFalse(ended.exceptionOrNull() is TimeoutCancellationException, "the stream outlived its silent peer")
