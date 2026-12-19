@@ -115,6 +115,7 @@ class ImportPreviewPageTest {
                 ActivityFileReader { ride },
             ),
             drafts,
+            repos.auth,
         )
     }
 

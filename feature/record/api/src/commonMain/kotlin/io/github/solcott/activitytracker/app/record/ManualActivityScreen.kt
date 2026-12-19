@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.PublishesNew
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
@@ -51,6 +52,10 @@ data class ManualActivityState(
     val textsFit: Boolean = ActivityTextLimits.fits(title.text.toString(), details.description.text.toString()),
     val eventSink: (ManualActivityEvent) -> Unit,
 ) : CircuitUiState, PublishesNew {
+    /** A save refused for a permission the session lacks, as a notice with Sign in again ([ManualActivityEvent.SignInAgain]); else null. */
+    val signInAgainNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.forFailure(error)
+
     val valid: Boolean
         get() = durationEntered && textsFit
 
@@ -107,6 +112,9 @@ object ManualActivityTexts {
 }
 
 sealed interface ManualActivityEvent {
+    /** Sign in again, from the notice a refused save shows. */
+    data object SignInAgain : ManualActivityEvent
+
     data class UnitsChanged(val value: UnitSystem) : ManualActivityEvent
 
     data object Save : ManualActivityEvent

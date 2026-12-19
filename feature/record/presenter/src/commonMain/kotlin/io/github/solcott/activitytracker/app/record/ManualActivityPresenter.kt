@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.visibility.rememberNewActivityVisib
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitConversions
@@ -45,6 +46,7 @@ fun ManualActivityPresenter(
     gearChoices: GearChoices,
     defaults: ActivityDefaults,
     clock: Clock,
+    auth: AuthRepository,
 ): ManualActivityState {
     val type = typeChoices.produce(ActivityType(Sport.RUN))
     val gear = gearChoices.produce(type.selected)
@@ -88,6 +90,8 @@ fun ManualActivityPresenter(
             is ManualActivityEvent.UnitsChanged -> {
                 units = event.value
             }
+
+            ManualActivityEvent.SignInAgain -> flights.launch(ManualActivityEvent.SignInAgain) { auth.signInAgain() }
 
             ManualActivityEvent.Back -> {
                 navigator.pop()

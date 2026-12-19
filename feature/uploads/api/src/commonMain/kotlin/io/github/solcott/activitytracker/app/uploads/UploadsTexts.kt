@@ -24,15 +24,24 @@ import kotlinx.datetime.toLocalDateTime
  * (dev/shared-display-text). A day in a name or a pause is read in the [TimeZone] and beside the current [Instant] each UI passes.
  */
 object UploadsTexts {
-    /** "Waiting", "Uploading, 2 of 5", "Uploaded", "Refused by the server" or why it was skipped. */
+    /**
+     * "Waiting", "Uploading, 2 of 5", "Uploaded", "Refused by the server", "Waiting for you to sign in again" (refused for a permission the
+     * session lacks, auth/permission-sets) or why it was skipped.
+     */
     fun state(item: UploadItem): AppText =
         when (item.state) {
             UploadState.Waiting -> AppText.named("uploads_state_waiting")
             UploadState.Uploading -> AppText.named("uploads_state_uploading", AppText.whole(item.sent), AppText.whole(item.total))
             UploadState.Uploaded -> AppText.named("uploads_state_uploaded")
-            UploadState.Refused -> AppText.named("uploads_state_refused")
+            UploadState.Refused -> refusedState(item.needsSignIn)
             UploadState.Skipped -> AppText.named("uploads_state_skipped")
         }
+
+    /** A refused change's state: refused by the server, or waiting for the athlete to sign in again. */
+    fun changeState(change: RejectedChange): AppText = refusedState(change.needsSignIn)
+
+    /** Sign in again read aloud with what it sends: "Sign in again to send A like". */
+    fun signInAgain(name: AppText): AppText = AppText.named("uploads_sign_in_again_named", name)
 
     /** An item by its title, or its sport and its day in [zone]; an edit says it updates the activity ("Updating Lunch Swim"). */
     fun itemName(item: UploadItem, zone: TimeZone): AppText {
@@ -238,3 +247,7 @@ data class UploadMonth(val month: LocalDate, val total: Int, val uploaded: Int, 
     val hasRefused: Boolean
         get() = refused > 0
 }
+
+/** A refused write's state: refused by the server, or waiting for the athlete to sign in again (auth/permission-sets). */
+private fun refusedState(needsSignIn: Boolean): AppText =
+    AppText.named(if (needsSignIn) "uploads_state_needs_sign_in" else "uploads_state_refused")

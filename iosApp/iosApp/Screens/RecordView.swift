@@ -381,7 +381,11 @@ private struct RecordSheet: View {
                 state.eventSink(RecordEvent.Trim.shared)
             }
         }
-        if let error = state.error { ErrorMessage(error) }
+        if let notice = state.signInAgainNotice {
+            SignInAgainNoticeRow(notice: notice, alignment: .leading) { state.eventSink(RecordEvent.SignInAgain.shared) }
+        } else if let error = state.error {
+            ErrorMessage(error)
+        }
     }
 
     /// Pulled down, the time and distance with the main control; otherwise every control for the phase, the main one filled, with Lap
@@ -735,14 +739,14 @@ private struct RecordSaveStep: View {
     var body: some View {
         let texts = RecordTexts.shared
         Form {
-            FormErrorSection(state.error)
+            FormFailureSection(state.error, notice: state.signInAgainNotice) { state.eventSink(RecordEvent.SignInAgain.shared) }
             ActivityFormSections(
                 title: state.title, titleHint: nil, details: state.details,
                 sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected), type: state.type.selected),
                 figures: texts.finishSummary(state: state, units: stats.units), gear: state.gear, visibility: state.visibility,
                 enabled: !state.saving
             ) {
-                if let route = state.route { RouteMapView(map: route, height: 200) }
+                if let route = state.route { RouteMapView(map: route, height: 200).listRowInsets(EdgeInsets()) }
             } more: {
                 EmptyView()
             }

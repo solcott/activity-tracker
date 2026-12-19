@@ -14,7 +14,7 @@ struct RecordSnapshotTests {
         "saveStep", "onSegment", "segments", "heartRate", "heartConnecting", "heartLost", "heartNoZones", "sensorsOpen", "segmentDone",
     ]
     nonisolated private static let variants = [
-        "noPermission", "saving", "finishFailed", "run", "photosFull", "saveStepNewStrap", "onSegmentFirstTime",
+        "noPermission", "saving", "finishFailed", "permissionsSignInAgain", "run", "photosFull", "saveStepNewStrap", "onSegmentFirstTime",
     ]
 
     private static let tall = CGSize(width: 393, height: 1_500)

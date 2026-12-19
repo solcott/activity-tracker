@@ -122,6 +122,7 @@ class ImportBatchPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }
 

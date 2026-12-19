@@ -332,6 +332,8 @@ object EditActivitySamples {
                 "ticked" to ticked,
                 "saving" to twoChanges.copy(saving = true),
                 "saveFailed" to twoChanges.copy(error = UiError(UiError.Kind.SaveActivity)),
+                // A save the PDS refused for a permission the session lacks: the notice with Sign in again.
+                "permissionsSignInAgain" to twoChanges.copy(error = UiError(UiError.Kind.PermissionsSignInAgain)),
                 "confirmDiscard" to twoChanges.copy(confirmDiscard = true),
                 "confirmNarrowing" to twoChanges.copy(confirmNarrowing = true),
                 "confirmCoreCharts" to twoChanges.copy(confirmCoreCharts = Visibility.FOLLOWERS),

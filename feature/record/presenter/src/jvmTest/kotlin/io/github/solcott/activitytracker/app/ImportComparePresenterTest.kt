@@ -134,6 +134,7 @@ class ImportComparePresenterTest {
                 repos.saves,
                 BatchSaveRunner(repos.saveStore, repos.saves, repos.clients, repos.activities, repos.manager, reader),
                 TrimDrafts(),
+                repos.auth,
             )
         }
 

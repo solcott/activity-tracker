@@ -186,6 +186,8 @@
     <string name="error_unsupported_activity_file">That isn't a FIT, GPX, TCX, Shearwater, UDDF or Subsurface file</string>
     <string name="error_sign_in_start">Couldn't start sign-in</string>
     <string name="error_sign_in_complete">Sign-in failed</string>
+    <string name="error_sign_in_permissions">%1$s couldn't load Activity Tracker's permissions. Try again in a few minutes.</string>
+    <string name="error_sign_in_permissions_unnamed">Your server couldn't load Activity Tracker's permissions. Try again in a few minutes.</string>
     <string name="error_sign_in_find_account">No account found for that handle</string>
     <string name="error_sign_up_finish">Couldn't finish signing up. Sign in with your new handle</string>
     <string name="error_save_settings">Couldn't save settings</string>
@@ -222,6 +224,7 @@
     <string name="error_spaces_unsupported">Your server doesn't support private activities and details yet, so only Public is available</string>
     <string name="error_sign_in_again">Sign in again to share activities or details with Followers, Mutuals or Only me, to like or comment on activities that aren't public, to decline follow requests or invites, to add people to activities, or to block or mute accounts</string>
     <string name="action_sign_in_again">Sign in again</string>
+    <string name="error_permissions_sign_in_again">Sign in again to give Activity Tracker the permission this needs. Anything waiting to upload is kept.</string>
     <string name="notice_permissions_title">New permissions needed</string>
     <string name="error_delete_activity">Couldn't delete activity</string>
     <string name="error_delete_comment">Couldn't delete comment</string>
@@ -5294,11 +5297,13 @@
     <string name="uploads_state_uploading">Uploading, %1$s of %2$s</string>
     <string name="uploads_state_uploaded">Uploaded</string>
     <string name="uploads_state_refused">Refused by the server</string>
+    <string name="uploads_state_needs_sign_in">Waiting for you to sign in again</string>
     <string name="uploads_state_skipped">Skipped: the file couldn't be read again</string>
     <string name="uploads_cancel">Cancel</string>
     <string name="uploads_cancel_named">Cancel %1$s</string>
     <string name="uploads_send_again">Send again</string>
     <string name="uploads_send_again_named">Send %1$s again</string>
+    <string name="uploads_sign_in_again_named">Sign in again to send %1$s</string>
     <string name="uploads_import_saved">Saved %1$s</string>
     <string name="uploads_import_progress">%1$s of %2$s uploaded</string>
     <string name="uploads_import_saving">Saving %1$s of %2$s</string>

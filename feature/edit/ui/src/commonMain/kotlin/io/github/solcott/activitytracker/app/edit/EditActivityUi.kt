@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RouteMapTile
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -118,7 +119,7 @@ private fun SaveBar(state: EditActivityState, inPane: Boolean) {
     )
 }
 
-/** The three cards, then why a save failed. */
+/** A save refused for a permission the session lacks, as the notice with Sign in again; the three cards; then why a save failed. */
 @Composable
 private fun ColumnScope.Cards(state: EditActivityState) {
     val details = state.details ?: return
@@ -127,6 +128,8 @@ private fun ColumnScope.Cards(state: EditActivityState) {
     // One strip open at a time across the page, as on the activity form.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
+
+    state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditActivityEvent.SignInAgain) }) }
 
     Column {
         AppSectionHeader(EditActivityTexts.aboutTitle.string())
@@ -170,7 +173,8 @@ private fun ColumnScope.Cards(state: EditActivityState) {
     state.visibility?.let { Audience(it, state.visibilityWaiting, enabled, open) { strip -> toggle(strip) } }
     state.recording?.let { Recording(it, state.leaderboardExclusion, enabled, state.eventSink) }
         ?: state.leaderboardExclusion?.let { Recording(null, it, enabled, state.eventSink) }
-    state.error?.let { ErrorText(it) }
+    // Any other failure says why under the cards; a refused permission is the notice above them.
+    if (state.signInAgainNotice == null) state.error?.let { ErrorText(it) }
 }
 
 /** Where it was, after Title: a climb's crag and ticks (sites/crags, climbing/route-ticks), an indoor session's venue (sites/venues). */

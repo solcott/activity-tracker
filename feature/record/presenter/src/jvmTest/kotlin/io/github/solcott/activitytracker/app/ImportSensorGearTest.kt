@@ -125,6 +125,7 @@ class ImportSensorGearTest {
                 repos.saves,
                 BatchSaveRunner(repos.saveStore, repos.saves, repos.clients, repos.activities, repos.manager, ActivityFileReader { ride }),
                 TrimDrafts(),
+                repos.auth,
             )
         }
 
@@ -562,6 +563,7 @@ class ImportSensorGearTest {
                         ActivityFileReader { edgeRide(start, profile = null) },
                     ),
                     TrimDrafts(),
+                    repos.auth,
                 )
             }
     }

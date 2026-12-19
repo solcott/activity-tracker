@@ -16,6 +16,7 @@ struct ImportSnapshotTests {
     ]
     nonisolated private static let variants = [
         "page", "diveZone", "duplicate", "duplicateUploading", "duplicateChecking", "addsRecording", "tooFar", "saving", "saveFailed",
+        "permissionsSignInAgain",
         "loadFailed", "batchPreview", "batchChecking", "savedSuggestions", "pastApplying", "shared", "sharedSummaryOnly", "sharedReading",
         "sharedReadFailed",
     ]

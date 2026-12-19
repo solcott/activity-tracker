@@ -39,6 +39,7 @@ import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CragChange
 import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.VenueChange
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
@@ -85,6 +86,7 @@ fun EditActivityPresenter(
     routePicks: RoutePicks,
     venuePicks: VenuePicks,
     locator: PlaceLocator,
+    auth: AuthRepository,
 ): EditActivityState {
     val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
@@ -253,6 +255,8 @@ fun EditActivityPresenter(
             EditActivityEvent.ConfirmCoreCharts -> visibility.coreChartsAnswered(confirmed = true, saveLoaded)
 
             EditActivityEvent.CancelCoreCharts -> visibility.coreChartsAnswered(confirmed = false, saveLoaded)
+
+            EditActivityEvent.SignInAgain -> flights.launch(EditActivityEvent.SignInAgain) { auth.signInAgain() }
 
             EditActivityEvent.Back -> discard.back(changes.isNotEmpty(), saving = flights.isRunning(EditActivityEvent.Save))
 

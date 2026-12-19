@@ -228,6 +228,8 @@ object RecordSamples {
                 "noPermission" to state(RecordingState.Status.Idle, GpsSignal.Searching).copy(hasPermission = false, position = null),
                 "saving" to saveStep.copy(saving = true),
                 "finishFailed" to saveStep.copy(error = UiError(UiError.Kind.SaveActivity)),
+                // A save the PDS refused for a permission the session lacks: the notice with Sign in again.
+                "permissionsSignInAgain" to saveStep.copy(error = UiError(UiError.Kind.PermissionsSignInAgain)),
                 "run" to recording.copy(type = ActivityTypeField(ActivityType(Sport.RUN), typeField.quickTypes)),
                 "photosFull" to recording.copy(photoCount = MAX_PHOTOS),
                 // A segment the athlete has never ridden: the distance to go instead of a gap.
@@ -318,6 +320,8 @@ object ManualActivitySamples {
                 "noSubSports" to full.copy(type = ActivityTypeField(ActivityType(Sport.YOGA), typeField.quickTypes)),
                 // Past the description's limit: its counter in the error colour, and Save held back.
                 "tooLong" to full.copy(details = manualDetails(LONG_DESCRIPTION), textsFit = false),
+                // A save the PDS refused for a permission the session lacks: the notice with Sign in again.
+                "permissionsSignInAgain" to full.copy(error = UiError(UiError.Kind.PermissionsSignInAgain)),
             )
         }
 }
@@ -597,6 +601,8 @@ object ImportActivitySamples {
                 "tooFar" to read.copy(addsRecording = true, addingTo = lunchLoop, tooFarFromTarget = true),
                 "saving" to read.copy(saving = true),
                 "saveFailed" to read.copy(error = UiError(UiError.Kind.SaveActivity)),
+                // A save the PDS refused for a permission the session lacks: the notice with Sign in again.
+                "permissionsSignInAgain" to read.copy(error = UiError(UiError.Kind.PermissionsSignInAgain)),
                 "loadFailed" to state(false, null).copy(error = UiError(UiError.Kind.ReadActivityFile)),
                 // Bringing another app's shared workout in (feed/formy-adoption): read from its file, or only its summary.
                 "shared" to

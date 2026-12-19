@@ -31,6 +31,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.offsetAt
 import kotlinx.serialization.json.JsonObject
@@ -54,6 +55,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val initial = awaitItem()
@@ -117,6 +119,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val initial = awaitItem()
@@ -147,6 +150,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val initial = awaitItem()
@@ -182,6 +186,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val initial = awaitItem()
@@ -208,6 +213,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val initial = awaitItem()
@@ -233,6 +239,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ManualActivityEvent.UnitsChanged(UnitSystem.Metric))
@@ -264,6 +271,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val form = awaitItem()
@@ -296,6 +304,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val initial = awaitUntil { it.type.quickTypes.isNotEmpty() }
@@ -323,6 +332,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val next = awaitUntil { it.type.quickTypes.firstOrNull() == gravel }
@@ -345,6 +355,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -378,6 +389,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -410,6 +422,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -437,6 +450,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val form = awaitItem()
@@ -465,11 +479,33 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val form = awaitItem()
             assertFalse(form.visibility.canChoose)
             assertFalse(form.visibility.spacesUnsupported, "the PDS supports spaces: signing in again lifts it")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun signInAgainFromTheNoticeEndsTheSessionForANewSignIn() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf({
+            ManualActivityPresenter(
+                FakeNavigator(ManualActivityScreen),
+                repos.activities,
+                repos.units,
+                repos.typeChoices,
+                repos.gearChoices,
+                repos.defaults,
+                Clock.System,
+                repos.auth,
+            )
+        }) {
+            awaitItem().eventSink(ManualActivityEvent.SignInAgain)
+            repos.auth.session.first { it == null }
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -488,6 +524,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             var state = awaitUntil { it.visibility.tierOf(DetailCategory.START_TIME) != null }
@@ -541,6 +578,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             awaitItem().type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RIDE)))
@@ -601,6 +639,7 @@ class ManualActivityPresenterTest {
                 repos.gearChoices,
                 repos.defaults,
                 Clock.System,
+                repos.auth,
             )
         }) {
             val ready = awaitUntil(until)

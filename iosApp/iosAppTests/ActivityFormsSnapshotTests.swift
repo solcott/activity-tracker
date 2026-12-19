@@ -13,12 +13,13 @@ import Testing
 struct ActivityFormsSnapshotTests {
     nonisolated private static let editSamples = ["loading", "failed", "loaded"]
     nonisolated private static let editVariants = [
-        "full", "twoChanges", "dive", "noRecording", "pastLimit", "saving", "saveFailed", "confirmDiscard", "confirmNarrowing",
+        "full", "twoChanges", "dive", "noRecording", "pastLimit", "saving", "saveFailed", "permissionsSignInAgain", "confirmDiscard",
+        "confirmNarrowing",
         "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker", "ticked",
         "venuePicker", "venuePickerNearby", "venuePickerDenied",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
-    nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong"]
+    nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong", "permissionsSignInAgain"]
     nonisolated private static let siteSamples = ["loading", "failed", "loaded", "invalid", "insideZone", "duplicate"]
     nonisolated private static let siteVariants = [
         "namesDive", "publishing", "limitReached", "checkFailed", "noPosition", "nameOpen", "visibilityOpen", "createSpot",

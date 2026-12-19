@@ -11,6 +11,15 @@ import kotlinx.collections.immutable.persistentListOf
 object LoginTexts {
     /** The step of signing in that failed and, when the reason is one worth saying, why (ui/error-messages). */
     fun failure(status: AuthStatus.Failed): AppText =
+        if (status.stage == AuthStatus.Stage.LoadPermissions) {
+            // Named by its server, with no reason: it's the server's to fix, and later.
+            status.host?.let { AppText.named("error_sign_in_permissions", AppText.written(it)) }
+                ?: AppText.named("error_sign_in_permissions_unnamed")
+        } else {
+            stageFailure(status)
+        }
+
+    private fun stageFailure(status: AuthStatus.Failed): AppText =
         ErrorTexts.failure(
             AppText.named(
                 when (status.stage) {
@@ -18,6 +27,7 @@ object LoginTexts {
                     AuthStatus.Stage.Complete -> "error_sign_in_complete"
                     AuthStatus.Stage.FindAccount -> "error_sign_in_find_account"
                     AuthStatus.Stage.FinishSignUp -> "error_sign_up_finish"
+                    AuthStatus.Stage.LoadPermissions -> "error_sign_in_complete"
                 },
             ),
             status.reason,

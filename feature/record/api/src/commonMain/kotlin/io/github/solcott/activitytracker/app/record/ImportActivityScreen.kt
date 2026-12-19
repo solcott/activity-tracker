@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.activityfile.ExportKind
 import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.activityfile.SkipReason
 import io.github.solcott.activitytracker.app.PublishesNew
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
@@ -131,6 +132,10 @@ data class ImportActivityState(
     val shared: SharedImport? = null,
     val eventSink: (ImportActivityEvent) -> Unit,
 ) : CircuitUiState, PublishesNew {
+    /** A save refused for a permission the session lacks, as a notice with Sign in again ([ImportActivityEvent.SignInAgain]); else null. */
+    val signInAgainNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.forFailure(error)
+
     /** Files have been read: the screen offers Choose other files, and errors are saving's. */
     val picked: Boolean
         get() = preview != null || batch != null
@@ -547,6 +552,9 @@ data class ImportClock(
 @Immutable data class TimeZoneOption(val id: String, val offset: String)
 
 sealed interface ImportActivityEvent {
+    /** Sign in again, from the notice a refused save shows. */
+    data object SignInAgain : ImportActivityEvent
+
     /** Opens the trim screen on the single file's activity ([ImportActivityState.trim]). */
     data object Trim : ImportActivityEvent
 

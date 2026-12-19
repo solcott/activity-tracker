@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.ui.LiveMap
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.MapSheetLayout
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.activityTypeLabel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -239,7 +240,9 @@ internal fun SaveStep(state: RecordState, modifier: Modifier = Modifier) {
         onPublish = { state.eventSink(RecordEvent.Save) },
         modifier = modifier.testTag(RecordTags.SAVE_STEP),
     ) {
-        state.error?.let { ErrorText(it) }
+        // A save refused for a permission the session lacks offers Sign in again; any other failure is the error's text.
+        state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(RecordEvent.SignInAgain) }) }
+            ?: state.error?.let { ErrorText(it) }
         ActivityForm(
             title = state.title,
             titlePlaceholder = null,

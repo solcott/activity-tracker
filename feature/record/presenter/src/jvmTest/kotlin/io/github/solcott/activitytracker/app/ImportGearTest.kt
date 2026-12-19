@@ -89,6 +89,7 @@ class ImportGearTest {
                     ActivityFileReader { ride },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("ride.fit", bytes))

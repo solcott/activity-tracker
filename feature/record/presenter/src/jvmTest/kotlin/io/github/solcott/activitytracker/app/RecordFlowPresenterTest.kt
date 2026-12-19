@@ -82,6 +82,7 @@ class RecordFlowPresenterTest {
             LiveSegmentSource.None,
             NoSensors,
             repos.newDeviceChoices,
+            repos.auth,
         )
     }
 

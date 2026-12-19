@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.data.activity.trim.TrimSuggestion
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
@@ -83,6 +84,7 @@ fun RecordPresenter(
     liveSegments: LiveSegmentSource,
     sensors: SensorSession,
     newDeviceChoices: NewDeviceChoices,
+    auth: AuthRepository,
 ): RecordState {
     val did = profiles.did
     val recording by recorder.state.collectAsState()
@@ -397,6 +399,8 @@ fun RecordPresenter(
                         .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveActivity, e) }
                 }
             }
+
+            RecordEvent.SignInAgain -> flights.launch(RecordEvent.SignInAgain) { auth.signInAgain() }
 
             RecordEvent.Back -> {
                 // Back from the Save step returns to the Finish question with the recording kept.

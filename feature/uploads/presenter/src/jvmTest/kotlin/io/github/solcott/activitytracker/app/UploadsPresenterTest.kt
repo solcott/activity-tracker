@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.uploads.UploadsEvent
 import io.github.solcott.activitytracker.app.uploads.UploadsPresenter
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.app.uploads.UploadsState
+import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.data.activity.ImportSaveStatus
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
@@ -38,10 +39,12 @@ import io.ktor.http.headersOf
 import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 /**
@@ -69,13 +72,13 @@ class UploadsPresenterTest {
             },
         )
 
-    /** A waiting activity at [rkey], of the import [batchId] if given, with [writes] queued. */
+    /** A waiting activity at [rkey], of the import [batchId] if given, with [writes] queued, the first refused with [rejected] if given. */
     private suspend fun AppDatabase.waiting(
         rkey: String,
         title: String,
         batchId: String? = null,
         writes: Int = 2,
-        rejected: Boolean = false,
+        rejected: String? = null,
     ) {
         uploads()
             .queued(
@@ -105,7 +108,7 @@ class UploadsPresenterTest {
                             bulk = batchId != null,
                         ),
                     )
-            if (rejected && it == 0) outbox().markRejected(id, at = 1, error = "refused")
+            if (rejected != null && it == 0) outbox().markRejected(id, at = 1, error = rejected)
         }
     }
 
@@ -114,8 +117,15 @@ class UploadsPresenterTest {
         location: LocationTracker = FakeLocationTracker(),
         seed: suspend AppDatabase.() -> Unit,
         block: suspend ReceiveTurbine<UploadsState>.(AppDatabase, SessionClients) -> Unit,
+    ) = presenterTest(navigator, location, seed) { db, clients, _ -> block(db, clients) }
+
+    private suspend fun presenterTest(
+        navigator: FakeNavigator = FakeNavigator(UploadsScreen),
+        location: LocationTracker = FakeLocationTracker(),
+        seed: suspend AppDatabase.() -> Unit,
+        block: suspend ReceiveTurbine<UploadsState>.(AppDatabase, SessionClients, OAuthSessionManager) -> Unit,
     ) {
-        val (db, _, clients) = signedInTestSession(http)
+        val (db, sessions, clients) = signedInTestSession(http)
         db.seed()
         val likes = LocalLikes()
         val rejected =
@@ -126,7 +136,8 @@ class UploadsPresenterTest {
                 setOf(FeedDiscards(FeedRepository(db, clients, likes, Logger), likes, db)),
             )
         val uploads = UploadQueue(db, clients, rejected, Clock.System, testImportSaves(db))
-        presenterTestOf({ UploadsPresenter(navigator, uploads, location) }) { block(db, clients) }
+        val auth = testAuthRepository(sessions, db, http)
+        presenterTestOf({ UploadsPresenter(navigator, uploads, location, auth) }) { block(db, clients, sessions) }
     }
 
     @Test
@@ -182,7 +193,7 @@ class UploadsPresenterTest {
     @Test
     fun aDoubleTappedSendAgainSendsOnce() = runTest {
         gate = CompletableDeferred()
-        presenterTest(seed = { waiting("3kown", "Morning run", writes = 1, rejected = true) }) { _, _ ->
+        presenterTest(seed = { waiting("3kown", "Morning run", writes = 1, rejected = "refused") }) { _, _ ->
             val state = awaitUntil { it.content.data?.own?.singleOrNull()?.state == UploadState.Refused }
             state.eventSink(UploadsEvent.SendAgain("3kown"))
             state.eventSink(UploadsEvent.SendAgain("3kown"))
@@ -190,6 +201,25 @@ class UploadsPresenterTest {
 
             awaitUntil { it.content.data?.finished?.size == 1 }
             assertEquals(1, puts.size, "a second tap while the first runs sends nothing")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSaveRefusedForAMissingScopeOffersSignInAgainAndKeepsItsWrites() = runTest {
+        val scopeMissing = "${OutboxProcessor.NEEDS_SIGN_IN_ERROR}: Missing required scope \"repo:${Nsid.FEED_ACTIVITY}?action=create\""
+        presenterTest(
+            seed = { waiting("3kown", "Morning run", writes = 2, rejected = scopeMissing) },
+        ) { db, _, sessions ->
+            val state = awaitUntil { it.content.data?.own?.singleOrNull()?.needsSignIn == true }
+            val item = state.content.data!!.own.single()
+            assertTrue(state.offersSignInAgain(item))
+            assertFalse(state.offersSendAgain(item), "Send again would only be refused again")
+            assertFalse(state.offersCancel(item), "it waits for the athlete to sign in, never discarded here")
+
+            state.eventSink(UploadsEvent.SignInAgain)
+            sessions.session.first { it == null }
+            assertEquals(2, db.outbox().pending(did).size, "signing in again keeps what waits to upload")
             cancelAndIgnoreRemainingEvents()
         }
     }

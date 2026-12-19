@@ -17,7 +17,18 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
  * unreadable reply), never the exception's message. Here rather than beside [UiError] because classifying needs the atproto client's
  * exceptions, which the screen contracts never see.
  */
-fun UiError.Companion.of(kind: UiError.Kind, cause: Throwable): UiError = UiError(kind, cause.toDataError())
+fun UiError.Companion.of(kind: UiError.Kind, cause: Throwable): UiError =
+    if (cause.isPermissionMissing) UiError(UiError.Kind.PermissionsSignInAgain) else UiError(kind, cause.toDataError())
+
+/**
+ * Whether the athlete's PDS refused this call for a permission outside their spaces that the session wasn't granted (auth/permission-sets):
+ * a repo write, a blob upload or service auth. The PDS names the scope it wanted; a missing `space:` one is [UiError.Kind.SignInAgain]'s.
+ */
+private val Throwable.isPermissionMissing: Boolean
+    get() =
+        this is XrpcException &&
+            error == SpaceErrors.SCOPE_MISSING &&
+            message.orEmpty().substringAfter("Missing required scope \"", missingDelimiterValue = "space:").let { !it.startsWith("space:") }
 
 /**
  * [cause] as a [UiError] of [kind], except that a session without access to the athlete's spaces is told to sign in again, one whose PDS
@@ -27,7 +38,7 @@ fun UiError.Companion.of(kind: UiError.Kind, cause: Throwable): UiError = UiErro
  */
 fun uiErrorOf(kind: UiError.Kind, cause: Throwable): UiError =
     when {
-        cause is XrpcException && cause.error == SpaceErrors.SCOPE_MISSING -> UiError(UiError.Kind.SignInAgain)
+        cause is XrpcException && cause.error == SpaceErrors.SCOPE_MISSING -> UiError.of(UiError.Kind.SignInAgain, cause).signInAgain()
         cause is SpacesUnsupportedException -> UiError(UiError.Kind.SpacesUnsupported)
         cause is PendingWritesException -> UiError(UiError.Kind.WritesPending)
         cause is AlreadyBroughtInException -> UiError(UiError.Kind.AlreadyBroughtIn)
@@ -38,3 +49,9 @@ fun uiErrorOf(kind: UiError.Kind, cause: Throwable): UiError =
         cause is ClubMembersPrivateException -> UiError(UiError.Kind.ClubMembersPrivate)
         else -> UiError.of(kind, cause)
     }
+
+/**
+ * A missing scope as the notice for it: a refused permission outside the spaces keeps its own kind, a space's is
+ * [UiError.Kind.SignInAgain].
+ */
+private fun UiError.signInAgain(): UiError = if (kind == UiError.Kind.PermissionsSignInAgain) this else UiError(UiError.Kind.SignInAgain)

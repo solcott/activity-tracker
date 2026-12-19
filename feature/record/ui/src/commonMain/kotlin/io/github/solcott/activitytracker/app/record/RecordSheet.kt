@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -252,7 +253,9 @@ internal fun FinishSheet(state: RecordState, modifier: Modifier = Modifier) {
         Figures(RecordTexts.finishSummary(state, units).toImmutableList())
         RecordTexts.photosTaken(state)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
         state.trim?.let { TrimOfferRow(it, onClick = { state.eventSink(RecordEvent.Trim) }, enabled = !state.saving) }
-        state.error?.let { ErrorText(it) }
+        // A save refused for a permission the session lacks offers Sign in again; any other failure is the error's text.
+        state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(RecordEvent.SignInAgain) }) }
+            ?: state.error?.let { ErrorText(it) }
     }
 }
 

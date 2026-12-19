@@ -101,6 +101,7 @@ class ImportActivityNotesTest {
                     ActivityFileReader { run.copy(notes = "Turtle at the wall") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Dive.fit", bytes))
@@ -146,6 +147,7 @@ class ImportActivityNotesTest {
                     ActivityFileReader { run.copy(notes = "Turtle at the wall") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Dive.fit", bytes))

@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PublishBar
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -202,7 +203,10 @@ internal fun PickSection(state: ImportActivityState, onPick: () -> Unit, modifie
         }
         // Before a file is read an error is reading's; after, one file's saving, at the top of the page as the edit forms show theirs. A
         // batch's shows under its bar.
-        if (state.panel != ImportPanel.Batch) state.error?.let { ErrorText(it) }
+        // A save refused for a permission the session lacks offers Sign in again; any other failure is the error's text.
+        if (state.panel != ImportPanel.Batch)
+            (state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(ImportActivityEvent.SignInAgain) }) }
+                ?: state.error?.let { ErrorText(it) })
         if (!picked) {
             state.savingImport?.let { SavingImportCard(it) { state.eventSink(ImportActivityEvent.Saved.ViewUploads) } }
             state.stoppedImports.forEach { stopped ->

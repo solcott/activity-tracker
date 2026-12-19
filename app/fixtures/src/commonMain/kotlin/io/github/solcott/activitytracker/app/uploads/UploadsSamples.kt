@@ -155,6 +155,22 @@ object UploadsSamples {
                 ),
             )
 
+    /**
+     * Saves the PDS refused for a permission the session lacks (auth/permission-sets): an activity of the athlete's own and a like, each
+     * offering Sign in again in place of Send again and Cancel, beside a like refused for another reason.
+     */
+    val needsSignIn: UploadsState
+        get() =
+            loaded(
+                emptyView.copy(
+                    own =
+                        listOf(
+                            item(5, UploadState.Refused, title = "Morning ride", startedAt = Fixed.STARTED_AT).copy(needsSignIn = true),
+                        ),
+                    refusedOther = listOf(refusedLike.copy(rkey = "3klike2", holdKey = "3klike2", needsSignIn = true), refusedLike),
+                ),
+            )
+
     /** Nothing left to upload: the import done overnight and a finished recording. */
     val finished: UploadsState
         get() =
@@ -245,6 +261,7 @@ object UploadsSamples {
                     "importExpanded" to importExpanded,
                     "paused" to paused,
                     "refused" to refused,
+                    "needsSignIn" to needsSignIn,
                     "finished" to finished,
                     "saving" to saving,
                     "stopped" to stopped,

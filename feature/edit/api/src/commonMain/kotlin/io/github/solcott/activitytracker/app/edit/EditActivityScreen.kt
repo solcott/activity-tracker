@@ -7,6 +7,7 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.ChangeTexts
 import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.CragField
@@ -86,6 +87,10 @@ data class EditActivityState(
     val visibilityWaiting: Boolean = false,
     val eventSink: (EditActivityEvent) -> Unit,
 ) : CircuitUiState, SavesChanges, DiscardsChanges {
+    /** A save refused for a permission the session lacks, as a notice with Sign in again ([EditActivityEvent.SignInAgain]); else null. */
+    val signInAgainNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.forFailure(error)
+
     override fun back() = eventSink(EditActivityEvent.Back)
 
     override fun discard() = eventSink(EditActivityEvent.Discard)
@@ -118,6 +123,9 @@ data class EditActivityState(
 }
 
 sealed interface EditActivityEvent {
+    /** Sign in again, from the notice a refused save shows. */
+    data object SignInAgain : EditActivityEvent
+
     data object Save : EditActivityEvent
 
     /** Leaves, or asks first ([EditActivityState.confirmDiscard]) when there are unsaved changes. */

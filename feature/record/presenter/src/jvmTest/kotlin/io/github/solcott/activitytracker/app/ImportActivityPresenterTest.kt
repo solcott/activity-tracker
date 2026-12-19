@@ -543,6 +543,7 @@ class ImportActivityPresenterTest {
                     ActivityFileReader(decoder),
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("good.fit", bytes))
@@ -576,5 +577,6 @@ class ImportActivityPresenterTest {
             repos.saves,
             BatchSaveRunner(repos.saveStore, repos.saves, repos.clients, repos.activities, repos.manager, reader),
             TrimDrafts(),
+            repos.auth,
         )
 }

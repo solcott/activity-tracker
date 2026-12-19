@@ -88,6 +88,7 @@ class RecordHeartPresenterTest {
                 LiveSegmentSource.None,
                 session,
                 repos.newDeviceChoices,
+                repos.auth,
             )
         }
     }

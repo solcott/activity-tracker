@@ -23,9 +23,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.uploads_cancel
 import io.github.solcott.activitytracker.composeApp.resources.uploads_send_again
-import io.github.solcott.activitytracker.composeApp.resources.uploads_state_refused
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.UploadItem
 import io.github.solcott.activitytracker.data.activity.UploadState
@@ -59,6 +59,7 @@ internal fun ItemRow(item: UploadItem, state: UploadsState) {
             if (rkey != null && state.offersSendAgain(item)) {
                 SendAgainButton(name, busy) { state.eventSink(UploadsEvent.SendAgain(rkey)) }
             }
+            if (state.offersSignInAgain(item)) SignInAgainButton(name) { state.eventSink(UploadsEvent.SignInAgain) }
             if (rkey != null && state.offersCancel(item)) CancelButton(name, busy) { state.eventSink(UploadsEvent.Cancel(rkey)) }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -73,10 +74,15 @@ internal fun RefusedChangeRow(change: RejectedChange, state: UploadsState) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name.string(), style = MaterialTheme.typography.bodyLarge)
-                Detail(stringResource(Res.string.uploads_state_refused), error = true)
+                Detail(UploadsTexts.changeState(change).string(), error = true)
             }
-            SendAgainButton(name, busy) { state.eventSink(UploadsEvent.SendAgain(change.holdKey)) }
-            CancelButton(name, busy) { state.eventSink(UploadsEvent.Cancel(change.holdKey)) }
+            if (change.needsSignIn) {
+                // Held until a new session sends it: nothing to retry or discard here (auth/permission-sets).
+                SignInAgainButton(name) { state.eventSink(UploadsEvent.SignInAgain) }
+            } else {
+                SendAgainButton(name, busy) { state.eventSink(UploadsEvent.SendAgain(change.holdKey)) }
+                CancelButton(name, busy) { state.eventSink(UploadsEvent.Cancel(change.holdKey)) }
+            }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -87,6 +93,14 @@ private fun SendAgainButton(name: AppText, busy: Boolean, onClick: () -> Unit) {
     val description = UploadsTexts.sendAgain(name).string()
     AppTextButton(onClick = onClick, Modifier.semantics { contentDescription = description }, enabled = !busy) {
         Text(stringResource(Res.string.uploads_send_again))
+    }
+}
+
+@Composable
+private fun SignInAgainButton(name: AppText, onClick: () -> Unit) {
+    val description = UploadsTexts.signInAgain(name).string()
+    AppTextButton(onClick = onClick, Modifier.semantics { contentDescription = description }) {
+        Text(stringResource(Res.string.action_sign_in_again))
     }
 }
 

@@ -22,7 +22,7 @@ struct ManualActivityView: View {
     var body: some View {
         let enabled = !state.saving
         Form {
-            FormErrorSection(state.error)
+            FormFailureSection(state.error, notice: state.signInAgainNotice) { state.eventSink(ManualActivityEvent.SignInAgain.shared) }
             // The shared activity form (ui/card-pages): the typed figures in its figures card, then Photos and the strips.
             ActivityFormSections(
                 title: state.title, titleHint: nil, details: state.details,

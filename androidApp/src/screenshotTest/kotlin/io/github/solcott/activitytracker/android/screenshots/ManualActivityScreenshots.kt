@@ -22,4 +22,7 @@ private fun ManualActivityStates(@PreviewParameter(ManualActivityStates::class) 
     ScreenPreview { ManualActivityUi(state) }
 }
 
-class ManualActivityStates : OtherSamples<ManualActivityState>(ManualActivitySamples.all)
+class ManualActivityStates :
+    OtherSamples<ManualActivityState>(
+        ManualActivitySamples.all + ManualActivitySamples.variants.filterKeys { it == "permissionsSignInAgain" },
+    )

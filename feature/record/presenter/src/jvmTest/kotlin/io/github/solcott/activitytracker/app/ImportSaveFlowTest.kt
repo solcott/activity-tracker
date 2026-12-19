@@ -102,6 +102,7 @@ class ImportSaveFlowTest {
                 repos.saves,
                 runner,
                 TrimDrafts(),
+                repos.auth,
             )
         }
 

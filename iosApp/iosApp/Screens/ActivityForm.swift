@@ -18,7 +18,7 @@ extension ActivityFormSport where Picker == EmptyView {
 
 /// One activity form for every way an activity comes in (DESIGN.md "Activity form"; the shared `ActivityForm`), as sections of a grouped
 /// `Form`: Save after a recording, Manual activity, a single-file import and Edit. In order:
-/// 1. the activity's map over its figures (figures only when it has no route);
+/// 1. the activity's map over its figures (figures only when it has no route), the map edge to edge by its own zero row insets;
 /// 2. Photos, with Add up to the activity's limit;
 /// 3. strips for the sport, the title and description, the gear and who sees it, each a `StripLabel` summing its value up in a line,
 ///    opening in place (gear opens its sheet).
@@ -65,7 +65,8 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
     var body: some View {
         if Map.self != EmptyView.self || !figures.isEmpty {
             Section {
-                map().listRowInsets(EdgeInsets())
+                // A map runs edge to edge by its own `listRowInsets`; figures typed in this card keep the form's insets.
+                map()
                 if !figures.isEmpty {
                     FigureRow(figures, spacing: 16).padding(.vertical, 4)
                 }

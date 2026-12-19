@@ -32,6 +32,7 @@ object LoginSamples {
                 "waiting" to state(AuthStatus.WaitingForBrowser),
                 "expiredFailed" to state(AuthStatus.Failed(AuthStatus.Stage.Start, DataError.Network), expired = Expiry(recording = true)),
                 "signUpFailed" to state(AuthStatus.Failed(AuthStatus.Stage.FinishSignUp), handle = ""),
+                "permissionsFailed" to state(AuthStatus.Failed(AuthStatus.Stage.LoadPermissions, host = "bsky.social")),
                 "shared" to state(AuthStatus.Idle, handle = "").copy(shared = SharedPage.Activity),
             )
 }

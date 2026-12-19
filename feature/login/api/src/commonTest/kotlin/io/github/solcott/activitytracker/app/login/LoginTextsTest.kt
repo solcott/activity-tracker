@@ -18,6 +18,19 @@ class LoginTextsTest {
     }
 
     @Test
+    fun aServerThatCantLoadThePermissionsIsNamedWithNoReason() {
+        // auth/permission-sets: the server's to fix, so no reason follows even when one was classified.
+        assertEquals(
+            AppText.named("error_sign_in_permissions", AppText.written("pds.example")),
+            LoginTexts.failure(AuthStatus.Failed(AuthStatus.Stage.LoadPermissions, DataError.Network, host = "pds.example")),
+        )
+        assertEquals(
+            AppText.named("error_sign_in_permissions_unnamed"),
+            LoginTexts.failure(AuthStatus.Failed(AuthStatus.Stage.LoadPermissions)),
+        )
+    }
+
+    @Test
     fun aReasonWorthSayingFollowsWhatFailed() =
         assertEquals(
             AppText.named("error_with_reason", AppText.named("error_sign_in_start"), AppText.named("error_reason_unreachable")),

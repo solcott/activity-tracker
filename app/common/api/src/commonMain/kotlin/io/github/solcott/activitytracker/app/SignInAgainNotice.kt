@@ -16,12 +16,19 @@ data class SignInAgainNotice(val error: UiError, val offersSignInAgain: Boolean)
             val shown = error ?: UiError(kind)
             return SignInAgainNotice(shown, offersSignInAgain = needsSignIn || shown.asksSignInAgain)
         }
+
+        /**
+         * The notice for a form whose save failed with [error], only when that failure asks to sign in again (design.md D5 of
+         * oauth-permission-sets): any other failure stays the form's error text.
+         */
+        fun forFailure(error: UiError?): SignInAgainNotice? =
+            error?.takeIf { it.asksSignInAgain }?.let { SignInAgainNotice(it, offersSignInAgain = true) }
     }
 }
 
 /**
- * Whether this failure asks the athlete to sign in again, as the account ([UiError.Kind.SignInAgain]) or a club
- * ([UiError.Kind.ClubSignInAgain]).
+ * Whether this failure asks the athlete to sign in again, as the account ([UiError.Kind.SignInAgain],
+ * [UiError.Kind.PermissionsSignInAgain]) or a club ([UiError.Kind.ClubSignInAgain]).
  */
 val UiError.asksSignInAgain: Boolean
-    get() = kind == UiError.Kind.SignInAgain || kind == UiError.Kind.ClubSignInAgain
+    get() = kind == UiError.Kind.SignInAgain || kind == UiError.Kind.ClubSignInAgain || kind == UiError.Kind.PermissionsSignInAgain

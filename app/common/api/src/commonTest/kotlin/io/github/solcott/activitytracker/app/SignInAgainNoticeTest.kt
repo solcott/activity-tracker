@@ -27,4 +27,12 @@ class SignInAgainNoticeTest {
         val signIn = UiError(UiError.Kind.SignInAgain)
         assertEquals(SignInAgainNotice(signIn, true), SignInAgainNotice.of(signIn, needsSignIn = false))
     }
+
+    @Test
+    fun aFormShowsTheNoticeOnlyForAFailureThatAsksToSignInAgain() {
+        val permissions = UiError(UiError.Kind.PermissionsSignInAgain)
+        assertEquals(SignInAgainNotice(permissions, true), SignInAgainNotice.forFailure(permissions))
+        assertNull(SignInAgainNotice.forFailure(failed), "any other failure stays the form's error text")
+        assertNull(SignInAgainNotice.forFailure(null))
+    }
 }

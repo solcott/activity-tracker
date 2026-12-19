@@ -133,6 +133,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -192,6 +193,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", withHeartRate))
@@ -235,6 +237,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -286,6 +289,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -337,6 +341,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -387,6 +392,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }
 
@@ -632,6 +638,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -681,6 +688,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("two-computers.uddf", logbook("10:02", "10:03", "14:30")))
@@ -724,6 +732,7 @@ class ImportLogbookPresenterTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             // Both computers' copies of the logged dive: one matches the log, the other the log too.

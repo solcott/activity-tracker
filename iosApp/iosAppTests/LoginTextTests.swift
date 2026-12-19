@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct LoginTextTests {
     private func failure(_ stage: AuthStatus.Stage, _ reason: DataError? = nil) -> String {
-        AppStrings.string(LoginTexts.shared.failure(status: AuthStatus.Failed(stage: stage, reason: reason)))
+        AppStrings.string(LoginTexts.shared.failure(status: AuthStatus.Failed(stage: stage, reason: reason, host: nil)))
     }
 
     @Test func eachStageSaysWhatFailed() {

@@ -62,6 +62,7 @@ class ImportFileFormatTest {
                     ActivityFileReader { error("not FIT") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("export.dat", ByteString(gpx.encodeToByteArray())))
@@ -103,6 +104,7 @@ class ImportFileFormatTest {
                     ActivityFileReader { error("not called") },
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("notes.txt", ByteString("just some notes".encodeToByteArray())))
@@ -145,6 +147,7 @@ class ImportFileFormatTest {
                     ActivityFileReader(decoder),
                 ),
                 TrimDrafts(),
+                repos.auth,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("broken.fit", fitHeader))

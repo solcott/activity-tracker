@@ -105,7 +105,13 @@ data class UploadsState(
     fun opens(item: UploadItem): Boolean = item.state == UploadState.Uploaded && item.uri != null
 
     /** Whether [item] offers Send again: the server refused it. */
-    fun offersSendAgain(item: UploadItem): Boolean = item.uri != null && item.state == UploadState.Refused
+    fun offersSendAgain(item: UploadItem): Boolean = item.uri != null && item.state == UploadState.Refused && !item.needsSignIn
+
+    /**
+     * Whether [item] offers Sign in again in place of Send again and Cancel: the PDS refused it for a permission the session lacks, which a
+     * new sign-in grants and then sends it (auth/permission-sets).
+     */
+    fun offersSignInAgain(item: UploadItem): Boolean = item.uri != null && item.state == UploadState.Refused && item.needsSignIn
 
     /** Whether [item] offers Cancel: nothing of it has been sent (data/upload-queue). */
     fun offersCancel(item: UploadItem): Boolean = item.cancellable
@@ -134,6 +140,9 @@ sealed interface UploadsEvent {
 
     /** Dismisses either confirmation. */
     data object Dismiss : UploadsEvent
+
+    /** Signs in again, for changes refused for a permission the session lacks; they're sent once the new session starts. */
+    data object SignInAgain : UploadsEvent
 
     /** Sends the refused change at [rkey] again. */
     data class SendAgain(val rkey: String) : UploadsEvent

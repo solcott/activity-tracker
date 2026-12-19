@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.UploadQueueView
 import io.github.solcott.activitytracker.data.activity.UploadSummary
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.location.LocationTracker
 import io.github.solcott.uistate.circuit.produceRetainedContentState
@@ -30,7 +31,7 @@ import kotlinx.collections.immutable.toImmutableList
  */
 @CircuitInject(UploadsScreen::class, SessionScope::class)
 @Composable
-fun UploadsPresenter(navigator: Navigator, uploads: UploadQueue, locationTracker: LocationTracker): UploadsState {
+fun UploadsPresenter(navigator: Navigator, uploads: UploadQueue, locationTracker: LocationTracker, auth: AuthRepository): UploadsState {
     val reload = rememberReload()
     val content = produceRetainedContentState<UploadQueueView?>(null, reload.key) { uploads.queueOutcomes }
     val summary by uploads.summary.collectAsState(UploadSummary())
@@ -89,6 +90,8 @@ fun UploadsPresenter(navigator: Navigator, uploads: UploadQueue, locationTracker
                 confirmingCancelRest = null
                 act(event.batchId, UiError.Kind.CancelUpload) { uploads.cancelRest(event.batchId) }
             }
+            // The new session sends what waited for it (`RejectedChanges.retryNeedingSignIn`).
+            UploadsEvent.SignInAgain -> flights.launch(UploadsEvent.SignInAgain) { auth.signInAgain() }
             is UploadsEvent.SendAgain -> act(event.rkey, UiError.Kind.RetryChange) { uploads.retry(event.rkey) }
             UploadsEvent.PauseImports -> act(UploadsEvent.PauseImports, UiError.Kind.PauseImports) { uploads.pauseImports() }
             UploadsEvent.ResumeImports -> act(UploadsEvent.ResumeImports, UiError.Kind.PauseImports) { uploads.resumeImports() }

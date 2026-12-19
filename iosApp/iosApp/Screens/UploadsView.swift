@@ -182,6 +182,7 @@ struct UploadsView: View {
         ) {
             if let rkey = item.uri?.rkey {
                 if state.offersSendAgain(item: item) { sendAgain(name, rkey: rkey, busy: busy) }
+                if state.offersSignInAgain(item: item) { signInAgain(name) }
                 if state.offersCancel(item: item) { cancel(name, rkey: rkey, busy: busy) }
             }
         }
@@ -190,9 +191,16 @@ struct UploadsView: View {
     private func changeRow(_ change: RejectedChange) -> some View {
         let name = UploadsTexts.shared.changeName(change: change, zone: clock.kotlinZone)
         let busy = state.isBusy(key: change.holdKey)
-        return UploadRow(name: clock.string(name), detail: Text(.uploadsStateRefused), refused: true, opens: nil) {
-            sendAgain(name, rkey: change.holdKey, busy: busy)
-            cancel(name, rkey: change.holdKey, busy: busy)
+        return UploadRow(
+            name: clock.string(name), detail: Text(UploadsTexts.shared.changeState(change: change)), refused: true, opens: nil
+        ) {
+            // Held until a new session sends it: nothing to retry or discard here (auth/permission-sets).
+            if change.needsSignIn {
+                signInAgain(name)
+            } else {
+                sendAgain(name, rkey: change.holdKey, busy: busy)
+                cancel(name, rkey: change.holdKey, busy: busy)
+            }
         }
     }
 
@@ -200,6 +208,11 @@ struct UploadsView: View {
         AppTextButton(.uploadsSendAgain) { send(UploadsEvent.SendAgain(rkey: rkey)) }
             .disabled(busy)
             .accessibilityLabel(clock.text(UploadsTexts.shared.sendAgain(name: name)))
+    }
+
+    private func signInAgain(_ name: any AppText) -> some View {
+        AppTextButton(.actionSignInAgain) { send(UploadsEvent.SignInAgain.shared) }
+            .accessibilityLabel(clock.text(UploadsTexts.shared.signInAgain(name: name)))
     }
 
     private func cancel(_ name: any AppText, rkey: String, busy: Bool) -> some View {

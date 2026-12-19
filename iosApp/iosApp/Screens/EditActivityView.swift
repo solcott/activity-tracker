@@ -83,7 +83,7 @@ private struct EditActivityForm: View {
         let enabled = !state.saving
         let type = sport.selected
         Form {
-            FormErrorSection(state.error)
+            FormFailureSection(state.error, notice: state.signInAgainNotice) { state.eventSink(EditActivityEvent.SignInAgain.shared) }
             Section {
                 ActivityFormSportStrip(
                     sport: ActivityFormSport(summary: LabelText.shared.activityType(type: type), type: type) {

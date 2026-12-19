@@ -371,7 +371,7 @@ struct ImportFormSections: View {
     var body: some View {
         let texts = ImportActivityTexts.shared
         let enabled = !state.saving
-        FormErrorSection(state.error)
+        FormFailureSection(state.error, notice: state.signInAgainNotice) { state.eventSink(ImportActivityEvent.SignInAgain.shared) }
         let hint = state.defaultTitle.map { texts.defaultTitle(title: $0) }
         if let details = state.details {
             ActivityFormSections(
@@ -382,7 +382,7 @@ struct ImportFormSections: View {
                 gear: state.gear, visibility: state.addsRecording ? nil : state.visibility, enabled: enabled
             ) {
                 if let map = texts.routeMap(preview: preview, kept: state.trimKept) {
-                    RouteMapView(map: map, cut: state.trimKept != nil)
+                    RouteMapView(map: map, cut: state.trimKept != nil).listRowInsets(EdgeInsets())
                 }
                 if let hero = state.page?.hero.elements(as: Figure.self), !hero.isEmpty {
                     HeroFigures(figures: hero).padding(.vertical, 4)

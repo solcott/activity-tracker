@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.cid
 import io.github.solcott.activitytracker.data.activity.testFormy
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
@@ -99,6 +100,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
@@ -183,6 +185,10 @@ class EditActivityPresenterTest {
     private val writes = mutableListOf<String>()
     private val putRecords = mutableListOf<ActivityRecord>()
     private var failUpload = false
+    private lateinit var auth: AuthRepository
+
+    /** Refuse uploads as a PDS does a session granted no blob scope (auth/permission-sets). */
+    private var uploadScopeMissing = false
 
     /** The crags `getActivityCrags` serves near the track, as JSON array items (sites/crags). */
     private var activityCrags = emptyList<String>()
@@ -295,6 +301,12 @@ class EditActivityPresenterTest {
                     "/xrpc/com.atproto.repo.uploadBlob" ->
                         if (failUpload) {
                             respond("""{"error":"PayloadTooLarge"}""", HttpStatusCode.PayloadTooLarge, json)
+                        } else if (uploadScopeMissing) {
+                            respond(
+                                """{"error":"ScopeMissingError","message":"Missing required scope \"blob:image/*\""}""",
+                                HttpStatusCode.Forbidden,
+                                json,
+                            )
                         } else {
                             writes += "upload"
                             respond(
@@ -410,7 +422,8 @@ class EditActivityPresenterTest {
 
     @Suppress("LongMethod") // Wires every store the screen reaches for.
     private suspend fun presenter(navigator: FakeNavigator): @Composable () -> EditActivityState {
-        val (db, _, clients) = signedInTestSession(http, did = alice)
+        val (db, sessions, clients) = signedInTestSession(http, did = alice)
+        auth = testAuthRepository(sessions, db, http)
         this.db = db
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         this.feed = feed
@@ -488,6 +501,7 @@ class EditActivityPresenterTest {
                 routePicks,
                 VenuePicks(clients),
                 locator,
+                auth,
             )
         }
     }
@@ -672,6 +686,24 @@ class EditActivityPresenterTest {
             assertEquals(UiError.Kind.SaveActivity, failed.error?.kind)
             assertTrue(putRecords.isEmpty())
             navigator.assertPopIsEmpty()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anUploadRefusedForAMissingPermissionShowsTheNoticeAndSignInAgainEndsTheSession() = runTest {
+        uploadScopeMissing = true
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val details = assertNotNull(awaitLoaded().details)
+            details.eventSink(DetailsEvent.PhotosPicked(persistentListOf(picked)))
+            awaitUntil { it.details?.media?.size == 3 }.eventSink(EditActivityEvent.Save)
+            val refused = awaitUntil { it.error != null && !it.saving }
+            assertEquals(UiError.Kind.PermissionsSignInAgain, refused.error?.kind)
+            assertTrue(assertNotNull(refused.signInAgainNotice).offersSignInAgain)
+            navigator.assertPopIsEmpty()
+            refused.eventSink(EditActivityEvent.SignInAgain)
+            auth.session.first { it == null }
             cancelAndIgnoreRemainingEvents()
         }
     }

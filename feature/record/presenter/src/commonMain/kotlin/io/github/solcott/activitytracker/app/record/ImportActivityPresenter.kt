@@ -54,6 +54,7 @@ import io.github.solcott.activitytracker.data.activity.trim.ActivityTrimmer
 import io.github.solcott.activitytracker.data.activity.trim.KeptSpan
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.data.activity.trim.trimmed
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.db.ImportSaveEntity
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -111,6 +112,7 @@ fun ImportActivityPresenter(
     saves: ImportSaves,
     saveRunner: ImportSaveRunner,
     drafts: TrimDrafts,
+    auth: AuthRepository,
 ): ImportActivityState {
     // Retained, so the import is as it was when a screen opened over it (the trim) closes. The parsed file isn't saveable; after
     // process death the athlete picks it again. A single activity, or for adding a recording, a logbook's several.
@@ -678,6 +680,8 @@ fun ImportActivityPresenter(
             ImportActivityEvent.RetryCompare -> compareAttempt.retry()
 
             // Back from Compare goes back to the import.
+            ImportActivityEvent.SignInAgain -> flights.launch(ImportActivityEvent.SignInAgain) { auth.signInAgain() }
+
             ImportActivityEvent.Back -> if (comparing != null) comparing = null else navigator.leave(event)
 
             is ImportActivityEvent.Saved -> navigator.leave(event)

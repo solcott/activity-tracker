@@ -18140,6 +18140,17 @@
         }
       }
     },
+    "error_permissions_sign_in_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to give Activity Tracker the permission this needs. Anything waiting to upload is kept."
+          }
+        }
+      }
+    },
     "error_pin_club_thread" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18741,6 +18752,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No account found for that handle"
+          }
+        }
+      }
+    },
+    "error_sign_in_permissions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ couldn't load Activity Tracker's permissions. Try again in a few minutes."
+          }
+        }
+      }
+    },
+    "error_sign_in_permissions_unnamed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server couldn't load Activity Tracker's permissions. Try again in a few minutes."
           }
         }
       }
@@ -55276,6 +55309,17 @@
         }
       }
     },
+    "uploads_sign_in_again_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to send %1$@"
+          }
+        }
+      }
+    },
     "uploads_source_export" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -55371,6 +55415,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "uploads_state_needs_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for you to sign in again"
           }
         }
       }

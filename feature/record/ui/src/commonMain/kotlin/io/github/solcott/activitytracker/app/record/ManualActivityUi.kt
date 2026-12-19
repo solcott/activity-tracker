@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityForm
 import io.github.solcott.activitytracker.app.ui.ActivityFormSport
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.FormScaffold
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.UnitSystemPicker
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
@@ -31,7 +32,9 @@ fun ManualActivityUi(state: ManualActivityState, modifier: Modifier = Modifier) 
         modifier = modifier,
     ) {
         // A failed save at the top, as every form says one (DESIGN.md "Save bar").
-        state.error?.let { ErrorText(it) }
+        // A save refused for a permission the session lacks offers Sign in again; any other failure is the error's text.
+        state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(ManualActivityEvent.SignInAgain) }) }
+            ?: state.error?.let { ErrorText(it) }
         // The shared activity form (ui/card-pages): the typed figures in its figures card, then Photos and the strips.
         ActivityForm(
             title = state.title,

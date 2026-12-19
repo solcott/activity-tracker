@@ -51,6 +51,7 @@ struct AcceptInviteView: View {
             if let map = state.routeMap {
                 RouteSketch { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
                     .frame(height: AcceptInviteLayout.routeHeight)
+                    .listRowInsets(EdgeInsets())
             }
         } more: {
             EmptyView()

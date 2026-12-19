@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ZoneRow
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
@@ -214,6 +215,10 @@ data class RecordState(
     val newDevices: NewDevicesFields = NewDevicesFields(),
     val eventSink: (RecordEvent) -> Unit,
 ) : CircuitUiState, PublishesNew {
+    /** A save refused for a permission the session lacks, as a notice with Sign in again ([RecordEvent.SignInAgain]); else null. */
+    val signInAgainNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.forFailure(error)
+
     /** Where the recording is, which decides what the sheet holds. */
     val phase: RecordPhase
         get() =
@@ -265,6 +270,9 @@ data class RecordState(
 }
 
 sealed interface RecordEvent {
+    /** Sign in again, from the notice a refused save shows. */
+    data object SignInAgain : RecordEvent
+
     /**
      * The athlete's answer to the location prompt that Start ([withoutGps] false) or Start without GPS asked for: once granted, that start
      * goes ahead, Start as soon as there's a fix.

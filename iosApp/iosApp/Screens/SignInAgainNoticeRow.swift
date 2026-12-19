@@ -31,3 +31,25 @@ struct SignInAgainNoticeRow: View {
         }
     }
 }
+
+/// A form's failure at its top: a save refused for a permission the session lacks as the sign-in-again notice with Sign in again
+/// (Kotlin's `SignInAgainNotice.forFailure`, the state's `signInAgainNotice`), any other failure as `FormErrorSection`'s text.
+struct FormFailureSection: View {
+    let error: UiError?
+    let notice: SignInAgainNotice?
+    let signInAgain: () -> Void
+
+    init(_ error: UiError?, notice: SignInAgainNotice?, signInAgain: @escaping () -> Void) {
+        self.error = error
+        self.notice = notice
+        self.signInAgain = signInAgain
+    }
+
+    var body: some View {
+        if let notice {
+            Section { SignInAgainNoticeRow(notice: notice, alignment: .leading, signInAgain: signInAgain) }
+        } else {
+            FormErrorSection(error)
+        }
+    }
+}
