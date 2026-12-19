@@ -27,13 +27,13 @@ Every client's OAuth request SHALL ask for a `space:` grant for the `app.activit
 
 ## ADDED Requirements
 
-### Requirement: Club sessions ask for the club permission set
-Where the deployment uses permission sets, signing in as a club and provisioning a club SHALL ask for `atproto`, the Atmosphere Groups admin set, the app's club set and the club's events-space scope, and no `transition:` scope. A club's host that can't resolve the club set SHALL get the same grants as `space:` and `rpc:` scopes spelled out instead.
+### Requirement: Club sessions keep the spelled-out club scopes
+Signing in as a club and provisioning a club SHALL ask for `atproto`, the Atmosphere Groups admin set and the club's grants as `space:` and `rpc:` scopes spelled out, whether or not the deployment uses permission sets, and no `transition:` scope: group hosts resolve a permission set only through `_lexicon.` DNS, so a club's host can't be relied on to resolve the app's club set. The club set stays published, and the hosted client metadata declares it, so club sessions can move to it once hosts resolve it.
 
 #### Scenario: Signing in as a club
-- **WHEN** a club owner signs in to their club on a host that resolves the club set
-- **THEN** the request includes the club set, and the owner can edit the club's profile and pin threads
+- **WHEN** a club owner signs in to their club on a deployment that uses permission sets
+- **THEN** the request holds the spelled-out club scopes and not the club set, and the owner can edit the club's profile and pin threads
 
-#### Scenario: Host without permission sets
-- **WHEN** the club's host refuses the club set as an unknown scope
-- **THEN** the app asks again with the spelled-out scopes, and the club session works as before
+#### Scenario: Provisioning a club
+- **WHEN** an athlete provisions a new club on a group host
+- **THEN** the club's session is granted the same spelled-out club scopes
