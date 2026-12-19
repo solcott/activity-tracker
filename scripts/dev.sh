@@ -150,7 +150,9 @@ ensure_mode() {
   if [[ -n $want ]]; then
     set_env PDS_HOSTNAME "$want"
     set_env RELAY_CRAWL_HOST "$want"
-    set_env PDS_INVITE_REQUIRED true
+    set_env PDS_UNSAFE_DISABLE_INVITE_CODES false
+    # PDS_INVITE_REQUIRED is the pre-0.4.7001 setting: the PDS refuses to start with it true beside PDS_UNSAFE_DISABLE_INVITE_CODES=true.
+    set_env PDS_INVITE_REQUIRED ""
     set_env GROUP_HOST_DID_WEB_SCHEME https
     # Members' PDSes fetch the console's client metadata when someone signs in as a club, so it needs the public name too.
     set_env GROUP_HOST_CONSOLE_URL "https://$(sibling groups "$want")"
@@ -158,6 +160,7 @@ ensure_mode() {
   else
     set_env PDS_HOSTNAME ""
     set_env RELAY_CRAWL_HOST ""
+    set_env PDS_UNSAFE_DISABLE_INVITE_CODES ""
     set_env PDS_INVITE_REQUIRED ""
     set_env GROUP_HOST_DID_WEB_SCHEME ""
     set_env GROUP_HOST_CONSOLE_URL ""

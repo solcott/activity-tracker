@@ -7,7 +7,7 @@
 #
 # Host ports: PLC 2582, PDS 2583, relay 2470, Jetstream 6008, Ozone 3010, group host 2600, AppView Postgres 5433.
 # Device mode (the normal setup, once a developer sets activitytracker.deviceHost) instead gives the PDS a public hostname
-# behind a Cloudflare tunnel (PDS_HOSTNAME, RELAY_CRAWL_HOST and PDS_INVITE_REQUIRED in docker/.env, which scripts/dev.sh
+# behind a Cloudflare tunnel (PDS_HOSTNAME, RELAY_CRAWL_HOST and PDS_UNSAFE_DISABLE_INVITE_CODES in docker/.env, which scripts/dev.sh
 # writes), so physical phones and every other client use public hosts. Its URL is then https://<host>, and the relay,
 # Jetstream and the AppView reach it through the tunnel; the localhost patches go unused. Every checkout drives this one
 # compose project, and scripts/dev.sh reads the mode from the PDS container.
@@ -90,7 +90,9 @@ services:
       PDS_DEV_MODE: "true"
       PDS_DID_PLC_URL: http://plc:2582
       PDS_SERVICE_HANDLE_DOMAINS: .test
-      PDS_INVITE_REQUIRED: ${PDS_INVITE_REQUIRED:-false}
+      # Since PDS 0.4.7001 invites stay required unless this is set (PDS_INVITE_REQUIRED=false is deprecated and warns); device mode
+      # sets it to false, since the PDS's hostname is public.
+      PDS_UNSAFE_DISABLE_INVITE_CODES: ${PDS_UNSAFE_DISABLE_INVITE_CODES:-true}
       PDS_DATA_DIRECTORY: /pds
       PDS_BLOBSTORE_DISK_LOCATION: /pds/blocks
       PDS_CRAWLERS: ""

@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # The atproto PDS with Spaces (the Spaces beta), patched for the local stack.
 #
-# Image: ghcr.io/bluesky-social/pds 0.4.600, built 2026-11-30 from bluesky-social/pds f3ce8887 on @atproto/pds 0.6.0, the first
-# release with spaces in atproto main (bluesky-social/atproto#6031). It's the ordinary PDS distribution, so its CHANGELOG
+# Image: ghcr.io/bluesky-social/pds 0.4.7001, built 2026-12-17 from bluesky-social/pds 8265d0f8 on @atproto/pds 0.7.1. Spaces
+# reached atproto main in 0.6.0 (bluesky-social/atproto#6031). It's the ordinary PDS distribution, so its CHANGELOG
 # (packages/pds/CHANGELOG.md) is where spaces changes are announced now; there are no alpha migration guides any more. Multi-arch
 # (amd64 and arm64), Alpine, runs as root from /app, with @atproto/pds at /app/node_modules/@atproto/pds and every package under
 # /app/node_modules/.pnpm. Its databases don't migrate from the Spaces alpha's (upstream squashed those migrations), so a stack
@@ -16,7 +16,7 @@
 # cookies were never Secure. Upstream notes the CSRF cookie is redundant with SameSite sessions.
 # The find must match exactly one file, and the grep fails the build if the line has drifted.
 
-FROM ghcr.io/bluesky-social/pds:0.4.600@sha256:56a265473c54e76aa69902f73a6ec6eb44d90b49a40526a725bcf69ec3e22f93
+FROM ghcr.io/bluesky-social/pds:0.4.7001@sha256:3d8625e1294ccd4642fdc9a1e23eb6f502847e582f9599262761beaac57dbdfa
 # The one pipe counts the find's lines inside a substitution, whose status the test after it doesn't use.
 # hadolint ignore=DL4006
 RUN set -e; \

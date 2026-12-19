@@ -581,9 +581,9 @@
       "license": "MIT OR Apache-2.0",
       "image": {
         "name": "ghcr.io/bluesky-social/pds",
-        "release": "v0.4.600",
-        "commit": "f3ce8887cbcecf7cda942d482d1c536b7e725fe1",
-        "digest": "sha256:56a265473c54e76aa69902f73a6ec6eb44d90b49a40526a725bcf69ec3e22f93",
+        "release": "v0.4.7001",
+        "commit": "8265d0f8151a06e7e9bb86c8de6abbe994c76de4",
+        "digest": "sha256:3d8625e1294ccd4642fdc9a1e23eb6f502847e582f9599262761beaac57dbdfa",
         "pinnedIn": "docker/pds.Dockerfile"
       },
       "watch": {

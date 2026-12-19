@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints `"inviteCode":"<code>",` for a createAccount body when the local PDS requires invites (device mode sets
-# PDS_INVITE_REQUIRED, because its hostname is public), minting a single-use code through the admin API; prints
+# PDS_UNSAFE_DISABLE_INVITE_CODES=false, because its hostname is public), minting a single-use code through the admin API; prints
 # nothing otherwise. The account scripts splice it into their JSON.
 # Usage: body="{$(docker/scripts/invite-code.sh)\"handle\":...}"
 set -euo pipefail
