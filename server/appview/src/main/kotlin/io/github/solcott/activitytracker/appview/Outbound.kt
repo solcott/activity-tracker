@@ -8,9 +8,12 @@ import io.github.solcott.activitytracker.appview.net.PlcPacing
 import io.github.solcott.activitytracker.atproto.space.SpaceCredentials
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.UserAgent
 import io.ktor.client.plugins.websocket.WebSockets
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The AppView's outbound clients and identity resolvers (identity/outbound-requests). Configured endpoints (PLC, the handle resolver,
@@ -32,7 +35,7 @@ class Outbound(
             val http =
                 HttpClient(CIO) {
                     expectSuccess = false
-                    install(WebSockets)
+                    streamWebSockets()
                     install(UserAgent) { this.agent = agent }
                 }
             val guarded = GuardedHttp.create(config.allowPrivateAddresses, userAgent = agent)
@@ -60,6 +63,18 @@ class Outbound(
         }
     }
 }
+
+/**
+ * Websockets for the AppView's long-lived streams (Jetstream, labelers): each pings its peer every [pingInterval] and closes when no pong
+ * comes back within twice that, so a peer that vanished without closing the connection (a recreated container, a dropped network) ends the
+ * stream and its subscriber reconnects from its cursor, instead of waiting on a socket nothing will ever write to again.
+ */
+internal fun HttpClientConfig<*>.streamWebSockets(pingInterval: Duration = STREAM_PING_INTERVAL) {
+    install(WebSockets) { pingIntervalMillis = pingInterval.inWholeMilliseconds }
+}
+
+/** How often a stream pings its peer: a dead one is noticed within three times this. */
+internal val STREAM_PING_INTERVAL = 30.seconds
 
 /** Drops [did] from every cache of identities, after an `#identity` event names it. */
 internal suspend fun forgetIdentity(
