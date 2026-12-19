@@ -98,7 +98,7 @@ object AtprotoNsid {
 
     /** A group's label values and the report reasons it accepts, in its members space (key `self`). */
     const val ATGRP_LABELER = "org.atgrp.labeler"
-    /** The moderation methods a group's host serves (`atgrp/AtgrpMod.kt`), copied from group-host 0.10.0. */
+    /** The moderation methods a group's host serves (`atgrp/AtgrpMod.kt`), vendored from group-host. */
     const val ATGRP_MOD_SUBMIT_REPORT = "org.atgrp.mod.submitReport"
     const val ATGRP_MOD_QUERY_SUBJECTS = "org.atgrp.mod.querySubjects"
     const val ATGRP_MOD_QUERY_SUBJECT_HISTORY = "org.atgrp.mod.querySubjectHistory"
