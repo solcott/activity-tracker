@@ -31,7 +31,7 @@ Small: the "sign in again" prompt for sessions with the old scope, and how the c
 ## Impact
 
 - **Lexicons:** new permission-set lexicons under `lexicons/app/activitytracker/`; `publish-lexicons.sh` publishes them locally.
-- **Client:** `AtprotoConfig` / the scope building (wherever `track-upstream-lexicons` leaves it, `:core-data-auth`), the re-sign-in prompt in `feature/login`, strings in `:ui-resources` and the iOS catalog.
+- **Client:** `AtprotoConfig` / the scope building (wherever `track-upstream-lexicons` leaves it: `AppScopes` in `:core-lexicon`), the re-sign-in prompt in `feature/login`, strings in `:ui-resources` and the iOS catalog.
 - **Local stack:** the PDS must accept `include:` of our sets from `lexicons.test`; verify on PDS 0.6.0.
 - **Community records we write:** the athlete set covers the community collections the app writes (calendar RSVPs, and `community.lexicon.preference.ai` once `community-lexicon-reuse` adopts it).
 - **Overlaps:** `track-upstream-lexicons` moves the scope strings to the app side first; this change then rewrites them there.

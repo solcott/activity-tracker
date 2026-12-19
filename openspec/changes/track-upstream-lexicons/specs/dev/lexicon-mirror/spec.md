@@ -39,7 +39,7 @@ Every lexicon file copied from an upstream source SHALL be byte for byte the fil
 - **THEN** the check passes, offline
 
 ### Requirement: Upstream lexicons the app calls are vendored
-The `com.atproto.*` and `app.bsky.*` lexicons the app calls, reads or writes, with the defs they reference, SHALL be vendored verbatim from one pinned `bluesky-social/atproto` commit, and the drift check SHALL compare their hand-written Kotlin with them as with any lexicon. The drift check SHALL fail, naming the NSID, when the Kotlin describes a `com.atproto.*` or `app.bsky.*` method, record or type that has no vendored lexicon.
+The `com.atproto.*` and `app.bsky.*` lexicons the app uses, with the defs they reference, SHALL be vendored verbatim, each namespace from its canonical repository (`bluesky-social/atproto`, `bluesky-social/bsky`) at one pinned commit. The drift check SHALL compare their hand-written Kotlin with them, and SHALL fail, naming the NSID, when the Kotlin describes a `com.atproto.*` or `app.bsky.*` method, record or type that has no vendored lexicon.
 
 #### Scenario: A field missing from a hand-written atproto type
 - **WHEN** the vendored `com.atproto.repo.putRecord` has an input property the hand-written descriptor's input lacks, and no override declares it

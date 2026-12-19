@@ -30,6 +30,8 @@ Start from what the caller names. If they name nothing, run `git status --porcel
 
 Namespaces the overrides list as `generated` have no hand-written schema types to audit.
 
+Vendored upstream lexicons (every file `lexicons/upstream.json` lists: `com.atproto`, `app.bsky`, `community.lexicon`, `space.for-my`, `org.atgrp`) are never edited. A difference between one and its Kotlin is fixed in the Kotlin or in `core/lexicon-atproto/lexicon-overrides.json`, never in the JSON, and a vendored file that differs from its hash in the manifest is itself a finding: it changes only through `./gradlew updateUpstream` (the `upstream-lexicon-bump` skill).
+
 For each record or object:
 1. Every JSON property has a Kotlin property with the same name. Types map: `integer` → `Int`/`Long`, `string` → `String` (`format: datetime` → `Instant`, `did` → `Did`, `at-uri` → `AtUri`), `ref com.atproto.repo.strongRef` → `StrongRef`, `blob` → `BlobRef`, `array` → `List`. Flag any `Float`/`Double` (lexicons have no floats).
 2. JSON `required` ⇔ Kotlin non-null without a default. Optional ⇔ nullable with `= null` (or a collection with `= emptyList()`).
