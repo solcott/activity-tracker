@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -74,7 +75,7 @@ class LoginThroughHostTest {
             handleResolverUrl = "http://localhost:2583",
             appViewUrl = "http://localhost:8081",
             appViewDid = "did:web:localhost%3A8081",
-            oauth = OAuthClientConfig.loopback("http://127.0.0.1:8080/"),
+            oauth = OAuthClientConfig.appLoopback("http://127.0.0.1:8080/"),
         )
     private val store = RoomOAuthStore(db, Clock.System, InMemorySecretCipher(), Logger)
     private val manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)

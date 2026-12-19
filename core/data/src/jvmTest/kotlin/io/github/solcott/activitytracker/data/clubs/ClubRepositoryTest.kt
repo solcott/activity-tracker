@@ -1,10 +1,10 @@
 package io.github.solcott.activitytracker.data.clubs
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
@@ -31,7 +31,7 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
 
         val provision = AtJson.parseToJsonElement(calls.single { it.second == "org.atgrp.internal.provisionGroup" }.third).jsonObject
         assertEquals(JoinPolicy.APPROVAL, provision.str("joinPolicy"), "approval first, so the AppView can ask")
-        assertEquals(OAuthClientConfig.CLUB_SCOPE, provision.str("scope"))
+        assertEquals(AppScopes.CLUB_SCOPE, provision.str("scope"))
         assertTrue(sessions.has(club))
 
         val roles = puts("host.test").filter { it.first == Nsid.ATGRP_ROLE }.map { it.second }

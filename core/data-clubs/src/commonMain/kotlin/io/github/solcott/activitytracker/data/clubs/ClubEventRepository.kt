@@ -2,10 +2,10 @@ package io.github.solcott.activitytracker.data.clubs
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.CursorPage
 import io.github.solcott.activitytracker.atproto.xrpc.collectPages
+import io.github.solcott.activitytracker.data.AppSpaceScopes
 import io.github.solcott.activitytracker.data.activity.clubEventsSpace
 import io.github.solcott.activitytracker.data.activity.requireClubEventsFor
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -180,7 +180,7 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
      * events, New event and the organiser's actions ask them to sign in as the club again.
      */
     suspend fun canOrganise(club: Did): Boolean =
-        sessions.scope(club)?.let { SpaceScopes.canWrite(it, Nsid.SPACE_CLUB_EVENTS, Nsid.CALENDAR_EVENT) } ?: false
+        sessions.scope(club)?.let { AppSpaceScopes.canWrite(it, Nsid.SPACE_CLUB_EVENTS, Nsid.CALENDAR_EVENT) } ?: false
 
     /**
      * Whether [club] has its events space, as the athlete's PDS answers: a refusal counts as on, since a viewer the club doesn't admit

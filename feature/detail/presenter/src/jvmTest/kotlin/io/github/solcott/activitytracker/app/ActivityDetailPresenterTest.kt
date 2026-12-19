@@ -11,7 +11,6 @@ import io.github.solcott.activitytracker.app.detail.StatsGroupKind
 import io.github.solcott.activitytracker.app.detail.StreamKind
 import io.github.solcott.activitytracker.app.detail.detailSections
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -19,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.GearView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -112,7 +112,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
     fun aSessionWhoseScopeLacksLikesIsAskedToSignInAgain() = runTest {
         visibility = "followers"
         // Signed in before the interactions space's declaration listed likes.
-        val r = repos(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val r = repos(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         presenterTestOf({
             ActivityDetailPresenter(
                 screen,

@@ -195,6 +195,21 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun `the upstream modules depend only on each other, a dependency-free helper and the lexicon tooling`() {
+        assertNull(boundaryViolation(":core-atproto", ":core-lexicon-atproto"))
+        assertNull(boundaryViolation(":core-lexicon-atproto", ":core-atproto"))
+        assertNull(boundaryViolation(":core-atproto", ":core-coroutines"))
+        assertNull(boundaryViolation(":core-lexicon-atproto", ":tools-lexicon"))
+        assertNotNull(boundaryViolation(":core-atproto", ":core-lexicon"))
+        assertNotNull(boundaryViolation(":core-lexicon-atproto", ":core-lexicon"))
+        assertNotNull(boundaryViolation(":core-atproto", ":core-model"))
+        assertNotNull(boundaryViolation(":core-atproto", ":core-data-base"))
+        assertNotNull(boundaryViolation(":core-lexicon-atproto", ":core-location"))
+        assertNull(boundaryViolation(":core-lexicon", ":core-lexicon-atproto"))
+        assertNull(boundaryViolation(":core-data-base", ":core-atproto"))
+    }
+
+    @Test
     fun `the pure models take no storage, network or injection library`() {
         assertNotNull(libraryViolation(":core-model", "androidx.room:room-runtime"))
         assertNotNull(libraryViolation(":core-model", "androidx.room3:room3-runtime"))
@@ -260,7 +275,9 @@ class ModuleBoundariesTest {
                     """
                     rootProject.name = "module-boundaries-test"
                     dependencyResolutionManagement { repositories { mavenCentral() } }
-                    include(":feature-x-api", ":feature-x-presenter", ":feature-x-ui", ":core-model", ":core-data")
+                    include(
+                        ":feature-x-api", ":feature-x-presenter", ":feature-x-ui", ":core-model", ":core-data", ":core-atproto", ":core-lexicon",
+                    )
                     """
                         .trimIndent(),
                 )
@@ -281,6 +298,8 @@ class ModuleBoundariesTest {
             resolve("feature-x-presenter").mkdirs()
             resolve("core-model").mkdirs()
             resolve("core-data").mkdirs()
+            resolve("core-atproto").mkdirs()
+            resolve("core-lexicon").mkdirs()
         }
     }
 
@@ -327,6 +346,16 @@ class ModuleBoundariesTest {
         val result = runner(":feature-x-api:$CHECK_MODULE_BOUNDARIES_TASK_NAME").buildAndFail()
 
         assertContains(result.output, ":feature-x-api -> :core-data: API modules never depend on the data layer")
+    }
+
+    @Test
+    fun `check fails naming both modules when the atproto client depends on our lexicons`() {
+        projectDir.module("core-lexicon", dependsOn = emptyList())
+        projectDir.module("core-atproto", dependsOn = listOf(":core-lexicon"))
+
+        val result = runner(":core-atproto:$CHECK_MODULE_BOUNDARIES_TASK_NAME").buildAndFail()
+
+        assertContains(result.output, ":core-atproto -> :core-lexicon: :core-atproto holds no app code")
     }
 
     @Test

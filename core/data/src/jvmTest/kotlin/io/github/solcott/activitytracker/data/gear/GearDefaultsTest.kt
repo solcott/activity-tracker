@@ -1,12 +1,12 @@
 package io.github.solcott.activitytracker.data.gear
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearProfileLink
@@ -111,7 +111,7 @@ class GearDefaultsTest {
 
     @Test
     fun anOlderSessionIsAskedToSignInAgain() = runTest {
-        val repo = defaults(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val repo = defaults(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         val e = assertFailsWith<XrpcException> { repo.setTypes(uri(tarmac), listOf(ride)) }
         assertEquals(SpaceErrors.SCOPE_MISSING, e.error)
         assertEquals(emptySet(), pds.placesOf(Nsid.GEAR_AUTO_ASSIGN, GearAutoAssignRecord.RKEY))
@@ -168,7 +168,7 @@ class GearDefaultsTest {
 
     @Test
     fun anOlderSessionCantLink() = runTest {
-        val repo = defaults(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val repo = defaults(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         val e = assertFailsWith<XrpcException> { repo.editLinks(GearLinkEdit(ignore = listOf(edge))) }
         assertEquals(SpaceErrors.SCOPE_MISSING, e.error)
     }

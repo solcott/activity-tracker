@@ -64,6 +64,18 @@ class MirrorCheckTest {
     private val sizeIsLong = """{"com.example.thing": {"fields": {"size": {"long": true, "reason": "Bytes."}}}}"""
 
     @Test
+    fun `a dependency's namespace is its own module's to check`() {
+        thing()
+        lexicon("org.other.missing", """{"main": {"type": "object", "properties": {"x": {"type": "string"}}}}""")
+        val dependency =
+            Overrides.parse(
+                """{"packages": {"org.other": "$FIXTURE"}, "defs": {"org.other.gone": {"exclude": true, "reason": "Stale."}}}""",
+            )
+
+        assertEquals(emptyList(), findings(overrides(sizeIsLong).withDependencies(listOf(dependency))))
+    }
+
+    @Test
     fun `a matching mirror passes`() {
         thing()
 
@@ -336,6 +348,68 @@ class MirrorCheckTest {
             ),
             findings(),
         )
+    }
+
+    @Test
+    fun `a required nullable field read leniently passes, and only into a nullable property`() {
+        lexicon(
+            "com.example.shade",
+            """
+            {"main": {"type": "object", "required": ["tone"], "nullable": ["tone"], "properties": {
+              "tone": {"type": "string"}
+            }}}
+            """,
+        )
+        lexicon(
+            "com.example.paint",
+            """
+            {"main": {"type": "object", "required": ["color"], "nullable": ["color"], "properties": {
+              "color": {"type": "string"}
+            }}}
+            """,
+        )
+        val lenient = """{"lenient": true, "reason": "Only read."}"""
+
+        assertEquals(
+            listOf(
+                "com.example.paint.color: required and nullable in the lexicon, which AtJson can't write: " +
+                    "it leaves nulls out, and the key with them",
+                "com.example.paint.color: stale override: lenient changes nothing",
+            ),
+            findings(
+                overrides(
+                    """{"com.example.shade": {"fields": {"tone": $lenient}}, "com.example.paint": {"fields": {"color": $lenient}}}""",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `a com_atproto method needs its vendored lexicon`() {
+        val packages = """{"com.atproto.example": "$FIXTURE.vendored"}"""
+        val overrides = Overrides.parse("""{"formats": {"did": "$FIXTURE.Did"}, "packages": $packages, "defs": {}}""")
+
+        fun check() =
+            MirrorCheck(LexiconSet.load(dir), overrides, KotlinClasses.scan(listOf("$FIXTURE.vendored")), Json { explicitNulls = false })
+                .run()
+
+        assertEquals(
+            listOf(
+                "com.atproto.example.describeThing: Kotlin describes it, but lexicons/ has no lexicon for it " +
+                    "(vendor it with updateUpstream, or add ours)",
+            ),
+            check(),
+        )
+
+        lexicon(
+            "com.atproto.example.describeThing",
+            """
+            {"main": {"type": "query",
+              "parameters": {"type": "params", "required": ["name"], "properties": {"name": {"type": "string"}}},
+              "output": {"encoding": "application/json", "schema": $OK_BODY}}}
+            """,
+        )
+        assertEquals(emptyList(), check())
     }
 
     private companion object {

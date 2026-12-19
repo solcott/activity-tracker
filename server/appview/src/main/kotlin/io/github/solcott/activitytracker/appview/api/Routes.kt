@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.XrpcErrorBody
 import io.github.solcott.activitytracker.lexicon.XrpcParams
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckName
@@ -619,7 +620,7 @@ private fun clientMetadata(config: AppViewConfig, clientId: String, applicationT
     }
     putJsonArray("response_types") { add("code") }
     putJsonArray("redirect_uris") { redirectUris.forEach(::add) }
-    put("scope", OAuthClientConfig.DECLARED_SCOPE)
+    put("scope", AppScopes.DECLARED_SCOPE)
     put("token_endpoint_auth_method", "none")
     put("dpop_bound_access_tokens", true)
     // Where another app links a for-my record we wrote (feed/formy-mirror): the activity's page, which the app opens too

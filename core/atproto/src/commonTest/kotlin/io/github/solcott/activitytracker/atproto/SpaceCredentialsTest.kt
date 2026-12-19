@@ -5,7 +5,6 @@ import io.github.solcott.activitytracker.atproto.space.DelegationTokenSource
 import io.github.solcott.activitytracker.atproto.space.SpaceCredentials
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.AtJson
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.request.HttpRequestData
@@ -57,7 +56,7 @@ class SpaceCredentialsTest {
         f.network.on(exchangePath) {
             respondJson("""{"credential":"${SpaceFixtures.credential(f.clock.now.epochSeconds + 600)}","spaceRev":"3mspacerev22"}""")
         }
-        val other = SpaceUri.of(f.alice, Nsid.SPACE_ATHLETE, "followers")
+        val other = SpaceUri.of(f.alice, TEST_SPACE_TYPE, "followers")
         val credentials =
             SpaceCredentials(
                 DelegationTokenSource.pds(f.viewerPds),
@@ -80,7 +79,7 @@ class SpaceCredentialsTest {
     @Test
     fun eachCredentialHasItsOwnKey() = runTest {
         val credentials = SpaceCredentials(f.viewerPds, f.network.client, f.identity, clock = f.clock)
-        val other = SpaceUri.of(f.alice, Nsid.SPACE_ATHLETE, "followers")
+        val other = SpaceUri.of(f.alice, TEST_SPACE_TYPE, "followers")
         val first = credentials.get(f.aliceSpace)
         val second = credentials.get(other)
         f.clock.now += 600.seconds

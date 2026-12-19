@@ -9,13 +9,14 @@ import kotlin.test.Test
 import kotlin.test.fail
 
 /**
- * The drift check (dev/lexicon-mirror): every lexicon def has its Kotlin type here, field for field, or a reasoned entry in
- * `lexicon-overrides.json` says why not. A failure lists every difference; fix the Kotlin, or add an override with its reason.
+ * The drift check (dev/lexicon-mirror) over our namespaces: every `app.activitytracker` def has its Kotlin type here, field for field, or a
+ * reasoned entry in `lexicon-overrides.json` says why not. The upstream namespaces it refers to are `:core-lexicon-atproto`'s, checked by
+ * that module's own `LexiconMirrorTest`. A failure lists every difference; fix the Kotlin, or add an override with its reason.
  */
 class LexiconMirrorTest {
     @Test
     fun mirrorMatchesTheLexicons() {
-        val overrides = Overrides.load(File("lexicon-overrides.json"))
+        val overrides = Overrides.load(File("lexicon-overrides.json"), listOf(File("../lexicon-atproto/lexicon-overrides.json")))
         val findings =
             MirrorCheck(
                     lexicons = LexiconSet.load(File("../../lexicons")),

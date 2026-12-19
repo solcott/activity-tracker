@@ -5,8 +5,6 @@ package io.github.solcott.activitytracker.data.clubs
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
-import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthErrorException
@@ -17,6 +15,7 @@ import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.atproto.xrpc.collectPages
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.AppSpaceScopes
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -32,6 +31,7 @@ import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
@@ -817,7 +817,7 @@ class ClubRepository(
      * discussions, or when they hold none, when turning discussions on asks them to sign in as the club again.
      */
     suspend fun canTurnOnDiscussions(club: Did): Boolean =
-        sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_DISCUSSION) } ?: false
+        sessions.scope(club)?.let { AppSpaceScopes.canCreate(it, Nsid.SPACE_CLUB_DISCUSSION) } ?: false
 
     /**
      * Turns events on for [club], created before them (clubs/club-events "Admins turn events on for an existing club"): makes its events
@@ -835,7 +835,7 @@ class ClubRepository(
      * events, or when they hold none, when turning events on asks them to sign in as the club again.
      */
     suspend fun canTurnOnEvents(club: Did): Boolean =
-        sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_EVENTS) } ?: false
+        sessions.scope(club)?.let { AppSpaceScopes.canCreate(it, Nsid.SPACE_CLUB_EVENTS) } ?: false
 
     /**
      * Turns [club]'s trails space on (segments/trail-updates), the first time an approved steward's owner or admin opens Our trails: made
@@ -852,7 +852,7 @@ class ClubRepository(
 
     /** Whether the athlete's session as [club] may create its trails space: false for one granted before stewards, or with none. */
     suspend fun canTurnOnTrails(club: Did): Boolean =
-        sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_TRAILS) } ?: false
+        sessions.scope(club)?.let { AppSpaceScopes.canCreate(it, Nsid.SPACE_CLUB_TRAILS) } ?: false
 
     /**
      * Whether [domain] points at [club] yet, through its `_atproto` TXT record or `/.well-known/atproto-did` (clubs/trail-stewards): Manage
@@ -889,7 +889,7 @@ class ClubRepository(
     suspend fun applyToSteward(club: Did, application: StewardshipApplicationDraft) {
         val space = spaceOf(club, Nsid.SPACE_CLUB)
         val scope = sessions.scope(club)
-        if (scope == null || !SpaceScopes.canWrite(scope, Nsid.SPACE_CLUB, Nsid.CLUB_STEWARDSHIP_APPLICATION)) {
+        if (scope == null || !AppSpaceScopes.canWrite(scope, Nsid.SPACE_CLUB, Nsid.CLUB_STEWARDSHIP_APPLICATION)) {
             throw ClubTrailsScopeMissingException(club)
         }
         sessions.asClub(club) { it.grantClubSpaceWrite(space) }
@@ -994,7 +994,7 @@ class ClubRepository(
         }
         val provisioned =
             try {
-                oauth.provisionGroup(hostUrl, serviceAuth, request, OAuthClientConfig.CLUB_SCOPE)
+                oauth.provisionGroup(hostUrl, serviceAuth, request, AppScopes.CLUB_SCOPE)
             } catch (e: OAuthErrorException) {
                 throw when (e.error) {
                     CheckAddress.HANDLE_NOT_AVAILABLE -> ClubHandleTakenException(draft.handle)

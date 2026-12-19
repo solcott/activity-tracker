@@ -2,9 +2,9 @@ package io.github.solcott.activitytracker.data.clubs
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.AppSpaceScopes
 import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.NewPhoto
@@ -216,7 +216,7 @@ class ClubDiscussionRepository(
      * Without, the thread's menu asks them to sign in as the club again.
      */
     suspend fun canPin(club: Did): Boolean =
-        sessions.scope(club)?.let { SpaceScopes.canWrite(it, Nsid.SPACE_CLUB_DISCUSSION, Nsid.CLUB_PIN) } ?: false
+        sessions.scope(club)?.let { AppSpaceScopes.canWrite(it, Nsid.SPACE_CLUB_DISCUSSION, Nsid.CLUB_PIN) } ?: false
 
     /**
      * Pins [thread] in [club] as [kind] ([ClubPinKind]), or changes its kind: a `club.pin` written as the club, through the athlete's

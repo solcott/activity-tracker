@@ -7,7 +7,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.coreCoroutines)
-            api(projects.coreLexicon)
+            api(projects.coreLexiconAtproto)
             api(libs.kermit)
             api(libs.kotlinx.coroutines.core)
             api(libs.ktor.client.core)

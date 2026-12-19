@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.index.upsertClubRecord
 import io.github.solcott.activitytracker.appview.index.upsertClubThread
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.CLUB_LABEL_REASON_KEY
 import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.GetClub
@@ -18,7 +19,6 @@ import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.rkey
-import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
 import io.ktor.client.statement.bodyAsText
@@ -94,7 +94,7 @@ class ClubModerationTest : ClubFixture() {
 
     /** The club's label [value] at [rkey] in [space] about [subject]; false when the AppView refused it as outside the club. */
     private fun clubLabel(space: SpaceUri, rkey: String, subject: String, value: String, reason: String? = null): Boolean = runCatching {
-        val why = reason?.let { ""","${LabelRecord.REASON_KEY}":$it""" }.orEmpty()
+        val why = reason?.let { ""","${CLUB_LABEL_REASON_KEY}":$it""" }.orEmpty()
         transaction(db) {
             upsertClubRecord(
                 space,

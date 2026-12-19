@@ -5,7 +5,6 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
-import io.github.solcott.activitytracker.atproto.xrpc.nullWhenNotFound
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityViews
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
@@ -33,6 +32,7 @@ import io.github.solcott.activitytracker.data.feedstate.POST_KEY
 import io.github.solcott.activitytracker.data.feedstate.REPOST_KEY
 import io.github.solcott.activitytracker.data.feedstate.withQuoteOverrides
 import io.github.solcott.activitytracker.data.feedstate.withToggles
+import io.github.solcott.activitytracker.data.nullWhenNotFound
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.readPages

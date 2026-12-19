@@ -14,6 +14,17 @@ max_line_length = 140
 [*.{json,yaml,yml,toml,md}]
 indent_size = 2
 
+# Lexicons copied from upstream are kept byte for byte (lexicons/upstream.json holds their hashes): no editor may reformat them.
+[lexicons/{community,space,org,com}/**.json]
+indent_size = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
+[lexicons/app/bsky/**.json]
+indent_size = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
 [*.sh]
 # shfmt reads these (LintConventionPlugin.kt: `./gradlew formatShell`, checked by `lintShfmt`).
 indent_size = 2

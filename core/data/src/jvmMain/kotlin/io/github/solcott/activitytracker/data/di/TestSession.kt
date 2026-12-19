@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
@@ -16,6 +17,7 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.ktor.client.HttpClient
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
@@ -34,7 +36,7 @@ suspend fun signedInTestSession(
     http: HttpClient,
     did: Did = Did("did:plc:alice"),
     logger: Logger = Logger,
-    scope: String = OAuthClientConfig.DEFAULT_SCOPE,
+    scope: String = AppScopes.DEFAULT_SCOPE,
     labelerDid: Did? = null,
     pacing: OutboxPacing = OutboxPacing(),
     clock: Clock = Clock.System,
@@ -62,7 +64,7 @@ suspend fun signedInTestSession(
             null,
             "http://appview.test",
             "did:web:appview.test",
-            OAuthClientConfig.loopback("http://127.0.0.1/"),
+            OAuthClientConfig.appLoopback("http://127.0.0.1/"),
             labelerDid,
         )
     val identity = IdentityResolver(http, config)

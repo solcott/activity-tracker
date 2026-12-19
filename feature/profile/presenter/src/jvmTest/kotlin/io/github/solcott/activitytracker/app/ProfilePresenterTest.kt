@@ -37,7 +37,6 @@ import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.week.SkyWeekTexts
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
@@ -77,6 +76,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.BrandReview
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
@@ -995,7 +995,7 @@ class ProfilePresenterTest {
             accessToken = "club-at",
             refreshToken = "club-rt",
             expiresAt = Clock.System.now() + 1.hours,
-            scope = OAuthClientConfig.CLUB_SCOPE,
+            scope = AppScopes.CLUB_SCOPE,
             dpopKey = DpopKey.generate().serialize(),
         )
 

@@ -8,13 +8,13 @@ import io.github.solcott.activitytracker.app.settings.LeavePresenter
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeaveState
 import io.github.solcott.activitytracker.app.settings.SharedPlacesSummary
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.auth.EndedSession
 import io.github.solcott.activitytracker.data.auth.LeaveStep
 import io.github.solcott.activitytracker.data.auth.SignOutCheck
 import io.github.solcott.activitytracker.data.auth.testPendingWork
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.dataresult.DataError
@@ -132,7 +132,7 @@ class LeavePresenterTest {
 
     @Test
     fun aGrantFromBeforeSpaceDeletionMustSignInAgain() = runTest {
-        fixture.scope = OAuthClientConfig.DEFAULT_SCOPE.replace("&manage=delete", "")
+        fixture.scope = AppScopes.DEFAULT_SCOPE.replace("&manage=delete", "")
         leave { repos ->
             val state = awaitItem()
             assertTrue(state.needsSignInAgain)

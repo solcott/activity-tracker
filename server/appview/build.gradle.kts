@@ -153,6 +153,8 @@ dependencies {
     // Not used by a route yet: keeps the FIT parser proven on the server classpath for when the AppView reads activity files.
     implementation(projects.coreActivityfile)
     implementation(projects.coreAtproto)
+    // Our lexicons; :core-atproto brings only the upstream ones (dev/module-boundaries).
+    implementation(projects.coreLexicon)
     // Segment geometry and cells (SegmentGeometry, SegmentCells), shared with clients.
     implementation(projects.coreLocation)
     // Terrain tiles for segment elevation (segments/segment-elevation), shared with the segment importer.

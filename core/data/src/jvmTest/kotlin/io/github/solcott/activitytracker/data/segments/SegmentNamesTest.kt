@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.data.segments
 
 import co.touchlab.kermit.Logger
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
@@ -14,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
@@ -230,7 +230,7 @@ class SegmentNamesTest {
 
     @Test
     fun aSessionThatCantWriteVotesIsRefusedBeforeAnythingChanges() = runTest {
-        val names = names(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val names = names(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         assertFalse(names.canVote)
         assertFailsWith<XrpcException> { names.vote(segment, bobs, SegmentNameVoteDirection.UP, current = null) }
         assertEquals(view, names.applyTo(view))
@@ -293,7 +293,7 @@ class SegmentNamesTest {
 
     @Test
     fun withoutTheGrantOnlyPublicIsShared() = runTest {
-        val names = names(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val names = names(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         assertFalse(names.canShareBeyondPublic)
         assertFailsWith<XrpcException> { names.propose(segment, "Rooty Ridge", PostShare(Visibility.FOLLOWERS), place) }
         assertEquals(emptyList(), pds.writes)

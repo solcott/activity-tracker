@@ -1,12 +1,12 @@
 # Lexicon Community lexicons
 
 `calendar/event.json`, `calendar/rsvp.json`, `calendar/collection.json` and `location/` are copied verbatim from
-[lexicon.community/lexicons](https://tangled.org/lexicon.community/lexicons) on Tangled, its source of truth, at commit
-`6276dfc75a248ce348b7d85bc1934c6e248d2cf0` (`main` as of 2026-12-06). The GitHub repository
+[lexicon.community/lexicons](https://tangled.org/lexicon.community/lexicons) on Tangled, its source of truth, at the commit
+`../../upstream.json` pins for `lexicon-community`, with each file's hash. The GitHub repository
 (`lexicon-community/lexicon`) is only a mirror, archived at `91c50cbd`. `calendar/collection.json`, the community's calendar space type, is
 the type of each club's events space (clubs/club-events). That space also holds our own collections beside the calendar's, which the
 protocol allows and the type's declaration doesn't list, so our grants for it name every collection they write. Club events (clubs/club-events) are written in these shapes so
-other atproto calendar apps can read them. Never edit or extend them here: our own fields go in `app.activitytracker.club.eventDetails`
+other atproto calendar apps can read them. Never edit or extend them here (`./gradlew check` fails on any change; bump them with the `upstream-lexicon-bump` skill): our own fields go in `app.activitytracker.club.eventDetails`
 and `club.rsvpDetails`. They are mirrored in `core/lexicon`'s `lexicon/community` package; bump both together.
 
 They are used under the MIT licence:

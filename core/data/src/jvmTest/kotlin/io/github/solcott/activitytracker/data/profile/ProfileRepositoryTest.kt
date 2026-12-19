@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.data.profile
 
 import io.github.solcott.activitytracker.activityfile.DeviceThresholds
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.space.SpaceMac
 import io.github.solcott.activitytracker.atproto.space.SpaceMacHost
 import io.github.solcott.activitytracker.data.TestProfiles
@@ -14,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.Location
 import io.github.solcott.activitytracker.lexicon.app.PowerZoneModel
@@ -323,7 +323,7 @@ class ProfileRepositoryTest {
         )
     }
 
-    private suspend fun repository(clock: Clock = Clock.System, scope: String = OAuthClientConfig.DEFAULT_SCOPE): ProfileRepository {
+    private suspend fun repository(clock: Clock = Clock.System, scope: String = AppScopes.DEFAULT_SCOPE): ProfileRepository {
         return TestProfiles(signedInTestSession(http, did = did, scope = scope).clients, clock).repository
     }
 

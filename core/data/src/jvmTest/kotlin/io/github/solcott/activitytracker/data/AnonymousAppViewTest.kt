@@ -87,7 +87,7 @@ class AnonymousAppViewTest {
                 null,
                 "http://appview.test",
                 "did:web:appview.test",
-                OAuthClientConfig.loopback("http://127.0.0.1/"),
+                OAuthClientConfig.appLoopback("http://127.0.0.1/"),
             ),
         )
 

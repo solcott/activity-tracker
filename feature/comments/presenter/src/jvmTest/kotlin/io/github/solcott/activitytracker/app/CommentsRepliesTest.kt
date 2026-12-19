@@ -11,10 +11,10 @@ import io.github.solcott.activitytracker.app.comments.CommentsScreenEvent
 import io.github.solcott.activitytracker.app.comments.CommentsScreenState
 import io.github.solcott.activitytracker.app.interactions.CommentEvent
 import io.github.solcott.activitytracker.app.interactions.RepliesState
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.uistate.LoadStatus
 import kotlin.test.Test
@@ -118,7 +118,7 @@ class CommentsRepliesTest : CommentsTestBase() {
     fun aRefusedReplyKeepsItsTextAndWhatItAnswers() = runTest {
         // A Followers comment on an activity since made Public: the reply is for Followers.
         commentsFromAppView = listOf(comment(bob, "did:plc:bob", "3kc1", audience = "followers"))
-        val r = repos(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
+        val r = repos(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
         commentsOf(r) {
             val loaded = awaitUntil { it.loaded()?.comments?.items?.size == 1 }.loaded()!!
             loaded.eventSink(CommentEvent.ReplyTo(loaded.comments.items.single().uri))

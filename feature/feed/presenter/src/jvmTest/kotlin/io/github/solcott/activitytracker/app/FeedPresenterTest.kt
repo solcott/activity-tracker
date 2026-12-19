@@ -32,7 +32,6 @@ import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
@@ -72,6 +71,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
@@ -415,7 +415,7 @@ class FeedPresenterTest {
 
     @Suppress("LongMethod") // Builds each of the feed presenter's dependencies over one session, in a line each.
     private suspend fun filterTest(
-        scope: String = OAuthClientConfig.DEFAULT_SCOPE,
+        scope: String = AppScopes.DEFAULT_SCOPE,
         registry: RetainedStateRegistry = RetainedStateRegistry(),
         shown: () -> Boolean = { true },
         navigator: FakeNavigator = FakeNavigator(FeedScreen),
@@ -652,7 +652,7 @@ class FeedPresenterTest {
     @Test
     fun withoutTheScopeAQuoteOfAFollowersPostIsRefusedWithWhy() = runTest {
         // Signed in before the declaration listed posts: only Public could be written, and that's wider than the post.
-        filterTest(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}") {
+        filterTest(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}") {
             val state = awaitUntil { !it.content.isLoading }
             state.eventSink(FeedEvent.Post(PostEvent.Quote(bobsFollowersPost)))
             val sheet = awaitUntil { it.quote.quoting != null }.quote
@@ -684,7 +684,7 @@ class FeedPresenterTest {
     fun aSessionWhoseScopeLacksLikesIsAskedToSignInAgain() = runTest {
         timeline = listOf(bobsFollowersRun)
         // Signed in before the interactions space's declaration listed likes.
-        filterTest(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}") {
+        filterTest(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}") {
             val state = awaitUntil { it.activities.isNotEmpty() && !it.content.isLoading }
             assertEquals(null, state.error)
             state.eventSink(FeedEvent.Activity(ActivityListEvent.ToggleLike(state.activities.single())))

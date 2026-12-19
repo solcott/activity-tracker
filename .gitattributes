@@ -1,0 +1,6 @@
+# Lexicons copied from upstream are byte-for-byte copies (lexicons/upstream.json holds their hashes): never convert their line endings.
+lexicons/community/**/*.json -text
+lexicons/space/**/*.json -text
+lexicons/org/**/*.json -text
+lexicons/com/**/*.json -text
+lexicons/app/bsky/**/*.json -text

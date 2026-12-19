@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
 import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
@@ -72,7 +73,7 @@ class LocalStackClubListingSmoke {
                 null,
                 p.getProperty("appViewUrl"),
                 p.getProperty("appViewDid"),
-                OAuthClientConfig.loopback("http://127.0.0.1/"),
+                OAuthClientConfig.appLoopback("http://127.0.0.1/"),
                 groupHostUrl = p.getProperty("groupHostUrl"),
             )
         val http = HttpClient { expectSuccess = false }

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.feed.AnonymousAppView
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -90,7 +91,7 @@ class SharedActivityPresenterTest {
                 null,
                 "http://appview.test",
                 "did:web:appview.test",
-                OAuthClientConfig.loopback("http://127.0.0.1/"),
+                OAuthClientConfig.appLoopback("http://127.0.0.1/"),
             ),
         )
 

@@ -3,12 +3,15 @@ package io.github.solcott.activitytracker.tools.lexicon
 import java.io.File
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 
 /**
- * `core/lexicon/lexicon-overrides.json`: how the Kotlin mirror holds the lexicons (the types for string formats and for defs outside the
+ * A module's `lexicon-overrides.json`: how its Kotlin mirror holds the lexicons (the types for string formats and for defs outside the
  * repo, the package of each namespace, the namespaces generated), and every deliberate difference between a def and its Kotlin type, each
- * with the reason for it (dev/lexicon-mirror).
+ * with the reason for it (dev/lexicon-mirror). Each file owns the namespaces in its [packages] (`core/lexicon-atproto`'s the upstream ones,
+ * `core/lexicon`'s ours) and declares nothing about another's; a module's is read with those of the modules it depends on
+ * ([withDependencies]), whose namespaces it can refer to but doesn't check or generate.
  */
 @Serializable
 data class Overrides(
@@ -22,6 +25,10 @@ data class Overrides(
     val generated: List<String> = emptyList(),
     /** Per def (`nsid` or `nsid#def`), what differs. */
     val defs: Map<String, DefOverride> = emptyMap(),
+    /** The namespace prefixes these overrides own, once joined with their dependencies'; null when they own all of [packages]. */
+    @Transient val owned: Set<String>? = null,
+    /** Where these overrides were read from, for messages. */
+    @Transient val source: String = "overrides",
 ) {
     val externalDefs: Map<DefId, String> by lazy { external.mapKeys { DefId.parse(it.key) } }
 
@@ -41,6 +48,54 @@ data class Overrides(
 
     fun isGenerated(nsid: String): Boolean = generated.any { nsid == it || nsid.startsWith("$it.") }
 
+    /** Whether [nsid] is in a namespace these overrides own: one of [packages], and not a dependency's. */
+    fun owns(nsid: String): Boolean = namespaceOf(nsid)?.let { owned == null || it in owned } == true
+
+    /** The packages of the generated namespaces these overrides own: where the generator writes. */
+    fun ownedGeneratedPackages(): Set<String> = generated.filter(::owns).mapNotNull(::packageOf).toSet()
+
+    /** The [packages] key [nsid] falls under, the longest match winning. */
+    private fun namespaceOf(nsid: String): String? =
+        packages.keys.filter { nsid == it || nsid.startsWith("$it.") }.maxByOrNull { it.length }
+
+    /**
+     * These overrides joined with [dependencies]': every namespace, format and external type is known, but only these own theirs. Refuses a
+     * namespace two files claim and an entry in the wrong file: a def, generated namespace or external type outside the file's own
+     * namespaces.
+     */
+    fun withDependencies(dependencies: List<Overrides>): Overrides {
+        val all = listOf(this) + dependencies
+        val claimed = all.flatMap { it.packages.keys }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        require(claimed.isEmpty()) { "namespaces in more than one overrides file: ${claimed.joinToString()}" }
+        val joined =
+            Overrides(
+                formats = all.reversed().fold(emptyMap()) { acc, file -> acc + file.formats },
+                external = all.flatMap { it.external.entries }.associate { it.key to it.value },
+                packages = all.flatMap { it.packages.entries }.associate { it.key to it.value },
+                generated = all.flatMap { it.generated },
+                defs = all.flatMap { it.defs.entries }.associate { it.key to it.value },
+                owned = packages.keys,
+                source = source,
+            )
+        val misplaced = all.flatMap { file -> file.misplacedIn(joined).map { "${file.source}: $it" } }
+        require(misplaced.isEmpty()) { "overrides in the wrong file:\n" + misplaced.joinToString("\n") { "  $it" } }
+        return joined
+    }
+
+    /** This file's entries that [joined] places in another file's namespace, or in none. */
+    private fun misplacedIn(joined: Overrides): List<String> {
+        val entries =
+            defs.keys.map { it to DefId.parse(it).nsid } + external.keys.map { it to DefId.parse(it).nsid } + generated.map { it to it }
+        return entries.mapNotNull { (key, nsid) ->
+            val namespace = joined.namespaceOf(nsid)
+            when {
+                namespace == null -> "$key is in no file's namespace"
+                namespace !in packages -> "$key is in $namespace, which another file owns"
+                else -> null
+            }
+        }
+    }
+
     /** Entries without a reason, which the file refuses. */
     fun unexplained(): List<String> = defs.flatMap { (def, entry) ->
         buildList {
@@ -54,11 +109,14 @@ data class Overrides(
 
         fun load(file: File): Overrides = parse(file.readText(), file.path)
 
+        /** [file]'s overrides joined with those of the modules it depends on ([dependencies]), checked for entries in the wrong file. */
+        fun load(file: File, dependencies: List<File>): Overrides = load(file).withDependencies(dependencies.map(::load))
+
         fun parse(text: String, where: String = "overrides"): Overrides {
             val overrides = json.decodeFromString(serializer(), text)
             val unexplained = overrides.unexplained()
             require(unexplained.isEmpty()) { "$where: every override needs a reason: ${unexplained.joinToString()}" }
-            return overrides
+            return overrides.copy(source = where)
         }
     }
 }

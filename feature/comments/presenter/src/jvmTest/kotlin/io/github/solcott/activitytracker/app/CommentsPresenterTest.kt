@@ -10,10 +10,10 @@ import com.slack.circuit.retained.RetainedStateRegistry
 import io.github.solcott.activitytracker.app.comments.CommentsScreenEvent
 import io.github.solcott.activitytracker.app.comments.CommentsScreenState
 import io.github.solcott.activitytracker.app.interactions.CommentEvent
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.uistate.LoadStatus
 import kotlin.test.Test
@@ -48,7 +48,7 @@ class CommentsPresenterTest : CommentsTestBase() {
     fun aSessionWhoseScopeLacksCommentsIsAskedToSignInAgainAndKeepsTheText() = runTest {
         visibility = "followers"
         // Signed in before the interactions space's declaration listed comments.
-        val r = repos(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
+        val r = repos(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
         commentsOf(r) {
             val loaded = awaitLoaded()
             loaded.draftComment.setTextAndPlaceCursorAtEnd("Nice")
@@ -197,7 +197,7 @@ class CommentsPresenterTest : CommentsTestBase() {
         visibility = "followers"
         commentsFromAppView = listOf(comment(bob, "did:plc:bob", "3kc1"))
         // Signed in before the interactions space's declaration listed comment hides.
-        val r = repos(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_COMMENT}")
+        val r = repos(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_COMMENT}")
         commentsOf(r) {
             val loaded = awaitUntil { it.page()?.comments?.roots?.size == 1 }.page()!!
             loaded.eventSink(CommentEvent.Hide(loaded.comments.roots.single().uri))

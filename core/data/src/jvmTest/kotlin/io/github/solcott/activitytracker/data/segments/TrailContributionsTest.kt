@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.data.segments
 
 import co.touchlab.kermit.Logger
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
@@ -11,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
@@ -153,7 +153,7 @@ class TrailContributionsTest {
 
     @Test
     fun aSessionThatCantWriteVotesIsRefusedBeforeAnythingChanges() = runTest {
-        val trail = contributions(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val trail = contributions(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         assertFalse(trail.canVote)
         assertFailsWith<XrpcException> { trail.vote(segment, bobs, TrailDetailVoteDirection.UP, current = null) }
         assertFailsWith<XrpcException> { trail.confirm(segment, TrailDetail.DOG, view.trail!!, TrailDetailVoteDirection.STILL, null) }

@@ -7,9 +7,7 @@
       "description": "Get a subject's moderation history. Requires auth as the group.",
       "parameters": {
         "type": "params",
-        "required": [
-          "subject"
-        ],
+        "required": ["subject"],
         "properties": {
           "group": {
             "type": "string",
@@ -28,10 +26,7 @@
           },
           "sort": {
             "type": "string",
-            "knownValues": [
-              "newest",
-              "oldest"
-            ],
+            "knownValues": ["newest", "oldest"],
             "default": "newest"
           },
           "limit": {
@@ -49,9 +44,7 @@
         "encoding": "application/json",
         "schema": {
           "type": "object",
-          "required": [
-            "events"
-          ],
+          "required": ["events"],
           "properties": {
             "cursor": {
               "type": "string"

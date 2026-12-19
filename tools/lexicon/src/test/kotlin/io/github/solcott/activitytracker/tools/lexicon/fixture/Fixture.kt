@@ -69,6 +69,9 @@ object ShapeSerializer : KSerializer<Shape> {
 
 @Serializable data class Paint(val color: String)
 
+/** Read only, like an upstream def whose required field may be null. */
+@Serializable data class Shade(val tone: String?)
+
 object Colors {
     const val RED = "red"
     const val GREEN = "green"

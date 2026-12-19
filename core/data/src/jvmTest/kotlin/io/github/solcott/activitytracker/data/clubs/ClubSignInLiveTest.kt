@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.xrpc.createHttpClient
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.parseRedirectParams
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
@@ -56,7 +57,7 @@ class ClubSignInLiveTest {
                 }
             try {
                 val http = createHttpClient()
-                val config = OAuthClientConfig.loopback("http://127.0.0.1:$PORT/callback")
+                val config = OAuthClientConfig.appLoopback("http://127.0.0.1:$PORT/callback")
                 val oauth = OAuthClient(http, IdentityResolver(http, "http://localhost:2582", "http://localhost:2583"), config)
                 val db = inMemoryDatabase()
                 val store = testClubSessions(db)

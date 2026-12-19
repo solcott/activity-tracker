@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.atproto.commentHideRkey
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds.Session
 import io.github.solcott.activitytracker.data.db.FeedItemEntity

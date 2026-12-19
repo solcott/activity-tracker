@@ -5,7 +5,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
-import io.github.solcott.activitytracker.atproto.xrpc.nullWhenNotFound
+import io.github.solcott.activitytracker.data.nullWhenNotFound
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.app.ActivityView

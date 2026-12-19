@@ -1,13 +1,13 @@
 package io.github.solcott.activitytracker.data.clubs
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
+import io.github.solcott.activitytracker.lexicon.app.CLUB_LABEL_REASON_KEY
 import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
-import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,7 +86,7 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
     @Test
     fun theLabelCarriesTheReasonAndRuleForTheAuthorsNotice() = runTest {
         moderation().answer(club, thread, dave, ReviewAnswer.TAKE_DOWN, rule = "No selling", reasonType = ModReasonType.SPAM)
-        val reason = labelPuts().single().getValue("record").jsonObject.getValue(LabelRecord.REASON_KEY).jsonObject
+        val reason = labelPuts().single().getValue("record").jsonObject.getValue(CLUB_LABEL_REASON_KEY).jsonObject
         assertEquals(ModReasonType.SPAM, reason.str("reasonType"))
         assertEquals("No selling", reason.str("rule"))
     }
@@ -94,12 +94,12 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
     @Test
     fun aLabelWithNeitherReasonNorRuleCarriesNoReason() = runTest {
         moderation().answer(club, thread, dave, ReviewAnswer.HIDE)
-        assertTrue(LabelRecord.REASON_KEY !in labelPuts().single().getValue("record").jsonObject)
+        assertTrue(CLUB_LABEL_REASON_KEY !in labelPuts().single().getValue("record").jsonObject)
     }
 
     @Test
     fun aSessionFromBeforeModerationLabelsNothingAndResolvesNothing() = runTest {
-        provisionScope = OAuthClientConfig.CLUB_SCOPE.replace("&collection=${Nsid.LABEL_RECORD}", "")
+        provisionScope = AppScopes.CLUB_SCOPE.replace("&collection=${Nsid.LABEL_RECORD}", "")
         val moderation = moderation()
         assertFailsWith<ClubModerationScopeMissingException> { moderation.answer(club, thread, dave, ReviewAnswer.TAKE_DOWN) }
         assertEquals(emptyList(), labelPuts())
@@ -150,7 +150,7 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
     @Test
     fun reverseFromASessionBeforeModerationDeletesNothingAndResolvesNothing() = runTest {
         hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY] = """{"events":[${labelEvent(1, "3ktake", LabelValue.TAKEDOWN)}]}"""
-        provisionScope = OAuthClientConfig.CLUB_SCOPE.replace("&collection=${Nsid.LABEL_RECORD}", "")
+        provisionScope = AppScopes.CLUB_SCOPE.replace("&collection=${Nsid.LABEL_RECORD}", "")
         val moderation = moderation()
         assertFailsWith<ClubModerationScopeMissingException> { moderation.answer(club, thread, dave, ReviewAnswer.REVERSE) }
         assertEquals(emptyList(), bodies("com.atproto.space.deleteRecord"))

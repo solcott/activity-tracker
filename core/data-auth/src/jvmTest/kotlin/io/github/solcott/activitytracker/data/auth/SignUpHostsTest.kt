@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -29,7 +30,7 @@ class SignUpHostsTest {
                 handleResolverUrl = "http://localhost:2583",
                 appViewUrl = "http://localhost:8081",
                 appViewDid = "did:web:localhost%3A8081",
-                oauth = OAuthClientConfig.loopback("http://127.0.0.1:8080/"),
+                oauth = OAuthClientConfig.appLoopback("http://127.0.0.1:8080/"),
             )
         return SignUpHostChecker(http, OAuthClient(http, IdentityResolver(http, config), config.oauth))
     }

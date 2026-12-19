@@ -1,0 +1,846 @@
+{
+  "formats": {
+    "did": "io.github.solcott.activitytracker.lexicon.Did",
+    "handle": "io.github.solcott.activitytracker.lexicon.Handle",
+    "cid": "io.github.solcott.activitytracker.lexicon.Cid",
+    "at-uri": "io.github.solcott.activitytracker.lexicon.AtUri",
+    "datetime": "kotlin.time.Instant",
+    "space-ref": "io.github.solcott.activitytracker.lexicon.atproto.SpaceUri",
+    "blob": "io.github.solcott.activitytracker.lexicon.atproto.BlobRef"
+  },
+  "external": {
+    "com.atproto.repo.strongRef": "io.github.solcott.activitytracker.lexicon.atproto.StrongRef",
+    "com.atproto.label.defs#labelValue": "kotlin.String",
+    "com.atproto.label.defs#labelValueDefinition": "io.github.solcott.activitytracker.lexicon.atproto.LabelValueDefinition",
+    "app.bsky.richtext.facet": "io.github.solcott.activitytracker.lexicon.app.RichTextFacet",
+    "org.atgrp.internal.defs#actorView": "io.github.solcott.activitytracker.lexicon.atgrp.AtgrpActorView",
+    "org.atgrp.internal.defs#modRecordView": "io.github.solcott.activitytracker.lexicon.atgrp.ModRecordView",
+    "com.atproto.label.defs#selfLabels": "kotlinx.serialization.json.JsonObject"
+  },
+  "packages": {
+    "app.bsky": "io.github.solcott.activitytracker.lexicon.app",
+    "com.atproto": "io.github.solcott.activitytracker.lexicon.atproto",
+    "org.atgrp": "io.github.solcott.activitytracker.lexicon.atgrp",
+    "community.lexicon": "io.github.solcott.activitytracker.lexicon.community",
+    "space.for-my": "io.github.solcott.activitytracker.lexicon.formy"
+  },
+  "generated": [
+    "community.lexicon",
+    "org.atgrp",
+    "space.for-my"
+  ],
+  "defs": {
+    "community.lexicon.calendar.collection": {
+      "kotlin": "CalendarCollectionSpaceType",
+      "reason": "Named for the calendar, like its records."
+    },
+    "community.lexicon.calendar.event": {
+      "fields": {
+        "uris[]": {
+          "type": "io.github.solcott.activitytracker.lexicon.community.CalendarUri",
+          "reason": "The same def as the locations union's Uri member, given a type of its own for the uris list."
+        },
+        "locations[]": {
+          "union": "CalendarLocation",
+          "reason": "Named for the calendar."
+        }
+      },
+      "kotlin": "CalendarEventRecord",
+      "keepUnknownFields": true,
+      "reason": "Named for the calendar; keeps the fields another calendar app adds, so rewriting its event drops nothing."
+    },
+    "community.lexicon.calendar.event#aspectRatio": {
+      "kotlin": "CalendarEventMedia.AspectRatio",
+      "reason": "The media's own aspect ratio, nested in it."
+    },
+    "community.lexicon.calendar.event#media": {
+      "kotlin": "CalendarEventMedia",
+      "reason": "Named for the event it belongs to, like the calendar's other types."
+    },
+    "community.lexicon.calendar.event#mode": {
+      "constants": "CalendarEventMode",
+      "reason": "Named for the event it belongs to.",
+      "names": {
+        "community.lexicon.calendar.event#inperson": "IN_PERSON"
+      }
+    },
+    "community.lexicon.calendar.event#status": {
+      "constants": "CalendarEventStatus",
+      "reason": "Named for the event it belongs to."
+    },
+    "community.lexicon.calendar.event#uri": {
+      "kotlin": "CalendarLocation.Uri",
+      "reason": "A member of the locations union, nested in it."
+    },
+    "community.lexicon.calendar.rsvp": {
+      "fields": {
+        "status": {
+          "default": true,
+          "reason": "Defaults to going, which is what an RSVP means unless it says otherwise. Its values are named for the calendar.",
+          "constants": "CalendarRsvpStatus",
+          "names": {
+            "community.lexicon.calendar.rsvp#notgoing": "NOT_GOING"
+          }
+        }
+      },
+      "kotlin": "CalendarRsvpRecord",
+      "keepUnknownFields": true,
+      "reason": "Named for the calendar; keeps the fields another calendar app adds, so rewriting its RSVP drops nothing."
+    },
+    "community.lexicon.location.address": {
+      "kotlin": "CalendarLocation.Address",
+      "reason": "A member of the event locations union, nested in it."
+    },
+    "community.lexicon.location.fsq": {
+      "kotlin": "CalendarLocation.Fsq",
+      "reason": "A member of the event locations union, nested in it."
+    },
+    "community.lexicon.location.geo": {
+      "kotlin": "CalendarLocation.Geo",
+      "reason": "A member of the event locations union, nested in it."
+    },
+    "community.lexicon.location.hthree": {
+      "kotlin": "CalendarLocation.HThree",
+      "reason": "A member of the event locations union, nested in it."
+    },
+    "org.atgrp.cancelJoinRequest": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "The lexicon declares no output; the group host answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "org.atgrp.config": {
+      "fields": {
+        "joinPolicy": {
+          "constants": "JoinPolicy",
+          "reason": "Named for the field, as the clubs feature uses it."
+        }
+      }
+    },
+    "org.atgrp.denyJoinRequest": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "The lexicon declares no output; the group host answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "org.atgrp.labeler#policies": {
+      "kotlin": "LabelerPolicies",
+      "reason": "Named for the labeler it belongs to."
+    },
+    "org.atgrp.leaveGroup": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "The lexicon declares no output; the group host answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "org.atgrp.mod.defs#appealEvent": {
+      "kotlin": "ModEvent.Appeal",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.defs#ejectEvent": {
+      "kotlin": "ModEvent.Eject",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.defs#eventView": {
+      "fields": {
+        "cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        },
+        "event": {
+          "union": "ModEvent",
+          "reason": "Named for moderation, as the other atgrp mod types are."
+        }
+      },
+      "kotlin": "ModEventView",
+      "reason": "Named for moderation, as the other atgrp mod types are."
+    },
+    "org.atgrp.mod.defs#labelEvent": {
+      "fields": {
+        "uri": {
+          "type": "kotlin.String",
+          "reason": "An at:space/… record URI, which AtUri refuses, so it's carried as written."
+        },
+        "val": {
+          "property": "value",
+          "reason": "val is a Kotlin keyword."
+        }
+      },
+      "kotlin": "ModEvent.Label",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.defs#reasonType": {
+      "constants": "ModReasonType",
+      "reason": "Named for moderation, as the other atgrp mod types are."
+    },
+    "org.atgrp.mod.defs#reportEvent": {
+      "fields": {
+        "rule": {
+          "type": "kotlin.String",
+          "reason": "An at:space/… record URI, which AtUri refuses, so it's carried as written."
+        }
+      },
+      "kotlin": "ModEvent.Report",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.defs#statusEvent": {
+      "kotlin": "ModEvent.Status",
+      "reason": "A member of the event union, nested in it.",
+      "fields": {
+        "status": {
+          "constants": "ModStatus",
+          "reason": "The moderation statuses, shared by every field that holds one."
+        }
+      }
+    },
+    "org.atgrp.mod.defs#subjectView": {
+      "fields": {
+        "cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        },
+        "status": {
+          "constants": "ModStatus",
+          "reason": "The moderation statuses, shared by every field that holds one."
+        }
+      },
+      "kotlin": "ModSubjectView",
+      "reason": "Named for moderation, as the other atgrp mod types are."
+    },
+    "org.atgrp.mod.defs#tagEvent": {
+      "kotlin": "ModEvent.Tag",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.querySubjectHistory": {
+      "fields": {
+        "params.cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        }
+      }
+    },
+    "org.atgrp.mod.querySubjects": {
+      "fields": {
+        "params.sort": {
+          "constants": "ModSort",
+          "reason": "The sort orders the mod queries share; querySubjects has them all."
+        }
+      }
+    },
+    "org.atgrp.mod.submitReport": {
+      "fields": {
+        "input.rule": {
+          "type": "kotlin.String",
+          "reason": "An at:space/… record URI, which AtUri refuses, so it's carried as written."
+        },
+        "input.cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        }
+      }
+    },
+    "org.atgrp.mod.updateSubject": {
+      "fields": {
+        "input.cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        }
+      }
+    },
+    "org.atgrp.policy": {
+      "kotlin": "SpacePolicy",
+      "reason": "Named for what it is: a space's policy."
+    },
+    "org.atgrp.policy#grant": {
+      "kotlin": "SpacePolicy.Grant",
+      "reason": "Nested in the policy it belongs to."
+    },
+    "org.atgrp.requestJoin": {
+      "fields": {
+        "input.invite": {
+          "type": "kotlin.String",
+          "reason": "An at:space/… record URI, which AtUri refuses, so it's carried as written."
+        },
+        "output.membership": {
+          "type": "io.github.solcott.activitytracker.lexicon.atgrp.SpaceRecordRef",
+          "reason": "A strong ref to a space record, whose at:space/… URI StrongRef's AtUri refuses."
+        },
+        "output.status": {
+          "constants": "RequestJoin.Status",
+          "reason": "Nested in the method it answers."
+        }
+      }
+    },
+    "org.atgrp.space": {
+      "kotlin": "SpaceIndexRecord",
+      "reason": "Named for what it is: an entry in the group's space index."
+    },
+    "space.for-my.activity": {
+      "kotlin": "FormyActivityRecord",
+      "reason": "Named for the shared lexicon, apart from our own feed.activity's ActivityRecord.",
+      "fields": {
+        "utcOffsetMinutes": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "movingTime": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "elapsedTime": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "officialTimeMs": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "labels": {
+          "unread": true,
+          "reason": "A union of com.atproto.label.defs#selfLabels, which nothing here generates; the app doesn't show another app's self-labels yet."
+        }
+      }
+    },
+    "space.for-my.defs#lap": {
+      "fields": {
+        "startOffsetMs": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "elapsedTimeMs": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "movingTimeMs": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "lengths": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "strokes": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "avgHeartRate": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        }
+      }
+    },
+    "space.for-my.defs#metrics": {
+      "fields": {
+        "avgHeartRate": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "maxHeartRate": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "avgPower": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "maxPower": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "weightedAvgPower": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "calories": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "totalWork": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        }
+      }
+    },
+    "app.bsky.actor.profile": {
+      "exclude": true,
+      "reason": "The AppView reads only an athlete's self-labels from its raw JSON (profile/signed-out-visibility), so no Kotlin type mirrors it."
+    },
+    "app.bsky.graph.block": {
+      "kotlin": "BskyBlockRecord",
+      "reason": "Named for its namespace, beside our own graph.block's BlockRecord in the same package."
+    },
+    "app.bsky.graph.verification": {
+      "kotlin": "BskyVerificationRecord",
+      "reason": "Named for its namespace, beside our own records in the same package.",
+      "fields": {
+        "handle": {
+          "type": "kotlin.String",
+          "reason": "The handle as the verifier wrote it when verifying; shown, never resolved."
+        }
+      }
+    },
+    "app.bsky.richtext.facet": {
+      "kotlin": "RichTextFacet",
+      "reason": "Named for what it is: the convention's FacetFacet repeats itself."
+    },
+    "app.bsky.richtext.facet#byteSlice": {
+      "kotlin": "RichTextFacet.ByteSlice",
+      "reason": "Nested in the facet it belongs to."
+    },
+    "app.bsky.richtext.facet#mention": {
+      "kotlin": "FacetFeature.Mention",
+      "reason": "A member of the features union, nested in its sealed interface."
+    },
+    "app.bsky.richtext.facet#link": {
+      "kotlin": "FacetFeature.Link",
+      "reason": "A member of the features union, nested in its sealed interface."
+    },
+    "app.bsky.richtext.facet#tag": {
+      "kotlin": "FacetFeature.Tag",
+      "reason": "A member of the features union, nested in its sealed interface."
+    },
+    "com.atproto.admin.defs#accountView": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "com.atproto.admin.defs#repoBlobRef": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "com.atproto.admin.defs#statusAttr": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "com.atproto.admin.defs#threatSignature": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "com.atproto.identity.resolveHandle": {
+      "fields": {
+        "params.handle": {
+          "type": "kotlin.String",
+          "reason": "Passed through as typed; the PDS validates it, and a Handle would refuse input before the call can say why."
+        }
+      }
+    },
+    "com.atproto.label.defs#label": {
+      "exclude": true,
+      "reason": "Labels arrive through subscribeLabels, which the AppView decodes from CBOR by hand."
+    },
+    "com.atproto.label.defs#selfLabel": {
+      "exclude": true,
+      "reason": "Self-labels are read from a record's raw JSON, only for their values (profile/signed-out-visibility)."
+    },
+    "com.atproto.label.defs#selfLabels": {
+      "exclude": true,
+      "reason": "Self-labels are read from a record's raw JSON, only for their values (profile/signed-out-visibility)."
+    },
+    "com.atproto.label.defs#labelValue": {
+      "exclude": true,
+      "reason": "An open set of values: LabelValue holds the ones this app acts on, and any other passes through as a string."
+    },
+    "com.atproto.label.defs#labelValueDefinition": {
+      "fields": {
+        "locales": {
+          "default": true,
+          "reason": "A labeler's definitions without locales still read; the UI falls back to the identifier."
+        }
+      }
+    },
+    "com.atproto.label.record": {
+      "kotlin": "LabelRecord",
+      "reason": "The convention's LabelRecordRecord repeats itself; keeps the fields an app adds beside the label's, ours the club's reason (clubs/club-moderation).",
+      "fields": {
+        "cid": {
+          "type": "kotlin.String",
+          "reason": "Compared with the record's CID as text only."
+        }
+      },
+      "keepUnknownFields": true
+    },
+    "com.atproto.moderation.createReport#modTool": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "com.atproto.moderation.createReport": {
+      "fields": {
+        "input.modTool": {
+          "unread": true,
+          "reason": "Only moderation tools send it."
+        },
+        "input.subject": {
+          "type": "JsonContentPolymorphicSerializer<ReportSubject>",
+          "reason": "We report only accounts and records, the two members the PDS accepts; an unknown member is never sent, and the output echoes ours."
+        },
+        "output.subject": {
+          "type": "JsonContentPolymorphicSerializer<ReportSubject>",
+          "reason": "The labeler echoes the subject we sent, which is one of our two members."
+        },
+        "output.createdAt": {
+          "type": "kotlin.String",
+          "reason": "Shown as the labeler wrote it; never compared or sorted."
+        },
+        "output.id": {
+          "long": true,
+          "reason": "Report ids are a labeler's database ids, which can outgrow an Int."
+        }
+      }
+    },
+    "com.atproto.moderation.defs#reasonType": {
+      "exclude": true,
+      "reason": "An open set of values: ReasonType holds the reasons this app's report sheet offers, and the AppView keeps any other as a string."
+    },
+    "com.atproto.moderation.defs#reasonAppeal": {
+      "exclude": true,
+      "reason": "Appeals go through the Atmosphere Groups host's own submitAppeal, not createReport."
+    },
+    "com.atproto.moderation.defs#subjectType": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "com.atproto.repo.applyWrites#create": {
+      "exclude": true,
+      "reason": "Written through ApplyWrites.Write, one class for the three write kinds, its $type set by ApplyWrites.create."
+    },
+    "com.atproto.repo.applyWrites#update": {
+      "exclude": true,
+      "reason": "Written through ApplyWrites.Write, one class for the three write kinds, its $type set by ApplyWrites.update."
+    },
+    "com.atproto.repo.applyWrites#delete": {
+      "exclude": true,
+      "reason": "Written through ApplyWrites.Write, one class for the three write kinds, its $type set by ApplyWrites.delete."
+    },
+    "com.atproto.repo.applyWrites#createResult": {
+      "exclude": true,
+      "reason": "We don't read it. The output is decoded as JSON and dropped."
+    },
+    "com.atproto.repo.applyWrites#updateResult": {
+      "exclude": true,
+      "reason": "We don't read it. The output is decoded as JSON and dropped."
+    },
+    "com.atproto.repo.applyWrites#deleteResult": {
+      "exclude": true,
+      "reason": "We don't read it. The output is decoded as JSON and dropped."
+    },
+    "com.atproto.repo.applyWrites": {
+      "fields": {
+        "input.repo": {
+          "type": "io.github.solcott.activitytracker.lexicon.Did",
+          "reason": "We write only to the signed-in account's repo, by DID."
+        },
+        "input.swapCommit": {
+          "unread": true,
+          "reason": "We never send it: the PDS's default applies."
+        },
+        "input.writes[]": {
+          "type": "io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites.Write",
+          "reason": "One class for the three write kinds this app sends, built by ApplyWrites.create, update and delete."
+        },
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "We don't read it."
+        }
+      }
+    },
+    "com.atproto.repo.createRecord": {
+      "fields": {
+        "input.repo": {
+          "type": "io.github.solcott.activitytracker.lexicon.Did",
+          "reason": "We write only to the signed-in account's repo, by DID."
+        },
+        "input.swapCommit": {
+          "unread": true,
+          "reason": "We never send it: the PDS's default applies."
+        },
+        "output.commit": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.validationStatus": {
+          "unread": true,
+          "reason": "Our lexicons are unknown to most PDSes, so we write with validate false."
+        }
+      }
+    },
+    "com.atproto.repo.defs#commitMeta": {
+      "exclude": true,
+      "reason": "We don't read it."
+    },
+    "com.atproto.repo.deleteRecord": {
+      "fields": {
+        "input.repo": {
+          "type": "io.github.solcott.activitytracker.lexicon.Did",
+          "reason": "We write only to the signed-in account's repo, by DID."
+        },
+        "input.swapCommit": {
+          "unread": true,
+          "reason": "We never send it: the PDS's default applies."
+        },
+        "input.swapRecord": {
+          "unread": true,
+          "reason": "We never send it: the PDS's default applies."
+        },
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "We don't read it."
+        }
+      }
+    },
+    "com.atproto.repo.describeRepo": {
+      "fields": {
+        "output.collections": {
+          "default": true,
+          "reason": "Read leniently: an empty repo's answer may leave it out."
+        },
+        "output.didDoc": {
+          "unread": true,
+          "reason": "Identity comes from the DID document we resolve ourselves."
+        },
+        "output.handleIsCorrect": {
+          "unread": true,
+          "reason": "We don't read it."
+        }
+      }
+    },
+    "com.atproto.repo.getRecord": {
+      "fields": {
+        "params.cid": {
+          "unread": true,
+          "reason": "We always read the current version."
+        }
+      }
+    },
+    "com.atproto.repo.listRecords": {
+      "fields": {
+        "params.reverse": {
+          "unread": true,
+          "reason": "We page in the PDS's default order."
+        }
+      }
+    },
+    "com.atproto.repo.putRecord": {
+      "fields": {
+        "input.repo": {
+          "type": "io.github.solcott.activitytracker.lexicon.Did",
+          "reason": "We write only to the signed-in account's repo, by DID."
+        },
+        "input.swapCommit": {
+          "unread": true,
+          "reason": "We never send it: the PDS's default applies."
+        },
+        "output.commit": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.validationStatus": {
+          "unread": true,
+          "reason": "Our lexicons are unknown to most PDSes, so we write with validate false."
+        }
+      }
+    },
+    "com.atproto.repo.uploadBlob": {
+      "exclude": true,
+      "reason": "Its input is the blob's raw bytes, which XrpcClient sends with its own call, not through an XrpcProcedure."
+    },
+    "com.atproto.server.createSession": {
+      "fields": {
+        "input.allowTakendown": {
+          "unread": true,
+          "reason": "Server tools sign in only as working accounts."
+        },
+        "input.authFactorToken": {
+          "unread": true,
+          "reason": "Service accounts sign in with app passwords, which need no second factor."
+        },
+        "output.active": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.didDoc": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.email": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.emailAuthFactor": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.emailConfirmed": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.status": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.handle": {
+          "lenient": true,
+          "reason": "Read leniently: only the DID identifies the account."
+        }
+      }
+    },
+    "com.atproto.server.defs#inviteCode": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "com.atproto.server.defs#inviteCodeUse": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "com.atproto.server.describeServer#contact": {
+      "exclude": true,
+      "reason": "We don't read it."
+    },
+    "com.atproto.server.describeServer#links": {
+      "exclude": true,
+      "reason": "We don't read it."
+    },
+    "com.atproto.server.describeServer": {
+      "fields": {
+        "output.availableUserDomains": {
+          "default": true,
+          "reason": "Read leniently, as no domains."
+        },
+        "output.blobUploadLimit": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.contact": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.inviteCodeRequired": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.links": {
+          "unread": true,
+          "reason": "We don't read it."
+        },
+        "output.phoneVerificationRequired": {
+          "unread": true,
+          "reason": "We don't read it."
+        }
+      }
+    },
+    "com.atproto.server.getServiceAuth": {
+      "fields": {
+        "params.exp": {
+          "long": true,
+          "reason": "Unix seconds, which outgrow an Int in 2038."
+        }
+      }
+    },
+    "com.atproto.server.refreshSession": {
+      "exclude": true,
+      "reason": "Called by XrpcClient with the refresh JWT as its bearer token and no input; its output is CreateSession.Output."
+    },
+    "com.atproto.space.defs#commit": {
+      "fields": {
+        "data": {
+          "type": "io.github.solcott.activitytracker.lexicon.atproto.LexBytes",
+          "reason": "bytes, which the drift check has no type for, held as the $bytes JSON form."
+        }
+      }
+    },
+    "com.atproto.space.defs#repoWrite": {
+      "fields": {
+        "data": {
+          "type": "io.github.solcott.activitytracker.lexicon.atproto.LexBytes",
+          "reason": "bytes, which the drift check has no type for, held as the $bytes JSON form. Nullable: a delete carries none.",
+          "lenient": true
+        }
+      }
+    },
+    "com.atproto.space.deleteRecord": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "We don't read it."
+        }
+      }
+    },
+    "com.atproto.space.getRecord": {
+      "fields": {
+        "output.uri": {
+          "type": "kotlin.String",
+          "reason": "A space record's URI is ats://, which AtUri doesn't parse."
+        }
+      }
+    },
+    "com.atproto.space.putRecord": {
+      "fields": {
+        "output.uri": {
+          "type": "kotlin.String",
+          "reason": "A space record's URI is ats://, which AtUri doesn't parse."
+        },
+        "output.validationStatus": {
+          "unread": true,
+          "reason": "Our lexicons are unknown to most PDSes, so we write with validate false."
+        }
+      }
+    },
+    "com.atproto.space.listRecords": {
+      "fields": {
+        "params.excludeValues": {
+          "unread": true,
+          "reason": "We always read the values."
+        }
+      }
+    },
+    "com.atproto.space.listRepoOps#opEntry": {
+      "fields": {
+        "cid": {
+          "lenient": true,
+          "reason": "Only read: null for a delete."
+        },
+        "prev": {
+          "lenient": true,
+          "reason": "Only read: null for a create."
+        }
+      }
+    },
+    "com.atproto.space.listWriters": {
+      "fields": {
+        "output.repos[]|RegistrationExpired": {
+          "kotlinOnly": true,
+          "reason": "SpaceUpdate is one union for listWriters and notifySpaceUpdate; listWriters never sends this member."
+        },
+        "output.repos[]|SpaceDeleted": {
+          "kotlinOnly": true,
+          "reason": "SpaceUpdate is one union for listWriters and notifySpaceUpdate; listWriters never sends this member."
+        }
+      }
+    },
+    "com.atproto.space.notifySpaceUpdate": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "No output, decoded as an empty object."
+        }
+      }
+    },
+    "com.atproto.space.policy": {
+      "kotlin": "SpacePolicy",
+      "serializer": true,
+      "reason": "The union of every policy type, of which this is the base, read by a hand-written serializer that keeps unknown types."
+    },
+    "com.atproto.sync.getRepo": {
+      "exclude": true,
+      "reason": "Read as a CAR file of raw bytes by the AppView's repo reindex, not through an XrpcQuery."
+    },
+    "com.atproto.admin.defs#repoRef": {
+      "kotlin": "ReportSubject.Repo",
+      "reason": "The account member of the report subject union, nested in its sealed interface."
+    }
+  }
+}

@@ -95,11 +95,11 @@ import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
-import io.github.solcott.activitytracker.atproto.segmentStarRkey
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.testFormy
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.testAccountCleanups
@@ -136,6 +136,7 @@ import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.segmentStarRkey
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
 import io.github.solcott.activitytracker.data.sites.SiteRepository
@@ -148,6 +149,8 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
+import io.github.solcott.activitytracker.lexicon.app.CLUB_LABEL_REASON_KEY
 import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
@@ -231,7 +234,6 @@ import io.github.solcott.activitytracker.lexicon.atgrp.QuerySubjects
 import io.github.solcott.activitytracker.lexicon.atgrp.SubmitAppeal
 import io.github.solcott.activitytracker.lexicon.atgrp.SubmitReport
 import io.github.solcott.activitytracker.lexicon.atgrp.UpdateSubject
-import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
@@ -991,7 +993,7 @@ class ClubPresenterTest {
     }
 
     @Suppress("LongMethod") // One fake AppView and host answering every call the club page, discussions and listing make.
-    private suspend fun clubs(scope: String = OAuthClientConfig.DEFAULT_SCOPE): ClubRepository {
+    private suspend fun clubs(scope: String = AppScopes.DEFAULT_SCOPE): ClubRepository {
         val test = signedInTestSession(http, scope = scope)
         auth =
             AuthRepository(
@@ -1038,7 +1040,7 @@ class ClubPresenterTest {
                 null,
                 "http://appview.test",
                 "did:web:appview.test",
-                OAuthClientConfig.loopback("http://127.0.0.1/"),
+                OAuthClientConfig.appLoopback("http://127.0.0.1/"),
                 groupHostUrl = "http://host.test",
             )
         val identity = IdentityResolver(http, config)
@@ -2816,7 +2818,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(kind = ClubKind.RACE_ORGANIZER)) }
         courseSegments = listOf("ghost" to "Ghost Falls", "clarks" to "Clark's", "run1" to "Ghost Falls (run)")
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ eventEdit(repository) }) {
             awaitUntil { it.loaded }.fill()
             val filled = awaitUntil { it.canSave && it.offersRace }
@@ -3278,7 +3280,7 @@ class ClubPresenterTest {
     @Test
     fun aSessionFromBeforeDiscussionsIsRefusedWithWhatWasTypedKept() = runTest {
         club = fakeClubView(roles = listOf("member"))
-        val repository = clubs(scope = OAuthClientConfig.DEFAULT_SCOPE.replace("${OAuthClientConfig.CLUB_DISCUSSION_SCOPE} ", ""))
+        val repository = clubs(scope = AppScopes.DEFAULT_SCOPE.replace("${AppScopes.CLUB_DISCUSSION_SCOPE} ", ""))
         presenterTestOf({ clubPage(repository) }) {
             awaitUntil { it.canPost }.eventSink(ClubEvent.NewThread)
             val sheet = awaitUntil { it.compose != null }.compose!!
@@ -3704,7 +3706,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("moderator", "member"))
         twoReports()
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ review(repository) }) {
             val first = awaitUntil { it.shownDetail != null }
             assertTrue(subjectQueries.single().let { "status=open" in it && "sort=oldest" in it }, "oldest open first")
@@ -3747,7 +3749,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         twoReports()
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ review(repository) }) {
             awaitUntil { it.canAnswer }.eventSink(ClubReviewEvent.Answer(ReviewAnswer.TAKE_DOWN))
             val confirming = awaitUntil { it.confirming != null }
@@ -3770,7 +3772,7 @@ class ClubPresenterTest {
             assertEquals(discussionUri, label.getValue("space").jsonPrimitive.content)
             val record = label.getValue("record").jsonObject
             assertEquals(LabelValue.TAKEDOWN, record.getValue("val").jsonPrimitive.content)
-            val reason = record.getValue(LabelRecord.REASON_KEY).jsonObject
+            val reason = record.getValue(CLUB_LABEL_REASON_KEY).jsonObject
             assertEquals(ModReasonType.VIOLATION, reason.getValue("reasonType").jsonPrimitive.content, "the reason most reporters gave")
             assertEquals("No drop", reason.getValue("rule").jsonPrimitive.content, "the rule the moderator named")
             val note = AtJson.parseToJsonElement(subjectUpdates.single()).jsonObject.getValue("note").jsonPrimitive.content
@@ -3790,7 +3792,7 @@ class ClubPresenterTest {
                 """{"eventId":"5","createdAt":"2026-12-01T12:00:00Z","subject":"$sellThread",""" +
                 """"event":{"${'$'}type":"org.atgrp.mod.defs#appealEvent","note":"  It's for members  "}}]}"""
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ review(repository) }) {
             val detail = awaitUntil { it.shownDetail != null }.shownDetail!!
             assertEquals(ReviewAppeal(Instant.parse("2026-12-01T12:00:00Z"), "It's for members"), detail.appeal)
@@ -3818,7 +3820,7 @@ class ClubPresenterTest {
                 """{"eventId":"5","createdAt":"2026-12-01T12:00:00Z","subject":"$sellThread",""" +
                 """"event":{"${'$'}type":"org.atgrp.mod.defs#appealEvent"}}]}"""
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ review(repository) }) {
             val loaded = awaitUntil { it.canAnswer }
             assertEquals(LabelValue.TAKEDOWN, loaded.shownDetail!!.appeal?.label)
@@ -3855,7 +3857,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         twoReports()
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ review(repository) }) {
             awaitUntil { it.canAnswer }.eventSink(ClubReviewEvent.Answer(ReviewAnswer.BAN))
             val confirming = awaitUntil { it.confirming != null }
@@ -3873,7 +3875,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("moderator", "member"))
         twoReports()
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ review(repository, subject = rudeComment) }) {
             val opened = awaitUntil { it.reports.isNotEmpty() && it.current?.subject == rudeComment }
             assertEquals(1, opened.index)
@@ -3919,7 +3921,7 @@ class ClubPresenterTest {
         twoReports()
         failingUpdate = true
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ review(repository) }) {
             awaitUntil { it.canAnswer }.eventSink(ClubReviewEvent.Answer(ReviewAnswer.KEEP))
             val failed = awaitUntil { it.error != null }
@@ -3938,7 +3940,7 @@ class ClubPresenterTest {
         twoReports()
         bannedDids = listOf("did:plc:dana")
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         val screen = ClubSettingsScreen(lonePeak)
         val navigator = FakeNavigator(screen)
         presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, discussions, moderation, signIn, vouches) }) {
@@ -3955,7 +3957,7 @@ class ClubPresenterTest {
     fun withNothingToReviewThereIsNoBanner() = runTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         val screen = ClubSettingsScreen(lonePeak)
         presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn, vouches) }) {
             val loaded = awaitUntil { it.canAct && it.requests.isNotEmpty() }
@@ -4167,7 +4169,7 @@ class ClubPresenterTest {
         club = stewardClub()
         clubTrails = listOf(trail("Corner Canyon"), trail("Ghost Falls"))
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ clubPage(repository) }) {
             val loaded = awaitUntil { it.isSteward && ClubTab.Trails in it.tabs }
             loaded.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
@@ -4198,7 +4200,7 @@ class ClubPresenterTest {
         club = stewardClub()
         clubTrails = listOf(trail("Corner Canyon"), trail("Ghost Falls"))
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ clubPage(repository) }) {
             awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
             awaitUntil { it.trailGroups.open.size == 2 }.eventSink(ClubEvent.PostToSeveral)
@@ -4223,7 +4225,7 @@ class ClubPresenterTest {
         club = stewardClub()
         clubTrails = listOf(trail("Corner Canyon"))
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ clubPage(repository) }) {
             awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
             val listed = awaitUntil { it.trailGroups.open.isNotEmpty() }
@@ -4414,7 +4416,7 @@ class ClubPresenterTest {
                 ),
             )
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ eventEdit(repository) }) {
             val race = aRace()
             val verified = awaitUntil { it.organizerVerified }
@@ -4446,7 +4448,7 @@ class ClubPresenterTest {
         club = raceOrganizerClub(verified = true)
         courseSegments = listOf("clarks" to "Clark's")
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ eventEdit(repository) }) {
             aRace()
             awaitUntil { it.organizerVerified }.eventSink(ClubEventEditEvent.CourseGrantAsked(true))
@@ -4486,7 +4488,7 @@ class ClubPresenterTest {
         club = stewardClub()
         clubTrails = listOf(trail("Corner Canyon"))
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ clubPage(repository) }) {
             awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
             val listed = awaitUntil { it.trailGroups.open.isNotEmpty() }
@@ -4532,7 +4534,7 @@ class ClubPresenterTest {
                 trail("Clarks").copy(kind = ClubTrailKind.SEGMENT, race = race.copy(position = 0)),
             )
         val repository = clubs()
-        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ clubPage(repository) }) {
             val loaded = awaitUntil { ClubTab.Trails in it.tabs }
             assertFalse(loaded.isSteward, "a race organizer, not a steward")

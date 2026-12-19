@@ -9,10 +9,7 @@
         "encoding": "application/json",
         "schema": {
           "type": "object",
-          "required": [
-            "group",
-            "subject"
-          ],
+          "required": ["group", "subject"],
           "properties": {
             "group": {
               "type": "string",
@@ -35,10 +32,7 @@
         "encoding": "application/json",
         "schema": {
           "type": "object",
-          "required": [
-            "eventId",
-            "createdAt"
-          ],
+          "required": ["eventId", "createdAt"],
           "properties": {
             "eventId": {
               "type": "string",

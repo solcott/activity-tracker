@@ -3,13 +3,13 @@ package io.github.solcott.activitytracker.data.clubs
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
-import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.atproto.space.OwnSpaces
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.atproto.xrpc.createHttpClient
+import io.github.solcott.activitytracker.data.AppSpaceScopes
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.testFormy
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
@@ -39,6 +40,7 @@ import io.github.solcott.activitytracker.data.testSegments
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
@@ -110,7 +112,7 @@ class ClubDiscussionsLiveTest {
             withTimeout(15.minutes) {
                 val http = createHttpClient()
                 val appViewDid = field(http, "$appViewUrl/.well-known/did.json", "id")
-                val config = AtprotoConfig(PLC, PDS, appViewUrl, appViewDid, OAuthClientConfig.loopback(REDIRECT), groupHostUrl = HOST)
+                val config = AtprotoConfig(PLC, PDS, appViewUrl, appViewDid, OAuthClientConfig.appLoopback(REDIRECT), groupHostUrl = HOST)
                 val (founder, member, outsider, oldFounder) = names.map { Live.signIn(http, config, it, password) }
 
                 // (a) The user scope the PDS granted for club discussions.
@@ -125,8 +127,11 @@ class ClubDiscussionsLiveTest {
                 val club = founder.clubs.create(draft(handle))
                 val clubScope = checkNotNull(founder.sessions.scope(club))
                 println("Made $club; the club session was granted: $clubScope")
-                assertTrue(SpaceScopes.canCreate(clubScope, Nsid.SPACE_CLUB_DISCUSSION), "the club session may create its discussion space")
-                assertTrue(SpaceScopes.canWrite(clubScope, Nsid.SPACE_CLUB_DISCUSSION, Nsid.CLUB_PIN), "and pin as the club")
+                assertTrue(
+                    AppSpaceScopes.canCreate(clubScope, Nsid.SPACE_CLUB_DISCUSSION),
+                    "the club session may create its discussion space",
+                )
+                assertTrue(AppSpaceScopes.canWrite(clubScope, Nsid.SPACE_CLUB_DISCUSSION, Nsid.CLUB_PIN), "and pin as the club")
                 assertTrue(founder.discussions.hasDiscussions(club), "the club has a discussion space")
                 assertTrue(eventually { founder.threads(club) != null }, "the AppView admits the founder to the club's threads")
 
@@ -214,7 +219,7 @@ class ClubDiscussionsLiveTest {
                 clients.pds.query(GetServiceAuth.method, GetServiceAuth.Params(hostDid, lxm = "org.atgrp.internal.provisionGroup")).token
             }
             val club =
-                oauth.provisionGroup(HOST, auth, request, OAuthClientConfig.CLUB_SCOPE).session.let { session ->
+                oauth.provisionGroup(HOST, auth, request, AppScopes.CLUB_SCOPE).session.let { session ->
                     sessions.save(session.did, session)
                     session.did
                 }

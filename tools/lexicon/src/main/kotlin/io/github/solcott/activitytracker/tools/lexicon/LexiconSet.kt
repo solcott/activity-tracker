@@ -63,11 +63,14 @@ class LexiconSet(val docs: List<LexiconDoc>) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** Every `*.json` under [dir], each given its path from [dir]. */
+        /** The one JSON file under `lexicons/` that isn't a lexicon: the upstream manifest ([UpstreamManifest]). */
+        const val MANIFEST = "upstream.json"
+
+        /** Every `*.json` under [dir], each given its path from [dir], but the upstream manifest at its top. */
         fun load(dir: File): LexiconSet =
             LexiconSet(
                 dir.walkTopDown()
-                    .filter { it.isFile && it.extension == "json" }
+                    .filter { it.isFile && it.extension == "json" && it != dir.resolve(MANIFEST) }
                     .sortedBy { it.path }
                     .map { file ->
                         val path = file.relativeTo(dir).invariantSeparatorsPath

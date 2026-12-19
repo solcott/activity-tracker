@@ -12,7 +12,7 @@ import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
-import io.github.solcott.activitytracker.atproto.commentHideRkey
+import io.github.solcott.activitytracker.atproto.hashedRkey
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.space.SignedDelegationTokens
 import io.github.solcott.activitytracker.atproto.space.SpaceCredentials
@@ -111,7 +111,7 @@ open class SpaceSyncFixture {
     protected fun hide(commentRkey: String): Pair<String, String> {
         val comment = AtUri("at://$bob/${Nsid.FEED_COMMENT}/$commentRkey")
         val record = """{"${'$'}type":"${Nsid.FEED_COMMENT_HIDE}","subject":"${comment.value}","createdAt":"2026-10-14T08:00:00Z"}"""
-        return runBlocking { commentHideRkey(comment) } to record
+        return runBlocking { hashedRkey(comment) } to record
     }
 
     protected fun runDue() = runBlocking { syncer.runDue(this) }

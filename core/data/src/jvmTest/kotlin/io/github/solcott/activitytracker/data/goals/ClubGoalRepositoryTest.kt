@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data.goals
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.clubs.ClubGoalWrites
 import io.github.solcott.activitytracker.data.clubs.ClubGoalsScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubRepositoryFixture
@@ -9,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
@@ -122,7 +122,7 @@ class ClubGoalRepositoryTest : ClubRepositoryFixture() {
 
     @Test
     fun aSessionGrantedBeforeGoalsIsRefusedBeforeWriting() = runTest {
-        provisionScope = OAuthClientConfig.CLUB_SCOPE.replace("&collection=${Nsid.CLUB_GOAL}", "")
+        provisionScope = AppScopes.CLUB_SCOPE.replace("&collection=${Nsid.CLUB_GOAL}", "")
         repository().create("https://host.test", draft)
         val goals = goals()
         assertFalse(goals.canManage(club))

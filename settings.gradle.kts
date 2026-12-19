@@ -52,6 +52,7 @@ include(":composeApp", ":androidApp", ":baselineprofile", ":webApp", ":desktopAp
 listOf(
         "core/coroutines",
         "core/lexicon",
+        "core/lexicon-atproto",
         "tools/lexicon",
         "core/atproto",
         "core/location",

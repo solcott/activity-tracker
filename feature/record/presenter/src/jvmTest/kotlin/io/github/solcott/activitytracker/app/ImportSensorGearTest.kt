@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityState
 import io.github.solcott.activitytracker.app.record.NewDeviceDecision
 import io.github.solcott.activitytracker.app.record.NewDeviceEvent
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -30,6 +29,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityDevice
 import io.github.solcott.activitytracker.lexicon.app.ActivityDevicesRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.DeviceRole
 import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
@@ -338,8 +338,7 @@ class ImportSensorGearTest {
         // A session that can't write a new item where it goes: refused before anything is queued. A refusal from the PDS instead
         // would come later, from the outbox, and leave the import published.
         fixture.scope =
-            OAuthClientConfig.DEFAULT_SCOPE +
-                AthleteSpaceType.collections.filter { it != Nsid.GEAR_ITEM }.joinToString("") { "&collection=$it" }
+            AppScopes.DEFAULT_SCOPE + AthleteSpaceType.collections.filter { it != Nsid.GEAR_ITEM }.joinToString("") { "&collection=$it" }
         val repos = fixture.repos()
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             val read = awaitFrom(picked()) { it.newDevices.cards.size == 3 }
@@ -424,7 +423,7 @@ class ImportSensorGearTest {
         )
         rules(GearSensorLink(meterKey, gear = gearUri("3crank")))
         // Signed in before the space declaration listed gear.autoAssign: links can be read but not written.
-        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
+        fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()), ride(profile = "MOUNTAIN"))) {
             val read = awaitFrom(picked()) { it.gear?.selected?.firstOrNull() == stumpjumper }

@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.TestSession
@@ -33,7 +34,7 @@ fun testClubConfig(): AtprotoConfig =
         null,
         "http://appview.test",
         "did:web:appview.test",
-        OAuthClientConfig.loopback("http://127.0.0.1/"),
+        OAuthClientConfig.appLoopback("http://127.0.0.1/"),
         groupHostUrl = "http://host.test",
     )
 

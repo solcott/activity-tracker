@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.data
 
 import co.touchlab.kermit.Logger
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
@@ -52,6 +51,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActorGearItem
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
@@ -743,7 +743,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             signedInTestSession(
                 http,
                 did = did,
-                scope = scope ?: OAuthClientConfig.DEFAULT_SCOPE,
+                scope = scope ?: AppScopes.DEFAULT_SCOPE,
                 pacing = pacing,
                 clock = clock,
                 queryContext = dispatcher,

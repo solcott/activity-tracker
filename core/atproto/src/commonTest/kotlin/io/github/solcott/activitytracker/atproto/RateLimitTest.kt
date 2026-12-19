@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.atproto
 import io.github.solcott.activitytracker.atproto.xrpc.RateLimit
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
-import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -65,7 +64,7 @@ class RateLimitTest {
             }
         val client = XrpcClient(network.client, { "http://pds.test" }, onRateLimit = { heard += it }, clock = clock)
         var calls = 0
-        network.on("pds.test/xrpc/app.activitytracker.feed.getTimeline") {
+        network.on("pds.test/xrpc/com.example.feed.getTimeline") {
             calls++
             if (calls == 1) {
                 respond(

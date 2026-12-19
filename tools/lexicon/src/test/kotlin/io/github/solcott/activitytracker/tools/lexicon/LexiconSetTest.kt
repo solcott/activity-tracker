@@ -16,7 +16,11 @@ class LexiconSetTest {
 
     @Test
     fun `every lexicon in the repo parses and every ref resolves`() {
-        val overrides = Overrides.load(File("../../core/lexicon/lexicon-overrides.json"))
+        val overrides =
+            Overrides.load(
+                File("../../core/lexicon/lexicon-overrides.json"),
+                listOf(File("../../core/lexicon-atproto/lexicon-overrides.json")),
+            )
         val lexicons = LexiconSet.load(File("../../lexicons"))
 
         assertTrue(lexicons.docs.size > 100, "${lexicons.docs.size} lexicons")

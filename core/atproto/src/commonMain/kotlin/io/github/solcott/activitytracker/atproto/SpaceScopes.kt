@@ -1,16 +1,15 @@
 package io.github.solcott.activitytracker.atproto
 
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
-import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
-import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
-import io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
 import io.ktor.http.parseQueryString
 
 /**
  * Reads what a granted OAuth scope allows in spaces of one type: its `space:<type>?…` grants, matched on the whole type, so a grant for
  * `space.club` doesn't cover `space.clubDiscussion`. A session lacking a grant reports the scope as missing before anything is written.
+ *
+ * [declared] is each space type's declared collections, which the PDS fills a bare grant with: the app passes those of the types it writes
+ * to.
  */
-object SpaceScopes {
+class SpaceScopes(private val declared: Map<String, List<String>>) {
     /**
      * Whether [granted] lets the session write [collection] into spaces of [spaceType]: a grant for the type whose `collection`s name it or
      * hold `*`, or are absent and the type's declaration lists it (the PDS fills them from the declaration), and whose `action`s include
@@ -23,7 +22,7 @@ object SpaceScopes {
             val actions = params.getAll("action").orEmpty()
             val named =
                 if (collections.isEmpty()) {
-                    DECLARED[spaceType]?.contains(collection) ?: true
+                    declared[spaceType]?.contains(collection) ?: true
                 } else {
                     "*" in collections || collection in collections
                 }
@@ -33,15 +32,6 @@ object SpaceScopes {
     /** Whether [granted] lets the session create spaces of [spaceType] (the grant's `manage=create`). */
     fun canCreate(granted: String, spaceType: String): Boolean =
         grants(granted, spaceType).any { "create" in it.getAll("manage").orEmpty() }
-
-    /** The declared collections of the space types we write to and generate, which a bare grant is filled in with. */
-    private val DECLARED: Map<String, List<String>> =
-        mapOf(
-            AthleteSpaceType.NSID to AthleteSpaceType.collections,
-            ClubSpaceType.NSID to ClubSpaceType.collections,
-            ClubDiscussionSpaceType.NSID to ClubDiscussionSpaceType.collections,
-            CalendarCollectionSpaceType.NSID to CalendarCollectionSpaceType.collections,
-        )
 
     private fun grants(granted: String, spaceType: String) =
         granted

@@ -4,9 +4,11 @@ import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -72,7 +74,7 @@ class ClubSignInsTest {
                     "host.test/oauth/token" ->
                         respond(
                             """{"access_token":"at1","token_type":"DPoP","refresh_token":"rt1","expires_in":3600,""" +
-                                """"scope":"${OAuthClientConfig.CLUB_SCOPE}","sub":"$grantedTo"}""",
+                                """"scope":"${AppScopes.CLUB_SCOPE}","sub":"$grantedTo"}""",
                             HttpStatusCode.OK,
                             json,
                         )
@@ -91,7 +93,7 @@ class ClubSignInsTest {
             OAuthClient(
                 http,
                 IdentityResolver(http, "http://plc.test", "https://host.test"),
-                OAuthClientConfig.loopback("http://127.0.0.1/"),
+                OAuthClientConfig.appLoopback("http://127.0.0.1/"),
             ),
             sessions,
             Clock.System,
@@ -102,7 +104,7 @@ class ClubSignInsTest {
     fun theHostsGrantBecomesTheAccountsSessionAsTheClub() = runTest {
         val url = signIns.begin(alice, club)
         assertTrue(url.startsWith("https://host.test/oauth/authorize?"), url)
-        assertEquals(listOf(OAuthClientConfig.CLUB_SCOPE), scopes, "it asks for the club's scope, not the account's")
+        assertEquals(listOf(AppScopes.CLUB_SCOPE), scopes, "it asks for the club's scope, not the account's")
         val state = pendingState()
         assertTrue(signIns.owns(state), "the app's redirect handler hands this redirect here")
         assertFalse(signIns.owns("someone-elses-state"))

@@ -1,7 +1,5 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
-import io.github.solcott.activitytracker.atproto.commentHideRkey
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds.Session
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -12,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
@@ -172,7 +171,7 @@ class CommentHidePlacesTest {
     @Test
     fun aSessionWhoseSpaceScopeLacksHidesHidesOnPublicActivitiesOnlyAndUnhidesFromTheRepo() = runTest {
         // Signed in before the declaration listed feed.commentHide.
-        val s = session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_COMMENT}")
+        val s = session(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_COMMENT}")
         val followers = s.alices(Visibility.FOLLOWERS)
         val bobs = commentOn(bob, "3kc2")
         val e = assertFailsWith<XrpcException> { s.activities.setCommentHidden(followers, bobs, hidden = true) }

@@ -20,18 +20,21 @@ class ManagingAppTest {
             """{"id":"#activity_appview","type":"ActivityTrackerAppView","serviceEndpoint":"https://tunnel.example"},
                {"id":"#activitytracker_space","type":"AtprotoSpaceService","serviceEndpoint":"https://tunnel.example"}""",
         )
-        assertEquals("did:web:tunnel.example#activitytracker_space", ManagingApp.resolve(network.client, "http://localhost:8081/"))
+        assertEquals(
+            "did:web:tunnel.example#activitytracker_space",
+            ManagingApp.resolve(network.client, "http://localhost:8081/", "activitytracker_space"),
+        )
     }
 
     @Test
     fun missingServiceFails() = runTest {
         serves("""{"id":"#activity_appview","type":"ActivityTrackerAppView","serviceEndpoint":"https://tunnel.example"}""")
-        assertFailsWith<ManagingAppException> { ManagingApp.resolve(network.client, "http://localhost:8081") }
+        assertFailsWith<ManagingAppException> { ManagingApp.resolve(network.client, "http://localhost:8081", "activitytracker_space") }
     }
 
     @Test
     fun wrongServiceTypeFails() = runTest {
         serves("""{"id":"#activitytracker_space","type":"SomethingElse","serviceEndpoint":"https://tunnel.example"}""")
-        assertFailsWith<ManagingAppException> { ManagingApp.resolve(network.client, "http://localhost:8081") }
+        assertFailsWith<ManagingAppException> { ManagingApp.resolve(network.client, "http://localhost:8081", "activitytracker_space") }
     }
 }

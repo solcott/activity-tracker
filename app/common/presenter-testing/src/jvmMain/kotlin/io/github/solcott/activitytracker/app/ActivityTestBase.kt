@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app
 
 import co.touchlab.kermit.Logger
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
@@ -51,6 +50,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.location.ActivityRecorder
@@ -480,7 +480,7 @@ open class ActivityTestBase {
     )
 
     @Suppress("LongMethod") // Wires every store a test reaches for.
-    protected suspend fun repos(scope: String = OAuthClientConfig.DEFAULT_SCOPE, units: UnitSystem = UnitSystem.Metric): Repos {
+    protected suspend fun repos(scope: String = AppScopes.DEFAULT_SCOPE, units: UnitSystem = UnitSystem.Metric): Repos {
         val (db, sessions, clients) = signedInTestSession(http, did = alice, scope = scope, labelerDid = labeler)
         val feed = FeedRepository(db, clients, localLikes, Logger)
         lateinit var moves: ActivityMoves

@@ -13,10 +13,10 @@ import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryState
 import io.github.solcott.activitytracker.app.report.ReportOuterEvent
 import io.github.solcott.activitytracker.app.report.ReportingEvent
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.isLoading
@@ -100,7 +100,7 @@ class MediaGalleryPresenterTest : ActivityTestBase() {
     fun aFailedBlockIsTheActionsErrorAndKeepsThePhotos() = runTest {
         viewExtra = photo
         // A session that can't write blocks to its interactions space.
-        val r = repos(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val r = repos(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         presenterTestOf({ MediaGalleryPresenter(gallery, FakeNavigator(gallery), r.feed, r.profiles, r.blocks, r.reports) }) {
             val loaded = awaitUntil { it.items.isNotEmpty() && it.canReport }
             loaded.eventSink(MediaGalleryEvent.ReportPhoto)

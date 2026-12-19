@@ -6,9 +6,9 @@ import io.github.solcott.activitytracker.app.settings.ActivityDefaultsEvent
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsPresenter
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
@@ -160,7 +160,7 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun aChangeThatCantBeQueuedKeepsTheEarlierChoiceAndShowsAnErrorOnThePage() = runTest {
         // A session whose grant lists the athlete's spaces but not the defaults record.
-        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
+        fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
         presenterTestOf({
             ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
@@ -217,7 +217,7 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun aSessionWhoseGrantPredatesSharingCantTurnItOn() = runTest {
         // A session whose grant lists the athlete's spaces but not the share setting.
-        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
+        fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
         presenterTestOf({
             ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)

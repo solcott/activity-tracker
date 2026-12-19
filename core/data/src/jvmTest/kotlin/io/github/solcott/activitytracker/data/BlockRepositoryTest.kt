@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds.Session
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -11,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.BlockSource
 import io.github.solcott.activitytracker.lexicon.app.CommentView
@@ -106,7 +106,7 @@ class BlockRepositoryTest {
 
     @Test
     fun aSessionWithoutTheScopeIsRefusedBeforeAnythingChanges() = runTest {
-        val s = pds.session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_COMMENT}")
+        val s = pds.session(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_COMMENT}")
         val e = assertFailsWith<XrpcException> { s.blocks.setBlocked(bob, blocked = true) }
         assertEquals(SpaceErrors.SCOPE_MISSING, e.error)
         assertEquals(SpaceErrors.SCOPE_MISSING, assertFailsWith<XrpcException> { s.blocks.setMuted(bob, muted = true) }.error)

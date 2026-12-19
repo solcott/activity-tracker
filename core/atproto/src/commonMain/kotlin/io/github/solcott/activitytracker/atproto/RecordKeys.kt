@@ -5,34 +5,13 @@ import io.github.solcott.activitytracker.atproto.crypto.sha256
 import io.github.solcott.activitytracker.lexicon.AtUri
 
 /**
- * The rkey of the athlete's `feed.commentHide` of [comment]: the first 20 bytes of SHA-256 over its AT-URI, as lowercase unpadded base32
- * (32 characters, all valid in a record key). One per comment, so hiding is an idempotent put and unhiding a delete with no lookup; the
- * AppView ignores a hide stored under any other rkey. Suspends because WebCrypto, the web's only SHA-256, has no blocking hash.
+ * A record key derived from [uri]: the first 20 bytes of SHA-256 over it, as lowercase unpadded base32 (32 characters, all valid in a
+ * record key). A record about one subject kept under the key its subject gives is one per subject, so writing it is an idempotent put and
+ * removing it a delete with no lookup. Suspends because WebCrypto, the web's only SHA-256, has no blocking hash.
  */
-suspend fun commentHideRkey(comment: AtUri): String = uriRkey(comment)
+suspend fun hashedRkey(uri: AtUri): String = hashedRkey(uri.value)
 
-/**
- * The rkey of the athlete's `feed.segmentStar` of [segment], derived the same way as [commentHideRkey]: one star per segment, so starring
- * is an idempotent put on any device and unstarring a delete with no lookup.
- */
-suspend fun segmentStarRkey(segment: AtUri): String = uriRkey(segment)
+/** A record key derived from [text], as [hashedRkey] derives one from an AT-URI. */
+suspend fun hashedRkey(text: String): String = sha256(text.encodeToByteArray()).copyOf(HASHED_RKEY_BYTES).base32()
 
-/**
- * The rkey of the athlete's `feed.trailDetailVote` on [suggestion], derived the same way as [commentHideRkey]: one vote per suggestion,
- * whatever its version, so changing it is a put of the same record even when the AppView no longer reports the old one.
- */
-suspend fun trailVoteRkey(suggestion: AtUri): String = uriRkey(suggestion)
-
-/**
- * The rkey of the athlete's `feed.trailDetailVote` confirming [segment]'s [detail], derived like [trailVoteRkey] from both: one
- * confirmation per detail, whatever value it names.
- */
-suspend fun trailConfirmationRkey(segment: AtUri, detail: String): String = textRkey("${segment.value}#$detail")
-
-/** The first 20 bytes of SHA-256 over [uri], as lowercase unpadded base32. */
-private suspend fun uriRkey(uri: AtUri): String = textRkey(uri.value)
-
-/** The first 20 bytes of SHA-256 over [text], as lowercase unpadded base32. */
-private suspend fun textRkey(text: String): String = sha256(text.encodeToByteArray()).copyOf(URI_RKEY_BYTES).base32()
-
-private const val URI_RKEY_BYTES = 20
+private const val HASHED_RKEY_BYTES = 20

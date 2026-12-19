@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.clubDiscussionSpace
 import io.github.solcott.activitytracker.data.feedstate.InteractionSubject
@@ -10,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.CommentView
@@ -108,7 +108,7 @@ class ClubThreadInteractionsTest {
 
     @Test
     fun aSessionFromBeforeDiscussionsIsRefusedBeforeAnythingChanges() = runTest {
-        val s = pds.session(scope = OAuthClientConfig.DEFAULT_SCOPE.replace("${OAuthClientConfig.CLUB_DISCUSSION_SCOPE} ", ""))
+        val s = pds.session(scope = AppScopes.DEFAULT_SCOPE.replace("${AppScopes.CLUB_DISCUSSION_SCOPE} ", ""))
         val comment = assertFailsWith<XrpcException> { s.activities.comment(thread.asSubject(), "I'm in") }
         assertEquals(SpaceErrors.SCOPE_MISSING, comment.error)
         val like = assertFailsWith<XrpcException> { s.activities.toggleLike(thread.asSubject()) }

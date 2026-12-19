@@ -1,10 +1,14 @@
 package io.github.solcott.activitytracker.lexicon.app
 
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.textFits
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.datetime.daysUntil
+import kotlinx.serialization.json.JsonObject
 
 /*
  * Clubs (`app.activitytracker.club.*`), built on Atmosphere Groups (`lexicon.atgrp`): a club's name, description, avatar, website and
@@ -89,6 +93,30 @@ val ClubProfileRecord.Companion.MIN_SPORTS: Int
 /** The reason type's longest value, as the AppView stores it. */
 val ClubLabelReason.Companion.MAX_REASON_TYPE: Int
     get() = 128
+
+/**
+ * The key a club's label (`com.atproto.label.record`) carries its reason under (clubs/club-moderation): our own field beside the label's,
+ * under our namespace, which other readers ignore.
+ */
+const val CLUB_LABEL_REASON_KEY = "${Nsid.NAMESPACE}.club.labelReason"
+
+/** Why a club labeled it, read from [CLUB_LABEL_REASON_KEY]; null when it says nothing, or nothing we can read. */
+val LabelRecord.clubReason: ClubLabelReason?
+    get() =
+        unknownFields[CLUB_LABEL_REASON_KEY]?.let {
+            runCatching { AtJson.decodeFromJsonElement(ClubLabelReason.serializer(), it) }.getOrNull()
+        }
+
+/** This label saying why with [reason] under [CLUB_LABEL_REASON_KEY], or as it is when [reason] is null. */
+fun LabelRecord.withClubReason(reason: ClubLabelReason?): LabelRecord =
+    if (reason == null) {
+        this
+    } else {
+        copy(
+            unknownFields =
+                JsonObject(unknownFields + (CLUB_LABEL_REASON_KEY to AtJson.encodeToJsonElement(ClubLabelReason.serializer(), reason))),
+        )
+    }
 
 /**
  * The reason from [reasonType] and [rule], blanks dropped and each cut to its limit, or null when neither says anything: how a club writes

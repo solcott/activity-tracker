@@ -15,10 +15,10 @@ import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.gear.GearPart
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearType
@@ -121,7 +121,7 @@ class GearCollectionPresenterTest {
     @Test
     fun anOlderSessionDeletingACollectionIsAskedToSignInAgain() = runTest {
         diveKit()
-        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
+        fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
         val navigator = FakeNavigator(GearCollectionScreen("3dive"))
         presenterTestOf({ GearCollectionPresenter(GearCollectionScreen("3dive"), navigator, repos.gear, repos.gearCollections) }) {

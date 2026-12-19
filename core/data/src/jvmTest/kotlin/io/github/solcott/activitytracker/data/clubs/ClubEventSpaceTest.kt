@@ -1,9 +1,9 @@
 package io.github.solcott.activitytracker.data.clubs
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class ClubEventSpaceTest : ClubRepositoryFixture() {
     /** The club scope as granted before events: no grant for the events space. */
     private val scopeBeforeEvents =
-        OAuthClientConfig.CLUB_SCOPE.split(' ').filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_EVENTS}") }.joinToString(" ")
+        AppScopes.CLUB_SCOPE.split(' ').filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_EVENTS}") }.joinToString(" ")
 
     private fun eventsCreates(): List<JsonObject> =
         calls

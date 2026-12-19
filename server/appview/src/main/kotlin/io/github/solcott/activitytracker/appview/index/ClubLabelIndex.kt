@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.clubReason
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.LabelerRecord
 import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
@@ -53,7 +54,7 @@ internal fun JdbcTransaction.upsertClubLabel(space: SpaceUri, rkey: String, reco
         it[cts] = label.cts.toEpochMilliseconds()
         it[exp] = label.exp?.toEpochMilliseconds()
         it[indexedAt] = now
-        val reason = label.reason?.let { why -> ClubLabelReason.of(why.reasonType, why.rule) }
+        val reason = label.clubReason?.let { why -> ClubLabelReason.of(why.reasonType, why.rule) }
         it[reasonType] = reason?.reasonType
         it[ruleTitle] = reason?.rule
     }

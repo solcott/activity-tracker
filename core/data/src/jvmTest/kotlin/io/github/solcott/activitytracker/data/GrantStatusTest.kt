@@ -1,9 +1,9 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.auth.GrantFeature
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,7 +70,7 @@ class GrantStatusTest {
 
     @Test
     fun theRequestedScopeAsksForSpaceDeletion() {
-        assertEquals(true, OAuthClientConfig.DEFAULT_SCOPE.contains("manage=delete"))
+        assertEquals(true, AppScopes.DEFAULT_SCOPE.contains("manage=delete"))
     }
 
     @Test

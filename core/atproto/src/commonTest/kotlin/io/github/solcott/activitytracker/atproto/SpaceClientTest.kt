@@ -12,7 +12,6 @@ import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Cid
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
@@ -39,7 +38,7 @@ import kotlinx.serialization.json.put
 
 class SpaceClientTest {
     private val f = SpaceFixtures()
-    private val collection = "app.activitytracker.actor.privateDetails"
+    private val collection = "com.example.actor.privateDetails"
     private val getRecord = "alicepds.test/xrpc/com.atproto.space.getRecord"
     private val value = """{"weight":70000}"""
     private val record =
@@ -230,10 +229,10 @@ class SpaceClientTest {
     @Test
     fun createSpaceSendsThePolicy() = runTest {
         f.network.on("alicepds.test/xrpc/com.atproto.space.createSpace") { respondJson("""{"space":"${f.aliceSpace.value}"}""") }
-        val result = owner().createSpace(Nsid.SPACE_ATHLETE, "mutuals", SpacePolicy.Managed("did:web:appview.test#activitytracker_space"))
+        val result = owner().createSpace(TEST_SPACE_TYPE, "mutuals", SpacePolicy.Managed("did:web:appview.test#activitytracker_space"))
         assertEquals(CreateSpaceResult.Created(f.aliceSpace), result)
         val body = f.requestsTo("alicepds.test/xrpc/com.atproto.space.createSpace").single().jsonBody()
-        assertEquals(Nsid.SPACE_ATHLETE, body["spaceType"]?.jsonPrimitive?.content)
+        assertEquals(TEST_SPACE_TYPE, body["spaceType"]?.jsonPrimitive?.content)
         assertEquals("mutuals", body["skey"]?.jsonPrimitive?.content)
         val policy = body["policy"]!!.jsonObject
         assertEquals("com.atproto.managedspace.policy", policy["\$type"]?.jsonPrimitive?.content)
@@ -245,7 +244,7 @@ class SpaceClientTest {
         f.network.on("alicepds.test/xrpc/com.atproto.space.createSpace") {
             respondJson("""{"error":"SpaceAlreadyExists","message":"exists"}""", HttpStatusCode.BadRequest)
         }
-        val result = owner().createSpace(Nsid.SPACE_ATHLETE, "mutuals", SpacePolicy.Member())
+        val result = owner().createSpace(TEST_SPACE_TYPE, "mutuals", SpacePolicy.Member())
         assertEquals(CreateSpaceResult.AlreadyExists(f.aliceSpace), result)
     }
 

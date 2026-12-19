@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app
 
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.app.record.GearChoices
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
@@ -78,6 +77,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActorGearItem
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
@@ -222,7 +222,7 @@ class SessionTestFixture {
     var scopeMissing = false
 
     /** The OAuth scope the session was granted. */
-    var scope = OAuthClientConfig.DEFAULT_SCOPE
+    var scope = AppScopes.DEFAULT_SCOPE
 
     /**
      * Whether the PDS serves Spaces, which [repos] probes as the app does at session start (`getSpace` without its `space`): the lexicon
@@ -399,7 +399,7 @@ class SessionTestFixture {
         private set
 
     /** Alice holds a session as [club] at `host.test`, with [scope], so its moderation queue reaches the fake host. */
-    suspend fun actAsClub(club: Did = CLUB, scope: String = OAuthClientConfig.CLUB_SCOPE) =
+    suspend fun actAsClub(club: Did = CLUB, scope: String = AppScopes.CLUB_SCOPE) =
         clubSessions.save(
             did,
             club,

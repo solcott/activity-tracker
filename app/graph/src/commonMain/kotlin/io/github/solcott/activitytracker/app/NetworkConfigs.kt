@@ -2,7 +2,10 @@ package io.github.solcott.activitytracker.app
 
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.data.appForWebOrigin
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 
 /**
  * Endpoints for the local docker stack (`docker/compose.yaml`), generated from `local.properties` and the Gradle user home's
@@ -48,7 +51,7 @@ object NetworkConfigs {
      * app is the OAuth loopback client; anywhere else, such as device mode's `web-<host>` tunnel or a deployed web host, it's the AppView's
      * hosted web client, which lists the origins its operator allows.
      */
-    fun web(origin: String): AtprotoConfig = config(APPVIEW_URL, OAuthClientConfig.forWebOrigin(origin, APPVIEW_URL))
+    fun web(origin: String): AtprotoConfig = config(APPVIEW_URL, OAuthClientConfig.appForWebOrigin(origin, APPVIEW_URL))
 
     /** Port of the desktop app's OAuth loopback listener (the web dev server has 8080, the AppView 8081). */
     const val DESKTOP_OAUTH_PORT = 8091
@@ -58,7 +61,7 @@ object NetworkConfigs {
      * still go through one in device mode).
      */
     fun desktop(port: Int = DESKTOP_OAUTH_PORT): AtprotoConfig =
-        config(APPVIEW_URL, OAuthClientConfig.loopback("http://127.0.0.1:$port/callback"))
+        config(APPVIEW_URL, OAuthClientConfig.appLoopback("http://127.0.0.1:$port/callback"))
 
     fun native(): AtprotoConfig =
         config(
@@ -66,7 +69,7 @@ object NetworkConfigs {
             OAuthClientConfig(
                 clientId = "$NATIVE_APPVIEW_PUBLIC_URL/oauth/client-metadata.json",
                 redirectUri = "$NATIVE_REDIRECT_SCHEME:/oauth/callback",
-                scope = OAuthClientConfig.DEFAULT_SCOPE,
+                scope = AppScopes.DEFAULT_SCOPE,
             ),
         )
 

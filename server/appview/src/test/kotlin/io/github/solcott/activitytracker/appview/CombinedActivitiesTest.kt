@@ -6,7 +6,7 @@ import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
-import io.github.solcott.activitytracker.atproto.commentHideRkey
+import io.github.solcott.activitytracker.atproto.hashedRkey
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -354,7 +354,7 @@ class CombinedActivitiesTest {
 
         // Alice hides dave's comment on the watch ride: it's no longer counted on the combined ride.
         val hidden = AtUri("at://$dave/${Nsid.FEED_COMMENT}/3kcd1")
-        val hideRkey = runBlocking { commentHideRkey(hidden) }
+        val hideRkey = runBlocking { hashedRkey(hidden) }
         commit(alice, Nsid.FEED_COMMENT_HIDE, hideRkey, """{"subject":"${hidden.value}","createdAt":"2026-10-14T16:00:00Z"}""")
         assertEquals(setOf("3kcb1", "3kcd2"), client.comments("3kcomb", bob).toSet())
     }

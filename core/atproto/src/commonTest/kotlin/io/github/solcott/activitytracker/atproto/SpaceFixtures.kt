@@ -6,7 +6,6 @@ import io.github.solcott.activitytracker.atproto.space.SpaceMacHost
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceRecordUri
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -26,7 +25,7 @@ class SpaceFixtures {
     val clock = MutableClock(Instant.fromEpochSeconds(1_000_000))
     val bob = Did("did:plc:bob")
     val alice = Did("did:plc:alice")
-    val aliceSpace = SpaceUri.of(alice, Nsid.SPACE_ATHLETE, "mutuals")
+    val aliceSpace = SpaceUri.of(alice, TEST_SPACE_TYPE, "mutuals")
     val viewerPds = XrpcClient(network.client, "http://pds.test")
     val identity = IdentityResolver(network.client, "http://plc.test", null)
 

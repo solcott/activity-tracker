@@ -5,7 +5,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthException
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
@@ -21,6 +20,7 @@ import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,7 +69,7 @@ class ClubSignIns(
     /** Starts signing [account] in as [club]: the authorization URL to open in the browser. */
     suspend fun begin(account: Did, club: Did): String {
         last.value = null
-        val request = oauth.startAuthorization(club.value, OAuthClientConfig.CLUB_SCOPE)
+        val request = oauth.startAuthorization(club.value, AppScopes.CLUB_SCOPE)
         val pending = Pending(account, club, request.pending, clock.now().toEpochMilliseconds())
         db.keyValue()
             .put(KeyValueEntity(keyOf(request.pending.state), cipher.encrypt(AtJson.encodeToString(Pending.serializer(), pending))))

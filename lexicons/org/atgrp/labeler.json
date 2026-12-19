@@ -8,9 +8,7 @@
       "key": "literal:self",
       "record": {
         "type": "object",
-        "required": [
-          "policies"
-        ],
+        "required": ["policies"],
         "properties": {
           "policies": {
             "type": "ref",
@@ -29,10 +27,7 @@
             "description": "Accepted report subject types. Omit to accept all.",
             "items": {
               "type": "string",
-              "knownValues": [
-                "account",
-                "record"
-              ]
+              "knownValues": ["account", "record"]
             }
           },
           "subjectCollections": {
@@ -49,9 +44,7 @@
     "policies": {
       "type": "object",
       "description": "The group's label values and their definitions.",
-      "required": [
-        "labelValues"
-      ],
+      "required": ["labelValues"],
       "properties": {
         "labelValues": {
           "type": "array",

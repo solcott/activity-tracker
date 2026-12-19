@@ -15,10 +15,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "open",
-              "resolved"
-            ],
+            "enum": ["open", "resolved"],
             "description": "Omit for all."
           },
           "tags": {
@@ -33,11 +30,7 @@
           },
           "sort": {
             "type": "string",
-            "knownValues": [
-              "oldest",
-              "newest",
-              "updated"
-            ],
+            "knownValues": ["oldest", "newest", "updated"],
             "default": "oldest",
             "description": "oldest and newest go by createdAt. updated puts the latest updatedAt first."
           },
@@ -56,9 +49,7 @@
         "encoding": "application/json",
         "schema": {
           "type": "object",
-          "required": [
-            "subjects"
-          ],
+          "required": ["subjects"],
           "properties": {
             "cursor": {
               "type": "string"

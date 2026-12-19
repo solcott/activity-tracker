@@ -8,7 +8,7 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
-import io.github.solcott.activitytracker.atproto.segmentStarRkey
+import io.github.solcott.activitytracker.atproto.hashedRkey
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -200,7 +200,7 @@ class SegmentsTest : SegmentTestBase() {
         val before = rowCounts()
 
         val star = SegmentStarRecord(subject = StrongRef(segment, Cid("bafyseg")), createdAt = Instant.parse("2026-10-21T12:00:00Z"))
-        val rkey = runBlocking { segmentStarRkey(segment) }
+        val rkey = runBlocking { hashedRkey(segment) }
         spaceWrite(self(bob), Nsid.FEED_SEGMENT_STAR, rkey, AtJson.encodeToString(SegmentStarRecord.serializer(), star))
         runBlocking { indexer.spaceDelete(self(bob), Nsid.FEED_SEGMENT_STAR, rkey) }
         spaceWrite(self(bob), Nsid.FEED_SEGMENT_STAR, rkey, AtJson.encodeToString(SegmentStarRecord.serializer(), star))

@@ -2,11 +2,11 @@ package io.github.solcott.activitytracker.data.segments
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.xrpc.nullWhenNotFound
 import io.github.solcott.activitytracker.data.AREA_CAP
 import io.github.solcott.activitytracker.data.AREA_MAX_REQUESTS
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.nullWhenNotFound
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.readArea

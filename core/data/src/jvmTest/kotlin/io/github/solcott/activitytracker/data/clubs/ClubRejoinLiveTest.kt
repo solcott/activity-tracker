@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
@@ -149,7 +150,7 @@ class ClubRejoinLiveTest {
                     OAuthClient(
                         http,
                         IdentityResolver(http, "http://localhost:2582", PDS),
-                        OAuthClientConfig(clientId, "unused:/callback", OAuthClientConfig.CLUB_SCOPE),
+                        OAuthClientConfig(clientId, "unused:/callback", AppScopes.CLUB_SCOPE),
                     )
                 val request = buildJsonObject {
                     put("handle", "rejoin${Clock.System.now().epochSeconds}.clubs.test")
@@ -159,7 +160,7 @@ class ClubRejoinLiveTest {
                 val provisionAuth = suspend {
                     pds.query(GetServiceAuth.method, GetServiceAuth.Params(host, lxm = "org.atgrp.internal.provisionGroup")).token
                 }
-                val provisioned = oauth.provisionGroup(HOST, provisionAuth, request, OAuthClientConfig.CLUB_SCOPE)
+                val provisioned = oauth.provisionGroup(HOST, provisionAuth, request, AppScopes.CLUB_SCOPE)
                 val did = provisioned.session.did
                 println("Made $did; granted ${provisioned.session.scope}")
                 val account = OAuthSession(did, Handle(founder), "", "", "", null, "", null, null, "", DpopKey.generate().serialize())

@@ -68,7 +68,7 @@ class FormyMirrorLiveTest {
                         .getValue("id")
                         .jsonPrimitive
                         .content
-                val config = AtprotoConfig(PLC, PDS, appViewUrl, appViewDid, OAuthClientConfig.loopback(REDIRECT))
+                val config = AtprotoConfig(PLC, PDS, appViewUrl, appViewDid, OAuthClientConfig.appLoopback(REDIRECT))
                 val handle = "$name.test"
                 val identity = IdentityResolver(http, config)
                 val oauth = OAuthClient(http, identity, config.oauth)

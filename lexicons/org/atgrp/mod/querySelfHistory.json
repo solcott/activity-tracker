@@ -7,9 +7,7 @@
       "description": "Get moderation history for the caller's account and records. Omits reports, notes, tags, and who acted. Works for former members. Requires service auth.",
       "parameters": {
         "type": "params",
-        "required": [
-          "group"
-        ],
+        "required": ["group"],
         "properties": {
           "group": {
             "type": "string",
@@ -22,10 +20,7 @@
           },
           "sort": {
             "type": "string",
-            "knownValues": [
-              "newest",
-              "oldest"
-            ],
+            "knownValues": ["newest", "oldest"],
             "default": "newest"
           },
           "limit": {
@@ -43,9 +38,7 @@
         "encoding": "application/json",
         "schema": {
           "type": "object",
-          "required": [
-            "events"
-          ],
+          "required": ["events"],
           "properties": {
             "cursor": {
               "type": "string"

@@ -2,7 +2,7 @@ package io.github.solcott.activitytracker.data.clubs
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.SpaceScopes
+import io.github.solcott.activitytracker.data.AppSpaceScopes
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -20,7 +20,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 class ClubGoalWrites(private val sessions: GroupSessions) {
     /** Whether the athlete holds a session as [club] whose grant covers its goals: without one, set-a-goal isn't offered. */
     suspend fun canWrite(club: Did): Boolean =
-        sessions.scope(club)?.let { SpaceScopes.canWrite(it, Nsid.SPACE_CLUB, Nsid.CLUB_GOAL) } ?: false
+        sessions.scope(club)?.let { AppSpaceScopes.canWrite(it, Nsid.SPACE_CLUB, Nsid.CLUB_GOAL) } ?: false
 
     /**
      * Writes [goal] at [rkey] as [club], first giving owners and admins goals' collection on a club made before them, keeping the rest of

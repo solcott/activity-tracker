@@ -7,8 +7,6 @@ import io.github.solcott.activitytracker.app.segment.StarredSegmentsEvent
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsPresenter
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsState
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
-import io.github.solcott.activitytracker.atproto.segmentStarRkey
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -18,11 +16,13 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
+import io.github.solcott.activitytracker.data.segmentStarRkey
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.dataresult.DataError
@@ -114,7 +114,7 @@ class StarredSegmentsPresenterTest {
     private lateinit var segments: SegmentRepository
     private lateinit var auth: AuthRepository
 
-    private suspend fun signIn(scope: String = OAuthClientConfig.DEFAULT_SCOPE) {
+    private suspend fun signIn(scope: String = AppScopes.DEFAULT_SCOPE) {
         val (db, manager, clients) = signedInTestSession(http, did = alice, scope = scope)
         this.db = db
         auth =
@@ -294,7 +294,7 @@ class StarredSegmentsPresenterTest {
     @Test
     fun aSessionWithoutTheGrantIsToldToSignInAgain() = runTest {
         star("3ka", "2026-10-01T00:00:00Z")
-        signIn(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        signIn(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val state = awaitUntil { it.segments.refresh is LoadStatus.Idle }
             assertTrue(state.needsSignIn)

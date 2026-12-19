@@ -2,8 +2,6 @@ package io.github.solcott.activitytracker.atproto
 
 import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
-import io.github.solcott.activitytracker.lexicon.app.GetProfile
-import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlin.io.encoding.Base64

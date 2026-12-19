@@ -111,7 +111,7 @@ import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
 import io.github.solcott.activitytracker.appview.segments.UriLocks
 import io.github.solcott.activitytracker.appview.segments.recordStewardDomain
 import io.github.solcott.activitytracker.appview.segments.refreshBoardEfforts
-import io.github.solcott.activitytracker.atproto.commentHideRkey
+import io.github.solcott.activitytracker.atproto.hashedRkey
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -1218,7 +1218,7 @@ class Indexer(
 private suspend fun requireHideKey(uri: AtUri, json: JsonObject) {
     val subject = AtJson.decodeFromJsonElement(CommentHideRecord.serializer(), json).subject
     require(subject.collection == Nsid.FEED_COMMENT && subject.rkey != null) { "hide of a non-comment $subject" }
-    require(uri.rkey == commentHideRkey(subject)) { "hide of $subject under another rkey" }
+    require(uri.rkey == hashedRkey(subject)) { "hide of $subject under another rkey" }
 }
 
 /**

@@ -9,9 +9,7 @@
         "encoding": "application/json",
         "schema": {
           "type": "object",
-          "required": [
-            "subject"
-          ],
+          "required": ["subject"],
           "properties": {
             "group": {
               "type": "string",
@@ -30,10 +28,7 @@
             },
             "status": {
               "type": "string",
-              "enum": [
-                "open",
-                "resolved"
-              ]
+              "enum": ["open", "resolved"]
             },
             "note": {
               "type": "string",

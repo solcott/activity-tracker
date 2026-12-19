@@ -14,12 +14,12 @@ import io.github.solcott.activitytracker.app.gear.GearMountedOn
 import io.github.solcott.activitytracker.app.gear.GearPart
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
@@ -211,7 +211,7 @@ class EditGearPresenterTest {
 
     @Test
     fun anOlderSessionIsAskedToSignInAgainAndKeepsTheForm() = runTest {
-        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
+        fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val navigator = FakeNavigator(EditGearScreen())
         test(EditGearScreen(), navigator) {
             val form = awaitUntil { it.content.hasLoaded }
@@ -361,7 +361,7 @@ class EditGearPresenterTest {
 
     @Test
     fun anOlderSessionCantSaveDefaults() = runTest {
-        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.GEAR_ITEM}"
+        fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.GEAR_ITEM}"
         store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
         test(EditGearScreen("3tarmac")) {
             val form = awaitUntil { it.content.hasLoaded }

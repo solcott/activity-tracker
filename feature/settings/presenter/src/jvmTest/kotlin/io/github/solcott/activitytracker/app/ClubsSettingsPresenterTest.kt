@@ -5,9 +5,9 @@ import io.github.solcott.activitytracker.app.settings.CalendarFeedEvent
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsEvent
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsPresenter
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -123,7 +123,7 @@ class ClubsSettingsPresenterTest {
     /** A session whose grant doesn't list the choices can't change them, and queues nothing that the PDS would refuse. */
     @Test
     fun aSessionThatCantWriteTheChoicesQueuesNothing() = runTest {
-        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
+        fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = repos()
         presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded }

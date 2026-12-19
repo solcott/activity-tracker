@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.XrpcError
-import io.github.solcott.activitytracker.atproto.commentHideRkey
+import io.github.solcott.activitytracker.atproto.hashedRkey
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -57,7 +57,7 @@ class PostInteractionsTest : PostTestBase() {
 
     /** [author] hides [comment], stored where their like on a post at [tier] would be. */
     private fun hide(author: String, comment: String, tier: String) {
-        val rkey = runBlocking { commentHideRkey(AtUri(comment)) }
+        val rkey = runBlocking { hashedRkey(AtUri(comment)) }
         put(author, Nsid.FEED_COMMENT_HIDE, rkey, """{"subject":"$comment","createdAt":"$now"}""", placeOf(tier))
     }
 

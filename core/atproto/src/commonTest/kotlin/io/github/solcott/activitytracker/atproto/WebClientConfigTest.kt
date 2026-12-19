@@ -22,6 +22,6 @@ class WebClientConfigTest {
         val client = OAuthClientConfig.forWebOrigin("https://web-dev.example.com", "$appView/")
         assertEquals("$appView/oauth/web-client-metadata.json", client.clientId)
         assertEquals("https://web-dev.example.com/", client.redirectUri)
-        assertEquals(OAuthClientConfig.DEFAULT_SCOPE, client.scope)
+        assertEquals(OAuthClientConfig.BASE_SCOPE, client.scope)
     }
 }

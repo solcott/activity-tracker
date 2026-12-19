@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -70,7 +71,7 @@ class GroupSessionsTest {
             null,
             "http://appview.test",
             "did:web:appview.test",
-            OAuthClientConfig.loopback("http://127.0.0.1/"),
+            OAuthClientConfig.appLoopback("http://127.0.0.1/"),
         )
     private val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
 

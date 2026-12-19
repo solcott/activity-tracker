@@ -1,12 +1,12 @@
 package io.github.solcott.activitytracker.data.clubs
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.clubEventsSpace
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
@@ -52,7 +52,7 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
 
     /** The scope as granted before events: no grant for the events space. */
     private val userScopeBeforeEvents =
-        OAuthClientConfig.DEFAULT_SCOPE.split(' ').filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_EVENTS}") }.joinToString(" ")
+        AppScopes.DEFAULT_SCOPE.split(' ').filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_EVENTS}") }.joinToString(" ")
 
     private fun events(clock: Clock = Clock.System) = ClubEventRepository(test.clients, sessions, clock)
 
@@ -203,8 +203,7 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
 
     @Test
     fun aClubSessionWithoutTheEventsGrantWritesNothing() = runTest {
-        provisionScope =
-            OAuthClientConfig.CLUB_SCOPE.split(' ').filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_EVENTS}") }.joinToString(" ")
+        provisionScope = AppScopes.CLUB_SCOPE.split(' ').filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_EVENTS}") }.joinToString(" ")
         val repository = repository()
         assertFailsWith<ClubEventsScopeMissingException> { repository.create("https://host.test", draft) }
         val events = events()

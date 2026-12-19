@@ -5,7 +5,7 @@ import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
-import io.github.solcott.activitytracker.atproto.commentHideRkey
+import io.github.solcott.activitytracker.atproto.hashedRkey
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -158,7 +158,7 @@ open class CommentTestBase {
     }
 
     protected fun hide(comment: AtUri) {
-        val rkey = runBlocking { commentHideRkey(comment) }
+        val rkey = runBlocking { hashedRkey(comment) }
         commit(alice, Nsid.FEED_COMMENT_HIDE, rkey, """{"subject":"${comment.value}","createdAt":"2026-10-14T11:00:00Z"}""")
     }
 

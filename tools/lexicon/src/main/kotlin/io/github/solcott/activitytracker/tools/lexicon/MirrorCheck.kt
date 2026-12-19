@@ -34,7 +34,8 @@ class MirrorCheck(
     /** Every difference, each starting with the def (and field) it's about; empty when the mirror matches. */
     fun run(): List<String> {
         lexicons.problems(overrides.externalDefs.keys).forEach(findings::add)
-        val covered = lexicons.defs.filter { overrides.packageOf(it.id.nsid) != null }
+        // A dependency's namespaces are its own module's to check; here they are only what ours refer to.
+        val covered = lexicons.defs.filter { overrides.owns(it.id.nsid) }
         covered.forEach { mapExplicitly(it.id) }
         // Records and methods first: they are found without naming conventions, and the types they reach map the defs they refer to.
         covered.filter { it.type is LexType.Record }.forEach { check(it.id) }
@@ -43,6 +44,7 @@ class MirrorCheck(
         covered.filter { it.type is LexType.Token }.forEach { checkToken(it.id) }
         covered.filter { (it.type as? LexType.Str)?.values != null }.forEach { checkKnownValues(it.id, it.type as LexType.Str) }
         covered.filter { it.type is LexType.Space }.forEach { checkSpace(it.id, it.type as LexType.Space) }
+        unvendoredMethods()
         staleOverrides(covered.map { it.id }.toSet())
         return findings.toList()
     }
@@ -137,7 +139,8 @@ class MirrorCheck(
             val element = descriptor.getElementDescriptor(index)
             val optional = descriptor.isElementOptional(index)
             if (name in obj.required && name in obj.nullable) {
-                finding(id, path, REQUIRED_NULLABLE)
+                // Only an upstream def we read, never write, may declare it: AtJson can't write the null.
+                if (override?.lenient == true && element.isNullable) used += "$id.$path:lenient" else finding(id, path, REQUIRED_NULLABLE)
             } else if (name in obj.required) {
                 if (element.isNullable) {
                     if (override?.lenient == true) used += "$id.$path:lenient"
@@ -391,6 +394,18 @@ class MirrorCheck(
         }
     }
 
+    /**
+     * A method the Kotlin calls or serves in a namespace the mirror covers needs its lexicon here: for `com.atproto` and `app.bsky`, a
+     * vendored copy, so the set of copies can't fall behind what the code calls.
+     */
+    private fun unvendoredMethods() {
+        for (nsid in classes.methods.keys + classes.duplicateMethods) {
+            if (VENDORED_ONLY.any { nsid.startsWith("$it.") } && overrides.owns(nsid) && lexicons.doc(nsid) == null) {
+                findings += "$nsid: Kotlin describes it, but lexicons/ has no lexicon for it (vendor it with updateUpstream, or add ours)"
+            }
+        }
+    }
+
     // Tokens and known values.
 
     private fun checkToken(id: DefId) {
@@ -448,8 +463,10 @@ class MirrorCheck(
     }
 
     private fun staleOverrides(covered: Set<DefId>) {
-        for ((key, entry) in overrides.defs) {
-            val id = DefId.parse(key)
+        // A dependency's entries are its own module's to check.
+        val owned = overrides.defs.mapKeys { DefId.parse(it.key) to it.key }.filterKeys { (id, _) -> overrides.owns(id.nsid) }
+        for ((ids, entry) in owned) {
+            val (id, key) = ids
             if (id !in covered) {
                 findings += "$key: stale override: no such def"
                 continue
@@ -501,6 +518,9 @@ class MirrorCheck(
     }
 
     private companion object {
+        /** Namespaces whose lexicons are only ever vendored copies, never ours (dev/lexicon-mirror). */
+        private val VENDORED_ONLY = listOf("com.atproto", "app.bsky")
+
         const val TYPE = "\$type"
         const val REQUIRED_NULLABLE =
             "required and nullable in the lexicon, which AtJson can't write: it leaves nulls out, and the key with them"

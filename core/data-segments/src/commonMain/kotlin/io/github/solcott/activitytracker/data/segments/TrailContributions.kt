@@ -2,8 +2,6 @@ package io.github.solcott.activitytracker.data.segments
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.trailConfirmationRkey
-import io.github.solcott.activitytracker.atproto.trailVoteRkey
 import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
@@ -13,6 +11,8 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.trailConfirmationRkey
+import io.github.solcott.activitytracker.data.trailVoteRkey
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid

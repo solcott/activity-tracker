@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds.Session
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
@@ -19,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentView
@@ -562,8 +562,7 @@ class ActivityVisibilityTest {
     @Test
     fun aSessionWhoseSpaceScopeLacksLikesLikesPublicActivitiesOnly() = runTest {
         // Signed in before the declaration listed feed.like: the PDS filled in only the collections declared then, and would refuse it.
-        val s =
-            session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.ACTOR_PRIVATE_DETAILS}")
+        val s = session(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.ACTOR_PRIVATE_DETAILS}")
         assertEquals(true, s.clients.canUseSpaces)
         val followers = s.bobs(Visibility.FOLLOWERS)
         val e = assertFailsWith<XrpcException> { s.activities.toggleLike(followers) }
@@ -583,7 +582,7 @@ class ActivityVisibilityTest {
     @Test
     fun aSpaceScopeListingLikesOrAnyCollectionCoversLikes() = runTest {
         for (collections in listOf("&collection=${Nsid.FEED_LIKE}&collection=${Nsid.FEED_ACTIVITY}", "&collection=*", "")) {
-            assertTrue(session(scope = OAuthClientConfig.DEFAULT_SCOPE + collections).clients.canWriteToSpaces(Nsid.FEED_LIKE), collections)
+            assertTrue(session(scope = AppScopes.DEFAULT_SCOPE + collections).clients.canWriteToSpaces(Nsid.FEED_LIKE), collections)
         }
         assertEquals(false, session(scope = "atproto").clients.canWriteToSpaces(Nsid.FEED_LIKE))
     }
@@ -630,7 +629,7 @@ class ActivityVisibilityTest {
     @Test
     fun aSessionWhoseSpaceScopeLacksCommentsCommentsOnPublicActivitiesOnly() = runTest {
         // Signed in before the declaration listed feed.comment.
-        val s = session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
+        val s = session(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
         val followers = s.bobs(Visibility.FOLLOWERS)
         val e = assertFailsWith<XrpcException> { s.activities.comment(followers, "Nice") }
         assertEquals(SpaceErrors.SCOPE_MISSING, e.error)
@@ -679,7 +678,7 @@ class ActivityVisibilityTest {
 
     @Test
     fun aNonPublicReplyIsRefusedWithoutTheScopeAndWritesNothing() = runTest {
-        val s = session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
+        val s = session(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
         val public = s.bobs(Visibility.PUBLIC)
         val e =
             assertFailsWith<XrpcException> {
@@ -809,7 +808,7 @@ class ActivityVisibilityTest {
 
     @Test
     fun aSessionWhoseSpaceScopeLacksCommentsDeletesFromTheRepoOnly() = runTest {
-        val s = session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
+        val s = session(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.FEED_LIKE}")
         val followers = s.bobs(Visibility.FOLLOWERS)
         // Written by another, newer session of Alice's.
         val comment = commentOn(did, "3kc9")

@@ -1,9 +1,9 @@
 # for-my.space lexicons
 
 `activity.json` and `defs.json` are copied verbatim from [larakin.systems/for-my](https://tangled.org/larakin.systems/for-my) on
-Tangled, its source of truth, at commit `8a1a31c3cc6f2aec2d94e24b3374bd39bf22da55` (`main` as of 2026-12-08), where they are Beta v1.
+Tangled, its source of truth, at the commit `../../upstream.json` pins for `for-my-space`, with each file's hash.
 `space.for-my.activity` is the app-neutral record other atproto fitness apps write; the AppView reads it as a shared activity
-(feed/formy-activities). Never edit or extend them here. They are generated into `core/lexicon`'s `lexicon/formy` package, with the
+(feed/formy-activities). Never edit or extend them here: `./gradlew check` fails on any change, and the `upstream-lexicon-bump` skill bumps them. They are generated into `core/lexicon`'s `lexicon/formy` package, with the
 differences `lexicon-overrides.json` declares; bump both together.
 
 They are used under the MIT licence:

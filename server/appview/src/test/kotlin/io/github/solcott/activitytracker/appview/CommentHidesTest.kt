@@ -5,7 +5,7 @@ import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
-import io.github.solcott.activitytracker.atproto.commentHideRkey
+import io.github.solcott.activitytracker.atproto.hashedRkey
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -73,7 +73,7 @@ class CommentHidesTest {
 
     private fun hide(comment: AtUri) = """{"subject":"${comment.value}","createdAt":"2026-10-14T11:00:00Z"}"""
 
-    private fun rkey(comment: AtUri) = runBlocking { commentHideRkey(comment) }
+    private fun rkey(comment: AtUri) = runBlocking { hashedRkey(comment) }
 
     private fun publicRun() =
         commit(

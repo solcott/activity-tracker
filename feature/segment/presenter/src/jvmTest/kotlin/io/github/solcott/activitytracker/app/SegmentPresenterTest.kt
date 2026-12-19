@@ -29,8 +29,6 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.SegmentState
 import io.github.solcott.activitytracker.app.segment.TrailEvent
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
-import io.github.solcott.activitytracker.atproto.segmentStarRkey
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
@@ -42,6 +40,7 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.goals.GoalSaves
+import io.github.solcott.activitytracker.data.segmentStarRkey
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
@@ -55,6 +54,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AmenityKind
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GoalAttempt
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
@@ -434,7 +434,7 @@ class SegmentPresenterTest {
         }
     }
 
-    private suspend fun session(scope: String = OAuthClientConfig.DEFAULT_SCOPE): Pair<SegmentRepository, SegmentStars> {
+    private suspend fun session(scope: String = AppScopes.DEFAULT_SCOPE): Pair<SegmentRepository, SegmentStars> {
         val session = signedInTestSession(http, did = alice, scope = scope)
         val (db, _, clients) = session
         this.db = db
@@ -1407,7 +1407,7 @@ class SegmentPresenterTest {
 
     @Test
     fun aSessionWithoutTheGrantIsntOfferedTheStar() = runTest {
-        val (segments, stars) = session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val (segments, stars) = session(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         presenterTestOf({
             SegmentPresenter(
                 screen,
@@ -1662,7 +1662,7 @@ class SegmentPresenterTest {
     @Test
     fun aSessionWithoutVotesInItsGrantCantVote() = runTest {
         renamed()
-        val (segments, stars) = session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val (segments, stars) = session(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         presenterTestOf({
             SegmentPresenter(
                 screen,

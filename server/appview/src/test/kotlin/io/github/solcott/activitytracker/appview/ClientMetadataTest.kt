@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.net.FormyClients
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -22,11 +22,11 @@ class ClientMetadataTest : SpaceSyncFixture() {
         application { appView(config, db, verifier) }
         val metadata = AtJson.parseToJsonElement(client.get("/oauth/client-metadata.json").bodyAsText()).jsonObject
         val declared = metadata.getValue("scope").jsonPrimitive.content.split(' ').toSet()
-        assertTrue(declared.containsAll(OAuthClientConfig.DEFAULT_SCOPE.split(' ')), "signing in")
-        assertTrue(declared.containsAll(OAuthClientConfig.CLUB_SCOPE.split(' ')), "provisionGroup and club sign-in")
+        assertTrue(declared.containsAll(AppScopes.DEFAULT_SCOPE.split(' ')), "signing in")
+        assertTrue(declared.containsAll(AppScopes.CLUB_SCOPE.split(' ')), "provisionGroup and club sign-in")
         assertTrue(AtgrpScopes.PARTICIPATE in declared && AtgrpScopes.MANAGE_ADMIN in declared)
         // Signing in asks for the athlete's own scope only.
-        assertTrue(AtgrpScopes.MANAGE_ADMIN !in OAuthClientConfig.DEFAULT_SCOPE)
+        assertTrue(AtgrpScopes.MANAGE_ADMIN !in AppScopes.DEFAULT_SCOPE)
     }
 
     @Test
@@ -60,7 +60,7 @@ class ClientMetadataTest : SpaceSyncFixture() {
             listOf("https://web.example/", "https://web-dev.example/"),
             metadata.getValue("redirect_uris").jsonArray.map { it.jsonPrimitive.content },
         )
-        assertEquals(OAuthClientConfig.DECLARED_SCOPE, metadata.getValue("scope").jsonPrimitive.content)
+        assertEquals(AppScopes.DECLARED_SCOPE, metadata.getValue("scope").jsonPrimitive.content)
         assertEquals(
             "https://appview.example/profile/did%3Aplc%3Aalice/activity/3kabc",
             FormyClients.parse(metadata.getValue("client_id").jsonPrimitive.content, metadata).linkTo("did:plc:alice", "3kabc"),

@@ -2,11 +2,11 @@ package io.github.solcott.activitytracker.data.clubs
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.CursorPage
 import io.github.solcott.activitytracker.atproto.xrpc.collectPages
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.AppSpaceScopes
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.withClubReason
 import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.LabelerRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
@@ -164,7 +165,7 @@ class ClubModerationRepository(
     private suspend fun label(club: Did, subject: String, value: String, reason: ClubLabelReason? = null) {
         val space = spaceOfSubject(club, subject)
         requireLabelScope(club, space)
-        val record = AtJson.encodeToJsonElement(LabelRecord.serializer(), LabelRecord(subject, value, clock.now(), reason = reason))
+        val record = AtJson.encodeToJsonElement(LabelRecord.serializer(), LabelRecord(subject, value, clock.now()).withClubReason(reason))
         sessions.asClub(club) { it.putRecord(space, Nsid.LABEL_RECORD, Tid.next(clock), record) }
     }
 
@@ -186,7 +187,7 @@ class ClubModerationRepository(
     private suspend fun requireLabelScope(club: Did, space: SpaceUri) {
         if (space.type == Nsid.ATGRP_MEMBERS) return
         val scope = sessions.scope(club)
-        if (scope == null || !SpaceScopes.canWrite(scope, space.type, Nsid.LABEL_RECORD)) throw ClubModerationScopeMissingException(club)
+        if (scope == null || !AppSpaceScopes.canWrite(scope, space.type, Nsid.LABEL_RECORD)) throw ClubModerationScopeMissingException(club)
     }
 
     /** The reasons [club] accepts reports for, from its labeler declaration: every known one when it declares none or can't be read. */

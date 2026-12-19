@@ -5,8 +5,6 @@ import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.atproto.xrpc.atprotoProxy
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.atproto.CreateReport
 import io.github.solcott.activitytracker.lexicon.atproto.ReasonType
 import io.github.solcott.activitytracker.lexicon.atproto.ReportSubject
@@ -27,7 +25,7 @@ class XrpcClientTest {
 
     @Test
     fun queryEncodesParamsAndDecodesOutput() = runTest {
-        network.on("appview.test/xrpc/app.activitytracker.feed.getTimeline") { respondJson("""{"feed":[],"cursor":"next"}""") }
+        network.on("appview.test/xrpc/com.example.feed.getTimeline") { respondJson("""{"feed":[],"cursor":"next"}""") }
         val output = client.query(GetTimeline.method, GetTimeline.Params(limit = 10))
         assertEquals("next", output.cursor)
         assertEquals(
@@ -42,7 +40,7 @@ class XrpcClientTest {
 
     @Test
     fun queryWithHeadersSendsAndReturnsHeaders() = runTest {
-        network.on("appview.test/xrpc/app.activitytracker.feed.getTimeline") {
+        network.on("appview.test/xrpc/com.example.feed.getTimeline") {
             respond(
                 """{"feed":[],"cursor":"next"}""",
                 HttpStatusCode.OK,
@@ -57,7 +55,7 @@ class XrpcClientTest {
 
     @Test
     fun errorsSurfaceXrpcErrorBody() = runTest {
-        network.on("appview.test/xrpc/app.activitytracker.feed.getTimeline") {
+        network.on("appview.test/xrpc/com.example.feed.getTimeline") {
             respondJson(
                 """{"error":"AuthRequired","message":"sign in"}""",
                 HttpStatusCode.Unauthorized,
@@ -108,5 +106,5 @@ class XrpcClientTest {
     }
 
     private val blobParams =
-        Space.GetBlob.Params(SpaceUri.of(Did("did:plc:alice"), Nsid.SPACE_ATHLETE, "self"), Did("did:plc:alice"), Cid("bafkblob"))
+        Space.GetBlob.Params(SpaceUri.of(Did("did:plc:alice"), TEST_SPACE_TYPE, "self"), Did("did:plc:alice"), Cid("bafkblob"))
 }

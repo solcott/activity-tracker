@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.atproto.oauth.PendingAuthorization
 import io.github.solcott.activitytracker.atproto.oauth.SessionExpiredException
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.DataExportEntity
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
@@ -86,7 +87,7 @@ class AuthRepositoryTest {
             OAuthClient(
                 http,
                 IdentityResolver(http, "http://plc.test", "https://pds.test"),
-                OAuthClientConfig.loopback("http://127.0.0.1:8080/"),
+                OAuthClientConfig.appLoopback("http://127.0.0.1:8080/"),
             ),
             store,
         )

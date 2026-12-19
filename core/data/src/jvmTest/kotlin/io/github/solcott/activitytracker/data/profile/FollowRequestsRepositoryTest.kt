@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.data.profile
 
 import co.touchlab.kermit.Logger
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.TestProfiles
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
@@ -10,6 +9,7 @@ import io.github.solcott.activitytracker.data.send
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
@@ -189,7 +189,7 @@ class FollowRequestsRepositoryTest {
     /** The outbox [requests]' answers are queued in, which a test sends with [OutboxProcessor.drain]. */
     private lateinit var outbox: OutboxProcessor
 
-    private suspend fun requests(scope: String = OAuthClientConfig.DEFAULT_SCOPE): FollowRequestsRepository {
+    private suspend fun requests(scope: String = AppScopes.DEFAULT_SCOPE): FollowRequestsRepository {
         val session = signedInTestSession(http, did = alice, scope = scope)
         outbox = OutboxProcessor(session.db, session.clients, Logger)
         return FollowRequestsRepository(session.clients, OutboxWriter(session.db, session.clients, Clock.System), Clock.System)
@@ -268,7 +268,7 @@ class FollowRequestsRepositoryTest {
 
     @Test
     fun aDeclineThisSessionCantWriteIsRefusedAndNothingQueued() = runTest {
-        val repo = requests(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val repo = requests(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         assertFailsWith<Exception> { repo.decline(Did("did:plc:bob")) }
         assertEquals(0, outbox.drain())
         assertTrue(writes.isEmpty())

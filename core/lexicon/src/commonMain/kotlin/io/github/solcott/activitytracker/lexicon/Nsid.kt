@@ -175,11 +175,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.VouchRecord
-import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
-import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
-import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
 import io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
-import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 
 /**
  * Every NSID this app defines. [NAMESPACE] is a placeholder: rename it here (and the `lexicons/` directory + `id` fields) before any real
@@ -255,7 +251,7 @@ object Nsid {
     const val FEED_ACTIVITY = ActivityRecord.TYPE
     const val FEED_LIKE = LikeRecord.TYPE
     const val FEED_COMMENT = CommentRecord.TYPE
-    /** The athlete hid a comment on their own activity; keyed by the comment (`commentHideRkey` in `core/atproto`). */
+    /** The athlete hid a comment on their own activity; keyed by the comment (`commentHideRkey` in `:core-data-base`). */
     const val FEED_COMMENT_HIDE = CommentHideRecord.TYPE
     /**
      * A post in the feed (feed/posts): in the author's repo when public, else in their followers or mutuals space ([SPACE_ATHLETE]).
@@ -298,7 +294,7 @@ object Nsid {
     const val FEED_SEGMENT = SegmentRecord.TYPE
     /**
      * The athlete starred a segment, kept only in their `self` tier space ([SPACE_ATHLETE]) and never indexed; keyed by the segment
-     * (`segmentStarRkey` in `core/atproto`).
+     * (`segmentStarRkey` in `:core-data-base`).
      */
     const val FEED_SEGMENT_STAR = SegmentStarRecord.TYPE
     /**
@@ -503,26 +499,11 @@ object Nsid {
     const val GRAPH_GET_BLOCKS = GetBlocks.NSID
     const val GRAPH_GET_MUTES = GetMutes.NSID
 
-    /**
-     * Bluesky's public block record. The AppView honors an athlete's Bluesky blocks as blocks here too; clients never write `app.bsky.*`
-     * records.
-     */
-    const val BSKY_GRAPH_BLOCK = "app.bsky.graph.block"
-
-    /**
-     * Bluesky's public profile record. The AppView reads only its self-labels, and only for athletes, to honour `!no-unauthenticated`
-     * (profile/signed-out-visibility); clients never write `app.bsky.*` records.
-     */
-    const val BSKY_ACTOR_PROFILE = "app.bsky.actor.profile"
-
-    /**
-     * Bluesky's public verification record, in the verifier's repo. The AppView indexes it only from operator-trusted outside verifiers
-     * (identity/outside-verifications) and never writes one.
-     */
-    const val BSKY_GRAPH_VERIFICATION = "app.bsky.graph.verification"
-
-    /** Bluesky's rich text facet, which a club thread's text uses for links and tags. Not ours: its features keep Bluesky's names. */
-    const val BSKY_RICHTEXT_FACET = "app.bsky.richtext.facet"
+    // Bluesky's, which the AppView reads: aliases of AtprotoNsid's (:core-lexicon-atproto), where each is described.
+    const val BSKY_GRAPH_BLOCK = AtprotoNsid.BSKY_GRAPH_BLOCK
+    const val BSKY_ACTOR_PROFILE = AtprotoNsid.BSKY_ACTOR_PROFILE
+    const val BSKY_GRAPH_VERIFICATION = AtprotoNsid.BSKY_GRAPH_VERIFICATION
+    const val BSKY_RICHTEXT_FACET = AtprotoNsid.BSKY_RICHTEXT_FACET
 
     /**
      * The space type holding an athlete's permissioned data (`lexicons/.../space/athlete.json`). Not a record collection, so it's never
@@ -625,93 +606,53 @@ object Nsid {
     const val SPACE_CLUB_TRAILS = ClubTrailsSpaceType.NSID
     const val CLUB_GET_CLUB_TRAILS = GetClubTrails.NSID
 
-    /*
-     * The Lexicon Community calendar (`community.lexicon.*`, mirrored in `lexicon/community`), which club events are written in. Not ours:
-     * they keep their own names whatever NAMESPACE becomes, and they're indexed only from club events spaces, never the firehose.
-     */
-    const val CALENDAR_EVENT = "community.lexicon.calendar.event"
-    const val CALENDAR_RSVP = "community.lexicon.calendar.rsvp"
-
-    /** Space type: the Lexicon Community's calendar space, key `any`, declaring [CALENDAR_EVENT] and [CALENDAR_RSVP]. */
-    const val SPACE_CALENDAR_COLLECTION = CalendarCollectionSpaceType.NSID
-    const val LOCATION_ADDRESS = "community.lexicon.location.address"
-    const val LOCATION_FSQ = "community.lexicon.location.fsq"
-    const val LOCATION_GEO = "community.lexicon.location.geo"
-    const val LOCATION_HTHREE = "community.lexicon.location.hthree"
-
-    /*
-     * Atmosphere Groups (`org.atgrp.*`, mirrored in `lexicon/atgrp`), which clubs are built on. Not ours: they keep the spec's names
-     * whatever NAMESPACE becomes.
-     */
-    const val ATGRP_ABOUT = "org.atgrp.about"
-    const val ATGRP_CONFIG = "org.atgrp.config"
-    /** An empty record in a group's public repo while its meta space is `publicRead`: how the AppView finds clubs on Jetstream. */
-    const val ATGRP_DECLARATION = "org.atgrp.declaration"
-    const val ATGRP_MEMBERSHIP = "org.atgrp.membership"
-    const val ATGRP_CONFIRMATION = "org.atgrp.confirmation"
-    const val ATGRP_ROLE = "org.atgrp.role"
-    const val ATGRP_RULE = "org.atgrp.rule"
-    /** The host's index of a group's spaces, in its members space. */
-    const val ATGRP_SPACE = "org.atgrp.space"
-    const val ATGRP_INVITE = "org.atgrp.invite"
-    /** Space type: a group's `about` and `config` (key `self`). */
-    const val ATGRP_META = MetaSpaceType.NSID
-    /** Space type: a group's roles, memberships, confirmations, rules and space index (key `self`). */
-    const val ATGRP_MEMBERS = MembersSpaceType.NSID
-    /** Space type: a person's invites from groups, under their own DID (key `self`). */
-    const val ATGRP_INBOX = InboxSpaceType.NSID
-    const val ATGRP_REQUEST_JOIN = "org.atgrp.requestJoin"
-    const val ATGRP_CANCEL_JOIN_REQUEST = "org.atgrp.cancelJoinRequest"
-    const val ATGRP_LEAVE_GROUP = "org.atgrp.leaveGroup"
-
-    /** group-host's own delete (not in the `org.atgrp` spec), which its console uses (`atgrp.DeleteGroup`). */
-    const val ATGRP_DELETE_GROUP = "org.atgrp.internal.deleteGroup"
-
-    /** group-host's own check that an address under its handle domain is free for a new group (`atgrp.CheckAddress`). */
-    const val ATGRP_CHECK_ADDRESS = "org.atgrp.internal.checkAddress"
-
-    /** group-host's own: whether a domain handle points at a group yet (`atgrp.CheckGroupHandle`; clubs/trail-stewards). */
-    const val ATGRP_CHECK_GROUP_HANDLE = "org.atgrp.internal.checkGroupHandle"
-
-    /** group-host's own: changes a group's handle to one that points at it (`atgrp.UpdateGroupHandle`; clubs/trail-stewards). */
-    const val ATGRP_UPDATE_GROUP_HANDLE = "org.atgrp.internal.updateGroupHandle"
-
-    /** group-host's own (0.10.0): redeem an invite code to become one of the founders it starts groups for (`atgrp.RedeemInviteCode`). */
-    const val ATGRP_REDEEM_INVITE_CODE = "org.atgrp.internal.redeemInviteCode"
-
-    /** group-host's own: a group space's records, for a signed-in caller its policy lets read (`atgrp.ListSpaceRecords`). */
-    const val ATGRP_LIST_SPACE_RECORDS = "org.atgrp.internal.listSpaceRecords"
-    const val ATGRP_LIST_JOIN_REQUESTS = "org.atgrp.listJoinRequests"
-    const val ATGRP_DENY_JOIN_REQUEST = "org.atgrp.denyJoinRequest"
-    const val ATGRP_AUTH_PARTICIPATE = "org.atgrp.authParticipate"
-    const val ATGRP_AUTH_MANAGE_BASIC = "org.atgrp.authManageBasic"
-    const val ATGRP_AUTH_MANAGE_MEMBERS = "org.atgrp.authManageMembers"
-    const val ATGRP_AUTH_MODERATE = "org.atgrp.authModerate"
-    const val ATGRP_AUTH_MANAGE_ADMIN = "org.atgrp.authManageAdmin"
-
-    /** A group's label values and the report reasons it accepts, in its members space (key `self`). */
-    const val ATGRP_LABELER = "org.atgrp.labeler"
-    /** The moderation methods a group's host serves (`atgrp/AtgrpMod.kt`), copied from group-host 0.10.0. */
-    const val ATGRP_MOD_SUBMIT_REPORT = "org.atgrp.mod.submitReport"
-    const val ATGRP_MOD_QUERY_SUBJECTS = "org.atgrp.mod.querySubjects"
-    const val ATGRP_MOD_QUERY_SUBJECT_HISTORY = "org.atgrp.mod.querySubjectHistory"
-    const val ATGRP_MOD_UPDATE_SUBJECT = "org.atgrp.mod.updateSubject"
-    const val ATGRP_MOD_SUBMIT_APPEAL = "org.atgrp.mod.submitAppeal"
-    const val ATGRP_MOD_QUERY_SELF_HISTORY = "org.atgrp.mod.querySelfHistory"
-    const val ATGRP_MOD_DEFS = "org.atgrp.mod.defs"
-
-    /*
-     * for-my.space (`space.for-my.*`, mirrored in `lexicon/formy`), the app-neutral activity record other atproto fitness apps write. Not
-     * ours: it keeps its own names whatever NAMESPACE becomes.
-     */
-    /**
-     * Another app's activity in an athlete's repo (feed/formy-activities), indexed from the firehose for athletes with an [ACTOR_PROFILE]
-     * and shown read-only; a copy in a space is ignored. The AppView never writes it.
-     */
-    const val FORMY_ACTIVITY = FormyActivityRecord.TYPE
-
-    /** A label written as a record in a space (atproto Spaces): how a club moderates its own spaces (clubs/club-moderation). */
-    const val LABEL_RECORD = "com.atproto.label.record"
+    // Upstream NSIDs (Lexicon Community, Atmosphere Groups, for-my.space, atproto's label record), which keep their names whatever
+    // NAMESPACE becomes: aliases of AtprotoNsid's (:core-lexicon-atproto), where each is described.
+    const val CALENDAR_EVENT = AtprotoNsid.CALENDAR_EVENT
+    const val CALENDAR_RSVP = AtprotoNsid.CALENDAR_RSVP
+    const val SPACE_CALENDAR_COLLECTION = AtprotoNsid.SPACE_CALENDAR_COLLECTION
+    const val LOCATION_ADDRESS = AtprotoNsid.LOCATION_ADDRESS
+    const val LOCATION_FSQ = AtprotoNsid.LOCATION_FSQ
+    const val LOCATION_GEO = AtprotoNsid.LOCATION_GEO
+    const val LOCATION_HTHREE = AtprotoNsid.LOCATION_HTHREE
+    const val ATGRP_ABOUT = AtprotoNsid.ATGRP_ABOUT
+    const val ATGRP_CONFIG = AtprotoNsid.ATGRP_CONFIG
+    const val ATGRP_DECLARATION = AtprotoNsid.ATGRP_DECLARATION
+    const val ATGRP_MEMBERSHIP = AtprotoNsid.ATGRP_MEMBERSHIP
+    const val ATGRP_CONFIRMATION = AtprotoNsid.ATGRP_CONFIRMATION
+    const val ATGRP_ROLE = AtprotoNsid.ATGRP_ROLE
+    const val ATGRP_RULE = AtprotoNsid.ATGRP_RULE
+    const val ATGRP_SPACE = AtprotoNsid.ATGRP_SPACE
+    const val ATGRP_INVITE = AtprotoNsid.ATGRP_INVITE
+    const val ATGRP_META = AtprotoNsid.ATGRP_META
+    const val ATGRP_MEMBERS = AtprotoNsid.ATGRP_MEMBERS
+    const val ATGRP_INBOX = AtprotoNsid.ATGRP_INBOX
+    const val ATGRP_REQUEST_JOIN = AtprotoNsid.ATGRP_REQUEST_JOIN
+    const val ATGRP_CANCEL_JOIN_REQUEST = AtprotoNsid.ATGRP_CANCEL_JOIN_REQUEST
+    const val ATGRP_LEAVE_GROUP = AtprotoNsid.ATGRP_LEAVE_GROUP
+    const val ATGRP_DELETE_GROUP = AtprotoNsid.ATGRP_DELETE_GROUP
+    const val ATGRP_CHECK_ADDRESS = AtprotoNsid.ATGRP_CHECK_ADDRESS
+    const val ATGRP_CHECK_GROUP_HANDLE = AtprotoNsid.ATGRP_CHECK_GROUP_HANDLE
+    const val ATGRP_UPDATE_GROUP_HANDLE = AtprotoNsid.ATGRP_UPDATE_GROUP_HANDLE
+    const val ATGRP_REDEEM_INVITE_CODE = AtprotoNsid.ATGRP_REDEEM_INVITE_CODE
+    const val ATGRP_LIST_SPACE_RECORDS = AtprotoNsid.ATGRP_LIST_SPACE_RECORDS
+    const val ATGRP_LIST_JOIN_REQUESTS = AtprotoNsid.ATGRP_LIST_JOIN_REQUESTS
+    const val ATGRP_DENY_JOIN_REQUEST = AtprotoNsid.ATGRP_DENY_JOIN_REQUEST
+    const val ATGRP_AUTH_PARTICIPATE = AtprotoNsid.ATGRP_AUTH_PARTICIPATE
+    const val ATGRP_AUTH_MANAGE_BASIC = AtprotoNsid.ATGRP_AUTH_MANAGE_BASIC
+    const val ATGRP_AUTH_MANAGE_MEMBERS = AtprotoNsid.ATGRP_AUTH_MANAGE_MEMBERS
+    const val ATGRP_AUTH_MODERATE = AtprotoNsid.ATGRP_AUTH_MODERATE
+    const val ATGRP_AUTH_MANAGE_ADMIN = AtprotoNsid.ATGRP_AUTH_MANAGE_ADMIN
+    const val ATGRP_LABELER = AtprotoNsid.ATGRP_LABELER
+    const val ATGRP_MOD_SUBMIT_REPORT = AtprotoNsid.ATGRP_MOD_SUBMIT_REPORT
+    const val ATGRP_MOD_QUERY_SUBJECTS = AtprotoNsid.ATGRP_MOD_QUERY_SUBJECTS
+    const val ATGRP_MOD_QUERY_SUBJECT_HISTORY = AtprotoNsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY
+    const val ATGRP_MOD_UPDATE_SUBJECT = AtprotoNsid.ATGRP_MOD_UPDATE_SUBJECT
+    const val ATGRP_MOD_SUBMIT_APPEAL = AtprotoNsid.ATGRP_MOD_SUBMIT_APPEAL
+    const val ATGRP_MOD_QUERY_SELF_HISTORY = AtprotoNsid.ATGRP_MOD_QUERY_SELF_HISTORY
+    const val ATGRP_MOD_DEFS = AtprotoNsid.ATGRP_MOD_DEFS
+    const val FORMY_ACTIVITY = AtprotoNsid.FORMY_ACTIVITY
+    const val LABEL_RECORD = AtprotoNsid.LABEL_RECORD
 
     /** Record collections the AppView indexes (used as the Jetstream `wantedCollections` filter). */
     val indexedCollections =

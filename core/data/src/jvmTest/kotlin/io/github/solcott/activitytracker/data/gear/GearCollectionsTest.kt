@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.data.gear
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearType
@@ -102,7 +102,7 @@ class GearCollectionsTest {
 
     @Test
     fun anOlderSessionIsAskedToSignInAgain() = runTest {
-        val repo = collections(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        val repo = collections(scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
 
         assertFalse(repo.canSave)
         assertFailsWith<GearNeedsSignInException> { repo.save(null, raceKit) }

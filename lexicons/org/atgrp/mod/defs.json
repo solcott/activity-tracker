@@ -40,12 +40,7 @@
     "subjectView": {
       "type": "object",
       "description": "A subject in the moderation queue.",
-      "required": [
-        "subject",
-        "status",
-        "createdAt",
-        "updatedAt"
-      ],
+      "required": ["subject", "status", "createdAt", "updatedAt"],
       "properties": {
         "subject": {
           "type": "string",
@@ -59,10 +54,7 @@
         },
         "status": {
           "type": "string",
-          "enum": [
-            "open",
-            "resolved"
-          ]
+          "enum": ["open", "resolved"]
         },
         "createdAt": {
           "type": "string",
@@ -95,12 +87,7 @@
     "eventView": {
       "type": "object",
       "description": "An event in a subject's moderation history.",
-      "required": [
-        "eventId",
-        "createdAt",
-        "subject",
-        "event"
-      ],
+      "required": ["eventId", "createdAt", "subject", "event"],
       "properties": {
         "eventId": {
           "type": "string",
@@ -147,9 +134,7 @@
     "reportEvent": {
       "type": "object",
       "description": "A report was filed.",
-      "required": [
-        "reasonType"
-      ],
+      "required": ["reasonType"],
       "properties": {
         "reasonType": {
           "type": "ref",
@@ -180,16 +165,11 @@
     "statusEvent": {
       "type": "object",
       "description": "A moderator changed the subject's status or added a note.",
-      "required": [
-        "status"
-      ],
+      "required": ["status"],
       "properties": {
         "status": {
           "type": "string",
-          "enum": [
-            "open",
-            "resolved"
-          ],
+          "enum": ["open", "resolved"],
           "description": "The status after this event."
         },
         "note": {
@@ -225,10 +205,7 @@
     "labelEvent": {
       "type": "object",
       "description": "A label record was written or deleted.",
-      "required": [
-        "uri",
-        "val"
-      ],
+      "required": ["uri", "val"],
       "properties": {
         "uri": {
           "type": "string",

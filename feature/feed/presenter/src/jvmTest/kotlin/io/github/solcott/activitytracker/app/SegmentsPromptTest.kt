@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.app.feed.FeedEvent
 import io.github.solcott.activitytracker.app.feed.FeedPresenter
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.feed.FeedState
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
@@ -30,6 +29,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.github.solcott.activitytracker.location.UnsupportedLocationTracker
@@ -146,7 +146,7 @@ class SegmentsPromptTest {
     private var sync: suspend () -> Int = { 0 }
 
     @Suppress("LongMethod") // Builds each of the feed presenter's dependencies over one session, in a line each.
-    private suspend fun feedTest(scope: String = OAuthClientConfig.DEFAULT_SCOPE, block: suspend ReceiveTurbine<FeedState>.() -> Unit) {
+    private suspend fun feedTest(scope: String = AppScopes.DEFAULT_SCOPE, block: suspend ReceiveTurbine<FeedState>.() -> Unit) {
         val session = signedInTestSession(http, scope = scope)
         val (db, _, clients) = session
         val localLikes = LocalLikes()

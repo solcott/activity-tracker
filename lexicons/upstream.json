@@ -1,0 +1,721 @@
+{
+  "$comment": "Every upstream source the app depends on and doesn't own, each with its one pin (dev/upstream-tracking). Vendored files are byte-for-byte copies at the pin: change them only with ./gradlew updateUpstream (the upstream-lexicon-bump skill). A source may also name 'reviewed', an upstream state someone looked at and chose not to take. ./gradlew check verifies the hashes and image digests offline; ./gradlew checkUpstream and the weekly upstream-watch workflow compare with upstream.",
+  "sources": [
+    {
+      "id": "lexicon-community",
+      "name": "Lexicon Community lexicons",
+      "repo": "https://tangled.org/lexicon.community/lexicons",
+      "pin": "6276dfc75a248ce348b7d85bc1934c6e248d2cf0",
+      "license": "MIT",
+      "into": "lexicons/community/lexicon/",
+      "vendor": [
+        {
+          "from": "community/lexicon/calendar/collection.json",
+          "to": "lexicons/community/lexicon/calendar/collection.json",
+          "sha256": "730ab341f054e50cdd3be7912c1be1fa139cb542f3dcf63b868a6cd5b52d44ab"
+        },
+        {
+          "from": "community/lexicon/calendar/event.json",
+          "to": "lexicons/community/lexicon/calendar/event.json",
+          "sha256": "a9da2bb759f533a74ad9f7135341ca27ff182f582703f9e35ada2caf1970fc59"
+        },
+        {
+          "from": "community/lexicon/calendar/rsvp.json",
+          "to": "lexicons/community/lexicon/calendar/rsvp.json",
+          "sha256": "b22ecd7d213a51535e6df7874a96da258fd2b088a9a5aa712eaa16797eba0753"
+        },
+        {
+          "from": "community/lexicon/location/address.json",
+          "to": "lexicons/community/lexicon/location/address.json",
+          "sha256": "8c4c8e2f212850cd9b1e02178561cf082d636b6707c37794aac03c2986a8777a"
+        },
+        {
+          "from": "community/lexicon/location/fsq.json",
+          "to": "lexicons/community/lexicon/location/fsq.json",
+          "sha256": "b4a8f5ae2e81eb113eae2d71f3f2d733b2220d3d3be3889a651e1d2c46884848"
+        },
+        {
+          "from": "community/lexicon/location/geo.json",
+          "to": "lexicons/community/lexicon/location/geo.json",
+          "sha256": "d99720f02a5b117c57c7241b04dc76c7fd854e41bc9129e2734e7712aa210bb6"
+        },
+        {
+          "from": "community/lexicon/location/hthree.json",
+          "to": "lexicons/community/lexicon/location/hthree.json",
+          "sha256": "725a5639faf7763fcd4a7342effb2b078e02813da5b6e4ec791f251b517a6e1d"
+        }
+      ],
+      "watch": {
+        "paths": [
+          "community/lexicon/"
+        ],
+        "newFiles": true,
+        "pullRequests": true
+      }
+    },
+    {
+      "id": "for-my-space",
+      "name": "for-my.space lexicons",
+      "repo": "https://tangled.org/larakin.systems/for-my",
+      "pin": "8a1a31c3cc6f2aec2d94e24b3374bd39bf22da55",
+      "license": "MIT",
+      "into": "lexicons/space/for-my/",
+      "vendor": [
+        {
+          "from": "lexicons/space/for-my/activity.json",
+          "to": "lexicons/space/for-my/activity.json",
+          "sha256": "7d5fe3848eebc95002bad10c1632034e3fbd9286065e1a569a280d9c18a8385e"
+        },
+        {
+          "from": "lexicons/space/for-my/defs.json",
+          "to": "lexicons/space/for-my/defs.json",
+          "sha256": "0d6fe8ae0fd6c419a553a2490a805aac5a5aedb48114ea061763236202e7f8e8"
+        }
+      ],
+      "watch": {
+        "paths": [
+          "lexicons/space/for-my/"
+        ],
+        "newFiles": true,
+        "pullRequests": true
+      }
+    },
+    {
+      "id": "atmosphere-groups",
+      "name": "Atmosphere Groups spec",
+      "repo": "https://tangled.org/atmospheregroups.org/spec",
+      "pin": "0885261c9cd1af80e89908571f926c2d0c71771f",
+      "license": "MIT",
+      "into": "lexicons/org/atgrp/",
+      "vendor": [
+        {
+          "from": "lexicons/org/atgrp/about.json",
+          "to": "lexicons/org/atgrp/about.json",
+          "sha256": "872af58e90ace9e61e2bafc9bb720c0c1de672eb0742ac7b9d435e2d3a4d0e91"
+        },
+        {
+          "from": "lexicons/org/atgrp/authManageAdmin.json",
+          "to": "lexicons/org/atgrp/authManageAdmin.json",
+          "sha256": "f6dec406c5fc6ccbf3ce6c258ed02db415c7911dd89c0cb6a451a5a8e2f1d0d5"
+        },
+        {
+          "from": "lexicons/org/atgrp/authManageBasic.json",
+          "to": "lexicons/org/atgrp/authManageBasic.json",
+          "sha256": "61dcbd54f4eed2905480c01e5074b5a2ba44ad2a561ff57aa854b28c6f48da56"
+        },
+        {
+          "from": "lexicons/org/atgrp/authManageMembers.json",
+          "to": "lexicons/org/atgrp/authManageMembers.json",
+          "sha256": "c4bf03b6c7bf5c608609d70e3cbf9fcd85e86169cb63a78ab8db0f88a7829075"
+        },
+        {
+          "from": "lexicons/org/atgrp/authModerate.json",
+          "to": "lexicons/org/atgrp/authModerate.json",
+          "sha256": "4875a92ef71bced715383449b17a03888aa87a84e6aec94da5a20e52da3c929f"
+        },
+        {
+          "from": "lexicons/org/atgrp/authParticipate.json",
+          "to": "lexicons/org/atgrp/authParticipate.json",
+          "sha256": "86d8e5511293727eff7ad55ae638b760f82a070262b14806639aa7aeac25d221"
+        },
+        {
+          "from": "lexicons/org/atgrp/cancelJoinRequest.json",
+          "to": "lexicons/org/atgrp/cancelJoinRequest.json",
+          "sha256": "beec85a12b0cb15ed2336faea91843d8e45bfdb6d5fa23d1cc8cf366d89f86b2"
+        },
+        {
+          "from": "lexicons/org/atgrp/config.json",
+          "to": "lexicons/org/atgrp/config.json",
+          "sha256": "59abb29c05d772233868230388cb894e7f83a16694fd71ef0aeb2f0ebffd4cf1"
+        },
+        {
+          "from": "lexicons/org/atgrp/confirmation.json",
+          "to": "lexicons/org/atgrp/confirmation.json",
+          "sha256": "1a2cafd7e3059a0bfcb40efea7145b417f1588f02df8df73adeee5bfa5c5b227"
+        },
+        {
+          "from": "lexicons/org/atgrp/declaration.json",
+          "to": "lexicons/org/atgrp/declaration.json",
+          "sha256": "ab509ed1a47764c62e73470a65e5c3811117407aec1dd0cf2447e1df6d821ba5"
+        },
+        {
+          "from": "lexicons/org/atgrp/defs.json",
+          "to": "lexicons/org/atgrp/defs.json",
+          "sha256": "48e3e780ef26d55e9ce76c2bd9bd5d77a66ac35c34db30bc1b9852e43a572185"
+        },
+        {
+          "from": "lexicons/org/atgrp/denyJoinRequest.json",
+          "to": "lexicons/org/atgrp/denyJoinRequest.json",
+          "sha256": "b6a78c45329c83202c1d82540a53adc739c6efce4a5f8d812e5ba1fe4fbcdee4"
+        },
+        {
+          "from": "lexicons/org/atgrp/inbox.json",
+          "to": "lexicons/org/atgrp/inbox.json",
+          "sha256": "b5187e9a87fe56edd434d42e51e2f1df327985b91cda656b59a8bb5e43058682"
+        },
+        {
+          "from": "lexicons/org/atgrp/invite.json",
+          "to": "lexicons/org/atgrp/invite.json",
+          "sha256": "79d54f23d5a55f9a91f5ca4030583141704af2da3a6f108aaf85d543312ce101"
+        },
+        {
+          "from": "lexicons/org/atgrp/leaveGroup.json",
+          "to": "lexicons/org/atgrp/leaveGroup.json",
+          "sha256": "f96a375932c114938f407ef6e598251ca35657185c3df0ced0bba005691b9931"
+        },
+        {
+          "from": "lexicons/org/atgrp/listJoinRequests.json",
+          "to": "lexicons/org/atgrp/listJoinRequests.json",
+          "sha256": "f86fc482ded24ffbc6b70240f3f5afa9278055c0171bd64d5b62c221dea2988c"
+        },
+        {
+          "from": "lexicons/org/atgrp/members.json",
+          "to": "lexicons/org/atgrp/members.json",
+          "sha256": "0d3deaf737214327c6c0dcd41a96e568ad075d83b9ac086225420409560c9a1d"
+        },
+        {
+          "from": "lexicons/org/atgrp/membership.json",
+          "to": "lexicons/org/atgrp/membership.json",
+          "sha256": "82c17f2ecf442df1c7477e8d909954304256e1e044bda271c295dfa7cfd1a7a3"
+        },
+        {
+          "from": "lexicons/org/atgrp/meta.json",
+          "to": "lexicons/org/atgrp/meta.json",
+          "sha256": "f5fb83bec8ba80ef371fe7856854af6d38ebd6ba418a98ac9183bbdabc5ceae9"
+        },
+        {
+          "from": "lexicons/org/atgrp/policy.json",
+          "to": "lexicons/org/atgrp/policy.json",
+          "sha256": "89c78250a26d6b04030ef0c736e51ef3e6b7a2d6407157cdae0a40e7587c2652"
+        },
+        {
+          "from": "lexicons/org/atgrp/requestJoin.json",
+          "to": "lexicons/org/atgrp/requestJoin.json",
+          "sha256": "dec76f1bd30fe6e99d152181fd41b379a13d3722a204ed45f0a6c7b7d48753fe"
+        },
+        {
+          "from": "lexicons/org/atgrp/role.json",
+          "to": "lexicons/org/atgrp/role.json",
+          "sha256": "6590aef2670aaa09931472aedfe0e861e6185c5898d26f073a2cce56019d7b98"
+        },
+        {
+          "from": "lexicons/org/atgrp/rule.json",
+          "to": "lexicons/org/atgrp/rule.json",
+          "sha256": "f88b7678312478aceda03030b4dccf665100c815914d026ae09d1e139b00e84c"
+        },
+        {
+          "from": "lexicons/org/atgrp/space.json",
+          "to": "lexicons/org/atgrp/space.json",
+          "sha256": "257978ea33fd7135b671594d2e3ca8afc73fe0fd7091150a0971d77e444bded8"
+        }
+      ],
+      "watch": {
+        "paths": [
+          "lexicons/org/atgrp/"
+        ],
+        "newFiles": true,
+        "pullRequests": true
+      }
+    },
+    {
+      "id": "group-host",
+      "name": "Atmosphere Groups host",
+      "repo": "https://github.com/bluesky-social/group-host",
+      "pin": "b65eedbeba9ec0b4c9ec4ec3e7a25ec9b796929d",
+      "license": "Apache-2.0",
+      "vendor": [
+        {
+          "from": "lexicons/org/atgrp/labeler.json",
+          "to": "lexicons/org/atgrp/labeler.json",
+          "sha256": "c8513bc81206cdd90543689154d3082efe0abf241fad8780410a3ee015716bd4"
+        },
+        {
+          "from": "lexicons/org/atgrp/mod/defs.json",
+          "to": "lexicons/org/atgrp/mod/defs.json",
+          "sha256": "fc49360335f98030fdcc214e3fe694db8bcf05336b2f0533e284b1ff4abe292f"
+        },
+        {
+          "from": "lexicons/org/atgrp/mod/querySelfHistory.json",
+          "to": "lexicons/org/atgrp/mod/querySelfHistory.json",
+          "sha256": "49069c9fe7fcd24edc6ab4839c514868ee1f19fca21cc7b01b443cc053ea6575"
+        },
+        {
+          "from": "lexicons/org/atgrp/mod/querySubjectHistory.json",
+          "to": "lexicons/org/atgrp/mod/querySubjectHistory.json",
+          "sha256": "0501e0d0e05feda67aaae940d5460914d78c277274b95dcaf6b53ae6ba0e119f"
+        },
+        {
+          "from": "lexicons/org/atgrp/mod/querySubjects.json",
+          "to": "lexicons/org/atgrp/mod/querySubjects.json",
+          "sha256": "ebd1b2ff208d9e0bfaa153271af1fdbbe4582af270c22e83589db43f126061ff"
+        },
+        {
+          "from": "lexicons/org/atgrp/mod/submitAppeal.json",
+          "to": "lexicons/org/atgrp/mod/submitAppeal.json",
+          "sha256": "949ad7885f45744abe59d1b915364923481f42895d65658a35cc85c5312576ec"
+        },
+        {
+          "from": "lexicons/org/atgrp/mod/submitReport.json",
+          "to": "lexicons/org/atgrp/mod/submitReport.json",
+          "sha256": "bb75ca86b68835f5edb4ca89f12d17dbee31faa87174def725d65a96d67a149b"
+        },
+        {
+          "from": "lexicons/org/atgrp/mod/updateSubject.json",
+          "to": "lexicons/org/atgrp/mod/updateSubject.json",
+          "sha256": "a87f0559b1577f629862fcb570c8825b30651bdb76917c93f2feb20913accb23"
+        }
+      ],
+      "image": {
+        "name": "ghcr.io/bluesky-social/group-host",
+        "release": "v0.10.0",
+        "digest": "sha256:bd5f51db9937fb807c6e26dc10f112fa4bb4f1a90f93ee06cfd5164d583b0ee1",
+        "pinnedIn": "docker/compose.yaml"
+      },
+      "watch": {
+        "paths": [
+          "lexicons/org/atgrp/mod/",
+          "lexicons/org/atgrp/labeler.json"
+        ],
+        "newFiles": true,
+        "releases": true
+      }
+    },
+    {
+      "id": "atproto",
+      "name": "atproto (com.atproto lexicons)",
+      "repo": "https://github.com/bluesky-social/atproto",
+      "pin": "fd0f815af7cbbd4db21301449e1036ae70e2c2ce",
+      "license": "MIT OR Apache-2.0",
+      "into": "lexicons/com/atproto/",
+      "vendor": [
+        {
+          "from": "lexicons/com/atproto/admin/defs.json",
+          "to": "lexicons/com/atproto/admin/defs.json",
+          "sha256": "bc7dc3da14e760d1991e6b49339a581b598d241ef3f87b807e8ce4fe0a1f2f75"
+        },
+        {
+          "from": "lexicons/com/atproto/identity/resolveHandle.json",
+          "to": "lexicons/com/atproto/identity/resolveHandle.json",
+          "sha256": "d1cdbbc2a1a89d905228e0dc65546a140bd96262c60c4756e51027597ec5ebea"
+        },
+        {
+          "from": "lexicons/com/atproto/label/defs.json",
+          "to": "lexicons/com/atproto/label/defs.json",
+          "sha256": "b20ed39fa5530ff62a6b4bfbbd7a3648dd57896db7c9c7ac379e1bfc64d1f724"
+        },
+        {
+          "from": "lexicons/com/atproto/label/record.json",
+          "to": "lexicons/com/atproto/label/record.json",
+          "sha256": "1c7e1325afc9746f53904e139280321a51854b45afe0eadfef8c9670f4dd73eb"
+        },
+        {
+          "from": "lexicons/com/atproto/managedspace/checkAccess.json",
+          "to": "lexicons/com/atproto/managedspace/checkAccess.json",
+          "sha256": "2282def2199fbe989e9bfd48f81f7dc1a8c5f98a785a75a81b741f71d5de9e8b"
+        },
+        {
+          "from": "lexicons/com/atproto/managedspace/policy.json",
+          "to": "lexicons/com/atproto/managedspace/policy.json",
+          "sha256": "5d66a81339fdfe752a2025c82721f96b3f454760a4c9aee7311f837b5bb1d2eb"
+        },
+        {
+          "from": "lexicons/com/atproto/memberspace/policy.json",
+          "to": "lexicons/com/atproto/memberspace/policy.json",
+          "sha256": "49dda366c729b9ce99cf1f1a6290bbebb9eb50093786549807e25d5791e6e269"
+        },
+        {
+          "from": "lexicons/com/atproto/moderation/createReport.json",
+          "to": "lexicons/com/atproto/moderation/createReport.json",
+          "sha256": "fe63d083bb1ef29652a674332b7a7bb9a2d039d8a2cb0ef58bbf9e9a0d4761d9"
+        },
+        {
+          "from": "lexicons/com/atproto/moderation/defs.json",
+          "to": "lexicons/com/atproto/moderation/defs.json",
+          "sha256": "bf9c47c751a0d1ed9d28227292e4913f6e7390f26a76e5bf2c41de505aab7fc9"
+        },
+        {
+          "from": "lexicons/com/atproto/personalspace/policy.json",
+          "to": "lexicons/com/atproto/personalspace/policy.json",
+          "sha256": "7f9e3663b4abff578621bf284e247a1bc3711d9be10f1f6798ddcdb7479c2151"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/applyWrites.json",
+          "to": "lexicons/com/atproto/repo/applyWrites.json",
+          "sha256": "ee3d49d4b289200d2a6d48c931dc19956ed2e5fb937ec341ebbf023c35697aa9"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/createRecord.json",
+          "to": "lexicons/com/atproto/repo/createRecord.json",
+          "sha256": "33280437597bf6dd8232a8ebd1b001a151e9b52817f9812abe1b505b0b192dac"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/defs.json",
+          "to": "lexicons/com/atproto/repo/defs.json",
+          "sha256": "9806986fa3b0bca206b52e2869fb4a586441253139bff4189d2e526d1a2306df"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/deleteRecord.json",
+          "to": "lexicons/com/atproto/repo/deleteRecord.json",
+          "sha256": "4b7fa4d5907da32bc53897200e0197c63eba6a7e9411a9031ac1b6a4828e6276"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/describeRepo.json",
+          "to": "lexicons/com/atproto/repo/describeRepo.json",
+          "sha256": "e9fa5f3461cbf1e9bfae4aab4c64893a0211125855371734ea4ab387e59f621b"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/getRecord.json",
+          "to": "lexicons/com/atproto/repo/getRecord.json",
+          "sha256": "d61aee451f284dd251b3451d16826e75f2bf8a6af32705120e1f67a3db4df8ff"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/listRecords.json",
+          "to": "lexicons/com/atproto/repo/listRecords.json",
+          "sha256": "d862390bf7b25d7f41b113570380320ce96ada19a529b4f50d88f509a7b20b5c"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/putRecord.json",
+          "to": "lexicons/com/atproto/repo/putRecord.json",
+          "sha256": "3132c3b46ba530c367dc066ce263e6e1d405c4f2e91ed995bfc2d2fb654e50d7"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/strongRef.json",
+          "to": "lexicons/com/atproto/repo/strongRef.json",
+          "sha256": "2d27ecc2a09a86b5065c36e36b987ef726a814023c5e198a1eda8e4c283714e0"
+        },
+        {
+          "from": "lexicons/com/atproto/repo/uploadBlob.json",
+          "to": "lexicons/com/atproto/repo/uploadBlob.json",
+          "sha256": "ca55fcb2572db51556488a5c0f3912ab192369904c25d142a46a41052552ced0"
+        },
+        {
+          "from": "lexicons/com/atproto/server/createSession.json",
+          "to": "lexicons/com/atproto/server/createSession.json",
+          "sha256": "1b2f2f0e4957722924c4adcca7d87d64f1684ad2a49c4f2e4546083148b54fd0"
+        },
+        {
+          "from": "lexicons/com/atproto/server/defs.json",
+          "to": "lexicons/com/atproto/server/defs.json",
+          "sha256": "55b1b5c8d6dfb19d0516ba596bcafe7970425e87d18850d9f5a1a1675e594946"
+        },
+        {
+          "from": "lexicons/com/atproto/server/describeServer.json",
+          "to": "lexicons/com/atproto/server/describeServer.json",
+          "sha256": "bfe9afbd9bd7b6e758720a3744470c94fc2bb7d611d6b46b39abccf5ad1eff88"
+        },
+        {
+          "from": "lexicons/com/atproto/server/getServiceAuth.json",
+          "to": "lexicons/com/atproto/server/getServiceAuth.json",
+          "sha256": "3a623f89b9d7dc39f7a13a10e13e797cd12ee97ea2a08f793e30ff6aeb1ee3d0"
+        },
+        {
+          "from": "lexicons/com/atproto/server/refreshSession.json",
+          "to": "lexicons/com/atproto/server/refreshSession.json",
+          "sha256": "d2de6665d92e4ee055ab400a54484ab24530baedfb5b9b35bb19329f27141437"
+        },
+        {
+          "from": "lexicons/com/atproto/space/authorizeSpaceSync.json",
+          "to": "lexicons/com/atproto/space/authorizeSpaceSync.json",
+          "sha256": "d89c97d120e5b0406eaebe17080ea2b7dbf444aeb23e6cacb9b0465150a9302f"
+        },
+        {
+          "from": "lexicons/com/atproto/space/confirmRegistration.json",
+          "to": "lexicons/com/atproto/space/confirmRegistration.json",
+          "sha256": "2106ca2cc0b65904598c897ae9f2b073291e848062defedb83b407bce6c5bfc4"
+        },
+        {
+          "from": "lexicons/com/atproto/space/createSpace.json",
+          "to": "lexicons/com/atproto/space/createSpace.json",
+          "sha256": "2170fbc10ef8131be1b84a2cff43bc4da22672ef5a453e7d1a9abe3a2926a88b"
+        },
+        {
+          "from": "lexicons/com/atproto/space/defs.json",
+          "to": "lexicons/com/atproto/space/defs.json",
+          "sha256": "7665a2f69d13faa2bb9eb06c2559258233c522a8bf008db927a20afd9b65733a"
+        },
+        {
+          "from": "lexicons/com/atproto/space/deleteRecord.json",
+          "to": "lexicons/com/atproto/space/deleteRecord.json",
+          "sha256": "716d5630574ec436cbcfdd2f0cf6135f8ad755d824a04687c6b6a2c0e2d3f35e"
+        },
+        {
+          "from": "lexicons/com/atproto/space/deleteSpace.json",
+          "to": "lexicons/com/atproto/space/deleteSpace.json",
+          "sha256": "75c6495e3869746b8a8938329fec799f888c29dc48cb66c7c27b99958bbc7851"
+        },
+        {
+          "from": "lexicons/com/atproto/space/getBlob.json",
+          "to": "lexicons/com/atproto/space/getBlob.json",
+          "sha256": "c4b7e9d9655a54060fe8a3f994e046912c49d15e4f956220b63389788b4b239b"
+        },
+        {
+          "from": "lexicons/com/atproto/space/getDelegationToken.json",
+          "to": "lexicons/com/atproto/space/getDelegationToken.json",
+          "sha256": "4c9c967a9164ac8419908cff9eda9c661b017c1659bdea5b7418c8651c1a8bea"
+        },
+        {
+          "from": "lexicons/com/atproto/space/getRecord.json",
+          "to": "lexicons/com/atproto/space/getRecord.json",
+          "sha256": "82cd42abe407daf001891ed32cf3df6aedadac8f14f0107e1fadbfbf91c20319"
+        },
+        {
+          "from": "lexicons/com/atproto/space/getSpace.json",
+          "to": "lexicons/com/atproto/space/getSpace.json",
+          "sha256": "9503dda8858ddb56577e4ce7b836a0de3609df47349136178a2754971808ef52"
+        },
+        {
+          "from": "lexicons/com/atproto/space/listRecords.json",
+          "to": "lexicons/com/atproto/space/listRecords.json",
+          "sha256": "7250f33ebc9fc390066f60f9998955e7cfc4af6c071dfc5351268a2a90902de1"
+        },
+        {
+          "from": "lexicons/com/atproto/space/listRepoOps.json",
+          "to": "lexicons/com/atproto/space/listRepoOps.json",
+          "sha256": "df2e295a1ff4a4c257b60f50d8057f0e50b57a80721f4e73d094b89e5b4ad703"
+        },
+        {
+          "from": "lexicons/com/atproto/space/listWriters.json",
+          "to": "lexicons/com/atproto/space/listWriters.json",
+          "sha256": "578ee071717ed69138ceb0a2ff35612c7886ece24c0e504b473ec63ae7eab235"
+        },
+        {
+          "from": "lexicons/com/atproto/space/notifySpaceUpdate.json",
+          "to": "lexicons/com/atproto/space/notifySpaceUpdate.json",
+          "sha256": "5923893c9d567669029be5e6a6b6f7cd2527362473d1878786d01ed4c91dd7a7"
+        },
+        {
+          "from": "lexicons/com/atproto/space/policy.json",
+          "to": "lexicons/com/atproto/space/policy.json",
+          "sha256": "7bb190b2ad91a583eda91133879a61519de994538112ba2fd0ed3343e00696a5"
+        },
+        {
+          "from": "lexicons/com/atproto/space/putRecord.json",
+          "to": "lexicons/com/atproto/space/putRecord.json",
+          "sha256": "f26555cdaf69705f7cfa8b15392bb916d9600cebd7eff7b12671524b1e43161e"
+        },
+        {
+          "from": "lexicons/com/atproto/space/updateSpace.json",
+          "to": "lexicons/com/atproto/space/updateSpace.json",
+          "sha256": "474f1204e34eb9de4dcb4129e0dc6db62d55a5a3c012fba21646662b08b43230"
+        },
+        {
+          "from": "lexicons/com/atproto/sync/getBlob.json",
+          "to": "lexicons/com/atproto/sync/getBlob.json",
+          "sha256": "aaed9c4f39fe76a0eec90afd8635e5e2a655575e85f752cb6d8ae50be4057421"
+        },
+        {
+          "from": "lexicons/com/atproto/sync/getRepo.json",
+          "to": "lexicons/com/atproto/sync/getRepo.json",
+          "sha256": "c16b1b22bef031f0456d90cd4b4f648bc12ea1b3b9918eeb53177362875ee5fa"
+        }
+      ],
+      "watch": {
+        "paths": [
+          "lexicons/com/atproto/admin/defs.json",
+          "lexicons/com/atproto/identity/resolveHandle.json",
+          "lexicons/com/atproto/label/defs.json",
+          "lexicons/com/atproto/label/record.json",
+          "lexicons/com/atproto/managedspace/checkAccess.json",
+          "lexicons/com/atproto/managedspace/policy.json",
+          "lexicons/com/atproto/memberspace/policy.json",
+          "lexicons/com/atproto/moderation/createReport.json",
+          "lexicons/com/atproto/moderation/defs.json",
+          "lexicons/com/atproto/personalspace/policy.json",
+          "lexicons/com/atproto/repo/applyWrites.json",
+          "lexicons/com/atproto/repo/createRecord.json",
+          "lexicons/com/atproto/repo/defs.json",
+          "lexicons/com/atproto/repo/deleteRecord.json",
+          "lexicons/com/atproto/repo/describeRepo.json",
+          "lexicons/com/atproto/repo/getRecord.json",
+          "lexicons/com/atproto/repo/listRecords.json",
+          "lexicons/com/atproto/repo/putRecord.json",
+          "lexicons/com/atproto/repo/strongRef.json",
+          "lexicons/com/atproto/repo/uploadBlob.json",
+          "lexicons/com/atproto/server/createSession.json",
+          "lexicons/com/atproto/server/defs.json",
+          "lexicons/com/atproto/server/describeServer.json",
+          "lexicons/com/atproto/server/getServiceAuth.json",
+          "lexicons/com/atproto/server/refreshSession.json",
+          "lexicons/com/atproto/space/authorizeSpaceSync.json",
+          "lexicons/com/atproto/space/confirmRegistration.json",
+          "lexicons/com/atproto/space/createSpace.json",
+          "lexicons/com/atproto/space/defs.json",
+          "lexicons/com/atproto/space/deleteRecord.json",
+          "lexicons/com/atproto/space/deleteSpace.json",
+          "lexicons/com/atproto/space/getBlob.json",
+          "lexicons/com/atproto/space/getDelegationToken.json",
+          "lexicons/com/atproto/space/getRecord.json",
+          "lexicons/com/atproto/space/getSpace.json",
+          "lexicons/com/atproto/space/listRecords.json",
+          "lexicons/com/atproto/space/listRepoOps.json",
+          "lexicons/com/atproto/space/listWriters.json",
+          "lexicons/com/atproto/space/notifySpaceUpdate.json",
+          "lexicons/com/atproto/space/policy.json",
+          "lexicons/com/atproto/space/putRecord.json",
+          "lexicons/com/atproto/space/updateSpace.json",
+          "lexicons/com/atproto/sync/getBlob.json",
+          "lexicons/com/atproto/sync/getRepo.json"
+        ]
+      }
+    },
+    {
+      "id": "bsky",
+      "name": "Bluesky (app.bsky lexicons)",
+      "repo": "https://github.com/bluesky-social/bsky",
+      "pin": "54361bce6296160fee0f836b992013e9cdf40b75",
+      "license": "MIT OR Apache-2.0",
+      "into": "lexicons/app/bsky/",
+      "vendor": [
+        {
+          "from": "lexicons/app/bsky/actor/profile.json",
+          "to": "lexicons/app/bsky/actor/profile.json",
+          "sha256": "9fe28975d70ef3fb112f617a7be41695b78fabf30ea1301352a09a1b626bd271"
+        },
+        {
+          "from": "lexicons/app/bsky/graph/block.json",
+          "to": "lexicons/app/bsky/graph/block.json",
+          "sha256": "27aef5410649c578cc39106df9b01e8ed7917425e27b01672530dce82a7b7d6f"
+        },
+        {
+          "from": "lexicons/app/bsky/graph/verification.json",
+          "to": "lexicons/app/bsky/graph/verification.json",
+          "sha256": "baa911bbc03cdbdf8f00d3965f51b3c9d517ba8a712fbf0a05fe65d81342b389"
+        },
+        {
+          "from": "lexicons/app/bsky/richtext/facet.json",
+          "to": "lexicons/app/bsky/richtext/facet.json",
+          "sha256": "ef44635c7fc3ab095bc02d29ecc2af6c410b4d5a4a82fd3a971a93674092ff8f"
+        }
+      ],
+      "watch": {
+        "paths": [
+          "lexicons/app/bsky/actor/profile.json",
+          "lexicons/app/bsky/graph/block.json",
+          "lexicons/app/bsky/graph/verification.json",
+          "lexicons/app/bsky/richtext/facet.json"
+        ]
+      }
+    },
+    {
+      "id": "pds",
+      "name": "atproto PDS",
+      "repo": "https://github.com/bluesky-social/pds",
+      "license": "MIT OR Apache-2.0",
+      "image": {
+        "name": "ghcr.io/bluesky-social/pds",
+        "release": "v0.4.600",
+        "commit": "f3ce8887cbcecf7cda942d482d1c536b7e725fe1",
+        "digest": "sha256:56a265473c54e76aa69902f73a6ec6eb44d90b49a40526a725bcf69ec3e22f93",
+        "pinnedIn": "docker/pds.Dockerfile"
+      },
+      "watch": {
+        "releases": true
+      }
+    },
+    {
+      "id": "ozone",
+      "name": "Ozone",
+      "repo": "https://github.com/bluesky-social/ozone",
+      "license": "MIT OR Apache-2.0",
+      "image": {
+        "name": "ghcr.io/bluesky-social/ozone",
+        "release": "v0.1.105",
+        "digest": "sha256:a783cd27fe343276b6826d9f81a9221b815f24bece001c53ce15a65c4318f7ed",
+        "pinnedIn": "docker/compose.yaml"
+      },
+      "watch": {
+        "releases": true
+      }
+    },
+    {
+      "id": "guide-product-guidelines",
+      "name": "atproto guide: Product guidelines",
+      "repo": "https://github.com/bluesky-social/atproto-website",
+      "pin": "5faa68141d45a6d93d4f8c6960c2c9438b551e8d",
+      "guide": {
+        "url": "https://atproto.com/guides/product-guidelines",
+        "path": "src/app/[locale]/guides/product-guidelines/en.mdx"
+      },
+      "watch": {
+        "paths": [
+          "src/app/[locale]/guides/product-guidelines/"
+        ]
+      }
+    },
+    {
+      "id": "guide-permission-sets",
+      "name": "atproto guide: Permission sets",
+      "repo": "https://github.com/bluesky-social/atproto-website",
+      "pin": "5faa68141d45a6d93d4f8c6960c2c9438b551e8d",
+      "guide": {
+        "url": "https://atproto.com/guides/permission-sets",
+        "path": "src/app/[locale]/guides/permission-sets/en.mdx"
+      },
+      "watch": {
+        "paths": [
+          "src/app/[locale]/guides/permission-sets/"
+        ]
+      }
+    },
+    {
+      "id": "guide-permission-requests",
+      "name": "atproto guide: Permission requests",
+      "repo": "https://github.com/bluesky-social/atproto-website",
+      "pin": "5faa68141d45a6d93d4f8c6960c2c9438b551e8d",
+      "guide": {
+        "url": "https://atproto.com/guides/permission-requests",
+        "path": "src/app/[locale]/guides/permission-requests/en.mdx"
+      },
+      "watch": {
+        "paths": [
+          "src/app/[locale]/guides/permission-requests/"
+        ]
+      }
+    },
+    {
+      "id": "guide-spaces",
+      "name": "atproto guide: Spaces",
+      "repo": "https://github.com/bluesky-social/atproto-website",
+      "pin": "5faa68141d45a6d93d4f8c6960c2c9438b551e8d",
+      "guide": {
+        "url": "https://atproto.com/guides/spaces",
+        "path": "src/app/[locale]/guides/spaces/en.mdx"
+      },
+      "watch": {
+        "paths": [
+          "src/app/[locale]/guides/spaces/"
+        ]
+      }
+    },
+    {
+      "id": "guide-lexicon-style-guide",
+      "name": "atproto guide: Lexicon style guide",
+      "repo": "https://github.com/bluesky-social/atproto-website",
+      "pin": "5faa68141d45a6d93d4f8c6960c2c9438b551e8d",
+      "guide": {
+        "url": "https://atproto.com/guides/lexicon-style-guide",
+        "path": "src/app/[locale]/guides/lexicon-style-guide/en.mdx"
+      },
+      "watch": {
+        "paths": [
+          "src/app/[locale]/guides/lexicon-style-guide/"
+        ]
+      }
+    },
+    {
+      "id": "guide-account-lifecycle",
+      "name": "atproto guide: Account lifecycle",
+      "repo": "https://github.com/bluesky-social/atproto-website",
+      "pin": "5faa68141d45a6d93d4f8c6960c2c9438b551e8d",
+      "guide": {
+        "url": "https://atproto.com/guides/account-lifecycle",
+        "path": "src/app/[locale]/guides/account-lifecycle/en.mdx"
+      },
+      "watch": {
+        "paths": [
+          "src/app/[locale]/guides/account-lifecycle/"
+        ]
+      }
+    }
+  ]
+}

@@ -172,6 +172,29 @@ class GeneratorTest {
     }
 
     @Test
+    fun `a dependency's generated namespace is named in the detekt config but written only by its own module`() {
+        lexicon("com.example.up.thing", """{"main": {"type": "object", "properties": {"name": {"type": "string"}}}}""")
+        lexicon(
+            "org.ours.box",
+            """{"main": {"type": "object", "properties": {"thing": {"type": "ref", "ref": "com.example.up.thing"}}}}""",
+        )
+        val upstream = Overrides.parse("""{"packages": {"com.example": "up"}, "generated": ["com.example"]}""")
+        val ours = Overrides.parse("""{"packages": {"org.ours": "ours"}, "generated": ["org.ours"]}""").withDependencies(listOf(upstream))
+        val out = createTempDirectory("generated").toFile()
+        val detekt = dir.resolve("detekt.yml")
+        try {
+            Generator(LexiconSet.load(dir), ours).writeTo(out, detekt)
+
+            assertEquals(listOf("ours/Box.kt"), texts(out).keys.toList())
+            val box = out.resolve("ours/Box.kt").readText()
+            assertTrue("import up.Thing" in box && "val thing: Thing?" in box, box)
+            assertTrue("      - up.Thing" in detekt.readText() && "      - ours.Box" in detekt.readText(), detekt.readText())
+        } finally {
+            out.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `two methods' body unions of one field name get names of their own`() {
         val union = """{"type": "union", "refs": ["com.example.thing#a"]}"""
         val input = """{"encoding": "application/json", "schema": {"type": "object", "properties": {"subject": $union}}}"""

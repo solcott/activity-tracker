@@ -32,6 +32,15 @@ case "$rel" in
     ;;
 esac
 
+# Lexicons copied from upstream are byte-for-byte copies at the pin lexicons/upstream.json names (dev/upstream-tracking).
+manifest="$root/lexicons/upstream.json"
+if [[ $rel == lexicons/*.json && $rel != lexicons/upstream.json && -f $manifest ]]; then
+  if jq -e --arg f "$rel" '[.sources[] | (.vendor // [])[].to] | index($f) != null' "$manifest" >/dev/null ||
+    jq -e --arg f "$rel" '[.sources[].into // empty] | any(. as $d | $f | startswith($d))' "$manifest" >/dev/null; then
+    decide deny "$rel is vendored from upstream (lexicons/upstream.json) and is never edited by hand: ./gradlew check compares it with its pinned hash. To take a newer upstream version, follow the upstream-lexicon-bump skill (./gradlew updateUpstream -Psource=<id> -Pto=<commit>); our own fields go in app.activitytracker lexicons."
+  fi
+fi
+
 # Ozone (or any atproto SDK) has no wasmJs target. Client code uses the hand-written XRPC layer in core/atproto.
 case "$rel" in
   core/* | app/* | composeApp/* | webApp/* | androidApp/* | web/* | iosApp/*)

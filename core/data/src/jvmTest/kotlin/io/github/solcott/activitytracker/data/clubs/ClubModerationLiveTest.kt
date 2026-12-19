@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.atproto.xrpc.createHttpClient
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
@@ -79,7 +80,7 @@ class ClubModerationLiveTest {
             withTimeout(10.minutes) {
                 val http = createHttpClient()
                 val appViewDid = field(http, "$appViewUrl/.well-known/did.json", "id")
-                val config = AtprotoConfig(PLC, PDS, appViewUrl, appViewDid, OAuthClientConfig.loopback(REDIRECT), groupHostUrl = HOST)
+                val config = AtprotoConfig(PLC, PDS, appViewUrl, appViewDid, OAuthClientConfig.appLoopback(REDIRECT), groupHostUrl = HOST)
                 val (founder, member) = names.map { Live.signIn(http, config, it, password) }
 
                 // The founder makes a members-only club; the member joins and posts a thread.

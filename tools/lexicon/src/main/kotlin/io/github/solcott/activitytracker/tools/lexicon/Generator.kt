@@ -64,11 +64,16 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
     }
 
     /** Writes [files] to [dir], replacing what was there, and [detektTypes] of them to [detektConfig] when given. */
+    /**
+     * Writes the files of the generated namespaces the overrides own into [dir], and the detekt config of every generated type, a
+     * dependency's too, into [detektConfig]: a dependency's types are generated here only to be named, and written by its own module.
+     */
     fun writeTo(dir: File, detektConfig: File? = null) {
         val files = files()
+        val owned = overrides.ownedGeneratedPackages()
         dir.deleteRecursively()
         dir.mkdirs()
-        files.forEach { it.writeTo(dir) }
+        files.filter { it.packageName in owned }.forEach { it.writeTo(dir) }
         detektConfig?.apply { parentFile.mkdirs() }?.writeText(detektTypes(files))
     }
 

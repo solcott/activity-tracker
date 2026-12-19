@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.data.di
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
-import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
@@ -14,6 +13,8 @@ import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.AppSpaceScopes
+import io.github.solcott.activitytracker.data.MANAGING_APP_FRAGMENT
 import io.github.solcott.activitytracker.data.activity.AccountPacing
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
 import io.github.solcott.activitytracker.data.auth.AccountMarks
@@ -24,7 +25,9 @@ import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.NoParams
+import io.github.solcott.activitytracker.lexicon.NoParamsSerializer
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.XrpcQuery
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atproto.Space
@@ -38,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObject
 
 /**
  * XRPC clients for the signed-in account: [pds] writes to the user's repo with DPoP-bound tokens; [appView] reads aggregated views,
@@ -242,12 +246,12 @@ class SessionClients(
 
     /**
      * Whether this session may write [collection] into its own copy of clubs' discussion spaces (clubs/club-discussions): its `space:`
-     * grant for [Nsid.SPACE_CLUB_DISCUSSION] covers it ([SpaceScopes.canWrite]). A session signed in before discussions has none, and is
+     * grant for [Nsid.SPACE_CLUB_DISCUSSION] covers it ([AppSpaceScopes.canWrite]). A session signed in before discussions has none, and is
      * refused before anything is written. Never on a PDS without Spaces.
      */
     fun canWriteToClubDiscussions(collection: String): Boolean =
         spacesSupport.value != SpacesSupport.Unsupported &&
-            SpaceScopes.canWrite(sessionManager.session.value?.scope ?: session.scope, Nsid.SPACE_CLUB_DISCUSSION, collection)
+            AppSpaceScopes.canWrite(sessionManager.session.value?.scope ?: session.scope, Nsid.SPACE_CLUB_DISCUSSION, collection)
 
     /**
      * Whether this session may write [collection] into its own copy of clubs' events spaces (clubs/club-events): an RSVP and its pace
@@ -256,7 +260,7 @@ class SessionClients(
      */
     fun canWriteToClubEvents(collection: String): Boolean =
         spacesSupport.value != SpacesSupport.Unsupported &&
-            SpaceScopes.canWrite(sessionManager.session.value?.scope ?: session.scope, Nsid.SPACE_CLUB_EVENTS, collection)
+            AppSpaceScopes.canWrite(sessionManager.session.value?.scope ?: session.scope, Nsid.SPACE_CLUB_EVENTS, collection)
 
     /** Whether the grant lets the athlete delete their own spaces (the scope's `manage=delete`), which leaving needs (auth/leaving). */
     val canDeleteSpaces: Boolean
@@ -267,7 +271,7 @@ class SessionClients(
 
     /** The AppView's managing-app id for athletes' spaces, from its DID document ([ManagingApp.resolve]); looked up once per session. */
     suspend fun managingApp(): String = managingAppLock.withLock {
-        resolvedManagingApp ?: ManagingApp.resolve(http, config.appViewUrl).also { resolvedManagingApp = it }
+        resolvedManagingApp ?: ManagingApp.resolve(http, config.appViewUrl, MANAGING_APP_FRAGMENT).also { resolvedManagingApp = it }
     }
 }
 
@@ -281,9 +285,16 @@ enum class SpacesSupport {
 }
 
 /**
+ * `com.atproto.space.getSpace` with its required `space` left out, which a PDS serving Spaces refuses with [Space.GetSpace.INVALID_PARAMS]
+ * before anything else, while one without forwards the unknown method to its AppView. Nothing decodes its output. Kept here, not beside
+ * [Space.GetSpace.method], so the drift check (dev/lexicon-mirror) sees one descriptor per method.
+ */
+private val getSpaceWithoutParams = XrpcQuery(Space.GetSpace.method.nsid, NoParamsSerializer, JsonObject.serializer())
+
+/**
  * Asks the PDS this client reaches whether it serves Spaces, for a session's start (authenticated, as the athlete) and the Create an
  * account page's host check (without auth) alike, by calling `com.atproto.space.getSpace` without its required `space`
- * ([Space.GetSpace.withoutParams]).
+ * ([getSpaceWithoutParams]).
  * - A PDS with Spaces (`@atproto/pds` 0.6.0 on) validates the call against the method's lexicon before anything else and refuses it with
  *   400 `InvalidRequest` "[Space.GetSpace.INVALID_PARAMS]: …": [SpacesSupport.Supported].
  * - One without forwards the unknown method to its AppView: as the athlete that's 501 `MethodNotImplemented` or another XRPC 4xx from the
@@ -296,7 +307,7 @@ enum class SpacesSupport {
  * The Spaces alpha said so with a temporary `describeServer` flag, `spacesAlpha`, which the beta dropped.
  */
 suspend fun XrpcClient.probeSpacesSupport(): SpacesSupport = runSuspendCatching {
-    query(Space.GetSpace.withoutParams, NoParams)
+    query(getSpaceWithoutParams, NoParams)
 }
     .fold(onSuccess = { SpacesSupport.Supported }, onFailure = { (it as? XrpcException)?.spacesSupport() ?: SpacesSupport.Unknown })
 

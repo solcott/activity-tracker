@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
@@ -46,7 +47,7 @@ class AuthCoordinatorTest {
                 handleResolverUrl = "http://localhost:2583",
                 appViewUrl = "http://localhost:8081",
                 appViewDid = "did:web:localhost%3A8081",
-                oauth = OAuthClientConfig.loopback("http://127.0.0.1:8080/"),
+                oauth = OAuthClientConfig.appLoopback("http://127.0.0.1:8080/"),
             )
         val db = inMemoryDatabase()
         val manager =

@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.di.TestSession
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -15,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -81,7 +83,7 @@ open class ClubRepositoryFixture {
     protected var answersRepoPuts = false
 
     /** The scope the host grants the club session from `provisionGroup`. */
-    protected var provisionScope = OAuthClientConfig.CLUB_SCOPE
+    protected var provisionScope = AppScopes.CLUB_SCOPE
 
     /** The host asks provisionGroup for a DPoP nonce first, while set. */
     protected var provisionNeedsNonce = false
@@ -312,7 +314,7 @@ open class ClubRepositoryFixture {
             ".c2ln"
     }
 
-    protected suspend fun repository(scope: String = OAuthClientConfig.DEFAULT_SCOPE): ClubRepository {
+    protected suspend fun repository(scope: String = AppScopes.DEFAULT_SCOPE): ClubRepository {
         test = signedInTestSession(http, did = alice, scope = scope)
         val config =
             AtprotoConfig(
@@ -320,7 +322,7 @@ open class ClubRepositoryFixture {
                 null,
                 "http://appview.test",
                 appView,
-                OAuthClientConfig.loopback("http://127.0.0.1/"),
+                OAuthClientConfig.appLoopback("http://127.0.0.1/"),
                 groupHostUrl = "https://host.test",
             )
         val identity = IdentityResolver(http, config)

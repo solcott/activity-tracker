@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data.clubs
 
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.clubDiscussionSpace
@@ -10,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
@@ -110,7 +110,7 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
 
     @Test
     fun aSessionFromBeforeDiscussionsIsRefusedBeforeAnythingIsWritten() = runTest {
-        repository(scope = OAuthClientConfig.DEFAULT_SCOPE.replace("${OAuthClientConfig.CLUB_DISCUSSION_SCOPE} ", ""))
+        repository(scope = AppScopes.DEFAULT_SCOPE.replace("${AppScopes.CLUB_DISCUSSION_SCOPE} ", ""))
         val discussions = discussions()
         assertFalse(discussions.canWrite)
         val refused = assertFailsWith<XrpcException> { discussions.postThread(club, "Title", "Text", listOf(ThreadPhoto(photo)), null) }

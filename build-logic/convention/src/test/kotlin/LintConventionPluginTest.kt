@@ -102,6 +102,18 @@ class LintConventionPluginTest {
     }
 
     @Test
+    fun `a vendored lexicon the manifest excludes isn't linted`() {
+        writeScript("lexicons/com/example/thing.json", LEXICON.format("banana"))
+        writeScript("lexicons/com/example/other.json", LEXICON.format("object").replace("com.example.thing", "com.example.other"))
+        writeScript(
+            "lexicons/upstream.json",
+            """{"sources": [], "lintExclusions": [{"file": "lexicons/com/example/thing.json", "reason": "Upstream's."}]}""",
+        )
+
+        assertEquals(TaskOutcome.SUCCESS, runner("lintLexicons").build().task(":lintLexicons")?.outcome)
+    }
+
+    @Test
     fun `a linter with nothing to read is skipped`() {
         val result = runner("lintDockerfiles").build()
 

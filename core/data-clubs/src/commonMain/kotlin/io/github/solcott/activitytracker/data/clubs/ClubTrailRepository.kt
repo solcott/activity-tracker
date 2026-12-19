@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.data.clubs
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.AppSpaceScopes
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -97,7 +97,7 @@ class ClubTrailRepository(private val clients: SessionClients, private val sessi
      * stewards, posting asks them to sign in as the club again.
      */
     suspend fun canPost(club: Did): Boolean =
-        sessions.scope(club)?.let { SpaceScopes.canWrite(it, Nsid.SPACE_CLUB_TRAILS, Nsid.CLUB_TRAIL_UPDATE) } ?: false
+        sessions.scope(club)?.let { AppSpaceScopes.canWrite(it, Nsid.SPACE_CLUB_TRAILS, Nsid.CLUB_TRAIL_UPDATE) } ?: false
 
     /** Posts [draft] as [club]: its photos uploaded as the club first, then one update naming every subject. Returns its URI. */
     suspend fun post(club: Did, draft: TrailUpdateDraft): AtUri {

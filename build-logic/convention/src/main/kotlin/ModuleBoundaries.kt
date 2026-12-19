@@ -49,6 +49,7 @@ internal const val CORE_DATA_SEGMENTS = ":core-data-segments"
 internal const val CORE_DATA_SPORT = ":core-data-sport"
 internal const val CORE_MODEL = ":core-model"
 internal const val CORE_ATPROTO = ":core-atproto"
+internal const val CORE_LEXICON_ATPROTO = ":core-lexicon-atproto"
 
 /**
  * The data layer's modules by layer, from the bottom (dev/module-boundaries): the shared plumbing, the bottom layer of the domains, one
@@ -82,6 +83,18 @@ internal val DATA_MODULE_LAYERS: Map<String, Int> =
 
 /** The data layer: the domains' repositories and the plumbing they share. Kept off the same modules (dev/module-boundaries). */
 internal val DATA_LAYER: Set<String> = DATA_MODULE_LAYERS.keys
+
+/**
+ * The modules that hold no app code, only atproto's and the upstream lexicons' (dev/module-boundaries): the upstream mirror and the client
+ * on it, which may one day leave for a repository of their own. Each depends only on the others and [UPSTREAM_SHARED].
+ */
+internal val UPSTREAM_MODULES = setOf(CORE_LEXICON_ATPROTO, CORE_ATPROTO)
+
+/**
+ * Project modules the upstream ones may use besides each other, none holding app code: a dependency-free helper, and the lexicon tooling
+ * whose drift check the mirror's tests run.
+ */
+internal val UPSTREAM_SHARED = setOf(":core-coroutines", ":tools-lexicon")
 
 /** The only project modules the pure models (`:core-model`) may declare: no data layer, atproto client or sensors. */
 internal val CORE_MODEL_DEPENDENCIES = setOf(":core-coroutines", ":core-lexicon", ":core-activityfile", ":core-location")
@@ -129,6 +142,8 @@ internal fun boundaryViolation(from: String, to: String): String? {
             from != to &&
             DATA_MODULE_LAYERS.getValue(to) >= DATA_MODULE_LAYERS.getValue(from) ->
             "$from never depends on $to: a data module depends only on the layers below it"
+        from in UPSTREAM_MODULES && to !in UPSTREAM_MODULES && to !in UPSTREAM_SHARED ->
+            "$from holds no app code: it depends only on ${(UPSTREAM_MODULES + UPSTREAM_SHARED - from).sorted().joinToString()}"
         from == CORE_MODEL && to !in CORE_MODEL_DEPENDENCIES ->
             "$CORE_MODEL depends only on ${CORE_MODEL_DEPENDENCIES.sorted().joinToString()}"
         fromKind == ModuleKind.Presenter && toKind == ModuleKind.Ui -> "presenter modules never depend on UI modules"

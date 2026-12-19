@@ -211,7 +211,16 @@ class LintConventionPlugin : Plugin<Project> {
                 lint("lintLexicons", "Checks the lexicon JSON with goat lex lint.") {
                     tool.set("goat")
                     args.set(listOf("lex", "lint", "--lint-level", "error", "--json"))
-                    sources.from(fileTree("lexicons") { include("**/*.json") })
+                    // lexicons/upstream.json is the upstream manifest (dev/upstream-tracking), not a lexicon. It also lists the vendored
+                    // files goat rejects, each with a reason; checkUpstreamPins refuses any entry that isn't a vendored copy.
+                    val skipped = lintExclusions(file("lexicons/upstream.json"))
+                    sources.from(
+                        fileTree("lexicons") {
+                            include("**/*.json")
+                            exclude("upstream.json")
+                            exclude(skipped.map { it.removePrefix("lexicons/") })
+                        },
+                    )
                 }
 
             val all: List<TaskProvider<*>> = listOf(lintSwift, lintShell, lintWorkflows, lintDockerfiles, lintToml, lintLexicons)
@@ -356,4 +365,12 @@ abstract class LintTools @Inject constructor(private val archives: ArchiveOperat
         val archKey = if (arch == "aarch64" || arch == "arm64") "arm64" else "x64"
         return "$osKey-$archKey"
     }
+}
+
+/** The files `lexicons/upstream.json`'s `lintExclusions` names, by their paths from the repo root; none when there's no manifest. */
+@Suppress("UNCHECKED_CAST") // JsonSlurper's untyped tree.
+internal fun lintExclusions(manifest: File): List<String> {
+    if (!manifest.isFile) return emptyList()
+    val tree = groovy.json.JsonSlurper().parse(manifest) as Map<String, Any?>
+    return (tree["lintExclusions"] as? List<Map<String, Any?>>).orEmpty().mapNotNull { it["file"] as? String }
 }

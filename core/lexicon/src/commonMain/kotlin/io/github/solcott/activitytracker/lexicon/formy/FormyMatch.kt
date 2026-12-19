@@ -120,7 +120,8 @@ object FormyMatch {
             return (startedAt.epochSeconds + offset * SECONDS_PER_MINUTE).floorDiv(SECONDS_PER_DAY)
         }
 
-    const val DAY = "day"
+    /** `startedAtPrecision` for a record that gives only its start's day ([FormyRecords.DAY]). */
+    const val DAY = FormyRecords.DAY
     private val MISSING_DURATION_START = 60.seconds
     private val NESTED_START = 10.minutes
     private const val MIN_SHORTER_OVERLAP = 0.85
