@@ -18,5 +18,8 @@
     { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
     // Nothing here is for search engines (feed/signed-out-pages), as the AppView says too.
     { key: 'X-Robots-Tag', value: 'noindex' },
+    // A rebuild renames the wasm files webApp.js loads, so nothing may keep an old webApp.js: the tunnel's edge cached it
+    // for hours and served one asking for a wasm file the rebuild had removed.
+    { key: 'Cache-Control', value: 'no-cache' },
   ]
 })(config)
