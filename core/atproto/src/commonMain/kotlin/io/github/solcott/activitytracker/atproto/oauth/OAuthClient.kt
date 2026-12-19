@@ -22,6 +22,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Parameters
 import io.ktor.http.ParametersBuilder
+import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
@@ -209,9 +210,18 @@ class OAuthClient(
      */
     private fun authorizationCode(pending: PendingAuthorization, callback: Map<String, String>): String {
         val code = callback["code"]
+        callback["error"]?.let { error ->
+            val description = callback["error_description"]
+            throw OAuthErrorException(
+                status = 0,
+                error = error,
+                message = "Authorization failed: $error ${description.orEmpty()}",
+                description = description,
+                host = runCatching { Url(pending.issuer).host }.getOrNull(),
+            )
+        }
         val failure =
             when {
-                "error" in callback -> "Authorization failed: ${callback["error"]} ${callback["error_description"].orEmpty()}"
                 callback["state"] != pending.state -> "State mismatch"
                 callback["iss"] != null && callback["iss"] != pending.issuer -> "Issuer mismatch"
                 callback["iss"] == null && pending.issRequired -> "Missing issuer"
@@ -405,6 +415,8 @@ class OAuthClient(
                 response.status.value,
                 error?.error,
                 "POST $url failed: ${response.status} $reason ${error?.description.orEmpty()}",
+                description = error?.description,
+                host = runCatching { Url(url).host }.getOrNull(),
             )
         }
         error("unreachable: the second attempt returns or throws")

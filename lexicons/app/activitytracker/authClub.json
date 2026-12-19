@@ -1,0 +1,82 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.authClub",
+  "defs": {
+    "main": {
+      "type": "permission-set",
+      "title": "Activity Tracker club",
+      "detail": "Run the club's profile, goals, discussions and trail updates in Activity Tracker.",
+      "description": "For a club's account on its group host: writing the club's own Activity Tracker spaces (its club space, discussion space and trails space) and asking the app's AppView to index it again.",
+      "permissions": [
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.club",
+          "authority": "self",
+          "collection": [
+            "app.activitytracker.club.profile",
+            "app.activitytracker.club.stewardshipApplication",
+            "app.activitytracker.club.goal"
+          ],
+          "action": [
+            "read",
+            "create",
+            "update",
+            "delete"
+          ],
+          "manage": [
+            "create",
+            "update"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.clubDiscussion",
+          "authority": "self",
+          "collection": [
+            "app.activitytracker.club.pin",
+            "com.atproto.label.record"
+          ],
+          "action": [
+            "read",
+            "create",
+            "update",
+            "delete"
+          ],
+          "manage": [
+            "create",
+            "update"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.clubTrails",
+          "authority": "self",
+          "collection": [
+            "app.activitytracker.club.trailUpdate"
+          ],
+          "action": [
+            "read",
+            "create",
+            "update",
+            "delete"
+          ],
+          "manage": [
+            "create",
+            "update"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "rpc",
+          "aud": "*",
+          "lxm": [
+            "app.activitytracker.club.notifyClub"
+          ]
+        }
+      ]
+    }
+  }
+}

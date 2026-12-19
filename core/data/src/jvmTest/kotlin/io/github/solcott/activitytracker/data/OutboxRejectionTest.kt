@@ -3,12 +3,14 @@ package io.github.solcott.activitytracker.data
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -85,6 +87,46 @@ class OutboxRejectionTest {
 
         assertEquals(1, outbox.processor.drain { it.collection == Nsid.FEED_ACTIVITY_ZONES })
         assertEquals(emptyList(), pds.writes)
+    }
+
+    @Test
+    fun aSaveRefusedForAMissingScopeIsHeldUntilASessionWithItSendsIt() = runTest {
+        val outbox = outbox()
+        val rejected = RejectedChanges(outbox.session.db, outbox.session.clients, outbox.processor)
+        pds.failPutsOf = Nsid.FEED_ACTIVITY
+        pds.failPutsStatus = HttpStatusCode.Forbidden
+        outbox.put(Nsid.FEED_ACTIVITY, "3kact")
+        outbox.put(Nsid.FEED_ACTIVITY_DETAILS, "3kact")
+
+        assertEquals(2, outbox.processor.drain(), "the refused save and the write behind it")
+        assertEquals(emptyList(), pds.writes, "later writes to the record wait")
+        val held = rejected.changes.first().single()
+        assertTrue(held.needsSignIn, "refused for a scope, it asks to sign in again")
+        outbox.processor.drain()
+        assertEquals(2, outbox.rows().size, "never sent again or discarded on its own")
+
+        // A session started without the scope sends it once more and holds it again.
+        assertEquals(2, rejected.retryNeedingSignIn())
+        assertTrue(rejected.changes.first().single().needsSignIn)
+
+        // One started with it (the next sign-in) sends it and what waited behind it.
+        pds.failPutsOf = null
+        assertEquals(0, rejected.retryNeedingSignIn())
+        assertEquals(listOf("put repo ${Nsid.FEED_ACTIVITY}/3kact", "put repo ${Nsid.FEED_ACTIVITY_DETAILS}/3kact"), pds.writes)
+    }
+
+    @Test
+    fun anOtherRefusalIsntRetriedWhenASessionStarts() = runTest {
+        val outbox = outbox()
+        val rejected = RejectedChanges(outbox.session.db, outbox.session.clients, outbox.processor)
+        pds.failPutsOf = Nsid.FEED_ACTIVITY
+        outbox.put(Nsid.FEED_ACTIVITY, "3kact")
+        outbox.processor.drain()
+        val puts = pds.writes.size
+
+        assertEquals(0, rejected.retryNeedingSignIn())
+        assertEquals(puts, pds.writes.size)
+        assertEquals(false, rejected.changes.first().single().needsSignIn)
     }
 
     @Test

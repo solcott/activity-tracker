@@ -54,6 +54,12 @@ data class AppViewConfig(
      */
     val webOrigins: List<String> = emptyList(),
     /**
+     * Whether the client metadata declares the app's OAuth permission sets in place of `transition:generic` (`APPVIEW_PERMISSION_SETS`;
+     * auth/permission-sets), as the clients built for this deployment ask for them. Off until the app's lexicons resolve where athletes
+     * sign in.
+     */
+    val permissionSets: Boolean = false,
+    /**
      * The AppView's P-256 private key as 64 hex chars (`APPVIEW_SIGNING_KEY`), published as `#atproto` and used to sync athletes' tier
      * spaces. Null disables syncing: only public activities are served.
      */
@@ -351,6 +357,13 @@ data class AppViewConfig(
         private fun lapTrackRankedMeters(env: Map<String, String>): Int =
             positiveInt(env, "LAP_TRACK_RANKED_METERS") ?: SegmentTracks.DEFAULT_RANKED_METERS
 
+        /** The triage account: `APPVIEW_TRIAGE_DID` with `APPVIEW_TRIAGE_PASSWORD`, or none while either is missing. */
+        private fun triage(env: Map<String, String>): Triage? =
+            env["APPVIEW_TRIAGE_DID"]
+                ?.trim()
+                ?.takeIf { it.startsWith("did:") }
+                ?.let { did -> env["APPVIEW_TRIAGE_PASSWORD"]?.trim()?.takeIf { it.isNotEmpty() }?.let { Triage(did, it) } }
+
         fun fromEnv(env: Map<String, String> = System.getenv()): AppViewConfig {
             val port = env["APPVIEW_PORT"]?.toInt() ?: 8081
             val publicUrl = env["APPVIEW_PUBLIC_URL"] ?: "http://localhost:$port"
@@ -373,11 +386,7 @@ data class AppViewConfig(
                 signingKey = env["APPVIEW_SIGNING_KEY"]?.trim()?.takeIf { it.isNotEmpty() },
                 labeler = labeler(env, "LABELER"),
                 bskyLabeler = labeler(env, "BSKY_LABELER"),
-                triage =
-                    env["APPVIEW_TRIAGE_DID"]
-                        ?.trim()
-                        ?.takeIf { it.startsWith("did:") }
-                        ?.let { did -> env["APPVIEW_TRIAGE_PASSWORD"]?.trim()?.takeIf { it.isNotEmpty() }?.let { Triage(did, it) } },
+                triage = triage(env),
                 segmentActiveAthletes = athletes(env, "SEGMENT_ACTIVE_ATHLETES"),
                 segmentImporter = env["SEGMENT_IMPORTER_DID"]?.trim()?.takeIf { it.startsWith("did:") }?.let(::Did),
                 segmentCandidateRiders = athletes(env, "SEGMENT_CANDIDATE_RIDERS"),
@@ -395,6 +404,7 @@ data class AppViewConfig(
                 androidCertSha256 = list(env["ANDROID_CERT_SHA256"]),
                 appleAppIds = list(env["APPLE_APP_IDS"]),
                 webOrigins = webOrigins(env),
+                permissionSets = flag(env["APPVIEW_PERMISSION_SETS"]),
                 ownClientIds =
                     list(env["APPVIEW_OWN_CLIENT_IDS"]).toSet().ifEmpty {
                         setOf(clientMetadataUrl(publicUrl.trimEnd('/')), webClientMetadataUrl(publicUrl.trimEnd('/')))

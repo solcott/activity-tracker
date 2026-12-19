@@ -25,7 +25,16 @@ class OutboxDaoTest {
         assertEquals(1, dao.pendingCount(did).first(), "the activity is rejected and its details are held; the like is still to send")
         val rejected = dao.rejected(did, Nsid.FEED_ACTIVITY).first().single()
         assertEquals(
-            RejectedOutboxWrite("3kact", "3kact", Nsid.FEED_ACTIVITY, "put", 42, null, """{"title":"Morning ride"}"""),
+            RejectedOutboxWrite(
+                "3kact",
+                "3kact",
+                Nsid.FEED_ACTIVITY,
+                "put",
+                42,
+                null,
+                """{"title":"Morning ride"}""",
+                lastError = "XRPC 400 InvalidRecord",
+            ),
             rejected,
         )
         assertEquals(1, dao.pendingCount("did:plc:bob").first(), "another account's writes aren't held")

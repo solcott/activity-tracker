@@ -506,6 +506,13 @@ object Nsid {
     const val BSKY_RICHTEXT_FACET = AtprotoNsid.BSKY_RICHTEXT_FACET
 
     /**
+     * The app's OAuth permission sets (auth/permission-sets, `lexicons/.../authAthlete.json` and `authClub.json`): what an athlete's
+     * session and a club's session may do under the app's namespace, published from the lexicon authority account like the space types.
+     */
+    const val AUTH_ATHLETE = "$NAMESPACE.authAthlete"
+    const val AUTH_CLUB = "$NAMESPACE.authClub"
+
+    /**
      * The space type holding an athlete's permissioned data (`lexicons/.../space/athlete.json`). Not a record collection, so it's never
      * indexed; the local PDS resolves its declaration from the lexicon authority account (`docker/scripts/publish-lexicons.sh`).
      */

@@ -28,6 +28,7 @@ class NativeOAuthConventionPluginTest {
                         linkHost.set(nativeOAuth.linkHost)
                         groupHostUrl.set(nativeOAuth.groupHostUrl)
                         debug.set(nativeOAuth.debug)
+                        permissionSets.set(nativeOAuth.permissionSets)
                         outputDir.set(layout.buildDirectory.dir("generated"))
                     }
                     """
@@ -79,6 +80,22 @@ class NativeOAuthConventionPluginTest {
         generateWith("assembleRelease", "-Pactivitytracker.debug=true")
 
         assertContains(generated, "const val DEBUG = true")
+    }
+
+    @Test
+    fun `debug builds ask for the permission sets and release builds don't, unless set`() {
+        generate()
+        assertContains(generated, "const val PERMISSION_SETS = true")
+
+        projectDir.resolve("build.gradle.kts").appendText("\ntasks.register(\"assembleRelease\")\n")
+        generateWith("assembleRelease")
+        assertContains(generated, "const val PERMISSION_SETS = false", message = "a release build keeps transition:generic")
+
+        generateWith("assembleRelease", "-Pactivitytracker.permissionSets=true")
+        assertContains(generated, "const val PERMISSION_SETS = true")
+
+        generateWith("-Pactivitytracker.permissionSets=false")
+        assertContains(generated, "const val PERMISSION_SETS = false")
     }
 
     @Test

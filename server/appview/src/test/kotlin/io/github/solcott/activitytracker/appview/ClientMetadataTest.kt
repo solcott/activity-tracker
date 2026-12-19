@@ -30,6 +30,20 @@ class ClientMetadataTest : SpaceSyncFixture() {
     }
 
     @Test
+    fun withPermissionSetsItDeclaresTheSetsForItsOwnServiceAndNoTransitionScope() = testApplication {
+        // auth/permission-sets: the athlete set names this AppView's service as its methods' audience.
+        val sets = config.copy(permissionSets = true)
+        application { appView(sets, db, verifier) }
+        val metadata = AtJson.parseToJsonElement(client.get("/oauth/client-metadata.json").bodyAsText()).jsonObject
+        val declared = metadata.getValue("scope").jsonPrimitive.content.split(' ')
+
+        assertTrue(declared.containsAll(AppScopes.athlete(config.serviceDid, permissionSets = true).split(' ')), "signing in")
+        assertTrue(declared.containsAll(AppScopes.club(permissionSets = true).split(' ')), "the club set")
+        assertTrue(declared.containsAll(AppScopes.CLUB_SCOPE.split(' ')), "a club whose host can't resolve the club set")
+        assertTrue(declared.none { it.startsWith("transition:") }, declared.toString())
+    }
+
+    @Test
     fun otherAppsLinkOurSharedRecordsToTheActivityPage() = testApplication {
         val public = config.copy(publicUrl = "https://appview.example")
         application { appView(public, db, verifier) }

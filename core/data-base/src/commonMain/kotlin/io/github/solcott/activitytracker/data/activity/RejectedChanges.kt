@@ -54,6 +54,16 @@ class RejectedChanges(
         return outbox.drain()
     }
 
+    /**
+     * Sends again every change held because the PDS refused it for a scope the session lacked ([RejectedChange.needsSignIn]), and returns
+     * how many writes are left unsent. Runs when a session starts, so a sign-in that grants the scope sends them; one refused again is held
+     * again, costing one request per change.
+     */
+    suspend fun retryNeedingSignIn(): Int {
+        if (db.outbox().clearRejectedWith(did, OutboxProcessor.NEEDS_SIGN_IN_ERROR) == 0) return 0
+        return outbox.drain()
+    }
+
     /** Drops [change]'s writes from the device, and the athlete's own changes laid over what the AppView serves for its record. */
     suspend fun discard(change: RejectedChange) {
         discard(change.holdKey)
@@ -104,6 +114,7 @@ class RejectedChanges(
             rkey = rkey,
             holdKey = holdKey,
             label = label,
+            needsSignIn = lastError?.startsWith(OutboxProcessor.NEEDS_SIGN_IN_ERROR) == true,
             kind = operations.of(operation)?.changeKind ?: kindOf(collection),
             rejectedAt = Instant.fromEpochMilliseconds(rejectedAt),
             title = activity?.title,

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.dataresult.DataError
@@ -90,63 +91,76 @@ class AuthCoordinatorTest {
         assertEquals(AuthStatus.Failed(AuthStatus.Stage.Start, DataError.Network), coordinator.status.value)
     }
 
-    /** A host at `pds.test` whose server lists [prompts]; its token names [sub], whose PDS is [subPds]. */
-    private fun signUpHost(prompts: String, sub: String = "did:plc:newbie", subPds: String = "https://pds.test"): MockRequestHandler =
-        { request ->
-            val json = headersOf("Content-Type", "application/json")
-            when (request.url.host + request.url.encodedPath) {
-                "pds.test/.well-known/oauth-protected-resource" -> {
-                    respond("""{"resource":"https://pds.test","authorization_servers":["https://pds.test"]}""", headers = json)
-                }
+    /**
+     * A host at `pds.test` whose server lists [prompts]; its token names [sub], whose PDS is [subPds]. With [parRefusal] its PAR endpoint
+     * answers 400 `invalid_scope` with that description.
+     */
+    private fun signUpHost(
+        prompts: String,
+        sub: String = "did:plc:newbie",
+        subPds: String = "https://pds.test",
+        parRefusal: String? = null,
+    ): MockRequestHandler = signUpHost@{ request ->
+        val json = headersOf("Content-Type", "application/json")
+        when (request.url.host + request.url.encodedPath) {
+            "pds.test/.well-known/oauth-protected-resource" -> {
+                respond("""{"resource":"https://pds.test","authorization_servers":["https://pds.test"]}""", headers = json)
+            }
 
-                "pds.test/.well-known/oauth-authorization-server" -> {
-                    respond(
-                        """{"issuer":"https://pds.test","authorization_endpoint":"https://pds.test/oauth/authorize",
+            "pds.test/.well-known/oauth-authorization-server" -> {
+                respond(
+                    """{"issuer":"https://pds.test","authorization_endpoint":"https://pds.test/oauth/authorize",
                     "token_endpoint":"https://pds.test/oauth/token","pushed_authorization_request_endpoint":"https://pds.test/oauth/par",
                     "prompt_values_supported":[$prompts]}""",
+                    headers = json,
+                )
+            }
+
+            "pds.test/oauth/par" -> {
+                if (parRefusal != null) {
+                    return@signUpHost respond(
+                        """{"error":"invalid_scope","error_description":"$parRefusal"}""",
+                        HttpStatusCode.BadRequest,
                         headers = json,
                     )
                 }
+                parState = parseRedirectParams("?" + (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString())["state"]
+                respond("""{"request_uri":"urn:req:1","expires_in":60}""", headers = json)
+            }
 
-                "pds.test/oauth/par" -> {
-                    parState =
-                        parseRedirectParams("?" + (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString())["state"]
-                    respond("""{"request_uri":"urn:req:1","expires_in":60}""", headers = json)
-                }
+            "pds.test/oauth/token" -> {
+                respond(
+                    """{"access_token":"at1","token_type":"DPoP","refresh_token":"rt1","scope":"atproto","sub":"$sub"}""",
+                    headers = json,
+                )
+            }
 
-                "pds.test/oauth/token" -> {
-                    respond(
-                        """{"access_token":"at1","token_type":"DPoP","refresh_token":"rt1","scope":"atproto","sub":"$sub"}""",
-                        headers = json,
-                    )
-                }
-
-                "localhost/$sub" -> {
-                    respond(
-                        """{"id":"$sub","alsoKnownAs":["at://newbie.pds.test"],
+            "localhost/$sub" -> {
+                respond(
+                    """{"id":"$sub","alsoKnownAs":["at://newbie.pds.test"],
                     "service":[{"id":"#atproto_pds","type":"AtprotoPersonalDataServer","serviceEndpoint":"$subPds"}]}""",
-                        headers = json,
-                    )
-                }
+                    headers = json,
+                )
+            }
 
-                "other.test/.well-known/oauth-protected-resource" -> {
-                    respond("""{"resource":"https://other.test","authorization_servers":["https://other.test"]}""", headers = json)
-                }
+            "other.test/.well-known/oauth-protected-resource" -> {
+                respond("""{"resource":"https://other.test","authorization_servers":["https://other.test"]}""", headers = json)
+            }
 
-                "other.test/.well-known/oauth-authorization-server" -> {
-                    respond(
-                        """{"issuer":"https://other.test","authorization_endpoint":"https://other.test/oauth/authorize",
+            "other.test/.well-known/oauth-authorization-server" -> {
+                respond(
+                    """{"issuer":"https://other.test","authorization_endpoint":"https://other.test/oauth/authorize",
                     "token_endpoint":"https://other.test/oauth/token",
                     "pushed_authorization_request_endpoint":"https://other.test/oauth/par"}""",
-                        headers = json,
-                    )
-                }
+                    headers = json,
+                )
+            }
 
-                else -> {
-                    respond("not found", HttpStatusCode.NotFound)
-                }
+            else -> {
+                respond("not found", HttpStatusCode.NotFound)
             }
         }
+    }
 
     @Test
     fun signingUpOpensTheHostsAuthorizationPage() = runTest {
@@ -179,6 +193,38 @@ class AuthCoordinatorTest {
         coordinator.handleRedirect(mapOf("error" to "access_denied", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
         val failed = assertIs<AuthStatus.Failed>(coordinator.status.value)
         assertEquals(AuthStatus.Stage.Complete, failed.stage)
+    }
+
+    @Test
+    fun aServerThatCantLoadThePermissionSetSaysSoNamingItself() = runTest {
+        val refusal = "Unable to resolve permission set ${Nsid.AUTH_ATHLETE}"
+        val coordinator = coordinator(network = signUpHost(""""create"""", parRefusal = refusal))
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        assertEquals(AuthStatus.Failed(AuthStatus.Stage.LoadPermissions, host = "pds.test"), coordinator.status.value)
+        assertTrue(opened.isEmpty(), "nothing is retried with wider scopes")
+    }
+
+    @Test
+    fun aRefusedPermissionSetOnTheWayBackSaysSoToo() = runTest {
+        val coordinator = coordinator(network = signUpHost(""""create""""))
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        coordinator.handleRedirect(
+            mapOf(
+                "error" to "invalid_scope",
+                "error_description" to "Could not load ${Nsid.AUTH_ATHLETE}",
+                "state" to checkNotNull(parState),
+                "iss" to "https://pds.test",
+            ),
+        )
+        assertEquals(AuthStatus.Failed(AuthStatus.Stage.LoadPermissions, host = "pds.test"), coordinator.status.value)
+    }
+
+    @Test
+    fun anInvalidScopeNamingNoSetOfOursIsAnOrdinaryFailure() = runTest {
+        val refusal = "Unable to retrieve space declarations"
+        val coordinator = coordinator(network = signUpHost(""""create"""", parRefusal = refusal))
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        assertEquals(AuthStatus.Stage.Start, assertIs<AuthStatus.Failed>(coordinator.status.value).stage)
     }
 
     @Test

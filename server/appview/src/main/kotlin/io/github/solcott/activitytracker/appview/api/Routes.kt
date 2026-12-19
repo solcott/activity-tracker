@@ -630,7 +630,8 @@ private fun clientMetadata(config: AppViewConfig, clientId: String, applicationT
     }
     putJsonArray("response_types") { add("code") }
     putJsonArray("redirect_uris") { redirectUris.forEach(::add) }
-    put("scope", AppScopes.DECLARED_SCOPE)
+    // The permission sets' scope names the AppView's own service as the audience (auth/permission-sets), so it follows the deployment.
+    put("scope", AppScopes.declared(config.serviceDid, config.permissionSets))
     put("token_endpoint_auth_method", "none")
     put("dpop_bound_access_tokens", true)
     // Where another app links a for-my record we wrote (feed/formy-mirror): the activity's page, which the app opens too

@@ -39,6 +39,7 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
             property(LABELER_PROPERTY),
             property(DEVICE_HOST_PROPERTY),
             property(GROUP_HOST_PROPERTY),
+            property(PERMISSION_SETS_PROPERTY).map { it.toBoolean() },
             DockerEnv(target.isolated.rootProject.projectDirectory.file("docker/.env").asFile),
             target.providers
                 .gradleProperty(DEBUG_PROPERTY)
@@ -61,6 +62,13 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
 
         /** Overrides whether a build is a debug build (`BuildInfo.isDebug`); unset, the tasks asked for decide ([isReleaseTask]). */
         const val DEBUG_PROPERTY = "activitytracker.debug"
+
+        /**
+         * Whether clients ask for the app's OAuth permission sets in place of `transition:generic` (auth/permission-sets): only where the
+         * PDSes athletes sign in on resolve the app's lexicons. Unset, debug builds (the local stack publishes them) do and release builds
+         * don't.
+         */
+        const val PERMISSION_SETS_PROPERTY = "activitytracker.permissionSets"
     }
 }
 
@@ -85,6 +93,7 @@ open class NativeOAuthExtension(
     configuredLabelerDid: Provider<String>,
     configuredDeviceHost: Provider<String>,
     configuredGroupHostUrl: Provider<String>,
+    configuredPermissionSets: Provider<Boolean>,
     /** The local stack's `docker/.env`, which `scripts/dev.sh` writes: the servers' run tasks fill unset variables from it. */
     val dockerEnv: DockerEnv,
     /**
@@ -93,6 +102,12 @@ open class NativeOAuthExtension(
      */
     val debug: Provider<Boolean>,
 ) {
+    /**
+     * Whether the clients and the AppView's client metadata ask for the app's permission sets in place of `transition:generic`
+     * (auth/permission-sets): as configured, else in debug builds.
+     */
+    val permissionSets: Provider<Boolean> = configuredPermissionSets.orElse(debug)
+
     /** The group host clubs are created on: as configured, else the local stack's. */
     val groupHostUrl: Provider<String> = configuredGroupHostUrl.orElse(LOCAL_GROUP_HOST_URL)
 
@@ -177,8 +192,8 @@ internal fun sibling(service: String, deviceHost: String): String = "$service-$d
 
 /**
  * Writes `GeneratedNetworkConfig` with the AppView URL every client calls, the native AppView URL and OAuth redirect scheme, the labeler
- * DID (empty when unset), the PLC and handle-resolver URLs, the app links' host (empty when none), the club group host and whether this is
- * a debug build.
+ * DID (empty when unset), the PLC and handle-resolver URLs, the app links' host (empty when none), the club group host, whether this is a
+ * debug build and whether clients ask for the app's permission sets.
  */
 abstract class GenerateNetworkConfig : DefaultTask() {
     init {
@@ -191,6 +206,7 @@ abstract class GenerateNetworkConfig : DefaultTask() {
         linkHost.convention("")
         groupHostUrl.convention("http://localhost:2600")
         debug.convention(true)
+        permissionSets.convention(false)
     }
 
     @get:Input abstract val packageName: Property<String>
@@ -216,6 +232,9 @@ abstract class GenerateNetworkConfig : DefaultTask() {
     /** Whether this is a debug build ([NativeOAuthExtension.debug]). */
     @get:Input abstract val debug: Property<Boolean>
 
+    /** Whether clients ask for the app's permission sets ([NativeOAuthExtension.permissionSets]). */
+    @get:Input abstract val permissionSets: Property<Boolean>
+
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @TaskAction
@@ -240,6 +259,7 @@ abstract class GenerateNetworkConfig : DefaultTask() {
                 |    const val LINK_HOST = "${linkHost.get()}"
                 |    const val GROUP_HOST_URL = "${groupHostUrl.get()}"
                 |    const val DEBUG = ${debug.get()}
+                |    const val PERMISSION_SETS = ${permissionSets.get()}
                 |}
                 |"""
                     .trimMargin(),

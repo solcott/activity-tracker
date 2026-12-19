@@ -188,11 +188,18 @@ class OutboxProcessor(
             }
             else -> {
                 log.w(e) { "Outbox write ${item.id} rejected; the writes behind it with its hold key wait for the athlete" }
-                db.outbox().markRejected(item.id, clock.now().toEpochMilliseconds(), error)
+                db.outbox().markRejected(item.id, clock.now().toEpochMilliseconds(), rejection(e, error))
                 Failure.Rejected
             }
         }
     }
+
+    /**
+     * What a rejected write keeps as its error. A refusal for a scope the session wasn't granted is kept as needing sign-in
+     * (auth/permission-sets): retried when a session starts ([RejectedChanges.retryNeedingSignIn]), never discarded on its own.
+     */
+    private fun rejection(e: Throwable, error: String): String =
+        if (e is XrpcException && e.error == SpaceErrors.SCOPE_MISSING) "$NEEDS_SIGN_IN_ERROR: $error" else error
 
     /**
      * Whether a bulk write may go now: imports not paused by the athlete, no bulk pause, and each limit the PDS stated has a tenth left or
@@ -318,6 +325,12 @@ class OutboxProcessor(
         private const val BLOB_NOT_FOUND = "BlobNotFound"
         private const val PAYLOAD_TOO_LARGE = "PayloadTooLarge"
         private const val HTTP_PAYLOAD_TOO_LARGE = 413
+
+        /**
+         * How a rejected write's `lastError` starts when the PDS refused it for a scope the session lacks: it then needs the athlete to
+         * sign in again ([RejectedChange.needsSignIn]).
+         */
+        const val NEEDS_SIGN_IN_ERROR = "ScopeMissingError"
         private const val HTTP_TOO_MANY_REQUESTS = 429
 
         /** How long to wait after a 429 that says nothing of when to come back. */

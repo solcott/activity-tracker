@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.NoParamsSerializer
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atproto.Space
@@ -101,7 +102,8 @@ class SessionClients(
         XrpcClient(
             http = http,
             serviceUrl = { config.appViewUrl },
-            authenticator = ServiceAuthAuthenticator({ pds }, config.appViewDid, clock),
+            // The AppView's service, not its bare DID: the audience the athlete set's rpc permission inherits (auth/service-auth).
+            authenticator = ServiceAuthAuthenticator({ pds }, AppScopes.appViewAudience(config.appViewDid), clock),
             // What this build can show, so the AppView serves it (shared activities, feed/formy-activities).
             extraHeaders = mapOf(ClientFeatures.HEADER to ClientFeatures.supported.joinToString(",")),
         )

@@ -5,10 +5,12 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.identity.HandleNotFoundException
+import io.github.solcott.activitytracker.atproto.oauth.OAuthErrorException
 import io.github.solcott.activitytracker.atproto.oauth.SignUpNotFinishedException
 import io.github.solcott.activitytracker.atproto.oauth.SignUpUnsupportedException
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.toDataError
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.ktor.http.decodeURLQueryComponent
 import io.ktor.http.parseQueryString
 import io.ktor.util.flattenEntries
@@ -47,7 +49,7 @@ class AuthCoordinator(
                 log.w(it) { "Could not start sign-in" }
                 status.value =
                     if (it is HandleNotFoundException) AuthStatus.Failed(AuthStatus.Stage.FindAccount)
-                    else AuthStatus.Failed(AuthStatus.Stage.Start, it.toDataError())
+                    else it.permissionsFailure() ?: AuthStatus.Failed(AuthStatus.Stage.Start, it.toDataError())
             }
     }
 
@@ -68,7 +70,7 @@ class AuthCoordinator(
         }
             .onFailure {
                 log.w(it) { "Could not start sign-up" }
-                status.value = AuthStatus.Failed(AuthStatus.Stage.Start, it.toDataError())
+                status.value = it.permissionsFailure() ?: AuthStatus.Failed(AuthStatus.Stage.Start, it.toDataError())
             }
     }
 
@@ -96,7 +98,7 @@ class AuthCoordinator(
                 log.w(it) { "Sign-in failed" }
                 status.value =
                     if (it is SignUpNotFinishedException) AuthStatus.Failed(AuthStatus.Stage.FinishSignUp)
-                    else AuthStatus.Failed(AuthStatus.Stage.Complete, it.toDataError())
+                    else it.permissionsFailure() ?: AuthStatus.Failed(AuthStatus.Stage.Complete, it.toDataError())
             }
     }
 
@@ -120,3 +122,16 @@ private fun String.decodeUrlComponent(): String = runCatching {
     .getOrDefault(this)
 
 private val STRAY_ESCAPE = Regex("%(?![0-9A-Fa-f]{2})")
+
+/**
+ * A refusal of the app's permission sets: `invalid_scope` whose description names one of them (auth/permission-sets), at the authorization
+ * request or on the way back. Any other `invalid_scope` (a space declaration the server can't resolve, say) stays a plain failure.
+ */
+internal fun Throwable.permissionsFailure(): AuthStatus.Failed? =
+    (this as? OAuthErrorException)
+        ?.takeIf { it.error == INVALID_SCOPE && PERMISSION_SETS.any { set -> it.description.orEmpty().contains(set) } }
+        ?.let { AuthStatus.Failed(AuthStatus.Stage.LoadPermissions, host = it.host) }
+
+private const val INVALID_SCOPE = "invalid_scope"
+
+private val PERMISSION_SETS = listOf(Nsid.AUTH_ATHLETE, Nsid.AUTH_CLUB)

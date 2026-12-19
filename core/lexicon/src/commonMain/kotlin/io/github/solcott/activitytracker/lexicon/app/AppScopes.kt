@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.lexicon.app
 
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.Nsid.NAMESPACE as NS
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
+import io.github.solcott.activitytracker.lexicon.atproto.CreateReport
 
 /**
  * The OAuth scopes the app asks for, built from our NSIDs, which the clients sign in with and the AppView declares in the web client's
@@ -43,6 +45,14 @@ object AppScopes {
             "&action=update&action=delete&manage=create&manage=update&manage=delete"
 
     /**
+     * The club's own grant in its events space (clubs/club-events): creating it and writing events, their details and the club's labels
+     * there. Its space type is the community calendar's, so no set of ours can hold it (auth/permission-sets).
+     */
+    const val CLUB_EVENTS_HOST_SCOPE =
+        "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
+            "&collection=${Nsid.LABEL_RECORD}&action=read&action=create&action=update&action=delete&manage=create&manage=update"
+
+    /**
      * What the app asks for as a club's account (clubs/club-hosting, design D6), from `provisionGroup` or signing in to the club: managing
      * it (roles, memberships, rules, about, config) and writing its club space's profile. A group host grants a space write only for the
      * collections a scope names, reading no declaration, so the profile is named. The host narrows a grant to the member's roles. It also
@@ -61,11 +71,214 @@ object AppScopes {
             "&action=update&action=delete&manage=create&manage=update " +
             "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}" +
             "&action=read&action=create&action=update&action=delete&manage=create&manage=update " +
-            "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
-            "&collection=${Nsid.LABEL_RECORD}&action=read" +
-            "&action=create&action=update&action=delete&manage=create&manage=update " +
+            "$CLUB_EVENTS_HOST_SCOPE " +
             "space:${Nsid.SPACE_CLUB_TRAILS}?collection=${Nsid.CLUB_TRAIL_UPDATE}" +
             "&action=read&action=create&action=update&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
+
+    /** The AppView's service in its DID document, which service auth for it names (`<did>#activity_appview`; auth/permission-sets). */
+    const val APPVIEW_SERVICE_ID = "activity_appview"
+
+    /** The `aud` athletes' PDSes mint service auth for, and the athlete set's `rpc` permission inherits: the AppView's service. */
+    fun appViewAudience(appViewDid: String): String = "$appViewDid#$APPVIEW_SERVICE_ID"
+
+    /**
+     * Every collection an athlete's session writes in their repo (auth/permission-sets), which the athlete set's `repo` permission names:
+     * each athlete space collection, since a public one lives in the repo, and the records only ever kept there.
+     */
+    val ATHLETE_REPO_COLLECTIONS: List<String> =
+        (AthleteSpaceType.collections +
+                listOf(
+                    Nsid.ACTOR_PROFILE,
+                    Nsid.ACTOR_VOUCH,
+                    Nsid.ACTOR_ORGANIZATION,
+                    Nsid.FEED_ROUTE,
+                    Nsid.FEED_SEGMENT,
+                    Nsid.FEED_SEGMENT_NAME_PROPOSAL,
+                    Nsid.FEED_SITE,
+                    Nsid.FEED_DIVE_SITE,
+                    Nsid.FEED_SITE_REPORT,
+                    Nsid.FEED_TRAIL_DETAIL_SUGGESTION,
+                    Nsid.FEED_TRAIL_REPORT,
+                    Nsid.GRAPH_FOLLOW,
+                    Nsid.GRAPH_FOLLOW_APPROVAL,
+                ))
+            .distinct()
+            .sorted()
+
+    /**
+     * Every AppView method an athlete's session calls with service auth (auth/permission-sets), which the athlete set's `rpc` permission
+     * names. The AppView's other methods (the importer's, the dive-site ones the app no longer calls) stay out of it.
+     */
+    val ATHLETE_APPVIEW_METHODS: List<String> =
+        listOf(
+            "$NS.actor.checkName",
+            "$NS.actor.getOwnVouches",
+            "$NS.actor.getProfile",
+            "$NS.actor.getVouched",
+            "$NS.actor.searchActors",
+            "$NS.actor.searchVouchable",
+            "$NS.club.getCalendarFeed",
+            "$NS.club.getClub",
+            "$NS.club.getClubFeed",
+            "$NS.club.getClubGoal",
+            "$NS.club.getClubGoals",
+            "$NS.club.getClubLeaderboard",
+            "$NS.club.getClubSpanTotals",
+            "$NS.club.getClubStats",
+            "$NS.club.getClubTrails",
+            "$NS.club.getClubViews",
+            "$NS.club.getClubs",
+            "$NS.club.getCourseCrossings",
+            "$NS.club.getEvent",
+            "$NS.club.getEventActivities",
+            "$NS.club.getEvents",
+            "$NS.club.getInboxes",
+            "$NS.club.getMembers",
+            "$NS.club.getRaceBoard",
+            "$NS.club.getRaces",
+            "$NS.club.getThread",
+            "$NS.club.getThreads",
+            "$NS.club.getUpcomingEvents",
+            "$NS.club.notifyClub",
+            "$NS.club.notifyInbox",
+            "$NS.club.resetCalendarFeed",
+            "$NS.club.searchClubs",
+            "$NS.feed.checkRoute",
+            "$NS.feed.checkSegment",
+            "$NS.feed.checkSite",
+            "$NS.feed.getActivity",
+            "$NS.feed.getActivityCrags",
+            "$NS.feed.getActivityInvite",
+            "$NS.feed.getActivityInvitees",
+            "$NS.feed.getActivityInvites",
+            "$NS.feed.getActivitySegments",
+            "$NS.feed.getActivityStreams",
+            "$NS.feed.getActivityVenues",
+            "$NS.feed.getAuthorActivities",
+            "$NS.feed.getAuthorActivitiesByStart",
+            "$NS.feed.getAuthorPosts",
+            "$NS.feed.getComments",
+            "$NS.feed.getCragRoutes",
+            "$NS.feed.getImportBatch",
+            "$NS.feed.getLikes",
+            "$NS.feed.getPath",
+            "$NS.feed.getPathConditions",
+            "$NS.feed.getPaths",
+            "$NS.feed.getPlaceAmenities",
+            "$NS.feed.getPost",
+            "$NS.feed.getPyramid",
+            "$NS.feed.getQuotes",
+            "$NS.feed.getReposts",
+            "$NS.feed.getRoute",
+            "$NS.feed.getRouteAscents",
+            "$NS.feed.getSegment",
+            "$NS.feed.getSegmentEfforts",
+            "$NS.feed.getSegmentLeaderboard",
+            "$NS.feed.getSegmentMayors",
+            "$NS.feed.getSharedCoreDeletes",
+            "$NS.feed.getSite",
+            "$NS.feed.getSiteConditions",
+            "$NS.feed.getSiteRegulars",
+            "$NS.feed.getSiteReports",
+            "$NS.feed.getSiteVisits",
+            "$NS.feed.getTimeline",
+            "$NS.feed.getTrailPhotos",
+            "$NS.feed.getTrailReports",
+            "$NS.feed.searchAmenities",
+            "$NS.feed.searchPathNames",
+            "$NS.feed.searchRoutes",
+            "$NS.feed.searchSegmentNames",
+            "$NS.feed.searchSegments",
+            "$NS.feed.searchSiteNames",
+            "$NS.feed.searchSites",
+            "$NS.gear.getActorGear",
+            "$NS.gear.getGear",
+            "$NS.gear.getGearActivities",
+            "$NS.goal.getGoal",
+            "$NS.goal.getGoalHistoryPreview",
+            "$NS.goal.getGoals",
+            "$NS.goal.getMarkPreview",
+            "$NS.graph.getBlocks",
+            "$NS.graph.getFollowRequests",
+            "$NS.graph.getFollowers",
+            "$NS.graph.getFollows",
+            "$NS.graph.getMutes",
+            "$NS.moderation.getSubject",
+            "$NS.place.searchPlaces",
+            "$NS.space.notifySpace",
+        )
+
+    /**
+     * The group host's methods an athlete calls with service auth from their PDS, as a member or founder (clubs/club-hosting), which no
+     * Atmosphere Groups permission set holds.
+     */
+    val GROUP_HOST_MEMBER_METHODS: List<String> =
+        listOf(
+            "org.atgrp.internal.provisionGroup",
+            "org.atgrp.internal.deleteGroup",
+            "org.atgrp.internal.listSpaceRecords",
+            "org.atgrp.internal.checkGroupHandle",
+            "org.atgrp.internal.updateGroupHandle",
+        )
+
+    /** The blob types the app uploads: photos, and activities' streams, tracks and source files (auth/permission-sets). */
+    val UPLOADED_BLOB_TYPES: List<String> =
+        listOf(
+            "image/*",
+            "application/gzip",
+            "application/json",
+            "application/xml",
+            "application/gpx+xml",
+            "application/vnd.ant.fit",
+            "application/vnd.garmin.tcx+xml",
+            "application/octet-stream",
+        )
+
+    /**
+     * What an athlete's session needs beside the athlete set, which holds only permissions under the app's namespace (auth/permission-sets,
+     * design D1): the blob types it uploads, `space.for-my.activity` records, Atmosphere Groups' participation set, clubs' events spaces,
+     * the group host's methods it calls as a member, and reports, which the PDS proxies to the labeler.
+     */
+    val ATHLETE_SEPARATE_SCOPES: List<String> =
+        listOf(
+            "blob?" + UPLOADED_BLOB_TYPES.joinToString("&") { "accept=${scopeParam(it)}" },
+            "repo:${Nsid.FORMY_ACTIVITY}",
+            AtgrpScopes.PARTICIPATE,
+            CLUB_EVENTS_SCOPE,
+            "rpc?" + GROUP_HOST_MEMBER_METHODS.joinToString("&") { "lxm=$it" } + "&aud=*",
+            "rpc:${CreateReport.method.nsid}?aud=*",
+        )
+
+    /**
+     * What an athlete signs in with (auth/permission-sets): with [permissionSets], the athlete set, naming the AppView at [appViewDid] as
+     * the audience of its methods, and the [ATHLETE_SEPARATE_SCOPES]; without, [DEFAULT_SCOPE] with `transition:generic`.
+     */
+    fun athlete(appViewDid: String, permissionSets: Boolean): String =
+        if (!permissionSets) DEFAULT_SCOPE
+        else
+            (listOf("atproto", "include:${Nsid.AUTH_ATHLETE}?aud=${scopeParam(appViewAudience(appViewDid))}") + ATHLETE_SEPARATE_SCOPES)
+                .joinToString(" ")
+
+    /**
+     * What the app asks for as a club's account (clubs/club-hosting): with [permissionSets], Atmosphere Groups' admin set, the club set and
+     * the club's events space, which the club set can't hold; without, the same grants spelled out ([CLUB_SCOPE]), which is also what a
+     * host that can't resolve the club set gets.
+     */
+    fun club(permissionSets: Boolean): String =
+        if (!permissionSets) CLUB_SCOPE
+        else listOf("atproto", AtgrpScopes.MANAGE_ADMIN, "include:${Nsid.AUTH_CLUB}", CLUB_EVENTS_HOST_SCOPE).joinToString(" ")
+
+    /** Every scope the app may ask for, which its client metadata declares: those of [athlete] and [club] for the same switch. */
+    fun declared(appViewDid: String, permissionSets: Boolean): String =
+        if (!permissionSets) DECLARED_SCOPE
+        else (athlete(appViewDid, true).split(' ') + club(true).split(' ') + CLUB_SCOPE.split(' ')).distinct().joinToString(" ")
+
+    /** A value inside a scope's query: `%`, `&` and `#` escaped, as the scope parser decodes it ('did:web:localhost%3A8081'). */
+    /**
+     * [value] as a scope parameter: percent-encoded where a scope's query syntax would read it otherwise, `+` included, which the PDS reads
+     * as a space (so a raw `application/gpx+xml` made it drop the whole `blob` scope).
+     */
+    private fun scopeParam(value: String): String = value.replace("%", "%25").replace("&", "%26").replace("#", "%23").replace("+", "%2B")
 
     /**
      * Every scope the app may ask for, which its client metadata's `scope` declares: an authorization server, and a group host's

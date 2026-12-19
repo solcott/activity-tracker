@@ -157,7 +157,10 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
     /** The CID [value] reads with ([contentCids]). */
     fun cidOf(value: JsonObject?): String = if (contentCids && value != null) "bafy${value.toString().hashCode().toUInt()}" else "bafyrec"
 
-    /** The status [failPutsOf]'s puts get: 400 (`InvalidRecord`) refuses them for good, a 5xx or 429 is worth retrying. */
+    /**
+     * The status [failPutsOf]'s puts get: 400 (`InvalidRecord`) refuses them for good, 403 for a scope the session lacks
+     * (`ScopeMissingError`, auth/permission-sets), a 5xx or 429 is worth retrying.
+     */
     var failPutsStatus = HttpStatusCode.BadRequest
     var offline = false
 
@@ -302,7 +305,14 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                             }
                             val limitHeaders = if (cost > 0) limit?.headers() else null
                             when {
-                                path == "/xrpc/com.atproto.server.getServiceAuth" -> json("""{"token":"service-jwt"}""")
+                                path == "/xrpc/com.atproto.server.getServiceAuth" -> {
+                                    // The athlete set must name every AppView method a session calls (auth/permission-sets).
+                                    val lxm = request.url.parameters["lxm"].orEmpty()
+                                    check(!lxm.startsWith("${Nsid.NAMESPACE}.") || lxm in AppScopes.ATHLETE_APPVIEW_METHODS) {
+                                        "$lxm is missing from AppScopes.ATHLETE_APPVIEW_METHODS"
+                                    }
+                                    json("""{"token":"service-jwt"}""")
+                                }
                                 path == "/xrpc/com.atproto.server.describeServer" ->
                                     json("""{"did":"did:web:pds.test","availableUserDomains":[".test"]}""")
                                 path == "/xrpc/com.atproto.space.getSpace" && request.url.parameters["space"] == null -> {
@@ -430,10 +440,27 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                 }
                                 path == "/xrpc/com.atproto.repo.putRecord" || path == "/xrpc/com.atproto.space.putRecord" -> {
                                     val input = body(request)
+                                    val written = input.getValue("collection").jsonPrimitive.content
+                                    // The athlete set must name every collection a session writes in its repo (auth/permission-sets).
+                                    check(
+                                        path != "/xrpc/com.atproto.repo.putRecord" ||
+                                            !written.startsWith("${Nsid.NAMESPACE}.") ||
+                                            written in AppScopes.ATHLETE_REPO_COLLECTIONS,
+                                    ) {
+                                        "$written is missing from AppScopes.ATHLETE_REPO_COLLECTIONS"
+                                    }
                                     val place = placeOf(input)
                                     if (place != repo && failSpacePuts)
                                         return@addHandler error("ServiceUnavailable", HttpStatusCode.ServiceUnavailable)
                                     if (input.getValue("collection").jsonPrimitive.content == failPutsOf) {
+                                        if (failPutsStatus == HttpStatusCode.Forbidden) {
+                                            val scope = "repo:$failPutsOf?action=create"
+                                            return@addHandler spacesProbe(
+                                                failPutsStatus,
+                                                "ScopeMissingError",
+                                                """Missing required scope \"$scope\"""",
+                                            )
+                                        }
                                         val name = if (failPutsStatus == HttpStatusCode.BadRequest) "InvalidRecord" else "Failure"
                                         return@addHandler error(name, failPutsStatus)
                                     }

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.FormyDeleteSweep
 import io.github.solcott.activitytracker.data.activity.LegacyGroupMigration
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
+import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.WeekSummary
@@ -154,6 +155,7 @@ class RepositorySessionSteps(
     private val activityRepository: ActivityRepository,
     private val leaderboardBrackets: LeaderboardBracketsRepository,
     private val outboxPacer: OutboxPacer,
+    private val rejectedChanges: RejectedChanges,
     private val uploadQueue: UploadQueue,
     private val importSaves: ImportSaves,
     private val importSaveStore: ImportSaveStore,
@@ -210,6 +212,8 @@ class RepositorySessionSteps(
         launch { leaderboardBrackets.refreshOnSave() }
         // Session-long: queued writes go on their own, waiting out the PDS's rate limits (data/outbox).
         launch { outboxPacer.run() }
+        // Saves the PDS refused for a permission the last sign-in didn't grant go again, once (auth/permission-sets).
+        launch { runSuspendCatching { rejectedChanges.retryNeedingSignIn() } }
         // Finished uploads a week old leave the queue (data/upload-queue).
         launch { runSuspendCatching { uploadQueue.prune() } }
         // A batch save left unfinished (the app was killed, or quit) resumes, and what no save names any more is let go

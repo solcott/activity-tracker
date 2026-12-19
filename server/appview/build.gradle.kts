@@ -54,6 +54,7 @@ fun localStackEnvironment(
     webOrigin: Provider<String>,
     rootDir: File,
     dockerEnv: DockerEnv,
+    permissionSets: Provider<Boolean>,
 ): (Map<String, String>) -> Map<String, String> = { current ->
     val added = linkedMapOf<String, String>()
     fun default(key: String, value: () -> String?) {
@@ -69,6 +70,8 @@ fun localStackEnvironment(
     // The web dev server's tunnel in device mode (scripts/dev.sh), from which the web app signs in as the hosted web client
     // (auth/web-client).
     default("APPVIEW_WEB_ORIGINS") { webOrigin.orNull }
+    // Whether its client metadata declares the app's permission sets, as the clients built here ask for them (auth/permission-sets).
+    default("APPVIEW_PERMISSION_SETS") { permissionSets.get().toString() }
     // Every PDS and did:web on the local stack is localhost, which the AppView otherwise refuses (identity/outbound-requests).
     default("APPVIEW_ALLOW_PRIVATE_ADDRESSES") { "true" }
     // Every checkout and worktree migrates the local stack's one database, so another branch's migrations may be there.
@@ -117,6 +120,7 @@ tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
             nativeOAuth.webOrigin,
             rootDir,
             nativeOAuth.dockerEnv,
+            nativeOAuth.permissionSets,
         )
     workingDir = rootDir
     doFirst { with(this as JavaExec) { environment(localStack(environment.mapValues { it.value.toString() })) } }
@@ -133,6 +137,7 @@ tasks.register("localStackEnv") {
             nativeOAuth.webOrigin,
             rootDir,
             nativeOAuth.dockerEnv,
+            nativeOAuth.permissionSets,
         )
     val javaHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile.path }
     val envFile = layout.buildDirectory.file("local-stack/appview.env")

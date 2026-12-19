@@ -69,6 +69,24 @@ class GrantStatusTest {
     }
 
     @Test
+    fun aSessionSignedInBeforeThePermissionSetsStaysCurrent() = runTest {
+        // auth/oauth-session: the old request, `transition:generic` and spelled-out spaces, as the PDS grants it with the declaration's
+        // collections filled in. Every other session test here signs in with it too (FakeAthletePds' default), so saves, likes, service
+        // auth and space reads run on it throughout.
+        val old =
+            AppScopes.DEFAULT_SCOPE.replace(
+                "space:${Nsid.SPACE_ATHLETE}?",
+                "space:${Nsid.SPACE_ATHLETE}?" + AthleteSpaceType.collections.joinToString("") { "collection=$it&" },
+            )
+        val s = pds.session(scope = old)
+        s.clients.resolveSpacesSupport()
+
+        assertEquals(true, "transition:generic" in old.split(' '))
+        assertEquals(GrantStatus.Current, s.clients.grantStatus)
+        assertEquals(emptyList(), AthleteSpaceType.collections.filterNot { s.clients.canWriteToSpaces(it) })
+    }
+
+    @Test
     fun theRequestedScopeAsksForSpaceDeletion() {
         assertEquals(true, AppScopes.DEFAULT_SCOPE.contains("manage=delete"))
     }

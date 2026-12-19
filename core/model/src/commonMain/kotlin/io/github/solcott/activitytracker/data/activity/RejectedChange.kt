@@ -18,6 +18,11 @@ data class RejectedChange(
     val startedAt: Instant? = null,
     val holdKey: String = rkey,
     val label: String? = null,
+    /**
+     * Whether the PDS refused it for a permission the session wasn't granted (auth/permission-sets): signing in again sends it, so the
+     * queue offers that in place of Retry and Discard.
+     */
+    val needsSignIn: Boolean = false,
 ) {
     enum class Kind {
         Activity,

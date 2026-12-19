@@ -111,8 +111,17 @@ data class OAuthSession(
 
 open class OAuthException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** The authorization server answered with a non-2xx [status]; [error] is the OAuth `error` code when the body had one. */
-class OAuthErrorException(val status: Int, val error: String?, message: String) : OAuthException(message)
+/**
+ * The authorization server answered with a non-2xx [status], or sent the athlete back with an error (status 0); [error] is the OAuth
+ * `error` code and [description] its `error_description` when it gave them, and [host] the authorization server's host.
+ */
+class OAuthErrorException(
+    val status: Int,
+    val error: String?,
+    message: String,
+    val description: String? = null,
+    val host: String? = null,
+) : OAuthException(message)
 
 /**
  * The host's authorization server doesn't list `create` in `prompt_values_supported`, or couldn't be discovered ([cause]), so it can't sign

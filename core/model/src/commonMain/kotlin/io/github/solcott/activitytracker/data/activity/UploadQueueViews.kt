@@ -23,10 +23,15 @@ data class UploadItem(
     val sent: Int,
     val total: Int,
     val finishedAt: Instant?,
+    /**
+     * Refused for a permission the session wasn't granted ([RejectedChange.needsSignIn], auth/permission-sets): signing in again sends it,
+     * so it offers that in place of Send again and Cancel.
+     */
+    val needsSignIn: Boolean = false,
 ) {
     /** Waiting and refused items can be cancelled; once a write of it is sent or sending, an activity can't (data/upload-queue). */
     val cancellable: Boolean
-        get() = uri != null && (state == UploadState.Waiting || state == UploadState.Refused)
+        get() = uri != null && (state == UploadState.Waiting || state == UploadState.Refused && !needsSignIn)
 }
 
 /** What an import was saved from (feed/batch-import): the account exports recognized, or else the files picked. */

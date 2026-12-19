@@ -244,6 +244,13 @@ class AppViewConfigTest {
     }
 
     @Test
+    fun permissionSetsAreOffUnlessSet() {
+        // auth/permission-sets: a deployment declares the sets only once their lexicons are published.
+        assertEquals(false, AppViewConfig.fromEnv(emptyMap()).permissionSets)
+        assertEquals(true, AppViewConfig.fromEnv(mapOf("APPVIEW_PERMISSION_SETS" to "true")).permissionSets)
+    }
+
+    @Test
     fun webOriginsAreBareHttpsOrigins() {
         assertEquals(emptyList(), AppViewConfig.fromEnv(emptyMap()).webOrigins)
         assertEquals(

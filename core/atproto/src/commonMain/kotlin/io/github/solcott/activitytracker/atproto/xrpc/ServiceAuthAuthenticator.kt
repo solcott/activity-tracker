@@ -19,8 +19,8 @@ import kotlinx.serialization.json.longOrNull
 
 /**
  * Authenticates direct calls to the AppView with short-lived service-auth JWTs minted by the user's PDS
- * (`com.atproto.server.getServiceAuth`), bound to the AppView DID and the method NSID. [pds] must be an authenticated client for the
- * signed-in account; null means anonymous reads.
+ * (`com.atproto.server.getServiceAuth`), bound to [audience] (a service's DID, or `did#serviceId`) and the method NSID. [pds] must be an
+ * authenticated client for the signed-in account; null means anonymous reads.
  *
  * The PDS sets each token's expiry by its own clock, so a device clock that's off never gets a token refused. A token is reused for the
  * lifetime it states (`exp - iat`, both the PDS's), counted on [clock] from when it arrived, so the offset cancels out. A token whose
@@ -28,7 +28,7 @@ import kotlinx.serialization.json.longOrNull
  */
 class ServiceAuthAuthenticator(
     private val pds: () -> XrpcClient?,
-    private val appViewDid: String,
+    private val audience: String,
     private val clock: Clock = Clock.System,
 ) : RequestAuthenticator {
     private val mutex = Mutex()
@@ -39,7 +39,7 @@ class ServiceAuthAuthenticator(
         val token = mutex.withLock {
             tokens[nsid]?.takeIf { (_, expiresAt) -> expiresAt > clock.now() }?.first
                 ?: run {
-                    val minted = client.query(GetServiceAuth.method, GetServiceAuth.Params(aud = appViewDid, lxm = nsid)).token
+                    val minted = client.query(GetServiceAuth.method, GetServiceAuth.Params(aud = audience, lxm = nsid)).token
                     val lifetime = lifetimeOf(minted)
                     if (lifetime != null && lifetime > MARGIN) tokens[nsid] = minted to clock.now() + lifetime - MARGIN
                     else tokens.remove(nsid)

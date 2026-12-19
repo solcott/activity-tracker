@@ -507,6 +507,8 @@ data class RejectedOutboxWrite(
     val label: String?,
     /** The record of the activity this write belongs to, while its `put` is queued. */
     val activityJson: String?,
+    /** Why the PDS refused it, as kept in the outbox: `OutboxProcessor.NEEDS_SIGN_IN_ERROR` first when it needs the athlete to sign in. */
+    val lastError: String? = null,
 )
 
 /**
@@ -569,7 +571,7 @@ interface OutboxDao {
      * the activity it belongs to.
      */
     @Query(
-        "SELECT o.rkey, o.holdKey, o.collection, o.operation, o.rejectedAt, o.label, " +
+        "SELECT o.rkey, o.holdKey, o.collection, o.operation, o.rejectedAt, o.label, o.lastError, " +
             "(SELECT a.recordJson FROM outbox a WHERE a.did = o.did AND a.rkey = o.rkey AND a.collection = :activityCollection " +
             "AND a.operation = 'put' ORDER BY a.id DESC LIMIT 1) AS activityJson " +
             "FROM outbox o WHERE o.did = :did AND o.rejectedAt IS NOT NULL ORDER BY o.id",
@@ -578,6 +580,10 @@ interface OutboxDao {
 
     @Query("UPDATE outbox SET rejectedAt = NULL WHERE did = :did AND holdKey = :holdKey")
     suspend fun clearRejected(did: String, holdKey: String)
+
+    /** Sends again every rejected write the PDS refused for a missing scope ([lastErrorPrefix]), so the next run tries them. */
+    @Query("UPDATE outbox SET rejectedAt = NULL WHERE did = :did AND rejectedAt IS NOT NULL AND lastError LIKE :lastErrorPrefix || '%'")
+    suspend fun clearRejectedWith(did: String, lastErrorPrefix: String): Int
 
     /** [pending] for one [holdKey]: the writes of one record, or of an activity, in order. */
     @Query("SELECT $OUTBOX_WITHOUT_BLOB FROM outbox WHERE did = :did AND holdKey = :holdKey ORDER BY id")
