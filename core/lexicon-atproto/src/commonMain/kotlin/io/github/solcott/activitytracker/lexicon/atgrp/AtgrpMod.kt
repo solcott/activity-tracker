@@ -7,10 +7,10 @@ import kotlinx.serialization.json.JsonElement
 
 /*
  * Atmosphere Groups' moderation (`org.atgrp.mod.*` and `org.atgrp.labeler`), generated from the lexicons the group host serves (its
- * `group-host` entry in `lexicons/upstream.json`), copied into `lexicons/org/atgrp/` (dev/lexicon-mirror). Each group is its own moderation service:
- * reports and appeals reach its host, moderators answer them there, and its decisions are `com.atproto.label.record`s it writes in its own
- * spaces (clubs/club-moderation). The host keeps report state; the AppView stores none of it. What's here is group-host's own views, which
- * have no lexicons, and the order a report sheet offers the reasons in.
+ * `group-host` entry in `lexicons/upstream.json`), copied into `lexicons/org/atgrp/` (dev/lexicon-mirror). Each group is its own
+ * moderation service: reports and appeals reach its host, moderators answer them there, and its decisions are
+ * `com.atproto.label.record`s it writes in its own spaces (clubs/club-moderation). The host keeps report state; the AppView stores none
+ * of it. What's here is group-host's own views, which have no lexicons, and the order a report sheet offers the reasons in.
  */
 
 /** Every [ModReasonType], in the order a report sheet offers them. */
