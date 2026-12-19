@@ -14,6 +14,9 @@ import kotlinx.serialization.json.JsonObject
 /** `com.atproto.repo.strongRef` */
 @Serializable data class StrongRef(val uri: AtUri, val cid: Cid)
 
+/** A lexicon `cid-link`: content named by its CID, written as `{"$link": cid}`. Unlike a [BlobRef], it keeps no blob alive. */
+@Serializable data class CidLink(@SerialName($$"$link") val link: String)
+
 /** A blob reference as stored inside records. */
 @Serializable
 data class BlobRef(

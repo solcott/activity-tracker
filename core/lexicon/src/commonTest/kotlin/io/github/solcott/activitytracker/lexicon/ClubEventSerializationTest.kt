@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarUri
+import io.github.solcott.activitytracker.lexicon.community.PlaceCategory
+import io.github.solcott.activitytracker.lexicon.community.PlaceLevel
 import io.github.solcott.activitytracker.lexicon.community.latE7
 import io.github.solcott.activitytracker.lexicon.community.lngE7
 import io.github.solcott.activitytracker.lexicon.community.meetingPoint
@@ -110,6 +112,43 @@ class ClubEventSerializationTest {
         val rewritten = AtJson.encodeToJsonElement(CalendarEventRecord.serializer(), record.copy(name = "Night ride")).jsonObject
         assertEquals("https://tickets.example", rewritten["ticketUrl"]?.jsonPrimitive?.content)
         assertEquals("Night ride", rewritten["name"]?.jsonPrimitive?.content)
+        assertEquals(written["locations"], rewritten["locations"])
+    }
+
+    /** Another calendar app's event naming its venue as a `location.place`, added upstream after the first vendored copy. */
+    @Test
+    fun eventReadsAndKeepsAPlaceLocation() {
+        val place = buildJsonObject {
+            put($$"$type", "community.lexicon.location.place")
+            put("name", "Corner Canyon trailhead")
+            put("level", PlaceLevel.VENUE)
+            put("category", PlaceCategory.NATURE)
+            put(
+                "locations",
+                kotlinx.serialization.json.JsonArray(
+                    listOf(
+                        buildJsonObject {
+                            put($$"$type", Nsid.LOCATION_GEO)
+                            put("latitude", "40.5123")
+                            put("longitude", "-111.8765")
+                        },
+                    ),
+                ),
+            )
+        }
+        val written = buildJsonObject {
+            put($$"$type", Nsid.CALENDAR_EVENT)
+            put("name", "Ride")
+            put("createdAt", "2026-12-04T07:00:00Z")
+            put("locations", kotlinx.serialization.json.JsonArray(listOf(place)))
+        }
+        val record = AtJson.decodeFromJsonElement(CalendarEventRecord.serializer(), written)
+        val read = assertIs<CalendarLocation.Place>(record.locations?.single())
+        assertEquals("Corner Canyon trailhead", read.name)
+        assertEquals(PlaceCategory.NATURE, read.category)
+        // The meeting point is a top-level geo location: an event naming only a place has none.
+        assertNull(record.meetingPoint)
+        val rewritten = AtJson.encodeToJsonElement(CalendarEventRecord.serializer(), record.copy(name = "Night ride")).jsonObject
         assertEquals(written["locations"], rewritten["locations"])
     }
 

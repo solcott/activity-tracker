@@ -52,6 +52,9 @@ sealed interface LexType {
         override val description: String? = null,
     ) : LexType
 
+    /** A link to content by its CID, written as `{"$link": cid}`. */
+    data class CidLink(override val description: String? = null) : LexType
+
     data class Blob(val maxSize: Long? = null, val accept: List<String>? = null, override val description: String? = null) : LexType
 
     data class Unknown(override val description: String? = null) : LexType
@@ -134,6 +137,7 @@ internal object LexiconParser {
             "object",
             "params" -> obj(json, where)
             "blob" -> LexType.Blob(json.long("maxSize"), json.strings("accept", where), description)
+            "cid-link" -> LexType.CidLink(description)
             "unknown" -> LexType.Unknown(description)
             "token" -> LexType.Token(description)
             "record" ->

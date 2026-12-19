@@ -5,44 +5,54 @@
       "id": "lexicon-community",
       "name": "Lexicon Community lexicons",
       "repo": "https://tangled.org/lexicon.community/lexicons",
-      "pin": "6276dfc75a248ce348b7d85bc1934c6e248d2cf0",
+      "pin": "b756f8f4a1d3e9a5f313283d7c5008aa2c210b6c",
       "license": "MIT",
       "into": "lexicons/community/lexicon/",
       "vendor": [
         {
           "from": "community/lexicon/calendar/collection.json",
           "to": "lexicons/community/lexicon/calendar/collection.json",
-          "sha256": "730ab341f054e50cdd3be7912c1be1fa139cb542f3dcf63b868a6cd5b52d44ab"
+          "sha256": "967844a7f0ceec081a6b67f77ab3ad3be7f94dc69dbf863370a8c407f9312359"
         },
         {
           "from": "community/lexicon/calendar/event.json",
           "to": "lexicons/community/lexicon/calendar/event.json",
-          "sha256": "a9da2bb759f533a74ad9f7135341ca27ff182f582703f9e35ada2caf1970fc59"
+          "sha256": "b9b51c810430663e7ca26ffa3fdaff02f2eb0c27a983763c031c0cb6df6148ca"
         },
         {
           "from": "community/lexicon/calendar/rsvp.json",
           "to": "lexicons/community/lexicon/calendar/rsvp.json",
-          "sha256": "b22ecd7d213a51535e6df7874a96da258fd2b088a9a5aa712eaa16797eba0753"
+          "sha256": "dae48afef85730fdace6b2fb4d5fcba6c9c5bc07c9dbd3469b36d1b4aa9f7c52"
         },
         {
           "from": "community/lexicon/location/address.json",
           "to": "lexicons/community/lexicon/location/address.json",
-          "sha256": "8c4c8e2f212850cd9b1e02178561cf082d636b6707c37794aac03c2986a8777a"
+          "sha256": "2e5e404e8ce05d6b447fbd55272c0572224d3518c259733b03216a08ae0ac8ab"
         },
         {
           "from": "community/lexicon/location/fsq.json",
           "to": "lexicons/community/lexicon/location/fsq.json",
-          "sha256": "b4a8f5ae2e81eb113eae2d71f3f2d733b2220d3d3be3889a651e1d2c46884848"
+          "sha256": "a1656d55746d122aab592ed90d40d2cf241b41af1d091d8db77c4a13a38cf263"
         },
         {
           "from": "community/lexicon/location/geo.json",
           "to": "lexicons/community/lexicon/location/geo.json",
-          "sha256": "d99720f02a5b117c57c7241b04dc76c7fd854e41bc9129e2734e7712aa210bb6"
+          "sha256": "b02c5312aa36cb038407e4ab7cfd28d213120f22dbd085d733073f800393a43f"
         },
         {
           "from": "community/lexicon/location/hthree.json",
           "to": "lexicons/community/lexicon/location/hthree.json",
-          "sha256": "725a5639faf7763fcd4a7342effb2b078e02813da5b6e4ec791f251b517a6e1d"
+          "sha256": "da72b5cbdb42be22f98a6d843cd4d2c3e0c9e7cbf21d1adc4a8445851624c810"
+        },
+        {
+          "from": "community/lexicon/location/pin.json",
+          "to": "lexicons/community/lexicon/location/pin.json",
+          "sha256": "f4f759dcf16ba4c52dcac540333f31f65e420b08528514770a3b72982002476b"
+        },
+        {
+          "from": "community/lexicon/location/place.json",
+          "to": "lexicons/community/lexicon/location/place.json",
+          "sha256": "6f35c78dfb9992a9d187058ab30cb03978f23d0dd6f53aa22ec150ea57dec9ac"
         }
       ],
       "watch": {

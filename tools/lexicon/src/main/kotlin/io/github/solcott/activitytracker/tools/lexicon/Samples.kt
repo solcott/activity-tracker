@@ -32,6 +32,7 @@ internal class Samples(private val lexicons: LexiconSet) {
             is LexType.Bool -> JsonPrimitive(false)
             is LexType.Array -> JsonArray(emptyList())
             is LexType.Blob -> BLOB
+            is LexType.CidLink -> JsonObject(mapOf("\$link" to JsonPrimitive(CID)))
             is LexType.Unknown -> JsonObject(emptyMap())
             // An open union takes a member no one knows; a closed one refuses that, so it takes its first member.
             is LexType.Union ->

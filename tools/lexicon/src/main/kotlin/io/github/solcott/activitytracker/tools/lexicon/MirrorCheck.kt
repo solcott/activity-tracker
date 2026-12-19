@@ -188,6 +188,7 @@ class MirrorCheck(
             }
             is LexType.Bool -> expect(id, path, BOOLEAN, actual, null)
             is LexType.Blob -> expect(id, path, overrides.formats["blob"] ?: "blob", actual, "blob")
+            is LexType.CidLink -> expect(id, path, overrides.formats["cid-link"] ?: "cid-link", actual, "cid-link")
             is LexType.Unknown -> Unit
             is LexType.Array -> {
                 if (descriptor.kind != StructureKind.LIST) {

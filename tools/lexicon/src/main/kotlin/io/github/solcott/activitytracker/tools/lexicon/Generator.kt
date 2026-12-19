@@ -639,6 +639,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             is LexType.Integer -> if (overrides.forField(id, path)?.long == true) LONG else INT
             is LexType.Bool -> BOOLEAN
             is LexType.Blob -> overrides.formats["blob"]?.let(ClassName::bestGuess) ?: JSON_OBJECT
+            is LexType.CidLink -> overrides.formats["cid-link"]?.let(ClassName::bestGuess) ?: JSON_OBJECT
             is LexType.Unknown -> JSON_ELEMENT
             // `lenient` on the items path (`x[]`) makes the items nullable: gaps in a blob's arrays.
             is LexType.Array -> LIST.parameterizedBy(typeOf(id, "$path[]", lex.items).nullableIf(overrides.lenient(id, "$path[]")))

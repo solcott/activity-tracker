@@ -6,7 +6,8 @@
     "at-uri": "io.github.solcott.activitytracker.lexicon.AtUri",
     "datetime": "kotlin.time.Instant",
     "space-ref": "io.github.solcott.activitytracker.lexicon.atproto.SpaceUri",
-    "blob": "io.github.solcott.activitytracker.lexicon.atproto.BlobRef"
+    "blob": "io.github.solcott.activitytracker.lexicon.atproto.BlobRef",
+    "cid-link": "io.github.solcott.activitytracker.lexicon.atproto.CidLink"
   },
   "external": {
     "com.atproto.repo.strongRef": "io.github.solcott.activitytracker.lexicon.atproto.StrongRef",
@@ -102,6 +103,40 @@
     "community.lexicon.location.hthree": {
       "kotlin": "CalendarLocation.HThree",
       "reason": "A member of the event locations union, nested in it."
+    },
+    "community.lexicon.location.place": {
+      "fields": {
+        "category": {
+          "constants": "PlaceCategory",
+          "reason": "Its known values, the broad kinds of place."
+        },
+        "kind": {
+          "constants": "PlaceKind",
+          "reason": "Its known values, the finer kinds of place."
+        },
+        "level": {
+          "constants": "PlaceLevel",
+          "reason": "Its known values, how precisely the place is named."
+        },
+        "locations[]": {
+          "union": "PlaceLocation",
+          "reason": "Named for the place; the event's locations union is CalendarLocation."
+        }
+      },
+      "kotlin": "CalendarLocation.Place",
+      "reason": "A member of the event locations union, nested in it like the other locations."
+    },
+    "community.lexicon.location.place#relation": {
+      "kotlin": "PlaceRelation",
+      "reason": "Named for the place it belongs to: the package is shared."
+    },
+    "community.lexicon.location.place#relations": {
+      "kotlin": "PlaceRelations",
+      "reason": "Named for the place it belongs to: the package is shared."
+    },
+    "community.lexicon.location.pin#media": {
+      "kotlin": "PinMedia",
+      "reason": "Named for the pin it belongs to: the package is shared."
     },
     "org.atgrp.cancelJoinRequest": {
       "fields": {

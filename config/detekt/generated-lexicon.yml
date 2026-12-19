@@ -567,6 +567,14 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.community.CalendarRsvpRecord
       - io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
       - io.github.solcott.activitytracker.lexicon.community.CalendarUri
+      - io.github.solcott.activitytracker.lexicon.community.PinMedia
+      - io.github.solcott.activitytracker.lexicon.community.PinRecord
+      - io.github.solcott.activitytracker.lexicon.community.PlaceCategory
+      - io.github.solcott.activitytracker.lexicon.community.PlaceKind
+      - io.github.solcott.activitytracker.lexicon.community.PlaceLevel
+      - io.github.solcott.activitytracker.lexicon.community.PlaceLocation
+      - io.github.solcott.activitytracker.lexicon.community.PlaceRelation
+      - io.github.solcott.activitytracker.lexicon.community.PlaceRelations
       - io.github.solcott.activitytracker.lexicon.formy.Client
       - io.github.solcott.activitytracker.lexicon.formy.Device
       - io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
