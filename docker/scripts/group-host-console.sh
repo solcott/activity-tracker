@@ -11,8 +11,11 @@ source ../scripts/lib/env-file.sh
 # The console's public address in device mode (GROUP_HOST_CONSOLE_URL in .env), where members' PDSes fetch its client metadata.
 GROUP_HOST_CONSOLE_URL=""
 [[ -f .env ]] && GROUP_HOST_CONSOLE_URL="$(env_file_get .env GROUP_HOST_CONSOLE_URL)"
-dir="$(mktemp -d)"
-trap 'rm -rf "$dir"' EXIT
+# The copy goes in the repo's ignored .dev/, never the system's temp folder: docker compose cp keeps the image's old file
+# times, so macOS's temp cleanup removed the files under a running console and its pages stopped loading.
+dir="$PWD/../.dev/group-host-console"
+rm -rf "$dir"
+mkdir -p "$dir"
 docker compose cp group-host:/app/. "$dir/"
 cd "$dir"
 PORT=2601 ORIGIN="${GROUP_HOST_CONSOLE_URL:-http://127.0.0.1:2601}" GROUP_HOST=http://localhost:2600 exec node build
