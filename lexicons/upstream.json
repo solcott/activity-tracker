@@ -597,8 +597,8 @@
       "license": "MIT OR Apache-2.0",
       "image": {
         "name": "ghcr.io/bluesky-social/ozone",
-        "release": "v0.1.105",
-        "digest": "sha256:a783cd27fe343276b6826d9f81a9221b815f24bece001c53ce15a65c4318f7ed",
+        "release": "v0.1.111",
+        "digest": "sha256:4d88c2f12c0e48125411d1647c30a19a4211f89ee0e44f102cabb990829b3fc4",
         "pinnedIn": "docker/compose.yaml"
       },
       "watch": {

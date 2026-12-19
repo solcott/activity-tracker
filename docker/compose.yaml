@@ -178,7 +178,7 @@ services:
   # Its web UI has plc.directory and Bluesky's handle resolver built in, so locally moderate through its API
   # (see setup-labeler.sh and the local-stack skill). The daemon (event push to PDSes, scheduled actions) isn't run.
   ozone:
-    image: ghcr.io/bluesky-social/ozone@sha256:a783cd27fe343276b6826d9f81a9221b815f24bece001c53ce15a65c4318f7ed
+    image: ghcr.io/bluesky-social/ozone@sha256:4d88c2f12c0e48125411d1647c30a19a4211f89ee0e44f102cabb990829b3fc4
     network_mode: "service:pds"
     entrypoint:
       - dumb-init

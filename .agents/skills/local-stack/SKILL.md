@@ -50,7 +50,7 @@ Labeler:
 ```bash
 curl -s localhost:3010/xrpc/_health                                   # Ozone: {"version":...}
 curl -s localhost:2582/$(sed -n 's/^OZONE_SERVER_DID=//p' docker/.env) | jq '.service, .verificationMethod'   # #atproto_labeler, #atproto_label
-curl -s 'localhost:3010/xrpc/com.atproto.label.queryLabels?uriPatterns=*'   # {"labels":[...]}
+curl -s 'localhost:3010/xrpc/com.atproto.label.queryLabels?uriPatterns=at://<did>/*'   # {"labels":[...]}; Ozone 0.1.111 refuses a bare *
 ```
 
 Moderation end to end: `docker/scripts/moderation-smoke.sh` reports, blocks, opens a reported Followers activity as `mod.test`, and applies and negates `!hide` and `!takedown`, checking feeds, lookups (signed in and out) and photos at each step. It prints `PASS` or names the failing check.
