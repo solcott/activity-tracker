@@ -1,0 +1,41 @@
+name: Upstream watch
+
+# Weekly, and on demand: compares every source in lexicons/upstream.json (vendored lexicons, the stack's service images, the atproto
+# guides we follow) with upstream and keeps one `upstream-watch` issue current (dev/upstream-tracking). Report-only: it reads the
+# repository and writes issues, never pushes or opens a pull request, and needs no repository secret.
+on:
+  schedule:
+    - cron: "17 14 * * 1" # Mondays, 14:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # No cache-encryption-key: the watch uses no repository secret, so the configuration cache isn't saved.
+      - uses: ./.github/actions/gradle-setup
+        with:
+          kotlin-daemon-heap: 2g
+
+      # A source that can't be reached is listed in the report, not a failure. The workflow's own token only raises GitHub's
+      # API rate limit for the release lookups.
+      - name: Check upstream
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./gradlew :tools-lexicon:checkUpstream --console=plain
+
+      - name: Update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/upstream-watch-issue.sh tools/lexicon/build/upstream/report.md tools/lexicon/build/upstream/summary.json
