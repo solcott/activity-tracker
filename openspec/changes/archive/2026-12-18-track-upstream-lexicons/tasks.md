@@ -32,7 +32,7 @@
 
 ## 5. The weekly workflow
 
-- [ ] 5.1 `.github/workflows/upstream-watch.yml`: weekly `schedule` and `workflow_dispatch`, `contents: read` and `issues: write` only, runs `checkUpstream`, then opens, updates (body plus a "new since last week" comment), closes or leaves the `upstream-watch` issue (design decision 5). Verify `actionlint` passes in `lintNonKotlin`, and a `workflow_dispatch` run on GitHub opens the issue with today's backlog (Lexicon Community `b756f8f4` and the open pull requests).
+- [x] 5.1 `.github/workflows/upstream-watch.yml`: weekly `schedule` and `workflow_dispatch`, `contents: read` and `issues: write` only, runs `checkUpstream`, then opens, updates (body plus a "new since last week" comment), closes or leaves the `upstream-watch` issue (design decision 5). Verify `actionlint` passes in `lintNonKotlin`, and a `workflow_dispatch` run on GitHub opens the issue with today's backlog (Lexicon Community `b756f8f4` and the open pull requests).
 - [x] 5.2 Document the watch and the manifest in `.agents/rules/lexicons.md` and `docker.md` (image bumps update the manifest too). Verify `scripts/check-agent-sync.sh` passes.
 
 ## 6. The bump skill
@@ -42,7 +42,7 @@
 
 ## 7. Integration
 
-- [ ] 7.1 Run `./gradlew check` and `scripts/ios-test.sh`, start the local stack, sign in and sign in to a club on Android, and confirm the OAuth scopes requested and the spaces read and written are as before.
+- [x] 7.1 Run `./gradlew check` and `scripts/ios-test.sh`, start the local stack, sign in and sign in to a club on Android, and confirm the OAuth scopes requested and the spaces read and written are as before.
 
 ## Workflow follow-up
 
