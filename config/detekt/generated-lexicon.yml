@@ -212,6 +212,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetGoals
       - io.github.solcott.activitytracker.lexicon.app.GetHandoffs
       - io.github.solcott.activitytracker.lexicon.app.GetImportBatch
+      - io.github.solcott.activitytracker.lexicon.app.GetInboxes
       - io.github.solcott.activitytracker.lexicon.app.GetLikes
       - io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
       - io.github.solcott.activitytracker.lexicon.app.GetMembers
@@ -302,6 +303,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.MuteRecord
       - io.github.solcott.activitytracker.lexicon.app.NotRanked
       - io.github.solcott.activitytracker.lexicon.app.NotifyClub
+      - io.github.solcott.activitytracker.lexicon.app.NotifyInbox
       - io.github.solcott.activitytracker.lexicon.app.NotifySpace
       - io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
       - io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView

@@ -309,7 +309,7 @@ class ClubUiTest {
             onAllNodesWithText("Invite").filter(hasClickAction()).assertCountEquals(1)
         }
         show({ ClubInvitePeopleUi(ClubInvitePeopleSamples.all.getValue("noInbox")) }) {
-            onNodeWithText("No inbox").assertExists()
+            onNodeWithText("Needs to open Clubs first").assertExists()
         }
     }
 

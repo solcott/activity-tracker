@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.NoOutput
 import io.github.solcott.activitytracker.lexicon.XrpcErrorBody
 import io.github.solcott.activitytracker.lexicon.XrpcParams
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
@@ -81,6 +82,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
+import io.github.solcott.activitytracker.lexicon.app.GetInboxes
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
 import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
@@ -121,6 +123,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
+import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PutAmenities
 import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
@@ -235,6 +238,13 @@ fun Route.clubRoutes(
     xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.named(viewer, params) }
     xrpcQuery(SearchClubs.method, verifier) { params, viewer -> clubs.search(viewer, params) }
     xrpcQuery(GetMembers.method, verifier) { params, viewer -> clubs.members(viewer, params) }
+    // Who among athletes a manager is inviting can receive an invite, from each athlete's own announcement (clubs/club-invites).
+    xrpcViewerQuery(GetInboxes.method, verifier) { params, viewer -> clubs.inboxes(viewer, params) }
+    // An athlete says they have an invite inbox (clubs/club-records): only the fact is kept, and the inbox is never synced.
+    xrpcProcedure(NotifyInbox.method, verifier) { input, caller ->
+        clubs.inboxNotified(input.space, caller)
+        NoOutput
+    }
     xrpcViewerQuery(GetClubFeed.method, verifier) { params, viewer ->
         views.clubFeed(viewer, params) { with(clubs) { feedAuthors(params.club, viewer) } }
     }

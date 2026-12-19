@@ -19,6 +19,8 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetInboxes
+import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
@@ -105,6 +107,12 @@ open class ClubRepositoryFixture {
 
     private val membersShownField
         get() = if (profileMembersShown) ""","membersShown":true""" else ""
+
+    /** Whether the AppView fails `club.notifyInbox`. */
+    protected var notifyInboxFails = false
+
+    /** The athletes `club.getInboxes` says have an inbox; it fails when null. */
+    protected var withInboxes: Set<String>? = emptySet()
 
     /** The athlete's inbox's `listWriters` answer; null while the inbox doesn't exist. */
     protected var inboxWriters: String? = null
@@ -257,6 +265,13 @@ open class ClubRepositoryFixture {
                 request.headers[HttpHeaders.Authorization]?.startsWith("Atproto-Space-Credential ") != true ->
                 json("""{"error":"InvalidRequest","message":"missing space credential"}""", HttpStatusCode.BadRequest)
             method == "com.atproto.space.listRecords" && request.url.parameters["collection"] == Nsid.CLUB_PIN -> json(clubPins)
+            method == NotifyInbox.NSID ->
+                if (notifyInboxFails) json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError) else json("{}")
+            method == GetInboxes.NSID -> {
+                val asked = request.url.parameters.getAll("actors").orEmpty()
+                withInboxes?.let { have -> json("""{"inboxes":[${asked.filter { it in have }.joinToString { "\"$it\"" }}]}""") }
+                    ?: json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)
+            }
             method in inboxMethods -> inbox(method)
             else -> json("{}")
         }

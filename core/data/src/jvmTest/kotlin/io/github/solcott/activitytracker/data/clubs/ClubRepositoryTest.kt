@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.GetInboxes
+import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
@@ -347,5 +349,49 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
         repository.declineInvite(repository.invites().first())
         assertEquals(listOf("open"), repository.invites().map { it.rkey })
         assertTrue(calls.none { it.second == "org.atgrp.requestJoin" || it.second == "com.atproto.space.deleteRecord" })
+    }
+
+    @Test
+    fun readingTheInboxAnnouncesItOnceASession() = runTest {
+        inboxWriters = """{"repos":[]}"""
+        val clubs = repository()
+        clubs.invites()
+        clubs.invites()
+        val announced = calls.filter { it.second == NotifyInbox.NSID }
+        assertEquals(1, announced.size, "once after it succeeds")
+        assertTrue("at:space/${alice.value}/${Nsid.ATGRP_INBOX}/self" in announced.single().third, announced.single().third)
+    }
+
+    @Test
+    fun aNewInboxIsAnnouncedOnceMade() = runTest {
+        repository().invites()
+        val order = calls.map { it.second }.filter { it == "com.atproto.space.createSpace" || it == NotifyInbox.NSID }
+        assertEquals(listOf("com.atproto.space.createSpace", NotifyInbox.NSID), order)
+    }
+
+    @Test
+    fun aFailedAnnouncementDoesntFailTheReadAndIsTriedAgain() = runTest {
+        inboxWriters = """{"repos":[]}"""
+        notifyInboxFails = true
+        val clubs = repository()
+        assertEquals(emptyList(), clubs.invites())
+        notifyInboxFails = false
+        clubs.invites()
+        clubs.invites()
+        assertEquals(2, calls.count { it.second == NotifyInbox.NSID }, "the failure, then the one that succeeded")
+    }
+
+    @Test
+    fun inboxesAmongAsksInBatches() = runTest {
+        val athletes = (1..GetInboxes.MAX_ACTORS + 2).map { Did("did:plc:a$it") }
+        withInboxes = setOf("did:plc:a1", "did:plc:a27")
+        assertEquals(setOf(Did("did:plc:a1"), Did("did:plc:a27")), repository().inboxesAmong(club, athletes))
+        assertEquals(2, calls.count { it.second == GetInboxes.NSID })
+    }
+
+    @Test
+    fun inboxesAmongIsUnknownWhenTheAppViewFails() = runTest {
+        withInboxes = null
+        assertNull(repository().inboxesAmong(club, listOf(Did("did:plc:a1"))))
     }
 }

@@ -50,7 +50,7 @@ struct ClubInvitePeopleView: View {
         }
     }
 
-    /// Invite while it can be sent; Invited, Member or No inbox in its place otherwise.
+    /// Invite while it can be sent; Invited, Member or Needs to open Clubs first in its place otherwise.
     @ViewBuilder private func action(_ athlete: ProfileViewBasic) -> some View {
         let action = state.action(account: athlete)
         let label = ClubInvitePeopleTexts.shared.action(action: action)
@@ -58,7 +58,7 @@ struct ClubInvitePeopleView: View {
             AppSecondaryButton(label, small: true) { send(ClubInvitePeopleEvent.Invite(did: athlete.did.value)) }
                 .disabled(state.isBusy(did: athlete.did.value))
         } else {
-            Text(label).personRowStatus()
+            Text(label).personRowStatus().multilineTextAlignment(.trailing)
         }
     }
 

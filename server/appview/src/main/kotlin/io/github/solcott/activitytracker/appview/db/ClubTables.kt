@@ -378,6 +378,16 @@ object ClubCalendarTokens : Table("club_calendar_tokens") {
     override val primaryKey = PrimaryKey(clubDid, memberDid)
 }
 
+/**
+ * Athletes who told the AppView they have an `org.atgrp.inbox` (clubs/club-records, `club.notifyInbox`): only the fact and when it was last
+ * told, never anything of the inbox. Served only through `club.getInboxes`, to a club's managers. Deleted with the account.
+ */
+object ClubInboxes : Table("club_inboxes") {
+    val did = varchar("did", 255)
+    val announcedAt = long("announced_at")
+    override val primaryKey = PrimaryKey(did)
+}
+
 /** Each writer repo of a club's events space, at the revision its RSVPs were last read at. */
 object ClubEventWriters : ClubSpaceWriters("club_event_writers")
 

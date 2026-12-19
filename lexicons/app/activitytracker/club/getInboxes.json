@@ -1,0 +1,56 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getInboxes",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Those of the given athletes who have told the AppView they have an org.atgrp.inbox (club.notifyInbox), so Invite people can say who can't receive an invite yet (clubs/club-invites). Only to a confirmed owner, admin or moderator of the club; anyone else is refused NotAllowed. Leaves out athletes in a block with the viewer and accounts not served, so absence says nothing about why. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": [
+          "club",
+          "actors"
+        ],
+        "properties": {
+          "club": {
+            "type": "string",
+            "format": "did",
+            "description": "The club the viewer is inviting to."
+          },
+          "actors": {
+            "type": "array",
+            "maxLength": 25,
+            "items": {
+              "type": "string",
+              "format": "did"
+            }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "inboxes"
+          ],
+          "properties": {
+            "inboxes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "did"
+              }
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "name": "NotAllowed",
+          "description": "The viewer isn't a confirmed owner, admin or moderator of the club."
+        }
+      ]
+    }
+  }
+}

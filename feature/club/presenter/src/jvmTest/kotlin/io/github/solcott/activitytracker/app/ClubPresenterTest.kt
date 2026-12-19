@@ -192,6 +192,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
+import io.github.solcott.activitytracker.lexicon.app.GetInboxes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
 import io.github.solcott.activitytracker.lexicon.app.GetRaceBoard
@@ -564,6 +565,12 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    path.endsWith(GetInboxes.NSID) ->
+                        withInboxes?.let { have ->
+                            val asked = request.url.parameters.getAll("actors").orEmpty()
+                            val output = GetInboxes.Output(asked.filter { it in have }.map(::Did))
+                            respond(AtJson.encodeToString(GetInboxes.Output.serializer(), output), HttpStatusCode.OK, json)
+                        } ?: respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     // Asked for some athletes alone: those of them who are members, with [memberRoles]' roles where set.
                     path.endsWith(GetMembers.method.nsid) && request.url.parameters.getAll("actors") != null -> {
                         val asked = request.url.parameters.getAll("actors").orEmpty()
@@ -847,6 +854,9 @@ class ClubPresenterTest {
 
     /** Members' roles by DID, for `getMembers` asked about particular athletes. */
     private var memberRoles = emptyMap<String, List<String>>()
+
+    /** The athletes `club.getInboxes` says have an inbox; it fails when null. */
+    private var withInboxes: Set<String>? = null
 
     /** Who `getMembers` lists as banned. */
     private var bannedDids = emptyList<String>()
@@ -1745,6 +1755,38 @@ class ClubPresenterTest {
             assertEquals(ClubInviteAction.Invite, found.action(dana))
             found.eventSink(ClubInvitePeopleEvent.Invite("did:plc:dana"))
             assertEquals(UiError.Kind.ClubSessionMissing, awaitUntil { it.error != null }.error?.kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun invitePeopleSaysWhoCantReceiveAnInviteYet() = runTest {
+        withInboxes = setOf("did:plc:bob")
+        val repository = clubs()
+        val athletes = AthleteSearchRepository(signedInTestSession(http).clients)
+        val screen = ClubInvitePeopleScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubInvitePeoplePresenter(screen, FakeNavigator(screen), repository, athletes, profiles, signIn) }) {
+            awaitUntil { it.clubName != null }.query.edit { append("da") }
+            val found = awaitUntil { it.results.items.size == 2 && it.noInbox.isNotEmpty() && it.members.isNotEmpty() }
+            val (bob, dana) = found.results.items
+            // Dana never opened Clubs; Bob is a member, which shows over it.
+            assertEquals(ClubInviteAction.NoInbox, found.action(dana))
+            assertEquals(ClubInviteAction.Member, found.action(bob))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun invitePeopleOffersInviteWhenTheAppViewCantSayWhoHasAnInbox() = runTest {
+        withInboxes = null
+        val repository = clubs()
+        val athletes = AthleteSearchRepository(signedInTestSession(http).clients)
+        val screen = ClubInvitePeopleScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubInvitePeoplePresenter(screen, FakeNavigator(screen), repository, athletes, profiles, signIn) }) {
+            awaitUntil { it.clubName != null }.query.edit { append("da") }
+            val found = awaitUntil { it.results.items.size == 2 && it.members.isNotEmpty() }
+            assertTrue(found.noInbox.isEmpty())
+            assertEquals(ClubInviteAction.Invite, found.action(found.results.items[1]))
             cancelAndIgnoreRemainingEvents()
         }
     }

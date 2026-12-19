@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -65,7 +66,7 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
     }
 }
 
-/** Invite while it can be sent; Invited, Member or No inbox in its place otherwise. */
+/** Invite while it can be sent; Invited, Member or Needs to open Clubs first in its place otherwise. */
 @Composable
 private fun InviteAction(state: ClubInvitePeopleState, athlete: ProfileViewBasic) {
     val action = state.action(athlete)
@@ -78,6 +79,11 @@ private fun InviteAction(state: ClubInvitePeopleState, athlete: ProfileViewBasic
             Text(label)
         }
     } else {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+        )
     }
 }

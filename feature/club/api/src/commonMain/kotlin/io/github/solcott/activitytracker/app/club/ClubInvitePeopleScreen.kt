@@ -54,7 +54,7 @@ data class ClubInvitePeopleState(
     val sent: ImmutableList<SentClubInvite> = persistentListOf(),
     /** DIDs of [results] the AppView says are already members. */
     val members: ImmutableSet<String> = persistentSetOf(),
-    /** DIDs an invite found with no club inbox. */
+    /** DIDs who can't receive an invite yet: no inbox told to the AppView, or a host that refused one for it. */
     val noInbox: ImmutableSet<String> = persistentSetOf(),
     /** DIDs whose invite is on its way. */
     val busy: ImmutableSet<String> = persistentSetOf(),

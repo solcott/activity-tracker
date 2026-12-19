@@ -45,10 +45,12 @@ import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
+import io.github.solcott.activitytracker.lexicon.app.GetInboxes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
+import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
@@ -417,13 +419,39 @@ class ClubRepository(
     /** The clubs that wrote to the athlete's [inbox]; none when it can't be read, and none after making it when it doesn't exist yet. */
     private suspend fun inboxWriters(inbox: SpaceUri): List<Did> =
         when (val read = clients.spaces.listWriters(inbox)) {
-            is SpaceRead.Found -> read.value.filterIsInstance<SpaceUpdate.RepoWrite>().map { it.repo }.distinct() - clients.did
+            is SpaceRead.Found -> {
+                announceInbox(inbox)
+                read.value.filterIsInstance<SpaceUpdate.RepoWrite>().map { it.repo }.distinct() - clients.did
+            }
             SpaceRead.NotFound -> {
-                ensureInbox()
+                announceInbox(ensureInbox())
                 emptyList()
             }
             SpaceRead.NoAccess -> emptyList()
         }
+
+    /** Whether the AppView heard of the athlete's inbox from this session ([announceInbox]). */
+    private var inboxAnnounced = false
+
+    /**
+     * Tells the AppView the athlete has [inbox] (clubs/club-records), so club managers choosing whom to invite see they can receive one;
+     * once a session after it succeeds. A failure is only logged-and-dropped here: the next read of the inbox tries again.
+     */
+    private suspend fun announceInbox(inbox: SpaceUri) {
+        if (inboxAnnounced) return
+        runSuspendCatching { clients.appView.procedure(NotifyInbox.method, NotifyInbox.Input(inbox)) }.onSuccess { inboxAnnounced = true }
+    }
+
+    /**
+     * Those of [athletes] who told the AppView they have an invite inbox (clubs/club-invites), asked in batches of [GetInboxes.MAX_ACTORS]
+     * as a manager of [club]; null when any batch fails, so Invite people offers Invite rather than guessing.
+     */
+    suspend fun inboxesAmong(club: Did, athletes: List<Did>): Set<Did>? = runSuspendCatching {
+        athletes.distinct().chunked(GetInboxes.MAX_ACTORS).flatMapTo(HashSet()) { batch ->
+            clients.appView.query(GetInboxes.method, GetInboxes.Params(club, actors = batch)).inboxes
+        }
+    }
+        .getOrNull()
 
     /** An invite read from the inbox, before its club's view is known. */
     private class Pending(val club: Did, val rkey: String, val uri: String, val invite: InviteRecord)

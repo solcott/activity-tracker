@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.appview.db.ClubEventRaces
 import io.github.solcott.activitytracker.appview.db.ClubEventWriters
 import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubGoals
+import io.github.solcott.activitytracker.appview.db.ClubInboxes
 import io.github.solcott.activitytracker.appview.db.ClubLabelers
 import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubMembers
@@ -1104,6 +1105,8 @@ class Indexer(
                     AccountRows(OrgClasses, OrgClasses.did),
                     // An operator's review of it as a brand.
                     AccountRows(BrandReviews, BrandReviews.did),
+                    // That the athlete has an invite inbox, from their own announcement (clubs/club-records).
+                    AccountRows(ClubInboxes, ClubInboxes.did),
                 )
 
         /**

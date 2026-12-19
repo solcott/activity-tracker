@@ -4,6 +4,7 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.ClubInboxes
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
@@ -38,15 +39,19 @@ import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetInboxes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.ktor.http.HttpStatusCode
+import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -69,6 +74,7 @@ import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.upsert
 
 /**
  * Club queries (clubs/club-membership, clubs/club-search, clubs/club-page). What a viewer may see of a club follows its own spaces'
@@ -88,6 +94,7 @@ class ClubViews(
     private val serviceDid: Did,
     /** Trail stewards (clubs/trail-stewards): a club's domain and stewardship; none without one. */
     private val stewards: TrailStewardViews? = null,
+    private val clock: Clock = Clock.System,
 ) {
     suspend fun club(viewer: Did?, params: GetClub.Params): GetClub.Output = db.tx {
         val row = shownClubRow(params.club, viewer) ?: throw clubNotFound(params.club)
@@ -517,6 +524,49 @@ class ClubViews(
 
     private fun imageOf(row: ResultRow, cid: String?): String? = images.clubImageOf(row, cid)
 
+    /**
+     * Records that [caller] has an invite inbox (clubs/club-records): [space] must be their own `org.atgrp.inbox`, else `NotInboxAuthority`
+     * or `UnsupportedSpace`. Keeps only the fact and when it was last told; never reads, joins or syncs the inbox.
+     */
+    suspend fun inboxNotified(space: SpaceUri, caller: Did) {
+        val error =
+            when {
+                space.authority != caller -> NotifyInbox.NOT_INBOX_AUTHORITY to "Not your inbox: $space"
+                space.type != InboxSpaceType.NSID || space.skey != INBOX_KEY ->
+                    NotifyInbox.UNSUPPORTED_SPACE to "Not an ${InboxSpaceType.NSID} space with the key $INBOX_KEY: $space"
+                else -> null
+            }
+        if (error != null) throw XrpcError(HttpStatusCode.BadRequest.value, error.first, error.second)
+        val now = clock.now().toEpochMilliseconds()
+        db.tx {
+            ClubInboxes.upsert {
+                it[did] = caller.value
+                it[announcedAt] = now
+            }
+        }
+    }
+
+    /**
+     * Those of [GetInboxes.Params.actors] who told the AppView they have an invite inbox (clubs/club-invites), to the club's confirmed
+     * owners, admins and moderators only (`NotAllowed` to anyone else), less athletes in a block with the viewer and accounts not served.
+     */
+    suspend fun inboxes(viewer: Did, params: GetInboxes.Params): GetInboxes.Output = db.tx {
+        if (confirmedRolesOf(params.club.value, viewer).none { it in ClubRole.MANAGERS }) {
+            notAllowed("Only the club's owners, admins and moderators see who can receive an invite")
+        }
+        if (params.actors.size > GetInboxes.MAX_ACTORS) invalidRequest("At most ${GetInboxes.MAX_ACTORS} actors")
+        val asked = params.actors.map { it.value }.distinct()
+        val found =
+            if (asked.isEmpty()) emptyList()
+            else
+                ClubInboxes.select(ClubInboxes.did)
+                    .where {
+                        (ClubInboxes.did inList asked) and notBlocked(viewer, ClubInboxes.did) and accountServed(ClubInboxes.did)
+                    }
+                    .map { Did(it[ClubInboxes.did]) }
+        GetInboxes.Output(found.sortedBy { it.value })
+    }
+
     private companion object {
         const val SEARCH_CANDIDATES = 2_000
         const val MAX_SPORT_FILTERS = 10
@@ -692,6 +742,9 @@ private fun JdbcTransaction.clubsInBlockWith(viewer: Did, rows: List<ResultRow>)
 }
 
 private const val NOT_FOUND = "ClubNotFound"
+
+/** The one key an athlete's invite inbox has (`org.atgrp.inbox`'s `literal:self`). */
+private const val INBOX_KEY = "self"
 
 /** The answer to a club that's unknown, taken down or in a block with the viewer: one answer, so none of those can be told apart. */
 private fun clubNotFound(club: String) = XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: $club")

@@ -38,7 +38,7 @@ The new procedure is `app.activitytracker.club.notifyInbox`.
 
 ### 2. One row per athlete in `club_inboxes`
 
-Migration `V132__club_inboxes.sql` (or the next free number when it lands) adds `club_inboxes(did text primary key, announced_at timestamp not null)`. The schema is H2-portable.
+Migration `V133__club_inboxes.sql` (V132 is the `RouteNameKeyRekey` Java migration) adds `club_inboxes(did text primary key, announced_at timestamp not null)`. The schema is H2-portable.
 - **Account deletion:** `deleteActor` deletes the row. The table has no origin or collection, so it goes in `deleteActor` beside the other per-actor tables, not in `HELD_ROWS`.
 - **Serving:** reads join `actors` and keep only `served` accounts, so a taken-down account isn't told while it's down, and is told again once active.
 - **Repeat announcements:** each one only moves `announced_at`. Nothing reads that column yet; it is kept so an operator can tell stale facts from fresh ones.
@@ -46,7 +46,7 @@ Migration `V132__club_inboxes.sql` (or the next free number when it lands) adds 
 ### 3. A manager-only query, `club.getInboxes`
 
 The new query `app.activitytracker.club.getInboxes`:
-- **Params:** `club`, and `actors[]` (at most 100).
+- **Params:** `club`, and `actors[]` (at most 25, as `getMembers`).
 - **Output:** `{ inboxes: [did] }`, the subset of `actors` that are served, not in a block with the viewer, and have a row.
 - **Refusals:**
   - no viewer: `AuthException`;
@@ -60,11 +60,11 @@ The query never reveals anything per athlete to a non-manager. A list of present
 
 ### 4. The client announces after the inbox is known to exist
 
-In `inboxWriters`, a `Found` answer or a successful `ensureInbox()` (created or `AlreadyExists`) triggers `announceInbox()`. It runs once per `ClubRepository` (session scoped), through a single-flight flag that is set only on success, so a failure retries on the next read in the same session. Failures are logged and swallowed, so Clubs never waits on or fails because of it. It is a plain service-auth call, not an outbox write: it writes nothing to a repo or space, so `NoDirectPdsWrites` doesn't apply.
+In `inboxWriters`, a `Found` answer or a successful `ensureInbox()` (created or `AlreadyExists`) triggers `announceInbox()`. It runs once per `ClubRepository` (session scoped), through a single-flight flag that is set only on success, so a failure retries on the next read in the same session. Failures are swallowed (`ClubRepository` has no logger), so Clubs never waits on or fails because of it. It is a plain service-auth call, not an outbox write: it writes nothing to a repo or space, so `NoDirectPdsWrites` doesn't apply.
 
 ### 5. Invite people reads `inboxesAmong` beside `membersAmong`
 
-`ClubRepository.inboxesAmong(club, athletes): Set<Did>?` batches `getInboxes` by 100. It returns null on any failure, so the presenter offers Invite as before (spec: "AppView can't answer").
+`ClubRepository.inboxesAmong(club, athletes): Set<Did>?` batches `getInboxes` by 25. It returns null on any failure, so the presenter offers Invite as before (spec: "AppView can't answer").
 
 The presenter marks a listed non-member who is absent from the set with the existing `ClubInviteAction.NoInbox`. That action now covers both causes:
 - known before the write, from the AppView;
@@ -80,7 +80,7 @@ The design round settles the row's look and whether "Invite anyway" is offered. 
 
 ## Risks / Trade-offs
 
-- **Anyone can become a club manager.** Any signed-in athlete can create a club and own it, so in practice any athlete can learn whether others have opened Clubs, 100 at a time.
+- **Anyone can become a club manager.** Any signed-in athlete can create a club and own it, so in practice any athlete can learn whether others have opened Clubs, 25 at a time.
   - *Mitigation:* the fact is low-sensitivity: it says the person uses this app's clubs, and having an `actor.profile` already says they use the app. Rate limits bound probing, and blocks hide it.
   - *If the round decides this is too wide:* answer only for athletes the caller follows or has searched for. That's the open question below.
 - **Stale facts.** An inbox deleted after it was announced still reads as present. The invite then looks sent and never arrives, as it does today; the host's `SpaceNotFound` mapping still catches hosts that report it.

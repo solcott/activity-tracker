@@ -4990,7 +4990,7 @@
     <string name="club_invite_no_follows">You don't follow anyone yet. Search by name or handle.</string>
     <string name="club_invite_to">Invite to %1$s</string>
     <string name="club_invite_invited">Invited</string>
-    <string name="club_invite_no_inbox">No inbox</string>
+    <string name="club_invite_no_inbox">Needs to open Clubs first</string>
     <!-- Sentences of one paragraph, each next one joined on: "Segments are public. It links the activity." -->
     <string name="text_sentence_pair">%1$s %2$s</string>
     <!-- Paragraphs, each next one joined on after a blank line. -->

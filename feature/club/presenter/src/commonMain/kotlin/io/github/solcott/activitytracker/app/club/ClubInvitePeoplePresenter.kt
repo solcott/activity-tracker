@@ -92,6 +92,11 @@ fun ClubInvitePeoplePresenter(
                     .onSuccess { found ->
                         members = members + found.map { it.value }
                     }
+                // Who can't receive an invite yet: those who never told the AppView they have an inbox (clubs/club-invites). Without an
+                // answer none are marked, and an invite to someone with no inbox is refused when sent.
+                clubs.inboxesAmong(did, actors.map { it.did })?.let { have ->
+                    noInbox = noInbox + actors.filter { it.did !in have }.map { it.did.value }
+                }
             }
             page.mapData { found -> found.copy(items = found.items.filter { it.did != clubs.athlete }) }
         }

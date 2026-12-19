@@ -1,0 +1,36 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.notifyInbox",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Tells the AppView the caller has an org.atgrp.inbox space (clubs/club-records), so club managers choosing whom to invite can be told they can receive an invite. The AppView keeps only that fact and when it was last told: it never reads, joins or syncs the inbox. Harmless to repeat. Requires auth from the inbox's authority.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "space"
+          ],
+          "properties": {
+            "space": {
+              "type": "string",
+              "format": "space-ref",
+              "description": "The caller's own inbox: at:space/{caller}/org.atgrp.inbox/self."
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "name": "NotInboxAuthority",
+          "description": "The inbox's authority isn't the caller."
+        },
+        {
+          "name": "UnsupportedSpace",
+          "description": "The space isn't an org.atgrp.inbox space with the key self."
+        }
+      ]
+    }
+  }
+}
