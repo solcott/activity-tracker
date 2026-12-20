@@ -23,6 +23,7 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,7 +35,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.solcott.activitytracker.app.ui.TestTags
+import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_back
 import kotlinx.collections.immutable.ImmutableList
@@ -84,6 +91,9 @@ fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior =
  * In desktop's shell ([LocalDesktopChrome]) the bar is only the page's large title inline ([DesktopTopBar]); the shell's toolbar holds its
  * back, its actions and, once the title has scrolled away (or the page's own headline has gone), its title.
  *
+ * On desktop and web Escape runs the shown back as its button does, so a page that asks before leaving (unsaved changes, Record's Save
+ * step) asks then too ([BackOnEscape]).
+ *
  * In a pane beside another under one heading (Settings on a wide window, [LocalPaneHeader]) the page pane's bar is a small header of its
  * own ([PaneHeader.Compact]) and the list pane's draws nothing, handing its title and back to the heading ([PaneHeader.Hidden]).
  */
@@ -101,6 +111,7 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
+    BackOnEscape(back)
     when (LocalPaneHeader.current) {
         PaneHeader.None -> ScreenTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, skyWeek, actions, modifier)
         // The heading over the split names the list and runs its back (ui/settings-layout), handed over once this composition applies
@@ -114,6 +125,24 @@ fun AppTopBar(
         }
         PaneHeader.Compact -> PaneTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, actions, modifier)
     }
+}
+
+/**
+ * Escape, which Compose's desktop and web windows send to the back dispatcher, runs [back]: the page's own Back, which may ask first or
+ * step back within the page, where a pop of the stack would not. The page added last wins, which is the one in front. Android keeps its
+ * system Back on the gesture decoration's predictive back.
+ */
+@Composable
+private fun BackOnEscape(back: (() -> Unit)?) {
+    if (LocalUiPlatform.current == UiPlatform.Android || LocalNavigationEventDispatcherOwner.current == null) return
+    val latest by rememberUpdatedState(back)
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = back != null,
+        onBackCompleted = {
+            latest?.invoke()
+        },
+    )
 }
 
 /** A screen's own bar, on each shell's terms: the web's sky, desktop's large title, Material's top app bar. */

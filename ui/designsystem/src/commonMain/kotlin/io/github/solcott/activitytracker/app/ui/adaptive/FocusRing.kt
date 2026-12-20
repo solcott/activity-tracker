@@ -62,14 +62,16 @@ object FocusRing {
 
     /**
      * The ring alone, for a control whose own ripple is drawn already, or one on a ground of its own (the desktop panel's dusk) that passes
-     * the [color] that reads on it and its ground as [inner].
+     * the [color] that reads on it and its ground as [inner]. With an [outset] the rings go round the control outside its bounds instead,
+     * for a control too small to ring inside itself (a slider's thumb), the inner ring then the gap between the control and the outer one.
      */
     @Composable
     fun ringOnly(
         shape: Shape,
         color: Color = MaterialTheme.colorScheme.primary,
         inner: Color = MaterialTheme.colorScheme.surface,
-    ): IndicationNodeFactory = FocusRingIndication(null, shape, color, inner)
+        outset: Dp = 0.dp,
+    ): IndicationNodeFactory = FocusRingIndication(null, shape, color, inner, outset)
 }
 
 /**
@@ -102,14 +104,21 @@ private class FocusRingIndication(
     private val shape: Shape,
     private val color: Color,
     private val inner: Color,
+    private val outset: Dp = 0.dp,
 ) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
-        FocusRingNode(interactionSource, ripple?.create(interactionSource), shape, color, inner)
+        FocusRingNode(interactionSource, ripple?.create(interactionSource), shape, color, inner, outset)
 
     override fun equals(other: Any?): Boolean =
-        other is FocusRingIndication && other.ripple == ripple && other.shape == shape && other.color == color && other.inner == inner
+        other is FocusRingIndication &&
+            other.ripple == ripple &&
+            other.shape == shape &&
+            other.color == color &&
+            other.inner == inner &&
+            other.outset == outset
 
-    override fun hashCode(): Int = ((ripple.hashCode() * 31 + shape.hashCode()) * 31 + color.hashCode()) * 31 + inner.hashCode()
+    override fun hashCode(): Int =
+        (((ripple.hashCode() * 31 + shape.hashCode()) * 31 + color.hashCode()) * 31 + inner.hashCode()) * 31 + outset.hashCode()
 }
 
 private class FocusRingNode(
@@ -118,6 +127,7 @@ private class FocusRingNode(
     private val shape: Shape,
     private val color: Color,
     private val inner: Color,
+    private val outset: Dp,
 ) : DelegatingNode(), DrawModifierNode, CompositionLocalConsumerModifierNode {
     private var focused by mutableStateOf(false)
 
@@ -151,8 +161,9 @@ private class FocusRingNode(
         val clip = currentValueOf(LocalFocusRingClip)
         val corners = clip?.let { cornersReached(it) }
         val clipCorner = clip?.corner?.toPx() ?: 0f
-        // Each stroke's centre line: the outer ring's half a stroke in, the inner ring's one stroke further.
-        val outerInset = stroke / 2
+        // Each stroke's centre line: the outer ring's half a stroke in from the bounds (or from the outset), the inner ring's one stroke
+        // further.
+        val outerInset = stroke / 2 - outset.toPx()
         ring(outerInset, stroke, color, corners, clipCorner)
         ring(outerInset + stroke, stroke, inner, corners, clipCorner)
     }
