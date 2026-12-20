@@ -20,12 +20,13 @@ class MirrorCheckTest {
             .writeText("""{"lexicon": 1, "id": "$id", "defs": $defs}""")
     }
 
-    private fun overrides(defs: String = "{}") =
+    private fun overrides(defs: String = "{}", keep: String = "[]") =
         Overrides.parse(
             """
             {
               "formats": {"did": "$FIXTURE.Did"},
               "packages": {"com.example": "$FIXTURE"},
+              "keepUnknownFields": $keep,
               "defs": $defs
             }
             """,
@@ -216,6 +217,36 @@ class MirrorCheckTest {
                 "com.example.thing.name: stale override: long changes nothing",
             ),
             findings(overrides(stale)).filter { "stale" in it },
+        )
+    }
+
+    @Test
+    fun `a record in a namespace that keeps unknown fields must have them, and so must what it holds`() {
+        thing()
+        val keep = """["com.example"]"""
+        assertEquals(
+            listOf(
+                "com.example.thing#circle: its namespace keeps unknown fields, but $FIXTURE.Shape.Circle has no unknownFields",
+                "com.example.thing: its namespace keeps unknown fields, but $FIXTURE.ThingRecord has no unknownFields",
+            ),
+            findings(overrides(sizeIsLong, keep)).filter { "unknown fields" in it },
+        )
+        val optedOut =
+            """{"com.example.thing": {"keepUnknownFields": false, "fields": {"size": {"long": true, "reason": "Bytes."}},
+            "reason": "Only ever created."},
+            "com.example.thing#circle": {"keepUnknownFields": false, "reason": "Only ever created."}}"""
+        assertEquals(emptyList(), findings(overrides(optedOut, keep)))
+    }
+
+    @Test
+    fun `an override keeping unknown fields where the namespace already does is stale`() {
+        thing()
+        val redundant =
+            """{"com.example.thing": {"keepUnknownFields": false, "fields": {"size": {"long": true, "reason": "Bytes."}},
+            "reason": "Only ever created."}}"""
+        assertEquals(
+            listOf("com.example.thing: stale override: keepUnknownFields changes nothing"),
+            findings(overrides(redundant)).filter { "stale" in it },
         )
     }
 

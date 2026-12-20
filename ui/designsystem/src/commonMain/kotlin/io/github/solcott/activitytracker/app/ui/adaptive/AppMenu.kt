@@ -83,10 +83,13 @@ fun AppMenuEntry(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val source = rememberFocusRingSource()
     DropdownMenuItem(
         text = { Text(label, color = color) },
         onClick = onClick,
-        modifier = modifier.padding(horizontal = AppHighlight.Gutter).clip(AppHighlight.shape).handCursor(),
+        modifier =
+            modifier.padding(horizontal = AppHighlight.Gutter).clip(AppHighlight.shape).focusRing(source, AppHighlight.shape).handCursor(),
+        interactionSource = source,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         contentPadding = PaddingValues(horizontal = AppHighlight.Horizontal),

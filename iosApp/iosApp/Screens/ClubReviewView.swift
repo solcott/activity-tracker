@@ -246,7 +246,7 @@ private struct ClubReviewSubjectCard: View {
                 if let actor = member.actor {
                     PersonRow(actor)
                 } else {
-                    Text(verbatim: member.did)
+                    Text(ClubModerationTexts.shared.unknownAccount)
                 }
             } else if let gone = subject as? ReviewSubject.Unavailable {
                 Text(ClubModerationTexts.shared.unavailable(kind: gone.kind)).foregroundStyle(.secondary)

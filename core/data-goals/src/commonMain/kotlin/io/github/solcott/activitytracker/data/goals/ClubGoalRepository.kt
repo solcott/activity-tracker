@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.isWithinLimits
 import io.github.solcott.activitytracker.lexicon.app.ofClubGoal
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -255,10 +256,14 @@ class ClubGoalRepository(
 
     private fun remember(change: PendingClubGoal) = pending.update { it + (change.uri to change) }
 
-    /** Changes [goal] to [draft], keeping when it was made and whether it was ended. */
+    /**
+     * Changes [goal] to [draft], keeping when it was made, whether it was ended, and the fields another version or app wrote, which the
+     * AppView serves as stored (data/outbox).
+     */
     suspend fun edit(goal: ClubGoalView, draft: ClubGoalDraft) {
         require(draft.isValid) { "The club goal is outside the limits" }
-        put(goal, recordOf(draft).copy(createdAt = goal.record.createdAt, endedAt = goal.record.endedAt))
+        val built = recordOf(draft).copy(createdAt = goal.record.createdAt, endedAt = goal.record.endedAt)
+        put(goal, AtJson.keepingUnknown(ClubGoalRecord.serializer(), built, goal.record))
     }
 
     /** Ends [goal] early: counting stops today, and it stays listed as ended. */
@@ -320,6 +325,9 @@ private sealed interface PendingClubGoal {
     data class Deleted(override val uri: AtUri, override val club: Did, override val at: Instant) : PendingClubGoal
 }
 
-/** Whether two versions of a goal say the same, the times they were made and ended aside (which a round trip may round). */
+/**
+ * Whether two versions of a goal say the same, the times they were made and ended aside (which a round trip may round), and the fields this
+ * version doesn't know aside.
+ */
 private fun sameGoal(a: ClubGoalRecord, b: ClubGoalRecord): Boolean =
-    a.copy(createdAt = b.createdAt, endedAt = b.endedAt) == b && (a.endedAt == null) == (b.endedAt == null)
+    a.copy(createdAt = b.createdAt, endedAt = b.endedAt, unknownFields = b.unknownFields) == b && (a.endedAt == null) == (b.endedAt == null)

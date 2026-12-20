@@ -59,9 +59,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
 /**
  * Privacy zones (`profile/privacy-zones`): stored in `self`, trimmed into every polyline as it's written, at every visibility, and trimmed
@@ -148,6 +151,26 @@ class PrivacyZonesTest {
         assertEquals(listOf(home), zonesRecord()?.zones)
         assertEquals(400, zonesRecord()?.hideEndsMeters)
         assertTrue(pds.stored[pds.repo].orEmpty().keys.none { it.startsWith(Nsid.ACTOR_PRIVACY_ZONES) })
+    }
+
+    @Test
+    fun savingKeepsFieldsAnotherVersionWrote() = runTest {
+        // data/outbox: a field this version doesn't know, on the record and on a zone, survives a save from the settings.
+        val stored = AtJson.encodeToJsonElement(PrivacyZonesRecord.serializer(), PrivacyZonesRecord(revision = "3l", zones = listOf(home)))
+        val zone = buildJsonObject {
+            home.let { AtJson.encodeToJsonElement(PrivacyZone.serializer(), it) }.jsonObject.forEach { (k, v) -> put(k, v) }
+            put("shape", JsonPrimitive("circle"))
+        }
+        pds.stored.getOrPut(Visibility.SELF) { mutableMapOf() }["${Nsid.ACTOR_PRIVACY_ZONES}/self"] =
+            JsonObject(stored.jsonObject + ("future" to JsonPrimitive("kept")) + ("zones" to JsonArray(listOf(zone))))
+
+        val s = pds.session()
+        s.privacy.add(latitude = 1.0, longitude = 0.0, radiusMeters = 200, label = "Work")
+
+        val saved = assertNotNull(pds.stored[Visibility.SELF]?.get("${Nsid.ACTOR_PRIVACY_ZONES}/self"))
+        assertEquals(JsonPrimitive("kept"), saved["future"])
+        assertEquals(JsonPrimitive("circle"), saved["zones"]!!.jsonArray[0].jsonObject["shape"])
+        assertEquals(2, saved["zones"]!!.jsonArray.size)
     }
 
     @Test

@@ -9,6 +9,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -30,14 +32,17 @@ class OrganizationSerializationTest {
     }
 
     @Test
-    fun roundTripsAndIgnoresUnknownFields() {
+    fun roundTripsAndKeepsUnknownFields() {
         val json =
             """
             {"${'$'}type":"${Nsid.ACTOR_ORGANIZATION}","kind":"landManager","createdAt":"2026-12-10T17:00:00Z",
              "club":"did:plc:slcoparks","futureField":1}
             """
                 .trimIndent()
-        assertEquals(record, AtJson.decodeFromString(OrganizationRecord.serializer(), json))
+        val decoded = AtJson.decodeFromString(OrganizationRecord.serializer(), json)
+        // A field another version wrote is kept, so an edit writes it back (data/outbox).
+        assertEquals(record.copy(unknownFields = JsonObject(mapOf("futureField" to JsonPrimitive(1)))), decoded)
+        assertEquals(JsonPrimitive(1), AtJson.encodeToJsonElement(OrganizationRecord.serializer(), decoded).jsonObject["futureField"])
     }
 
     @Test

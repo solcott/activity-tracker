@@ -8,7 +8,6 @@ import androidx.compose.material3.DatePickerFormatter
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -45,9 +44,9 @@ fun AppDatePickerDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
         confirmButton = {
-            TextButton(onClick = { onConfirm(pickerState.selectedDateMillis) }) { Text(stringResource(Res.string.action_ok)) }
+            AppTextButton(onClick = { onConfirm(pickerState.selectedDateMillis) }) { Text(stringResource(Res.string.action_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        dismissButton = { AppTextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     ) {
         DatePicker(pickerState, dateFormatter = formatter)
     }

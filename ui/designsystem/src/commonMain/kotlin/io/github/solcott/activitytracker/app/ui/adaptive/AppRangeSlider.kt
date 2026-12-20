@@ -2,10 +2,12 @@ package io.github.solcott.activitytracker.app.ui.adaptive
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.SliderDefaults
@@ -58,6 +60,9 @@ fun AppRangeSlider(
     val state = remember(valueRange) { RangeSliderState(value.start, value.endInclusive, trackRange = valueRange) }
     state.startValue = value.start
     state.endValue = value.endInclusive
+    // Material's thumbs take focus and step with the arrow keys but show no focus of their own, so each is ringed (ui/accessibility).
+    val startInteractions = rememberFocusRingSource()
+    val endInteractions = rememberFocusRingSource()
     if (labels == null && precision == null) {
         RangeSlider(
             state = state,
@@ -65,13 +70,16 @@ fun AppRangeSlider(
             modifier = modifier,
             enabled = enabled,
             onValueChangeFinished = onValueChangeFinished,
+            startThumbInteractionSource = startInteractions,
+            endThumbInteractionSource = endInteractions,
+            startThumb = { RingedThumb(startInteractions, enabled) },
+            endThumb = { RingedThumb(endInteractions, enabled) },
         )
         return
     }
     Box(modifier) {
         // Material insets its track by half its thumb's measured width, so the drag below maps over the same track from this width.
         val thumbWidth = remember { mutableIntStateOf(0) }
-        val startInteractions = remember { MutableInteractionSource() }
         RangeSlider(
             state = state,
             onValueChange = onValueChange,
@@ -80,13 +88,9 @@ fun AppRangeSlider(
             enabled = enabled,
             onValueChangeFinished = onValueChangeFinished,
             startThumbInteractionSource = startInteractions,
-            startThumb = {
-                SliderDefaults.Thumb(
-                    interactionSource = startInteractions,
-                    modifier = Modifier.onSizeChanged { size -> thumbWidth.intValue = size.width },
-                    enabled = enabled,
-                )
-            },
+            endThumbInteractionSource = endInteractions,
+            startThumb = { RingedThumb(startInteractions, enabled, Modifier.onSizeChanged { size -> thumbWidth.intValue = size.width }) },
+            endThumb = { RingedThumb(endInteractions, enabled) },
         )
         if (labels != null) RangeSliderSemantics(value, onValueChange, valueRange, enabled, onValueChangeFinished, labels)
         if (precision != null) {
@@ -105,6 +109,22 @@ fun AppRangeSlider(
         }
     }
 }
+
+/**
+ * Material's thumb with the [FocusRing] round it while it has keyboard focus, outside the thumb, in the gap Material leaves in the track
+ * either side of it.
+ */
+@Composable
+private fun RingedThumb(source: MutableInteractionSource, enabled: Boolean, modifier: Modifier = Modifier) {
+    SliderDefaults.Thumb(
+        interactionSource = source,
+        modifier = modifier.indication(source, FocusRing.ringOnly(CircleShape, outset = THUMB_RING_OUTSET)),
+        enabled = enabled,
+    )
+}
+
+/** How far outside a thumb its ring goes: the inner ring touching it, the outer ring one stroke further. */
+private val THUMB_RING_OUTSET = FocusRing.Width * 2
 
 /** Each thumb as its own adjustable node, named by [labels]. Semantics only: no pointer input, so touches reach the slider beneath. */
 @Composable

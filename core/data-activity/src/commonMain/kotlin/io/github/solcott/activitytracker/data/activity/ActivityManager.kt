@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feedstate.FeedState
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
@@ -36,6 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.sourcesOf
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Clock
@@ -435,6 +437,7 @@ class ActivityManager(
             combined = true,
             replacing = current != null,
             built.streams,
+            stored = current,
         ) {
             // Zones from the member whose heart rate the combined activity takes (its power's, when heart rate is left out): a draft's
             // own, else as the AppView serves them.
@@ -507,6 +510,7 @@ class ActivityManager(
             replacing = true,
             input.streams?.let { ActivityTrimmer.streams(it, span) },
             marks = source.marks,
+            stored = source.stored,
         ) {
             // The zones stay as stored, unless the device's training load needs scaling to what's kept.
             source.zones?.let { zones ->
@@ -538,10 +542,11 @@ class ActivityManager(
         replacing: Boolean,
         data: ActivityStreamData?,
         marks: SegmentTrackMarks = SegmentTrackMarks(),
+        stored: StoredActivity? = null,
         zones: suspend () -> LocalZones?,
     ) {
         val record = layout.record
-        queueLayout(layout, uri, visibility)
+        queueLayout(layout, uri, visibility, stored)
         val mapTier = DetailCategory.tiers(visibility, categories).getValue(DetailCategory.MAP)
         val published = privacy.published(uri, visibility, mapTier, route, trim)
         if (route.isNotEmpty()) {
@@ -569,15 +574,20 @@ class ActivityManager(
         UploadLog.queued(db, clients.did.value, requireNotNull(uri.rkey), kind, record, batchId, clock.now())
     }
 
-    /** [layout]'s details records, narrowest first, then its activity record at [visibility]. */
-    private suspend fun queueLayout(layout: ActivityLayout, uri: AtUri, visibility: String) {
+    /**
+     * [layout]'s details records, narrowest first, then its activity record at [visibility]. Each keeps the fields the record [stored] at
+     * its place holds that this version doesn't know (data/outbox), so a rebuild drops none and none moves to another tier.
+     */
+    private suspend fun queueLayout(layout: ActivityLayout, uri: AtUri, visibility: String, stored: StoredActivity? = null) {
         val rkey = requireNotNull(uri.rkey)
         if (layout.details.isNotEmpty()) clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_DETAILS)
         for (tier in layout.tiersNarrowestFirst) {
-            val details = layout.details[tier] ?: continue
+            val built = layout.details[tier] ?: continue
+            val details = AtJson.keepingUnknown(ActivityDetailsRecord.serializer(), built, stored?.places?.get(tier)?.details)
             writer.put(Nsid.FEED_ACTIVITY_DETAILS, rkey, ActivityDetailsRecord.serializer(), details, space = clients.placeOf(tier))
         }
-        writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), layout.record, space = clients.placeOf(visibility))
+        val record = AtJson.keepingUnknown(ActivityRecord.serializer(), layout.record, stored?.places?.get(visibility)?.activity)
+        writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))
     }
 
     /**
@@ -692,6 +702,8 @@ private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: Segment
         venue = if (kept != null) kept.venue else built.venue,
         // Kept off club feeds when the rebuilt activity was or a member is (clubs/club-feed).
         clubsHidden = true.takeIf { kept?.clubsHidden == true || built.clubsHidden == true },
+        // And the fields another version or app wrote, which this one doesn't know (data/outbox).
+        unknownFields = kept?.unknownFields ?: built.unknownFields,
     )
 
 private const val NOT_FOUND_STATUS = 400

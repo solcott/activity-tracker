@@ -28,6 +28,7 @@ import java.io.File
 @Suppress("TooManyFunctions", "LargeClass") // One function per kind of def and per piece of a type, as KotlinPoet builds them.
 class Generator(private val lexicons: LexiconSet, private val overrides: Overrides) {
     private val nodes = linkedMapOf<ClassName, Node>()
+    private val keepers = UnknownFieldKeepers(lexicons, overrides)
     private val problems = mutableListOf<String>()
 
     /** The files, or an [IllegalStateException] naming every def it can't generate. */
@@ -400,7 +401,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         prefix: String,
     ): TypeSpec {
         val override = overrides.forDef(id)
-        val keepUnknown = override?.keepUnknownFields == true && prefix.isEmpty()
+        val keepUnknown = keepers.keeps(id) && prefix.isEmpty()
         val builder = TypeSpec.classBuilder(name).addModifiers(KModifier.DATA).addAnnotation(IMMUTABLE)
         kdoc(if (prefix.isEmpty()) "`$id`" else null, description)?.let { builder.addKdoc("%L", it) }
         serializable(builder, name, keepUnknown)

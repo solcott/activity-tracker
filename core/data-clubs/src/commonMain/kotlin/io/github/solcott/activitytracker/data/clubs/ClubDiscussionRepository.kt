@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.graphemeCount
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObject
 
 /** A photo for a new thread: picked and re-encoded on the device without its metadata, and its alt text. */
 data class ThreadPhoto(val photo: NewPhoto, val alt: String? = null)
@@ -230,20 +232,21 @@ class ClubDiscussionRepository(
         requirePinScope(club)
         val older = pinsOf(club, thread.uri)
         val rkey = Tid.next(clock)
-        val record =
-            AtJson.encodeToJsonElement(
-                ClubPinRecord.serializer(),
-                ClubPinRecord(thread, kind = ClubPinKind.of(kind), createdAt = clock.now()),
-            )
+        // A new kind is a new pin, which keeps the fields the newest older one holds that this version doesn't know (data/outbox).
+        val built = ClubPinRecord(thread, kind = ClubPinKind.of(kind), createdAt = clock.now())
+        val kept = AtJson.keepingUnknown(ClubPinRecord.serializer(), built, older.maxByOrNull { it.key }?.value)
+        val record = AtJson.encodeToJsonElement(ClubPinRecord.serializer(), kept)
         sessions.asClub(club) { it.putRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, rkey, record) }
-        older.forEach { old -> sessions.asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) } }
+        older.keys.forEach { old -> sessions.asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) } }
         changeClub(club) { c -> c.copy(pins = c.pins + (thread.uri.value to ClubPinKind.of(kind))) }
     }
 
     /** Unpins [thread] in [club]: every `club.pin` of it the club holds goes, through the athlete's session as the club. */
     suspend fun unpin(club: Did, thread: AtUri) {
         requirePinScope(club)
-        pinsOf(club, thread).forEach { old -> sessions.asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) } }
+        pinsOf(club, thread).keys.forEach { old ->
+            sessions.asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) }
+        }
         changeClub(club) { c -> c.copy(pins = c.pins + (thread.value to null)) }
     }
 
@@ -290,7 +293,8 @@ class ClubDiscussionRepository(
      * their role, while the club session's grant (read, not `read_self`) reads nothing without one, and the host refuses it ("missing space
      * credential"). A club without the space has none; one that refuses the athlete fails the pin rather than leaving older pins.
      */
-    private suspend fun pinsOf(club: Did, thread: AtUri): List<String> {
+    /** [club]'s pins of [thread], each record by its rkey. */
+    private suspend fun pinsOf(club: Did, thread: AtUri): Map<String, JsonObject> {
         val records =
             when (val read = clients.spaces.listAllRecords(clubDiscussionSpace(club), club, Nsid.CLUB_PIN, PIN_PAGE)) {
                 is SpaceRead.Found -> read.value
@@ -298,8 +302,9 @@ class ClubDiscussionRepository(
                 SpaceRead.NoAccess -> throw XrpcException(FORBIDDEN, NOT_AUTHORIZED, "$club's discussions refused the athlete")
             }
         return records
-            .filter { record -> record.value?.let { AtJson.decodeOrNull(ClubPinRecord.serializer(), it) }?.subject?.uri == thread }
-            .map { it.rkey }
+            .mapNotNull { record -> record.value?.let { record.rkey to it } }
+            .filter { (_, value) -> AtJson.decodeOrNull(ClubPinRecord.serializer(), value)?.subject?.uri == thread }
+            .toMap()
     }
 
     private suspend fun requirePinScope(club: Did) {

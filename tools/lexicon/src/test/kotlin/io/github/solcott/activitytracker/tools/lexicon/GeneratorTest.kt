@@ -57,6 +57,67 @@ class GeneratorTest {
         return Generator(LexiconSet.load(dir), overrides).files().joinToString("\n") { it.toString() }
     }
 
+    /** Each generated top-level type's code by its simple name, with [defs] as overrides and [keep] as `keepUnknownFields`. */
+    private fun generateByType(defs: String = "{}", keep: String = "[\"com.example\"]"): Map<String, String> {
+        val overrides =
+            Overrides.parse(
+                """{"packages": {"com.example": "com.example"}, "generated": ["com.example"], "keepUnknownFields": $keep, "defs": $defs}""",
+            )
+        return Generator(LexiconSet.load(dir), overrides).files().associate { it.name to it.toString() }
+    }
+
+    private fun keepsUnknown(code: String?): Boolean = code != null && "unknownFields" in code
+
+    @Test
+    fun `records in a listed namespace and the objects they reach keep unknown fields`() {
+        lexicon(
+            "com.example.run",
+            """{"main": {"type": "record", "key": "tid", "record": {"type": "object", "properties": {""" +
+                """"lap": {"type": "ref", "ref": "com.example.defs#lap"}, """ +
+                """"splits": {"type": "array", "items": {"type": "ref", "ref": "com.example.defs#split"}}, """ +
+                """"media": {"type": "union", "refs": ["com.example.defs#photo"]}}}}}""",
+        )
+        lexicon(
+            "com.example.defs",
+            """{"lap": {"type": "object", "properties": {"n": {"type": "integer"}, "pace": {"type": "ref", "ref": "#pace"}}}, """ +
+                """"pace": {"type": "object", "properties": {"s": {"type": "integer"}}}, """ +
+                """"split": {"type": "object", "properties": {"m": {"type": "integer"}}}, """ +
+                """"photo": {"type": "object", "properties": {"alt": {"type": "string"}}}, """ +
+                """"runView": {"type": "object", "properties": {"uri": {"type": "string"}}}}""",
+        )
+        val types = generateByType()
+        listOf("RunRecord", "Lap", "Pace", "Split", "Photo").forEach { assertTrue(keepsUnknown(types[it]), "$it: ${types.keys}") }
+        assertTrue(!keepsUnknown(types["RunView"]), types["RunView"])
+    }
+
+    @Test
+    fun `records outside the listed namespaces keep only what their override says`() {
+        lexicon(
+            "com.example.run",
+            """{"main": {"type": "record", "key": "tid", "record": {"type": "object", "properties": {"a": {"type": "string"}}}}}""",
+        )
+        assertTrue(!keepsUnknown(generateByType(keep = "[]")["RunRecord"]))
+        val kept = generateByType("""{"com.example.run": {"keepUnknownFields": true, "reason": "Other apps add fields."}}""", "[]")
+        assertTrue(keepsUnknown(kept["RunRecord"]))
+    }
+
+    @Test
+    fun `a record opted out keeps nothing`() {
+        lexicon(
+            "com.example.run",
+            """{"main": {"type": "record", "key": "tid", "record": {"type": "object", "properties": {"a": {"type": "string"}}}}}""",
+        )
+        val types = generateByType("""{"com.example.run": {"keepUnknownFields": false, "reason": "Only ever created, never edited."}}""")
+        assertTrue(!keepsUnknown(types["RunRecord"]))
+    }
+
+    @Test
+    fun `an opt-out needs a reason`() {
+        assertFailsWith<IllegalArgumentException> {
+            Overrides.parse("""{"keepUnknownFields": ["com.example"], "defs": {"com.example.run": {"keepUnknownFields": false}}}""")
+        }
+    }
+
     @Test
     fun `a def a hand-written union lists writes its type`() {
         lexicon("com.example.view", """{"main": {"type": "object", "properties": {"a": {"type": "string"}}}}""")

@@ -330,7 +330,8 @@ private fun Subject(subject: ReviewSubject) {
                 }
             }
             is ReviewSubject.Member ->
-                subject.actor?.let { PersonRow(it, onClick = null) } ?: Text(subject.did, style = MaterialTheme.typography.bodyLarge)
+                subject.actor?.let { PersonRow(it, onClick = null) }
+                    ?: Text(ClubModerationTexts.unknownAccount.string(), style = MaterialTheme.typography.bodyLarge)
             is ReviewSubject.Unavailable ->
                 Text(
                     ClubModerationTexts.unavailable(subject.kind).string(),

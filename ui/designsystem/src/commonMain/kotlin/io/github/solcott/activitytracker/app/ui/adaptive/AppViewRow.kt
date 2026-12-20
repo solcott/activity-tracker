@@ -68,12 +68,14 @@ fun AppViewRow(
             space = -PILL_GAP,
         ) {
             labels.forEachIndexed { index, label ->
+                val source = rememberFocusRingSource()
                 SegmentedButton(
                     selected = index == selected,
                     onClick = { onSelect(index) },
                     shape = CircleShape,
+                    interactionSource = source,
                     modifier =
-                        Modifier.handCursor().onPlaced { placed ->
+                        Modifier.handCursor().focusRing(source, CircleShape).onPlaced { placed ->
                             val x = placed.positionInParent().x.toInt()
                             bounds[index] = x to x + placed.size.width
                         },

@@ -7,10 +7,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
@@ -22,13 +25,15 @@ import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
  */
 @Composable
 fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val clip = remember { FocusRingClip(CardCorner) }
     Surface(
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().onPlaced { clip.coordinates = it },
         shape = CardShape,
         color = AppCardColors.container,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalFocusRingClip provides clip, content)
+    }
 }
 
 /**
@@ -37,9 +42,11 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
  */
 @Composable
 fun AppCard(onClick: () -> Unit, modifier: Modifier = Modifier, onClickLabel: String? = null, content: @Composable () -> Unit) {
+    val clip = remember { FocusRingClip(CardCorner) }
     Surface(
         modifier
             .fillMaxWidth()
+            .onPlaced { clip.coordinates = it }
             .clip(CardShape)
             .clickable(
                 interactionSource = null,
@@ -52,8 +59,9 @@ fun AppCard(onClick: () -> Unit, modifier: Modifier = Modifier, onClickLabel: St
         shape = CardShape,
         color = AppCardColors.container,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalFocusRingClip provides clip, content)
+    }
 }
 
 /**
@@ -72,4 +80,5 @@ object AppCardColors {
         get() = if (LocalDarkTheme.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
 }
 
-private val CardShape = RoundedCornerShape(16.dp)
+private val CardCorner = 16.dp
+private val CardShape = RoundedCornerShape(CardCorner)

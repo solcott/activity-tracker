@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -234,21 +235,31 @@ class ProfileSaves(
                 val now = current.getValue(tier)
                 val target = final.getValue(tier)
                 val leaving = DetailGroup.entries.filter { it.isSet(now) && !it.isSet(target) && it.isSet(all) }
-                val first = leaving.fold(target) { acc, group -> group.copy(now, acc) }
-                if (first != now && first != ProfileDetails()) clients.tiers.put(tier, first) else now
+                val first = kept(tier, leaving.fold(target) { acc, group -> group.copy(now, acc) })
+                if (first != now && !first.isEmpty()) clients.tiers.put(tier, first) else now
             }
         }
 
         suspend fun trim(written: Map<String, ProfileDetails>) {
             for (tier in AthleteSpaces.TIERS) {
-                val target = final.getValue(tier)
+                val target = kept(tier, final.getValue(tier))
                 when {
                     target == written.getValue(tier) -> Unit
-                    target == ProfileDetails() -> clients.tiers.delete(tier)
+                    target.isEmpty() -> clients.tiers.delete(tier)
                     else -> clients.tiers.put(tier, target)
                 }
             }
         }
+
+        /**
+         * [details] with the fields [tier]'s stored details hold that this version doesn't know, so a save drops none and they stay in that
+         * tier (data/outbox); compared with what's stored, it differs only in what this version knows.
+         */
+        private fun kept(tier: String, details: ProfileDetails): ProfileDetails =
+            AtJson.keepingUnknown(ProfileDetails.serializer(), details, current.getValue(tier))
+
+        /** No detail this version knows: what's left would be only fields it doesn't. */
+        private fun ProfileDetails.isEmpty(): Boolean = copy(unknownFields = JsonObject(emptyMap())) == ProfileDetails()
     }
 
     private fun newRecord(): JsonObject =

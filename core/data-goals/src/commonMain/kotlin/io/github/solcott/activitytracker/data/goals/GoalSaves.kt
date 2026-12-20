@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.skipping
 import io.github.solcott.activitytracker.lexicon.app.unskipping
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -123,7 +124,9 @@ class GoalSaves(db: AppDatabase, private val clients: SessionClients, private va
         }
         val record =
             if (change is GoalChange.Put) {
-                AtJson.decodeOrNull(GoalRecord.serializer(), change.record) ?: return
+                val put = AtJson.decodeOrNull(GoalRecord.serializer(), change.record) ?: return
+                // An edit built from the form keeps the fields another version or app wrote to the stored goal (data/outbox).
+                AtJson.keepingUnknown(GoalRecord.serializer(), put, storedRecord(payload.rkey, places))
             } else {
                 // A change to a goal deleted meanwhile (here or on another device) has nothing left to change.
                 storedRecord(payload.rkey, places)?.let(change::applyTo) ?: return

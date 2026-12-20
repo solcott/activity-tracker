@@ -22,6 +22,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -61,12 +63,15 @@ class ClubDiscussionSerializationTest {
     }
 
     @Test
-    fun threadOmitsWhatItLacksAndIgnoresUnknownFields() {
+    fun threadOmitsWhatItLacksAndKeepsUnknownFields() {
         val bare = ClubThreadRecord(title = "Kit swap", createdAt = at)
         val json = AtJson.encodeToJsonElement(ClubThreadRecord.serializer(), bare).jsonObject
         for (key in listOf("text", "facets", "images", "embed")) assertFalse(key in json, key)
         val text = """{"${'$'}type":"${Nsid.CLUB_THREAD}","title":"Kit swap","createdAt":"2026-12-04T07:00:00Z","poll":{"options":[]}}"""
-        assertEquals(bare, AtJson.decodeFromString(ClubThreadRecord.serializer(), text))
+        val decoded = AtJson.decodeFromString(ClubThreadRecord.serializer(), text)
+        // A field another version wrote is kept, so an edit writes it back (data/outbox).
+        assertEquals(bare, decoded.copy(unknownFields = JsonObject(emptyMap())))
+        assertEquals(JsonObject(mapOf("options" to JsonArray(emptyList()))), decoded.unknownFields["poll"])
     }
 
     @Test

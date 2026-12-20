@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.community.MAX_NAME_GRAPHEMES
 import io.github.solcott.activitytracker.lexicon.community.of
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.graphemeCount
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
@@ -276,7 +277,9 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
                     r.copy(course = r.course.mapNotNull { ref -> ref.takeIf { it.cid.value.isNotEmpty() } ?: stored[ref.uri] })
                 }
             val details = detailsRecord(draft.copy(route = route, race = race), target.seriesId ?: storedDetails?.seriesId, now)
-            put(club, target.rkey, event, details.copy(createdAt = storedDetails?.createdAt ?: now))
+            // The fields another version or app wrote stay (data/outbox).
+            val kept = AtJson.keepingUnknown(ClubEventDetailsRecord.serializer(), details, storedDetails)
+            put(club, target.rkey, event, kept.copy(createdAt = storedDetails?.createdAt ?: now))
         }
         return editing.uri
     }

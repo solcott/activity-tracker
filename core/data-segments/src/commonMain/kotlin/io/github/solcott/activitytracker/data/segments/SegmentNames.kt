@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.segments
 import androidx.compose.runtime.Immutable
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
@@ -43,6 +44,7 @@ import io.github.solcott.activitytracker.lexicon.app.mapPost
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -165,13 +167,17 @@ class SegmentNames(
     /** Renames the athlete's open [proposal] on [segment] to [name], which clears its votes. */
     suspend fun edit(segment: AtUri, proposal: AtUri, name: String) {
         val now = clock.now()
-        write(segment, { it.withProposal(proposal) { change -> change.copy(name = name, editedAt = now) } }) {
-            writer.put(
-                Nsid.FEED_SEGMENT_NAME_PROPOSAL,
-                requireNotNull(proposal.rkey),
+        val rkey = requireNotNull(proposal.rkey)
+        // The fields another version or app wrote stay (data/outbox): read as stored when online, else lost with this rename.
+        val stored = runSuspendCatching { clients.readOwn(Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey, null) }.getOrNull()
+        val record =
+            AtJson.keepingUnknown(
                 SegmentNameProposalRecord.serializer(),
                 SegmentNameProposalRecord(segment, name = name, createdAt = now),
+                stored,
             )
+        write(segment, { it.withProposal(proposal) { change -> change.copy(name = name, editedAt = now) } }) {
+            writer.put(Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey, SegmentNameProposalRecord.serializer(), record)
         }
     }
 

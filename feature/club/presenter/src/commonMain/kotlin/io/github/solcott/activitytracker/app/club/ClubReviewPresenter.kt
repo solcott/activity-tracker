@@ -101,7 +101,10 @@ fun ClubReviewPresenter(
             val did = clubDid
             val report = current
             if (did == null || report == null) flowOf()
-            else outcomeFlow { ReviewDetails.of(did, report, moderation.history(did, report.subject), rules) { profileOf(profiles, it) } }
+            else
+                outcomeFlow {
+                    ReviewDetails.of(did, report, moderation.history(did, report.subject), rules) { profileOf(profiles, clubs, it) }
+                }
         }
 
     fun next(wasAnswered: Boolean) {
@@ -214,11 +217,15 @@ private fun openReportOf(view: ModSubjectView): OpenReport =
 
 private fun authorOf(report: OpenReport): Did = report.author?.let(::Did) ?: ClubModerationRepository.authorOf(report.subject)
 
-private suspend fun profileOf(profiles: ProfileRepository, did: Did): ProfileViewBasic? = runSuspendCatching {
-    profiles.profile(did.value)
-}
-    .getOrNull()
-    ?.let { ProfileViewBasic(did = it.did, handle = it.handle, displayName = it.displayName, avatar = it.avatar) }
+/**
+ * [did]'s profile as the AppView serves it, else, for an account it doesn't serve (no profile here, or not an athlete), just its verified
+ * handle, so a review names the account rather than showing its DID; null when neither is known.
+ */
+private suspend fun profileOf(profiles: ProfileRepository, clubs: ClubRepository, did: Did): ProfileViewBasic? =
+    runSuspendCatching { profiles.profile(did.value) }
+        .getOrNull()
+        ?.let { ProfileViewBasic(did = it.did, handle = it.handle, displayName = it.displayName, avatar = it.avatar) }
+        ?: clubs.verifiedHandle(did)?.let { ProfileViewBasic(did = did, handle = it) }
 
 /** The URI of the rule [ReviewDetail.citedRule] names, so Take down starts with it chosen. */
 private fun ReviewDetail.citedRuleUri(rules: List<ClubRuleView>): String? = citedRule?.let { title ->

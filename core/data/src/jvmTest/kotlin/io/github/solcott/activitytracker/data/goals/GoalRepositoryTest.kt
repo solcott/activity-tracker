@@ -217,6 +217,19 @@ class GoalRepositoryTest {
     }
 
     @Test
+    fun anEditFromTheFormKeepsFieldsAnotherVersionWrote() = runTest {
+        // data/outbox: the form builds the goal whole, so the stored record's unknown fields are carried onto it when sent.
+        store(Visibility.SELF)
+        val stored = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.GOAL_GOAL}/$rkey")
+        pds.stored.getValue(Visibility.SELF)["${Nsid.GOAL_GOAL}/$rkey"] = JsonObject(stored + ("future" to JsonPrimitive("kept")))
+        goals().edit(view(Visibility.SELF), weekly.copy(name = "Run 50 km a week"))
+        send()
+        val sent = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.GOAL_GOAL}/$rkey").jsonObject
+        assertEquals(JsonPrimitive("Run 50 km a week"), sent["name"])
+        assertEquals(JsonPrimitive("kept"), sent["future"])
+    }
+
+    @Test
     fun theMarkPreviewAsksForTheSubjectAndSegment() = runTest {
         pds.appViewAnswers[GetMarkPreview.NSID] =
             AtJson.encodeToString(
