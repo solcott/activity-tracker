@@ -25,6 +25,11 @@ data class Overrides(
     val generated: List<String> = emptyList(),
     /** Per def (`nsid` or `nsid#def`), what differs. */
     val defs: Map<String, DefOverride> = emptyMap(),
+    /**
+     * The object (a qualified name) the record validator's schemas for this file's namespaces are written to (data/record-validation), or
+     * null to write none. Not joined from dependencies: each module writes its own.
+     */
+    val schemas: String? = null,
     /** The namespace prefixes these overrides own, once joined with their dependencies'; null when they own all of [packages]. */
     @Transient val owned: Set<String>? = null,
     /** Where these overrides were read from, for messages. */
@@ -74,6 +79,7 @@ data class Overrides(
                 packages = all.flatMap { it.packages.entries }.associate { it.key to it.value },
                 generated = all.flatMap { it.generated },
                 defs = all.flatMap { it.defs.entries }.associate { it.key to it.value },
+                schemas = schemas,
                 owned = packages.keys,
                 source = source,
             )

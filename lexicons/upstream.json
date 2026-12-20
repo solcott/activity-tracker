@@ -575,6 +575,38 @@
       }
     },
     {
+      "id": "interop-tests",
+      "name": "atproto interop tests (lexicon record data)",
+      "repo": "https://github.com/bluesky-social/atproto-interop-tests",
+      "pin": "056e5741bb330757205d6b16db5266fffcae937b",
+      "license": "CC0-1.0",
+      "into": "core/lexicon-atproto/src/jvmTest/resources/interop-tests/",
+      "vendor": [
+        {
+          "from": "lexicon/record-data-valid.json",
+          "to": "core/lexicon-atproto/src/jvmTest/resources/interop-tests/lexicon/record-data-valid.json",
+          "sha256": "f8f700e93244c818cdeb87ee5f550fe7627c400f64adb85777e697407f66e0d5"
+        },
+        {
+          "from": "lexicon/record-data-invalid.json",
+          "to": "core/lexicon-atproto/src/jvmTest/resources/interop-tests/lexicon/record-data-invalid.json",
+          "sha256": "993f4ac90ae00c5feeef2a58a9d9734ebb7fd61e5a0ca595db1ecce52b499d2f"
+        },
+        {
+          "from": "lexicon/catalog/record.json",
+          "to": "core/lexicon-atproto/src/jvmTest/resources/interop-tests/lexicon/catalog/record.json",
+          "sha256": "d9513607eab8ca8d205f87ce3c9dffac363c8d3fec839c064f4d52a362f30b9a"
+        }
+      ],
+      "watch": {
+        "paths": [
+          "lexicon/record-data-valid.json",
+          "lexicon/record-data-invalid.json",
+          "lexicon/catalog/record.json"
+        ]
+      }
+    },
+    {
       "id": "pds",
       "name": "atproto PDS",
       "repo": "https://github.com/bluesky-social/pds",

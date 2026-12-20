@@ -661,6 +661,28 @@ object Nsid {
     const val FORMY_ACTIVITY = AtprotoNsid.FORMY_ACTIVITY
     const val LABEL_RECORD = AtprotoNsid.LABEL_RECORD
 
+    /**
+     * Record collections the app and the segment importer write, in repos or spaces (data/record-validation): every one of ours, and the
+     * upstream ones a club, its calendar, its moderation and the for-my mirror write. The client's record gate refuses any other, and each
+     * has a record schema (`RecordSchemasTest`).
+     */
+    val writtenCollections: List<String> by lazy {
+        AppCollections.records +
+            listOf(
+                CALENDAR_EVENT,
+                CALENDAR_RSVP,
+                FORMY_ACTIVITY,
+                LABEL_RECORD,
+                ATGRP_ABOUT,
+                ATGRP_CONFIG,
+                ATGRP_CONFIRMATION,
+                ATGRP_INVITE,
+                ATGRP_MEMBERSHIP,
+                ATGRP_ROLE,
+                ATGRP_RULE,
+            )
+    }
+
     /** Record collections the AppView indexes (used as the Jetstream `wantedCollections` filter). */
     val indexedCollections =
         listOf(

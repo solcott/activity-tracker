@@ -16,6 +16,8 @@ kotlin {
             // @Immutable on the identifiers the UI renders. Annotation-only, so harmless on the AppView classpath.
             api(libs.compose.runtime.annotation)
             api(libs.kotlinx.serialization.json)
+            // The record validator's schemas ship deflated (SchemaJson); the web bundle has it already for activity files.
+            implementation(libs.kmp.zlib)
         }
         // The drift check (LexiconMirrorTest, dev/lexicon-mirror) compares the upstream lexicons with this module's types.
         jvmTest.dependencies { implementation(projects.toolsLexicon) }

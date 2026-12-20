@@ -30,6 +30,7 @@
     "org.atgrp",
     "space.for-my"
   ],
+  "schemas": "io.github.solcott.activitytracker.lexicon.validation.AtprotoSchemas",
   "defs": {
     "community.lexicon.calendar.collection": {
       "kotlin": "CalendarCollectionSpaceType",

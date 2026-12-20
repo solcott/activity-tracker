@@ -14,6 +14,7 @@
     "app.activitytracker.place",
     "app.activitytracker.space"
   ],
+  "schemas": "io.github.solcott.activitytracker.lexicon.app.AppSchemas",
   "defs": {
     "app.activitytracker.feed.route": {
       "fields": {

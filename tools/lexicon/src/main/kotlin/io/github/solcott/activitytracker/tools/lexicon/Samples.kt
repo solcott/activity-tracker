@@ -8,10 +8,11 @@ import kotlinx.serialization.json.buildJsonObject
 
 /**
  * The least JSON a lexicon object allows: only its required fields, each the simplest valid value of its type (a string of its format, the
- * first known value, the minimum, an empty array, an unknown member of an open union). A Kotlin type that can't decode it reads stricter
- * than the lexicon.
+ * first known value, the minimum, an array of as few items as it allows, a blob of a type it accepts, an unknown member of an open union).
+ * A Kotlin type that can't decode it reads stricter than the lexicon. The record validator's tests (`RecordEdgesTest`,
+ * data/record-validation) check it passes.
  */
-internal class Samples(private val lexicons: LexiconSet) {
+class Samples(private val lexicons: LexiconSet) {
     /** A record of [nsid] whose record object is [obj]. */
     fun of(obj: LexType.Obj, nsid: String): JsonObject = objectAt(obj, nsid, nsid, depth = 0)
 
@@ -30,8 +31,9 @@ internal class Samples(private val lexicons: LexiconSet) {
             is LexType.Str -> JsonPrimitive(string(type))
             is LexType.Integer -> JsonPrimitive(maxOf(type.minimum ?: 0, 0).coerceAtMost(type.maximum ?: Long.MAX_VALUE))
             is LexType.Bool -> JsonPrimitive(false)
-            is LexType.Array -> JsonArray(emptyList())
-            is LexType.Blob -> BLOB
+            // As few items as it takes: none, or its minimum of the least item.
+            is LexType.Array -> JsonArray(List(type.minLength ?: 0) { value(type.items, nsid, depth + 1) })
+            is LexType.Blob -> blob(type)
             is LexType.CidLink -> JsonObject(mapOf("\$link" to JsonPrimitive(CID)))
             is LexType.Unknown -> JsonObject(emptyMap())
             // An open union takes a member no one knows; a closed one refuses that, so it takes its first member.
@@ -62,6 +64,13 @@ internal class Samples(private val lexicons: LexiconSet) {
             val property = obj.properties[name] ?: continue
             put(name, value(property, nsid, depth + 1))
         }
+    }
+
+    /** A blob of a type it accepts: its first, an image wildcard as WebP, else a WebP image. */
+    private fun blob(type: LexType.Blob): JsonObject {
+        val accepted = type.accept?.firstOrNull()?.takeUnless { it == "*/*" }
+        val mime = accepted?.let { if (it.endsWith("/*")) it.removeSuffix("*") + "webp" else it } ?: "image/webp"
+        return JsonObject(BLOB + ("mimeType" to JsonPrimitive(mime)))
     }
 
     private fun string(type: LexType.Str): String =

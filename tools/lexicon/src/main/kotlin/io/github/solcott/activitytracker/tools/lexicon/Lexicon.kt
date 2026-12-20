@@ -27,6 +27,9 @@ sealed interface LexType {
         val maxGraphemes: Int? = null,
         val default: String? = null,
         override val description: String? = null,
+        val minLength: Int? = null,
+        val minGraphemes: Int? = null,
+        val const: String? = null,
     ) : LexType
 
     data class Integer(
@@ -34,16 +37,26 @@ sealed interface LexType {
         val maximum: Long? = null,
         val default: Long? = null,
         override val description: String? = null,
+        val enum: List<Long>? = null,
+        val const: Long? = null,
     ) : LexType
 
-    data class Bool(val default: Boolean? = null, override val description: String? = null) : LexType
+    data class Bool(val default: Boolean? = null, override val description: String? = null, val const: Boolean? = null) : LexType
+
+    /** `bytes`, written `{"$bytes": base64}`; its lengths count decoded bytes. */
+    data class Bytes(val minLength: Int? = null, val maxLength: Int? = null, override val description: String? = null) : LexType
 
     /** A ref as written, `#def` or `nsid#def` or `nsid`. */
     data class Ref(val ref: String, override val description: String? = null) : LexType
 
     data class Union(val refs: List<String>, val closed: Boolean = false, override val description: String? = null) : LexType
 
-    data class Array(val items: LexType, val maxLength: Int? = null, override val description: String? = null) : LexType
+    data class Array(
+        val items: LexType,
+        val maxLength: Int? = null,
+        override val description: String? = null,
+        val minLength: Int? = null,
+    ) : LexType
 
     data class Obj(
         val properties: Map<String, LexType>,
@@ -104,7 +117,7 @@ internal object LexiconParser {
         return LexiconDoc(id, defs.mapValues { (name, def) -> type(def, "$path#$name") }, path)
     }
 
-    @Suppress("ThrowsCount") // Each malformed shape names itself.
+    @Suppress("ThrowsCount", "LongMethod") // Each malformed shape names itself; one branch per lexicon type.
     private fun type(element: JsonElement, where: String): LexType {
         val json = element as? JsonObject ?: throw LexiconParseException("$where: not an object")
         val description = json.string("description")
@@ -118,9 +131,29 @@ internal object LexiconParser {
                     maxGraphemes = json.int("maxGraphemes"),
                     default = json.string("default"),
                     description = description,
+                    minLength = json.int("minLength"),
+                    minGraphemes = json.int("minGraphemes"),
+                    const = json.string("const"),
                 )
-            "integer" -> LexType.Integer(json.long("minimum"), json.long("maximum"), json.long("default"), description)
-            "boolean" -> LexType.Bool((json["default"] as? JsonPrimitive)?.booleanOrNull, description)
+            "integer" ->
+                LexType.Integer(
+                    json.long("minimum"),
+                    json.long("maximum"),
+                    json.long("default"),
+                    description,
+                    enum =
+                        (json["enum"] as? JsonArray)?.map {
+                            (it as? JsonPrimitive)?.longOrNull ?: throw LexiconParseException("$where: enum holds $it, not an integer")
+                        },
+                    const = json.long("const"),
+                )
+            "boolean" ->
+                LexType.Bool(
+                    (json["default"] as? JsonPrimitive)?.booleanOrNull,
+                    description,
+                    const = (json["const"] as? JsonPrimitive)?.booleanOrNull,
+                )
+            "bytes" -> LexType.Bytes(json.int("minLength"), json.int("maxLength"), description)
             "ref" -> LexType.Ref(json.string("ref") ?: throw LexiconParseException("$where: ref without a ref"), description)
             "union" ->
                 LexType.Union(
@@ -133,6 +166,7 @@ internal object LexiconParser {
                     type(json["items"] ?: throw LexiconParseException("$where: array without items"), "$where[]"),
                     json.int("maxLength"),
                     description,
+                    minLength = json.int("minLength"),
                 )
             "object",
             "params" -> obj(json, where)

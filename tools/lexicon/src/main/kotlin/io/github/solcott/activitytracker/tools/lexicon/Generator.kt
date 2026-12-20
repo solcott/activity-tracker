@@ -74,6 +74,10 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         dir.deleteRecursively()
         dir.mkdirs()
         files.filter { it.packageName in owned }.forEach { it.writeTo(dir) }
+        val schemas = SchemaWriter(lexicons, overrides)
+        val schemaFile = schemas.file()
+        check(schemas.problems.isEmpty()) { schemas.problems.joinToString("\n") }
+        schemaFile?.writeTo(dir)
         detektConfig?.apply { parentFile.mkdirs() }?.writeText(detektTypes(files))
     }
 
