@@ -91,6 +91,8 @@ class PublishTest {
         } else if (id.startsWith("draper-")) {
             """{"id":"$id","sport":"ride","name":"Oak Vista","line":"line-$id","source":"agency","license":"CC-BY-4.0",""" +
                 """"attribution":"Draper City GIS Division"}"""
+        } else if (id.startsWith("long-")) {
+            """{"id":"$id","sport":"ride","name":"${"Long ".repeat(25)}","line":"line-$id","source":"osm","license":"ODbL-1.0"}"""
         } else if (id.startsWith("usfs-")) {
             """{"id":"$id","sport":"hike","name":"Trail $id","line":"line-$id","source":"agency","license":"CC0-1.0",""" +
                 """"attribution":"USDA Forest Service"}"""
@@ -329,6 +331,16 @@ class PublishTest {
         val result = publish(clients, "us-vermont", clock)
         assertEquals(500, assertIs<XrpcException>(result.stoppedBy).status)
         assertEquals(emptyList(), result.published + result.present)
+        assertEquals(emptySet(), keys)
+    }
+
+    @Test
+    fun aCandidateItsLexiconRefusesStopsTheRunNamingItBeforeAnythingIsWritten() = runTest {
+        appView(listOf("c1", "long-1"))
+        val result = publish(clients, "us-vermont", clock)
+        val refused = assertIs<RepoWriter.InvalidDraft>(result.stoppedBy)
+        assertEquals("long-1", refused.rkey)
+        assertEquals("name", refused.violation.path)
         assertEquals(emptySet(), keys)
     }
 

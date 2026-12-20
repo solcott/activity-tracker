@@ -14,8 +14,23 @@ import kotlinx.serialization.json.JsonPrimitive
 class RepoWriterTest {
     private val fake = FakeServices()
 
+    /** A segment whose line is [bytes] long, as its lexicon allows. */
     private fun draft(rkey: String, bytes: Int = 10) =
-        Draft(Nsid.FEED_SEGMENT, rkey, JsonObject(mapOf("x" to JsonPrimitive("a".repeat(bytes)))))
+        Draft(
+            Nsid.FEED_SEGMENT,
+            rkey,
+            JsonObject(
+                mapOf(
+                    "${'$'}type" to JsonPrimitive(Nsid.FEED_SEGMENT),
+                    "name" to JsonPrimitive("Trail $rkey"),
+                    "sport" to JsonPrimitive("ride"),
+                    "line" to JsonPrimitive("a".repeat(bytes)),
+                    "source" to JsonPrimitive("osm"),
+                    "license" to JsonPrimitive("ODbL-1.0"),
+                    "createdAt" to JsonPrimitive("2026-10-21T12:00:00Z"),
+                ),
+            ),
+        )
 
     @Test
     fun aCommitHoldsAtMostAHundredRecords() {

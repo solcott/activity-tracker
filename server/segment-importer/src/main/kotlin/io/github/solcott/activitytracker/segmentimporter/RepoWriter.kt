@@ -3,8 +3,10 @@ package io.github.solcott.activitytracker.segmentimporter
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.RecordSchemas
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
+import io.github.solcott.activitytracker.lexicon.validation.RecordViolation
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -35,11 +37,13 @@ internal class RepoWriter(
      * held key, after reporting what landed before it.
      */
     suspend fun create(repo: Did, drafts: List<Draft>, done: (Draft, created: Boolean) -> Unit) {
+        requireValid(drafts)
         for (batch in batches(drafts)) createBatch(repo, batch, done)
     }
 
     /** Rewrites [drafts], records [repo] already holds. Throws the first error, keeping the commits before it. */
     suspend fun update(repo: Did, drafts: List<Draft>) {
+        requireValid(drafts)
         for (batch in batches(drafts)) commit(repo, batch.map { ApplyWrites.update(it.collection, it.rkey, it.value) })
     }
 
@@ -48,6 +52,7 @@ internal class RepoWriter(
      * commit, the create first, [MAX_WRITES] writes to a commit. Throws the first error, keeping the commits before it.
      */
     suspend fun move(repo: Did, from: String, drafts: List<Draft>) {
+        requireValid(drafts)
         for (batch in batches(drafts).flatMap { it.chunked(MAX_WRITES / 2) }) {
             commit(repo, batch.flatMap { listOf(ApplyWrites.create(it.collection, it.rkey, it.value), ApplyWrites.delete(from, it.rkey)) })
         }
@@ -75,8 +80,21 @@ internal class RepoWriter(
 
     private suspend fun commit(repo: Did, writes: List<ApplyWrites.Write>) {
         pacer.await()
-        pds.procedure(ApplyWrites.method, ApplyWrites.Input(repo, writes))
+        // Checked above against our lexicons, which no PDS resolves yet: asking it to validate would refuse them.
+        pds.procedure(ApplyWrites.method, ApplyWrites.Input(repo, writes, validate = false))
     }
+
+    /** The importer's records answer to their lexicons (data/record-validation): a draft that doesn't is a bug, so nothing is written. */
+    private fun requireValid(drafts: List<Draft>) {
+        for (draft in drafts) {
+            val violation = RecordSchemas.schemas.validate(draft.collection, draft.value) ?: continue
+            throw InvalidDraft(draft.rkey, violation)
+        }
+    }
+
+    /** A draft its lexicon refuses: [rkey] names the candidate (or the record) it was built from, and [violation] what it breaks. */
+    class InvalidDraft(val rkey: String, val violation: RecordViolation) :
+        IllegalStateException("Candidate $rkey doesn't fit its lexicon ($violation): nothing more was written")
 
     companion object {
         /**
