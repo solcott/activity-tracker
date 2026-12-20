@@ -10,13 +10,15 @@ The atproto product guidelines (atproto.com/guides/product-guidelines) set out w
 - **A review skill.** `atproto-guidelines-review` reads a diff or a set of modules against the rule and the guides the upstream watch tracks, and reports each departure with file:line and the guideline. It's report-only, like `reuse-audit`.
 - **Lexicon reuse before definition.** The `lexicon-change` skill and the `lexicon-auditor` agent gain a first step for a new record or field: look for an existing lexicon that fits (Lexicon Community, for-my.space, the Atmosphere Groups spec, Bluesky, Lexicon Garden), then extend it, and only then define our own, with the reason in the lexicon's description.
 - **Mechanical checks where a guideline is mechanical.**
-  - A detekt rule, `ShowHandlesNotDids`, flags a UI composable or SwiftUI-bound state that displays a `Did`'s string rather than the actor's handle or name.
+  - A detekt rule, `ShowHandlesNotDids`, flags a UI composable or SwiftUI-bound state that displays a `Did`'s string rather than the actor's handle or name. Its one known violation is fixed here, not baselined: club review falls back to a member's raw DID when their profile is missing (`ClubReviewScreen.kt:188`, `ClubReviewUi.kt:333`, `ClubReviewView.swift:249`), and shows their verified handle instead, or "Unknown account" when there is none. The Account page's folded "Technical details" DID is deliberate and allowed.
   - A test over the OAuth scopes fails when a requested scope is broader than its list allows (`transition:*` once `oauth-permission-sets` lands; the allowed list until then).
   - A lexicon check fails on a closed union (`closed: true`) in our own lexicons, so other apps can always add members.
   - A lexicon check fails when an image def in our own lexicons (an object holding an image blob that people see) has no `alt` property; decorative images (avatars, banners) are listed as exceptions with a reason.
 - **The guides the rule cites are watched.** It relies on `track-upstream-lexicons`' guide entries, so a changed guideline shows up in the weekly issue and the rule is updated by hand.
 
-Out of scope: fixing the gaps themselves (each is its own change: `oauth-permission-sets`, `lexicon-record-validation`, `sign-in-handle-typeahead`, `bluesky-graph-and-profile-reuse`, `photo-alt-text`, `shareable-link-previews`, `community-lexicon-reuse`); our own namespace and publishing our lexicons (BACKLOG).
+- **The rule also covers what the second review found.** Records the client rewrites keep unknown fields (`preserve-unknown-record-fields`, which brings its own mirror check), colour contrast and keyboard use (`theme-contrast-and-keyboard`, with its own tests), and moderation reports having an owner (`moderation-report-handling`). The rule states each and points to its check.
+
+Out of scope: fixing the gaps themselves (each is its own change: `oauth-permission-sets`, `lexicon-record-validation`, `sign-in-handle-typeahead`, `bluesky-graph-and-profile-reuse`, `photo-alt-text`, `shareable-link-previews`, `community-lexicon-reuse`, `preserve-unknown-record-fields`, `theme-contrast-and-keyboard`, `moderation-report-handling`); our own namespace and publishing our lexicons (BACKLOG, and the production blocker in `docs/runbooks/appview-production.md`), which also gates turning permission sets on in release builds and sending `validate=true`.
 
 ## Design round
 
