@@ -9,6 +9,7 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.SingleFlight
+import io.github.solcott.activitytracker.app.edit.PhotoReminder
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.segment.PathScreen
@@ -104,6 +105,7 @@ internal fun rememberClubTrails(
     signIn: ClubSignIn,
     flights: SingleFlight,
     clock: Clock,
+    reminder: PhotoReminder = PhotoReminder.Off,
 ): ClubTrails {
     val zone = remember { TimeZones.device() }
     val steward = ClubStewardTexts.isActive(club?.stewardship)
@@ -234,6 +236,7 @@ internal fun rememberClubTrails(
                 surface = TrailStatusSheet.surfaceToggles(draft.tags),
                 onTrail = TrailStatusSheet.onTrailToggles(draft.tags),
                 photos = draft.photoChoices,
+                descriptions = draft.describer.state(reminder),
                 postedAs = draft.postedAs(club.basic.displayName, clock.now()),
                 posting = draft.posting,
                 needsClubSignIn = draft.needsClubSignIn,

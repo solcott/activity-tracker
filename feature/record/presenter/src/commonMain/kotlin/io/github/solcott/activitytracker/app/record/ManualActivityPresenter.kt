@@ -13,12 +13,14 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
+import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.visibility.rememberNewActivityVisibility
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
@@ -47,11 +49,13 @@ fun ManualActivityPresenter(
     defaults: ActivityDefaults,
     clock: Clock,
     auth: AuthRepository,
+    photoReminder: PhotoReminderSetting,
 ): ManualActivityState {
     val type = typeChoices.produce(ActivityType(Sport.RUN))
     val gear = gearChoices.produce(type.selected)
     val title = rememberTextFieldState()
     val form = rememberDetailsForm()
+    val reminder = rememberPhotoReminder(photoReminder)
     val description = form.description
     val distance = rememberTextFieldState()
     val duration = rememberTextFieldState()
@@ -74,7 +78,7 @@ fun ManualActivityPresenter(
     return ManualActivityState(
         type.field,
         title,
-        form.fields(isDive = false),
+        form.fields(isDive = false, reminder),
         distance,
         duration,
         temperature,

@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.MarkTexts
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
@@ -32,6 +33,7 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -83,6 +85,7 @@ fun SegmentPresenter(
     units: UnitsRepository,
     amenities: AmenityRepository,
     clock: Clock,
+    photoReminder: PhotoReminderSetting,
 ): SegmentState {
     // The segment shown: the screen's, or another of its segment group chosen on the page (segments/segment-groups), swapped in place so
     // the page
@@ -142,7 +145,10 @@ fun SegmentPresenter(
 
     val timeGoal = rememberTimeGoal(goals, segment, reload.key)
     val trail = rememberTrailFields(segment, trailContributions)
-    val reports = rememberReportFields(segment, ownEfforts.data, trailReports, feed, clubs, clock) { navigator.goTo(it) }
+    val reports =
+        rememberReportFields(segment, ownEfforts.data, trailReports, feed, clubs, clock, rememberPhotoReminder(photoReminder)) {
+            navigator.goTo(it)
+        }
 
     // What's along the segment, in its direction (places/amenities): extra, so no card and no error until it loads or when it fails. Its
     // map has no camera of its own, so the card's focus frames a selected mark.

@@ -13,7 +13,9 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoDescriber
 import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
+import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.launchAction
@@ -23,6 +25,7 @@ import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.gear.GearCollection
 import io.github.solcott.activitytracker.data.gear.GearCollections
@@ -87,6 +90,7 @@ fun EditGearPresenter(
     unitsRepository: UnitsRepository,
     recentTypes: RecentActivityTypes,
     clock: Clock,
+    photoReminder: PhotoReminderSetting,
 ): EditGearState {
     val rkey = screen.rkey
     val reload = rememberReload()
@@ -118,6 +122,19 @@ fun EditGearPresenter(
     var retiredAt by rememberRetained { mutableStateOf<Instant?>(null) }
     var photo by rememberRetained { mutableStateOf<GearPhoto?>(null) }
     var photoEdit by rememberRetained { mutableStateOf<GearPhotoEdit>(GearPhotoEdit.Keep) }
+    val reminder = rememberPhotoReminder(photoReminder)
+    // One photo at most: a saved one's new description keeps its blob, a picked one's goes up with it (feed/photo-descriptions).
+    val describer = remember {
+        PhotoDescriber({ listOfNotNull(photo).map { it.alt } }) { _, alt ->
+            val now = photo?.described(alt) ?: return@PhotoDescriber
+            photo = now
+            photoEdit =
+                when (now) {
+                    is GearPhoto.Picked -> GearPhotoEdit.Replace(now.photo.toNewPhoto())
+                    is GearPhoto.Saved -> GearPhotoEdit.Describe(alt)
+                }
+        }
+    }
     var nameMissing by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiError?>(null) }
@@ -189,7 +206,7 @@ fun EditGearPresenter(
             visibility = item.visibility
             acquiredOn = record.acquiredAt?.toLocalDateTime(TimeZone.UTC)?.date
             retiredAt = record.retiredAt
-            photo = item.photoUrl?.let(GearPhoto::Saved)
+            photo = item.photoUrl?.let { GearPhoto.Saved(it, item.record.photo?.alt) }
             seedValues = values()
         }
     val changes =
@@ -278,6 +295,7 @@ fun EditGearPresenter(
         mountedOn =
             openMount?.let { mount -> parentName?.let { GearMountedOn(mount.parent.value, it, mount.from.toLocalDateTime(zone).date) } },
         photo = photo,
+        descriptions = describer.state(reminder),
         nameMissing = nameMissing && name.text.isBlank(),
         saving = flights.isRunning(SAVE) || flights.isRunning(DELETE),
         saveWaiting = saveWaiting,

@@ -123,6 +123,7 @@ class ImportBatchPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }
 

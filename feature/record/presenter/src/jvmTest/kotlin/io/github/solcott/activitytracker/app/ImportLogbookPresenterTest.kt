@@ -134,6 +134,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -194,6 +195,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", withHeartRate))
@@ -238,6 +240,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -290,6 +293,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -342,6 +346,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -393,6 +398,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }
 
@@ -639,6 +645,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
@@ -689,6 +696,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("two-computers.uddf", logbook("10:02", "10:03", "14:30")))
@@ -733,6 +741,7 @@ class ImportLogbookPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             // Both computers' copies of the logged dive: one matches the log, the other the log too.

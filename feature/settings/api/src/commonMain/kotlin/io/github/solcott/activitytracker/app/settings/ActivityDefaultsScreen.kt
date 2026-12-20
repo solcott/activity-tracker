@@ -37,6 +37,10 @@ data class ActivityDefaultsState(
      */
     val followDeletes: Boolean? = null,
     val savingFollowDeletes: Boolean = false,
+    /**
+     * Whether the forms on this device remind the athlete of photos with no description (feed/photo-descriptions); on unless turned off.
+     */
+    val remindToDescribe: Boolean = true,
     val eventSink: (ActivityDefaultsEvent) -> Unit,
 ) : CircuitUiState {
     /** Whether the defaults can be changed now: loaded, a session that can choose, and no save running. */
@@ -70,6 +74,9 @@ sealed interface ActivityDefaultsEvent {
 
     /** Deletes activities here when deleted in another app ([on]), or stops (feed/formy-adoption). */
     data class FollowDeletesChanged(val on: Boolean) : ActivityDefaultsEvent
+
+    /** Turns the photo-description reminder on this device on or off (feed/photo-descriptions). */
+    data class RemindToDescribeChanged(val on: Boolean) : ActivityDefaultsEvent
 
     /** Opens the batch import of every shared workout from other apps not in the app yet (feed/formy-adoption). */
     data object BringInAll : ActivityDefaultsEvent

@@ -13,6 +13,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
 import io.github.solcott.activitytracker.app.activitylist.showLocalLike
+import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
@@ -21,6 +22,7 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
@@ -90,6 +92,7 @@ fun ClubPresenter(
     clubGoals: ClubGoalRepository,
     goalsRepo: GoalRepository,
     vouches: VouchRepository,
+    photoReminder: PhotoReminderSetting,
 ): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -183,6 +186,7 @@ fun ClubPresenter(
         }
     // Discussions (clubs/club-discussions) load whenever the viewer, a member, may read them, so the control counts what's new from any
     // tab.
+    val reminder = rememberPhotoReminder(photoReminder)
     val discussions =
         rememberClubDiscussions(
             screen,
@@ -197,6 +201,7 @@ fun ClubPresenter(
             auth = auth,
             clock = clock,
             flights = flights,
+            reminder = reminder,
         ) {
             error = it
         }
@@ -229,6 +234,7 @@ fun ClubPresenter(
             signIn = signIn,
             flights = flights,
             clock = clock,
+            reminder = reminder,
         )
     val goalsHere = rememberClubGoals(club, shell.isMember, reload.key, clubGoals, goalsRepo, navigator, flights) { error = it }
     val ownerOrAdmin = shell.isMember && club?.basic?.viewer?.roles.orEmpty().any { it == ClubRole.OWNER || it == ClubRole.ADMIN }

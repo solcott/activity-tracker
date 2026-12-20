@@ -9,6 +9,7 @@ import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.club.TrailStatusSheet
 import io.github.solcott.activitytracker.app.club.rememberTrailStatusDraft
+import io.github.solcott.activitytracker.app.edit.PhotoReminder
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
@@ -41,6 +42,7 @@ fun rememberCragStatus(
     signIn: ClubSignIn,
     flights: SingleFlight,
     clock: Clock,
+    reminder: PhotoReminder = PhotoReminder.Off,
 ): CragStatus {
     val crag = site?.takeIf { it.kind == SiteKind.CRAG }
     val stewards = listOfNotNull(crag?.landManager?.club?.did, crag?.stewardship?.club?.did)
@@ -73,6 +75,7 @@ fun rememberCragStatus(
                 noticeFits = TrailStatusSheet.noticeFits(draft.notice.text.toString()),
                 surface = CragPageTexts.toggles(draft.tags),
                 photos = draft.photoChoices,
+                descriptions = draft.describer.state(reminder),
                 postedAs = draft.postedAs(club.displayName, clock.now()),
                 posting = draft.posting,
                 needsClubSignIn = draft.needsClubSignIn,

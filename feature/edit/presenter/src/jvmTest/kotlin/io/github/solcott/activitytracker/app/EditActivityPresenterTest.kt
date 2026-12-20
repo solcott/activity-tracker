@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityState
 import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.edit.EditPart
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
@@ -42,6 +43,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.cid
@@ -63,6 +65,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -502,6 +505,7 @@ class EditActivityPresenterTest {
                 VenuePicks(clients),
                 locator,
                 auth,
+                PhotoReminderSetting(db),
             )
         }
     }
@@ -570,6 +574,32 @@ class EditActivityPresenterTest {
             assertEquals(listOf("bafktwo", "bafknew"), saved.media.orEmpty().map { it.cid })
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** feed/photo-descriptions: a kept photo's description is written on its same blob, and a new photo's with its upload. */
+    @Test
+    fun describedPhotosSaveTheirDescriptionsKeepingTheBlob() = runTest {
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val details = assertNotNull(awaitLoaded().details)
+            details.eventSink(DetailsEvent.PhotosPicked(persistentListOf(picked)))
+            val withNew = awaitUntil { it.details?.media?.size == 3 }
+            val first = describe(withNew, 0, "Reef wall")
+            describe(first, 2, "Turtle over the sand").eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val saved = putRecords.single().media.orEmpty().map { it as ActivityMedia.Image }
+        assertEquals(listOf("bafkone", "bafktwo", "bafknew"), saved.map { it.image.ref.link })
+        assertEquals(listOf("Reef wall", null, "Turtle over the sand"), saved.map { it.alt })
+    }
+
+    /** Opens the description sheet for the photo at [index] in [state]'s form, types [alt] and stores it with Done; the described state. */
+    private suspend fun ReceiveTurbine<EditActivityState>.describe(state: EditActivityState, index: Int, alt: String): EditActivityState {
+        state.details!!.descriptions.eventSink(PhotoDescriptionsEvent.Open(index))
+        awaitUntil { it.details?.descriptions?.editing == index }.details!!.descriptions.field.setTextAndPlaceCursorAtEnd(alt)
+        awaitUntil { it.details?.descriptions?.count == alt.length }.details!!.descriptions.eventSink(PhotoDescriptionsEvent.Done)
+        return awaitUntil { it.details?.descriptions?.editing == null && it.details?.descriptions?.isDescribed(index) == true }
     }
 
     /** feed/formy-adoption: another app's public copy at the rkey is named under Who sees it; none is named when there's no such copy. */
@@ -1357,9 +1387,9 @@ class EditActivityPresenterTest {
             awaitLoaded()
             val stored = AtJson.decodeFromString(ActivityRecord.serializer(), record)
             feed.rewrites.set(AtUri(uri), stored.copy(title = "Blue Hole trimmed", elapsedTime = 1500))
-            val trimmed = awaitUntil { it.title.text.toString() == "Blue Hole trimmed" }
+            // Every state shares the one title field, so wait for the trimmed recording itself, not only the title it shows.
+            val trimmed = awaitUntil { it.title.text.toString() == "Blue Hole trimmed" && it.recording?.elapsedSeconds == 1500L }
             assertTrue(trimmed.changes.isEmpty(), "the trim is saved, so nothing is unsaved")
-            assertEquals(1500, trimmed.recording?.elapsedSeconds)
             cancelAndIgnoreRemainingEvents()
         }
     }

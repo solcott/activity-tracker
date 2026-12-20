@@ -21,8 +21,10 @@ import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
 import io.github.solcott.activitytracker.app.edit.EditMedia
+import io.github.solcott.activitytracker.app.edit.PhotoDescriber
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
+import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.rememberTickingNow
 import io.github.solcott.activitytracker.app.sensors.SensorsSheet
@@ -35,6 +37,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.NewPhoto
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.data.activity.trim.TrimSuggestion
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -85,6 +88,7 @@ fun RecordPresenter(
     sensors: SensorSession,
     newDeviceChoices: NewDeviceChoices,
     auth: AuthRepository,
+    photoReminder: PhotoReminderSetting,
 ): RecordState {
     val did = profiles.did
     val recording by recorder.state.collectAsState()
@@ -94,6 +98,18 @@ fun RecordPresenter(
     val usedSensors by recorder.sensors.collectAsState()
     val title = rememberTextFieldState()
     val form = rememberDetailsForm()
+    // The descriptions of photos taken on the way, by photo (feed/photo-descriptions); the form keeps those of photos added on Save.
+    var takenAlts by remember { mutableStateOf(emptyMap<Long, String?>()) }
+    val describer = remember {
+        PhotoDescriber(
+            alts = { photos.map { takenAlts[it.id] } + form.media.map(EditMedia::alt) },
+            describe = { index, alt ->
+                val taken = photos.getOrNull(index)
+                if (taken != null) takenAlts = takenAlts + (taken.id to alt) else form.describe(index - photos.size, alt)
+            },
+        )
+    }
+    val reminder = rememberPhotoReminder(photoReminder)
     var hasPermission by remember { mutableStateOf(tracker.hasPermission()) }
     var error by remember { mutableStateOf<UiError?>(null) }
     // The clock ticks for the time and for the signal, whose fix ages between positions.
@@ -198,7 +214,10 @@ fun RecordPresenter(
     val current = laps.lastOrNull()
 
     // The Save step's photos: those taken on the way first, then those added there.
-    val taken = remember(photos) { photos.map { EditMedia.Picked(PickedPhoto(ByteString(it.bytes), it.mimeType, it.width, it.height)) } }
+    val taken =
+        remember(photos, takenAlts) {
+            photos.map { EditMedia.Picked(PickedPhoto(ByteString(it.bytes), it.mimeType, it.width, it.height, takenAlts[it.id])) }
+        }
     val details =
         ActivityDetailsFields(
             description = form.description,
@@ -221,6 +240,7 @@ fun RecordPresenter(
                     else -> form.onEvent(event)
                 }
             },
+            descriptions = describer.state(reminder),
         )
 
     // Read in composition, so typing over or back under a limit publishes a new state.
@@ -371,7 +391,7 @@ fun RecordPresenter(
                             error = uiErrorOf(UiError.Kind.SaveNewGear, e)
                             return@launch
                         }
-                    val taken = recorder.photos.value.map { NewPhoto(it.bytes, it.mimeType, it.width, it.height) }
+                    val taken = recorder.photos.value.map { NewPhoto(it.bytes, it.mimeType, it.width, it.height, takenAlts[it.id]) }
                     runSuspendCatching {
                         val saved =
                             activities.publish(

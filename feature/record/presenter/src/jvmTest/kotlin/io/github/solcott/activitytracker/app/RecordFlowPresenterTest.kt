@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.record.FigureKind
 import io.github.solcott.activitytracker.app.record.RecordAction
@@ -83,6 +84,7 @@ class RecordFlowPresenterTest {
             NoSensors,
             repos.newDeviceChoices,
             repos.auth,
+            repos.photoReminder,
         )
     }
 
@@ -219,7 +221,11 @@ class RecordFlowPresenterTest {
             val saveStep = awaitUntil { it.phase == RecordPhase.Save }
             saveStep.details.description.setTextAndPlaceCursorAtEnd("Dusty climbs, then a tailwind home.")
             saveStep.details.eventSink(DetailsEvent.PhotosPicked(persistentListOf(photo)))
-            val ready = awaitUntil { it.details.media.size == 2 }
+            // feed/photo-descriptions: the photo taken on the way and the one added each keep their own description.
+            describe(awaitUntil { it.details.media.size == 2 }, 0, "Ridge at dusk")
+            describe(awaitUntil { it.details.descriptions.isDescribed(0) }, 1, "Café stop")
+            val ready = awaitUntil { it.details.descriptions.isDescribed(1) }
+            assertEquals(listOf("Ridge at dusk", "Café stop"), ready.details.media.map { it.alt })
             ready.eventSink(RecordEvent.Save)
             ready.eventSink(RecordEvent.Save)
             navigator.awaitPop()
@@ -227,10 +233,21 @@ class RecordFlowPresenterTest {
         }
         val record: JsonObject = fixture.putRecords.single { it["\$type"]?.jsonPrimitive?.content == Nsid.FEED_ACTIVITY }
         assertEquals("Dusty climbs, then a tailwind home.", record.getValue("description").jsonPrimitive.content)
-        assertEquals(2, record.getValue("media").jsonArray.size, "the photo taken on the way and the one added")
+        assertEquals(
+            listOf("Ridge at dusk", "Café stop"),
+            record.getValue("media").jsonArray.map { it.jsonObject["alt"]?.jsonPrimitive?.content },
+            "the photo taken on the way and the one added",
+        )
         assertEquals(2, record.getValue("lapSpeeds").jsonArray.size, "both laps")
         // Over 400 m recorded, so its best over 400 m is saved with it, for distance time goals (goals/goal-marks).
         assertEquals(400, record.getValue("bestEfforts").jsonArray.first().jsonObject.getValue("distance").jsonPrimitive.int)
+    }
+
+    /** Opens the sheet for the photo at [index] in [state]'s form, types [alt] and stores it with Done. */
+    private suspend fun app.cash.turbine.ReceiveTurbine<RecordState>.describe(state: RecordState, index: Int, alt: String) {
+        state.details.descriptions.eventSink(PhotoDescriptionsEvent.Open(index))
+        awaitUntil { it.details.descriptions.editing == index }.details.descriptions.field.setTextAndPlaceCursorAtEnd(alt)
+        awaitUntil { it.details.descriptions.count == alt.length }.details.descriptions.eventSink(PhotoDescriptionsEvent.Done)
     }
 
     @Test

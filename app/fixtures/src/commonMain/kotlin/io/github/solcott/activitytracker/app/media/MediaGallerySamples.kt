@@ -17,7 +17,10 @@ object MediaGallerySamples {
     val all: Map<String, MediaGalleryState>
         get() = contentSamples(persistentListOf(), items) { MediaGalleryState(it) }
 
-    /** Beyond content loading: someone else's photos with Report, the second zoomed, a labelled one covered, and the owner's taken down. */
+    /**
+     * Beyond content loading: someone else's photos with Report, the second zoomed, a labelled one covered, the owner's taken down, and the
+     * first's description open.
+     */
     val variants: Map<String, MediaGalleryState>
         get() =
             mapOf(
@@ -26,5 +29,6 @@ object MediaGallerySamples {
                 "zoomed" to MediaGalleryState(ContentStates.loaded(items), zoomed = true),
                 "blurred" to MediaGalleryState(ContentStates.loaded(items), blur = BlurReason.GraphicMedia),
                 "takenDown" to MediaGalleryState(ContentStates.loaded(items), takenDown = true),
+                "altShown" to MediaGalleryState(ContentStates.loaded(items), altShown = true),
             )
 }

@@ -143,6 +143,7 @@ class ImportCombinePresenterTest {
                 BatchSaveRunner(repos.saveStore, repos.saves, repos.clients, repos.activities, repos.manager, ActivityFileReader { run }),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }
 

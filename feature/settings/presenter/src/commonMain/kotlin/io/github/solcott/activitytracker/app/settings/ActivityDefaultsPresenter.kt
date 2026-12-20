@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.coroutines.flow.combine
@@ -28,6 +29,7 @@ fun ActivityDefaultsPresenter(
     defaults: ActivityDefaults,
     sharePrefs: SharePrefsRepository,
     activities: ActivityRepository,
+    photoReminder: PhotoReminderSetting,
 ): ActivityDefaultsState {
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
@@ -35,6 +37,7 @@ fun ActivityDefaultsPresenter(
     val saveWaiting by
         remember(defaults, sharePrefs) { combine(defaults.waiting, sharePrefs.waiting) { a, b -> a || b } }.collectAsState(false)
     val sharing by remember(sharePrefs) { sharePrefs.current }.collectAsState()
+    val remindToDescribe by remember(photoReminder) { photoReminder.enabled }.collectAsState(true)
     // Read again on opening: another device may have changed it.
     val followDeletes by remember(sharePrefs) { sharePrefs.followDeletes }.collectAsState()
     LaunchedEffect(sharePrefs) {
@@ -54,6 +57,7 @@ fun ActivityDefaultsPresenter(
         offersBringInAll = offersBringInAll,
         followDeletes = followDeletes,
         savingFollowDeletes = flights.isRunning(FOLLOW_KEY),
+        remindToDescribe = remindToDescribe,
     ) { event ->
         when (event) {
             ActivityDefaultsEvent.Back -> navigator.pop()
@@ -62,6 +66,9 @@ fun ActivityDefaultsPresenter(
                     error = null
                     flights.launchAction(FOLLOW_KEY, UiError.Kind.SaveSettings, { error = it }) { sharePrefs.saveFollowDeletes(event.on) }
                 }
+            // A setting of this device alone, kept on it: nothing to fail but the local database.
+            is ActivityDefaultsEvent.RemindToDescribeChanged ->
+                flights.launch(REMIND_KEY) { runSuspendCatching { photoReminder.set(event.on) } }
             ActivityDefaultsEvent.BringInAll -> navigator.goTo(ImportActivityScreen(bringInAll = true))
             is ActivityDefaultsEvent.SharingChanged ->
                 if (event.on != sharing) {
@@ -73,4 +80,5 @@ fun ActivityDefaultsPresenter(
 }
 
 private val SHARING_KEY = ActivityDefaultsEvent.SharingChanged::class
+private val REMIND_KEY = ActivityDefaultsEvent.RemindToDescribeChanged::class
 private val FOLLOW_KEY = ActivityDefaultsEvent.FollowDeletesChanged::class

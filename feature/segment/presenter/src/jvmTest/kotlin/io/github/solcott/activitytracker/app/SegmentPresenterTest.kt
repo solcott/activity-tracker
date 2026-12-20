@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.app.segment.TrailEvent
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
@@ -264,6 +265,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val loaded = awaitUntil { it.group != null }
@@ -312,6 +314,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val rows = awaitUntil { it.segment != null }.trailDetails()
@@ -342,6 +345,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             assertTrue(awaitUntil { it.segment != null }.trailDetails().isEmpty())
@@ -367,6 +371,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             assertFalse(assertNotNull(awaitUntil { it.group != null }.group).offered)
@@ -393,6 +398,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val group = assertNotNull(awaitUntil { it.group != null }.group)
@@ -424,6 +430,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val group = assertNotNull(awaitUntil { it.group != null }.group)
@@ -470,6 +477,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.timeGoal != null }
@@ -503,6 +511,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.timeGoal?.goalUri != null }
@@ -533,6 +542,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val loaded = awaitUntil { it.segment != null }
@@ -583,6 +593,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             assertEquals(true, awaitItem().content.isLoading)
@@ -616,6 +627,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val profile = assertNotNull(awaitUntil { it.profile != null }.profile)
@@ -645,6 +657,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -672,6 +685,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val failed = awaitUntil { it.content.errorOrNull != null }
@@ -708,6 +722,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
@@ -741,6 +756,7 @@ class SegmentPresenterTest {
                         units,
                         amenityRepo,
                         Clock.System,
+                        PhotoReminderSetting(db),
                     )
                 else SegmentState()
             }
@@ -779,6 +795,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.efforts.isNotEmpty() }
@@ -810,6 +827,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -839,6 +857,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenMap)
@@ -929,6 +948,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenLeaderboard)
@@ -956,6 +976,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenLeaderboard)
@@ -984,6 +1005,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.mayor != null }
@@ -1007,7 +1029,22 @@ class SegmentPresenterTest {
         val navigator = FakeNavigator(screen)
         val canoe = SegmentScreen(uri, board = "canoe")
         presenterTestOf({
-            SegmentPresenter(canoe, navigator, segments, stars, names, trail, reports, feed, clubs, goals, units, amenityRepo, Clock.System)
+            SegmentPresenter(
+                canoe,
+                navigator,
+                segments,
+                stars,
+                names,
+                trail,
+                reports,
+                feed,
+                clubs,
+                goals,
+                units,
+                amenityRepo,
+                Clock.System,
+                PhotoReminderSetting(db),
+            )
         }) {
             val state = awaitUntil { it.mayor != null }
             assertEquals("canoe", mayorsRequested.single()["board"])
@@ -1040,6 +1077,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.mayor != null }
@@ -1069,6 +1107,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
@@ -1101,6 +1140,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1131,6 +1171,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.leaderboard != null }
@@ -1167,6 +1208,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.leaderboard != null }
@@ -1197,6 +1239,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
@@ -1229,6 +1272,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             awaitUntil { it.leaderboard != null }
@@ -1255,6 +1299,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1285,6 +1330,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.trails.isNotEmpty() }
@@ -1314,6 +1360,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1343,6 +1390,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1371,6 +1419,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             assertEquals(true, awaitUntil { it.starred != null }.starred)
@@ -1397,6 +1446,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1423,6 +1473,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1450,6 +1501,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val unstarred = awaitUntil { it.segment != null && it.starred == false }
@@ -1488,6 +1540,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             awaitUntil { it.segment != null && it.starred == true }.eventSink(SegmentEvent.ToggleStar)
@@ -1523,6 +1576,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             credit = awaitUntil { it.segment != null }.credit
@@ -1611,6 +1665,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1641,6 +1696,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val loaded = awaitUntil { it.segment != null }
@@ -1678,6 +1734,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1706,6 +1763,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1732,6 +1790,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment?.viewer?.canProposeName == true }
@@ -1762,6 +1821,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1795,6 +1855,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1825,6 +1886,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1857,6 +1919,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1896,6 +1959,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val loaded = awaitUntil { it.segment != null }
@@ -1937,6 +2001,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val check = awaitUntil { it.trail.quickCheck != null }
@@ -1968,6 +2033,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val loaded = awaitUntil { it.reports.card != null }
@@ -2004,6 +2070,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val loaded = awaitUntil { it.reports.card != null }
@@ -2039,6 +2106,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val loaded = awaitUntil { it.segment != null }
@@ -2073,6 +2141,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             // Measured once the segment's length is known.
@@ -2109,6 +2178,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 Clock.System,
+                PhotoReminderSetting(db),
             )
         }) {
             val state = awaitUntil { it.leaderboard != null && it.amenities != null }
@@ -2189,6 +2259,7 @@ class SegmentPresenterTest {
                 units,
                 amenityRepo,
                 clock,
+                PhotoReminderSetting(db),
             )
         }) {
             line = awaitUntil { it.segment != null }.raceOrganizer

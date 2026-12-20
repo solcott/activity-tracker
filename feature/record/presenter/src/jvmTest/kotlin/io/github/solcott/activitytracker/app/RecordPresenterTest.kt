@@ -80,6 +80,7 @@ class RecordPresenterTest {
                 NoSensors,
                 repos.newDeviceChoices,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
@@ -115,6 +116,7 @@ class RecordPresenterTest {
                 NoSensors,
                 repos.newDeviceChoices,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             assertEquals(
@@ -152,6 +154,7 @@ class RecordPresenterTest {
                 NoSensors,
                 repos.newDeviceChoices,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val loaded = awaitUntil { it.gear.options.isNotEmpty() }
@@ -176,6 +179,8 @@ class RecordPresenterTest {
         recorder: ActivityRecorder,
         repos: SessionTestFixture.Repos,
         navigator: FakeNavigator = FakeNavigator(RecordScreen),
+        clock: Clock = Clock.System,
+        drafts: TrimDrafts = TrimDrafts(),
     ): @Composable () -> RecordState = {
         RecordPresenter(
             navigator,
@@ -185,15 +190,16 @@ class RecordPresenterTest {
             repos.typeChoices,
             repos.gearChoices,
             repos.defaults,
-            Clock.System,
+            clock,
             repos.profiles,
-            TrimDrafts(),
+            drafts,
             repos.figureTiles,
             repos.recentTypes,
             LiveSegmentSource.None,
             NoSensors,
             repos.newDeviceChoices,
             repos.auth,
+            repos.photoReminder,
         )
     }
 
@@ -223,6 +229,7 @@ class RecordPresenterTest {
             NoSensors,
             repos.newDeviceChoices,
             repos.auth,
+            repos.photoReminder,
         )
     }
 
@@ -346,26 +353,7 @@ class RecordPresenterTest {
                 dispatcher = StandardTestDispatcher(testScheduler),
             )
         val navigator = FakeNavigator(RecordScreen)
-        presenterTestOf({
-            RecordPresenter(
-                navigator,
-                recorder,
-                tracker,
-                repos.activities,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                clock,
-                repos.profiles,
-                drafts,
-                repos.figureTiles,
-                repos.recentTypes,
-                LiveSegmentSource.None,
-                NoSensors,
-                repos.newDeviceChoices,
-                repos.auth,
-            )
-        }) {
+        presenterTestOf(presenter(recorder, repos, navigator, clock, drafts)) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
             // The ride, then minutes standing before the athlete pauses at ten minutes.
             val riding = awaitUntil { it.distanceMeters >= 990.0 && it.status == RecordingState.Status.Recording }

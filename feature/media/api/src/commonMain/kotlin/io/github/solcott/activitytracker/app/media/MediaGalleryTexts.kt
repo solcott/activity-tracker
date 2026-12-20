@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.media
 
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.text.LabelText
 
 /**
  * What the media gallery says and offers (moderation/labels, moderation/reports, dev/shared-display-text): Close, the counter, the photo
@@ -28,8 +27,20 @@ object MediaGalleryTexts {
     /** Whether the photo menu, with Report, is offered: someone else's photos, while reporting is. */
     fun offersReport(state: MediaGalleryState): Boolean = state.canReport && state.reporting.available
 
-    /** A photo's spoken name: its alt text, else "Photo". */
-    fun description(photo: MediaItem.Photo): AppText = LabelText.photoDescription(photo.alt)
+    /**
+     * The photo at [index]'s spoken name: its description, else its place among the photos and the activity's title
+     * (feed/photo-descriptions).
+     */
+    fun photoLabel(state: MediaGalleryState, index: Int): AppText =
+        PhotoLabels.of((state.items.getOrNull(index) as? MediaItem.Photo)?.alt, index, state.items.size, state.title)
+
+    /** The badge over a described photo, and what it says to a screen reader as it opens or closes the description. */
+    val altBadge: AppText = AppText.named("media_alt_badge")
+
+    fun altToggle(state: MediaGalleryState): AppText = AppText.named(if (state.altShown) "media_alt_hide" else "media_alt_show")
+
+    /** The open description: the showing photo's, as written; null while closed or when it has none. */
+    fun alt(state: MediaGalleryState): AppText? = state.shownAlt?.takeIf { state.altShown }?.let(AppText::written)
 
     /** What covers each photo until the viewer reveals them: the label's name; null when nothing does. */
     fun cover(state: MediaGalleryState): AppText? = state.blur?.takeUnless { state.revealed.keys.isNotEmpty() }?.let(ModerationTexts::blur)

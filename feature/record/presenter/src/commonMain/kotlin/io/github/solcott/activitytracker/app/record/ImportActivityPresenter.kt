@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityPage
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
+import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.of
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
@@ -47,6 +48,7 @@ import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.DuplicateOf
 import io.github.solcott.activitytracker.data.activity.FormyFallback
 import io.github.solcott.activitytracker.data.activity.OwnActivity
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
 import io.github.solcott.activitytracker.data.activity.SharedActivity
 import io.github.solcott.activitytracker.data.activity.matchSpan
@@ -113,6 +115,7 @@ fun ImportActivityPresenter(
     saveRunner: ImportSaveRunner,
     drafts: TrimDrafts,
     auth: AuthRepository,
+    photoReminder: PhotoReminderSetting,
 ): ImportActivityState {
     // Retained, so the import is as it was when a screen opened over it (the trim) closes. The parsed file isn't saveable; after
     // process death the athlete picks it again. A single activity, or for adding a recording, a logbook's several.
@@ -154,6 +157,7 @@ fun ImportActivityPresenter(
     var leave by rememberRetained { mutableStateOf<(suspend () -> Unit)?>(null) }
     val title = rememberTextFieldState()
     val details = rememberDetailsForm()
+    val reminder = rememberPhotoReminder(photoReminder)
     // The title the last file filled in, so a file without one clears it but not what the athlete typed.
     var fileTitle by rememberRetained { mutableStateOf<String?>(null) }
     // Where a zone-less file's clock was; null for this device's zone.
@@ -593,7 +597,7 @@ fun ImportActivityPresenter(
         batch = batch,
         readProgress = readProgress,
         duplicateCheck = own.check,
-        details = placed?.let { details.fields(isDive = type.sport == Sport.DIVE) },
+        details = placed?.let { details.fields(isDive = type.sport == Sport.DIVE, reminder) },
         approvesFollowers = athlete?.followPolicy == FollowPolicy.APPROVE,
         originalTooLarge = originalTooLarge,
         page = page.takeIf { placed != null },

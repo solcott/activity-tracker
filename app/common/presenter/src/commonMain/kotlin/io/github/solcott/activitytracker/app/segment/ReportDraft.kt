@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
+import io.github.solcott.activitytracker.app.edit.PhotoDescriber
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.text.AppText
@@ -20,10 +21,25 @@ import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 
 /** A photo in a report sheet: what's posted ([photo]) and how it shows ([choice]), named by [key] in events. */
 data class ReportPick(val key: String, val photo: ReportPhoto, val choice: ReportPhotoChoice) {
+    /** This photo described as [alt] (feed/photo-descriptions): what's posted and what the sheet shows. */
+    fun described(alt: String?): ReportPick =
+        copy(
+            photo =
+                when (photo) {
+                    is ReportPhoto.New -> photo.copy(alt = alt)
+                    is ReportPhoto.Shared -> photo.copy(alt = alt)
+                },
+            choice = choice.copy(alt = alt),
+        )
+
     companion object {
         /** A photo just [picked] on the device, posted as a new upload. */
         fun new(key: String, picked: PickedPhoto): ReportPick =
-            ReportPick(key, ReportPhoto.New(picked.toNewPhoto()), ReportPhotoChoice(key, null, null, picked = picked.bytes))
+            ReportPick(
+                key,
+                ReportPhoto.New(picked.toNewPhoto(), picked.alt),
+                ReportPhotoChoice(key, null, picked.alt, picked = picked.bytes),
+            )
     }
 }
 
@@ -50,6 +66,12 @@ internal constructor(
     var photos by photos
     var adding by adding
     private var nextKey by nextKey
+
+    /** The photos' description sheet (feed/photo-descriptions). */
+    val describer =
+        PhotoDescriber({ this.photos.map { it.photo.alt } }) { index, alt ->
+            this.photos = this.photos.mapIndexed { i, pick -> if (i == index) pick.described(alt) else pick }
+        }
 
     /** Whether the note fits [maxNote] and its byte limit. */
     val noteFits: Boolean

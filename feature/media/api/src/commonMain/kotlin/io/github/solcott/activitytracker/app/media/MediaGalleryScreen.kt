@@ -34,10 +34,18 @@ data class MediaGalleryState(
     /** The athlete's own taken-down activity: placeholders, since its photos are no longer served. */
     val takenDown: Boolean = false,
     val revealed: Revealed = Revealed(),
+    /** The activity's title, which a photo with no description is named by (feed/photo-descriptions). */
+    val title: String? = null,
+    /** The showing photo's description is open over it (feed/photo-descriptions); paging closes it. */
+    val altShown: Boolean = false,
     val eventSink: (MediaGalleryEvent) -> Unit = {},
 ) : CircuitUiState {
     val items: ImmutableList<MediaItem>
         get() = content.data
+
+    /** The showing photo's description, trimmed, or null when it has none: what the ALT badge opens (feed/photo-descriptions). */
+    val shownAlt: String?
+        get() = (items.getOrNull(page) as? MediaItem.Photo)?.alt?.trim()?.takeIf { it.isNotEmpty() }
 }
 
 sealed interface MediaGalleryEvent {
@@ -50,6 +58,9 @@ sealed interface MediaGalleryEvent {
 
     /** Reports the photo showing: the report names its activity and says which photo. */
     data object ReportPhoto : MediaGalleryEvent
+
+    /** Opens or closes the showing photo's description (feed/photo-descriptions). */
+    data object ToggleAlt : MediaGalleryEvent
 
     /** Loads the activity again after it failed to. */
     data object Retry : MediaGalleryEvent

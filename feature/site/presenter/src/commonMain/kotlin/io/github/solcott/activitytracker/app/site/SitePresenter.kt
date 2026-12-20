@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.amenity.rememberAmenityPicks
 import io.github.solcott.activitytracker.app.amenity.rememberAmenityRows
 import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
@@ -71,6 +73,7 @@ fun SitePresenter(
     units: UnitsRepository,
     amenities: AmenityRepository,
     clock: Clock,
+    photoReminder: PhotoReminderSetting,
 ): SiteState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
@@ -114,8 +117,17 @@ fun SitePresenter(
 
     // A crag's reports and its steward's status (sites/crags); nothing for any other kind of site.
     val flights = rememberSingleFlight()
-    val cragStatus = rememberCragStatus(site, clubs, clubTrails, clubSignIn, flights, clock)
-    val cragReports = rememberCragReportFields(site, reports, clock, offersStatus = cragStatus.club != null, openStatus = cragStatus.open)
+    val reminder = rememberPhotoReminder(photoReminder)
+    val cragStatus = rememberCragStatus(site, clubs, clubTrails, clubSignIn, flights, clock, reminder)
+    val cragReports =
+        rememberCragReportFields(
+            site,
+            reports,
+            clock,
+            offersStatus = cragStatus.club != null,
+            openStatus = cragStatus.open,
+            reminder = reminder,
+        )
 
     // A crag's Routes card (sites/crags): its first routes of the chosen style; none at a crag without routes, and never an error.
     // A new choice each time, so a chip whose read failed (the card keeps the last style) asks again when chosen again.

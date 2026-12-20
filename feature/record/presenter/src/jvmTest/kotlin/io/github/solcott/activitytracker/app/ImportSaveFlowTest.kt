@@ -103,6 +103,7 @@ class ImportSaveFlowTest {
                 runner,
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }
 

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.text
 
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.sport.SportCategory
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -45,7 +46,7 @@ object LabelText {
     val bullet: AppText = AppText.named("text_bullet")
 
     /** What a photo is read out as: its alt text, or "Photo" when it has none. Every photo view, gallery and tile, says the same. */
-    fun photoDescription(alt: String?): AppText = alt?.takeIf { it.isNotBlank() }?.let(AppText::written) ?: AppText.named("details_photo")
+    fun photoDescription(alt: String?): AppText = PhotoLabels.of(alt)
 
     /** An account handle with its `@` prefix. */
     fun handle(handle: String): AppText = AppText.named("handle_format", AppText.written(handle))

@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import app.cash.turbine.ReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
+import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.gear.EditGearEvent
 import io.github.solcott.activitytracker.app.gear.EditGearPresenter
 import io.github.solcott.activitytracker.app.gear.EditGearScreen
@@ -41,6 +43,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.json.JsonObject
 
 class EditGearPresenterTest {
@@ -75,6 +78,7 @@ class EditGearPresenterTest {
                     repos.units,
                     repos.recentTypes,
                     Clock.System,
+                    repos.photoReminder,
                 )
             },
             block = block,
@@ -103,6 +107,29 @@ class EditGearPresenterTest {
         assertNull(fixture.gear[pdsRepo])
     }
 
+    /** feed/photo-descriptions: a new item's photo is described in its sheet and saved with the description. */
+    @Test
+    fun aPhotosDescriptionIsSavedWithTheItem() = runTest {
+        val navigator = FakeNavigator(EditGearScreen())
+        test(EditGearScreen(), navigator) {
+            val form = awaitUntil { it.content.hasLoaded }
+            form.name.setTextAndPlaceCursorAtEnd("Trail bike")
+            form.eventSink(EditGearEvent.PhotoPicked(PickedPhoto(ByteString(byteArrayOf(1, 2)), "image/webp", 4, 3)))
+            val picked = awaitUntil { it.photo != null }
+            assertEquals(1, picked.descriptions.undescribed)
+            picked.descriptions.eventSink(PhotoDescriptionsEvent.Open(0))
+            awaitUntil { it.descriptions.editing == 0 }.descriptions.field.setTextAndPlaceCursorAtEnd(" Green hardtail ")
+            awaitUntil { it.descriptions.count == "Green hardtail".length }.descriptions.eventSink(PhotoDescriptionsEvent.Done)
+            val described = awaitUntil { it.descriptions.isDescribed(0) }
+            assertEquals("Green hardtail", described.photo?.alt)
+            described.eventSink(EditGearEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val saved = fixture.gear.getValue(Visibility.SELF).values.single()
+        assertEquals("Green hardtail", AtJson.decodeFromJsonElement(GearItemRecord.serializer(), saved).photo?.alt)
+    }
+
     @Test
     fun aSaveWhileTheServerCantBeReachedClosesShowsAtOnceAndIsSentLater() = runTest {
         store(Visibility.SELF, "3gravel", bike)
@@ -120,6 +147,7 @@ class EditGearPresenterTest {
                 repos.units,
                 repos.recentTypes,
                 Clock.System,
+                repos.photoReminder,
             )
         }
         presenterTestOf({ present(navigator) }) {

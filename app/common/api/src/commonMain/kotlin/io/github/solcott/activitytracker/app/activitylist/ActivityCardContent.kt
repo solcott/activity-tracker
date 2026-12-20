@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.RouteShape
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.MediaMosaic
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
@@ -234,6 +235,12 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
 
     /** The lines its labels show above it (`ModerationTexts.notices`). */
     fun notices(): List<NoticeText> = ModerationTexts.notices(decision, isOwn, warn)
+
+    /**
+     * What a screen reader says for the photo at [index] among its media: its description, else its place among them and the activity's
+     * title, as the shared mosaic names it (feed/photo-descriptions).
+     */
+    fun photoLabel(index: Int): AppText = PhotoLabels.of((media.getOrNull(index) as? MediaItem.Photo)?.alt, index, media.size, record.title)
 
     /** Its title, or its type when untitled. */
     fun title(): AppText = record.title?.let { AppText.written(it) } ?: LabelText.activityType(type)

@@ -36,9 +36,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.offsetAt
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
+@Suppress("LargeClass") // One test per part of Add activity, each composing the presenter over the same fake PDS and AppView.
 class ManualActivityPresenterTest {
     private val fixture = SessionTestFixture()
 
@@ -56,6 +58,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val initial = awaitItem()
@@ -120,6 +123,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val initial = awaitItem()
@@ -151,6 +155,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val initial = awaitItem()
@@ -165,12 +170,65 @@ class ManualActivityPresenterTest {
                 io.github.solcott.activitytracker.app.edit.DetailsEvent.PhotosPicked(kotlinx.collections.immutable.persistentListOf(photo)),
             )
             initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
-            awaitUntil { it.details.media.size == 1 && it.canSave }.eventSink(ManualActivityEvent.Save)
+            // feed/photo-descriptions: the reminder points the photo out until it's described, and the description is saved with it.
+            val picked = awaitUntil { it.details.media.size == 1 && it.canSave && it.details.descriptions.remind }
+            picked.details.descriptions.eventSink(io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent.Open(0))
+            awaitUntil { it.details.descriptions.editing == 0 }.details.descriptions.field.setTextAndPlaceCursorAtEnd(" Summit cairn ")
+            awaitUntil { it.details.descriptions.count == "Summit cairn".length }
+                .details
+                .descriptions
+                .eventSink(io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent.Done)
+            val described = awaitUntil { it.details.descriptions.editing == null && it.details.descriptions.isDescribed(0) }
+            assertFalse(described.details.descriptions.remind)
+            described.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
         val record = fixture.putRecords.single()
-        assertEquals(1, record.getValue("media").jsonArray.size)
+        val media = record.getValue("media").jsonArray
+        assertEquals(1, media.size)
+        assertEquals("Summit cairn", media.single().jsonObject["alt"]?.jsonPrimitive?.content)
+    }
+
+    /** feed/photo-descriptions: Don't remind me in one form turns the reminder off in every form on this device. */
+    @Test
+    fun dontRemindMeHidesTheReminderInTheNextForm() = runTest {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        val photo =
+            io.github.solcott.activitytracker.app.edit.PickedPhoto(kotlinx.io.bytestring.ByteString(byteArrayOf(1)), "image/webp", 4, 3)
+        val picked =
+            io.github.solcott.activitytracker.app.edit.DetailsEvent.PhotosPicked(kotlinx.collections.immutable.persistentListOf(photo))
+        val form =
+            @androidx.compose.runtime.Composable {
+                ManualActivityPresenter(
+                    FakeNavigator(ManualActivityScreen),
+                    repos.activities,
+                    repos.units,
+                    repos.typeChoices,
+                    repos.gearChoices,
+                    repos.defaults,
+                    Clock.System,
+                    repos.auth,
+                    repos.photoReminder,
+                )
+            }
+        presenterTestOf(form) {
+            awaitItem().details.eventSink(picked)
+            awaitUntil { it.details.descriptions.remind }
+                .details
+                .descriptions
+                .eventSink(io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent.DismissReminder)
+            awaitUntil { !it.details.descriptions.remind }
+            cancelAndIgnoreRemainingEvents()
+        }
+        presenterTestOf(form) {
+            awaitItem().details.eventSink(picked)
+            // The setting reads off before the photo arrives, so the reminder never shows.
+            val shown = awaitUntil { it.details.media.size == 1 }
+            assertFalse(shown.details.descriptions.remind)
+            assertEquals(1, shown.details.descriptions.undescribed)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     /** Saves a 30-minute entry with [description] (and [title]) and returns the record put. */
@@ -187,6 +245,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val initial = awaitItem()
@@ -214,6 +273,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val initial = awaitItem()
@@ -240,6 +300,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ManualActivityEvent.UnitsChanged(UnitSystem.Metric))
@@ -272,6 +333,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val form = awaitItem()
@@ -305,6 +367,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val initial = awaitUntil { it.type.quickTypes.isNotEmpty() }
@@ -333,6 +396,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val next = awaitUntil { it.type.quickTypes.firstOrNull() == gravel }
@@ -356,6 +420,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -390,6 +455,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -423,6 +489,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -451,6 +518,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val form = awaitItem()
@@ -480,6 +548,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val form = awaitItem()
@@ -502,6 +571,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ManualActivityEvent.SignInAgain)
@@ -525,6 +595,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             var state = awaitUntil { it.visibility.tierOf(DetailCategory.START_TIME) != null }
@@ -579,6 +650,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RIDE)))
@@ -640,6 +712,7 @@ class ManualActivityPresenterTest {
                 repos.defaults,
                 Clock.System,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             val ready = awaitUntil(until)

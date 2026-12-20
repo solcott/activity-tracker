@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.shownName
@@ -147,6 +148,8 @@ data class ReportSheet(
     val note: TextFieldState,
     val noteCount: AppText,
     val photos: ImmutableList<ReportPhotoChoice> = persistentListOf(),
+    /** The [photos]' description sheet and reminder (feed/photo-descriptions). */
+    val descriptions: PhotoDescriptions = PhotoDescriptions(),
     val posting: Boolean = false,
     /**
      * Whether the [note] fits [TrailReportRecord.MAX_NOTE_GRAPHEMES] ([TrailReportTexts.noteFits]); its counter shows as an error if not.

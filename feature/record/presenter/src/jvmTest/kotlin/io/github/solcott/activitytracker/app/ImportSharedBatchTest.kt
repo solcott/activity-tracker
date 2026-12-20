@@ -99,6 +99,7 @@ class ImportSharedBatchTest {
                 repos.runner(),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }
 

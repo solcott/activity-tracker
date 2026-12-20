@@ -90,6 +90,7 @@ class ImportSourceFileTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
@@ -146,6 +147,7 @@ class ImportSourceFileTest {
                 ),
                 drafts,
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
@@ -198,6 +200,7 @@ class ImportSourceFileTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Huge.fit", huge))

@@ -147,7 +147,13 @@ class SettingsSearchPresenterTest {
             cancelAndIgnoreRemainingEvents()
             // Activity defaults shows it too.
             presenterTestOf({
-                ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+                ActivityDefaultsPresenter(
+                    FakeNavigator(ActivityDefaultsScreen),
+                    repos.defaults,
+                    repos.sharePrefs,
+                    repos.activities,
+                    repos.photoReminder,
+                )
             }) {
                 val page = awaitUntil { it.defaults != null }
                 assertEquals(Visibility.SELF, page.defaults!!.categories.first { it.category == DetailCategory.HEART_RATE }.visibility)

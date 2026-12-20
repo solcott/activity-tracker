@@ -83,6 +83,8 @@ import io.github.solcott.activitytracker.app.club.StewardshipApplicationPresente
 import io.github.solcott.activitytracker.app.club.StewardshipApplicationScreen
 import io.github.solcott.activitytracker.app.club.TrailStatusEvent
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
+import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
@@ -97,6 +99,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.appLoopback
@@ -280,6 +283,7 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.todayIn
+import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -1436,6 +1440,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1469,6 +1474,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1505,6 +1511,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1543,6 +1550,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val loaded = awaitUntil { it.view != null && it.members.isNotEmpty() }
@@ -1584,6 +1592,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
@@ -1610,6 +1619,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             assertEquals(ClubAction.Requested, awaitUntil { it.view != null && it.requested }.action)
@@ -1641,6 +1651,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             assertEquals(ClubAction.InviteOnly, awaitUntil { it.view != null }.action)
@@ -1672,6 +1683,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1712,6 +1724,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -2201,6 +2214,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -2240,6 +2254,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             assertFalse(ClubTab.Members in awaitUntil { it.view != null }.tabs)
@@ -2302,6 +2317,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val loaded = awaitUntil { it.content.hasLoaded }
@@ -2345,6 +2361,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             awaitUntil { it.content.hasLoaded }.eventSink(ClubEvent.SelectTab(ClubTab.Stats))
@@ -2379,6 +2396,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val member = awaitUntil { it.listedHere == true }
@@ -2428,6 +2446,7 @@ class ClubPresenterTest {
             clubGoals,
             goalsRepo,
             vouches,
+            PhotoReminderSetting(database),
         )
 
     @Test
@@ -3320,6 +3339,27 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun aNewThreadsPhotosAreDescribedAndTheReminderCountsThem() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.canPost }.eventSink(ClubEvent.NewThread)
+            val sheet = awaitUntil { it.compose != null }.compose!!
+            val photo = PickedPhoto(ByteString(byteArrayOf(1, 2)), "image/webp", 4, 3)
+            sheet.eventSink(ClubThreadDraftEvent.PhotosPicked(listOf(photo, photo.copy(alt = "Group at the summit"))))
+            val picked = awaitUntil { it.compose?.photos?.size == 2 && it.compose?.descriptions?.remind == true }.compose!!
+            assertEquals(1, picked.descriptions.undescribed)
+            picked.descriptions.eventSink(PhotoDescriptionsEvent.Open(0))
+            val open = awaitUntil { it.compose?.descriptions?.editing == 0 }.compose!!
+            open.descriptions.field.setTextAndPlaceCursorAtEnd("Bikes stacked at the trailhead")
+            awaitUntil { it.compose?.descriptions?.count == 30 }.compose!!.descriptions.eventSink(PhotoDescriptionsEvent.Done)
+            val done = awaitUntil { it.compose?.descriptions?.editing == null && it.compose?.descriptions?.undescribed == 0 }.compose!!
+            assertEquals(listOf("Bikes stacked at the trailhead", "Group at the summit"), done.photos.map { it.alt })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aSessionFromBeforeDiscussionsIsRefusedWithWhatWasTypedKept() = runTest {
         club = fakeClubView(roles = listOf("member"))
         val repository = clubs(scope = AppScopes.DEFAULT_SCOPE.replace("${AppScopes.CLUB_DISCUSSION_SCOPE} ", ""))
@@ -3562,6 +3602,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val asked = awaitUntil { it.askingListing }
@@ -3595,6 +3636,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val again = awaitUntil { it.shownToNonMembers != null }
@@ -3627,6 +3669,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             awaitUntil { it.askingListing }.eventSink(ClubEvent.AnswerListing(show = true))
@@ -3662,6 +3705,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val member = awaitUntil { it.listedHere != null }
@@ -3695,6 +3739,7 @@ class ClubPresenterTest {
                 clubGoals,
                 goalsRepo,
                 vouches,
+                PhotoReminderSetting(database),
             )
         }) {
             val outsider = awaitUntil { it.view != null }

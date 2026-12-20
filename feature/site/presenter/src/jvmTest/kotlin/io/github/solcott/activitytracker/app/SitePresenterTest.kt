@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.site.SiteStrip
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
@@ -164,6 +165,7 @@ class SitePresenterTest {
     private lateinit var routes: RouteRepository
     private lateinit var units: UnitsRepository
     private lateinit var amenities: AmenityRepository
+    private lateinit var photoReminder: PhotoReminderSetting
 
     /** What's near the site (places/amenities). */
     private val places = TestAmenities()
@@ -171,6 +173,7 @@ class SitePresenterTest {
     private suspend fun sites(): SiteRepository {
         val session = signedInTestSession(http, did = alice)
         val (db, manager, clients) = session
+        photoReminder = PhotoReminderSetting(db)
         val writer = OutboxWriter(db, clients, Clock.System)
         val outbox = OutboxProcessor(db, clients, Logger)
         names = SegmentNames(clients, writer, outbox, Clock.System)
@@ -192,7 +195,21 @@ class SitePresenterTest {
 
     @Composable
     private fun present(sites: SiteRepository, navigator: Navigator = FakeNavigator(screen)) =
-        SitePresenter(screen, navigator, sites, names, reports, clubs, clubTrails, clubSignIn, routes, units, amenities, Clock.System)
+        SitePresenter(
+            screen,
+            navigator,
+            sites,
+            names,
+            reports,
+            clubs,
+            clubTrails,
+            clubSignIn,
+            routes,
+            units,
+            amenities,
+            Clock.System,
+            photoReminder,
+        )
 
     @Test
     fun aCragOffersItsClimbersAReportAndPostsIt() = runTest {

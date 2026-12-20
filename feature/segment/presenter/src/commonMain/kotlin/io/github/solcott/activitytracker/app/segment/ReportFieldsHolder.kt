@@ -10,6 +10,7 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoReminder
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.text.AppText
@@ -57,6 +58,7 @@ fun rememberReportFields(
     feed: FeedRepository,
     clubs: ClubRepository,
     clock: Clock,
+    reminder: PhotoReminder = PhotoReminder.Off,
     goTo: (Screen) -> Unit,
 ): ReportFields {
     val flights = rememberSingleFlight()
@@ -125,6 +127,7 @@ fun rememberReportFields(
                         noteCount = draft.noteCount,
                         noteFits = draft.noteFits,
                         photos = draft.photos.map { it.choice }.toImmutableList(),
+                        descriptions = draft.describer.state(reminder),
                         posting = flights.isRunning(ReportEvent.Post),
                         clubs = postAsChoices ?: persistentListOf(),
                         asClub = asClub,

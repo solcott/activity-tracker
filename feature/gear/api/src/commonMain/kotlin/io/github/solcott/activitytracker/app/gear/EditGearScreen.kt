@@ -7,6 +7,7 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.sport.SportTypeGroup
 import io.github.solcott.activitytracker.app.sport.SportTypeGroups
@@ -41,9 +42,22 @@ data class EditGearScreen(val rkey: String? = null, val mountOn: String? = null,
 /** The item's photo as the form shows it. */
 @Immutable
 sealed interface GearPhoto {
-    data class Saved(val url: String) : GearPhoto
+    /** Its description (feed/photo-descriptions), or null for none. */
+    val alt: String?
 
-    data class Picked(val photo: PickedPhoto) : GearPhoto
+    data class Saved(val url: String, override val alt: String? = null) : GearPhoto
+
+    data class Picked(val photo: PickedPhoto) : GearPhoto {
+        override val alt: String?
+            get() = photo.alt
+    }
+
+    /** This photo described as [alt]. */
+    fun described(alt: String?): GearPhoto =
+        when (this) {
+            is Saved -> copy(alt = alt)
+            is Picked -> copy(photo = photo.copy(alt = alt))
+        }
 }
 
 @Immutable
@@ -84,6 +98,8 @@ data class EditGearState(
     /** What the item is mounted on now; null when it isn't, or the parent isn't one of the athlete's items any more. */
     val mountedOn: GearMountedOn? = null,
     val photo: GearPhoto?,
+    /** The photo's description sheet and reminder (feed/photo-descriptions). */
+    val descriptions: PhotoDescriptions = PhotoDescriptions(),
     /** The athlete tried to save without a name. */
     val nameMissing: Boolean,
     override val saving: Boolean,

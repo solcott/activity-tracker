@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
@@ -1091,6 +1092,8 @@ class SessionTestFixture {
         val clubSignIn: ClubSignIn,
         /** Alice's and her clubs' vouches (clubs/delegated-verification), over [vouchScope], [servedOwnVouches] and [servedVouchable]. */
         val vouches: VouchRepository,
+        /** Whether this device's forms remind Alice of photos with no description (feed/photo-descriptions). */
+        val photoReminder: PhotoReminderSetting,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1230,6 +1233,7 @@ class SessionTestFixture {
                 AuthBrowser { clubSignInsOpened += it },
             ),
             testVouchRepository(session, http, zones.writer, zones.outbox, sessions = clubSessions),
+            PhotoReminderSetting(db),
         )
     }
 

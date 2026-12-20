@@ -126,6 +126,7 @@ class ImportSensorGearTest {
                 BatchSaveRunner(repos.saveStore, repos.saves, repos.clients, repos.activities, repos.manager, ActivityFileReader { ride }),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }
 
@@ -564,6 +565,7 @@ class ImportSensorGearTest {
                     ),
                     TrimDrafts(),
                     repos.auth,
+                    repos.photoReminder,
                 )
             }
     }

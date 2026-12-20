@@ -67,9 +67,25 @@ class DetailsForm internal constructor() {
         previewSource = record
     }
 
-    /** The form's state; [isDive] shows the dive site. */
-    fun fields(isDive: Boolean): ActivityDetailsFields =
-        ActivityDetailsFields(description, diveSite.takeIf { isDive }, media, ActivityRecord.MAX_MEDIA, ::onEvent, cardPreviewField())
+    /** The photos' description sheet (feed/photo-descriptions); a new description is a change like any other. */
+    val describer = PhotoDescriber({ media.map(EditMedia::alt) }, ::describe)
+
+    /** The form's state; [isDive] shows the dive site, and [reminder] says whether photos with no description are pointed out. */
+    fun fields(isDive: Boolean, reminder: PhotoReminder = PhotoReminder.Off): ActivityDetailsFields =
+        ActivityDetailsFields(
+            description,
+            diveSite.takeIf { isDive },
+            media,
+            ActivityRecord.MAX_MEDIA,
+            ::onEvent,
+            cardPreviewField(),
+            describer.state(reminder),
+        )
+
+    /** Describes the photo at [index] (feed/photo-descriptions); [alt] is stored as given. */
+    fun describe(index: Int, alt: String?) {
+        if (index in media.indices) media = media.set(index, media[index].described(alt))
+    }
 
     private fun cardPreviewField(): CardPreviewField? {
         val options = previewSource?.let(CardPreviews::options).orEmpty()
@@ -101,7 +117,7 @@ class DetailsForm internal constructor() {
     /** The media in order, for [io.github.solcott.activitytracker.data.activity.ActivityManager.edit]. */
     fun mediaEdits(): List<MediaEdit> = media.map {
         when (it) {
-            is EditMedia.Existing -> MediaEdit.Keep(it.cid)
+            is EditMedia.Existing -> MediaEdit.Keep(it.cid, it.alt)
             is EditMedia.Picked -> MediaEdit.Add(it.photo.toNewPhoto())
         }
     }
@@ -126,7 +142,7 @@ class DetailsForm internal constructor() {
 @Composable fun rememberDetailsForm(): DetailsForm = remember { DetailsForm() }
 
 /** A photo the athlete picked, as the bytes a repository uploads. */
-fun PickedPhoto.toNewPhoto(): NewPhoto = NewPhoto(bytes.toByteArray(), mimeType, width, height)
+fun PickedPhoto.toNewPhoto(): NewPhoto = NewPhoto(bytes.toByteArray(), mimeType, width, height, alt)
 
 /** [activity]'s photos as the form shows them: each from its view, named by the CID its record holds. */
 fun existingMedia(activity: ActivityView): List<EditMedia> {

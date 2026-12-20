@@ -2551,6 +2551,27 @@
         <item quantity="other">%1$d of %2$d photos</item>
     </plurals>
     <string name="details_photo">Photo</string>
+    <string name="photo_label_numbered">Photo %1$s of %2$s</string>
+    <string name="photo_label_numbered_of">Photo %1$s of %2$s of %3$s</string>
+    <string name="photo_label_of">Photo of %1$s</string>
+    <string name="photo_alt_chip_add">+ ALT</string>
+    <string name="photo_alt_chip_described">ALT</string>
+    <string name="photo_alt_add_label">Add description to photo %1$s</string>
+    <string name="photo_alt_edit_label">Edit description of photo %1$s</string>
+    <string name="photo_alt_sheet_title">Describe photo</string>
+    <string name="photo_alt_field_label">Description</string>
+    <string name="photo_alt_field_hint">What's in the photo, for people who can't see it</string>
+    <plurals name="photo_alt_reminder">
+        <item quantity="one">%1$s photo has no description</item>
+        <item quantity="other">%1$s photos have no description</item>
+    </plurals>
+    <string name="photo_alt_describe">Describe</string>
+    <string name="photo_alt_dont_remind">Don't remind me</string>
+    <string name="photo_alt_setting">Remind me to describe photos</string>
+    <string name="photo_alt_setting_note">On this device, forms say when photos you're about to post have no description.</string>
+    <string name="media_alt_badge">ALT</string>
+    <string name="media_alt_show">Show description</string>
+    <string name="media_alt_hide">Hide description</string>
     <string name="map_expand">Enlarge map</string>
     <string name="map_recenter">Recenter on route</string>
     <string name="map_zoom_in">Zoom in</string>

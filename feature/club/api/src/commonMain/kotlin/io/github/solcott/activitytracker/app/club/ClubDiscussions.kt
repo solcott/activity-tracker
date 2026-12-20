@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
@@ -283,6 +284,8 @@ data class ClubThreadDraft(
     val titleLength: Int = 0,
     val textLength: Int = 0,
     val photos: ImmutableList<PickedPhoto> = persistentListOf(),
+    /** The [photos]' description sheet and reminder (feed/photo-descriptions). */
+    val descriptions: PhotoDescriptions = PhotoDescriptions(),
     /**
      * What it can share, by kind: the athlete's recent activities newest first, then their starred segments newest starred first, then the
      * sites of their recent dives; each kind empty while it loads or when there is none.

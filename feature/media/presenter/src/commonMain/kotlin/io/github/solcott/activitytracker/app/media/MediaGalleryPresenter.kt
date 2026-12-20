@@ -54,6 +54,7 @@ fun MediaGalleryPresenter(
     var error by remember { mutableStateOf<UiError?>(null) }
     var page by rememberSaveable { mutableStateOf(screen.index) }
     var zoomed by rememberSaveable { mutableStateOf(false) }
+    var altShown by rememberSaveable { mutableStateOf(false) }
     // Photos the athlete just saved show here too, before the AppView has them.
     val rewrite by remember(uri) { feed.rewrites.observe(uri) }.collectAsState(null)
 
@@ -75,11 +76,14 @@ fun MediaGalleryPresenter(
         blur = blur,
         takenDown = takenDown,
         revealed = revealed,
+        title = shown?.record?.title,
+        altShown = altShown,
     ) { event ->
         when (event) {
             is MediaGalleryEvent.PageChanged -> {
                 page = event.page
                 zoomed = false
+                altShown = false
             }
 
             // A blurred photo reveals first; zoom only once it's seen.
@@ -89,6 +93,8 @@ fun MediaGalleryPresenter(
             MediaGalleryEvent.Back -> if (zoomed) zoomed = false else navigator.pop()
 
             MediaGalleryEvent.ReportPhoto -> shown?.takeIf { canReport }?.let { reporting.reportPhoto(it, shownPage) }
+
+            MediaGalleryEvent.ToggleAlt -> altShown = !altShown
 
             MediaGalleryEvent.Retry -> reload.retry()
         }

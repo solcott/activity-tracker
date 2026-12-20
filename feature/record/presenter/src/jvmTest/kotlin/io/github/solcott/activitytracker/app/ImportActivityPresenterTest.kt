@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.detail.FigureKey
 import io.github.solcott.activitytracker.app.detail.FigureUnit
 import io.github.solcott.activitytracker.app.detail.FigureValue
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.BatchSaveRunner
@@ -167,7 +168,19 @@ class ImportActivityPresenterTest {
             assertNull(details.diveSite, "a run has no dive site")
             details.description.setTextAndPlaceCursorAtEnd("Easy loop")
             details.eventSink(DetailsEvent.PhotosPicked(persistentListOf(PickedPhoto(ByteString(1, 2), "image/webp", 4, 3))))
-            awaitUntil { it.details?.media?.size == 1 }.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
+            // feed/photo-descriptions: the photo's description publishes with it.
+            awaitUntil { it.details?.media?.size == 1 }.details!!.descriptions.eventSink(PhotoDescriptionsEvent.Open(0))
+            awaitUntil { it.details?.descriptions?.editing == 0 }
+                .details!!
+                .descriptions
+                .field
+                .setTextAndPlaceCursorAtEnd("Lake at the turn")
+            awaitUntil { it.details?.descriptions?.count == "Lake at the turn".length }
+                .details!!
+                .descriptions
+                .eventSink(PhotoDescriptionsEvent.Done)
+            awaitUntil { it.details?.descriptions?.isDescribed(0) == true }
+                .eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -177,6 +190,7 @@ class ImportActivityPresenterTest {
         val photo = record.getValue("media").jsonArray.single().jsonObject
         assertEquals("app.activitytracker.feed.activity#image", photo.getValue("\$type").jsonPrimitive.content)
         assertEquals("4", photo.getValue("aspectRatio").jsonObject.getValue("width").jsonPrimitive.content)
+        assertEquals("Lake at the turn", photo.getValue("alt").jsonPrimitive.content)
     }
 
     private val withSettings = run.copy(athlete = DecodedAthleteSettings(maxHeartRate = 188, functionalThresholdPower = 240))
@@ -544,6 +558,7 @@ class ImportActivityPresenterTest {
                 ),
                 TrimDrafts(),
                 repos.auth,
+                repos.photoReminder,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("good.fit", bytes))
@@ -578,5 +593,6 @@ class ImportActivityPresenterTest {
             BatchSaveRunner(repos.saveStore, repos.saves, repos.clients, repos.activities, repos.manager, reader),
             TrimDrafts(),
             repos.auth,
+            repos.photoReminder,
         )
 }

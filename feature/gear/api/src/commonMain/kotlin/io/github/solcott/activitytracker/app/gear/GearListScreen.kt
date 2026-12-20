@@ -35,6 +35,8 @@ data class GearRow(
     val kind: String?,
     val visibility: String,
     val photoUrl: String?,
+    /** The photo's description, which it's read out as (feed/photo-descriptions); null for none. */
+    val photoAlt: String? = null,
     val mainTotal: GearMainTotal = GearType.mainTotal(type),
     val totals: GearTotals? = null,
     val retired: Boolean = false,

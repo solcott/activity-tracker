@@ -12,6 +12,8 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoDescriber
+import io.github.solcott.activitytracker.app.edit.PhotoReminder
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.uiErrorOf
@@ -78,6 +80,7 @@ internal fun rememberClubDiscussions(
     auth: AuthRepository,
     clock: Clock,
     flights: SingleFlight,
+    reminder: PhotoReminder = PhotoReminder.Off,
     onError: (UiError?) -> Unit,
 ): ClubDiscussions {
     // Turn on discussions, as the club; a session as it from before discussions signs in as it again, then turns them on.
@@ -138,6 +141,11 @@ internal fun rememberClubDiscussions(
     val title = rememberTextFieldState()
     val text = rememberTextFieldState()
     var photos by rememberRetained { mutableStateOf<ImmutableList<PickedPhoto>>(persistentListOf()) }
+    val describer = remember {
+        PhotoDescriber({ photos.map { it.alt } }) { index, alt ->
+            photos = photos.mapIndexed { i, p -> if (i == index) p.copy(alt = alt) else p }.toImmutableList()
+        }
+    }
     // What it can share, by kind, each filled as it loads (embedSources): a kind that fails or has nothing is left out.
     var activityChoices by rememberRetained { mutableStateOf<List<ClubThreadEmbedChoice>>(emptyList()) }
     var segmentChoices by rememberRetained { mutableStateOf<List<ClubThreadEmbedChoice>>(emptyList()) }
@@ -195,6 +203,7 @@ internal fun rememberClubDiscussions(
                 titleLength = titleLength,
                 textLength = textLength,
                 photos = photos,
+                descriptions = describer.state(reminder),
                 embedChoices = embedChoices,
                 embed = embed,
                 posting = flights.isRunning(Post),

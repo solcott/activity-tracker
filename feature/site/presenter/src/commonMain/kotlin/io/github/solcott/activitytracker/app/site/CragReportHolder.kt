@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoReminder
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.segment.AddPhotos
@@ -42,6 +43,7 @@ fun rememberCragReportFields(
     clock: Clock,
     offersStatus: Boolean = false,
     openStatus: () -> Unit = {},
+    reminder: PhotoReminder = PhotoReminder.Off,
 ): ReportFields {
     val flights = rememberSingleFlight()
     val zone = remember { TimeZones.device() }
@@ -90,6 +92,7 @@ fun rememberCragReportFields(
                         noteCount = draft.noteCount,
                         noteFits = draft.noteFits,
                         photos = draft.photos.map { it.choice }.toImmutableList(),
+                        descriptions = draft.describer.state(reminder),
                         posting = flights.isRunning(ReportEvent.Post),
                         title = if (water) SpotPageTexts.question else CragPageTexts.question,
                         surfaceTitle = null,

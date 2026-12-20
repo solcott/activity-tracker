@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.segment.ReportPhotoChoice
 import io.github.solcott.activitytracker.app.segment.TagToggle
@@ -50,6 +51,8 @@ data class TrailStatusSheet(
     val surface: ImmutableList<TagToggle> = persistentListOf(),
     val onTrail: ImmutableList<TagToggle> = persistentListOf(),
     val photos: ImmutableList<ReportPhotoChoice> = persistentListOf(),
+    /** The [photos]' description sheet and reminder (feed/photo-descriptions). */
+    val descriptions: PhotoDescriptions = PhotoDescriptions(),
     /** "Posted as Draper Trail Alliance. Shows on the trail until May 3, or 90 days at most." */
     val postedAs: AppText,
     val posting: Boolean = false,

@@ -25,6 +25,8 @@ data class ActivityDetailsFields(
     val eventSink: (DetailsEvent) -> Unit,
     /** What its feed card shows (feed/feed-cards); null where the form doesn't offer the choice. */
     val cardPreview: CardPreviewField? = null,
+    /** The photos' descriptions, their sheet and the reminder (feed/photo-descriptions). */
+    val descriptions: PhotoDescriptions = PhotoDescriptions(),
 ) {
     val canAddMedia: Boolean
         get() = media.size < maxMedia
@@ -52,17 +54,41 @@ data class CardPreviewField(val options: ImmutableList<CardPreviewOption>, val c
     fun choose(index: Int): DetailsEvent = DetailsEvent.ChooseCardPreview(options.getOrNull(index)?.choice)
 }
 
-/** A photo picked and compressed on the device, and how big it came out. */
-@Immutable data class PickedPhoto(val bytes: ByteString, val mimeType: String, val width: Int, val height: Int)
+/**
+ * A photo picked and compressed on the device, how big it came out, and the athlete's description of it ([alt], none while blank;
+ * feed/photo-descriptions).
+ */
+@Immutable data class PickedPhoto(val bytes: ByteString, val mimeType: String, val width: Int, val height: Int, val alt: String? = null)
 
 /** One of the media on the form, in order. */
 @Immutable
 sealed interface EditMedia {
+    /** Its description (feed/photo-descriptions), or null when it has none. */
+    val alt: String?
+
+    /** This media described by [alt] (feed/photo-descriptions); none when null. */
+    fun described(alt: String?): EditMedia
+
     /** Already on the activity: [cid] names its blob. */
-    @Immutable data class Existing(val cid: String, val item: MediaItem) : EditMedia
+    @Immutable
+    data class Existing(val cid: String, val item: MediaItem) : EditMedia {
+        override val alt: String?
+            get() = (item as? MediaItem.Photo)?.alt
+
+        override fun described(alt: String?): EditMedia =
+            when (item) {
+                is MediaItem.Photo -> copy(item = item.copy(alt = alt))
+            }
+    }
 
     /** Picked on this form, not yet uploaded. */
-    @Immutable data class Picked(val photo: PickedPhoto) : EditMedia
+    @Immutable
+    data class Picked(val photo: PickedPhoto) : EditMedia {
+        override val alt: String?
+            get() = photo.alt
+
+        override fun described(alt: String?): EditMedia = copy(photo = photo.copy(alt = alt))
+    }
 }
 
 sealed interface DetailsEvent {

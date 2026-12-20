@@ -30,6 +30,24 @@ class MediaGalleryTextsTest {
         val covered = MediaGalleryState(ContentState(persistentListOf(photo)), blur = BlurReason.entries.first())
         assertNotNull(MediaGalleryTexts.cover(covered))
         assertNull(MediaGalleryTexts.cover(covered.copy(revealed = Revealed(persistentSetOf("at://a/b/c")))))
-        assertEquals(AppText.named("details_photo"), MediaGalleryTexts.description(photo))
+    }
+
+    /** feed/photo-descriptions: a photo is read by its description, else its place and the activity's title; ALT opens the description. */
+    @Test
+    fun aPhotoIsNamedByItsDescriptionElseItsPlace() {
+        val described = photo.copy(alt = " Reef wall ")
+        val state = MediaGalleryState(ContentState(persistentListOf(photo, described)), title = "Morning dive")
+        assertEquals(
+            AppText.named("photo_label_numbered_of", AppText.whole(1), AppText.whole(2), AppText.written("Morning dive")),
+            MediaGalleryTexts.photoLabel(state, 0),
+        )
+        assertEquals(AppText.written("Reef wall"), MediaGalleryTexts.photoLabel(state, 1))
+        assertNull(state.shownAlt, "no badge over a photo with none")
+        val second = state.copy(page = 1)
+        assertEquals("Reef wall", second.shownAlt)
+        assertNull(MediaGalleryTexts.alt(second))
+        assertEquals(AppText.named("media_alt_show"), MediaGalleryTexts.altToggle(second))
+        assertEquals(AppText.written("Reef wall"), MediaGalleryTexts.alt(second.copy(altShown = true)))
+        assertEquals(AppText.named("media_alt_hide"), MediaGalleryTexts.altToggle(second.copy(altShown = true)))
     }
 }

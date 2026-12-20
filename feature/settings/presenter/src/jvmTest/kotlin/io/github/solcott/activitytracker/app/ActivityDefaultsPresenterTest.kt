@@ -17,6 +17,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -28,9 +29,32 @@ class ActivityDefaultsPresenterTest {
     fun backPops() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ActivityDefaultsScreen)
-        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults, repos.sharePrefs, repos.activities) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults, repos.sharePrefs, repos.activities, repos.photoReminder) }) {
             awaitItem().eventSink(ActivityDefaultsEvent.Back)
             navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/photo-descriptions: the reminder is on until turned off here, kept on this device, and turns on again. */
+    @Test
+    fun theDescriptionReminderTurnsOffAndOnForThisDevice() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf({
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
+        }) {
+            awaitUntil { it.remindToDescribe }.eventSink(ActivityDefaultsEvent.RemindToDescribeChanged(false))
+            awaitUntil { !it.remindToDescribe }
+            assertFalse(repos.photoReminder.enabled.first())
+            awaitItem().eventSink(ActivityDefaultsEvent.RemindToDescribeChanged(true))
+            awaitUntil { it.remindToDescribe }
+            assertTrue(repos.photoReminder.enabled.first())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -40,7 +64,13 @@ class ActivityDefaultsPresenterTest {
     fun followingDeletesIsOnUntilTurnedOff() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
         }) {
             val loaded = awaitUntil { it.followDeletes != null }
             assertEquals(true, loaded.followDeletes)
@@ -57,7 +87,7 @@ class ActivityDefaultsPresenterTest {
     fun bringInAllIsOfferedOnlyForASharedWorkoutNotYetHere() = runTest {
         val navigator = FakeNavigator(ActivityDefaultsScreen)
         val first = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(navigator, first.defaults, first.sharePrefs, first.activities) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(navigator, first.defaults, first.sharePrefs, first.activities, first.photoReminder) }) {
             assertFalse(awaitUntil { it.defaults != null }.offersBringInAll, "nothing shared")
             cancelAndIgnoreRemainingEvents()
         }
@@ -67,7 +97,7 @@ class ActivityDefaultsPresenterTest {
                 """"createdWith":{"clientId":"https://kimbia.app/oauth/client-metadata.json"}}"""
         fixture.activityRecordsAt["3kshared"] = null
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults, repos.sharePrefs, repos.activities) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults, repos.sharePrefs, repos.activities, repos.photoReminder) }) {
             awaitUntil { it.offersBringInAll }.eventSink(ActivityDefaultsEvent.BringInAll)
             assertEquals(ImportActivityScreen(bringInAll = true), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
@@ -78,7 +108,13 @@ class ActivityDefaultsPresenterTest {
     fun defaultVisibilitiesSaveCappedAndReload() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
         }) {
             val loaded = awaitUntil { it.defaults != null }
             assertEquals(Visibility.PUBLIC, loaded.defaults?.activity, "never set: Public")
@@ -108,7 +144,13 @@ class ActivityDefaultsPresenterTest {
         // Opening the page again, in a new session, reads them back.
         val again = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), again.defaults, again.sharePrefs, again.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                again.defaults,
+                again.sharePrefs,
+                again.activities,
+                again.photoReminder,
+            )
         }) {
             val reloaded = awaitUntil { it.defaults != null }.defaults
             assertEquals(Visibility.MUTUALS, reloaded?.activity)
@@ -122,7 +164,13 @@ class ActivityDefaultsPresenterTest {
         fixture.activityDefaults = """{"visibility":"followers","details":{"calories":"followers"}}"""
         val repos = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
         }) {
             val defaults = awaitUntil { it.defaults != null }.defaults!!
             // A save only queues and shows the change (the outbox sends it), so `saving` may come and go between two states: wait for
@@ -139,7 +187,13 @@ class ActivityDefaultsPresenterTest {
     fun aChangeOfflineShowsAtOnceSaysItsWaitingAndIsSentLater() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
         }) {
             val loaded = awaitUntil { it.defaults != null }
             fixture.failWrites = true
@@ -163,7 +217,13 @@ class ActivityDefaultsPresenterTest {
         fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
         }) {
             awaitUntil { it.defaults != null }.defaults!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
             val failed = awaitUntil { it.error != null && !it.saving }
@@ -178,7 +238,13 @@ class ActivityDefaultsPresenterTest {
     fun twoQuickChangesAreSentInOrder() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
         }) {
             val defaults = awaitUntil { it.defaults != null }.defaults!!
             defaults.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
@@ -199,7 +265,13 @@ class ActivityDefaultsPresenterTest {
     fun sharingWithOtherAppsStartsOffAndTurningItOnIsSavedToSelf() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
         }) {
             val off = awaitUntil { it.shareWithOtherApps != null }
             assertEquals(false, off.shareWithOtherApps, "never set: off")
@@ -220,7 +292,13 @@ class ActivityDefaultsPresenterTest {
         fixture.scope = "${AppScopes.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
         presenterTestOf({
-            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
         }) {
             val state = awaitUntil { it.defaults != null }
             assertFalse(state.canUseSharing)

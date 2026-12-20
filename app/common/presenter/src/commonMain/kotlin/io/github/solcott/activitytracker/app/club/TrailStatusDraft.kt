@@ -14,6 +14,7 @@ import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoDescriber
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.segment.ReportPhotoChoice
@@ -82,7 +83,13 @@ internal constructor(
 
     /** The photos as the sheet shows them. */
     val photoChoices: ImmutableList<ReportPhotoChoice>
-        get() = photos.map { ReportPhotoChoice(it.key, null, null, picked = it.photo.bytes) }.toImmutableList()
+        get() = photos.map { ReportPhotoChoice(it.key, null, it.photo.alt, picked = it.photo.bytes) }.toImmutableList()
+
+    /** The photos' description sheet (feed/photo-descriptions). */
+    val describer =
+        PhotoDescriber({ this.photos.map { it.photo.alt } }) { index, alt ->
+            this.photos = this.photos.mapIndexed { i, p -> if (i == index) p.copy(photo = p.photo.copy(alt = alt)) else p }
+        }
 
     /** "Posted as [club]", with the reopening day when closed, as the sheet's foot says it, at [now]. */
     fun postedAs(club: String, now: Instant): AppText =

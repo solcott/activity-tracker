@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CragChange
+import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.VenueChange
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -87,6 +88,7 @@ fun EditActivityPresenter(
     venuePicks: VenuePicks,
     locator: PlaceLocator,
     auth: AuthRepository,
+    photoReminder: PhotoReminderSetting,
 ): EditActivityState {
     val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
@@ -113,6 +115,7 @@ fun EditActivityPresenter(
     val visibilityWaiting by remember(uri) { manager.visibilityWaiting(uri) }.collectAsState(false)
     val title = rememberTextFieldState()
     val form = rememberDetailsForm()
+    val reminder = rememberPhotoReminder(photoReminder)
     val flights = rememberSingleFlight()
     // Read through state: the visibility holder is remembered once and asks for it as it changes.
     val approvesFollowers by rememberUpdatedState(rememberApprovesFollowers(profiles))
@@ -211,7 +214,7 @@ fun EditActivityPresenter(
         content = loaded.formContent(seeded = shown != null),
         sport = type.field.takeIf { shown != null },
         title = title,
-        details = shown?.let { form.fields(isDive) },
+        details = shown?.let { form.fields(isDive, reminder) },
         saving = flights.isRunning(EditActivityEvent.Save),
         error = error,
         confirmDiscard = discard.confirming,

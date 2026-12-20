@@ -113,6 +113,7 @@ internal fun rowOf(item: GearItem, totals: GearTotals? = null): GearRow {
         kind = GearType.knownKind(type, item.record.kind),
         visibility = item.visibility,
         photoUrl = item.photoUrl,
+        photoAlt = item.record.photo?.alt,
         mainTotal = GearType.mainTotal(item.record.type),
         totals = totals,
         retired = item.record.retiredAt != null,
