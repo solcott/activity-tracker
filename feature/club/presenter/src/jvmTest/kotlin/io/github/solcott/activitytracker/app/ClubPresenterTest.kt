@@ -2911,6 +2911,15 @@ class ClubPresenterTest {
         }
     }
 
+    /**
+     * Noon today on the device's clock. A new event starts tomorrow at the next whole hour, so on the real clock one begun late in the
+     * evening ends, and its race window closes, the day after it starts.
+     */
+    private val noonClock =
+        object : Clock {
+            override fun now(): Instant = today.atTime(12, 0).toInstant(TimeZone.currentSystemDefault())
+        }
+
     @Composable
     private fun eventEdit(repository: ClubRepository, rkey: String? = null, navigator: FakeNavigator = FakeNavigator(ClubScreen("x"))) =
         ClubEventEditPresenter(
@@ -2921,7 +2930,7 @@ class ClubPresenterTest {
             signIn,
             embedSources,
             segmentsRepo,
-            Clock.System,
+            noonClock,
         )
 
     /** Fills what a new event needs: a title, a sport and a meeting point. */
