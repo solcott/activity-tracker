@@ -7591,6 +7591,17 @@
         }
       }
     },
+    "club_review_unknown_account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown account"
+          }
+        }
+      }
+    },
     "club_review_which_rule" : {
       "extractionState" : "manual",
       "localizations" : {

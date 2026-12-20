@@ -1,0 +1,206 @@
+package io.github.solcott.activitytracker.app.ui.adaptive
+
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import io.github.solcott.activitytracker.app.ui.theme.AppTheme
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * The `ui/adaptive` wrappers work from the keyboard (ui/accessibility): Tab reaches each control, Enter and Space activate a button, a chip
+ * or an opening row, Space toggles a switch or checkbox, and Escape closes a dialog as its Cancel does.
+ */
+@OptIn(ExperimentalTestApi::class)
+class KeyboardWrappersTest {
+    private var presses = 0
+    private val escape = Escape()
+
+    /** What the window does with Escape: a completed back request through the scene's dispatcher. */
+    private class Escape : NavigationEventInput() {
+        fun press() = dispatchOnBackCompleted()
+    }
+
+    /** Hands [escape] to the scene's back dispatcher, as the window's input is. */
+    @Composable
+    private fun WithEscape(content: @Composable () -> Unit) {
+        val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+        androidx.compose.runtime.DisposableEffect(dispatcher) {
+            dispatcher?.addInput(escape)
+            onDispose { dispatcher?.removeInput(escape) }
+        }
+        content()
+    }
+
+    /** A focusable start, then [control] tagged [CONTROL]: Tab from the start must land on the control. */
+    private fun ComposeUiTest.afterStart(control: @Composable (Modifier) -> Unit) {
+        setContent {
+            AppTheme(darkTheme = false) {
+                Column {
+                    Box(Modifier.size(8.dp).testTag(START).focusable())
+                    control(Modifier.testTag(CONTROL))
+                }
+            }
+        }
+        onNodeWithTag(START).requestFocus()
+        onNodeWithTag(START).performKeyInput { pressKey(Key.Tab) }
+        onNodeWithTag(CONTROL).assertIsFocused()
+    }
+
+    private fun ComposeUiTest.press(key: Key) {
+        onNodeWithTag(CONTROL).performKeyInput { pressKey(key) }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.activatesWithEnterAndSpace(control: @Composable (Modifier) -> Unit) {
+        afterStart(control)
+        press(Key.Enter)
+        assertEquals(1, presses, "Enter")
+        press(Key.Spacebar)
+        assertEquals(2, presses, "Space")
+    }
+
+    @Test
+    fun aButtonTakesFocusAndActivates() = runComposeUiTest {
+        activatesWithEnterAndSpace { modifier -> AppButton({ presses++ }, modifier) { Text("Save") } }
+    }
+
+    @Test
+    fun aTextButtonTakesFocusAndActivates() = runComposeUiTest {
+        activatesWithEnterAndSpace { modifier -> AppTextButton({ presses++ }, modifier) { Text("Cancel") } }
+    }
+
+    @Test
+    fun anIconButtonTakesFocusAndActivates() = runComposeUiTest {
+        activatesWithEnterAndSpace { modifier -> AppIconButton(AppIcon.Close, "Close", { presses++ }, modifier) }
+    }
+
+    @Test
+    fun aFilterChipTakesFocusAndActivates() = runComposeUiTest {
+        activatesWithEnterAndSpace { modifier ->
+            AppFilterChip(selected = false, onClick = { presses++ }, label = { Text("Rides") }, modifier)
+        }
+    }
+
+    @Test
+    fun anOpeningRowTakesFocusAndActivates() = runComposeUiTest {
+        activatesWithEnterAndSpace { modifier -> AppItemRow(title = { Text("Gear") }, modifier = modifier, onClick = { presses++ }) }
+    }
+
+    @Test
+    fun spaceTogglesASwitch() = runComposeUiTest {
+        var checked by mutableStateOf(false)
+        afterStart { modifier -> AppSwitch(checked, { checked = it }, modifier) }
+        press(Key.Spacebar)
+        assertTrue(checked)
+    }
+
+    @Test
+    fun spaceTogglesACheckbox() = runComposeUiTest {
+        var checked by mutableStateOf(false)
+        afterStart { modifier -> AppCheckbox(checked, { checked = it }, modifier) }
+        press(Key.Spacebar)
+        assertTrue(checked)
+    }
+
+    @Test
+    fun escapeClosesAConfirmDialogAsCancelDoes() = runComposeUiTest {
+        var open by mutableStateOf(true)
+        var confirmed = false
+        setContent {
+            AppTheme(darkTheme = false) {
+                WithEscape {
+                    if (open) {
+                        AppConfirmDialog(
+                            title = "Delete ride?",
+                            message = "It can't be undone.",
+                            confirmLabel = "Delete",
+                            destructive = true,
+                            onConfirm = { confirmed = true },
+                            onDismiss = { open = false },
+                            cancelLabel = "Cancel",
+                        )
+                    }
+                }
+            }
+        }
+        onNodeWithText("Cancel").requestFocus()
+        runOnIdle { escape.press() }
+        waitForIdle()
+        assertFalse(open)
+        assertFalse(confirmed)
+    }
+
+    @Test
+    fun escapeClosesASheet() = runComposeUiTest {
+        var open by mutableStateOf(true)
+        setContent {
+            AppTheme(darkTheme = false) {
+                WithEscape {
+                    if (open) {
+                        val sheet = rememberAppSheetState()
+                        AppBottomSheet(onDismiss = { open = false }, sheetState = sheet) {
+                            var pressed by remember { mutableStateOf(false) }
+                            AppTextButton({ pressed = !pressed }, Modifier.testTag(CONTROL)) { Text("Choose") }
+                        }
+                    }
+                }
+            }
+        }
+        onNodeWithTag(CONTROL).requestFocus()
+        runOnIdle { escape.press() }
+        waitUntil(timeoutMillis = TIMEOUT_MS) { !open }
+    }
+
+    @Test
+    fun tabLeavesATextFieldOfSeveralLines() = runComposeUiTest {
+        afterStart { modifier ->
+            Column {
+                AppTextField(
+                    textFieldStateOf(""),
+                    modifier,
+                    label = "Distance",
+                    inputTransformation = { if (!asCharSequence().all { it.isDigit() || it == '.' }) revertAllChanges() },
+                )
+                Box(Modifier.size(8.dp).testTag(END).focusable())
+            }
+        }
+        press(Key.Tab)
+        onNodeWithTag(END).assertIsFocused()
+        onNodeWithTag(END).performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        onNodeWithTag(CONTROL).assertIsFocused()
+    }
+
+    private companion object {
+        const val START = "start"
+        const val CONTROL = "control"
+        const val END = "end"
+        const val TIMEOUT_MS = 5_000L
+    }
+}

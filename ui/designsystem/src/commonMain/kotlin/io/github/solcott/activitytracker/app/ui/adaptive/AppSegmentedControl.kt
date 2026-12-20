@@ -41,12 +41,15 @@ fun AppSegmentedControl(
         val equal = !constraints.hasBoundedWidth || needed.all { it <= share }
         SingleChoiceSegmentedButtonRow(if (constraints.hasBoundedWidth) Modifier.fillMaxWidth() else Modifier) {
             labels.forEachIndexed { index, label ->
+                val shape = SegmentedButtonDefaults.itemShape(index, labels.size)
+                val source = rememberFocusRingSource()
                 SegmentedButton(
                     selected = index == selected,
                     onClick = { onSelect(index) },
-                    shape = SegmentedButtonDefaults.itemShape(index, labels.size),
-                    modifier = Modifier.weight(if (equal) 1f else needed[index]),
+                    shape = shape,
+                    modifier = Modifier.weight(if (equal) 1f else needed[index]).focusRing(source, shape),
                     enabled = enabled,
+                    interactionSource = source,
                 ) {
                     Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

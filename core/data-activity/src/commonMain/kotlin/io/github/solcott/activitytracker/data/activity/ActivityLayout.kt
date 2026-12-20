@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import kotlin.time.Clock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -307,8 +308,9 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
      * Writes each of [want]'s records [tier]'s place lacks or holds otherwise, and with [prune] deletes the ones [want] doesn't have,
      * keeping [state] to what the place holds after.
      */
-    private suspend fun write(uri: AtUri, tier: String, want: PlaceRecords, state: MutableMap<String, PlaceRecords>, prune: Boolean) {
+    private suspend fun write(uri: AtUri, tier: String, built: PlaceRecords, state: MutableMap<String, PlaceRecords>, prune: Boolean) {
         val have = state[tier] ?: PlaceRecords()
+        val want = withOwnUnknown(built, have)
         val place = clients.placeOf(tier)
         val rkey = requireNotNull(uri.rkey)
         var now = have
@@ -332,6 +334,18 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
         }
         state[tier] = if (prune) prune(rkey, place, want, now) else now
     }
+
+    /**
+     * [built] with the fields the place's own records ([have]) hold that this version doesn't know (data/outbox), so a rewrite drops none,
+     * keeps another tier's out of this place, and compares equal to what's stored when what this version knows is the same. A record new to
+     * the place keeps what it was built with: the activity the fields of the record it came from, its details none.
+     */
+    private fun withOwnUnknown(built: PlaceRecords, have: PlaceRecords) =
+        built.copy(
+            activity =
+                built.activity?.let { activity -> have.activity?.let { activity.copy(unknownFields = it.unknownFields) } ?: activity },
+            details = built.details?.let { AtJson.keepingUnknown(ActivityDetailsRecord.serializer(), it, have.details) },
+        )
 
     /** Deletes the records [place] holds ([have]) that [want] doesn't, and returns what it holds after. */
     private suspend fun prune(rkey: String, place: SpaceUri?, want: PlaceRecords, have: PlaceRecords): PlaceRecords {

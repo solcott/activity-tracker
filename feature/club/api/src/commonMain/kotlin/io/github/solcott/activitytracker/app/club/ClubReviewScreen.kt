@@ -181,15 +181,15 @@ data class ClubReviewState(
     val shownDetail: ReviewDetail?
         get() = detail.data
 
-    /** Whose the report under review is, by name: the member's or the author's shown name, else the member's DID or the host's author. */
+    /** Whose the report under review is, by name: the member's or the author's shown name, else "Unknown account", never a DID. */
     val subjectName: AppText
         get() =
             when (val subject = shownDetail?.subject) {
-                is ReviewSubject.Member -> subject.actor?.let(LabelText::shownName) ?: AppText.written(subject.did)
+                is ReviewSubject.Member -> subject.actor?.let(LabelText::shownName)
                 is ReviewSubject.Thread -> subject.author?.let(LabelText::shownName)
                 is ReviewSubject.Comment -> subject.author?.let(LabelText::shownName)
                 else -> null
-            } ?: AppText.written(current?.author.orEmpty())
+            } ?: ClubModerationTexts.unknownAccount
 
     /** The confirmation's title, naming [subjectName]; null with no confirmation up or no report under review. */
     val confirmTitle: AppText?

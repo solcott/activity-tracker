@@ -30,6 +30,7 @@ class MirrorCheck(
     private val mapped = mutableMapOf<DefId, KClass<*>>()
     private val compared = mutableSetOf<DefId>()
     private val used = mutableSetOf<String>()
+    private val keepers = UnknownFieldKeepers(lexicons, overrides)
 
     /** Every difference, each starting with the def (and field) it's about; empty when the mirror matches. */
     fun run(): List<String> {
@@ -99,11 +100,18 @@ class MirrorCheck(
         }
     }
 
-    /** A record or object overridden to keep unknown fields must have them (a goal's `#mark` keeps a newer client's, goals/goal-marks). */
+    /**
+     * A record or object that keeps unknown fields, by its override or by its namespace's default ([UnknownFieldKeepers]), must have them,
+     * so an edit drops nothing a newer version or another app wrote; one opted out by its override has its reason (dev/lexicon-mirror).
+     */
     private fun checkKeepsUnknown(id: DefId, override: DefOverride?, kotlin: KClass<*>) {
-        if (override?.keepUnknownFields != true) return
-        if (kotlin.memberProperties.any { it.name == UNKNOWN_FIELDS }) used += "$id:keepUnknownFields"
-        else finding(id, null, "overridden to keep unknown fields, but ${kotlin.qualifiedName} has no $UNKNOWN_FIELDS")
+        // An override saying what the namespace default already does is stale.
+        override?.keepUnknownFields?.takeIf { it != keepers.default(id) }?.let { used += "$id:keepUnknownFields" }
+        if (!keepers.keeps(id)) return
+        if (kotlin.memberProperties.none { it.name == UNKNOWN_FIELDS }) {
+            val why = if (keepers.byDefault(id)) "its namespace keeps unknown fields" else "overridden to keep unknown fields"
+            finding(id, null, "$why, but ${kotlin.qualifiedName} has no $UNKNOWN_FIELDS")
+        }
     }
 
     private fun byConvention(id: DefId, type: LexType): KClass<*>? =
@@ -479,7 +487,7 @@ class MirrorCheck(
                     "serializer".takeIf { entry.serializer },
                     "constants".takeIf { entry.constants != null },
                     "names".takeIf { entry.names.isNotEmpty() },
-                    "keepUnknownFields".takeIf { entry.keepUnknownFields },
+                    "keepUnknownFields".takeIf { entry.keepUnknownFields != null },
                 )
             flags.filter { "$id:$it" !in used }.forEach { findings += "$key: stale override: $it changes nothing" }
             for ((field, f) in entry.fields) {

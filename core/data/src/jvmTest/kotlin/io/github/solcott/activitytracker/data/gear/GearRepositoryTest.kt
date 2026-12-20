@@ -46,6 +46,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The athlete's gear (`gear/gear-items`): one `gear.item` per item, in the repo or the tier space of its visibility. */
 class GearRepositoryTest {
@@ -129,6 +130,25 @@ class GearRepositoryTest {
         assertEquals(setOf(pds.repo), placesOf(item.rkey))
         val key = "${Nsid.GEAR_ITEM}/${item.rkey}"
         assertEquals(listOf("put ${Visibility.SELF} $key", "put ${pds.repo} $key", "delete ${Visibility.SELF} $key"), pds.writes)
+    }
+
+    @Test
+    fun anEditKeepsFieldsAnotherVersionWroteWhereverItGoes() = runTest {
+        // data/outbox: the form builds the item whole; the stored item's unknown fields stay, in place and on a move.
+        store(Visibility.SELF, "3bike", bike)
+        val key = "${Nsid.GEAR_ITEM}/3bike"
+        pds.stored.getValue(Visibility.SELF)[key] =
+            JsonObject(pds.stored.getValue(Visibility.SELF).getValue(key) + ("future" to JsonPrimitive("kept")))
+        val repo = gear()
+
+        repo.save(repo.items().single(), bike.copy(name = "Stumpy"), Visibility.SELF)
+        send()
+        assertEquals(JsonPrimitive("kept"), pds.stored.getValue(Visibility.SELF).getValue(key)["future"])
+
+        repo.save(repo.items().single(), bike.copy(name = "Stumpy"), Visibility.PUBLIC)
+        send()
+        assertEquals(JsonPrimitive("kept"), pds.stored.getValue(pds.repo).getValue(key)["future"])
+        assertEquals(JsonPrimitive("Stumpy"), pds.stored.getValue(pds.repo).getValue(key)["name"])
     }
 
     @Test
