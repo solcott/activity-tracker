@@ -220,6 +220,16 @@ class ClubRepository(
     private val names = NameChecks(clients)
 
     /**
+     * [did]'s handle if it resolves back to [did], else null, also when the lookup fails: what a review shows for an account with no
+     * profile.
+     */
+    suspend fun verifiedHandle(did: Did): Handle? = runSuspendCatching {
+        identity.resolve(did.value).handle
+    }
+        .getOrNull()
+        ?.takeUnless { it == Handle.INVALID }
+
+    /**
      * The reservation a club's [name] falls under for someone else (identity/reserved-names): for [club], one the athlete manages, or a
      * club not made yet when null, which owns nothing. Null when none, or when the check fails.
      */
