@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
  * `core/lexicon`'s ours) and declares nothing about another's; a module's is read with those of the modules it depends on
  * ([withDependencies]), whose namespaces it can refer to but doesn't check or generate.
  */
+@Suppress("TooManyFunctions") // One question per thing the file declares (generated, owned, kept unknown, misplaced, unexplained).
 @Serializable
 data class Overrides(
     /** Serial name (class name) of the Kotlin type for each string format, and for `blob` and `cid-link`; others are `kotlin.String`. */
@@ -23,6 +24,11 @@ data class Overrides(
     val packages: Map<String, String> = emptyMap(),
     /** Namespace prefixes whose Kotlin is generated from the JSON. */
     val generated: List<String> = emptyList(),
+    /**
+     * Namespace prefixes whose records, and the object defs those reach, keep the fields they don't declare unless a def says otherwise
+     * ([UnknownFieldKeepers]): our own, so an edit never drops what a newer version or another app wrote.
+     */
+    val keepUnknownFields: List<String> = emptyList(),
     /** Per def (`nsid` or `nsid#def`), what differs. */
     val defs: Map<String, DefOverride> = emptyMap(),
     /**
@@ -53,6 +59,9 @@ data class Overrides(
 
     fun isGenerated(nsid: String): Boolean = generated.any { nsid == it || nsid.startsWith("$it.") }
 
+    /** Whether [nsid] is in a namespace whose records keep unknown fields by default ([keepUnknownFields]). */
+    fun keepsUnknownByDefault(nsid: String): Boolean = keepUnknownFields.any { nsid == it || nsid.startsWith("$it.") }
+
     /** Whether [nsid] is in a namespace these overrides own: one of [packages], and not a dependency's. */
     fun owns(nsid: String): Boolean = namespaceOf(nsid)?.let { owned == null || it in owned } == true
 
@@ -78,6 +87,7 @@ data class Overrides(
                 external = all.flatMap { it.external.entries }.associate { it.key to it.value },
                 packages = all.flatMap { it.packages.entries }.associate { it.key to it.value },
                 generated = all.flatMap { it.generated },
+                keepUnknownFields = all.flatMap { it.keepUnknownFields },
                 defs = all.flatMap { it.defs.entries }.associate { it.key to it.value },
                 schemas = schemas,
                 owned = packages.keys,
@@ -91,7 +101,10 @@ data class Overrides(
     /** This file's entries that [joined] places in another file's namespace, or in none. */
     private fun misplacedIn(joined: Overrides): List<String> {
         val entries =
-            defs.keys.map { it to DefId.parse(it).nsid } + external.keys.map { it to DefId.parse(it).nsid } + generated.map { it to it }
+            defs.keys.map { it to DefId.parse(it).nsid } +
+                external.keys.map { it to DefId.parse(it).nsid } +
+                generated.map { it to it } +
+                keepUnknownFields.map { it to it }
         return entries.mapNotNull { (key, nsid) ->
             val namespace = joined.namespaceOf(nsid)
             when {
@@ -136,8 +149,11 @@ data class DefOverride(
     val kotlin: String? = null,
     /** The type has a hand-written serializer whose descriptor can't be compared; only that the type exists is checked. */
     val serializer: Boolean = false,
-    /** The record keeps the fields it doesn't declare, so other apps' data survives a rewrite. */
-    val keepUnknownFields: Boolean = false,
+    /**
+     * Whether the record or object keeps the fields it doesn't declare, so other apps' data survives a rewrite; null for its namespace's
+     * default ([Overrides.keepUnknownFields]). Either value needs a reason.
+     */
+    val keepUnknownFields: Boolean? = null,
     /** What the type holds a string def's `knownValues` in (an object of constants), when not found by name. */
     val constants: String? = null,
     /** The constant's name for each known value whose name the generator can't derive (`inperson` → `IN_PERSON`). */
@@ -146,7 +162,7 @@ data class DefOverride(
     val reason: String? = null,
 ) {
     internal val needsReason: Boolean
-        get() = exclude || kotlin != null || serializer || keepUnknownFields || constants != null || names.isNotEmpty()
+        get() = exclude || kotlin != null || serializer || keepUnknownFields != null || constants != null || names.isNotEmpty()
 }
 
 /** What differs between one field of a def and its Kotlin property. */

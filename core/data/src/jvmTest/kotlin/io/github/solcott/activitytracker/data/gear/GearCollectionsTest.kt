@@ -15,6 +15,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The athlete's gear collections (`gear/gear-collections`): `gear.collection` records in `self` only. */
 class GearCollectionsTest {
@@ -51,6 +53,23 @@ class GearCollectionsTest {
         val read = collections().all(items).single()
         assertEquals("Race kit", read.record.name)
         assertEquals(items.map { it.uri(did) }, read.items)
+    }
+
+    @Test
+    fun anEditKeepsFieldsAnotherVersionWrote() = runTest {
+        // data/outbox: the form builds the collection whole; the stored one's unknown fields stay.
+        val saved = collections().save(null, raceKit)
+        sent()
+        val key = "${Nsid.GEAR_COLLECTION}/${saved.rkey}"
+        val self = pds.stored.getValue(Visibility.SELF)
+        self[key] = JsonObject(self.getValue(key) + ("future" to JsonPrimitive("kept")))
+
+        val repo = collections()
+        repo.save(repo.all(items).single(), raceKit.copy(name = "Kit"))
+        sent()
+
+        assertEquals(JsonPrimitive("kept"), self.getValue(key)["future"])
+        assertEquals(JsonPrimitive("Kit"), self.getValue(key)["name"])
     }
 
     @Test

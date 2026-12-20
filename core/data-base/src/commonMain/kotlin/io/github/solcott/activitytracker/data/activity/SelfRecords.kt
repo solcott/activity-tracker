@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import kotlinx.serialization.KSerializer
 
 // The athlete's one-record settings in their `self` space (activity and gear defaults, privacy zones, segment, grouping and leaderboard
@@ -22,9 +23,14 @@ suspend fun <T> SessionClients.readSelfRecord(collection: String, rkey: String, 
         SpaceRead.NoAccess -> SpaceRead.NoAccess
     }
 
-/** Writes [record] as the athlete's [collection]/[rkey] in their `self` space, creating the space if need be. */
+/**
+ * Writes [record] as the athlete's [collection]/[rkey] in their `self` space, creating the space if need be. The fields the stored record
+ * holds that this version doesn't know stay (data/outbox); a failed read of it loses only those, never the save.
+ */
 suspend fun <T> SessionClients.writeSelfRecord(collection: String, rkey: String, serializer: KSerializer<T>, record: T) {
-    spaces.putRecord(tiers.ensure(AthleteSpace.SELF), collection, rkey, AtJson.encodeToJsonElement(serializer, record))
+    val space = tiers.ensure(AthleteSpace.SELF)
+    val stored = runSuspendCatching { (spaces.getRecord(space, did, collection, rkey) as? SpaceRead.Found)?.value?.value }.getOrNull()
+    spaces.putRecord(space, collection, rkey, AtJson.encodeToJsonElement(serializer, AtJson.keepingUnknown(serializer, record, stored)))
 }
 
 /**

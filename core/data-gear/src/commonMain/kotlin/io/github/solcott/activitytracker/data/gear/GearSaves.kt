@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -85,9 +86,18 @@ class GearSaves(
             return
         }
         val there = clients.readOwn(Nsid.GEAR_ITEM, payload.rkey, clients.placeOf(payload.to))
-        val saved = withPhoto(record, payload, there)
+        // The edit keeps the fields another version or app wrote to the item as stored (data/outbox): where it goes, else where it was.
+        val stored =
+            there ?: (payload.from - payload.to).firstNotNullOfOrNull { clients.readOwn(Nsid.GEAR_ITEM, payload.rkey, clients.placeOf(it)) }
+        val saved = keepingUnknown(withPhoto(record, payload, there), stored)
         clients.writeOwn(Nsid.GEAR_ITEM, payload.rkey, saved, clients.placeOf(payload.to))
         for (place in payload.from - payload.to) clients.deleteOwn(Nsid.GEAR_ITEM, payload.rkey, clients.placeOf(place))
+    }
+
+    /** [record] with the fields [stored] holds that this version doesn't know; as it is when either doesn't decode as an item. */
+    private fun keepingUnknown(record: JsonObject, stored: JsonObject?): JsonObject {
+        val item = AtJson.decodeOrNull(GearItemRecord.serializer(), record) ?: return record
+        return AtJson.encodeToJsonObject(GearItemRecord.serializer(), AtJson.keepingUnknown(GearItemRecord.serializer(), item, stored))
     }
 
     /**

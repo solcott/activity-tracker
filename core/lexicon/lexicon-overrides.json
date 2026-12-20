@@ -14,6 +14,9 @@
     "app.activitytracker.place",
     "app.activitytracker.space"
   ],
+  "keepUnknownFields": [
+    "app.activitytracker"
+  ],
   "schemas": "io.github.solcott.activitytracker.lexicon.app.AppSchemas",
   "defs": {
     "app.activitytracker.feed.route": {
@@ -2187,9 +2190,7 @@
           "constants": "GoalEvery",
           "reason": "How often a goal repeats, named for what it is."
         }
-      },
-      "keepUnknownFields": true,
-      "reason": "Keeps the fields a newer client adds, so editing, pausing or skipping a goal here drops nothing (goals/goal-met-marks)."
+      }
     },
     "app.activitytracker.goal.goal#club": {
       "kotlin": "GoalClub",
@@ -2201,14 +2202,13 @@
     },
     "app.activitytracker.goal.goal#mark": {
       "kotlin": "GoalMark",
-      "reason": "Named for the goal it belongs to; Mark alone says nothing in the shared package. Keeps the fields a newer client adds to a mark, so editing one here drops nothing (goals/goal-marks).",
+      "reason": "Named for the goal it belongs to; Mark alone says nothing in the shared package.",
       "fields": {
         "subject": {
           "constants": "MarkSubject",
           "reason": "A mark's subjects, named for what they are."
         }
-      },
-      "keepUnknownFields": true
+      }
     },
     "app.activitytracker.goal.goal#pause": {
       "kotlin": "GoalPause",

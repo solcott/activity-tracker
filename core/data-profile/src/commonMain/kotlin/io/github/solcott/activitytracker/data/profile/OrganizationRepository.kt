@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
 import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
@@ -96,7 +97,7 @@ class OrganizationRepository(
      */
     suspend fun save(kind: String, about: String?, contact: String?, club: Did?) {
         val before = own()
-        val record =
+        val built =
             OrganizationRecord(
                 kind = kind.takeIf { it in OrganizationKind.all } ?: OrganizationKind.TRAIL_ORGANIZATION,
                 createdAt = before?.createdAt ?: clock.now(),
@@ -105,6 +106,8 @@ class OrganizationRepository(
                 // A brand never links a club (clubs/organization-accounts).
                 club = club?.takeIf { it != clients.did && kind != OrganizationKind.BRAND },
             )
+        // The fields another version or app wrote stay (data/outbox).
+        val record = AtJson.keepingUnknown(OrganizationRecord.serializer(), built, before)
         change(Pending.Saved(record)) { writer.put(Nsid.ACTOR_ORGANIZATION, RKEY, OrganizationRecord.serializer(), record) }
     }
 

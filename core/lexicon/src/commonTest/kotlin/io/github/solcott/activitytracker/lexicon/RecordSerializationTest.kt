@@ -58,6 +58,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -81,14 +83,17 @@ class RecordSerializationTest {
     }
 
     @Test
-    fun roundTripsAndIgnoresUnknownFields() {
+    fun roundTripsAndKeepsUnknownFields() {
         val json =
             """
             {"${'$'}type":"${Nsid.FEED_ACTIVITY}","sport":"run","startedAt":"2026-09-30T14:00:00Z",
              "elapsedTime":1800,"createdAt":"2026-09-30T14:31:00Z","distance":5000,"futureField":true}
             """
                 .trimIndent()
-        assertEquals(record, AtJson.decodeFromString(ActivityRecord.serializer(), json))
+        val decoded = AtJson.decodeFromString(ActivityRecord.serializer(), json)
+        // A field another version wrote is kept, so an edit writes it back (data/outbox).
+        assertEquals(record.copy(unknownFields = JsonObject(mapOf("futureField" to JsonPrimitive(true)))), decoded)
+        assertEquals(JsonPrimitive(true), AtJson.encodeToJsonElement(ActivityRecord.serializer(), decoded).jsonObject["futureField"])
     }
 
     @Test
@@ -399,7 +404,7 @@ class RecordSerializationTest {
                 PrivacyZonesRecord.serializer(),
                 """{"${'$'}type":"${Nsid.ACTOR_PRIVACY_ZONES}","revision":"3l2abcdefgh22","later":1}""",
             )
-        assertEquals(bare, unknown)
+        assertEquals(bare.copy(unknownFields = JsonObject(mapOf("later" to JsonPrimitive(1)))), unknown)
 
         val trim = RouteTrimRecord(revision = "3l2abcdefgh22", updatedAt = Instant.parse("2026-10-15T12:00:00Z"))
         val trimJson = AtJson.encodeToJsonElement(RouteTrimRecord.serializer(), trim).jsonObject

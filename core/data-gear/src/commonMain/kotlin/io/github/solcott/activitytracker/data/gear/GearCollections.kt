@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,8 +71,15 @@ internal data class GearCollectionChange(
         }
         val key = requireNotNull(rkey)
         val others = collections.filter { it.rkey != key }
-        return if (delete || record == null) AppliedCollections(others, mapOf(key to null))
-        else AppliedCollections(others + GearCollection(key, record), mapOf(key to record))
+        // An edit built from the form keeps the fields another version or app wrote to the stored collection (data/outbox).
+        val kept =
+            record
+                ?.takeUnless { delete }
+                ?.let {
+                    AtJson.keepingUnknown(GearCollectionRecord.serializer(), it, collections.firstOrNull { c -> c.rkey == key }?.record)
+                }
+        return if (kept == null) AppliedCollections(others, mapOf(key to null))
+        else AppliedCollections(others + GearCollection(key, kept), mapOf(key to kept))
     }
 }
 

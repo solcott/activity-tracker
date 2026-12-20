@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
@@ -81,10 +82,15 @@ class AthleteSpaces(
     /** The signed-in athlete's own details in each of [TIERS], read with their session. */
     suspend fun own(): Map<String, ProfileDetails> = TIERS.associateWith { tier -> details(spaces.did, tier) }
 
-    /** Writes [details] as [tier]'s record, creating the tier's space if this is its first detail, and returns them. */
+    /**
+     * Writes [details] as [tier]'s record, creating the tier's space if this is its first detail, and returns them. The fields the stored
+     * record holds that this version doesn't know stay in it (data/outbox), and stay in this tier.
+     */
     suspend fun put(tier: String, details: ProfileDetails): ProfileDetails {
-        val record = AtJson.encodeToJsonElement(PrivateDetailsRecord.serializer(), PrivateDetailsRecord(details))
-        spaces.putRecord(ensure(tier), COLLECTION, RKEY, record)
+        val space = ensure(tier)
+        val stored = (spaces.getRecord(space, spaces.did, COLLECTION, RKEY) as? SpaceRead.Found)?.value?.value
+        val record = AtJson.keepingUnknown(PrivateDetailsRecord.serializer(), PrivateDetailsRecord(details), stored)
+        spaces.putRecord(space, COLLECTION, RKEY, AtJson.encodeToJsonElement(PrivateDetailsRecord.serializer(), record))
         return details
     }
 
