@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.app.interactions.CommentComposerBar
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
 import io.github.solcott.activitytracker.app.interactions.comments
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.CardAction
@@ -194,7 +195,7 @@ private fun Photos(page: ClubThreadPage) {
     val photos = page.photos
     if (photos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        photos.forEach { photo ->
+        photos.forEachIndexed { index, photo ->
             Box(
                 Modifier.fillMaxWidth()
                     .aspectRatio(photo.ratio)
@@ -202,7 +203,12 @@ private fun Photos(page: ClubThreadPage) {
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 if (!LocalInspectionMode.current) {
-                    AsyncImage(photo.url, photo.alt, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    AsyncImage(
+                        photo.url,
+                        PhotoLabels.of(photo.alt, index, photos.size).string(),
+                        Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
                 }
             }
         }

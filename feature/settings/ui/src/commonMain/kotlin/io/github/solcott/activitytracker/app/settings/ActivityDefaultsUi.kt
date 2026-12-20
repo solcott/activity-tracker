@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionTexts
 import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -58,6 +59,7 @@ fun ActivityDefaultsUi(state: ActivityDefaultsState, modifier: Modifier = Modifi
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.saveWaiting) SaveWaitingNote()
             state.defaults?.let { Defaults(state, it) }
+            Photos(state)
             Sharing(state)
             state.error?.let { ErrorText(it) }
         }
@@ -106,6 +108,21 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
         // Followers' meaning while it's chosen anywhere, then saving, or why nothing can be chosen, in place of the page's explanation.
         VisibilityTexts.followersExplanation(defaults)?.let { Explanation(it, Modifier.padding(horizontal = 16.dp)) }
         SettingNote(SettingsTexts.defaultsExplanation, status, Modifier.padding(horizontal = 16.dp), inCard = false)
+    }
+}
+
+/** Whether this device's forms remind the athlete of photos with no description (feed/photo-descriptions). */
+@Composable
+private fun Photos(state: ActivityDefaultsState, modifier: Modifier = Modifier) {
+    SettingsCard(null, modifier) {
+        SettingSwitch(
+            PhotoDescriptionTexts.setting.string(),
+            state.remindToDescribe,
+            enabled = true,
+            { state.eventSink(ActivityDefaultsEvent.RemindToDescribeChanged(it)) },
+            explanation = null,
+            note = PhotoDescriptionTexts.settingNote,
+        )
     }
 }
 

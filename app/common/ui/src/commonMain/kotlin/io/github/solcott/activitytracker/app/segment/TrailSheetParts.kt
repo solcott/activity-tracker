@@ -8,12 +8,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.ui.AddPhotosTile
+import io.github.solcott.activitytracker.app.ui.PhotoAltChip
+import io.github.solcott.activitytracker.app.ui.PhotoDescriptionSheet
+import io.github.solcott.activitytracker.app.ui.PhotoReminderNote
 import io.github.solcott.activitytracker.app.ui.RemovablePhotoTile
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -63,6 +70,7 @@ fun PickedPhotoTiles(
     onRemove: (String) -> Unit,
     onAdd: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    descriptions: PhotoDescriptions? = null,
 ) {
     FlexBox(
         modifier = modifier,
@@ -79,11 +87,34 @@ fun PickedPhotoTiles(
                 size = SHEET_PHOTO_TILE,
             ) {
                 val model = remember(photo) { photo.url ?: photo.picked?.toByteArray() }
-                AsyncImage(model, contentDescription = photo.alt, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                AsyncImage(
+                    model,
+                    contentDescription = PhotoLabels.of(photo.alt, index, photos.size).string(),
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+                descriptions?.let {
+                    PhotoAltChip(
+                        it.isDescribed(index),
+                        index,
+                        onClick = { it.eventSink(PhotoDescriptionsEvent.Open(index)) },
+                        modifier = Modifier.align(Alignment.BottomStart),
+                    )
+                }
             }
         }
         if (onAdd != null) {
             AddPhotosTile(stringResource(Res.string.trail_add_photos), onClick = onAdd, size = SHEET_PHOTO_TILE)
+        }
+    }
+    // feed/photo-descriptions: these sheets post from their own button, so the reminder sits under the strip.
+    descriptions?.let { shown ->
+        PhotoReminderNote(shown)
+        PhotoDescriptionSheet(shown) { index ->
+            photos.getOrNull(index)?.let { photo ->
+                val model = remember(photo) { photo.url ?: photo.picked?.toByteArray() }
+                AsyncImage(model, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            }
         }
     }
 }

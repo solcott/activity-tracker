@@ -24,10 +24,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.BlurCover
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
@@ -98,7 +98,7 @@ fun TrailPhotosUi(state: TrailPhotosState, modifier: Modifier = Modifier) {
 private fun Photo(page: TrailPhotoPage, zoomed: Boolean, onTap: () -> Unit) {
     var revealed by remember(page.url) { mutableStateOf(false) }
     BlurredMedia(page.blur, revealed, onReveal = { revealed = true }, Modifier.fillMaxSize(), cover = BlurCover.OnBlack) {
-        ZoomablePhoto(page.url, LabelText.photoDescription(page.alt).string(), zoomed, onTap)
+        ZoomablePhoto(page.url, PhotoLabels.of(page.alt).string(), zoomed, onTap)
     }
 }
 

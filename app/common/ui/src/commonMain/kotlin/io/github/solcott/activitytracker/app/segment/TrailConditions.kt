@@ -39,8 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.BlurCover
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -351,7 +351,7 @@ fun PhotoThumbTile(photo: PhotoThumb, onOpen: (() -> Unit)?, modifier: Modifier 
     ) {
         AsyncImage(
             photo.url,
-            contentDescription = LabelText.photoDescription(photo.alt).string(),
+            contentDescription = PhotoLabels.of(photo.alt).string(),
             modifier =
                 Modifier.fillMaxSize()
                     .then(if (onOpen != null) Modifier.clickable(role = Role.Image, onClick = onOpen).handCursor() else Modifier),

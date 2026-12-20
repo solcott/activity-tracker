@@ -93,7 +93,7 @@ fun ImportActivityUi(state: ImportActivityState, modifier: Modifier = Modifier) 
             },
             bottomBar = {
                 when {
-                    pinnedSave -> PublishBar(state, onPublish = save)
+                    pinnedSave -> PublishBar(state, onPublish = save, descriptions = state.details?.descriptions)
                     state.panel == ImportPanel.Batch -> state.batch?.let { BatchSaveBar(state, it) }
                 }
             },
@@ -250,7 +250,8 @@ private fun SharedImportCard(state: ImportActivityState, shared: SharedImport, m
 @Composable
 private fun SavePanel(state: ImportActivityState, save: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        if (save != null && state.preview != null) PublishBar(state, onPublish = save, inPane = true)
+        if (save != null && state.preview != null)
+            PublishBar(state, onPublish = save, inPane = true, descriptions = state.details?.descriptions)
         if (state.thresholdChanges.isNotEmpty()) ThresholdChanges(state.thresholdChanges)
         state.gear?.let { GearConflicts(it.conflicts) }
         NewDevicesForm(state.newDevices, enabled = !state.saving)

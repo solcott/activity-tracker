@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.club.TrailStatusSheetUi
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.names.PlaceNames
@@ -57,7 +58,6 @@ import io.github.solcott.activitytracker.app.segment.CreditLines
 import io.github.solcott.activitytracker.app.segment.PlaceStatus
 import io.github.solcott.activitytracker.app.segment.TrailReportSheets
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
@@ -345,7 +345,7 @@ private fun Photos(state: SiteState) {
                 Box(Modifier.size(PHOTO_SIZE).clip(PHOTO_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
                     AsyncImage(
                         photo.url,
-                        contentDescription = LabelText.photoDescription(photo.alt).string(),
+                        contentDescription = PhotoLabels.of(photo.alt, index, photos.size).string(),
                         modifier = Modifier.fillMaxSize().clickable(role = Role.Image, onClick = open).handCursor(),
                         contentScale = ContentScale.Crop,
                     )

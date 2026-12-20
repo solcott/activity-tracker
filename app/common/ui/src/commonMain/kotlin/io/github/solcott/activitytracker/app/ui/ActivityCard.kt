@@ -169,6 +169,7 @@ private fun CardHead(content: ActivityCardContent, onOpenMedia: (Int) -> Unit, r
                     takenDown = content.takenDown,
                     tileShape = RectangleShape,
                     gap = HEAD_GAP,
+                    subject = record.title,
                 )
             }
         }

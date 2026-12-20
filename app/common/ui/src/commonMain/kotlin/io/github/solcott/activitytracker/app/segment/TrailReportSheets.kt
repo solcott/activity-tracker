@@ -31,8 +31,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
@@ -168,6 +168,7 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
             sheet.photos,
             onRemove = { send(ReportEvent.RemovePhoto(it)) },
             onAdd = if (sheet.canAddPhotos) ({ send(ReportEvent.OpenAddPhotos) }) else null,
+            descriptions = sheet.descriptions,
         )
         // An organization's owners, admins and stewards may post it as the club (clubs/trail-stewards); one at most.
         sheet.clubs.forEach { club ->
@@ -283,7 +284,7 @@ private fun RidePhotoTile(photo: RidePhoto, onToggle: () -> Unit) {
     ) {
         AsyncImage(
             photo.url,
-            contentDescription = LabelText.photoDescription(photo.alt).string(),
+            contentDescription = PhotoLabels.of(photo.alt).string(),
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )

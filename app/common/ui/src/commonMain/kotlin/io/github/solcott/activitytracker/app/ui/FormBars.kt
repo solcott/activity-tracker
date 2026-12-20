@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.SavesChanges
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -17,34 +18,48 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScroll
 
 /** An edit form's save bar (DESIGN.md "Save bar"), drawn from its state's [SavesChanges]: what changed, then Save. */
 @Composable
-fun ChangesSaveBar(changes: SavesChanges, onSave: () -> Unit, modifier: Modifier = Modifier, inPane: Boolean = false) {
-    AppSaveBar(
-        title = changes.changesTitle.string(),
-        line = changes.changesLine.string(),
-        saveLabel = LabelText.save(changes.saving).string(),
-        onSave = onSave,
-        modifier = modifier,
-        enabled = changes.canSave,
-        inPane = inPane,
-    )
-}
+fun ChangesSaveBar(
+    changes: SavesChanges,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+    inPane: Boolean = false,
+    descriptions: PhotoDescriptions? = null,
+) =
+    WithPhotoReminder(descriptions, inPane = inPane) {
+        AppSaveBar(
+            title = changes.changesTitle.string(),
+            line = changes.changesLine.string(),
+            saveLabel = LabelText.save(changes.saving).string(),
+            onSave = onSave,
+            modifier = modifier,
+            enabled = changes.canSave,
+            inPane = inPane,
+        )
+    }
 
 /**
  * A create form's bar (DESIGN.md "Save bar"), drawn from its state's [PublishesNew]: what it makes or why it can't yet, then its action.
  */
 @Composable
-fun PublishBar(publishes: PublishesNew, onPublish: () -> Unit, modifier: Modifier = Modifier, inPane: Boolean = false) {
-    AppSaveBar(
-        title = publishes.publishTitle.string(),
-        line = publishes.publishLine?.string(),
-        saveLabel = publishes.publishLabel.string(),
-        onSave = onPublish,
-        modifier = modifier,
-        enabled = publishes.canPublish,
-        inPane = inPane,
-        busy = publishes.publishing,
-    )
-}
+fun PublishBar(
+    publishes: PublishesNew,
+    onPublish: () -> Unit,
+    modifier: Modifier = Modifier,
+    inPane: Boolean = false,
+    descriptions: PhotoDescriptions? = null,
+) =
+    WithPhotoReminder(descriptions, inPane = inPane) {
+        AppSaveBar(
+            title = publishes.publishTitle.string(),
+            line = publishes.publishLine?.string(),
+            saveLabel = publishes.publishLabel.string(),
+            onSave = onPublish,
+            modifier = modifier,
+            enabled = publishes.canPublish,
+            inPane = inPane,
+            busy = publishes.publishing,
+        )
+    }
 
 /**
  * A create form's frame (add an activity, Record's Save step, a club event, a stewardship application; DESIGN.md "Save bar"): a bar titled
@@ -59,6 +74,7 @@ fun FormScaffold(
     onPublish: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    descriptions: PhotoDescriptions? = null,
     placeholder: (@Composable (PaddingValues) -> Unit)? = null,
     form: @Composable ColumnScope.() -> Unit,
 ) {
@@ -66,7 +82,7 @@ fun FormScaffold(
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = { AppTopBar(title = title, subtitle = subtitle, onBack = onBack, scrollBehavior = scrollBehavior) },
-        bottomBar = { PublishBar(publishes, onPublish = onPublish) },
+        bottomBar = { PublishBar(publishes, onPublish = onPublish, descriptions = descriptions) },
     ) { padding ->
         if (placeholder != null) {
             placeholder(padding)

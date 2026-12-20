@@ -5,6 +5,14 @@ package io.github.solcott.activitytracker.app.ui
  * They don't depend on the text shown or its language, and mean nothing beyond tests: screen readers still read the pieces' own text.
  */
 object TestTags {
+    /** The media gallery's ALT badge over a described photo (feed/photo-descriptions). */
+    const val MEDIA_ALT_BADGE = "media-alt-badge"
+    const val PHOTO_DESCRIPTION_SHEET = "photo-description-sheet"
+    const val PHOTO_REMINDER = "photo-reminder"
+
+    /** The ALT chip on a form's [index]th photo (from 0). */
+    fun photoAltChip(index: Int): String = "photo-alt-chip-$index"
+
     /** The web shell's site footer ([io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter]): its band across the window. */
     const val WEB_FOOTER = "web-footer"
 

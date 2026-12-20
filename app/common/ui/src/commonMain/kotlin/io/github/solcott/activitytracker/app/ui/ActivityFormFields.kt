@@ -37,7 +37,10 @@ import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.CardPreviewField
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
 import io.github.solcott.activitytracker.app.edit.EditMedia
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -151,6 +154,16 @@ fun PhotoTilesRow(
     addModifier: Modifier = Modifier,
     wraps: Boolean = false,
 ) {
+    val image: @Composable BoxScope.(Int) -> Unit = { index ->
+        fields.media.getOrNull(index)?.let {
+            AsyncImage(
+                photoModel(it),
+                contentDescription = PhotoLabels.of(it.alt, index, fields.media.size).string(),
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
+    }
     PhotoTilesRow(
         count = fields.media.size,
         canAdd = fields.canAddMedia,
@@ -160,13 +173,13 @@ fun PhotoTilesRow(
         addModifier = addModifier,
         enabled = enabled,
         wraps = wraps,
-    ) { index ->
-        AsyncImage(
-            photoModel(fields.media[index]),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
+        descriptions = fields.descriptions,
+        image = image,
+    )
+    PhotoDescriptionSheet(fields.descriptions) { index ->
+        fields.media.getOrNull(index)?.let {
+            AsyncImage(photoModel(it), contentDescription = null, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
+        }
     }
 }
 
@@ -186,6 +199,7 @@ fun PhotoTilesRow(
     addModifier: Modifier = Modifier,
     enabled: Boolean = true,
     wraps: Boolean = false,
+    descriptions: PhotoDescriptions? = null,
     image: @Composable BoxScope.(index: Int) -> Unit,
 ) {
     val inspecting = LocalInspectionMode.current
@@ -199,6 +213,15 @@ fun PhotoTilesRow(
                 enabled = enabled,
             ) {
                 if (!inspecting) image(index)
+                descriptions?.let {
+                    PhotoAltChip(
+                        it.isDescribed(index),
+                        index,
+                        onClick = { it.eventSink(PhotoDescriptionsEvent.Open(index)) },
+                        modifier = Modifier.align(Alignment.BottomStart),
+                        enabled = enabled,
+                    )
+                }
             }
         }
         if (canAdd) {

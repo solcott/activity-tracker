@@ -39,11 +39,14 @@ import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.DetailsFormTexts
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionTexts
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.gear.GearTexts
 import io.github.solcott.activitytracker.app.icon.SportIconNames
 import io.github.solcott.activitytracker.app.identity.NameReservedKind
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.record.GearCollectionOption
 import io.github.solcott.activitytracker.app.record.GearField
@@ -155,6 +158,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -210,6 +214,22 @@ class SharedTextNamesTest {
                 Visibility.all.map(LabelText::visibility) +
                 LabelText.handle("alice.test") +
                 listOf(false, true).flatMap { listOf(LabelText.expanded(it), LabelText.save(it)) } +
+                // feed/photo-descriptions: each fallback label, the chip, the sheet and the reminder.
+                listOf(1, 3).flatMap { count -> listOf(null, "Morning ride").map { PhotoLabels.of(null, 0, count, it) } } +
+                listOf(false, true).flatMap { listOf(PhotoDescriptionTexts.chip(it), PhotoDescriptionTexts.chipLabel(it, 1)) } +
+                listOf(1, 2).map { undescribed ->
+                    PhotoDescriptionTexts.reminder(PhotoDescriptions(described = List(undescribed) { false }.toImmutableList()))
+                } +
+                PhotoDescriptionTexts.count(PhotoDescriptions()) +
+                listOf(
+                    PhotoDescriptionTexts.sheetTitle,
+                    PhotoDescriptionTexts.fieldLabel,
+                    PhotoDescriptionTexts.fieldHint,
+                    PhotoDescriptionTexts.describe,
+                    PhotoDescriptionTexts.dontRemind,
+                    PhotoDescriptionTexts.setting,
+                    PhotoDescriptionTexts.settingNote,
+                ) +
                 VisibilityTexts.activityNote(VisibilityFields(canChoose = true)) +
                 DetailCategory.all.map(LabelText::detailCategory) +
                 DetailCategory.all.mapNotNull(VisibilityTexts::categoryHelp) +

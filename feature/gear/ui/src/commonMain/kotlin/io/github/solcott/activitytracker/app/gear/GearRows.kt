@@ -29,6 +29,7 @@ internal fun GearRowItem(
         onClick = onOpen,
         modifier = modifier,
         photoUrl = row.photoUrl,
+        photoAlt = row.photoAlt,
         visibility = row.visibility,
         retired = showRetired && row.retired,
         totalValue = parts?.value?.string(),

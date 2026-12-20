@@ -140,6 +140,7 @@ private fun StatusForm(sheet: TrailStatusSheet) {
                 sheet.photos,
                 onRemove = { send(TrailStatusEvent.RemovePhoto(it)) },
                 onAdd = if (sheet.canAddPhotos && !picks.preparing) ({ picks.choose() }) else null,
+                descriptions = sheet.descriptions,
             )
             if (picks.preparing) Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
             Text(sheet.postedAs.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

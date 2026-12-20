@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.MediaMosaic
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import kotlinx.collections.immutable.ImmutableList
@@ -49,6 +50,8 @@ fun MediaMosaicUi(
     /** Each tile's corners: rounded on a page, square on a card, whose own corner clips the mosaic flush to its top (feed/feed-cards). */
     tileShape: Shape = MOSAIC_TILE_SHAPE,
     gap: Dp = MOSAIC_GAP,
+    /** What the photos belong to, which a photo with no description is named by: the activity's title (feed/photo-descriptions). */
+    subject: String? = null,
 ) {
     if (mosaic == null) return
     // The count shows over the last photo once it can be seen: a blurred one keeps its reveal.
@@ -56,6 +59,7 @@ fun MediaMosaicUi(
     // Each photo the mosaic shows, by its index among the activity's media; the last carries the count.
     val tiles = (0 until mosaic.photos).mapNotNull { i -> media.getOrNull(i)?.let { i to it } }
     val last = tiles.lastOrNull()?.first
+    fun label(item: MediaItem, i: Int) = PhotoLabels.of((item as? MediaItem.Photo)?.alt, i, media.size, subject)
     Box(modifier.fillMaxWidth().height(height)) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             val large = if (mosaic.beside > 0) Modifier.weight(LARGE_SHARE) else Modifier.weight(1f)
@@ -66,6 +70,7 @@ fun MediaMosaicUi(
                 tiles.firstOrNull()?.let { (i, item) ->
                     MosaicPhoto(
                         item,
+                        label(item, i),
                         { onOpen(i) },
                         more.takeIf { i == last },
                         large.fillMaxSize().tile(i, tileShape),
@@ -80,7 +85,17 @@ fun MediaMosaicUi(
                 Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
                     stacked.forEach { (i, item) ->
                         val tile = Modifier.weight(1f).fillMaxWidth().tile(i, tileShape)
-                        MosaicPhoto(item, { onOpen(i) }, more.takeIf { i == last }, tile, blur, revealed, onReveal, takenDown)
+                        MosaicPhoto(
+                            item,
+                            label(item, i),
+                            { onOpen(i) },
+                            more.takeIf { i == last },
+                            tile,
+                            blur,
+                            revealed,
+                            onReveal,
+                            takenDown,
+                        )
                     }
                 }
             }
@@ -96,6 +111,7 @@ private fun Modifier.tile(index: Int, shape: Shape): Modifier = testTag(TestTags
 @Suppress("LongParameterList") // The photo, its count, and how a label and a takedown show.
 private fun MosaicPhoto(
     item: MediaItem,
+    label: AppText,
     onClick: () -> Unit,
     more: AppText?,
     modifier: Modifier = Modifier,
@@ -105,7 +121,7 @@ private fun MosaicPhoto(
     takenDown: Boolean = false,
 ) {
     Box(modifier) {
-        MediaPhoto(item, onClick, Modifier.fillMaxSize(), blur, revealed, onReveal, takenDown)
+        MediaPhoto(item, onClick, Modifier.fillMaxSize(), blur, revealed, onReveal, takenDown, label)
         if (more != null) {
             Box(Modifier.matchParentSize().background(MORE_SCRIM), contentAlignment = Alignment.Center) {
                 Text(more.string(), color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)

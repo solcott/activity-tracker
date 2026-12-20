@@ -438,6 +438,7 @@ private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, 
             media,
             onOpen = { state.eventSink(ActivityDetailEvent.OpenMedia(it)) },
             height = height,
+            subject = activity.record.title,
             // The owner sees their whole route, marked where it starts and ends outside their privacy zones; everyone else the polyline
             // trimmed by them, marked at its own ends.
             map =

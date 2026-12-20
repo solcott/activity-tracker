@@ -104,4 +104,14 @@ class ActivityDefaultsUiTest {
         onNodeWithText("Delete here when deleted in another app").performScrollTo().performClick()
         assertEquals(ActivityDefaultsEvent.FollowDeletesChanged(false), events.last())
     }
+
+    /** feed/photo-descriptions: the reminder switch turns the photo-description reminder off on this device. */
+    @Test
+    fun theReminderSwitchTurnsThePhotoReminderOff() = runComposeUiTest {
+        val events = mutableListOf<ActivityDefaultsEvent>()
+        val state = ActivityDefaultsSamples.default.copy(eventSink = { events += it })
+        setContent { AppPreview { ActivityDefaultsUi(state) } }
+        onNodeWithText("Remind me to describe photos").performScrollTo().performClick()
+        assertEquals(ActivityDefaultsEvent.RemindToDescribeChanged(false), events.last())
+    }
 }

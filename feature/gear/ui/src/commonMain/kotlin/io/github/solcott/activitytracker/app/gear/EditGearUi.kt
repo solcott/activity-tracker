@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
@@ -48,6 +50,8 @@ import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PastDateField
+import io.github.solcott.activitytracker.app.ui.PhotoAltChip
+import io.github.solcott.activitytracker.app.ui.PhotoDescriptionSheet
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
@@ -138,7 +142,7 @@ fun EditGearUi(state: EditGearState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SaveBar(state: EditGearState, inPane: Boolean) {
-    ChangesSaveBar(state, onSave = { state.eventSink(EditGearEvent.Save) }, inPane = inPane)
+    ChangesSaveBar(state, onSave = { state.eventSink(EditGearEvent.Save) }, inPane = inPane, descriptions = state.descriptions)
 }
 
 /** The four cards, then why a save failed. One strip is open at a time; Name and notes opens by itself on a new item or a refused save. */
@@ -598,7 +602,19 @@ private fun PhotoRow(state: EditGearState, enabled: Boolean, send: (EditGearEven
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (photo != null) PhotoThumb(photo, PHOTO_SIZE)
+        if (photo != null) {
+            Box {
+                PhotoThumb(photo, PHOTO_SIZE, state.name.text.toString())
+                PhotoAltChip(
+                    state.descriptions.isDescribed(0),
+                    0,
+                    onClick = { state.descriptions.eventSink(PhotoDescriptionsEvent.Open(0)) },
+                    modifier = Modifier.align(Alignment.BottomStart),
+                    enabled = enabled,
+                )
+            }
+            PhotoDescriptionSheet(state.descriptions) { PhotoThumb(photo, SHEET_PHOTO_SIZE) }
+        }
         Column {
             AppTextButton(onClick = pick, enabled = enabled) { Text(state.photoAction.string()) }
             if (photo != null) {
@@ -612,14 +628,14 @@ private fun PhotoRow(state: EditGearState, enabled: Boolean, send: (EditGearEven
 
 /** The item's photo, saved or just picked, as a [size] thumbnail. */
 @Composable
-private fun PhotoThumb(photo: GearPhoto, size: Dp) {
+private fun PhotoThumb(photo: GearPhoto, size: Dp, name: String = "") {
+    val label = PhotoLabels.of(photo.alt, subject = name.trim().ifEmpty { null }).string()
     Box(Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
         when (photo) {
-            is GearPhoto.Saved ->
-                AsyncImage(photo.url, stringResource(Res.string.gear_photo), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            is GearPhoto.Saved -> AsyncImage(photo.url, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             is GearPhoto.Picked -> {
                 val bytes = remember(photo) { photo.photo.bytes.toByteArray() }
-                AsyncImage(bytes, stringResource(Res.string.gear_photo), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                AsyncImage(bytes, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
         }
     }
@@ -629,3 +645,4 @@ private fun PhotoThumb(photo: GearPhoto, size: Dp) {
 private val DigitsOnly = InputTransformation { if (asCharSequence().any { !it.isDigit() }) revertAllChanges() }
 
 private val PHOTO_SIZE = 72.dp
+private val SHEET_PHOTO_SIZE = 200.dp

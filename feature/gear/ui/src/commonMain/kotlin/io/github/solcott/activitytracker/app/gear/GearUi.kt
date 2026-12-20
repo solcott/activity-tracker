@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -186,7 +187,12 @@ private fun Identity(page: GearPage, wide: Boolean = false) {
             Box(photoModifier.clip(RoundedCornerShape(12.dp)).background(AppCardColors.tile), contentAlignment = Alignment.Center) {
                 val url = gear.photo
                 if (url != null) {
-                    AsyncImage(url, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    AsyncImage(
+                        url,
+                        contentDescription = PhotoLabels.of(gear.photoAlt, subject = gear.name).string(),
+                        Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
                 } else {
                     ActivityTypeIcon(
                         ActivityType(GearTexts.iconSport(gear.type)),

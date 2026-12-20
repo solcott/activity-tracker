@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RouteMapTile
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
+import io.github.solcott.activitytracker.app.ui.WithPhotoReminder
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -108,16 +109,17 @@ fun EditActivityUi(state: EditActivityState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SaveBar(state: EditActivityState, inPane: Boolean) {
-    AppSaveBar(
-        title = EditActivityTexts.changesTitle(state.changes).string(),
-        line = EditActivityTexts.changesLine(state.changes).string(),
-        saveLabel = LabelText.save(state.saving).string(),
-        onSave = { state.eventSink(EditActivityEvent.Save) },
-        enabled = state.canSave,
-        inPane = inPane,
-    )
-}
+private fun SaveBar(state: EditActivityState, inPane: Boolean) =
+    WithPhotoReminder(state.details?.descriptions, inPane = inPane) {
+        AppSaveBar(
+            title = EditActivityTexts.changesTitle(state.changes).string(),
+            line = EditActivityTexts.changesLine(state.changes).string(),
+            saveLabel = LabelText.save(state.saving).string(),
+            onSave = { state.eventSink(EditActivityEvent.Save) },
+            enabled = state.canSave,
+            inPane = inPane,
+        )
+    }
 
 /** A save refused for a permission the session lacks, as the notice with Sign in again; the three cards; then why a save failed. */
 @Composable

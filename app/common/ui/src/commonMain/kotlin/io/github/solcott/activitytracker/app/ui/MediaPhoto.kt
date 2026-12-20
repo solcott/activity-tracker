@@ -13,7 +13,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.media.MediaItem
-import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.media.PhotoLabels
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.label_taken_down_photo
@@ -34,6 +35,8 @@ internal fun MediaPhoto(
     revealed: Boolean = false,
     onReveal: () -> Unit = {},
     takenDown: Boolean = false,
+    /** What the photo is read out as; its own description by default (feed/photo-descriptions). */
+    label: AppText = (item as? MediaItem.Photo).let { PhotoLabels.of(it?.alt) },
 ) {
     val tile = modifier.background(MaterialTheme.colorScheme.surfaceVariant)
     if (takenDown) {
@@ -48,7 +51,7 @@ internal fun MediaPhoto(
                 is MediaItem.Photo ->
                     AsyncImage(
                         item.url,
-                        contentDescription = LabelText.photoDescription(item.alt).string(),
+                        contentDescription = label.string(),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                     )

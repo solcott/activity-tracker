@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ItemRowTitle
@@ -37,11 +38,12 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 private val GearThumbnail = 44.dp
 
 /**
- * One gear item, drawn the same way in every list of gear (DESIGN.md, Gear item row; gear/gear-items): a 44dp [photoUrl] thumbnail, or
- * [type]'s icon ([GearTexts.iconSport]) on a tonal tile without one; the [name] in semibold; its [kind] and, for the owner, its
- * [visibility] as an [AudienceMark]; the small Retired badge when [retired]; and its main total trailing as [totalValue] over [totalUnit]
- * (none while unknown). The row opens the item on [onClick] (null: it opens nothing); [trailing] goes after the total and takes its own
- * taps. [placement] is where its highlight goes: [HighlightPlacement.Fill] in a card of rows, the default.
+ * One gear item, drawn the same way in every list of gear (DESIGN.md, Gear item row; gear/gear-items): a 44dp [photoUrl] thumbnail (read
+ * out as [photoAlt], or "Photo of [name]" without one), or [type]'s icon ([GearTexts.iconSport]) on a tonal tile without one; the [name] in
+ * semibold; its [kind] and, for the owner, its [visibility] as an [AudienceMark]; the small Retired badge when [retired]; and its main
+ * total trailing as [totalValue] over [totalUnit] (none while unknown). The row opens the item on [onClick] (null: it opens nothing);
+ * [trailing] goes after the total and takes its own taps. [placement] is where its highlight goes: [HighlightPlacement.Fill] in a card of
+ * rows, the default.
  */
 @Composable
 fun GearItemRow(
@@ -51,6 +53,7 @@ fun GearItemRow(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     photoUrl: String? = null,
+    photoAlt: String? = null,
     visibility: String? = null,
     retired: Boolean = false,
     totalValue: String? = null,
@@ -67,7 +70,7 @@ fun GearItemRow(
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
                 .highlightInset(clickable = onClick != null, placement = placement),
         placement = null,
-        leading = { GearTile(type, photoUrl) },
+        leading = { GearTile(type, photoUrl, PhotoLabels.of(photoAlt, subject = name).string()) },
         trailing = {
             if (totalValue != null) {
                 AppStat(
@@ -100,13 +103,13 @@ fun GearItemRow(
 
 /** The item's photo, or its type's icon on a tile one tonal step up from the card. */
 @Composable
-private fun GearTile(type: String, photoUrl: String?) {
+private fun GearTile(type: String, photoUrl: String?, label: String) {
     Box(
         Modifier.size(GearThumbnail).clip(RoundedCornerShape(8.dp)).background(AppCardColors.tile),
         contentAlignment = Alignment.Center,
     ) {
         if (photoUrl != null) {
-            AsyncImage(photoUrl, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            AsyncImage(photoUrl, contentDescription = label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             ActivityTypeIcon(
                 ActivityType(GearTexts.iconSport(type)),

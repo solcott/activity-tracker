@@ -37,11 +37,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MarkBadge
+import io.github.solcott.activitytracker.app.ui.PhotoDescriptionSheet
+import io.github.solcott.activitytracker.app.ui.PhotoReminderNote
 import io.github.solcott.activitytracker.app.ui.PhotoTilesRow
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
@@ -267,8 +270,21 @@ private fun DraftStrips(draft: ClubThreadDraft) {
                 picks = picks,
                 onRemove = { send(ClubThreadDraftEvent.RemovePhoto(it)) },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                descriptions = draft.descriptions,
             ) { index ->
-                AsyncImage(draft.photos[index].bytes.toByteArray(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                AsyncImage(
+                    draft.photos[index].bytes.toByteArray(),
+                    PhotoLabels.of(draft.photos[index].alt, index, draft.photos.size).string(),
+                    Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            // feed/photo-descriptions: the thread posts from its header, so the reminder sits under the strip.
+            PhotoReminderNote(draft.descriptions, Modifier.padding(bottom = 12.dp))
+            PhotoDescriptionSheet(draft.descriptions) { index ->
+                draft.photos.getOrNull(index)?.let {
+                    AsyncImage(it.bytes.toByteArray(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                }
             }
         }
         AppStripDivider()
