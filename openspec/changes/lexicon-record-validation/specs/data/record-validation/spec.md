@@ -87,6 +87,10 @@ The AppView SHALL check every record it receives, from the firehose and from a r
 - **WHEN** a repo reindex reads an activity record that breaks its lexicon
 - **THEN** that activity isn't indexed and the reindex goes on with the next record
 
+#### Scenario: Reindex checks records it already holds
+- **WHEN** a repo reindex reads an activity the index already holds at the same CID, indexed before validation, and it breaks its lexicon
+- **THEN** it's counted, and removed from the index unless the AppView runs with `APPVIEW_INVALID_RECORDS=index`
+
 ### Requirement: The PDS checks records whose lexicons it can resolve
 For a collection whose lexicon a PDS can resolve (the upstream and community collections the app writes to a repo), a repo write, alone or in a batch of writes to such collections only, SHALL leave validation to the PDS's default, so the PDS checks the record when it knows the lexicon. For our own collections, whose lexicons a PDS can't resolve until they are published, a repo write SHALL ask the PDS not to validate. Space writes SHALL keep asking the PDS not to validate.
 

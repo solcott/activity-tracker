@@ -34,23 +34,25 @@ The validator lives in `:core-lexicon-atproto`, in `commonMain`, package `lexico
 
 ### 2. The schemas reach every target as generated Kotlin, not resources
 
-The lexicon generator (`LexiconModels` convention, `generateLexiconModels`) also writes a `LexiconSchemas.kt` into each lexicon module's `build/generated/lexicon`. It encodes the defs as compact constructor calls of the validator's schema model:
-- `:core-lexicon-atproto` writes the upstream lexicons'.
-- `:core-lexicon` writes ours.
+The lexicon generator (`LexiconModels` convention, `generateLexiconModels`) also writes a schemas object into each lexicon module's `build/generated/lexicon`, named by the `schemas` entry of that module's `lexicon-overrides.json`. It writes the defs as JSON shaped like the lexicons but holding only what a record is checked against, with every ref a full def name, raw-deflated and in base64 (split into string constants under the JVM's limit), which `SchemaJson` (in `:core-lexicon-atproto`, inflating with kmp-zlib, which the web bundle carries already for activity files) reads into the validator's schema model on first use. Constructor calls of that model, tried first, cost the wasm bundle about 76 KB, plain JSON text 71 KB and the deflated text 12 KB:
+- `:core-lexicon-atproto` writes the upstream lexicons' (`AtprotoSchemas`).
+- `:core-lexicon` writes ours (`AppSchemas`).
 
-Each module writes only the defs reachable from the collections it lists as written (§3), following refs and union members across modules. `:core-lexicon` exposes a `RecordSchemas` registry that joins the two.
+Each module writes the defs it owns that some record def in `lexicons/` reaches, following refs and union members across modules, so an upstream def only our records reach is still written, by the upstream module. A reached def outside `lexicons/` (an overrides file's `external`) is written as unchecked by the module that owns its namespace. `:core-lexicon` exposes a `RecordSchemas` registry that joins the two.
 
-*Alternative: embed the JSON files as Compose or Ktor resources and parse them at startup.* Resource loading is asynchronous on wasmJs and iOS, the AppView has no Compose resources, and every start would pay for parsing 800 KB. Generated code is ready at class-load time, is checked by the compiler, and leaves out every def no written record reaches.
+The generator can't read `Nsid`'s Kotlin lists, so it starts from every record def rather than from `writtenCollections ∪ indexedCollections`: a few unwritten records' defs ride along, which costs little. Whether every listed collection has a schema, and every ref they reach resolves, is `RecordSchemasTest` in `:core-lexicon`, part of `check`.
+
+*Alternative: embed the JSON files as Compose or Ktor resources and parse them at startup.* Resource loading is asynchronous on wasmJs and iOS, the AppView has no Compose resources, and every start would pay for parsing 800 KB. A generated constant is ready at class-load time, and leaves out every def no record reaches and everything in a def the validator doesn't check.
 
 *Alternative: embed the raw JSON strings as Kotlin constants and parse them lazily.* This is simpler to generate, but a JSON typo would surface at runtime instead of at build time, and it carries every def.
 
 ### 3. `Nsid.writtenCollections` declares what the app writes, and the gate refuses anything else
 
-`Nsid.writtenCollections` (in `core/lexicon`) lists every collection the client or the segment importer writes: our records, the `community.lexicon.calendar.*` records, `space.for-my`'s activity mirror and `app.bsky.graph.block`, among others. The generator fails the build when an entry has no lexicon JSON. The write gate (§4) refuses a write to a collection outside the list as `UnknownCollection`, so a new write path fails in its first test until its collection is declared. `RecordValidationTest` (§6) fails when an entry has no sample. That covers the spec's two "fails the build" scenarios without trying to infer from code which collections are written.
+`Nsid.writtenCollections` (in `core/lexicon`) lists every collection the client or the segment importer writes: every record of ours (`AppCollections.records`), the `community.lexicon.calendar.*` records, `space.for-my`'s activity mirror, the club's `org.atgrp` records and its `com.atproto.label.record`s. `RecordSchemasTest` fails `check` when an entry has no lexicon JSON. The write gate (§4) refuses a write to a collection outside the list as `UnknownCollection`, so a new write path fails in its first test until its collection is declared. `RecordValidationTest` (§6) fails when an entry has no sample. That covers the spec's two "fails the build" scenarios without trying to infer from code which collections are written.
 
 ### 4. One gate at the transport, through a hook `:core-atproto` declares
 
-`:core-atproto` declares `fun interface RecordCheck { fun check(collection: String, record: JsonElement): RecordViolation? }`, plus `pdsValidates(collection): Boolean` for §5. `XrpcClient` runs it on `PutRecord`, `CreateRecord` and every create and update in `ApplyWrites`, and `SpaceClient.putRecord` runs it too. A violation throws `InvalidRecordException(violation)` before any byte is sent. The client graph (`:app-graph`, `AppScope`) binds the implementation over `RecordSchemas`. Putting the gate at the transport covers queued writes, immediate writes and club writes alike, and the existing `NoDirectPdsWrites` list stays the inventory of who writes.
+`:core-atproto` declares `fun interface RecordCheck { fun check(collection: String, record: JsonElement): RecordViolation? }`, plus `pdsValidates(collection): Boolean` for §5. `XrpcClient` runs it on `PutRecord`, `CreateRecord` and every create and update in `ApplyWrites`, and `SpaceClient.putRecord` runs it too. A violation throws `InvalidRecordException(violation)` before any byte is sent. The implementation is `LexiconRecordCheck`, an object in `:core-data-base` over `Nsid.writtenCollections` and `RecordSchemas` (refusing any other collection as `UnknownCollection`), which `XrpcClient` takes as a constructor parameter: `SessionClients.pds` passes it, so the outbox, immediate writes and every space write (`SpaceClient.putRecord` writes through `OwnSpaces` on that client) are checked, and `GroupSessions` passes it to each club's client. Nothing needs a graph binding: the check has no state and both clients are built in `:core-data-base` or above, so `:app-graph` stays as it is. Every `:core-data` test then checks the records it writes, through `TestSession`. Putting the gate at the transport covers queued writes, immediate writes and club writes alike, and the existing `NoDirectPdsWrites` list stays the inventory of who writes.
 
 The check runs in every build, as the user chose. Release builds refuse invalid writes as debug builds do.
 
@@ -79,7 +81,7 @@ An immediate write lets the exception surface as each caller already surfaces a 
 
 ### 8. The AppView validates before indexing and turns an invalid update into a delete
 
-`Indexer.commit` checks the record with the same `RecordSchemas` before `index(...)`, for every collection in `Nsid.indexedCollections`. Repo and space reindexes go through the same `index` path.
+`Indexer.commit` checks the record with the same `RecordSchemas` before `index(...)`, for every collection in `Nsid.indexedCollections`. Repo and space reindexes go through the same `index` path. A space resync rewrites every record, so it checks every one; a repo reindex writes only records new to the index or at a new CID, so it also checks each record it already holds at the same CID (`Indexer.reindexCheck`), counting an invalid one and, in `skip` mode, removing it as a delete would and counting it in the run's `invalid` instead of `unchanged`. Without that, a reindex would never count or drop a record indexed before this change.
 - An invalid create is skipped.
 - An invalid update runs the delete branch for that URI, so its rows, counts and derived data go as they do on delete.
 
@@ -107,4 +109,4 @@ Indexed collections that the app doesn't write (other apps' records we read, suc
 1. Land the validator, the generated schemas and the tests, with no gate wired in.
 2. Wire the client gate and the outbox marker, and turn on the `validate` flag policy. Clients from then on never send invalid records.
 3. Deploy the AppView with `APPVIEW_INVALID_RECORDS=index`, run a reindex on staging, and read the counter. Fix what it finds.
-4. Switch the AppView to `skip`, the default. To roll back, set `index` and restart, and the next reindex brings skipped records back.
+4. Switch the AppView to `skip`, the default. To roll back, set `index` and restart, and the next reindex brings skipped records back (a skipped record isn't held, so the reindex writes it).
