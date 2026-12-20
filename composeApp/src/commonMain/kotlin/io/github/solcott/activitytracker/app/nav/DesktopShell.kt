@@ -60,6 +60,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTooltip
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChromeActions
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChromeTitle
+import io.github.solcott.activitytracker.app.ui.adaptive.FocusRing
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddSplitButton
@@ -188,10 +189,17 @@ private fun PanelRow(
         Row(
             Modifier.then(if (expanded) Modifier.fillMaxWidth() else Modifier.size(PANEL_ICON_ROW))
                 .height(if (expanded) PANEL_ROW else PANEL_ICON_ROW)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(PANEL_ROW_SHAPE)
                 .background(ground)
                 .hoverable(hover)
-                .selectable(selected, interactionSource = hover, indication = null, role = Role.Tab, onClick = onClick)
+                // No ripple, but keyboard focus's ring, in the panel's own ink on its dusk.
+                .selectable(
+                    selected,
+                    interactionSource = hover,
+                    indication = FocusRing.ringOnly(PANEL_ROW_SHAPE, colors.onDusk, colors.dusk),
+                    role = Role.Tab,
+                    onClick = onClick,
+                )
                 .handCursor()
                 .semantics { contentDescription = label }
                 .padding(horizontal = if (expanded) 10.dp else 0.dp),
@@ -365,6 +373,7 @@ private val PANEL_ICONS_WIDTH = 64.dp
 private val PANEL_INSET = 10.dp
 private val PANEL_CORNER = 14.dp
 private val PANEL_ROW = 32.dp
+private val PANEL_ROW_SHAPE = RoundedCornerShape(8.dp)
 private val PANEL_ICON_ROW = 44.dp
 private val PANEL_ICON = 19.dp
 private val TOOLBAR_HEIGHT = 52.dp

@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Modifier
 
 /**
@@ -10,7 +10,14 @@ import androidx.compose.ui.Modifier
  * announce it once.
  */
 @Composable
-@NonRestartableComposable
 fun AppSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+    // Focusable only when it takes its own clicks; inside a toggleable row the row has the ring.
+    val source = rememberFocusRingSource()
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier.focusRing(source, CircleShape),
+        enabled = enabled,
+        interactionSource = source,
+    )
 }

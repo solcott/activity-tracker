@@ -13,6 +13,14 @@ import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.textfield.TextFieldState
 
@@ -20,6 +28,9 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
  * A text field over a [TextFieldState]. It is an outlined field with a floating [label]. A [placeholder] always shows in an empty field,
  * with the [label] floating above it. A [warning] (a reserved name) shows in [supportingText]'s place in the warning tone, muted text after
  * the warning glyph (DESIGN.md "The Semantic Colours Only Rule"), never the error colour, and an error's text wins over it.
+ *
+ * Tab and Shift+Tab always move focus on (ui/accessibility), even in a field of several lines, which would otherwise take Tab as a
+ * character (a filtered field drops it, and focus never leaves).
  */
 @Composable
 fun AppTextField(
@@ -39,9 +50,17 @@ fun AppTextField(
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
     inputTransformation: InputTransformation? = null,
 ) {
+    val focus = LocalFocusManager.current
     OutlinedTextField(
         state = state,
-        modifier = modifier,
+        modifier =
+            modifier.onPreviewKeyEvent { event ->
+                if (event.key != Key.Tab) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyDown) {
+                    focus.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
+                }
+                true
+            },
         enabled = enabled,
         readOnly = readOnly,
         isError = isError,

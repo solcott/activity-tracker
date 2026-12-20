@@ -65,8 +65,9 @@ Compose:
     # LocalLoginShellActions is the signed-out web shell's header reaching the sign-in page under it (ui/web-shell): its Sign in focuses
     # the page's field and its mark scrolls the page to the top, which LoginUi's contract has no parameter for.
     # LocalFocusVisibility is the web shell's :focus-visible (ui/web-shell): whether the last press was a key's, which every ringed
-    # control in the header and footer reads however deep it sits.
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment,LocalLoginShellActions,LocalFocusVisibility
+    # control in the header and footer reads however deep it sits. LocalFocusRingClip (internal to ui/adaptive) is the card a ring sits
+    # in, which every focused row however deep in the card reads to round its ring with the card's corners where the card's clip meets it.
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment,LocalLoginShellActions,LocalFocusVisibility,LocalFocusRingClip
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true

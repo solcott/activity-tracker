@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.ui.adaptive
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 
@@ -15,7 +14,6 @@ import androidx.compose.ui.Modifier
  * follows [value] rather than holding its own.
  */
 @Composable
-@NonRestartableComposable
 fun AppSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
@@ -26,11 +24,14 @@ fun AppSlider(
 ) {
     val state = remember(valueRange) { SliderState(value, trackRange = valueRange) }
     state.value = value
+    // The ring goes round the whole slider: Material's thumb shows no keyboard focus of its own.
+    val source = rememberFocusRingSource()
     Slider(
         state = state,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.focusRing(source, AppHighlight.shape),
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
+        interactionSource = source,
     )
 }
