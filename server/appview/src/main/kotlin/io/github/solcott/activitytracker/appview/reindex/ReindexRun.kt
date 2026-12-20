@@ -37,8 +37,9 @@ enum class ReindexPhase(val code: String) {
 
 /**
  * Counts of a run's records, all from the account's repo and in collections the AppView indexes: [seen] in the repo, [unchanged] already
- * indexed at the CID the repo has, [indexed] written, [invalid] dropped as undecodable, [removed] deleted as gone from the repo, and [live]
- * left alone because a newer live commit for them arrived during the run.
+ * indexed at the CID the repo has and still valid, [indexed] written, [invalid] dropped as undecodable or refused by their lexicon (held
+ * ones included, data/record-validation), [removed] deleted as gone from the repo, and [live] left alone because a newer live commit for
+ * them arrived during the run.
  */
 data class ReindexCounts(
     val seen: Int = 0,

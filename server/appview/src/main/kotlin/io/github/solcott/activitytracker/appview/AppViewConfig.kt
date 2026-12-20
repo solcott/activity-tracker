@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.admin.AdminRole
+import io.github.solcott.activitytracker.appview.index.RecordValidation
 import io.github.solcott.activitytracker.appview.ops.AppViewRole
 import io.github.solcott.activitytracker.appview.ops.RateLimits
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
@@ -82,6 +83,11 @@ data class AppViewConfig(
      * (segments/segment-records).
      */
     val segmentActiveAthletes: Int = SegmentMatcher.DEFAULT_ACTIVE_ATHLETES,
+    /**
+     * What the indexer does with a record its lexicon refuses (`APPVIEW_INVALID_RECORDS`: `skip`, the default, or `index`, the rollback
+     * that still counts them; data/record-validation).
+     */
+    val invalidRecords: RecordValidation.Mode = RecordValidation.Mode.SKIP,
     /**
      * The one account allowed to stage candidate segments and read which are ridden (`SEGMENT_IMPORTER_DID`; segments/segment-candidates).
      * Null: every candidate call is refused.
@@ -388,6 +394,7 @@ data class AppViewConfig(
                 bskyLabeler = labeler(env, "BSKY_LABELER"),
                 triage = triage(env),
                 segmentActiveAthletes = athletes(env, "SEGMENT_ACTIVE_ATHLETES"),
+                invalidRecords = RecordValidation.Mode.of(env["APPVIEW_INVALID_RECORDS"]),
                 segmentImporter = env["SEGMENT_IMPORTER_DID"]?.trim()?.takeIf { it.startsWith("did:") }?.let(::Did),
                 segmentCandidateRiders = athletes(env, "SEGMENT_CANDIDATE_RIDERS"),
                 lapTrackRankedMeters = lapTrackRankedMeters(env),

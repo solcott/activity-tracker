@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.appview.db.RepoReindexes
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
+import io.github.solcott.activitytracker.appview.index.RecordValidation
 import io.github.solcott.activitytracker.appview.ipld.DagCbor
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -544,4 +545,53 @@ class RepoReindexerTest {
             assertNull(reindexer.run(old.id))
             assertNotNull(reindexer.run(queued.id))
         }
+
+    /**
+     * Alice's repo holding a run indexed before validation (data/record-validation): one whose UTC offset was written in seconds, past the
+     * lexicon's minimum in minutes, and a valid one, beside her profile, which is always written. The runs are held at their CIDs, so only
+     * the check of held records sees the invalid one.
+     */
+    private fun heldInvalidRun(mode: RecordValidation.Mode): Pair<ReindexRun, List<String>> {
+        val invalid = run("old").replace(""""elapsedTime":1800,""", """"elapsedTime":1800,"utcOffset":-25200,""")
+        car =
+            repo.repo(
+                mapOf(
+                    "${Nsid.ACTOR_PROFILE}/self" to record(profile("Alice")),
+                    "${Nsid.FEED_ACTIVITY}/3kp1" to record(invalid),
+                    "${Nsid.FEED_ACTIVITY}/3kp2" to record(run("fine")),
+                ),
+            )
+        assertEquals(ReindexState.SUCCEEDED, reindex().state)
+        assertEquals(setOf("3kp1", "3kp2"), repoActivities(), "indexed while nothing checked them")
+
+        val counted = mutableListOf<String>()
+        val validating =
+            Indexer(
+                db,
+                { did -> did.value.substringAfterLast(':') + ".test" },
+                clock,
+                validation = RecordValidation(mode) { collection, rule -> counted += "$collection $rule" },
+            )
+        val run = reindex(RepoReindexer(db, validating, http, { document(it) }, { 0 }, ReindexLimits(), clock, tempDir))
+        return run to counted
+    }
+
+    @Test
+    fun `a held record its lexicon refuses is counted and dropped`() {
+        val (run, counted) = heldInvalidRun(RecordValidation.Mode.SKIP)
+
+        assertEquals(ReindexState.SUCCEEDED, run.state, run.errorMessage)
+        assertEquals(setOf("3kp2"), repoActivities())
+        assertEquals(listOf("${Nsid.FEED_ACTIVITY} Minimum"), counted)
+        assertEquals(ReindexCounts(seen = 3, unchanged = 1, indexed = 1, invalid = 1, removed = 0, live = 0), run.counts)
+    }
+
+    @Test
+    fun `in index mode a held invalid record is counted and kept`() {
+        val (run, counted) = heldInvalidRun(RecordValidation.Mode.INDEX)
+
+        assertEquals(setOf("3kp1", "3kp2"), repoActivities())
+        assertEquals(listOf("${Nsid.FEED_ACTIVITY} Minimum"), counted)
+        assertEquals(ReindexCounts(seen = 3, unchanged = 2, indexed = 1, invalid = 0, removed = 0, live = 0), run.counts)
+    }
 }

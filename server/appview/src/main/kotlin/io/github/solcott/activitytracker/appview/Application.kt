@@ -72,6 +72,7 @@ import io.github.solcott.activitytracker.appview.index.HandleVerifier
 import io.github.solcott.activitytracker.appview.index.IdentityChanges
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
+import io.github.solcott.activitytracker.appview.index.RecordValidation
 import io.github.solcott.activitytracker.appview.index.assignMissingGroups
 import io.github.solcott.activitytracker.appview.index.backfillStatTotals
 import io.github.solcott.activitytracker.appview.index.repathPending
@@ -172,7 +173,7 @@ fun main() {
     val clubDomains = ClubDomains(config.clubHandleDomains)
     // Vouches (clubs/delegated-verification) judge a root's own domain by the same rule.
     VouchTrusts.register(db, clubDomains)
-    val indexer = indexerOf(config, db, outbound, identityChanges, clubDomains)
+    val indexer = indexerOf(config, db, outbound, identityChanges, clubDomains, metrics)
     val signingKey = config.signingKey?.let(::AppViewSigningKey)
     val registrations = signingKey?.let { SyncRegistrations(db, config.publicUrl) }
     val credentials = signingKey?.let { spaceCredentials(config, it, checkNotNull(registrations), guarded, identity) }
@@ -335,12 +336,14 @@ private fun segmentMatcher(config: AppViewConfig, db: Database, indexer: Indexer
     )
 
 /** The indexer for [config]: the segment importer, the naming rules, and whether terrain tiles are configured. */
+@Suppress("LongParameterList") // What the indexer shares with the rest of the AppView, each built once in main.
 private fun indexerOf(
     config: AppViewConfig,
     db: Database,
     outbound: Outbound,
     identityChanges: IdentityChanges,
     clubDomains: ClubDomains,
+    metrics: AppViewMetrics?,
 ): Indexer =
     Indexer(
         db,
@@ -354,6 +357,7 @@ private fun indexerOf(
         plcPausedUntil = outbound.plcPacing::pausedUntil,
         clubDomains = clubDomains,
         formyForeignClient = config::isForeignClient,
+        validation = RecordValidation(config.invalidRecords, metrics?.invalidRecords ?: { _, _ -> }),
     )
 
 /** What the background workers need. */

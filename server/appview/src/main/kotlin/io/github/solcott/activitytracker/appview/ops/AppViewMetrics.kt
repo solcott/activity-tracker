@@ -52,6 +52,11 @@ class AppViewMetrics(
         registry.counter("appview.segment.jobs", "kind", kind, "outcome", outcome.tag).increment()
     }
 
+    /** Counts each record the indexer refused against its lexicon, by collection and rule kind (data/record-validation). */
+    val invalidRecords: (collection: String, rule: String) -> Unit = { collection, rule ->
+        registry.counter("appview.records.invalid", "collection", collection, "rule", rule).increment()
+    }
+
     /** Counts each space sync by outcome. */
     val syncOutcomes = SyncOutcomes { outcome -> registry.counter("appview.space.syncs", "outcome", outcome.tag).increment() }
 

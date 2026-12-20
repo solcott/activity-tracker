@@ -174,7 +174,11 @@ import org.slf4j.LoggerFactory
  * Likes come from the repo (on public activities) or the giver's interactions space, and are never moved, so they need no shadows: a like's
  * row just records its origin, and only that origin's delete removes it.
  */
-@Suppress("TooManyFunctions", "LongParameterList") // Each kind of change it applies, and the transactions they share; its config.
+@Suppress(
+    "TooManyFunctions",
+    "LongParameterList",
+    "LargeClass",
+) // Each kind of change it applies, and the transactions they share; its config.
 class Indexer(
     private val db: Database,
     private val handles: HandleLookup,
@@ -206,6 +210,12 @@ class Indexer(
      * delete at an rkey holding the athlete's activity is followed. By default every named client is another app's.
      */
     private val formyForeignClient: (String?) -> Boolean = { it != null },
+    /**
+     * Each record checked against its lexicon before it's indexed (data/record-validation); an invalid one is dropped as a delete. `main`
+     * passes the configured one (`APPVIEW_INVALID_RECORDS`); none, the default, checks nothing, for tests whose hand-built records are
+     * about something else.
+     */
+    private val validation: RecordValidation? = null,
 ) {
     private val log = LoggerFactory.getLogger(Indexer::class.java)
 
@@ -327,7 +337,11 @@ class Indexer(
         val guard = { watchOf(author)?.liveCommit(uri.value, commit.rev) ?: true }
         when {
             commit.operation == "delete" -> repoDelete(commit.collection, uri, guard)
-            record != null && cid != null -> repoWrite(author, commit.collection, uri, cid, record, guard)
+            record == null || cid == null -> Unit
+            // An invalid create has nothing indexed to drop; an invalid update drops the version before it, as a delete would.
+            validation?.admits(commit.collection, uri.value, record) == false ->
+                if (commit.operation != CREATE) repoDelete(commit.collection, uri, guard)
+            else -> repoWrite(author, commit.collection, uri, cid, record, guard)
         }
     }
 
@@ -423,9 +437,28 @@ class Indexer(
         record: JsonObject,
         watch: ReindexWatch,
     ): RepoWriteResult {
-        if (collection !in Nsid.indexedCollections) return RepoWriteResult.INVALID
         val uri = AtUri.of(author, collection, rkey)
-        return repoWrite(author, collection, uri, cid, record) { watch.snapshotWrite(uri.value) }
+        val guard = { watch.snapshotWrite(uri.value) }
+        return when {
+            collection !in Nsid.indexedCollections -> RepoWriteResult.INVALID
+            validation?.admits(collection, uri.value, record) == false -> {
+                // Whatever an earlier, valid version left goes, as when the record is updated live.
+                repoDelete(collection, uri, guard)
+                RepoWriteResult.INVALID
+            }
+            else -> repoWrite(author, collection, uri, cid, record, guard)
+        }
+    }
+
+    /**
+     * Checks again a record the index already holds at the snapshot's CID, which a reindex doesn't write (data/record-validation): one its
+     * lexicon now refuses is counted and, when the validation skips invalid records, removed as from the repo unless a newer live commit
+     * wrote it. True when it was removed.
+     */
+    suspend fun reindexCheck(author: Did, collection: String, rkey: String, record: JsonObject, watch: ReindexWatch): Boolean {
+        val uri = AtUri.of(author, collection, rkey)
+        val refused = collection in Nsid.indexedCollections && validation?.admits(collection, uri.value, record) == false
+        return refused && repoDelete(collection, uri) { watch.snapshotWrite(uri.value) }
     }
 
     /** A record [author]'s repo snapshot no longer holds, deleted as from the repo unless a newer live commit wrote it. */
@@ -461,6 +494,7 @@ class Indexer(
     ) {
         if (collection !in spaceCollections(space.skey)) return
         val uri = AtUri.of(space.authority, collection, rkey)
+        if (validation?.admits(collection, uri.value, record) == false) return spaceDelete(space, collection, rkey)
         index(space.authority, collection, uri, cid, record, Placement.of(space), syncedSpace = space.takeIf { whileSynced })
     }
 
@@ -481,7 +515,7 @@ class Indexer(
         if (collection != Nsid.FEED_COMMENT && collection != Nsid.FEED_LIKE) return
         val subject = runCatching { record["subject"]?.jsonObject?.get("uri")?.jsonPrimitive?.content?.let(::AtUri) }.getOrNull()
         val allowed = if (collection == Nsid.FEED_COMMENT) DISCUSSION_COMMENT_SUBJECTS else DISCUSSION_LIKE_SUBJECTS
-        if (subject?.collection !in allowed) {
+        if (subject?.collection !in allowed || validation?.admits(collection, AtUri.of(writer, collection, rkey).value, record) == false) {
             discussionDelete(space, writer, collection, rkey)
             return
         }
@@ -1000,6 +1034,9 @@ class Indexer(
 
     companion object {
         private const val DELETED = "deleted"
+
+        /** A Jetstream commit that wrote a record its URI didn't hold. */
+        private const val CREATE = "create"
         private const val DECLARATION_RKEY = "self"
         private const val URI_LOCK_STRIPES = 64
 

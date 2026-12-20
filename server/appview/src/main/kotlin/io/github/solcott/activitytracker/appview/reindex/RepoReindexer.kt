@@ -77,9 +77,10 @@ import org.slf4j.LoggerFactory
  * A run resolves the account's DID document afresh, starts watching its Jetstream commits ([ReindexWatch]), fetches its whole repo with
  * `com.atproto.sync.getRepo` from the PDS that document names (over [http], the guarded client), checks the commit's signature against the
  * document's key and every block it reads against its CID, then indexes every record of an indexed collection whose CID differs from the
- * indexed one (or that isn't held, where the index keeps no CID), and deletes what the AppView holds from the repo that the repo no longer
- * has. Finally it forces a resync of the account's spaces ([resyncSpaces]). Progress and outcome are stored in [RepoReindexes]; at most one
- * run per account, and [ReindexLimits.parallelism] in all, run at once.
+ * indexed one (or that isn't held, where the index keeps no CID), checks every held record it doesn't write against its lexicon again
+ * (data/record-validation), and deletes what the AppView holds from the repo that the repo no longer has. Finally it forces a resync of the
+ * account's spaces ([resyncSpaces]). Progress and outcome are stored in [RepoReindexes]; at most one run per account, and
+ * [ReindexLimits.parallelism] in all, run at once.
  */
 @Suppress("LongParameterList", "TooManyFunctions") // Collaborators, each swappable in tests; one run's steps.
 class RepoReindexer(
@@ -407,6 +408,16 @@ class RepoReindexer(
                     RepoWriteResult.HELD -> counts.copy(live = counts.live + 1)
                     RepoWriteResult.INVALID -> counts.copy(invalid = counts.invalid + 1)
                 }
+            if ((i + 1) % PROGRESS_EVERY == 0) update(id) { it.counts(counts) }
+        }
+        // What the index already holds is checked against its lexicon again (data/record-validation), so records indexed before a lexicon
+        // or validation change are counted, and dropped when invalid records are skipped. A block that can't be read is left as it is.
+        val unchangedEntries = entries - changed.toSet()
+        unchangedEntries.forEachIndexed { i, entry ->
+            val record = withContext(io) { runCatching { snapshot.record(entry) }.getOrNull() }
+            if (record != null && indexer.reindexCheck(did, entry.collection, entry.rkey, record, watch)) {
+                counts = counts.copy(unchanged = counts.unchanged - 1, invalid = counts.invalid + 1)
+            }
             if ((i + 1) % PROGRESS_EVERY == 0) update(id) { it.counts(counts) }
         }
 
