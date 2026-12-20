@@ -150,6 +150,22 @@ class GearViewsTest : GearTestBase() {
     }
 
     @Test
+    fun aGearPhotosDescriptionIsServedBesideIt() = testApplication {
+        start()
+        fun withAlt(alt: String) = photo.replace(""""size":4}""", """"size":4},"alt":"$alt"""")
+        item("3pub", Visibility.PUBLIC, "Tarmac", extra = withAlt("A red road bike against a fence"))
+        item("3blank", Visibility.PUBLIC, "Helmet", extra = withAlt("  "))
+        item("3none", Visibility.PUBLIC, "Shoes", extra = photo)
+        item("3nophoto", Visibility.PUBLIC, "Gloves")
+        ride(gear = listOf(gearUri("3pub"), gearUri("3blank"), gearUri("3none"), gearUri("3nophoto")))
+        val gear = client.view(dave).gear!!.associateBy { it.name }
+        assertEquals("A red road bike against a fence", gear.getValue("Tarmac").photoAlt)
+        assertNull(gear.getValue("Helmet").photoAlt, "a blank description is none")
+        assertNull(gear.getValue("Shoes").photoAlt)
+        assertNull(gear.getValue("Gloves").photoAlt)
+    }
+
+    @Test
     fun aPrivateGearPhotoIsSignedForTheViewer() = testApplication {
         start()
         item("3priv", Visibility.FOLLOWERS, "Tarmac", extra = photo)

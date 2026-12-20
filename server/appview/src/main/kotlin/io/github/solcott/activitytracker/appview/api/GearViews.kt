@@ -84,6 +84,7 @@ internal fun JdbcTransaction.gearOf(
             GearItems.brand,
             GearItems.model,
             GearItems.photoCid,
+            GearItems.photoAlt,
         )
         .where {
             (ActivityGear.activityUri inList activities) and
@@ -118,6 +119,7 @@ internal fun ResultRow.gearView(urls: MediaUrls, mediaViewer: Did?): GearView {
         brand = this[GearItems.brand],
         model = this[GearItems.model],
         photo = photo,
+        photoAlt = this[GearItems.photoAlt]?.takeIf { photo != null },
     )
 }
 

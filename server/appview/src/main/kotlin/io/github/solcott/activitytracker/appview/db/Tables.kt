@@ -1359,6 +1359,7 @@ object GearItems : Table("gear_items"), TierRow, PlacedRow {
     val model = varchar("model", 1280).nullable()
     val photoCid = varchar("photo_cid", 255).nullable()
     val photoMime = varchar("photo_mime", 64).nullable()
+    val photoAlt = varchar("photo_alt", 3000).nullable()
     val retiredAt = long("retired_at").nullable()
     /** Meters: `startingDistance`. */
     val startingDistance = long("starting_distance").nullable()

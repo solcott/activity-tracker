@@ -37,6 +37,12 @@
           "type": "string",
           "format": "uri",
           "description": "A URL to load the item's photo from; absent when it has none."
+        },
+        "photoAlt": {
+          "type": "string",
+          "maxLength": 3000,
+          "maxGraphemes": 300,
+          "description": "The photo's description, as its owner wrote it for people who can't see it; absent when it has none."
         }
       }
     },

@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearMount
@@ -47,6 +48,7 @@ internal fun JdbcTransaction.upsertGear(author: Did, uri: AtUri, cid: String, js
             it[model] = record.model?.take(MAX_GEAR_BRAND_LENGTH)
             it[photoCid] = photo?.image?.ref?.link
             it[photoMime] = photo?.image?.mimeType
+            it[photoAlt] = photo?.alt?.trim()?.take(ActivityMedia.Image.MAX_ALT_LENGTH)?.ifEmpty { null }
             it[retiredAt] = record.retiredAt?.toEpochMilliseconds()
             it[startingDistance] = record.startingDistance?.takeIf { d -> d >= 0 }
             it[startingTime] = record.startingTime?.takeIf { t -> t >= 0 }
