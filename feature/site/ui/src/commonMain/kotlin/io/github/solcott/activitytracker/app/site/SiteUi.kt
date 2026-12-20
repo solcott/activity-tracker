@@ -69,6 +69,7 @@ import io.github.solcott.activitytracker.app.ui.LeaderCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
+import io.github.solcott.activitytracker.app.ui.PlaceListPadding
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RouteRow
@@ -189,7 +190,7 @@ private fun SheetList(
     LazyColumn(
         modifier,
         state = listState,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PlaceListPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadDiveSite, onRetry) }

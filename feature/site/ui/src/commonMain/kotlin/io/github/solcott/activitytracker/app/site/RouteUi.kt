@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.app.ui.GradeBars
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
+import io.github.solcott.activitytracker.app.ui.PlaceListPadding
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -92,7 +93,7 @@ private fun Loaded(state: RouteState, padding: PaddingValues, sheet: MapSheetDet
             LazyColumn(
                 m,
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PlaceListPadding,
             ) {
                 // No arrangement spacing: the Ascents card is drawn a row at a time, so each item keeps its own gap instead.
                 item { RefreshStatus(state.content, UiError.Kind.LoadClimbingRoute, onRetry) }

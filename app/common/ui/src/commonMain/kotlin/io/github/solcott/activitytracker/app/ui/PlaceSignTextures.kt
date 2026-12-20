@@ -13,10 +13,13 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
 
-/** What each place sign has engraved or painted on its board behind its lines, in [color] (DESIGN.md "Place sign"). */
-internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color) {
+/**
+ * What each place sign has engraved or painted on its board behind its lines, in [color] (DESIGN.md "Place sign"); a [board]'s groove is
+ * concentric with its corners.
+ */
+internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color, board: Boolean = false) {
     when (look) {
-        PlaceSignLook.Trail -> routedGroove(color)
+        PlaceSignLook.Trail -> routedGroove(color, if (board) PLACE_SIGN_BOARD_CORNER - GROOVE_INSET else GROOVE_CORNER)
         PlaceSignLook.Paved,
         PlaceSignLook.Kerb -> edgeLines(color)
         PlaceSignLook.Dive,
@@ -30,14 +33,14 @@ internal fun DrawScope.signTexture(look: PlaceSignLook, color: Color) {
     }
 }
 
-/** The trail sign's routed groove, inset from its edges as a carved sign's border is. */
-private fun DrawScope.routedGroove(color: Color) {
+/** The trail sign's routed groove, inset from its edges as a carved sign's border is, its corners [corner] round. */
+private fun DrawScope.routedGroove(color: Color, corner: Dp) {
     val inset = GROOVE_INSET.toPx()
     drawRoundRect(
         color,
         Offset(inset, inset),
         Size(size.width - inset * 2, size.height - inset * 2),
-        CornerRadius(GROOVE_CORNER.toPx()),
+        CornerRadius(corner.toPx()),
         style = Stroke(GROOVE.toPx()),
     )
 }
