@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
@@ -195,6 +196,30 @@ class KeyboardWrappersTest {
         onNodeWithTag(END).assertIsFocused()
         onNodeWithTag(END).performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
         onNodeWithTag(CONTROL).assertIsFocused()
+    }
+
+    @Test
+    fun tabReachesEachRangeThumbAndArrowsStepIt() = runComposeUiTest {
+        var value by mutableStateOf(0.2f..0.8f)
+        setContent {
+            AppTheme(darkTheme = false) {
+                Column {
+                    Box(Modifier.size(8.dp).testTag(START).focusable())
+                    AppRangeSlider(value, onValueChange = { value = it }, valueRange = 0f..1f)
+                }
+            }
+        }
+        onNodeWithTag(START).requestFocus()
+        onNodeWithTag(START).performKeyInput { pressKey(Key.Tab) }
+        onNode(isFocused()).performKeyInput { pressKey(Key.DirectionRight) }
+        waitForIdle()
+        assertTrue(value.start > 0.2f && value.endInclusive == 0.8f, "the start thumb stepped: $value")
+        onNode(isFocused()).performKeyInput {
+            pressKey(Key.Tab)
+            pressKey(Key.DirectionLeft)
+        }
+        waitForIdle()
+        assertTrue(value.endInclusive < 0.8f, "the end thumb stepped: $value")
     }
 
     private companion object {
