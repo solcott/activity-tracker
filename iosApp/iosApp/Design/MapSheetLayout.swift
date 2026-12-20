@@ -28,7 +28,7 @@ enum MapSheetDetent: CaseIterable {
 /// `systemBackground` to, the elevated level's (white in light, a lifted grey in dark rather than black).
 enum MapSheetStyle {
     static let peek: CGFloat = 96
-    /// How far below the sheet's top edge the grabber sits over a head, in the top margin a place sign leaves for it.
+    /// How far below the sheet's top edge the grabber sits over a head, in the top margin the head leaves for it.
     static let headGrabberTop: CGFloat = 8
     /// How much of the screen's height the sheet takes where it opens, when nothing in it is marked `mapSheetLead()`.
     static let middleShare: CGFloat = 0.5
@@ -73,8 +73,8 @@ enum MapSheetStyle {
 /// bars, the list's last rows scrolling up from under the tab bar. [map] is told how much of its top the bars cover and of its bottom the
 /// sheet where it opens, to frame what it shows between them.
 ///
-/// A place page (ui/card-pages) gives the sheet a [head], its place sign: drawn edge to edge at the sheet's top under the grabber (in
-/// [grabberColor], to read on the sign), staying put while the list scrolls under it, and setting the lowest detent to its own height, so
+/// A place page (ui/card-pages) gives the sheet a [head], its place sign as a board: drawn at the sheet's top, the grabber in its top
+/// margin (in [grabberColor] when given), staying put while the list scrolls under it, and setting the lowest detent to its own height, so
 /// the sign alone shows there. Its first card, marked `mapSheetLead()`, sizes the middle detent to the sign and that card. Its sheet takes
 /// the grouped background, so its list's cards read as cards.
 struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
@@ -118,7 +118,7 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     VStack(spacing: 0) {
                         if let head {
-                            // The sign under the grabber, which sits in its top margin.
+                            // The head under the grabber, which sits in its top margin.
                             head
                                 .onGeometryChange(for: CGFloat.self) {
                                     $0.size.height
