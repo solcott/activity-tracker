@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.app.uploads.UploadsPresenter
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.app.uploads.UploadsState
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
+import io.github.solcott.activitytracker.atproto.xrpc.InvalidRecordException
+import io.github.solcott.activitytracker.data.TestRecords
 import io.github.solcott.activitytracker.data.activity.ImportSaveStatus
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
@@ -65,7 +67,7 @@ class UploadsPresenterTest {
                 if (request.url.encodedPath.endsWith("com.atproto.repo.putRecord")) {
                     gate?.await()
                     puts += request.url.encodedPath
-                    respond("""{"uri":"at://$did/x/y","cid":"bafyrec"}""", HttpStatusCode.OK, json)
+                    respond("""{"uri":"at://$did/x/y","cid":"bafyrecx"}""", HttpStatusCode.OK, json)
                 } else {
                     respond("{}", HttpStatusCode.OK, json)
                 }
@@ -103,7 +105,7 @@ class UploadsPresenterTest {
                             operation = "put",
                             collection = Nsid.FEED_ACTIVITY,
                             rkey = rkey,
-                            recordJson = "{}",
+                            recordJson = TestRecords.minimal(Nsid.FEED_ACTIVITY).toString(),
                             createdAt = 0,
                             bulk = batchId != null,
                         ),
@@ -220,6 +222,21 @@ class UploadsPresenterTest {
             state.eventSink(UploadsEvent.SignInAgain)
             sessions.session.first { it == null }
             assertEquals(2, db.outbox().pending(did).size, "signing in again keeps what waits to upload")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** data/record-validation: a save the app refused before sending says it couldn't be published, and can be sent again or cancelled. */
+    @Test
+    fun aSaveTheAppRefusedOffersSendAgainAndCancel() = runTest {
+        val refused = "${InvalidRecordException.LOCAL_INVALID_RECORD}: ${Nsid.FEED_ACTIVITY} createdAt: Required"
+        presenterTest(seed = { waiting("3kown", "Morning run", writes = 2, rejected = refused) }) { _, _ ->
+            val state = awaitUntil { it.content.data?.own?.singleOrNull()?.invalidRecord == true }
+            val item = state.content.data!!.own.single()
+            assertFalse(item.needsSignIn)
+            assertTrue(state.offersSendAgain(item))
+            assertTrue(state.offersCancel(item))
+            assertFalse(state.offersSignInAgain(item))
             cancelAndIgnoreRemainingEvents()
         }
     }

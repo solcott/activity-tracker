@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.uploads
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -90,6 +92,17 @@ class UploadsUiTest {
         onNodeWithContentDescription("Send Run, May 31, 2026 again").performClick()
         onNodeWithContentDescription("Cancel A like").performClick()
         assertEquals(listOf(UploadsEvent.SendAgain("3k5"), UploadsEvent.Cancel("3klike")), events)
+    }
+
+    /** data/record-validation: a change the app refused says so in place of the server's refusal, and can still be sent again. */
+    @Test
+    fun changesTheAppRefusedSayTheyCouldntBePublished() = runComposeUiTest {
+        val events = mutableListOf<UploadsEvent>()
+        setContent { AppPreview { UploadsUi(UploadsSamples.invalidRecord.copy(eventSink = { events += it })) } }
+        onAllNodesWithText("Couldn't publish this change").assertCountEquals(2)
+        onAllNodesWithText("Refused by the server").assertCountEquals(1)
+        onNodeWithContentDescription("Send Morning ride again").performClick()
+        assertEquals(listOf<UploadsEvent>(UploadsEvent.SendAgain("3k5")), events)
     }
 
     /** design §8: a refused operation is listed by its label, with Retry and Discard like any refused change. */

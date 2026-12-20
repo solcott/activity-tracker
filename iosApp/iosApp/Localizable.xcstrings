@@ -55639,6 +55639,17 @@
         }
       }
     },
+    "uploads_state_invalid_record" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't publish this change"
+          }
+        }
+      }
+    },
     "uploads_state_needs_sign_in" : {
       "extractionState" : "manual",
       "localizations" : {

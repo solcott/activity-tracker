@@ -12,7 +12,7 @@ struct UploadsSnapshotTests {
     nonisolated private static let samples = [
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "ownOnly", "importPartWay", "importExpanded", "paused",
         "refused", "finished", "saving", "stopped", "confirmingCancelRestSaving", "confirmingCancel", "confirmingCancelRest",
-        "cancelFailed", "sendingAgain", "needsSignIn",
+        "cancelFailed", "sendingAgain", "needsSignIn", "invalidRecord",
     ]
 
     @Test(arguments: samples)

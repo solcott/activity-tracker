@@ -33,12 +33,12 @@ object UploadsTexts {
             UploadState.Waiting -> AppText.named("uploads_state_waiting")
             UploadState.Uploading -> AppText.named("uploads_state_uploading", AppText.whole(item.sent), AppText.whole(item.total))
             UploadState.Uploaded -> AppText.named("uploads_state_uploaded")
-            UploadState.Refused -> refusedState(item.needsSignIn)
+            UploadState.Refused -> refusedState(item.needsSignIn, item.invalidRecord)
             UploadState.Skipped -> AppText.named("uploads_state_skipped")
         }
 
     /** A refused change's state: refused by the server, or waiting for the athlete to sign in again. */
-    fun changeState(change: RejectedChange): AppText = refusedState(change.needsSignIn)
+    fun changeState(change: RejectedChange): AppText = refusedState(change.needsSignIn, change.invalidRecord)
 
     /** Sign in again read aloud with what it sends: "Sign in again to send A like". */
     fun signInAgain(name: AppText): AppText = AppText.named("uploads_sign_in_again_named", name)
@@ -248,6 +248,15 @@ data class UploadMonth(val month: LocalDate, val total: Int, val uploaded: Int, 
         get() = refused > 0
 }
 
-/** A refused write's state: refused by the server, or waiting for the athlete to sign in again (auth/permission-sets). */
-private fun refusedState(needsSignIn: Boolean): AppText =
-    AppText.named(if (needsSignIn) "uploads_state_needs_sign_in" else "uploads_state_refused")
+/**
+ * A refused write's state: refused by the server, waiting for the athlete to sign in again (auth/permission-sets), or refused by the app
+ * before sending, its record not matching its lexicon (data/record-validation), which names no field or rule.
+ */
+private fun refusedState(needsSignIn: Boolean, invalidRecord: Boolean): AppText =
+    AppText.named(
+        when {
+            needsSignIn -> "uploads_state_needs_sign_in"
+            invalidRecord -> "uploads_state_invalid_record"
+            else -> "uploads_state_refused"
+        },
+    )

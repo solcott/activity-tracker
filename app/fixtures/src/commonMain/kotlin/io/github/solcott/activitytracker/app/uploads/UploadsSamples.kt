@@ -171,6 +171,22 @@ object UploadsSamples {
                 ),
             )
 
+    /**
+     * Saves the app refused before sending, their records not matching their lexicons (data/record-validation): an activity of the
+     * athlete's own and a like, each saying the app couldn't publish it, with Send again and Cancel, beside a like the server refused.
+     */
+    val invalidRecord: UploadsState
+        get() =
+            loaded(
+                emptyView.copy(
+                    own =
+                        listOf(
+                            item(5, UploadState.Refused, title = "Morning ride", startedAt = Fixed.STARTED_AT).copy(invalidRecord = true),
+                        ),
+                    refusedOther = listOf(refusedLike.copy(rkey = "3klike2", holdKey = "3klike2", invalidRecord = true), refusedLike),
+                ),
+            )
+
     /** Nothing left to upload: the import done overnight and a finished recording. */
     val finished: UploadsState
         get() =
@@ -262,6 +278,7 @@ object UploadsSamples {
                     "paused" to paused,
                     "refused" to refused,
                     "needsSignIn" to needsSignIn,
+                    "invalidRecord" to invalidRecord,
                     "finished" to finished,
                     "saving" to saving,
                     "stopped" to stopped,

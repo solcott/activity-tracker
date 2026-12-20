@@ -132,6 +132,15 @@ class UploadsTextsTest {
         )
     }
 
+    /** data/record-validation: a change the app refused before sending says the app couldn't publish it, naming no field or rule. */
+    @Test
+    fun aChangeTheAppRefusedSaysItCouldntBePublished() {
+        val refused = AppText.named("uploads_state_invalid_record")
+        assertEquals(refused, UploadsTexts.state(item(1, UploadState.Refused).copy(invalidRecord = true)))
+        assertEquals(refused, UploadsTexts.changeState(RejectedChange("3k", RejectedChange.Kind.Like, now, invalidRecord = true)))
+        assertEquals(AppText.named("uploads_state_refused"), UploadsTexts.changeState(RejectedChange("3k", RejectedChange.Kind.Like, now)))
+    }
+
     @Test
     fun anUploadingItemSaysHowFarItIs() =
         assertEquals(
