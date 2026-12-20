@@ -718,7 +718,7 @@ class ClubPresenterTest {
                         if (Nsid.CLUB_EVENT_DETAILS in put) eventDetailPuts += put
                         if (Nsid.ATGRP_ROLE in put && "\"${ClubRole.STEWARD}\"" in put) hostCalls += "stewardRole"
                         respond(
-                            """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafy"}""",
+                            """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafyxxxx"}""",
                             HttpStatusCode.OK,
                             json,
                         )
@@ -788,7 +788,7 @@ class ClubPresenterTest {
                         if (Nsid.CALENDAR_RSVP in put || Nsid.CLUB_RSVP_DETAILS in put) rsvpPuts += put
                         if (Nsid.CLUB_TRAIL_UPDATE in put) trailPuts += put
                         respond(
-                            """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafy"}""",
+                            """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafyxxxx"}""",
                             HttpStatusCode.OK,
                             json,
                         )
@@ -3780,7 +3780,7 @@ class ClubPresenterTest {
             """{"events":[${reportEvent("1", sellThread, ModReasonType.VIOLATION, rule = "r2")},""" +
                 """${reportEvent("2", sellThread, ModReasonType.SPAM, reason = "Third sale post")},""" +
                 """${reportEvent("3", sellThread, ModReasonType.VIOLATION, rule = "r2")}],""" +
-                """"record":{"uri":"$sellThread","cid":"bafy","createdAt":"2026-12-01T09:00:00Z","takenDown":false,""" +
+                """"record":{"uri":"$sellThread","cid":"bafyxxxx","createdAt":"2026-12-01T09:00:00Z","takenDown":false,""" +
                 """"value":{"${'$'}type":"${Nsid.CLUB_THREAD}","title":"Selling my Stumpjumper","createdAt":"2026-12-01T09:00:00Z"}}}"""
     }
 

@@ -103,7 +103,7 @@ class ActivityZonesTest {
     private fun view(uri: AtUri, visibility: String = Visibility.PUBLIC) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(
@@ -303,7 +303,8 @@ class ActivityZonesTest {
         val s = pds.session()
         // A write the PDS keeps refusing, queued ahead of the zones moves.
         pds.failPutsOf = Nsid.FEED_LIKE
-        OutboxWriter(s.db, s.clients, Clock.System).put(Nsid.FEED_LIKE, "3klike", JsonObject.serializer(), JsonObject(emptyMap()))
+        OutboxWriter(s.db, s.clients, Clock.System)
+            .put(Nsid.FEED_LIKE, "3klike", JsonObject.serializer(), TestRecords.minimal(Nsid.FEED_LIKE))
 
         profiles(s).saveTraining(training, Visibility.SELF)
         assertEquals(1, s.outbox.drain(), "only the stuck write is left")
@@ -321,7 +322,7 @@ class ActivityZonesTest {
         // Zones the PDS refuses, queued before the save: they could still land at the old tier.
         pds.failPutsOf = Nsid.FEED_ACTIVITY_ZONES
         OutboxWriter(s.db, s.clients, Clock.System)
-            .put(Nsid.FEED_ACTIVITY_ZONES, "3kother", JsonObject.serializer(), JsonObject(emptyMap()))
+            .put(Nsid.FEED_ACTIVITY_ZONES, "3kother", JsonObject.serializer(), TestRecords.minimal(Nsid.FEED_ACTIVITY_ZONES))
 
         profiles(s).saveTraining(training, Visibility.SELF)
 

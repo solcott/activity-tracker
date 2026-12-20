@@ -87,7 +87,7 @@ class ActivityVisibilityTest {
     private fun view(uri: AtUri, visibility: String, recordings: List<AtUri> = emptyList()) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(
@@ -721,7 +721,7 @@ class ActivityVisibilityTest {
     private fun commentOn(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             text = "Nice",
             createdAt = Instant.parse("2026-10-14T08:00:00Z"),

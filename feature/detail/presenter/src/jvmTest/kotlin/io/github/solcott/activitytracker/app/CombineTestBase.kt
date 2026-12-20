@@ -213,7 +213,7 @@ open class CombineTestBase {
                         writes += "put $collection/$rkey"
                         if (collection == Nsid.FEED_ACTIVITY) records[rkey] = body.getValue("record").jsonObject
                         if (collection == Nsid.FEED_ACTIVITY_STREAMS) streamsRecords[rkey] = body.getValue("record").jsonObject
-                        respond("""{"uri":"${uri(rkey)}","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"${uri(rkey)}","cid":"bafyrecx"}""", headers = json)
                     }
 
                     "/xrpc/com.atproto.repo.uploadBlob" -> {

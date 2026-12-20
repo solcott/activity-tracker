@@ -105,7 +105,7 @@ class PastImportsMatcherTest {
         pds.servedActivities[uri.value] =
             ActivityView(
                 uri = uri,
-                cid = Cid("bafyrec"),
+                cid = Cid("bafyrecx"),
                 author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
                 record = record,
                 likeCount = 0,

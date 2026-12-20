@@ -169,7 +169,7 @@ class GoalRepositoryTest {
         assertEquals(setOf(Visibility.FOLLOWERS), pds.placesOf(Nsid.GOAL_GOAL, rkey))
     }
 
-    private val segment = StrongRef(AtUri("at://did:plc:carol/${Nsid.FEED_SEGMENT}/3ks"), cid = Cid("bafyseg"))
+    private val segment = StrongRef(AtUri("at://did:plc:carol/${Nsid.FEED_SEGMENT}/3ks"), cid = Cid("bafysegx"))
 
     private fun mark(subject: String, target: Int, segment: StrongRef? = null, distance: Int? = null) =
         GoalRecord(
@@ -244,7 +244,12 @@ class GoalRepositoryTest {
         val race =
             GoalRecord(kind = GoalKind.EVENT, createdAt = created, name = "Salt Lake Marathon", event = GoalEvent(date = "2027-05-03"))
         val raceView =
-            GoalView(uri = AtUri("at://${pds.did.value}/${Nsid.GOAL_GOAL}/3krace"), cid = Cid("b"), record = race, state = GoalState.ACTIVE)
+            GoalView(
+                uri = AtUri("at://${pds.did.value}/${Nsid.GOAL_GOAL}/3krace"),
+                cid = Cid("bxxxxxxx"),
+                record = race,
+                state = GoalState.ACTIVE,
+            )
         goals().pause(listOf(view(Visibility.FOLLOWERS), raceView), LocalDate(2026, 12, 10), LocalDate(2027, 1, 4), " Shoulder ")
         send()
 

@@ -51,7 +51,7 @@ class ProfileFollowTest {
 
                     "/xrpc/com.atproto.repo.putRecord" -> {
                         writes += "put"
-                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrecx"}""", headers = json)
                     }
 
                     "/xrpc/com.atproto.repo.deleteRecord" -> {

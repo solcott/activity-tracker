@@ -32,7 +32,7 @@ class ReportRepositoryTest {
     private val alice = Did("did:plc:alice")
     private val bob = Did("did:plc:bob")
     private val labeler = Did("did:plc:labeler")
-    private val activity = ReportTarget.Activity(AtUri.of(bob, Nsid.FEED_ACTIVITY, "3k"), Cid("bafyact"), bob)
+    private val activity = ReportTarget.Activity(AtUri.of(bob, Nsid.FEED_ACTIVITY, "3k"), Cid("bafyactx"), bob)
 
     private val requests = mutableListOf<HttpRequestData>()
     private var failReports = false
@@ -77,7 +77,7 @@ class ReportRepositoryTest {
 
     @Test
     fun aCommentIsNamedByStrongRef() = runTest {
-        val comment = ReportTarget.Comment(AtUri.of(bob, Nsid.FEED_COMMENT, "3c"), Cid("bafycom"), bob)
+        val comment = ReportTarget.Comment(AtUri.of(bob, Nsid.FEED_COMMENT, "3c"), Cid("bafycomx"), bob)
         reports().report(comment, ReportReason.HARASSMENT)
         assertEquals(ReportSubject.Record(comment.uri, comment.cid), sent.subject)
         assertEquals("com.atproto.moderation.defs#reasonRude", sent.reasonType)

@@ -36,7 +36,7 @@ class SegmentBrowseReadsTest {
     private fun view(rkey: String) =
         SegmentView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
             record =
                 SegmentRecord(

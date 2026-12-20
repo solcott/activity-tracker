@@ -236,7 +236,8 @@ class SettingsSearchPresenterTest {
 
     @Test
     fun aSwitchChangedFromTheResultsIsSaved() = runTest {
-        fixture.segmentPrefs = """{"matching":false,"updatedAt":"2026-10-15T12:00:00Z"}"""
+        fixture.segmentPrefs =
+            """{"${'$'}type":"app.activitytracker.actor.segmentPrefs","matching":false,"updatedAt":"2026-10-15T12:00:00Z"}"""
         fixture.settings { repos ->
             search("segments")
             val off = awaitUntil { it.match(Keys.MATCHING) != null }

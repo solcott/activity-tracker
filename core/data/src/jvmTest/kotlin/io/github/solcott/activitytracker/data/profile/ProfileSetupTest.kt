@@ -53,7 +53,7 @@ class ProfileSetupTest {
                             respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                         } else {
                             createBodies += (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
-                            respond("""{"uri":"at://$did/${Nsid.ACTOR_PROFILE}/self","cid":"bafyrec"}""", headers = json)
+                            respond("""{"uri":"at://$did/${Nsid.ACTOR_PROFILE}/self","cid":"bafyrecx"}""", headers = json)
                         }
                     }
 

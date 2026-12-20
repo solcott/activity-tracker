@@ -29,7 +29,7 @@ class ActivityOutcomeTest {
     private fun view(comments: Long) =
         ActivityView(
             uri = AtUri.of(bob, Nsid.FEED_ACTIVITY, "3kbob"),
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
             record =
                 ActivityRecord(

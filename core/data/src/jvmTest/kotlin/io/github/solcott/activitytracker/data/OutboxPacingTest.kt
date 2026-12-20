@@ -26,8 +26,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /**
  * Paced uploads (data/outbox): a batch import's writes are bulk and go after the athlete's own, a 429 pauses the outbox until the PDS says,
@@ -53,7 +51,7 @@ class OutboxPacingTest {
         )
 
     private suspend fun OutboxWriter.put(collection: String, rkey: String) =
-        put(collection, rkey, JsonObject.serializer(), buildJsonObject { put("\$type", collection) })
+        put(collection, rkey, JsonObject.serializer(), TestRecords.minimal(collection))
 
     private suspend fun FakeAthletePds.Session.rows() = db.outbox().pending(pds.did.value)
 

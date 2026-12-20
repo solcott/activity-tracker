@@ -505,7 +505,8 @@ class SessionTestFixture {
 
                     "/xrpc/com.atproto.repo.uploadBlob" -> {
                         respond(
-                            """{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkavatar"},"mimeType":"image/jpeg","size":3}}""",
+                            """{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkavatar"},""" +
+                                """"mimeType":"${request.body.contentType?.withoutParameters() ?: "image/jpeg"}","size":3}}""",
                             headers = json,
                         )
                     }

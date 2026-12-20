@@ -326,7 +326,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
         val view =
             ActivityView(
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kride"),
-                cid = Cid("bafyact"),
+                cid = Cid("bafyactx"),
                 author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
                 record =
                     ActivityRecord(

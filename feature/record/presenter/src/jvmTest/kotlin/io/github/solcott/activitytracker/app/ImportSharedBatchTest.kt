@@ -191,7 +191,7 @@ class ImportSharedBatchTest {
                                 type = ActivityType(Sport.RUN),
                                 visibility = Visibility.PUBLIC,
                                 startedAt = startOf(idx + 1).toEpochMilliseconds(),
-                                shared = PlannedShared(AtUri.of(fixture.did, Nsid.FORMY_ACTIVITY, rkey), Cid("bafyrec")),
+                                shared = PlannedShared(AtUri.of(fixture.did, Nsid.FORMY_ACTIVITY, rkey), Cid("bafyrecx")),
                             )
                             .encode(),
                 )

@@ -81,7 +81,7 @@ class FormyDeleteSweepTest {
     private fun view(uri: AtUri) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 AtJson.decodeFromJsonElement(

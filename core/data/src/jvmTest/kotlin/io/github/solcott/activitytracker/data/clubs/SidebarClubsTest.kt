@@ -36,7 +36,7 @@ class SidebarClubsTest : ClubRepositoryFixture() {
     private fun thread(club: Did, rkey: String, lastActivity: Instant) =
         ClubThreadView(
             uri = AtUri.of(bob.did, Nsid.CLUB_THREAD, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             club = club,
             author = ProfileViewBasic(did = bob.did, handle = Handle("bob.test")),
             title = "Thread $rkey",

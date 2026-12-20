@@ -73,7 +73,7 @@ class ActivityExporterTest {
     private fun view(uri: AtUri, sport: String = Sport.RUN, title: String? = "Morning Run") =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(

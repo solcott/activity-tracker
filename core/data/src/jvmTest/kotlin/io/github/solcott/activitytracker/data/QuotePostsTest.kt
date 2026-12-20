@@ -56,7 +56,7 @@ class QuotePostsTest {
                 author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
                 embed =
                     PostEmbedView.Proposal(
-                        proposal = StrongRef(AtUri.of(bob, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kpost"), Cid("bafyq")),
+                        proposal = StrongRef(AtUri.of(bob, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kpost"), Cid("bafyqxxx")),
                         name = "Wiggly Woods",
                         status = PostProposalStatus.OPEN,
                         openedAt = at,

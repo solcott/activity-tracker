@@ -113,7 +113,7 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
     private fun view(rkey: String = "3kevent", viewer: ClubEventViewerState? = null) =
         ClubEventView(
             uri = AtUri.of(club, Nsid.CALENDAR_EVENT, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             club = club,
             name = "Tuesday night ride",
             startsAt = Instant.parse("2026-03-04T01:00:00Z"),

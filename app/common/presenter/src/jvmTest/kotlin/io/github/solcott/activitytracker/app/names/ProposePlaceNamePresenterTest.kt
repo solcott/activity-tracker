@@ -40,7 +40,7 @@ class ProposePlaceNamePresenterTest {
                     "/xrpc/com.atproto.repo.putRecord" -> {
                         gate.await()
                         puts += (request.body as TextContent).text
-                        respond("""{"uri":"at://$alice/x/y","cid":"bafyput"}""", headers = json)
+                        respond("""{"uri":"at://$alice/x/y","cid":"bafyputx"}""", headers = json)
                     }
                     // Nothing is shared yet: the post is found neither in the repo nor in a space.
                     "/xrpc/com.atproto.repo.getRecord",

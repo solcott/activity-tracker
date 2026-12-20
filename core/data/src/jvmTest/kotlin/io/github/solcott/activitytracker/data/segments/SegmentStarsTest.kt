@@ -44,7 +44,7 @@ class SegmentStarsTest {
             override fun now() = now
         }
 
-    private fun segment(rkey: String) = StrongRef(AtUri.of(bob, Nsid.FEED_SEGMENT, rkey), Cid("bafy$rkey"))
+    private fun segment(rkey: String) = StrongRef(AtUri.of(bob, Nsid.FEED_SEGMENT, rkey), Cid("bafyrei$rkey"))
 
     private suspend fun stars(scope: String? = null): SegmentStars {
         val s = pds.session(scope)

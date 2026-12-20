@@ -52,7 +52,7 @@ class OwnActivitySearchTest {
     private fun view(rkey: String, start: Instant) =
         ActivityView(
             uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = record(start),
             likeCount = 0,
@@ -194,7 +194,7 @@ class OwnActivitySearchTest {
 
         assertTrue(search.complete)
         assertFalse(search.localOnly)
-        assertEquals(listOf(Cid("bafy3ka")), search.activities.map { it.cid }, "once, as the AppView serves it")
+        assertEquals(listOf(Cid("bafyrei3ka")), search.activities.map { it.cid }, "once, as the AppView serves it")
     }
 
     @Test

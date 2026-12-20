@@ -47,7 +47,7 @@ class BlockRepositoryTest {
     private fun activity(author: Did, rkey: String, comments: Long = 0) =
         ActivityView(
             uri = AtUri.of(author, Nsid.FEED_ACTIVITY, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = basic(author),
             record =
                 ActivityRecord(
@@ -66,7 +66,7 @@ class BlockRepositoryTest {
     private fun commentBy(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = basic(author),
             text = "Nice",
             createdAt = Instant.parse("2026-10-14T08:00:00Z"),

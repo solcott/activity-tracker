@@ -93,7 +93,7 @@ internal object TestGoals {
                         GoalMark(
                             subject,
                             segment =
-                                StrongRef(AtUri("at://did:plc:carol/${Nsid.FEED_SEGMENT}/3ks"), Cid("bafyseg")).takeIf {
+                                StrongRef(AtUri("at://did:plc:carol/${Nsid.FEED_SEGMENT}/3ks"), Cid("bafysegx")).takeIf {
                                     subject == MarkSubject.SEGMENT_TIME
                                 },
                         ),

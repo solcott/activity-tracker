@@ -83,7 +83,7 @@ class UnitsRepositoryTest {
                                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                                     } else {
                                         putBodies += (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
-                                        respond("""{"uri":"at://$did/x/self","cid":"bafyrec"}""", headers = json)
+                                        respond("""{"uri":"at://$did/x/self","cid":"bafyrecx"}""", headers = json)
                                     }
                                 }
 

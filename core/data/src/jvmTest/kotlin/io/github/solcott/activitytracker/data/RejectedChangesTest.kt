@@ -51,7 +51,7 @@ class RejectedChangesTest {
     private fun view(uri: AtUri, record: ActivityRecord, author: Did = pds.did) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = author, handle = Handle("alice.test")),
             record = record,
             likeCount = 0,

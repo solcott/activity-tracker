@@ -87,7 +87,7 @@ class AthleteWeekTest {
     private fun view(rkey: String, record: ActivityRecord) =
         ActivityView(
             uri = uri(rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = record,
             likeCount = 0,

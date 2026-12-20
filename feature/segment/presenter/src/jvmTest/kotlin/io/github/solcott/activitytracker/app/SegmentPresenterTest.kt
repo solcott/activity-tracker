@@ -166,7 +166,7 @@ class SegmentPresenterTest {
                             respond("""{"error":"NotFound","message":"Segment not found"}""", HttpStatusCode.BadRequest, json)
                         else
                             respond(
-                                """{"segment":{"uri":"$uri","cid":"bafyseg","creator":{"did":"did:plc:carol","handle":"carol.test"},""" +
+                                """{"segment":{"uri":"$uri","cid":"bafysegx","creator":{"did":"did:plc:carol","handle":"carol.test"},""" +
                                     """"record":{"name":"Hill","sport":"run","line":"$line","source":"$source","license":"$license",""" +
                                     recordKind +
                                     attribution?.let { """"attribution":"$it",""" }.orEmpty() +
@@ -566,7 +566,7 @@ class SegmentPresenterTest {
                     createdAt = Instant.parse("2026-10-01T00:00:00Z"),
                     start = "2026-10-01",
                     targets = listOf(GoalTarget(from = "2026-10-01", value = 240)),
-                    mark = GoalMark(MarkSubject.SEGMENT_TIME, segment = StrongRef(AtUri(uri), Cid("bafyseg"))),
+                    mark = GoalMark(MarkSubject.SEGMENT_TIME, segment = StrongRef(AtUri(uri), Cid("bafysegx"))),
                 ),
             state = GoalState.ACTIVE,
             current =
@@ -1402,7 +1402,7 @@ class SegmentPresenterTest {
 
     @Test
     fun theStarShowsWhatSelfHolds() = runTest {
-        storedStar = """{"subject":{"uri":"$uri","cid":"bafyseg"},"createdAt":"2026-10-21T12:00:00Z"}"""
+        storedStar = """{"subject":{"uri":"$uri","cid":"bafysegx"},"createdAt":"2026-10-21T12:00:00Z"}"""
         val (segments, stars) = session()
         presenterTestOf({
             SegmentPresenter(
@@ -1523,7 +1523,7 @@ class SegmentPresenterTest {
 
     @Test
     fun unstarringQueuesTheDelete() = runTest {
-        storedStar = """{"subject":{"uri":"$uri","cid":"bafyseg"},"createdAt":"2026-10-21T12:00:00Z"}"""
+        storedStar = """{"subject":{"uri":"$uri","cid":"bafysegx"},"createdAt":"2026-10-21T12:00:00Z"}"""
         val (segments, stars) = session()
         presenterTestOf({
             SegmentPresenter(
@@ -1934,7 +1934,8 @@ class SegmentPresenterTest {
     /** A rider's view of a segment's dogs (segments/trail-detail-suggestions): imported "on leash", and bob's open "no dogs". */
     private val ridersTrail =
         ""","trail":{"dog":"leashed"},"trailDetails":[{"detail":"dog","source":"osm","confirmations":2}],""" +
-            """"trailSuggestions":[{"uri":"at://did:plc:bob/${Nsid.FEED_TRAIL_DETAIL_SUGGESTION}/3kbob","cid":"bafybob","detail":"dog",""" +
+            """"trailSuggestions":[{"uri":"at://did:plc:bob/${Nsid.FEED_TRAIL_DETAIL_SUGGESTION}/3kbob","cid":"bafybobx",""" +
+            """"detail":"dog",""" +
             """"value":{"dog":"no"},"author":{"did":"did:plc:bob","handle":"bob.test"},""" +
             """"openedAt":"2026-11-10T00:00:00Z","up":2,"down":0}],""" +
             """"viewer":{"canVoteOnTrailDetails":true,"canSuggestTrailDetails":true,"recentEffort":true}"""

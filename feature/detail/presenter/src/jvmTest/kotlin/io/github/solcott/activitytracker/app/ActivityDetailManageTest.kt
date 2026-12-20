@@ -131,13 +131,13 @@ class ActivityDetailManageTest {
                             respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                         } else {
                             val rkey = request.url.parameters["rkey"]!!
-                            respond("""{"uri":"${uri(alice, rkey)}","cid":"bafyold","value":${record(main)}}""", headers = json)
+                            respond("""{"uri":"${uri(alice, rkey)}","cid":"bafyoldx","value":${record(main)}}""", headers = json)
                         }
                     }
 
                     "/xrpc/com.atproto.repo.putRecord" -> {
                         writes += "put " + (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString().target()
-                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrecx"}""", headers = json)
                     }
 
                     "/xrpc/com.atproto.repo.deleteRecord" -> {

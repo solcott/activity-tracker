@@ -45,7 +45,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class InboxPresenterTest {
     private val fixture =
         SessionTestFixture().apply {
-            profileRecord = """{"displayName":"Alice","followPolicy":"approve"}"""
+            profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","followPolicy":"approve"}"""
             followRequestsServed = listOf("""{"did":"$BOB","handle":"bob.test"}""", """{"did":"$CAROL","handle":"carol.test"}""")
             followDeclines += CAROL
         }
@@ -104,7 +104,7 @@ class InboxPresenterTest {
 
     @Test
     fun anOpenPolicyWithNoRequestsShowsNoFollowRequests() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         fixture.followRequestsServed = emptyList()
         fixture.invitesServed = listOf(invite)
         inbox {

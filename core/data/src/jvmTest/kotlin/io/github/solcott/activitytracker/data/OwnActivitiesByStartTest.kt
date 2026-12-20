@@ -38,7 +38,7 @@ class OwnActivitiesByStartTest {
     private fun view(rkey: String, start: String) =
         ActivityView(
             uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = record(start),
             likeCount = 0,
@@ -80,7 +80,7 @@ class OwnActivitiesByStartTest {
         val own = feed.ownActivitiesStartedBetween(Instant.parse("2024-05-12T00:00:00Z"), Instant.parse("2024-05-13T00:00:00Z"), Sport.DIVE)
 
         assertEquals(listOf("3kd1", "3kd2", "3kd3"), own.map { it.uri.rkey }, "oldest first, outside the range or another sport left out")
-        assertEquals(listOf(Cid("bafy3kd1"), null, Cid("bafy3kd3")), own.map { it.cid })
+        assertEquals(listOf(Cid("bafyrei3kd1"), null, Cid("bafyrei3kd3")), own.map { it.cid })
         assertEquals(listOf(null, "next"), requests.map { it["cursor"]?.single() })
         assertEquals(listOf(Sport.DIVE), requests.first()["sport"])
         assertEquals(listOf(did.value), requests.first()["actor"])

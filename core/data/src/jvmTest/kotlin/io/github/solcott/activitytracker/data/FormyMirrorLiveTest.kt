@@ -116,7 +116,7 @@ class FormyMirrorLiveTest {
                 val view =
                     ActivityView(
                         uri = uri,
-                        cid = Cid("bafyrec"),
+                        cid = Cid("bafyrecx"),
                         author = ProfileViewBasic(did = clients.did, handle = Handle(handle)),
                         record = record,
                         likeCount = 0,

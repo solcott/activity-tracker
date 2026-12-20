@@ -69,7 +69,7 @@ class UploadQueueTest {
     private fun bobs(n: Int) =
         ActivityView(
             uri = AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kbob$n"),
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
             record = ActivityRecord(Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start),
             likeCount = 0,
@@ -81,8 +81,8 @@ class UploadQueueTest {
     fun theRowCountsActivitiesNotWrites() = runTest {
         val s = pds.session()
         pds.pdsUnreachable = true
-        s.activities.startImport("3kbatch", UploadSource.Export(listOf("Strava")))
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch"), draft("Two", "3kbatch")), drain = false)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Export(listOf("Strava")))
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa"), draft("Two", "3kbatchaaaaaa")), drain = false)
         s.activities.publish(draft("Recorded run"))
         repeat(3) { s.activities.toggleLike(bobs(it)) }
 
@@ -115,7 +115,7 @@ class UploadQueueTest {
         val view =
             ActivityView(
                 uri = uri,
-                cid = Cid("bafyrec"),
+                cid = Cid("bafyrecx"),
                 author = ProfileViewBasic(did = s.clients.did, handle = Handle("alice.test")),
                 record = ActivityRecord(Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start, title = "Morning ride"),
                 likeCount = 0,
@@ -206,7 +206,7 @@ class UploadQueueTest {
     fun noTimeLeftWhileTheAthletePausedImports() = runTest {
         val s = pds.session()
         pds.pdsUnreachable = true
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch")), drain = false)
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa")), drain = false)
         s.clients.pacing.heard(RateLimit(5000, 5000, Clock.System.now() + 1.hours, "5000;w=3600"))
         val uploads = s.uploads()
         assertNotNull(uploads.estimate.first())
@@ -221,9 +221,9 @@ class UploadQueueTest {
         val s = pds.session()
         val uploads = s.uploads()
         pds.pdsUnreachable = true
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 2))
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch"), draft("Two", "3kbatch")), drain = false)
-        s.activities.finishImport("3kbatch", saved = 2, skipped = 0)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 2))
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa"), draft("Two", "3kbatchaaaaaa")), drain = false)
+        s.activities.finishImport("3kbatchaaaaaa", saved = 2, skipped = 0)
         assertEquals(ImportProgress(uploaded = 0, saved = 2), uploads.importProgress.first())
         assertTrue(uploads.importsActive.first())
 
@@ -257,8 +257,8 @@ class UploadQueueTest {
         val uploads = s.uploads()
         pds.pdsUnreachable = true
         // Saved this far, its total not yet recorded: the save is still running, or stopped short.
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 5))
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch"), draft("Two", "3kbatch")), drain = false)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 5))
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa"), draft("Two", "3kbatchaaaaaa")), drain = false)
 
         assertEquals(ImportProgress(uploaded = 0, saved = 2), uploads.importProgress.first())
         assertEquals(2, uploads.queue.first().imports.single().saved)
@@ -287,8 +287,8 @@ class UploadQueueTest {
     @Test
     fun aSavingImportShowsHowFarItsSaveGot() = runTest {
         val s = pds.session()
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 4), total = 4)
-        s.plan("3kbatch", total = 4, done = 2, skipped = 1, state = ImportSaveEntity.STATE_RUNNING)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 4), total = 4)
+        s.plan("3kbatchaaaaaa", total = 4, done = 2, skipped = 1, state = ImportSaveEntity.STATE_RUNNING)
 
         assertEquals(ImportSaveStatus.Saving(done = 3, total = 4), s.uploads().queue.first().imports.single().save)
     }
@@ -296,8 +296,8 @@ class UploadQueueTest {
     @Test
     fun aSaveThatStoppedIsShownStopped() = runTest {
         val s = pds.session()
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 400), total = 400)
-        s.plan("3kbatch", total = 400, done = 120, state = ImportSaveEntity.STATE_STOPPED)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 400), total = 400)
+        s.plan("3kbatchaaaaaa", total = 400, done = 120, state = ImportSaveEntity.STATE_STOPPED)
 
         assertEquals(ImportSaveStatus.Stopped(saved = 120, total = 400), s.uploads().queue.first().imports.single().save)
     }
@@ -305,8 +305,8 @@ class UploadQueueTest {
     @Test
     fun anImportWithNoSaveLeftThatSavedFewerThanItSelectedIsStopped() = runTest {
         val s = pds.session()
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 3), total = 3)
-        s.activities.finishImport("3kbatch", saved = 1, skipped = 1)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 3), total = 3)
+        s.activities.finishImport("3kbatchaaaaaa", saved = 1, skipped = 1)
 
         assertEquals(ImportSaveStatus.Stopped(saved = 1, total = 3), s.uploads().queue.first().imports.single().save)
     }
@@ -326,8 +326,8 @@ class UploadQueueTest {
     fun pruningKeepsAnImportStillSavingWithNothingSavedYet() = runTest {
         val s = pds.session()
         val uploads = s.uploads()
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 2), total = 2)
-        s.plan("3kbatch", total = 2, done = 0, state = ImportSaveEntity.STATE_RUNNING)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 2), total = 2)
+        s.plan("3kbatchaaaaaa", total = 2, done = 0, state = ImportSaveEntity.STATE_RUNNING)
 
         uploads.prune()
 

@@ -118,7 +118,7 @@ class EditActivityPresenterTest {
     private var record =
         """{"sport":"dive","startedAt":"2026-09-30T10:00:00Z","elapsedTime":1800,"createdAt":"2026-09-30T10:31:00Z",""" +
             """"title":"Blue Hole","description":"Sharks","dive":{"maxDepth":3000,"site":"Dahab"},""" +
-            """"media":[${photo("bafkone")},${photo("bafktwo")}]}"""
+            """"media":[${photo("bafkonex")},${photo("bafktwox")}]}"""
 
     private fun photo(cid: String) =
         """{"${'$'}type":"app.activitytracker.feed.activity#image","image":{"${'$'}type":"blob","ref":{"${'$'}link":"$cid"},""" +
@@ -135,12 +135,12 @@ class EditActivityPresenterTest {
 
     private val view
         get() =
-            """{"uri":"$uri","cid":"bafyact","author":{"did":"${alice.value}","handle":"alice.test"},"record":$record,""" +
+            """{"uri":"$uri","cid":"bafyactx","author":{"did":"${alice.value}","handle":"alice.test"},"record":$record,""" +
                 """"visibility":"$visibility",""" +
                 """"likeCount":0,"commentCount":0,"indexedAt":"2026-09-30T10:31:01Z","viewer":$viewer,""" +
                 (viewTicks?.let { """"ticks":$it,""" }.orEmpty()) +
                 """"media":[""" +
-                listOf("bafkone", "bafktwo").joinToString(",") {
+                listOf("bafkonex", "bafktwox").joinToString(",") {
                     """{"${'$'}type":"app.activitytracker.feed.defs#imageView",""" +
                         """"fullsize":"https://appview/img/media/${alice.value}/$it$photoQuery"}"""
                 } +
@@ -164,7 +164,7 @@ class EditActivityPresenterTest {
 
     private fun MockRequestHandleScope.activityAt(place: String, collection: String?) =
         if (collection == Nsid.FEED_ACTIVITY && place in held) {
-            respond("""{"uri":"$uri","cid":"bafyact","value":$record}""", headers = headersOf("Content-Type", "application/json"))
+            respond("""{"uri":"$uri","cid":"bafyactx","value":$record}""", headers = headersOf("Content-Type", "application/json"))
         } else {
             respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, headersOf("Content-Type", "application/json"))
         }
@@ -313,7 +313,8 @@ class EditActivityPresenterTest {
                         } else {
                             writes += "upload"
                             respond(
-                                """{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafknew"},"mimeType":"image/webp","size":3}}""",
+                                """{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafknewx"},""" +
+                                    """"mimeType":"${request.body.contentType?.withoutParameters() ?: "image/webp"}","size":3}}""",
                                 headers = json,
                             )
                         }
@@ -331,14 +332,14 @@ class EditActivityPresenterTest {
                                 """{"activity":"$uri","createdAt":"2026-09-30T10:31:00Z",""" +
                                     (if (trackExcluded) """"excludeFromLeaderboards":true,""" else "") +
                                     """"data":{"${'$'}type":"blob","ref":{"${'$'}link":"bafktrack"},"mimeType":"application/json","size":9}}"""
-                            respond("""{"uri":"$uri","cid":"bafytrk","value":$track}""", headers = json)
+                            respond("""{"uri":"$uri","cid":"bafytrkx","value":$track}""", headers = json)
                         } else if (
                             oldStreams && place == Visibility.SELF && request.url.parameters["collection"] == Nsid.FEED_ACTIVITY_STREAMS
                         ) {
                             val streams =
                                 """{"activity":"$uri","channels":["depth","temperature"],"createdAt":"2026-09-30T10:31:00Z",""" +
                                     """"data":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkstreams"},"mimeType":"application/json","size":9}}"""
-                            respond("""{"uri":"$uri","cid":"bafystr","value":$streams}""", headers = json)
+                            respond("""{"uri":"$uri","cid":"bafystrx","value":$streams}""", headers = json)
                         } else {
                             activityAt(place, request.url.parameters["collection"])
                         }
@@ -394,7 +395,7 @@ class EditActivityPresenterTest {
                             if (input["record"] != null) held += place else held -= place
                         }
                         writes += (if (input["record"] != null) "put " else "delete ") + place
-                        respond("""{"uri":"$uri","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"$uri","cid":"bafyrecx"}""", headers = json)
                     }
 
                     "/xrpc/com.atproto.repo.putRecord" -> {
@@ -408,7 +409,7 @@ class EditActivityPresenterTest {
                         } else {
                             writes += "put repo $collection"
                         }
-                        respond("""{"uri":"$uri","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"$uri","cid":"bafyrecx"}""", headers = json)
                     }
 
                     else -> respond("""{"error":"NotFound"}""", HttpStatusCode.NotFound, json)
@@ -554,7 +555,7 @@ class EditActivityPresenterTest {
             assertEquals("Blue Hole", loaded.title.text.toString())
             assertEquals("Sharks", details.description.text.toString())
             assertEquals("Dahab", details.diveSite?.text.toString())
-            assertEquals(listOf("bafkone", "bafktwo"), details.media.map { (it as EditMedia.Existing).cid })
+            assertEquals(listOf("bafkonex", "bafktwox"), details.media.map { (it as EditMedia.Existing).cid })
 
             details.eventSink(DetailsEvent.RemoveMedia(0))
             details.eventSink(DetailsEvent.PhotosPicked(persistentListOf(picked)))
@@ -571,7 +572,7 @@ class EditActivityPresenterTest {
             assertEquals("Sharks and turtles", saved.description)
             assertEquals("Dahab", saved.dive?.site)
             assertEquals(3000, saved.dive?.maxDepth)
-            assertEquals(listOf("bafktwo", "bafknew"), saved.media.orEmpty().map { it.cid })
+            assertEquals(listOf("bafktwox", "bafknewx"), saved.media.orEmpty().map { it.cid })
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -590,7 +591,7 @@ class EditActivityPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         val saved = putRecords.single().media.orEmpty().map { it as ActivityMedia.Image }
-        assertEquals(listOf("bafkone", "bafktwo", "bafknew"), saved.map { it.image.ref.link })
+        assertEquals(listOf("bafkonex", "bafktwox", "bafknewx"), saved.map { it.image.ref.link })
         assertEquals(listOf("Reef wall", null, "Turtle over the sand"), saved.map { it.alt })
     }
 
@@ -894,7 +895,7 @@ class EditActivityPresenterTest {
         val navigator = FakeNavigator(EditActivityScreen(uri))
         presenterTestOf(presenter(navigator)) {
             val details = assertNotNull(awaitLoaded().details)
-            assertEquals(listOf("bafkone", "bafktwo"), details.media.map { (it as EditMedia.Existing).cid })
+            assertEquals(listOf("bafkonex", "bafktwox"), details.media.map { (it as EditMedia.Existing).cid })
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1649,7 +1650,7 @@ class EditActivityPresenterTest {
     @Test
     fun savedTicksFillTheStrip() = runTest {
         val tick = """{"route":{"uri":"${routeAt("snyder")}","cid":"bafysnyder"},"result":"redpoint","feltGrade":"5.11b"}"""
-        val unlisted = """{"route":{"uri":"at://${alice.value}/${Nsid.FEED_ROUTE}/3knew","cid":"bafynew"},"result":"flash"}"""
+        val unlisted = """{"route":{"uri":"at://${alice.value}/${Nsid.FEED_ROUTE}/3knew","cid":"bafynewx"},"result":"flash"}"""
         record = climb.dropLast(1) + ""","ticks":[$tick,$unlisted]}"""
         val routeBasic =
             """{"uri":"${routeAt("snyder")}","crag":{"uri":"$leftFlank","kind":"crag","name":"Left Flank"},""" +

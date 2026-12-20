@@ -37,7 +37,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun aReservedDisplayNameWarnsAndSaveStaysOffered() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice","sports":["run"]}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","sports":["run"]}"""
         fixture.reservedNames += "Specialized"
         val repos = fixture.repos()
         presenterTestOf({
@@ -63,7 +63,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun aNewerNameWinsOverACheckInFlightAndAFailedCheckWarnsOfNothing() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice","sports":["run"]}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","sports":["run"]}"""
         fixture.reservedNames += "Specialized"
         val gate = CompletableDeferred<Unit>()
         fixture.nameCheckGate = gate
@@ -94,7 +94,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun sportsAreLoadedToggledCappedAndSaved() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice","sports":["run"]}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","sports":["run"]}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
         presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
@@ -121,7 +121,8 @@ class EditProfilePresenterTest {
 
     @Test
     fun savingKeepsOtherFieldsAndShowsOnTheProfileAtOnce() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice","description":"Runner","units":"imperial"}"""
+        fixture.profileRecord =
+            """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","description":"Runner","units":"imperial"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
         presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
@@ -150,7 +151,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun aSaveWhileTheServerCantBeReachedClosesAndIsSentLater() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
         presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
@@ -179,7 +180,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun aFailedLoadSaysWhyAndRetryFillsTheForm() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         fixture.offline = true
         val repos = fixture.repos()
         presenterTestOf({
@@ -202,7 +203,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun aLaterLoadKeepsWhatWasTyped() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         val repos = fixture.repos()
         presenterTestOf({
             EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
@@ -213,7 +214,7 @@ class EditProfilePresenterTest {
             fixture.offline = true
             loaded.eventSink(EditProfileEvent.Retry)
             awaitSettled { true }
-            fixture.profileRecord = """{"displayName":"Someone else"}"""
+            fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Someone else"}"""
             fixture.offline = false
             loaded.eventSink(EditProfileEvent.Retry)
             awaitSettled { fixture.profileReads > reads }
@@ -228,7 +229,8 @@ class EditProfilePresenterTest {
 
     @Test
     fun aSessionWithoutSpaceAccessAsksToSignInAgainAndStillEditsPublicDetails() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice","details":{"location":{"locality":"Portland"}}}"""
+        fixture.profileRecord =
+            """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","details":{"location":{"locality":"Portland"}}}"""
         fixture.scopeMissing = true
         val repos = fixture.repos()
         presenterTestOf({
@@ -377,7 +379,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun theBarNamesThreeChangesThenHowManyMore() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice","description":"Runner"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","description":"Runner"}"""
         val repos = fixture.repos()
         presenterTestOf({
             EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
@@ -405,7 +407,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun aDetailsAudienceCountsAsThatDetailAndAWeightInPoundsIsntAChange() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice","units":"imperial"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","units":"imperial"}"""
         fixture.privateDetails = """{"details":{"weight":61500},"visibility":{"weight":"mutuals"}}"""
         val repos = fixture.repos()
         presenterTestOf({
@@ -422,7 +424,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun backAsksOnlyWithChanges() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
         presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
@@ -455,7 +457,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun turningOnApproveFollowersApprovesCurrentFollowersThenSavesThePolicy() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         fixture.followers = listOf("did:plc:bob", "did:plc:carol")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
@@ -476,7 +478,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun theSwitchShowsTheSavedPolicyAndTurningItOffWritesNoApprovals() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice","followPolicy":"approve"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","followPolicy":"approve"}"""
         fixture.followers = listOf("did:plc:bob")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
@@ -495,7 +497,7 @@ class EditProfilePresenterTest {
 
     @Test
     fun aFailedApprovalLeavesThePolicyOpenUntilTheSaveIsSent() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         fixture.followers = listOf("did:plc:bob")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)

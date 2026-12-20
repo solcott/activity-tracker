@@ -219,7 +219,7 @@ class ProfilePresenterTest {
                         val tier = request.url.parameters["space"].orEmpty().substringAfterLast('/')
                         if (tier == "mutuals" && request.url.parameters["collection"] == Nsid.ACTOR_PRIVATE_DETAILS) {
                             respond(
-                                """{"uri":"at://$alice/${Nsid.ACTOR_PRIVATE_DETAILS}/self","cid":"bafyrec",""" +
+                                """{"uri":"at://$alice/${Nsid.ACTOR_PRIVATE_DETAILS}/self","cid":"bafyrecx",""" +
                                     """"value":{"details":{"weight":61500}}}""",
                                 headers = json,
                             )
@@ -231,7 +231,7 @@ class ProfilePresenterTest {
                     "/xrpc/com.atproto.space.listRecords" -> {
                         if (clubInvite && Nsid.ATGRP_INBOX in request.url.parameters["space"].orEmpty()) {
                             respond(
-                                """{"records":[{"collection":"${Nsid.ATGRP_INVITE}","rkey":"live","cid":"bafy",""" +
+                                """{"records":[{"collection":"${Nsid.ATGRP_INVITE}","rkey":"live","cid":"bafyxxxx",""" +
                                     """"value":{"${'$'}type":"${Nsid.ATGRP_INVITE}","createdAt":"2026-12-01T10:00:00Z"}}]}""",
                                 headers = json,
                             )
@@ -301,7 +301,7 @@ class ProfilePresenterTest {
                         val space = input.jsonObject.getValue("space").jsonPrimitive.content.substringAfterLast('/')
                         spacePuts += "$space ${input.jsonObject.getValue("collection").jsonPrimitive.content}"
                         spacePut.complete(Unit)
-                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrecx"}""", headers = json)
                     }
 
                     "/xrpc/${Nsid.FEED_GET_AUTHOR_ACTIVITIES}" -> {
@@ -319,7 +319,7 @@ class ProfilePresenterTest {
                         if (failPut) {
                             respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                         } else {
-                            respond("""{"uri":"at://$alice/x/y","cid":"bafyrec"}""", headers = json)
+                            respond("""{"uri":"at://$alice/x/y","cid":"bafyrecx"}""", headers = json)
                         }
                     }
 
@@ -434,7 +434,7 @@ class ProfilePresenterTest {
                 if (quote) PostEmbedView.Quote(QuotedPost.Unavailable(bobsPost))
                 else
                     PostEmbedView.Proposal(
-                        proposal = StrongRef(AtUri.of(Did("did:plc:bob"), Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kpost"), Cid("bafyq")),
+                        proposal = StrongRef(AtUri.of(Did("did:plc:bob"), Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kpost"), Cid("bafyqxxx")),
                         name = "Wiggly Woods",
                         status = PostProposalStatus.OPEN,
                         openedAt = Instant.parse("2026-11-05T10:00:00Z"),

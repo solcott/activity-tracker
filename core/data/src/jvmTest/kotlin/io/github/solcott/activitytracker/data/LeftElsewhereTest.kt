@@ -13,8 +13,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /**
  * A device whose athlete left Activity Tracker on another device (auth/leaving): it never creates again a space it used, and its outbox
@@ -29,7 +27,7 @@ class LeftElsewhereTest {
                 collection,
                 rkey,
                 JsonObject.serializer(),
-                buildJsonObject { put("\$type", collection) },
+                TestRecords.minimal(collection),
                 space = tier?.let(clients.tiers::uri),
             )
 

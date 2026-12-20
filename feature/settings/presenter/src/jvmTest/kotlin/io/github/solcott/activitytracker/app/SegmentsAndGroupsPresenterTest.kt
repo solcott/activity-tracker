@@ -92,7 +92,8 @@ class SegmentsAndGroupsPresenterTest {
     @Test
     fun bracketBoardsWriteOnlyBracketsAndTurningThemOffOfflineIsSentLater() = runTest {
         fixture.privateDetails = """{"details":{"birthDate":"1984-03-02","weight":70000,"height":1700}}"""
-        fixture.segmentPrefs = """{"matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
+        fixture.segmentPrefs =
+            """{"${'$'}type":"app.activitytracker.actor.segmentPrefs","matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
         val repos = fixture.repos()
         presenterTestOf({
             SegmentsAndGroupsPresenter(
@@ -153,7 +154,8 @@ class SegmentsAndGroupsPresenterTest {
         fixture.scope =
             "atproto transition:generic space:${Nsid.SPACE_ATHLETE}?collection=${Nsid.ACTOR_SEGMENT_PREFS}" +
                 "&collection=${Nsid.FEED_SEGMENT_TRACK}"
-        fixture.segmentPrefs = """{"matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
+        fixture.segmentPrefs =
+            """{"${'$'}type":"app.activitytracker.actor.segmentPrefs","matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
         val repos = fixture.repos()
         presenterTestOf({
             SegmentsAndGroupsPresenter(

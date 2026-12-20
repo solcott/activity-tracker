@@ -136,7 +136,8 @@ class SettingsPresenterTest {
 
     @Test
     fun aHiddenAthleteSeesTheSwitchOffAndBlueskysLabelSaysSo() = runTest {
-        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","hideWhenSignedOut":true}"""
+        fixture.profileRecord =
+            """{"${'$'}type":"app.activitytracker.actor.profile","${'$'}type":"app.activitytracker.actor.profile","hideWhenSignedOut":true}"""
         fixture.signedOutLabel = true
         fixture.settings {
             val state = awaitUntil { it.signedOutShown != null && it.bskyHidesSignedOut }
@@ -183,7 +184,8 @@ class SettingsPresenterTest {
                     hideEndsMeters = 200,
                 ),
             )
-        fixture.segmentPrefs = """{"matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
+        fixture.segmentPrefs =
+            """{"${'$'}type":"app.activitytracker.actor.segmentPrefs","matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
         fixture.settings {
             val first = awaitItem()
             assertNull(first.segmentMatching, "unread: no summary")

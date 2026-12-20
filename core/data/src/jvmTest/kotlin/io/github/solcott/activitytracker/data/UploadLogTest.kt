@@ -72,7 +72,7 @@ class UploadLogTest {
     private fun view(uri: AtUri, author: Did = pds.did) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = author, handle = Handle("alice.test")),
             record = ActivityRecord(Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start, title = "Morning ride"),
             likeCount = 0,
@@ -205,10 +205,10 @@ class UploadLogTest {
         val s = pds.session()
         val uploads = s.uploads()
         pds.pdsUnreachable = true
-        s.activities.startImport("3kbatch", UploadSource.Export(listOf("Strava")))
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch"), draft("Two", "3kbatch")), drain = false)
-        s.activities.skippedImport("3kbatch", "broken.fit", null, null)
-        s.activities.finishImport("3kbatch", saved = 2, skipped = 1)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Export(listOf("Strava")))
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa"), draft("Two", "3kbatchaaaaaa")), drain = false)
+        s.activities.skippedImport("3kbatchaaaaaa", "broken.fit", null, null)
+        s.activities.finishImport("3kbatchaaaaaa", saved = 2, skipped = 1)
 
         val import = uploads.view().imports.single()
         assertEquals(UploadSource.Export(listOf("Strava")), import.source)
@@ -223,10 +223,10 @@ class UploadLogTest {
     @Test
     fun anImportActivityQueuedAgainKeepsItsOneItem() = runTest {
         val s = pds.session()
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 1), total = 1)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 1), total = 1)
         // The process stopped after the activity's writes were queued and sent, before it was marked saved: the resume queues it again.
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch").copy(rkey = "3kone")))
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch").copy(rkey = "3kone")))
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa").copy(rkey = "3kone")))
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa").copy(rkey = "3kone")))
 
         val item = s.uploads().view().all().single()
         assertEquals("One", item.title, "one item per activity, however often a resumed save queues it")
@@ -238,14 +238,14 @@ class UploadLogTest {
     fun anImportCountsItsSelectionAndKeepsEachRecord() = runTest {
         val s = pds.session()
         pds.pdsUnreachable = true
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 3), total = 3)
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch")), drain = false)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 3), total = 3)
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa")), drain = false)
         // Saving again after a failure starts the same import: it keeps its first save time.
-        val first = s.db.uploads().batch("3kbatch")
-        s.activities.startImport("3kbatch", UploadSource.Files("a.fit", 3), total = 3)
+        val first = s.db.uploads().batch("3kbatchaaaaaa")
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Files("a.fit", 3), total = 3)
 
-        assertEquals(3, s.db.uploads().batch("3kbatch")?.total)
-        assertEquals(first?.savedAt, s.db.uploads().batch("3kbatch")?.savedAt)
+        assertEquals(3, s.db.uploads().batch("3kbatchaaaaaa")?.total)
+        assertEquals(first?.savedAt, s.db.uploads().batch("3kbatchaaaaaa")?.savedAt)
         val logged = s.db.uploads().loggedRecords(pds.did.value, Long.MIN_VALUE, Long.MAX_VALUE).single()
         val record = AtJson.decodeFromString(ActivityRecord.serializer(), logged.recordJson)
         assertEquals("One", record.title, "the log keeps the record as queued, for the duplicate check")
@@ -256,8 +256,8 @@ class UploadLogTest {
         val clock = TestClock()
         val s = pds.session()
         val uploads = s.uploads(clock)
-        s.activities.startImport("3kbatch", UploadSource.Export(listOf("Garmin")))
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch")))
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Export(listOf("Garmin")))
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa")))
         clock.now = Clock.System.now()
 
         clock.advance(6.days)

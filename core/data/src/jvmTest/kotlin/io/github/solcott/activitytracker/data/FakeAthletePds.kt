@@ -155,7 +155,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
     var contentCids = false
 
     /** The CID [value] reads with ([contentCids]). */
-    fun cidOf(value: JsonObject?): String = if (contentCids && value != null) "bafy${value.toString().hashCode().toUInt()}" else "bafyrec"
+    fun cidOf(value: JsonObject?): String =
+        if (contentCids && value != null) "bafyrei${value.toString().hashCode().toUInt()}" else "bafyrecx"
 
     /**
      * The status [failPutsOf]'s puts get: 400 (`InvalidRecord`) refuses them for good, 403 for a scope the session lacks
@@ -347,8 +348,11 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                             else -> "bafyblob${bytes.contentHashCode().toUInt()}"
                                         }
                                     blobs[cid] = bytes
+                                    val mimeType = request.body.contentType?.withoutParameters() ?: "application/octet-stream"
                                     json(
-                                        $$"""{"blob":{"$type":"blob","ref":{"$link":"$$cid"},"mimeType":"application/json","size":10}}""",
+                                        $$"""{"blob":{"$type":"blob","ref":{"$link":"$$cid"},""" +
+                                            $$""""mimeType":"$$mimeType",""" +
+                                            $$""""size":$${bytes.size}}}""",
                                         limitHeaders,
                                     )
                                 }
@@ -385,7 +389,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     val created = """"createdAt":"2026-10-01T00:00:00Z""""
                                     json(
                                         if (path.endsWith("getSegment"))
-                                            """{"segment":{"uri":"$uri","cid":"bafyseg","creator":$creator,"distanceMeters":1000,""" +
+                                            """{"segment":{"uri":"$uri","cid":"bafysegx","creator":$creator,"distanceMeters":1000,""" +
                                                 """"status":"$status","record":{"name":"Hill","sport":"run",""" +
                                                 """"line":"_p~iF~ps|U_ulLnnqC",""" +
                                                 """"source":"athlete","license":"CC0-1.0",$created}}}"""
@@ -521,8 +525,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                             .map { (key, value) ->
                                                 val rkey = key.substringAfter('/')
                                                 val of = key.substringBefore('/')
-                                                if (place == repo) """{"uri":"at://$did/$key","cid":"bafyrec","value":$value}"""
-                                                else """{"collection":"$of","rkey":"$rkey","cid":"bafyrec","value":$value}"""
+                                                if (place == repo) """{"uri":"at://$did/$key","cid":"bafyrecx","value":$value}"""
+                                                else """{"collection":"$of","rkey":"$rkey","cid":"bafyrecx","value":$value}"""
                                             }
                                     // Pages by position when asked for a limit, the cursor the next record's index.
                                     val from = params["cursor"]?.toIntOrNull() ?: 0

@@ -92,7 +92,7 @@ open class ClubRepositoryFixture {
 
     protected val bob = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = "Bob")
     protected var joinAnswer =
-        """{"status":"admitted","membership":{"uri":"at:space/did:plc:club/org.atgrp.members/self/did:plc:club/org.atgrp.membership/did:plc:alice","cid":"bafy"}}"""
+        """{"status":"admitted","membership":{"uri":"at:space/did:plc:club/org.atgrp.members/self/did:plc:club/org.atgrp.membership/did:plc:alice","cid":"bafyxxxx"}}"""
     protected var joinRequests = """{"requests":[{"member":"$appView","createdAt":"2026-12-01T10:00:00Z"}]}"""
 
     /** Whether the AppView has indexed the club; [notifyIndexes] is what `notifyClub` sets it to. */
@@ -120,11 +120,11 @@ open class ClubRepositoryFixture {
     /** The club's records in the inbox: a live invite, a lapsed one and one with no expiry. */
     protected val inboxInvites =
         """{"records":[""" +
-            """{"collection":"org.atgrp.invite","rkey":"live","cid":"bafy","value":{"${'$'}type":"org.atgrp.invite",""" +
+            """{"collection":"org.atgrp.invite","rkey":"live","cid":"bafyxxxx","value":{"${'$'}type":"org.atgrp.invite",""" +
             """"createdAt":"2026-12-01T10:00:00Z","expiresAt":"2999-01-01T00:00:00Z","message":"Ride with us"}},""" +
-            """{"collection":"org.atgrp.invite","rkey":"lapsed","cid":"bafy","value":{"${'$'}type":"org.atgrp.invite",""" +
+            """{"collection":"org.atgrp.invite","rkey":"lapsed","cid":"bafyxxxx","value":{"${'$'}type":"org.atgrp.invite",""" +
             """"createdAt":"2026-01-01T10:00:00Z","expiresAt":"2026-01-02T00:00:00Z"}},""" +
-            """{"collection":"org.atgrp.invite","rkey":"open","cid":"bafy","value":{"${'$'}type":"org.atgrp.invite",""" +
+            """{"collection":"org.atgrp.invite","rkey":"open","cid":"bafyxxxx","value":{"${'$'}type":"org.atgrp.invite",""" +
             """"createdAt":"2026-11-01T10:00:00Z"}}]}"""
 
     protected val clubView =
@@ -246,8 +246,8 @@ open class ClubRepositoryFixture {
                         """"avatar":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiavatar"},"mimeType":"image/jpeg","size":3}}""",
                 )
             method == "com.atproto.space.createSpace" -> json("""{"space":"at:space/${club.value}/${Nsid.SPACE_CLUB}/self"}""")
-            method == "com.atproto.repo.putRecord" && answersRepoPuts -> json("""{"uri":"at://${club.value}/c/r","cid":"bafy"}""")
-            method == "com.atproto.space.putRecord" -> json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafy"}""")
+            method == "com.atproto.repo.putRecord" && answersRepoPuts -> json("""{"uri":"at://${club.value}/c/r","cid":"bafyxxxx"}""")
+            method == "com.atproto.space.putRecord" -> json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafyxxxx"}""")
             method == "com.atproto.repo.uploadBlob" ->
                 json("""{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiclubphoto"},"mimeType":"image/jpeg","size":3}}""")
             method == "org.atgrp.listJoinRequests" && joinRequestsForbidden -> json("""{"error":"Forbidden"}""", HttpStatusCode.Forbidden)
@@ -280,7 +280,7 @@ open class ClubRepositoryFixture {
     /** A `listSpaceRecords` answer holding the club's own `self` record in [collection], as the host lists it. */
     private fun MockRequestHandleScope.spaceRecords(request: HttpRequestData, collection: String, value: String) =
         json(
-            """{"records":[{"uri":"${request.url.parameters["space"]}/${club.value}/$collection/self","cid":"bafy",""" +
+            """{"records":[{"uri":"${request.url.parameters["space"]}/${club.value}/$collection/self","cid":"bafyxxxx",""" +
                 """"repo":"${club.value}","value":$value,"createdAt":"2026-12-01T10:00:00Z"}]}""",
         )
 

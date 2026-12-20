@@ -24,7 +24,7 @@ import kotlinx.coroutines.test.runTest
 class SettingsIndexConformanceTest {
     private val fixture =
         SessionTestFixture().apply {
-            segmentPrefs = """{"matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
+            segmentPrefs = """{"${'$'}type":"app.activitytracker.actor.segmentPrefs","matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
             privacyZones =
                 AtJson.encodeToString(
                     PrivacyZonesRecord.serializer(),

@@ -133,7 +133,7 @@ class ClubThreadInteractionsTest {
     @Test
     fun activityAndPostCommentsStillGoToTheRepoOrTheInteractionsSpace() = runTest {
         val s = pds.session()
-        val activity = InteractionSubject(AtUri.of(bob, Nsid.FEED_ACTIVITY, "3kact"), Cid("bafyact"), bob, Visibility.PUBLIC)
+        val activity = InteractionSubject(AtUri.of(bob, Nsid.FEED_ACTIVITY, "3kact"), Cid("bafyactx"), bob, Visibility.PUBLIC)
         val post = InteractionSubject(AtUri.of(bob, Nsid.FEED_POST, "3kpost"), Cid("bafypost"), bob, Visibility.FOLLOWERS)
         val onActivity = s.activities.comment(activity, "Nice")
         val onPost = s.activities.comment(post, "Agreed")

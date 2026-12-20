@@ -138,12 +138,12 @@ class TrailPhotosPresenterTest {
                     }
                     "com.atproto.repo.getRecord" -> {
                         val value = AtJson.encodeToJsonElement(TrailReportRecord.serializer(), alicesRecord).jsonObject
-                        val output = GetRecord.Output(alices[0].report, Cid("bafya1"), value)
+                        val output = GetRecord.Output(alices[0].report, Cid("bafya1xx"), value)
                         respond(AtJson.encodeToString(GetRecord.Output.serializer(), output), headers = json)
                     }
                     else ->
                         if (method.startsWith("com.atproto.repo.")) {
-                            respond("""{"uri":"${alices[0].report.value}","cid":"bafyrec"}""", headers = json)
+                            respond("""{"uri":"${alices[0].report.value}","cid":"bafyrecx"}""", headers = json)
                         } else {
                             respond("", HttpStatusCode.NotFound)
                         }

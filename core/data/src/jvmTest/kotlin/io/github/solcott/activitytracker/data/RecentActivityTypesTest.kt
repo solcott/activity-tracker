@@ -35,7 +35,7 @@ class RecentActivityTypesTest {
     private fun ownActivity(rkey: String, sport: String, subSport: String? = null) =
         ActivityView(
             uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(

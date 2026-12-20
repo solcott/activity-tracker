@@ -295,7 +295,7 @@ class ActivityInvitesTest {
         val view =
             ActivityView(
                 uri = uri,
-                cid = Cid("bafyrec"),
+                cid = Cid("bafyrecx"),
                 author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
                 record = ActivityRecord(sport = Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start, copyOf = carolsRide),
                 likeCount = 0,

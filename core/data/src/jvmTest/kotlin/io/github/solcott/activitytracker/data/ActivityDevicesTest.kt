@@ -104,7 +104,7 @@ class ActivityDevicesTest {
     private fun view(uri: AtUri, recordings: List<AtUri> = emptyList()) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = ActivityRecord(sport = Sport.RIDE, startedAt = start, elapsedTime = 1800, createdAt = Clock.System.now()),
             likeCount = 0,
@@ -267,7 +267,7 @@ class ActivityDevicesTest {
         val s = pds.session()
         val fenixRide = s.activities.publish(draft(devices = fenix, source = false))
 
-        val combined = s.manager.combine(OwnActivity(fenixRide, Cid("bafyrec"), ownRecord(fenixRide)), draft())
+        val combined = s.manager.combine(OwnActivity(fenixRide, Cid("bafyrecx"), ownRecord(fenixRide)), draft())
         val edgeRide = ownRecord(combined).combined!!.members.single { it != fenixRide }
 
         assertEquals("Fenix 7", storedDevices(fenixRide.rkey!!).devices.single().model)

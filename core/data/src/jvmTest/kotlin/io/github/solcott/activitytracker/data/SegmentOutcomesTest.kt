@@ -25,7 +25,7 @@ class SegmentOutcomesTest {
     private val uri = AtUri("at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kshill")
 
     private val segmentJson =
-        """{"segment":{"uri":"$uri","cid":"bafyseg","creator":{"did":"did:plc:carol","handle":"carol.test"},""" +
+        """{"segment":{"uri":"$uri","cid":"bafysegx","creator":{"did":"did:plc:carol","handle":"carol.test"},""" +
             """"record":{"name":"Hill","sport":"run","line":"_p~iF~ps|U","source":"athlete",""" +
             """"license":"CC0-1.0","createdAt":"2026-10-01T00:00:00Z"},"distanceMeters":1000,"status":"active"}}"""
 

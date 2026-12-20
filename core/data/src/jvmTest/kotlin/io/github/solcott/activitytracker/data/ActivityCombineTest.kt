@@ -72,7 +72,7 @@ class ActivityCombineTest {
     private fun view(uri: AtUri, visibility: String = Visibility.PUBLIC, combinedInto: AtUri? = null) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), requireNotNull(record(uri, visibility))),
             likeCount = 0,
@@ -83,7 +83,7 @@ class ActivityCombineTest {
         )
 
     /** The athlete's own [uri] as an import compares against it: sent, unless [cid] is null. */
-    private fun own(uri: AtUri, visibility: String = Visibility.PUBLIC, cid: Cid? = Cid("bafyrec"), combinedInto: AtUri? = null) =
+    private fun own(uri: AtUri, visibility: String = Visibility.PUBLIC, cid: Cid? = Cid("bafyrecx"), combinedInto: AtUri? = null) =
         OwnActivity(uri, cid, view(uri, visibility).record, visibility, combinedInto)
 
     private fun edgeDraft(start: String = "2026-10-14T08:58:00Z", minutes: Int = 63) =

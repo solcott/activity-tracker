@@ -67,7 +67,7 @@ class ImportBatchPresenterTest {
     @Test
     fun loadsTheAthletesNameWhenOpenedByLink() = runTest {
         fixture.importBatch = listOf(ride("3kh0"))
-        fixture.profileRecord = """{"displayName":"Bob B"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Bob B"}"""
         val repos = fixture.repos()
         val linked = ImportBatchScreen(bob.value, "3m5abcdefghij")
         presenterTestOf({ ImportBatchPresenter(linked, FakeNavigator(linked), repos.feed, repos.activities, repos.profiles) }) {

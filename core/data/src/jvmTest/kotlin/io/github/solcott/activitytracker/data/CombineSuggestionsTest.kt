@@ -75,7 +75,7 @@ class CombineSuggestionsTest {
     private fun view(rkey: String, record: ActivityRecord, combinedInto: String? = null) =
         ActivityView(
             uri = uri(rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = record,
             likeCount = 0,

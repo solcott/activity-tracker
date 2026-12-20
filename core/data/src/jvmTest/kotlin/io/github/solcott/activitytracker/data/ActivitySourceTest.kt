@@ -72,7 +72,7 @@ class ActivitySourceTest {
     private fun view(uri: AtUri, recordings: List<AtUri> = emptyList()) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = ActivityRecord(sport = Sport.RIDE, startedAt = start, elapsedTime = 1800, createdAt = Clock.System.now()),
             likeCount = 0,
@@ -173,7 +173,7 @@ class ActivitySourceTest {
         val writesBefore = pds.writes.size
 
         val combined =
-            s.manager.combine(OwnActivity(uri, Cid("bafyrec"), ownRecord(uri)), draft(DraftSource(sourceFile(name = "dive.fit"))))
+            s.manager.combine(OwnActivity(uri, Cid("bafyrecx"), ownRecord(uri)), draft(DraftSource(sourceFile(name = "dive.fit"))))
         val imported = ownRecord(combined).combined!!.members.single { it != uri }
 
         assertEquals("dive.fit", storedSource(imported.rkey!!).getValue("fileName").jsonPrimitive.content)

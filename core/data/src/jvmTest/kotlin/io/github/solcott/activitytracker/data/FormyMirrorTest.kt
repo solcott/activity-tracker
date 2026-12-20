@@ -79,7 +79,7 @@ class FormyMirrorTest {
     private fun view(uri: AtUri, record: ActivityRecord) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = record,
             likeCount = 0,
@@ -91,7 +91,7 @@ class FormyMirrorTest {
     private fun view(uri: AtUri, visibility: String = Visibility.PUBLIC, combinedInto: AtUri? = null) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = record(uri, visibility),
             likeCount = 0,

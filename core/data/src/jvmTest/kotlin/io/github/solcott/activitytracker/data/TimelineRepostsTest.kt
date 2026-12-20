@@ -45,11 +45,11 @@ class TimelineRepostsTest {
     private val post =
         PostView(
             uri = AtUri.of(bob, Nsid.FEED_POST, "3kp"),
-            cid = Cid("bafyp"),
+            cid = Cid("bafypxxx"),
             author = profile(bob),
             embed =
                 PostEmbedView.Proposal(
-                    proposal = StrongRef(AtUri.of(bob, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kp"), Cid("bafyq")),
+                    proposal = StrongRef(AtUri.of(bob, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kp"), Cid("bafyqxxx")),
                     name = "Wiggly Woods",
                     status = PostProposalStatus.OPEN,
                     openedAt = at,

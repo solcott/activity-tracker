@@ -243,7 +243,8 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
 
     @Test
     fun aReportGoesToTheClubsHostWithTheAthletesServiceAuth() = runTest {
-        moderation(asClub = false).report(club, thread, ModReasonType.VIOLATION, reason = "  third sale post  ", cid = "bafy", rule = "r2")
+        moderation(asClub = false)
+            .report(club, thread, ModReasonType.VIOLATION, reason = "  third sale post  ", cid = "bafyxxxx", rule = "r2")
         val call = calls.single { it.second == Nsid.ATGRP_MOD_SUBMIT_REPORT }
         assertEquals("host.test", call.first)
         val input = AtJson.parseToJsonElement(call.third).jsonObject

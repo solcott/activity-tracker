@@ -91,7 +91,7 @@ class NewGoalPresenterTest {
         fixture.ownSegments["3khill"] = "active"
         val hill = "at://${fixture.did.value}/${Nsid.FEED_SEGMENT}/3khill"
         val mark = TestGoals.mark(owner = fixture.did.value)
-        val record = mark.record.copy(mark = mark.record.mark?.copy(segment = StrongRef(AtUri(hill), Cid("bafyseg"))))
+        val record = mark.record.copy(mark = mark.record.mark?.copy(segment = StrongRef(AtUri(hill), Cid("bafysegx"))))
         fixture.servedGoals += mark.copy(record = record)
         test(screen = NewGoalScreen(uri = mark.uri.value)) { _ ->
             // Named as the segment is, never as the goal ("Ridge Trail under 4:00"), and among the picker's choices.

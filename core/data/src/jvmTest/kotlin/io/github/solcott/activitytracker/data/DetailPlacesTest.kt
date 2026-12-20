@@ -56,7 +56,7 @@ class DetailPlacesTest {
     private fun view(uri: AtUri, visibility: String) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(

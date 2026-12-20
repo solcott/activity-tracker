@@ -114,8 +114,8 @@ class ImportSharedActivityTest {
 
     @Test
     fun aFileBackedSharedActivityIsPreviewedFromItsFileAndSavedAtItsRkey() = runTest {
-        serve(record(BlobRef(ref = BlobRef.Link("bafyfit"), mimeType = "application/octet-stream", size = fitBytes.size.toLong())))
-        fixture.blobs["bafyfit"] = fitBytes
+        serve(record(BlobRef(ref = BlobRef.Link("bafyfitx"), mimeType = "application/octet-stream", size = fitBytes.size.toLong())))
+        fixture.blobs["bafyfitx"] = fitBytes
         val repos = fixture.repos()
         val navigator = FakeNavigator(ImportActivityScreen(shared = shared))
         presenterTestOf(presenter(repos, navigator)) {

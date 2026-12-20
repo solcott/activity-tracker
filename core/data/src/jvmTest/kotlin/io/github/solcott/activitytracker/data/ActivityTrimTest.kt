@@ -67,7 +67,7 @@ class ActivityTrimTest {
     private fun view(uri: AtUri, record: ActivityRecord = record(uri)) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record = record,
             likeCount = 0,

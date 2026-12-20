@@ -70,7 +70,7 @@ class CombinedTicksTest {
     private fun view(uri: AtUri) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 AtJson.decodeFromJsonElement(ActivityRecord.serializer(), requireNotNull(record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))),

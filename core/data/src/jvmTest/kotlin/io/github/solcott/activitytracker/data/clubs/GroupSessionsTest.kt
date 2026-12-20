@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
+import io.github.solcott.activitytracker.atproto.xrpc.InvalidRecordException
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
@@ -30,7 +31,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** An athlete's sessions as clubs (clubs/club-hosting): kept per account, used as the club, dropped when refused or on sign-out. */
 class GroupSessionsTest {
@@ -141,7 +143,19 @@ class GroupSessionsTest {
         assertFalse(sessions.has(club))
     }
 
-    private suspend fun configure() =
+    @Test
+    fun aRecordTheLexiconRefusesKeepsTheClubSession() = runTest {
+        sessions.save(club, session(club, "http://host.test"))
+        listRequests()
+        val sent = authorizations.size
+        val refused = assertFailsWith<InvalidRecordException> { configure(joinPolicy = null) }
+        assertEquals("org.atgrp.config", refused.violation.collection)
+        assertTrue(sessions.has(club), "the app's own refusal isn't the host refusing the session")
+        listRequests()
+        assertEquals(sent + 1, authorizations.size)
+    }
+
+    private suspend fun configure(joinPolicy: String? = "open") =
         sessions.call(club) {
             it.procedure(
                 Space.PutRecord.method,
@@ -150,7 +164,10 @@ class GroupSessionsTest {
                     club,
                     "org.atgrp.config",
                     "self",
-                    JsonObject(emptyMap()),
+                    buildJsonObject {
+                        put("\$type", "org.atgrp.config")
+                        joinPolicy?.let { policy -> put("joinPolicy", policy) }
+                    },
                 ),
             )
         }

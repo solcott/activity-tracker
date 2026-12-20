@@ -46,7 +46,8 @@ class SharedPostPresenterTest {
         """{"${'$'}type":"${Nsid.FEED_DEFS}#postView","uri":"${uri.value}","cid":"bafypost",""" +
             """"author":{"did":"did:plc:alice","handle":"alice.test","displayName":"Alice Reyes"},"text":"Why",""" +
             """"embed":{"${'$'}type":"${Nsid.FEED_DEFS}#postProposalEmbedView",""" +
-            """"proposal":{"uri":"at://did:plc:alice/${Nsid.FEED_SEGMENT_NAME_PROPOSAL}/3kpost","cid":"bafyq"},"name":"Wiggly Woods",""" +
+            """"proposal":{"uri":"at://did:plc:alice/${Nsid.FEED_SEGMENT_NAME_PROPOSAL}/3kpost","cid":"bafyqxxx"},""" +
+            """"name":"Wiggly Woods",""" +
             """"status":"open","openedAt":"2026-12-12T09:00:00Z","up":1,"down":0,""" +
             """"segment":{"uri":"at://did:plc:importer/${Nsid.FEED_SEGMENT}/osm-1","name":"Trail 214",""" +
             """"sport":"ride","distanceMeters":1200}},""" +

@@ -46,11 +46,11 @@ class PostInteractionsTest {
         val view =
             PostView(
                 uri = AtUri.of(author, Nsid.FEED_POST, rkey),
-                cid = Cid("bafy$rkey"),
+                cid = Cid("bafyrei$rkey"),
                 author = ProfileViewBasic(did = author, handle = Handle("${author.value.last()}.test")),
                 embed =
                     PostEmbedView.Proposal(
-                        proposal = StrongRef(AtUri.of(author, Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey), Cid("bafyq")),
+                        proposal = StrongRef(AtUri.of(author, Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey), Cid("bafyqxxx")),
                         name = "Wiggly Woods",
                         status = PostProposalStatus.OPEN,
                         openedAt = at,
@@ -134,7 +134,7 @@ class PostInteractionsTest {
         val carols =
             CommentView(
                 uri = AtUri.of(carol, Nsid.FEED_COMMENT, "3kc"),
-                cid = Cid("bafyc"),
+                cid = Cid("bafycxxx"),
                 author = ProfileViewBasic(did = carol, handle = Handle("c.test")),
                 text = "No",
                 createdAt = at,

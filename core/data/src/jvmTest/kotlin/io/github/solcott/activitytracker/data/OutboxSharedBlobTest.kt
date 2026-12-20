@@ -20,10 +20,8 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 
 /** Outbox writes sharing one blob (`feed/activity-source-file`): stored once, uploaded once, and a refused original dropped. */
 class OutboxSharedBlobTest {
@@ -67,7 +65,7 @@ class OutboxSharedBlobTest {
     }
 
     private suspend fun Outbox.putRepo(rkey: String) {
-        writer.put(Nsid.FEED_ACTIVITY, rkey, JsonObject.serializer(), buildJsonObject { put("\$type", Nsid.FEED_ACTIVITY) })
+        writer.put(Nsid.FEED_ACTIVITY, rkey, JsonObject.serializer(), TestRecords.minimal(Nsid.FEED_ACTIVITY))
     }
 
     private fun storedSourceCid(rkey: String) =
@@ -150,7 +148,7 @@ class OutboxSharedBlobTest {
             Nsid.FEED_ACTIVITY_TRACK,
             "3ktrk",
             JsonObject.serializer(),
-            buildJsonObject { put("\$type", Nsid.FEED_ACTIVITY_TRACK) },
+            TestRecords.minimal(Nsid.FEED_ACTIVITY_TRACK),
             PendingBlob("<?xml version=\"1.0\"?><gpx/>".encodeToByteArray(), "application/gpx+xml", "track"),
             space = outbox.session.clients.tiers.uri(AthleteSpace.SELF),
         )

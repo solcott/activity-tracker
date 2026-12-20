@@ -87,7 +87,7 @@ class RoutePresentersTest {
 
     private fun ascent(did: String, rkey: String, day: String, result: String) =
         """{"athlete":${profile(did)},"activity":"at://$did/${Nsid.FEED_ACTIVITY}/$rkey","startedOn":"$day",""" +
-            """"tick":{"route":{"uri":"$routeUri","cid":"bafyr"},"result":"$result"}}"""
+            """"tick":{"route":{"uri":"$routeUri","cid":"bafyrxxx"},"result":"$result"}}"""
 
     /** Easiest first, as the AppView serves them. */
     private val cragRoutes =

@@ -128,8 +128,8 @@ class ActivityRepositoryTest {
                                 headers = json,
                             )
                         } else {
-                            val gpx = """"mimeType":"application/gpx+xml","size":10"""
-                            respond($$"""{"blob":{"$type":"blob","ref":{"$link":"bafyblob"},$$gpx}}""", headers = json)
+                            val sent = """"mimeType":"${mime.substringBefore(';')}","size":10"""
+                            respond($$"""{"blob":{"$type":"blob","ref":{"$link":"bafyblob"},$$sent}}""", headers = json)
                         }
                     }
 
@@ -143,13 +143,13 @@ class ActivityRepositoryTest {
                         } else {
                             putBodies += (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
                             writes += "put " + putBodies.last().target()
-                            respond("""{"uri":"at://$did/x/y","cid":"bafyrec"}""", headers = json)
+                            respond("""{"uri":"at://$did/x/y","cid":"bafyrecx"}""", headers = json)
                         }
                     }
 
                     "/xrpc/com.atproto.repo.getRecord" -> {
                         respond(
-                            """{"uri":"at://$did/${Nsid.FEED_ACTIVITY}/3kexisting","cid":"bafyold","value":$storedRecord}""",
+                            """{"uri":"at://$did/${Nsid.FEED_ACTIVITY}/3kexisting","cid":"bafyoldx","value":$storedRecord}""",
                             headers = json,
                         )
                     }
@@ -266,7 +266,7 @@ class ActivityRepositoryTest {
     private fun activityBy(author: Did) =
         ActivityView(
             uri = AtUri.of(author, Nsid.FEED_ACTIVITY, "3kact1"),
-            cid = Cid("bafyact"),
+            cid = Cid("bafyactx"),
             author = ProfileViewBasic(did = author, handle = Handle("someone.test")),
             record =
                 ActivityRecord(

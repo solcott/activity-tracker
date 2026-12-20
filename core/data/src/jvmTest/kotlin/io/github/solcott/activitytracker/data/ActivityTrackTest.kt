@@ -52,7 +52,7 @@ class ActivityTrackTest {
     private fun view(uri: AtUri, recordings: List<AtUri> = emptyList()) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = ActivityRecord(sport = Sport.RUN, startedAt = start, elapsedTime = 1800, createdAt = Clock.System.now()),
             likeCount = 0,
@@ -205,7 +205,7 @@ class ActivityTrackTest {
         val writesBefore = pds.writes.size
 
         val combined =
-            s.manager.combine(OwnActivity(uri, Cid("bafyrec"), ownRecord(uri)), draft(gpx = "<gpx>other</gpx>".encodeToByteArray()))
+            s.manager.combine(OwnActivity(uri, Cid("bafyrecx"), ownRecord(uri)), draft(gpx = "<gpx>other</gpx>".encodeToByteArray()))
         val imported = ownRecord(combined).combined!!.members.single { it != uri }
 
         assertEquals(setOf(Visibility.SELF), tracksOf(imported.rkey!!), "the import keeps its own track")

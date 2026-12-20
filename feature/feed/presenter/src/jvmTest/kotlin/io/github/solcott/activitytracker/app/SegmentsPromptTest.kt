@@ -100,13 +100,13 @@ class SegmentsPromptTest {
                                 respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
                             failPrefsReads -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                             value == null -> respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
-                            else -> respond("""{"uri":"at://$did/$collection/self","cid":"bafyrec","value":$value}""", headers = json)
+                            else -> respond("""{"uri":"at://$did/$collection/self","cid":"bafyrecx","value":$value}""", headers = json)
                         }
                     }
                     "/xrpc/com.atproto.space.listRecords" -> {
                         val records =
                             if (collection == Nsid.FEED_ACTIVITY_TRACK && hasTrack) {
-                                """[{"collection":"$collection","rkey":"3ktrack","cid":"bafyrec","value":{}}]"""
+                                """[{"collection":"$collection","rkey":"3ktrack","cid":"bafyrecx","value":{}}]"""
                             } else {
                                 "[]"
                             }
@@ -127,7 +127,7 @@ class SegmentsPromptTest {
                                 groups = record.toString()
                                 groupPuts += record.toString()
                             }
-                            respond("""{"uri":"at://$did/x/self","cid":"bafyrec"}""", headers = json)
+                            respond("""{"uri":"at://$did/x/self","cid":"bafyrecx"}""", headers = json)
                         }
                     }
                     "/xrpc/${Nsid.FEED_GET_TIMELINE}" ->

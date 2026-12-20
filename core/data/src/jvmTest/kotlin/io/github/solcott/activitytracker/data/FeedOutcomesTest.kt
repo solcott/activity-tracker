@@ -44,7 +44,7 @@ class FeedOutcomesTest {
     private fun view(rkey: String) =
         ActivityView(
             uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(

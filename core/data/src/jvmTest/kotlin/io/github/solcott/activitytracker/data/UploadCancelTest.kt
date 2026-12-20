@@ -60,7 +60,7 @@ class UploadCancelTest {
     private fun view(uri: AtUri, title: String = "Morning ride") =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record = ActivityRecord(Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start, title = title),
             likeCount = 0,
@@ -167,14 +167,17 @@ class UploadCancelTest {
         val s = pds.session()
         val uploads = s.uploads()
         pds.pdsUnreachable = true
-        s.activities.startImport("3kbatch", UploadSource.Export(listOf("Strava")))
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Export(listOf("Strava")))
         val uris =
-            s.activities.publishBatch(flowOf(draft("One", "3kbatch"), draft("Two", "3kbatch"), draft("Three", "3kbatch")), drain = false)
+            s.activities.publishBatch(
+                flowOf(draft("One", "3kbatchaaaaaa"), draft("Two", "3kbatchaaaaaa"), draft("Three", "3kbatchaaaaaa")),
+                drain = false,
+            )
         pds.pdsUnreachable = false
         val first = s.db.outbox().pending(pds.did.value, uris.first().rkey!!).first().id
         s.outbox.drain { it.id == first }
 
-        assertEquals(2, uploads.cancelRest("3kbatch"))
+        assertEquals(2, uploads.cancelRest("3kbatchaaaaaa"))
         s.activities.sync()
 
         assertEquals(listOf("One"), uploads.queue.first().imports.single().finished.map { it.title })
@@ -236,15 +239,15 @@ class UploadCancelTest {
         val saves = testImportSaves(s.db)
         val uploads = UploadQueue(s.db, s.clients, s.rejected, Clock.System, saves)
         pds.pdsUnreachable = true
-        s.activities.startImport("3kbatch", UploadSource.Export(listOf("Strava")), total = 4)
-        s.plan("3kbatch", total = 4, done = 2)
-        val uris = s.activities.publishBatch(flowOf(draft("One", "3kbatch"), draft("Two", "3kbatch")), drain = false)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Export(listOf("Strava")), total = 4)
+        s.plan("3kbatchaaaaaa", total = 4, done = 2)
+        val uris = s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa"), draft("Two", "3kbatchaaaaaa")), drain = false)
         // A runner is on it: it stops before its next activity and drops the save itself.
-        saves.started("3kbatch")
+        saves.started("3kbatchaaaaaa")
 
-        assertEquals(2, uploads.cancelRest("3kbatch"))
+        assertEquals(2, uploads.cancelRest("3kbatchaaaaaa"))
 
-        assertEquals(ImportSaveEntity.STATE_CANCELLED, s.db.importSaves().save("3kbatch")?.state)
+        assertEquals(ImportSaveEntity.STATE_CANCELLED, s.db.importSaves().save("3kbatchaaaaaa")?.state)
         pds.pdsUnreachable = false
         s.activities.sync()
         uris.forEach { assertEquals(emptyList(), sentFor(it)) }
@@ -256,13 +259,13 @@ class UploadCancelTest {
         val s = pds.session()
         val uploads = s.uploads()
         pds.pdsUnreachable = true
-        s.activities.startImport("3kbatch", UploadSource.Export(listOf("Strava")), total = 4)
-        s.plan("3kbatch", total = 4, done = 1)
-        s.activities.publishBatch(flowOf(draft("One", "3kbatch")), drain = false)
+        s.activities.startImport("3kbatchaaaaaa", UploadSource.Export(listOf("Strava")), total = 4)
+        s.plan("3kbatchaaaaaa", total = 4, done = 1)
+        s.activities.publishBatch(flowOf(draft("One", "3kbatchaaaaaa")), drain = false)
 
-        assertEquals(1, uploads.cancelRest("3kbatch"))
+        assertEquals(1, uploads.cancelRest("3kbatchaaaaaa"))
 
-        assertNull(s.db.importSaves().save("3kbatch"), "the save is dropped")
+        assertNull(s.db.importSaves().save("3kbatchaaaaaa"), "the save is dropped")
         assertNull(uploads.queue.first().imports.singleOrNull()?.save, "and the import isn't shown stopped")
     }
 }

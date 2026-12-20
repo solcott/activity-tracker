@@ -50,7 +50,7 @@ class TrailContributionsTest {
     private val bobs =
         TrailDetailSuggestionView(
             uri = AtUri.of(bob, Nsid.FEED_TRAIL_DETAIL_SUGGESTION, "3kbob"),
-            cid = Cid("bafybob"),
+            cid = Cid("bafybobx"),
             detail = TrailDetail.DOG,
             value = TrailAttributes(dog = "no"),
             author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
@@ -62,7 +62,7 @@ class TrailContributionsTest {
     private val view =
         SegmentView(
             uri = segment,
-            cid = Cid("bafyseg"),
+            cid = Cid("bafysegx"),
             creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
             record =
                 SegmentRecord(

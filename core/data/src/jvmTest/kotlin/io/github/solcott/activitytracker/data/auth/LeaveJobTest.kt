@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.auth
 
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.FakeAthletePds
+import io.github.solcott.activitytracker.data.TestRecords
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.DataExportEntity
@@ -26,8 +27,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /** Leaving Activity Tracker (auth/leaving): everything the app put in the account goes, in order, and an interrupted leave resumes. */
 class LeaveJobTest {
@@ -57,7 +56,7 @@ class LeaveJobTest {
         return Leaving(job, auth, marks, s)
     }
 
-    private fun record(type: String) = buildJsonObject { put("\$type", type) }
+    private fun record(type: String) = TestRecords.minimal(type)
 
     /** Alice's account: public activities, a profile, a Bluesky post, and records in her `self` and Followers spaces. */
     private fun account() {

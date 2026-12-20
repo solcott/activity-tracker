@@ -49,7 +49,7 @@ class CreateSegmentPresenterTest : ActivityTestBase() {
     private val createScreen = CreateSegmentScreen(activityUri)
 
     private val existing =
-        """{"uri":"at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kshill","cid":"bafyseg","creator":$carol,""" +
+        """{"uri":"at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kshill","cid":"bafysegx","creator":$carol,""" +
             """"record":{"name":"Hill","sport":"run","line":"_p~iF~ps|U_ulLnnqC","source":"athlete","license":"CC0-1.0",""" +
             """"createdAt":"2026-09-01T00:00:00Z"},"distanceMeters":800,"status":"active"}"""
 

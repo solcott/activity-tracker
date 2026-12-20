@@ -26,8 +26,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /** [OutboxPacer] sends queued writes on its own (data/outbox), across rate-limit pauses and dropped connections, in virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,7 +54,7 @@ class OutboxPacerTest {
     }
 
     private suspend fun OutboxWriter.put(collection: String, rkey: String) =
-        put(collection, rkey, JsonObject.serializer(), buildJsonObject { put("\$type", collection) })
+        put(collection, rkey, JsonObject.serializer(), TestRecords.minimal(collection))
 
     private suspend fun Pacing.awaitQueued(size: Int) = session.db.outbox().queueState(pds.did.value).first { it.size == size }
 

@@ -100,7 +100,7 @@ class SegmentTrackTest {
     private fun view(uri: AtUri) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record = ActivityRecord(sport = Sport.RUN, startedAt = start, elapsedTime = 1200, createdAt = Clock.System.now()),
             likeCount = 0,

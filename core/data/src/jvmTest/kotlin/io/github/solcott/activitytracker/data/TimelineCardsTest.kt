@@ -47,7 +47,7 @@ class TimelineCardsTest {
     private fun view(author: Did, rkey: String) =
         ActivityView(
             uri = AtUri.of(author, Nsid.FEED_ACTIVITY, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = author, handle = Handle("${author.value.last()}.test")),
             record =
                 ActivityRecord(

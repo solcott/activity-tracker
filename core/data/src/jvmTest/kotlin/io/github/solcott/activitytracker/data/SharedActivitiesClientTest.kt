@@ -41,7 +41,7 @@ class SharedActivitiesClientTest {
     private fun view(collection: String, rkey: String, start: String, polyline: String?, shared: Boolean) =
         ActivityView(
             uri = AtUri.of(did, collection, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(

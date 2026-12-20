@@ -61,7 +61,7 @@ class SegmentNamesTest {
     private val bobs =
         SegmentNameProposalView(
             uri = AtUri.of(bob, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kbob"),
-            cid = Cid("bafybob"),
+            cid = Cid("bafybobx"),
             name = "Rooty Run",
             proposer = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
             openedAt = Instant.parse("2026-10-20T00:00:00Z"),
@@ -71,7 +71,7 @@ class SegmentNamesTest {
     private val alices =
         bobs.copy(
             uri = AtUri.of(alice, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kali"),
-            cid = Cid("bafyali"),
+            cid = Cid("bafyalix"),
             name = "Wiggly Woods",
             proposer = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
         )
@@ -79,7 +79,7 @@ class SegmentNamesTest {
     private val view =
         SegmentView(
             uri = segment,
-            cid = Cid("bafyseg"),
+            cid = Cid("bafysegx"),
             creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
             record =
                 SegmentRecord(
@@ -185,7 +185,7 @@ class SegmentNamesTest {
         val (key, record) = stored(AthleteSpace.INTERACTIONS, Nsid.FEED_SEGMENT_NAME_VOTE).entries.single()
         assertEquals(emptyMap(), stored(pds.repo, Nsid.FEED_SEGMENT_NAME_VOTE), "nothing public records it")
         assertEquals(bobs.uri.value, record["subject"]!!.jsonObject["uri"]?.jsonPrimitive?.content)
-        assertEquals("bafybob", record["subject"]!!.jsonObject["cid"]?.jsonPrimitive?.content)
+        assertEquals("bafybobx", record["subject"]!!.jsonObject["cid"]?.jsonPrimitive?.content)
 
         val shown = names.applyTo(view).nameProposals.single()
         assertEquals(4 to 1, shown.up to shown.down)

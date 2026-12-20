@@ -73,7 +73,7 @@ class SegmentRepositoryTest {
     private val view =
         SegmentView(
             segmentUri,
-            cid = Cid("bafyseg"),
+            cid = Cid("bafysegx"),
             creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
             record =
                 SegmentRecord(

@@ -13,7 +13,7 @@ import kotlinx.io.bytestring.ByteString
 
 /** feed/photo-descriptions: the details form's description sheet and reminder, and what it saves. */
 class DetailsFormPhotoDescriptionsTest {
-    private val kept = EditMedia.Existing("bafkold", MediaItem.Photo("https://appview/img/bafkold", 1.5f, "Old pier"))
+    private val kept = EditMedia.Existing("bafkoldx", MediaItem.Photo("https://appview/img/bafkold", 1.5f, "Old pier"))
     private val picked = PickedPhoto(ByteString(byteArrayOf(1, 2)), "image/webp", 4, 3)
 
     private fun form(): DetailsForm =
@@ -43,7 +43,7 @@ class DetailsFormPhotoDescriptionsTest {
         assertEquals(listOf(true, true), form.descriptions().described)
         assertTrue(form.photosChanged)
         assertEquals(
-            listOf(MediaEdit.Keep("bafkold", "Old pier"), MediaEdit.Add(picked.copy(alt = "Gravel climb at dawn").toNewPhoto())),
+            listOf(MediaEdit.Keep("bafkoldx", "Old pier"), MediaEdit.Add(picked.copy(alt = "Gravel climb at dawn").toNewPhoto())),
             form.mediaEdits(),
         )
         assertEquals("Gravel climb at dawn", form.newPhotos().single().alt)
@@ -57,13 +57,13 @@ class DetailsFormPhotoDescriptionsTest {
         form.descriptions().field.setTextAndPlaceCursorAtEnd("Something else")
         form.descriptions().eventSink(PhotoDescriptionsEvent.Cancel)
         assertNull(form.descriptions().editing)
-        assertEquals(MediaEdit.Keep("bafkold", "Old pier"), form.mediaEdits().first())
+        assertEquals(MediaEdit.Keep("bafkoldx", "Old pier"), form.mediaEdits().first())
         assertEquals(before, form.mediaEdits(), "Cancel changes nothing")
 
         form.descriptions().eventSink(PhotoDescriptionsEvent.Open(0))
         form.descriptions().field.setTextAndPlaceCursorAtEnd("   ")
         form.descriptions().eventSink(PhotoDescriptionsEvent.Done)
-        assertEquals(MediaEdit.Keep("bafkold", null), form.mediaEdits().first())
+        assertEquals(MediaEdit.Keep("bafkoldx", null), form.mediaEdits().first())
     }
 
     @Test

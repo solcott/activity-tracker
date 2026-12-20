@@ -506,7 +506,7 @@ class FeedPresenterTest {
             author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
             embed =
                 PostEmbedView.Proposal(
-                    proposal = StrongRef(AtUri.of(Did("did:plc:bob"), Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kpost"), Cid("bafyq")),
+                    proposal = StrongRef(AtUri.of(Did("did:plc:bob"), Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kpost"), Cid("bafyqxxx")),
                     name = "Wiggly Woods",
                     status = PostProposalStatus.OPEN,
                     openedAt = Instant.parse("2026-03-05T09:00:00Z"),

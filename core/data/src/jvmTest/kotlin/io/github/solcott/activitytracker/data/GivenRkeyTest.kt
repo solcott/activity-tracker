@@ -28,7 +28,7 @@ class GivenRkeyTest {
             startedAt = Instant.parse(start),
             elapsed = 60.minutes,
             streams = ActivityStreamData(time = (0..3600 step 10).toList(), heartRate = (0..3600 step 10).map { 140 }),
-            importBatch = "3kbatch",
+            importBatch = "3kbatchaaaaaa",
             rkey = rkey,
         )
 
@@ -41,7 +41,11 @@ class GivenRkeyTest {
 
         assertEquals("3kgiven", first.rkey)
         assertEquals(first, again)
-        assertEquals(1, s.db.uploads().liveOfBatch(pds.did.value, "3kbatch").size, "one item for the activity, however often it's queued")
+        assertEquals(
+            1,
+            s.db.uploads().liveOfBatch(pds.did.value, "3kbatchaaaaaa").size,
+            "one item for the activity, however often it's queued",
+        )
 
         pds.pdsUnreachable = false
         s.activities.sync()

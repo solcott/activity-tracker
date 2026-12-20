@@ -518,7 +518,7 @@ class ImportSensorGearTest {
                 fixture.servedActivities[uri.value] =
                     ActivityView(
                         uri,
-                        cid = Cid("bafyrec"),
+                        cid = Cid("bafyrecx"),
                         author = ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
                         record = earlier,
                         likeCount = 0,

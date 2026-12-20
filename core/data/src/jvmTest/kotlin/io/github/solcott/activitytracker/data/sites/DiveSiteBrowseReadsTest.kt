@@ -35,7 +35,7 @@ class DiveSiteBrowseReadsTest {
     private fun view(rkey: String) =
         SiteView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_SITE, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
             kind = SiteKind.DIVE,
             record =

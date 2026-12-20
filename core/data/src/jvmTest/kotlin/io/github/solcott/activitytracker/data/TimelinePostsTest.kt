@@ -50,7 +50,7 @@ class TimelinePostsTest {
     private fun activity(rkey: String) =
         ActivityView(
             uri = AtUri.of(bob, Nsid.FEED_ACTIVITY, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = bob, handle = Handle("b.test")),
             record =
                 ActivityRecord(
@@ -71,7 +71,7 @@ class TimelinePostsTest {
             author = ProfileViewBasic(did = author, handle = Handle("${author.value.last()}.test")),
             embed =
                 PostEmbedView.Proposal(
-                    proposal = StrongRef(AtUri.of(author, Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey), Cid("bafyq")),
+                    proposal = StrongRef(AtUri.of(author, Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey), Cid("bafyqxxx")),
                     name = "Wiggly Woods",
                     status = PostProposalStatus.OPEN,
                     openedAt = Instant.parse(at),

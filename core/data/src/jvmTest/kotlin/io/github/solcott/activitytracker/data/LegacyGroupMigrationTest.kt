@@ -55,7 +55,7 @@ class LegacyGroupMigrationTest {
     private fun view(uri: AtUri, recordings: List<AtUri> = emptyList(), combinedInto: AtUri? = null) =
         ActivityView(
             uri = uri,
-            cid = Cid("bafyrec"),
+            cid = Cid("bafyrecx"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = requireNotNull(record(uri)),
             likeCount = 0,

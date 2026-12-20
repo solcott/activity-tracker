@@ -511,7 +511,7 @@ class SegmentBrowsePresenterTest {
         listOf(
             ActivityView(
                 uri = AtUri.of(alice, Nsid.FEED_ACTIVITY, "3ka"),
-                cid = Cid("bafy3ka"),
+                cid = Cid("bafy3kax"),
                 author = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
                 record =
                     ActivityRecord(

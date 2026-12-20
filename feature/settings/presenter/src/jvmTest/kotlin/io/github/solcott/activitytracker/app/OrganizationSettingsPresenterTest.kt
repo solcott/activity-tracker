@@ -46,7 +46,7 @@ class OrganizationSettingsPresenterTest {
 
     @Test
     fun aReservedNameShowsTheNoticeWhoseActionOpensEditProfile() = runTest {
-        fixture.profileRecord = """{"displayName":"Specialized"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Specialized"}"""
         fixture.reservedNames += "Specialized"
         val repos = fixture.repos()
         val navigator = FakeNavigator(OrganizationSettingsScreen)
@@ -65,7 +65,7 @@ class OrganizationSettingsPresenterTest {
 
     @Test
     fun aNameNoOneReservedShowsNoNotice() = runTest {
-        fixture.profileRecord = """{"displayName":"Alice"}"""
+        fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         fixture.reservedNames += "Specialized"
         presenterTestOf(presenter()) {
             val loaded = awaitUntil { it.content.hasLoaded }

@@ -42,7 +42,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /** The report sheet (`moderation/reports`): reason, note, send once, thanks, the block offer, and a failure that keeps the input. */
 class ReportPresenterTest {
     private val bob = Did("did:plc:bob")
-    private val comment = ReportTarget.Comment(AtUri.of(bob, Nsid.FEED_COMMENT, "3c"), Cid("bafycom"), bob)
+    private val comment = ReportTarget.Comment(AtUri.of(bob, Nsid.FEED_COMMENT, "3c"), Cid("bafycomx"), bob)
 
     private val sent = mutableListOf<String>()
 
@@ -103,7 +103,7 @@ class ReportPresenterTest {
     }
 
     private val inClub
-        get() = ClubReportPlace(lonePeak, "Lone Peak Riders", clubSubject, "bafycom")
+        get() = ClubReportPlace(lonePeak, "Lone Peak Riders", clubSubject, "bafycomx")
 
     private suspend fun SubCircuitReceiveTurbine<ReportOuterEvent, ReportState>.send(state: ReportState, event: ReportEvent): ReportState {
         state.eventSink(event)
@@ -203,7 +203,7 @@ class ReportPresenterTest {
             assertEquals(lonePeak.value, input.getValue("group").jsonPrimitive.content)
             assertEquals(clubSubject, input.getValue("subject").jsonPrimitive.content)
             assertEquals(ModReasonType.RUDE, input.getValue("reasonType").jsonPrimitive.content)
-            assertEquals("bafycom", input.getValue("cid").jsonPrimitive.content)
+            assertEquals("bafycomx", input.getValue("cid").jsonPrimitive.content)
             assertEquals("Told someone to ride slower", input.getValue("reason").jsonPrimitive.content)
             assertTrue(sent.isEmpty(), "nothing to the app's moderators")
             cancelAndIgnoreRemainingEvents()

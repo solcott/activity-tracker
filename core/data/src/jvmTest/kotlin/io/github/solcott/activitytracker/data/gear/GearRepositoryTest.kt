@@ -341,7 +341,7 @@ class GearRepositoryTest {
     private fun ride(rkey: String) =
         ActivityView(
             uri = AtUri.of(pds.did, Nsid.FEED_ACTIVITY, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record = ActivityRecord(Sport.RIDE, startedAt = Instant.parse("2026-10-05T07:00:00Z"), elapsedTime = 3600, createdAt = created),
             likeCount = 0,

@@ -15,8 +15,6 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /**
  * Writes the PDS refuses (data/outbox): kept as rejected, holding back only their own record's writes, while failures that may pass stop
@@ -37,7 +35,7 @@ class OutboxRejectionTest {
     }
 
     private suspend fun Outbox.put(collection: String, rkey: String) {
-        writer.put(collection, rkey, JsonObject.serializer(), buildJsonObject { put("\$type", collection) })
+        writer.put(collection, rkey, JsonObject.serializer(), TestRecords.minimal(collection))
     }
 
     private suspend fun Outbox.rows() = session.db.outbox().pending(pds.did.value)
@@ -127,6 +125,49 @@ class OutboxRejectionTest {
         assertEquals(0, rejected.retryNeedingSignIn())
         assertEquals(puts, pds.writes.size)
         assertEquals(false, rejected.changes.first().single().needsSignIn)
+    }
+
+    /** An activity record the lexicon refuses: no `createdAt`, which `feed.activity` requires. */
+    private fun invalidActivity() = JsonObject(TestRecords.minimal(Nsid.FEED_ACTIVITY) - "createdAt")
+
+    /**
+     * data/record-validation: the app's own check refuses an invalid record before sending, so it's rejected as the app's refusal, not the
+     * server's, holds back its activity's other writes while an unrelated like goes out, and is sent once its record passes.
+     */
+    @Test
+    fun aRecordTheLexiconRefusesIsRejectedUnsentAndHoldsBackItsActivity() = runTest {
+        val outbox = outbox()
+        val rejected = RejectedChanges(outbox.session.db, outbox.session.clients, outbox.processor)
+        outbox.writer.put(Nsid.FEED_ACTIVITY, "3kact", JsonObject.serializer(), invalidActivity())
+        outbox.put(Nsid.FEED_ACTIVITY_DETAILS, "3kact")
+        outbox.put(Nsid.FEED_LIKE, "3klike")
+
+        assertEquals(2, outbox.processor.drain(), "the refused activity and the details behind it")
+        assertEquals(listOf("put repo ${Nsid.FEED_LIKE}/3klike"), pds.writes, "nothing of the activity reaches the PDS")
+        val row = outbox.rows().first()
+        assertNotNull(row.rejectedAt)
+        assertTrue(row.lastError!!.startsWith("LocalInvalidRecord"), row.lastError)
+        assertTrue("createdAt" in row.lastError!!, "names the path, never a value")
+        val change = rejected.changes.first().single()
+        assertTrue(change.invalidRecord)
+        assertEquals(false, change.needsSignIn)
+
+        // Retried as it is, the check refuses it again: still nothing sent.
+        assertEquals(2, rejected.retry(change))
+        assertEquals(1, pds.writes.size)
+
+        // Once its record passes (as an app update that fixes it rebuilds it), Retry sends it and what waited behind it.
+        outbox.session.db.outbox().delete(row.id)
+        outbox.session.db.outbox().insert(row.copy(recordJson = TestRecords.minimal(Nsid.FEED_ACTIVITY).toString()))
+        assertEquals(0, rejected.retry(change))
+        assertEquals(
+            listOf(
+                "put repo ${Nsid.FEED_LIKE}/3klike",
+                "put repo ${Nsid.FEED_ACTIVITY}/3kact",
+                "put repo ${Nsid.FEED_ACTIVITY_DETAILS}/3kact",
+            ),
+            pds.writes,
+        )
     }
 
     @Test

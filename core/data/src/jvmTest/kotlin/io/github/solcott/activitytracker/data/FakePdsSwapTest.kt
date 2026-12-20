@@ -24,7 +24,10 @@ class FakePdsSwapTest {
                 clients.did,
                 Nsid.ACTOR_PROFILE,
                 "self",
-                buildJsonObject { put("displayName", name) },
+                buildJsonObject {
+                    put("\$type", Nsid.ACTOR_PROFILE)
+                    put("displayName", name)
+                },
                 swapRecord = swap,
             ),
         )

@@ -65,7 +65,7 @@ class AthleteSpacesTest {
                         }
                     "com.atproto.space.getSpace" -> respond("""{"space":"$space","policy":$storedPolicy}""", headers = json)
                     "com.atproto.space.updateSpace" -> respond("{}", headers = json)
-                    "com.atproto.space.putRecord" -> respond("""{"uri":"$space/x","cid":"bafyrec"}""", headers = json)
+                    "com.atproto.space.putRecord" -> respond("""{"uri":"$space/x","cid":"bafyrecx"}""", headers = json)
                     "com.atproto.space.deleteRecord" -> respond("{}", headers = json)
                     "com.atproto.space.listRecords" -> {
                         val pages = declinePages
@@ -75,7 +75,7 @@ class AthleteSpacesTest {
                             val index = request.url.parameters["cursor"]?.toInt() ?: 0
                             val records =
                                 pages[index].joinToString(",") { rkey ->
-                                    """{"collection":"app.activitytracker.graph.followDecline","rkey":"$rkey","cid":"bafy"}"""
+                                    """{"collection":"app.activitytracker.graph.followDecline","rkey":"$rkey","cid":"bafyxxxx"}"""
                                 }
                             val next = if (index + 1 < pages.size) ""","cursor":"${index + 1}"""" else ""
                             respond("""{"records":[$records]$next}""", headers = json)

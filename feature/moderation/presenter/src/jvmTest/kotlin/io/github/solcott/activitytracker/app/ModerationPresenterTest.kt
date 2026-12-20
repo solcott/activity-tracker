@@ -41,7 +41,7 @@ class ModerationPresenterTest {
                             appViewDown -> respond("""{"error":"LabelerUnavailable"}""", HttpStatusCode.ServiceUnavailable, json)
                             request.url.parameters["uri"] == followersActivity ->
                                 respond(
-                                    """{"visibility":"followers","activity":{"uri":"$followersActivity","cid":"bafy3kf",""" +
+                                    """{"visibility":"followers","activity":{"uri":"$followersActivity","cid":"bafy3kfx",""" +
                                         """"author":{"did":"did:plc:bob","handle":"bob.test"},"record":{"sport":"run",""" +
                                         """"startedAt":"2026-10-02T07:00:00Z","elapsedTime":1800,"createdAt":"2026-10-02T07:31:00Z"},""" +
                                         """"likeCount":0,"commentCount":0,"indexedAt":"2026-10-02T07:32:00Z","visibility":"followers"}}""",

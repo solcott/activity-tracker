@@ -45,7 +45,7 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
     private fun thread(rkey: String, author: Did = bob.did, lastActivity: Instant = at, pin: String? = null) =
         ClubThreadView(
             uri = AtUri.of(author, Nsid.CLUB_THREAD, rkey),
-            cid = Cid("bafy$rkey"),
+            cid = Cid("bafyrei$rkey"),
             club = club,
             author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             title = "Thread $rkey",
@@ -69,7 +69,7 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
     fun aThreadGoesIntoTheMembersCopyOfTheDiscussionSpaceAndShowsAtOnce() = runTest {
         repository()
         val discussions = discussions()
-        val embed = ClubThreadEmbed.Activity(StrongRef(AtUri.of(alice, Nsid.FEED_ACTIVITY, "3kact"), Cid("bafyact")))
+        val embed = ClubThreadEmbed.Activity(StrongRef(AtUri.of(alice, Nsid.FEED_ACTIVITY, "3kact"), Cid("bafyactx")))
         val uri =
             discussions.postThread(
                 club,
@@ -181,11 +181,11 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
         val target = thread("3kkit")
         clubPins =
             """{"records":[""" +
-                """{"collection":"${Nsid.CLUB_PIN}","rkey":"3kolderpin","cid":"bafy","value":{"${'$'}type":"${Nsid.CLUB_PIN}",""" +
+                """{"collection":"${Nsid.CLUB_PIN}","rkey":"3kolderpin","cid":"bafyxxxx","value":{"${'$'}type":"${Nsid.CLUB_PIN}",""" +
                 """"subject":{"uri":"${target.uri.value}","cid":"${target.cid.value}"},"kind":"pin",""" +
                 """"createdAt":"2026-12-01T10:00:00Z"}},""" +
-                """{"collection":"${Nsid.CLUB_PIN}","rkey":"3kotherpin","cid":"bafy","value":{"${'$'}type":"${Nsid.CLUB_PIN}",""" +
-                """"subject":{"uri":"at://did:plc:bob/${Nsid.CLUB_THREAD}/3kelse","cid":"bafy"},"kind":"pin",""" +
+                """{"collection":"${Nsid.CLUB_PIN}","rkey":"3kotherpin","cid":"bafyxxxx","value":{"${'$'}type":"${Nsid.CLUB_PIN}",""" +
+                """"subject":{"uri":"at://did:plc:bob/${Nsid.CLUB_THREAD}/3kelse","cid":"bafyxxxx"},"kind":"pin",""" +
                 """"createdAt":"2026-12-01T10:00:00Z"}}]}"""
         calls.clear()
 
@@ -220,7 +220,7 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
         assertFalse(discussions.canPin(club))
         calls.clear()
         assertFailsWith<ClubDiscussionScopeMissingException> {
-            discussions.pin(club, StrongRef(thread("3kkit").uri, Cid("bafy")), ClubPinKind.PIN)
+            discussions.pin(club, StrongRef(thread("3kkit").uri, Cid("bafyxxxx")), ClubPinKind.PIN)
         }
         assertTrue(calls.none { it.first == "host.test" })
     }

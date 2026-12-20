@@ -38,7 +38,7 @@ import kotlinx.coroutines.test.runTest
 /** Posting, sharing photos to, and deleting trail reports in the data layer (segments/trail-reports). */
 class TrailReportsTest {
     private val pds = FakeAthletePds()
-    private val segment = StrongRef(AtUri.of(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "osm-1"), Cid("bafyseg"))
+    private val segment = StrongRef(AtUri.of(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "osm-1"), Cid("bafysegx"))
     private var now = Instant.parse("2026-11-20T12:00:00Z")
     private val clock =
         object : Clock {

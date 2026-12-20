@@ -107,7 +107,7 @@ class FollowRequestsRepositoryTest {
                             else -> {
                                 val records =
                                     declines.joinToString(",") {
-                                        """{"collection":"${Nsid.GRAPH_FOLLOW_DECLINE}","rkey":"$it","cid":"bafy"}"""
+                                        """{"collection":"${Nsid.GRAPH_FOLLOW_DECLINE}","rkey":"$it","cid":"bafyxxxx"}"""
                                     }
                                 respond("""{"records":[$records]}""", headers = json)
                             }
@@ -122,7 +122,7 @@ class FollowRequestsRepositoryTest {
                     "pds.test/xrpc/com.atproto.space.putRecord" -> {
                         val input = body().also { writes += "space.putRecord" to it }
                         declines += input.getValue("rkey").jsonPrimitive.content
-                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrecx"}""", headers = json)
                     }
 
                     "pds.test/xrpc/com.atproto.space.deleteRecord" -> {
@@ -134,7 +134,7 @@ class FollowRequestsRepositoryTest {
                     "pds.test/xrpc/com.atproto.repo.listRecords" -> {
                         val records =
                             approvals.joinToString(",") {
-                                """{"uri":"at://$alice/${Nsid.GRAPH_FOLLOW_APPROVAL}/$it","cid":"bafy","value":{}}"""
+                                """{"uri":"at://$alice/${Nsid.GRAPH_FOLLOW_APPROVAL}/$it","cid":"bafyxxxx","value":{}}"""
                             }
                         respond("""{"records":[$records]}""", headers = json)
                     }
@@ -167,7 +167,7 @@ class FollowRequestsRepositoryTest {
                         if (input.getValue("collection").jsonPrimitive.content == Nsid.ACTOR_PROFILE) {
                             profile = AtJson.decodeFromJsonElement(ProfileRecord.serializer(), input.getValue("record"))
                         }
-                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"at://$alice/x/y","cid":"bafyrecx"}""", headers = json)
                     }
 
                     "pds.test/xrpc/com.atproto.repo.deleteRecord" -> {

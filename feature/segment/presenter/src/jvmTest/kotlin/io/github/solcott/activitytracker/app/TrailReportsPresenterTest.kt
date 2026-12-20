@@ -97,7 +97,7 @@ class TrailReportsPresenterTest {
                     }
                     method.startsWith("com.atproto.repo.") -> {
                         writes += method
-                        respond("""{"uri":"${alices.uri.value}","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"${alices.uri.value}","cid":"bafyrecx"}""", headers = json)
                     }
                     else -> respond("", HttpStatusCode.NotFound)
                 }

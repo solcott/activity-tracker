@@ -228,7 +228,7 @@ class ProfileRepositoryTest {
                             tiers[tier] = details
                             writes += "put $tier" to details
                         }
-                        respond("""{"uri":"at://$did/${Nsid.ACTOR_PRIVATE_DETAILS}/self","cid":"bafyrec"}""", headers = json)
+                        respond("""{"uri":"at://$did/${Nsid.ACTOR_PRIVATE_DETAILS}/self","cid":"bafyrecx"}""", headers = json)
                     }
 
                     "appview.test/xrpc/${Nsid.SPACE_NOTIFY_SPACE}" -> {
@@ -300,7 +300,7 @@ class ProfileRepositoryTest {
 
     private fun io.ktor.client.engine.mock.MockRequestHandleScope.respondTier(details: ProfileDetails) =
         respond(
-            """{"uri":"at://x/${Nsid.ACTOR_PRIVATE_DETAILS}/self","cid":"bafyrec","value":${
+            """{"uri":"at://x/${Nsid.ACTOR_PRIVATE_DETAILS}/self","cid":"bafyrecx","value":${
                 AtJson.encodeToString(PrivateDetailsRecord.serializer(), PrivateDetailsRecord(details))
             }}""",
             headers = headersOf("Content-Type", "application/json"),
