@@ -33,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The `ui/adaptive` wrappers work from the keyboard (ui/accessibility): Tab reaches each control, Enter and Space activate a button, a chip
@@ -196,6 +197,34 @@ class KeyboardWrappersTest {
         onNodeWithTag(END).assertIsFocused()
         onNodeWithTag(END).performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
         onNodeWithTag(CONTROL).assertIsFocused()
+    }
+
+    @Test
+    fun arrowsMoveBetweenSegmentsWithoutChoosing() = runComposeUiTest {
+        var selected = 0
+        setContent {
+            AppTheme(darkTheme = false) {
+                Column {
+                    Box(Modifier.size(8.dp).testTag(START).focusable())
+                    AppSegmentedControl(persistentListOf("Metric", "Imperial", "Nautical"), selected, onSelect = { selected = it })
+                }
+            }
+        }
+        onNodeWithTag(START).requestFocus()
+        onNodeWithTag(START).performKeyInput { pressKey(Key.Tab) }
+        onNodeWithText("Metric").assertIsFocused()
+        onNodeWithText("Metric").performKeyInput { pressKey(Key.DirectionRight) }
+        onNodeWithText("Imperial").assertIsFocused()
+        // Round from the first to the last.
+        onNodeWithText("Imperial").performKeyInput {
+            pressKey(Key.DirectionLeft)
+            pressKey(Key.DirectionLeft)
+        }
+        onNodeWithText("Nautical").assertIsFocused()
+        assertEquals(0, selected, "an arrow moves focus without choosing")
+        onNodeWithText("Nautical").performKeyInput { pressKey(Key.Spacebar) }
+        waitForIdle()
+        assertEquals(2, selected)
     }
 
     @Test
