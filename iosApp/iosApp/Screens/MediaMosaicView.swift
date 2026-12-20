@@ -52,7 +52,7 @@ struct MediaMosaicView<MapTile: View>: View {
     private func tile(_ photo: MediaPhoto, index: Int, size: CGSize, last: Bool) -> some View {
         let more = last ? mosaic.moreText : nil
         return MediaPhotoTile(
-            photo: photo, content: content, size: size, corner: corner, revealed: revealed, reveal: reveal,
+            photo: photo, index: index, content: content, size: size, corner: corner, revealed: revealed, reveal: reveal,
             open: { open(Int32(index)) }, accessibilityValue: more.map { Text($0) }
         ) {
             if let more { MorePhotosOverlay(more: more, font: .title2) }

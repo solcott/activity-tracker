@@ -396,6 +396,7 @@ struct TrailReportSheetView: View {
             Text(.trailReportShareBody)
         }
         .photosPicked($picked, preparing: $preparing) { send(TrailReportEvent.AddPicked(photos: $0)) }
+        .reportPhotoDescriptionSheet(sheet.descriptions, photos: sheet.shownPhotos)
     }
 
     /// One group of tags as chips (`ConditionTagChips`), filled while chosen, under its heading when it has one.
@@ -417,7 +418,7 @@ struct TrailReportSheetView: View {
     private var photos: some View {
         ReportPhotosSection(
             photos: sheet.shownPhotos, room: Int(sheet.room), canAdd: sheet.canAddPhotos, picked: $picked, preparing: preparing,
-            addLabel: .trailPhotosChoose, remove: { send(TrailReportEvent.RemovePhoto(key: $0)) }
+            addLabel: .trailPhotosChoose, remove: { send(TrailReportEvent.RemovePhoto(key: $0)) }, descriptions: sheet.descriptions
         ) {
             // A crag's report adds new photos alone, so it offers no rides (sites/crags).
             if sheet.offersRides {
@@ -626,6 +627,9 @@ struct ReportPhotosSection<More: View, Footer: View>: View {
     let preparing: Bool
     let addLabel: LocalizedStringResource
     let remove: (String) -> Void
+    /// The photos' descriptions (feed/photo-descriptions): an ALT chip on each tile and the reminder under them; the sheet that edits them
+    /// is `reportPhotoDescriptionSheet`, on the caller's root.
+    var descriptions: PhotoDescriptions?
     @ViewBuilder let more: () -> More
     @ViewBuilder let footer: () -> Footer
 
@@ -636,11 +640,15 @@ struct ReportPhotosSection<More: View, Footer: View>: View {
             if !photos.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(photos, id: \.key) { photo in tile(photo) }
+                        ForEach(Array(photos.enumerated()), id: \.element.key) { index, photo in tile(photo, index: index) }
                     }
                 }
                 .scrollClipDisabled()
                 .padding(.vertical, 4)
+                // feed/photo-descriptions: these sheets post from their own button, so the reminder sits under the photos.
+                if let descriptions, descriptions.remind {
+                    PhotoReminderNote(descriptions: descriptions)
+                }
             }
             if canAdd, room > 0 {
                 HStack {
@@ -664,14 +672,30 @@ struct ReportPhotosSection<More: View, Footer: View>: View {
         }
     }
 
-    private func tile(_ photo: ReportPhotoChoice) -> some View {
+    private func tile(_ photo: ReportPhotoChoice, index: Int) -> some View {
         RemovablePhotoTile(
             size: tile, cornerStyle: .continuous, inset: 2,
-            label: Text(LabelText.shared.photoDescription(alt: photo.alt)), removeLabel: Text(.trailReportRemovePicked)
+            label: Text(PhotoLabels.shared.of(alt: photo.alt, index: Int32(index), count: Int32(photos.count), subject: nil)),
+            removeLabel: Text(.trailReportRemovePicked)
         ) {
             remove(photo.key)
         } picture: {
             PhotoThumbnail(picked: photo.picked, url: photo.url, size: tile, shape: Rectangle()) { Color(.tertiarySystemFill) }
+        }
+        .photoAltChip(descriptions, index: index)
+    }
+}
+
+extension View {
+    /// The describe sheet for the `photos` of a `ReportPhotosSection` (feed/photo-descriptions), put on the sheet's root: presented from the
+    /// section inside its `Form`, SwiftUI dismissed the report sheet instead, losing the draft.
+    func reportPhotoDescriptionSheet(_ descriptions: PhotoDescriptions?, photos: [ReportPhotoChoice]) -> some View {
+        photoDescriptionSheet(descriptions) { index in
+            if index < photos.count {
+                PhotoThumbnail(picked: photos[index].picked, url: photos[index].url, size: 240, shape: Rectangle()) {
+                    Color(.tertiarySystemFill)
+                }
+            }
         }
     }
 }
@@ -680,10 +704,11 @@ extension ReportPhotosSection where Footer == EmptyView {
     /// A section with no footer.
     init(
         photos: [ReportPhotoChoice], room: Int, canAdd: Bool, picked: Binding<[PhotosPickerItem]>, preparing: Bool,
-        addLabel: LocalizedStringResource, remove: @escaping (String) -> Void, @ViewBuilder more: @escaping () -> More
+        addLabel: LocalizedStringResource, remove: @escaping (String) -> Void, descriptions: PhotoDescriptions? = nil,
+        @ViewBuilder more: @escaping () -> More
     ) {
         self.init(
             photos: photos, room: room, canAdd: canAdd, picked: picked, preparing: preparing, addLabel: addLabel, remove: remove,
-            more: more, footer: { EmptyView() })
+            descriptions: descriptions, more: more, footer: { EmptyView() })
     }
 }

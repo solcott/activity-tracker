@@ -255,7 +255,9 @@ private struct SitePhotos: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text(LabelText.shared.photoDescription(alt: photo.alt)))
+                    .accessibilityLabel(
+                        Text(PhotoLabels.shared.of(alt: photo.alt, index: Int32(index), count: Int32(photos.count), subject: nil))
+                    )
                     .accessibilityAddTraits(.isImage)
                 }
             }

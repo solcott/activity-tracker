@@ -19,6 +19,22 @@ struct DesignSnapshotTests {
             named: "noticesAccessibility")
     }
 
+    @Test func photoDescriptions() {
+        assertAppSnapshot(of: DesignGallery.photoDescriptions, size: CGSize(width: 393, height: 300), named: "photoDescriptions")
+    }
+
+    @Test func photoDescriptionSheet() {
+        assertAppSnapshot(
+            of: DesignGallery.photoDescriptionSheet(Samples.photoDescribing), size: CGSize(width: 393, height: 560),
+            named: "photoDescriptionSheet")
+    }
+
+    @Test func photoDescriptionTooLong() {
+        assertAppSnapshot(
+            of: DesignGallery.photoDescriptionSheet(Samples.photoDescriptionTooLong), size: CGSize(width: 393, height: 1000),
+            named: "photoDescriptionTooLong")
+    }
+
     @Test func saveBars() { assertAppSnapshot(of: DesignGallery.saveBars, size: CGSize(width: 393, height: 340), named: "saveBars") }
     @Test func publishBars() {
         assertAppSnapshot(of: DesignGallery.publishBars, size: CGSize(width: 393, height: 300), named: "publishBars")

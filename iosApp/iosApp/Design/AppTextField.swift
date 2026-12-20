@@ -7,6 +7,8 @@ struct TextFieldOptions {
     var autocorrection = true
     var contentType: UITextContentType?
     var submitLabel: SubmitLabel = .done
+    /// Whether the field takes the keyboard as it first appears (a sheet opened to write one thing: a photo's description).
+    var focusesOnAppear = false
 
     /// Whether the keyboard has no Return key of its own (the number and phone pads), so the field adds a Done above it to put it
     /// away.
@@ -169,6 +171,7 @@ struct AppTextField: View {
             .submitLabel(options.submitLabel)
             .onSubmit(onSubmit)
             .focused($focused)
+            .onAppear { if options.focusesOnAppear { focused = true } }
             .toolbar {
                 if options.needsDoneBar && focused {
                     ToolbarItemGroup(placement: .keyboard) {

@@ -95,13 +95,20 @@ struct TypeChoiceList: View {
 struct GearPhotoView: View {
     let photo: (any GearPhoto)?
     var size: CGFloat = 72
+    /// The item's name, which a photo with no description is named by to VoiceOver ("Photo of Tarmac"); nil names it Photo.
+    var label: String?
 
     var body: some View {
         PhotoThumbnail(
             picked: (photo as? GearPhoto.Picked)?.photo.bytes, url: (photo as? GearPhoto.Saved)?.url, size: size,
             shape: RoundedRectangle(cornerRadius: 8)
         ) { placeholder }
-        .accessibilityLabel(Text(.gearPhoto))
+        .accessibilityLabel(
+            photo == nil
+                ? Text(.gearPhoto)
+                : Text(
+                    PhotoLabels.shared.of(
+                        alt: photo?.alt, index: 0, count: 1, subject: label.flatMap { $0.isEmpty ? nil : $0 })))
     }
 
     private var placeholder: some View {

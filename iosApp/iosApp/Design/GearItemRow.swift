@@ -10,6 +10,8 @@ struct GearItemRow<Trailing: View>: View {
     let type: String
     let kind: Text
     var photoUrl: String?
+    /// The photo's description (feed/photo-descriptions), read out for the photo; with none it is "Photo of" the item.
+    var photoAlt: String?
     var visibility: String?
     var retired = false
     var total: (value: Text, unit: Text)?
@@ -31,7 +33,7 @@ struct GearItemRow<Trailing: View>: View {
 
     private var content: some View {
         HStack(spacing: 12) {
-            GearTile(type: type, photoUrl: photoUrl)
+            GearTile(type: type, photoUrl: photoUrl, label: PhotoLabels.shared.of(alt: photoAlt, index: 0, count: 1, subject: name))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(verbatim: name).font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
@@ -63,11 +65,12 @@ struct GearItemRow<Trailing: View>: View {
 extension GearItemRow where Trailing == EmptyView {
     /// A row with nothing at its trailing end but its total.
     init(
-        name: String, type: String, kind: Text, photoUrl: String? = nil, visibility: String? = nil, retired: Bool = false,
-        total: (value: Text, unit: Text)? = nil, opens: (() -> Void)? = nil
+        name: String, type: String, kind: Text, photoUrl: String? = nil, photoAlt: String? = nil, visibility: String? = nil,
+        retired: Bool = false, total: (value: Text, unit: Text)? = nil, opens: (() -> Void)? = nil
     ) {
         self.init(
-            name: name, type: type, kind: kind, photoUrl: photoUrl, visibility: visibility, retired: retired, total: total, opens: opens
+            name: name, type: type, kind: kind, photoUrl: photoUrl, photoAlt: photoAlt, visibility: visibility, retired: retired,
+            total: total, opens: opens
         ) { EmptyView() }
     }
 }
@@ -76,19 +79,29 @@ extension GearItemRow where Trailing == EmptyView {
 struct GearTile: View {
     let type: String
     let photoUrl: String?
+    /// What a screen reader says for the photo, which is silent without one (a row that names the item already); the type's icon is
+    /// never read.
+    var label: (any AppText)?
     var size: CGFloat = 44
 
     var body: some View {
         Group {
             if let photoUrl {
-                Thumbnail(url: photoUrl, size: size)
+                if let label {
+                    Thumbnail(url: photoUrl, size: size)
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(label))
+                        .accessibilityAddTraits(.isImage)
+                } else {
+                    Thumbnail(url: photoUrl, size: size).accessibilityHidden(true)
+                }
             } else {
                 SportIcon(KotlinActivityType(sport: GearTexts.shared.iconSport(type: type), subSport: nil), size: size / 2)
                     .foregroundStyle(.secondary)
                     .frame(width: size, height: size)
                     .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
             }
         }
-        .accessibilityHidden(true)
     }
 }

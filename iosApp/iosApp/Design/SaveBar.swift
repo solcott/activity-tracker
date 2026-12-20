@@ -99,7 +99,7 @@ struct FormWithSaveBar<Content: View, Bar: View>: View {
                         .background(Color(.systemGroupedBackground))
                     }
                 } else {
-                    form().safeAreaInset(edge: .bottom, spacing: 0) { bar(false) }
+                    form().safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { bar(false) } }
                 }
             }
         } else {
@@ -111,16 +111,35 @@ struct FormWithSaveBar<Content: View, Bar: View>: View {
 extension View {
     /// The page's `SaveBar` over Kotlin's `SavesChanges` at the bottom, in a `safeAreaInset`, while `shown` (a form with nothing to save
     /// yet shows none).
-    func saveBar(changes: any SavesChanges, shown: Bool = true, save: @escaping () -> Void) -> some View {
+    func saveBar(
+        changes: any SavesChanges, shown: Bool = true, descriptions: PhotoDescriptions? = nil, save: @escaping () -> Void
+    ) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
-            if shown { SaveBar(changes: changes, save: save) }
+            if shown {
+                VStack(spacing: 0) {
+                    if let descriptions, descriptions.remind {
+                        PhotoReminderNote(descriptions: descriptions).padding([.horizontal, .bottom], 16)
+                    }
+                    SaveBar(changes: changes, save: save)
+                }
+            }
         }
     }
 
-    /// The page's `SaveBar` over Kotlin's `PublishesNew` at the bottom, in a `safeAreaInset`, while `shown`.
-    func saveBar(publishes: any PublishesNew, shown: Bool = true, save: @escaping () -> Void) -> some View {
+    /// The page's `SaveBar` over Kotlin's `PublishesNew` at the bottom, in a `safeAreaInset`, while `shown`, with the reminder of photos
+    /// with no description directly above it while `descriptions` says to remind (feed/photo-descriptions).
+    func saveBar(
+        publishes: any PublishesNew, shown: Bool = true, descriptions: PhotoDescriptions? = nil, save: @escaping () -> Void
+    ) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
-            if shown { SaveBar(publishes: publishes, save: save) }
+            if shown {
+                VStack(spacing: 0) {
+                    if let descriptions, descriptions.remind {
+                        PhotoReminderNote(descriptions: descriptions).padding([.horizontal, .bottom], 16)
+                    }
+                    SaveBar(publishes: publishes, save: save)
+                }
+            }
         }
     }
 

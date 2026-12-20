@@ -207,6 +207,11 @@
         static var cragRoutesVariants: [String: CragRoutesState] { SitePackage.CragRoutesSamples.shared.variants }
         static var createRoute: [String: CreateRouteState] { SitePackage.CreateRouteSamples.shared.all }
         static var createRouteVariants: [String: CreateRouteState] { SitePackage.CreateRouteSamples.shared.variants }
+        /// Photo descriptions (feed/photo-descriptions): the reminder over three photos, two undescribed; the sheet writing one; and the
+        /// sheet past the limit.
+        static var photoReminder: PhotoDescriptions { EditPackage.PhotoDescriptionSamples.shared.reminder }
+        static var photoDescribing: PhotoDescriptions { EditPackage.PhotoDescriptionSamples.shared.editing }
+        static var photoDescriptionTooLong: PhotoDescriptions { EditPackage.PhotoDescriptionSamples.shared.tooLong }
         /// The climbing pyramid (climbing/route-ticks) in each state it shows.
         static var climbingPyramid: [String: ClimbingPyramidState] { ProfilePackage.ClimbingPyramidSamples.shared.all }
         /// Edit activity's Routes strip: Alice's three ticks, then with Add route open; and the tick sheet for a new tick, one in the

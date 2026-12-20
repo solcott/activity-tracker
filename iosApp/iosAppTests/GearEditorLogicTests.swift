@@ -109,7 +109,7 @@ struct TickedItemsTests {
 struct PhotoPickTests {
     private let photo = AppPackage.edit.PickedPhoto(
         bytes: Data([1, 2, 3]).kotlinByteString, mimeType: "image/webp", width: 1,
-        height: 1)
+        height: 1, alt: nil)
 
     private func jpeg() throws -> Data {
         let format = UIGraphicsImageRendererFormat()

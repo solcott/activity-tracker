@@ -92,6 +92,9 @@ struct ImportActivityView: View {
                         // The publish bar atop the side pane (DESIGN.md "Save bar"), over what saving also does.
                         VStack(spacing: 0) {
                             if state.showsSave {
+                                if let descriptions = state.details?.descriptions {
+                                    PhotoReminderNote(descriptions: descriptions).padding([.horizontal, .top], 16)
+                                }
                                 SaveBar(publishes: state, inPane: true, save: save).padding([.horizontal, .top], 16)
                             }
                             List { ImportExtraSections(state: state) }
@@ -119,7 +122,7 @@ struct ImportActivityView: View {
                     }
                     .listStyle(.insetGrouped)
                     .cardSpacing()
-                    .saveBar(publishes: state, shown: state.showsSave, save: save)
+                    .saveBar(publishes: state, shown: state.showsSave, descriptions: state.details?.descriptions, save: save)
                 }
             }
         } else {

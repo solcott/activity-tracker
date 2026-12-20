@@ -75,9 +75,10 @@ struct ActivityPhotoTiles: View {
         let media = fields.media.elements(as: (any EditMedia).self)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.tile), spacing: 8)], alignment: .leading, spacing: 8) {
             ForEach(media.indices, id: \.self) { index in
-                PhotoTile(media: media[index], number: media.count > 1 ? index + 1 : nil) {
+                PhotoTile(media: media[index], index: index, count: media.count) {
                     fields.eventSink(DetailsEvent.RemoveMedia(index: Int32(index)))
                 }
+                .photoAltChip(fields.descriptions, index: index)
                 .disabled(!enabled)
             }
             if fields.canAddMedia {
@@ -93,18 +94,24 @@ struct ActivityPhotoTiles: View {
         }
         .padding(.vertical, 4)
         .photosPicked($picked, preparing: $preparing) { fields.eventSink(DetailsEvent.PhotosPicked(photos: $0)) }
+        .photoDescriptionSheet(fields.descriptions) { index in
+            if index < media.count { PhotoPicture(media: media[index], size: 240) }
+        }
     }
 }
 
-/// One of the form's photos with its Remove button.
+/// One of the form's photos with its Remove button, named to VoiceOver by its description, else by its place ("Photo 2 of 3").
 private struct PhotoTile: View {
     let media: any EditMedia
-    /// Its place among several, so VoiceOver tells their Remove buttons apart; nil when it's the only one.
-    let number: Int?
+    let index: Int
+    let count: Int
     let remove: () -> Void
 
     var body: some View {
-        RemovablePhotoTile(size: 88, label: Text(.detailsPhoto), removeLabel: removePhotoLabel(number), remove: remove) {
+        RemovablePhotoTile(
+            size: 88, label: Text(PhotoLabels.shared.of(alt: media.alt, index: Int32(index), count: Int32(count), subject: nil)),
+            removeLabel: removePhotoLabel(count > 1 ? index + 1 : nil), remove: remove
+        ) {
             PhotoPicture(media: media, size: 88)
         }
     }

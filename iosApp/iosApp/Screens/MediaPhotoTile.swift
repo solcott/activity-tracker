@@ -6,6 +6,8 @@ import SwiftUI
 /// Whether each applies is Kotlin's (`ActivityCardContent`).
 struct MediaPhotoTile<Overlay: View>: View {
     let photo: MediaPhoto
+    /// Its place among the activity's media, which names a photo with no description ("Photo 2 of 4 of Morning ride").
+    let index: Int
     let content: ActivityCardContent
     let size: CGSize
     let corner: CGFloat
@@ -36,7 +38,7 @@ struct MediaPhotoTile<Overlay: View>: View {
                 image.overlay { overlay() }.clipShape(shape)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(photo.alt.map { Text(verbatim: $0) } ?? Text(.detailsPhoto))
+            .accessibilityLabel(Text(content.photoLabel(index: Int32(index))))
             .accessibilityValue(accessibilityValue ?? Text(verbatim: ""))
             .accessibilityAddTraits(.isImage)
         }
@@ -51,11 +53,11 @@ struct MediaPhotoTile<Overlay: View>: View {
 
 extension MediaPhotoTile where Overlay == EmptyView {
     init(
-        photo: MediaPhoto, content: ActivityCardContent, size: CGSize, corner: CGFloat, revealed: Bool, reveal: @escaping () -> Void,
-        open: @escaping () -> Void
+        photo: MediaPhoto, index: Int, content: ActivityCardContent, size: CGSize, corner: CGFloat, revealed: Bool,
+        reveal: @escaping () -> Void, open: @escaping () -> Void
     ) {
         self.init(
-            photo: photo, content: content, size: size, corner: corner, revealed: revealed, reveal: reveal, open: open
+            photo: photo, index: index, content: content, size: size, corner: corner, revealed: revealed, reveal: reveal, open: open
         ) { EmptyView() }
     }
 }

@@ -21,9 +21,25 @@ struct ActivityDefaultsView: View {
                 // Nothing to choose from until the defaults are read, as the shared page.
                 FormErrorSection(error)
             }
+            photos
             sharing
         }
         .pageTitle(Text(.settingsActivityDefaults))
+    }
+
+    /// Whether this device's forms remind the athlete of photos with no description (feed/photo-descriptions), with the note under it.
+    private var photos: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { state.remindToDescribe },
+                    set: { state.eventSink(ActivityDefaultsEvent.RemindToDescribeChanged(on: $0)) })
+            ) {
+                Text(PhotoDescriptionTexts.shared.setting)
+            }
+        } footer: {
+            Text(PhotoDescriptionTexts.shared.settingNote)
+        }
     }
 
     /// Whether Public activities are shared with other apps as for-my.space records (feed/formy-mirror), with one More for both switches.

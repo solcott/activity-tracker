@@ -158,6 +158,7 @@ struct TrailStatusSheetView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .photosPicked($picked, preparing: $preparing) { send(TrailStatusEvent.AddPicked(photos: $0)) }
+        .reportPhotoDescriptionSheet(sheet.descriptions, photos: sheet.shownPhotos)
     }
 
     /// Post to several's first step: every trail the club looks after, ticked to post to.
@@ -310,7 +311,7 @@ struct TrailStatusSheetView: View {
     private var photos: some View {
         ReportPhotosSection(
             photos: sheet.shownPhotos, room: Int(sheet.room), canAdd: sheet.canAddPhotos, picked: $picked, preparing: preparing,
-            addLabel: .trailAddPhotos, remove: { send(TrailStatusEvent.RemovePhoto(key: $0)) }
+            addLabel: .trailAddPhotos, remove: { send(TrailStatusEvent.RemovePhoto(key: $0)) }, descriptions: sheet.descriptions
         ) {
             EmptyView()
         }

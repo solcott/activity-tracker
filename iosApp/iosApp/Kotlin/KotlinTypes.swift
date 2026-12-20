@@ -986,6 +986,7 @@ typealias ChartSource = DetailPackage.ChartSource
 // story, the section bar's jumps and words, and All data's screen, what it shows and its words.
 typealias MediaMosaic = AppPackage.media.MediaMosaic
 typealias PhotoSizes = AppPackage.media.PhotoSizes
+typealias PhotoLabels = AppPackage.media.PhotoLabels
 typealias ActivityLogbook = DetailPackage.ActivityLogbook
 typealias LogbookStory = DetailPackage.LogbookStory
 typealias LogbookStoryKind = DetailPackage.LogbookStoryKind
@@ -1033,6 +1034,9 @@ typealias DetailsFormTexts = EditPackage.DetailsFormTexts
 typealias ActivityFormTexts = EditPackage.ActivityFormTexts
 typealias ActivityTextLimits = EditPackage.ActivityTextLimits
 typealias EditMedia = EditPackage.EditMedia
+typealias PhotoDescriptions = EditPackage.PhotoDescriptions
+typealias PhotoDescriptionsEvent = EditPackage.PhotoDescriptionsEvent
+typealias PhotoDescriptionTexts = EditPackage.PhotoDescriptionTexts
 typealias ManualActivityScreen = RecordPackage.ManualActivityScreen
 typealias ManualActivityState = RecordPackage.ManualActivityState
 typealias ManualActivityEvent = RecordPackage.ManualActivityEvent

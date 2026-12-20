@@ -963,6 +963,30 @@
             .background(Color(.systemGroupedBackground))
         }
 
+        /// Photo descriptions (feed/photo-descriptions): the ALT chip on a light and a dark photo, undescribed and described, then the
+        /// reminder of the photos with no description.
+        static var photoDescriptions: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.86, green: 0.90, blue: 0.82)).frame(width: 88, height: 88)
+                        .overlay(alignment: .bottomLeading) { PhotoAltChip(described: false, index: 0) {} }
+                    RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.18, green: 0.23, blue: 0.16)).frame(width: 88, height: 88)
+                        .overlay(alignment: .bottomLeading) { PhotoAltChip(described: true, index: 1) {} }
+                }
+                PhotoReminderNote(descriptions: Samples.photoReminder)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(.systemGroupedBackground))
+        }
+
+        /// The description sheet's content, writing a description and past the limit.
+        static func photoDescriptionSheet(_ descriptions: PhotoDescriptions) -> some View {
+            PhotoDescriptionSheet(descriptions: descriptions, index: Int(descriptions.editing ?? 0)) { _ in
+                Rectangle().fill(Color(red: 0.56, green: 0.64, blue: 0.52)).frame(width: 240, height: 160)
+            }
+        }
+
         /// Strips: settings strips folded and open (a title over its summary, one with who may see it at the end, one with a summary
         /// too long for two lines), and a strip of figures closed with its glance and open with its chevron turned.
         static var strips: some View {
@@ -1324,6 +1348,8 @@
     }
 
     #Preview("Buttons") { DesignGallery.buttons }
+    #Preview("Photo descriptions") { DesignGallery.photoDescriptions }
+    #Preview("Photo description sheet") { DesignGallery.photoDescriptionSheet(Samples.photoDescribing) }
     #Preview("Shell Add") { DesignGallery.shellAdd }
     #Preview("You tab") { DesignGallery.youTab(photo: true, selected: true) }
     #Preview("Your week") { DesignGallery.yourWeek("full") }

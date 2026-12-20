@@ -49,7 +49,7 @@ struct EditGearView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadGear, retry: { send(EditGearEvent.Retry.shared) }) {
             form
-                .saveBar(changes: state, shown: state.showsSave) { send(EditGearEvent.Save.shared) }
+                .saveBar(changes: state, shown: state.showsSave, descriptions: state.descriptions) { send(EditGearEvent.Save.shared) }
         }
         .unsavedEditor(title: Text(state.title), form: state)
         .onChange(of: state.nameMissing) { _, missing in
@@ -71,6 +71,8 @@ struct EditGearView: View {
             TypeChoiceSheet(choice: choice, state: state)
         }
         .photoPicked($photoItem, with: PhotoPick.app) { send(EditGearEvent.PhotoPicked(photo: $0)) }
+        // On the root, not the photo's row: a sheet presented from inside a Form is unreliable (feed/photo-descriptions).
+        .photoDescriptionSheet(state.descriptions) { _ in GearPhotoView(photo: state.photo, size: 240) }
     }
 
     private var form: some View {
@@ -226,7 +228,8 @@ struct EditGearView: View {
     /// The photo as it is now, picked from the library, changed or removed.
     private var photo: some View {
         HStack(spacing: 16) {
-            GearPhotoView(photo: state.photo)
+            GearPhotoView(photo: state.photo, label: name.text)
+                .photoAltChip(state.photo == nil ? nil : state.descriptions, index: 0)
             VStack(alignment: .leading, spacing: 8) {
                 PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .current) {
                     Text(state.photoAction)

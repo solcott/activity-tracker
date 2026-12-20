@@ -417,7 +417,11 @@ private struct GearIdentity: View {
         if let url = page.gear.photo {
             RemoteImage(url, maxSize: CGSize(width: 400, height: 300)) { Color(.secondarySystemFill) }
                 .appCardShape()
-                .accessibilityHidden(true)
+                .accessibilityElement()
+                .accessibilityLabel(
+                    Text(PhotoLabels.shared.of(alt: page.gear.photoAlt, index: 0, count: 1, subject: page.gear.name))
+                )
+                .accessibilityAddTraits(.isImage)
         } else {
             SportIcon(KotlinActivityType(sport: GearTexts.shared.iconSport(type: page.gear.type), subSport: nil), size: 36)
                 .foregroundStyle(.secondary)

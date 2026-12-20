@@ -37,7 +37,7 @@ extension PhotoPickOf where Photo == PickedPhoto {
             guard let photo = await PhotoCompressor.compress(data) else { return nil }
             return PickedPhoto(
                 bytes: photo.bytes.kotlinByteString, mimeType: "image/webp",
-                width: Int32(photo.width), height: Int32(photo.height))
+                width: Int32(photo.width), height: Int32(photo.height), alt: nil)
         }
     }
 }

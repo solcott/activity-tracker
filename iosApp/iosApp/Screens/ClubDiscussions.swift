@@ -197,6 +197,8 @@ struct ClubThreadSheet: View {
                 Section {
                     DisclosureGroup(isExpanded: $photosOpen) {
                         photos
+                        // feed/photo-descriptions: the thread posts from its bar, so the reminder sits under the photos.
+                        PhotoReminderNote(descriptions: draft.descriptions)
                     } label: {
                         StripLabel(Text(.clubThreadPhotos), summary: Text(texts.photosSummary(draft: draft)))
                     }
@@ -228,6 +230,12 @@ struct ClubThreadSheet: View {
             }
         }
         .photosPicked($picked, preparing: $preparing) { send(ClubThreadDraftEvent.PhotosPicked(photos: $0)) }
+        .photoDescriptionSheet(draft.descriptions) { index in
+            let chosen = draft.photos.elements(as: PickedPhoto.self)
+            if index < chosen.count {
+                PickedPhotoThumbnail(bytes: chosen[index].bytes, size: 240) { Color(.tertiarySystemFill) }.frame(width: 240, height: 240)
+            }
+        }
     }
 
     /// The photos picked so far, each with Remove, then a tile to pick more while the thread can hold them.
@@ -237,13 +245,16 @@ struct ClubThreadSheet: View {
             HStack(spacing: 8) {
                 ForEach(chosen.indices, id: \.self) { index in
                     RemovablePhotoTile(
-                        size: Self.tile, cornerStyle: .continuous, inset: 2, label: Text(.clubThreadPhotos),
+                        size: Self.tile, cornerStyle: .continuous, inset: 2,
+                        label: Text(
+                            PhotoLabels.shared.of(alt: chosen[index].alt, index: Int32(index), count: Int32(chosen.count), subject: nil)),
                         removeLabel: removePhotoLabel(chosen.count > 1 ? index + 1 : nil)
                     ) {
                         send(ClubThreadDraftEvent.RemovePhoto(index: Int32(index)))
                     } picture: {
                         PickedPhotoThumbnail(bytes: chosen[index].bytes, size: Self.tile) { Color(.tertiarySystemFill) }
                     }
+                    .photoAltChip(draft.descriptions, index: index)
                 }
                 if draft.canAddPhotos {
                     PhotosPicker(

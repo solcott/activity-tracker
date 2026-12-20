@@ -37,7 +37,7 @@ struct ManualActivityView: View {
             }
         }
         // The publish bar (DESIGN.md "Save bar"): what it saves over the sport, audience and photos, or that a duration is needed.
-        .saveBar(publishes: state) { send(ManualActivityEvent.Save.shared) }
+        .saveBar(publishes: state, descriptions: state.details.descriptions) { send(ManualActivityEvent.Save.shared) }
         .pageTitle(Text(.manualTitle))
     }
 

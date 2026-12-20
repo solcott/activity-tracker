@@ -110,7 +110,7 @@ struct GearListRow<Trailing: View>: View {
     var body: some View {
         let total = GearListTexts.shared.totalParts(row: row, units: units)
         GearItemRow(
-            name: row.name, type: row.type, kind: Text(GearListTexts.shared.kind(row: row)), photoUrl: row.photoUrl,
+            name: row.name, type: row.type, kind: Text(GearListTexts.shared.kind(row: row)), photoUrl: row.photoUrl, photoAlt: row.photoAlt,
             visibility: row.visibility, retired: showRetired && row.retired,
             total: total.map { (value: Text($0.value), unit: Text($0.unit)) }, opens: opens, trailing: trailing)
     }

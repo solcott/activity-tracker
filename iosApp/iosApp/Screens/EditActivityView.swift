@@ -19,6 +19,12 @@ struct EditActivityView: View {
                 FormWithSaveBar {
                     EditActivityForm(state: state, details: details, sport: sport, open: openStrip)
                 } bar: { inPane in
+                    // The reminder of photos with no description sits directly above Save (feed/photo-descriptions).
+                    if inPane {
+                        PhotoReminderNote(descriptions: details.descriptions)
+                    } else if details.descriptions.remind {
+                        PhotoReminderNote(descriptions: details.descriptions).padding([.horizontal, .bottom], 16)
+                    }
                     SaveBar(changes: state, inPane: inPane) { send(EditActivityEvent.Save.shared) }
                     if inPane, let preview = state.preview {
                         EditPreviewCard(preview: preview)
