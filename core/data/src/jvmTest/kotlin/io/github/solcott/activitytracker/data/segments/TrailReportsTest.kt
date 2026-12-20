@@ -78,16 +78,23 @@ class TrailReportsTest {
     @Test
     fun aReportGoesInTheRepoAndShowsAtOnce() = runTest {
         val trail = reports()
-        val uri = trail.post(segment, listOf(TrailCondition.MUDDY, "foggy"), " Soup ", listOf(ReportPhoto.New(photo, "Mud")))
+        val uri =
+            trail.post(
+                segment,
+                listOf(TrailCondition.MUDDY, "foggy"),
+                " Soup ",
+                listOf(ReportPhoto.New(photo, "Mud"), ReportPhoto.New(NewPhoto(byteArrayOf(5), "image/webp", 1, 1, alt = " Rut "))),
+            )
         assertEquals(listOf("put ${pds.repo} ${Nsid.FEED_TRAIL_REPORT}/${uri.rkey}"), pds.writes.filter { "trailReport" in it })
         val record = stored().values.single()
         assertEquals(listOf(TrailCondition.MUDDY), record.conditions)
         assertEquals("Soup", record.note)
-        assertEquals("Mud", record.images.single().alt)
+        // A description given on the photo itself is posted trimmed too (feed/photo-descriptions).
+        assertEquals(listOf("Mud", "Rut"), record.images.map { it.alt })
         val shown = trail.applyTo(view).conditions!!
         assertEquals(TrailCondition.MUDDY, shown.lead)
         assertEquals(1, shown.riders)
-        assertEquals(1, shown.photoCount)
+        assertEquals(2, shown.photoCount)
         assertEquals("Soup", shown.latestNote?.note)
     }
 

@@ -6,8 +6,8 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 
 /** One entry of an activity's edited media list, in order. */
 sealed interface MediaEdit {
-    /** A photo the record already has, named by its blob's CID. */
-    data class Keep(val cid: String) : MediaEdit
+    /** A photo the record already has, named by its blob's CID, with its description now ([alt]): the blob stays as it is. */
+    data class Keep(val cid: String, val alt: String?) : MediaEdit
 
     data class Add(val photo: NewPhoto) : MediaEdit
 }

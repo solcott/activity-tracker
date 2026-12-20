@@ -105,7 +105,12 @@ class ActivityManager(
             val photos =
                 edit.media.take(ActivityRecord.MAX_MEDIA).mapNotNull { change ->
                     when (change) {
-                        is MediaEdit.Keep -> have.firstOrNull { it.cid == change.cid }
+                        is MediaEdit.Keep ->
+                            have
+                                .firstOrNull { it.cid == change.cid }
+                                ?.let { kept ->
+                                    (kept as? ActivityMedia.Image)?.copy(alt = storedAlt(change.alt)) ?: kept
+                                }
                         is MediaEdit.Add -> clients.upload(change.photo, feed.heldPhotos)
                     }
                 }

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.clubDiscussionSpace
 import io.github.solcott.activitytracker.data.activity.requireClubDiscussionsFor
+import io.github.solcott.activitytracker.data.activity.storedAlt
 import io.github.solcott.activitytracker.data.activity.undoingOnFailure
 import io.github.solcott.activitytracker.data.activity.upload
 import io.github.solcott.activitytracker.data.db.AppDatabase
@@ -30,7 +31,6 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
-import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.AppViewErrors
 import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
@@ -168,7 +168,9 @@ class ClubDiscussionRepository(
         require(trimmedText == null || graphemeCount(trimmedText) <= ClubThreadRecord.MAX_TEXT_GRAPHEMES) { "The text is too long" }
         require(photos.size <= ClubThreadRecord.MAX_IMAGES) { "At most ${ClubThreadRecord.MAX_IMAGES} photos" }
         clients.requireClubDiscussionsFor(Nsid.CLUB_THREAD)
-        val images = photos.map { (photo, alt) -> clients.upload(photo, held).copy(alt = alt?.take(ActivityMedia.Image.MAX_ALT_LENGTH)) }
+        val images = photos.map { (photo, alt) ->
+            clients.upload(photo, held).copy(alt = storedAlt(alt ?: photo.alt))
+        }
         val rkey = Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.CLUB_THREAD, rkey)
         val now = clock.now()

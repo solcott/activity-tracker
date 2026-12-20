@@ -219,6 +219,44 @@ class GearRepositoryTest {
     }
 
     @Test
+    fun aPhotosDescriptionIsSavedChangedAndMovedWithIt() = runTest {
+        val repo = gear()
+        val described = NewPhoto(byteArrayOf(1, 2, 3, 4), "image/webp", 4, 3, alt = " Blue gravel bike ")
+        val item = repo.save(null, bike, Visibility.SELF, GearPhotoEdit.Replace(described))
+        send()
+        assertEquals("Blue gravel bike", item.record.photo?.alt)
+        val cid = assertNotNull(item.record.photo).image.ref.link
+
+        // A new description keeps the photo's blob, and nothing uploads again.
+        val redescribed = repo.save(item, bike, Visibility.SELF, GearPhotoEdit.Describe("Gravel bike at the trailhead"))
+        send()
+        assertEquals(1, pds.uploads)
+        assertEquals(cid, redescribed.record.photo?.image?.ref?.link)
+        assertEquals("Gravel bike at the trailhead", redescribed.record.photo?.alt)
+
+        // Moving the item takes the description with its photo; clearing it leaves none.
+        repo.save(redescribed, bike, Visibility.PUBLIC, GearPhotoEdit.Describe("  "))
+        send()
+        val stored =
+            AtJson.decodeFromJsonElement(
+                GearItemRecord.serializer(),
+                pds.stored.getValue(pds.repo).getValue("${Nsid.GEAR_ITEM}/${item.rkey}"),
+            )
+        assertEquals(cid, stored.photo?.image?.ref?.link)
+        assertNull(stored.photo?.alt)
+
+        val again = repo.save(repo.items().single(), bike, Visibility.FOLLOWERS, GearPhotoEdit.Describe("Bike"))
+        send()
+        assertEquals("Bike", again.record.photo?.alt)
+        val moved =
+            AtJson.decodeFromJsonElement(
+                GearItemRecord.serializer(),
+                pds.stored.getValue(Visibility.FOLLOWERS).getValue("${Nsid.GEAR_ITEM}/${item.rkey}"),
+            )
+        assertEquals("Bike", moved.photo?.alt)
+    }
+
+    @Test
     fun removingAPhotoDropsIt() = runTest {
         val repo = gear()
         val item = repo.save(null, bike, Visibility.SELF, GearPhotoEdit.Replace(photo))

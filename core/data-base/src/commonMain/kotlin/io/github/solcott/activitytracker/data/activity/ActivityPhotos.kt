@@ -10,18 +10,28 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
-/** A photo picked and compressed on the device ([mimeType] WebP or JPEG), not yet uploaded. */
-class NewPhoto(val bytes: ByteArray, val mimeType: String, val width: Int, val height: Int) {
+/**
+ * A photo picked and compressed on the device ([mimeType] WebP or JPEG), not yet uploaded, with the athlete's description of it ([alt],
+ * feed/photo-descriptions), which its record's image carries.
+ */
+class NewPhoto(val bytes: ByteArray, val mimeType: String, val width: Int, val height: Int, val alt: String? = null) {
     override fun equals(other: Any?): Boolean =
         this === other ||
             other is NewPhoto &&
                 bytes.contentEquals(other.bytes) &&
                 mimeType == other.mimeType &&
                 width == other.width &&
-                height == other.height
+                height == other.height &&
+                alt == other.alt
 
-    override fun hashCode(): Int = 31 * (31 * (31 * bytes.contentHashCode() + mimeType.hashCode()) + width) + height
+    override fun hashCode(): Int = 31 * (31 * (31 * (31 * bytes.contentHashCode() + mimeType.hashCode()) + width) + height) + alt.hashCode()
 }
+
+/**
+ * A photo's description as a record keeps it: trimmed, none when blank, and never longer than the lexicon's `maxLength`, which the editor's
+ * 300-character limit stays well inside (feed/photo-descriptions).
+ */
+fun storedAlt(alt: String?): String? = alt?.trim()?.take(ActivityMedia.Image.MAX_ALT_LENGTH)?.ifEmpty { null }
 
 /**
  * The bytes of photos this device uploaded this session, by blob CID, until the AppView serves them. A non-public activity's photo lives in
@@ -75,6 +85,7 @@ fun photoCid(url: String): String = url.substringBefore('?').substringBefore('#'
 suspend fun SessionClients.upload(photo: NewPhoto, held: HeldPhotos): ActivityMedia.Image =
     ActivityMedia.Image(
             image = pds.uploadBlob(photo.bytes, photo.mimeType),
+            alt = storedAlt(photo.alt),
             aspectRatio = AspectRatio(photo.width.coerceAtLeast(1), height = photo.height.coerceAtLeast(1)),
         )
         .also { held.hold(it.image.ref.link, photo) }

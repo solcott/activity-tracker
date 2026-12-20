@@ -70,7 +70,14 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
         repository()
         val discussions = discussions()
         val embed = ClubThreadEmbed.Activity(StrongRef(AtUri.of(alice, Nsid.FEED_ACTIVITY, "3kact"), Cid("bafyact")))
-        val uri = discussions.postThread(club, "  Saturday dawn patrol? ", " Who's in ", listOf(ThreadPhoto(photo, "Ridge")), embed)
+        val uri =
+            discussions.postThread(
+                club,
+                "  Saturday dawn patrol? ",
+                " Who's in ",
+                listOf(ThreadPhoto(photo, "Ridge"), ThreadPhoto(NewPhoto(byteArrayOf(9), "image/webp", 1, 1, alt = " Summit "))),
+                embed,
+            )
 
         val put = bodies("pds.test", "com.atproto.space.putRecord").single { it.str("collection") == Nsid.CLUB_THREAD }
         assertEquals(space, put.str("space"))
@@ -79,16 +86,16 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
         val record = AtJson.decodeFromJsonElement(ClubThreadRecord.serializer(), put.getValue("record"))
         assertEquals("Saturday dawn patrol?", record.title)
         assertEquals("Who's in", record.text)
-        assertEquals("Ridge", record.images?.single()?.alt)
+        assertEquals(listOf("Ridge", "Summit"), record.images?.map { it.alt })
         assertEquals(embed, record.embed)
-        assertEquals(listOf("pds.test"), calls.filter { it.second == "com.atproto.repo.uploadBlob" }.map { it.first })
+        assertEquals(listOf("pds.test", "pds.test"), calls.filter { it.second == "com.atproto.repo.uploadBlob" }.map { it.first })
         assertTrue(calls.none { it.second == "com.atproto.repo.putRecord" }, "nothing in the repo")
 
         serve(thread("3kold"))
         val shown = discussions.firstPage()
         assertEquals(listOf(uri, AtUri.of(bob.did, Nsid.CLUB_THREAD, "3kold")), shown.map { it.uri }, "the new thread first")
         assertEquals("Saturday dawn patrol?", shown.first().title)
-        assertEquals(1, shown.first().images?.size)
+        assertEquals(2, shown.first().images?.size)
         assertFalse(discussions.isNew(shown.first(), null), "the athlete's own unlisted thread isn't new to them")
 
         serve(thread(uri.rkey!!, author = alice), thread("3kold"))

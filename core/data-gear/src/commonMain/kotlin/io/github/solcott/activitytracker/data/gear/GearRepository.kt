@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.listOwn
 import io.github.solcott.activitytracker.data.activity.ownBlob
 import io.github.solcott.activitytracker.data.activity.placeOf
+import io.github.solcott.activitytracker.data.activity.storedAlt
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
@@ -88,6 +89,9 @@ data class GearItem(
 /** What a save does to an item's photo. */
 sealed interface GearPhotoEdit {
     data object Keep : GearPhotoEdit
+
+    /** Keeps the photo, its description now [alt] (feed/photo-descriptions). */
+    data class Describe(val alt: String?) : GearPhotoEdit
 
     data object Remove : GearPhotoEdit
 
@@ -238,9 +242,13 @@ class GearRepository(
                 GearPhotoEdit.Remove -> null
                 is GearPhotoEdit.Replace -> upload(photo.photo)
                 GearPhotoEdit.Keep -> existing?.record?.photo
+                is GearPhotoEdit.Describe -> existing?.record?.photo?.copy(alt = storedAlt(photo.alt))
             }
         // A kept photo moves with the item when the save is sent; its bytes are held now when they can be, so the list shows it meanwhile.
-        val photoFrom = existing?.visibility?.takeIf { it != to && photoRef != null && photo == GearPhotoEdit.Keep }
+        val photoFrom =
+            existing?.visibility?.takeIf {
+                it != to && photoRef != null && (photo == GearPhotoEdit.Keep || photo is GearPhotoEdit.Describe)
+            }
         if (photoFrom != null && photoRef != null) hold(photoRef, photoFrom)
         val saved = record.copy(photo = photoRef, mounts = endedOnRetiring(existing?.record, record))
         saves.queue(GearSavePayload(rkey, to, encode(saved), existing?.places.orEmpty().toList(), photoFrom), label = saved.name)
@@ -318,6 +326,7 @@ class GearRepository(
     private suspend fun upload(photo: NewPhoto): ActivityMedia.Image =
         ActivityMedia.Image(
                 image = clients.pds.uploadBlob(photo.bytes, photo.mimeType),
+                alt = storedAlt(photo.alt),
                 aspectRatio = AspectRatio(photo.width.coerceAtLeast(1), height = photo.height.coerceAtLeast(1)),
             )
             .also { held.hold(it.image.ref.link, photo) }

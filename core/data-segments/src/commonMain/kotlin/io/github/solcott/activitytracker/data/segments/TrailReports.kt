@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.ownBlob
 import io.github.solcott.activitytracker.data.activity.placeOf
+import io.github.solcott.activitytracker.data.activity.storedAlt
 import io.github.solcott.activitytracker.data.activity.undoingOnFailure
 import io.github.solcott.activitytracker.data.activity.upload
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -252,14 +253,14 @@ class TrailReports(
 /** Uploads a report's [photo] as a new public blob: a new one as picked, a shared one's bytes read from where its activity keeps them. */
 internal suspend fun SessionClients.uploadReportPhoto(photo: ReportPhoto, held: HeldPhotos): ActivityMedia.Image =
     when (photo) {
-        is ReportPhoto.New -> upload(photo.photo, held).copy(alt = photo.alt?.take(ActivityMedia.Image.MAX_ALT_LENGTH))
+        is ReportPhoto.New -> upload(photo.photo, held).copy(alt = storedAlt(photo.alt ?: photo.photo.alt))
         is ReportPhoto.Shared -> {
             val image = photo.image
             val place = placeOf(photo.visibility)
             val bytes = requireNotNull(ownBlob(Cid(image.image.ref.link), place)) { "That photo isn't there any more" }
             val ratio = image.aspectRatio
             upload(NewPhoto(bytes, image.image.mimeType, ratio?.width ?: 1, ratio?.height ?: 1), held)
-                .copy(alt = (photo.alt ?: image.alt)?.take(ActivityMedia.Image.MAX_ALT_LENGTH))
+                .copy(alt = storedAlt(photo.alt ?: image.alt))
         }
     }
 

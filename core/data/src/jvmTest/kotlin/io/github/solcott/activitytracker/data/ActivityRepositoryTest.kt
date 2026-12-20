@@ -583,7 +583,7 @@ class ActivityRepositoryTest {
                 title = " Blue Hole North ",
                 description = "",
                 diveSite = "Blue Hole",
-                media = listOf(MediaEdit.Keep("bafkold2"), MediaEdit.Add(newPhoto)),
+                media = listOf(MediaEdit.Keep("bafkold2", " Reef wall "), MediaEdit.Add(newPhoto)),
             ),
         )
 
@@ -599,7 +599,8 @@ class ActivityRepositoryTest {
         assertEquals(existingDive.dive?.maxDepth, record.dive?.maxDepth)
         assertEquals(
             listOf(
-                ActivityMedia.Image(photoBlob("bafkold2")),
+                // The kept photo keeps its blob and takes its new description, trimmed.
+                ActivityMedia.Image(photoBlob("bafkold2"), alt = "Reef wall"),
                 ActivityMedia.Image(photoBlob("bafkphoto1"), aspectRatio = AspectRatio(4, height = 3)),
                 ActivityMedia.Unknown(video),
             ),
@@ -666,7 +667,7 @@ class ActivityRepositoryTest {
                 description = "Hills",
                 startedAt = Instant.parse("2026-09-30T07:00:00Z"),
                 elapsed = 30.minutes,
-                photos = listOf(newPhoto, newPhoto),
+                photos = listOf(newPhoto, NewPhoto(byteArrayOf(4), "image/webp", width = 4, height = 3, alt = " Hill repeats ")),
             )
 
         repo.publish(draft)
@@ -680,6 +681,8 @@ class ActivityRepositoryTest {
             )
         assertEquals("Hills", record.description)
         assertEquals(listOf("bafkphoto1", "bafkphoto2"), record.media.orEmpty().map { it.cid })
+        // Each photo's description goes into its image, trimmed; one with none has none.
+        assertEquals(listOf(null, "Hill repeats"), record.media.orEmpty().map { (it as ActivityMedia.Image).alt })
         assertEquals(newPhoto, feed.heldPhotos["bafkphoto1"], "held until the AppView serves it")
     }
 }
