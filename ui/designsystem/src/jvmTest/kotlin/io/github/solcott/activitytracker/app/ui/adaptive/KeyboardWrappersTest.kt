@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import io.github.solcott.activitytracker.app.ui.theme.AppTheme
+import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -157,6 +160,26 @@ class KeyboardWrappersTest {
         waitForIdle()
         assertFalse(open)
         assertFalse(confirmed)
+    }
+
+    @Test
+    fun escapeRunsThePagesOwnBack() = runComposeUiTest {
+        var backs = 0
+        var root by mutableStateOf(false)
+        setContent {
+            CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Desktop, LocalIsNavRoot provides root) {
+                AppTheme(darkTheme = false) { WithEscape { AppTopBar(title = "Add activity", onBack = { backs++ }) } }
+            }
+        }
+        runOnIdle { escape.press() }
+        waitForIdle()
+        assertEquals(1, backs)
+        // A tab's root shows no back, so Escape leaves it to whatever else listens.
+        root = true
+        waitForIdle()
+        runOnIdle { escape.press() }
+        waitForIdle()
+        assertEquals(1, backs)
     }
 
     @Test

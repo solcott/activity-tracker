@@ -191,7 +191,10 @@ private fun SessionContent(
 ) {
     val circuit = sessionGraph.circuits.sessionCircuit.circuit
     val backStack = rememberSaveableBackStack(root = FeedScreen)
-    val navigator = rememberCircuitNavigator(backStack = backStack, onRootPop = { onRootPop() })
+    // Named, so Kotlin takes the overload that hears Back (desktop and web's Escape): the two-argument one installs no handler. A page's
+    // own
+    // back (AppTopBar) is added later and so heard first; this pops a page that has none.
+    val navigator = rememberCircuitNavigator(backStack = backStack, onRootPop = { onRootPop() }, enableBackHandler = true)
     // An unfinished recording of this account's, from before the app stopped, is offered back first, and one
     // still going since its session expired is shown as it is (record/gps-recording).
     LaunchedEffect(Unit) {
