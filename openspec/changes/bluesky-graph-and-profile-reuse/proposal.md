@@ -11,7 +11,7 @@ The guidelines encourage apps to build on what an account already has on the net
 - **Where they appear.** On the empty feed of a new athlete, and as a "People you follow on Bluesky" section in People (search and suggestions), until dismissed.
 - **Nothing new is stored.** The AppView keeps no copy of Bluesky follows: it answers the batch and forgets it. The client caches the list only in memory for the session.
 
-Out of scope: merging the two follow graphs, syncing profile edits either way, cross-posting activities to Bluesky (a separate product choice from the audit), reading Bluesky follows for anyone but the signed-in athlete.
+Out of scope: merging the two follow graphs, syncing profile edits either way, cross-posting activities to Bluesky (decided in `community-lexicon-reuse`), reading Bluesky follows for anyone but the signed-in athlete.
 
 ## Design round
 
