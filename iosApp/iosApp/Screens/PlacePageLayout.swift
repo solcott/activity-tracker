@@ -2,8 +2,8 @@ import SwiftUI
 
 /// What the place pages (segment, trail, dive site) share, as the shared UI's `PlacePageLayout` (ui/card-pages, DESIGN.md "Place page"):
 /// once a side pane fits (`SidePane`), the place's sign over its list in a `PlacePage.paneWidth` column beside the map, with anything
-/// `docked` under the map (the trail's profile); on a phone the map filling the page under a sheet (`MapSheetLayout`) headed by the sign,
-/// its grabber in the sign's muted ink. `lines` are the page's own lines under the sign's name (the trails a segment lies on); `list` is
+/// `docked` under the map (the trail's profile); on a phone the map filling the page under a sheet (`MapSheetLayout`) headed by the sign
+/// as a board, inset under the sheet's grabber. `lines` are the page's own lines under the sign's name (the trails a segment lies on); `list` is
 /// told whether it is beside the map, where a page may leave out what it docks there. A new `raisesSheet` (a line tapped on the map) lifts
 /// the sheet from its lowest, so the list's row for it shows.
 struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>: View {
@@ -51,12 +51,15 @@ struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>:
                     }
                 }
             } else {
-                MapSheetLayout(detent: $detent, grabberColor: PlaceSignStyle.of(sign.look).muted) { top, bottom in
+                MapSheetLayout(detent: $detent, grabberColor: nil) { top, bottom in
                     map(top, bottom)
                 } sheet: {
-                    list(false)
+                    // The first card as far under the board as the board is from the sheet's sides, not the list's own top margin.
+                    list(false).contentMargins(.top, PlaceSignStyle.boardInset, for: .scrollContent)
                 } head: {
-                    signView
+                    PlaceSignView(sign: sign, openSubtitle: openSubtitle, board: true) { lines() }
+                        .padding(.horizontal, PlaceSignStyle.boardInset)
+                        .padding(.top, PlaceSignStyle.boardTop)
                 }
             }
         }

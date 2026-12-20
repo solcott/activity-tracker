@@ -108,26 +108,23 @@ fun PlaceSignLook.colors(): PlaceSignColors =
  * badge, its original name when renamed, and its figures as Stat Blocks, each with its detail under it. [lines] are the page's own lines
  * under those (the trails a segment lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks the
  * same in a dark theme, where the paved and dive signs draw a hairline under them to part them from the sheet. With [onSubtitleClick] the
- * line under the name is a link (a route's crag, climbing/route-records).
+ * line under the name is a link (a route's crag, climbing/route-records). As a [board] (heading a phone's map sheet) it is a free-standing
+ * sign with rounded corners, inset on the sheet under its grabber, so its groove follows its own corners rather than the sheet's, and the
+ * dark theme's edge goes all the way round it; otherwise it runs edge to edge (the side pane's column).
  */
 @Composable
 fun PlaceSignView(
     sign: PlaceSign,
     modifier: Modifier = Modifier,
     onSubtitleClick: (() -> Unit)? = null,
+    board: Boolean = false,
     lines: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = sign.look.colors()
     val dark = MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE
-    val edge = colors.edge?.takeIf { dark }
-    Column(
-        modifier.fillMaxWidth().testTag(TestTags.PLACE_SIGN).background(colors.panel).drawBehind {
-            signTexture(sign.look, colors.detail)
-            edge?.let { drawLine(it, Offset(0f, size.height), Offset(size.width, size.height), HAIRLINE.toPx()) }
-        },
-    ) {
+    Column(modifier.fillMaxWidth().testTag(TestTags.PLACE_SIGN).signPanel(sign.look, colors, colors.edge?.takeIf { dark }, board)) {
         // The sign above any band, inside its padding: its marks, kicker, name and status, original name, lines and figures.
-        Column(Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = TOP, bottom = SIDE)) {
+        Column(Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = if (board) SIDE else TOP, bottom = SIDE)) {
             CompositionLocalProvider(LocalContentColor provides colors.ink) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP)) {
                     Mark(sign, colors)
@@ -436,7 +433,30 @@ private const val DIAMOND_TURN = 45f
 private const val DOUBLE_SPREAD = 0.95f
 private const val DOUBLE_SIZE = 0.9f
 
+/**
+ * The sign's panel behind its lines: its colour and texture, as a board rounded with its [edge] all the way round, or edge to edge with the
+ * edge under it.
+ */
+private fun Modifier.signPanel(look: PlaceSignLook, colors: PlaceSignColors, edge: Color?, board: Boolean): Modifier {
+    val shape = RoundedCornerShape(PLACE_SIGN_BOARD_CORNER)
+    // Only a board clips: an edge-to-edge sign's hairline straddles its bottom edge.
+    val rounded = if (board) Modifier.clip(shape).then(edge?.let { Modifier.border(HAIRLINE, it, shape) } ?: Modifier) else null
+    return then(rounded ?: Modifier).background(colors.panel).drawBehind {
+        signTexture(look, colors.detail, board)
+        if (!board) edge?.let { drawLine(it, Offset(0f, size.height), Offset(size.width, size.height), HAIRLINE.toPx()) }
+    }
+}
+
 private val SIDE: Dp = 16.dp
+
+/** A board's corner radius, which its groove is concentric with. */
+internal val PLACE_SIGN_BOARD_CORNER: Dp = 16.dp
+
+/** How far a board sits in from the sheet's sides, as the cards under it do. */
+internal val PLACE_SIGN_BOARD_INSET: Dp = 16.dp
+
+/** How far below the sheet's top edge a board starts, under the grabber. */
+internal val PLACE_SIGN_BOARD_TOP: Dp = 20.dp
 private val TOP: Dp = 24.dp
 private val MARK_GAP: Dp = 12.dp
 private val FIGURES_TOP: Dp = 12.dp

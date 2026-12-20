@@ -87,6 +87,12 @@ struct PlaceSignStyle {
     static let overheadRule = Color.white.opacity(0.14)
 
     static let side: CGFloat = 16
-    /// The top margin, which leaves room for the sheet's grabber.
+    /// The top margin of an edge-to-edge sign.
     static let top: CGFloat = 24
+    /// A board's corner radius, which its groove is concentric with.
+    static let boardCorner: CGFloat = 16
+    /// How far a board sits in from the sheet's sides, as the cards under it do.
+    static let boardInset: CGFloat = 16
+    /// How far below the sheet's top edge a board starts, under the grabber.
+    static let boardTop: CGFloat = 20
 }

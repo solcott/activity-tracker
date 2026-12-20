@@ -6,12 +6,16 @@ import SwiftUI
 /// with faint engraved contour rings and a tile holding the peak or saddle glyph over the elevation (sites/summits), or a crag sign in rust
 /// sandstone with faint cross-bedding and a cream tile holding the carabiner (a boulder field's boulder) over the grades (sites/crags), or a lap track's sign (segments/lap-tracks): tartan with white lane lines, or asphalt with a red-and-white kerb band, in the centre line's row, and a tile holding the lap oval over the lap. Then the kicker, the name (the
 /// page's heading) and the status badge, "originally" its old name when renamed, and the figures as Stat Blocks, each with its detail
-/// under it; with `openSubtitle` the line under the name opens its parent (a route's crag). `lines` are the page's own lines under the name (the trails a segment lies on), in the sign's ink. What it says and which look is Kotlin's
+/// under it; with `openSubtitle` the line under the name opens its parent (a route's crag). As a `board` (heading a phone's map sheet) it
+/// is a free-standing sign with rounded corners, inset on the sheet under its grabber, so its groove follows its own corners rather than
+/// the sheet's; otherwise it runs edge to edge (the side pane's column). `lines` are the page's own lines under the name (the trails a segment lies on), in the sign's ink. What it says and which look is Kotlin's
 /// (`PlaceSign`).
 struct PlaceSignView<Lines: View>: View {
     let sign: PlaceSign
     /// Makes the line under the name a link (a route's crag, climbing/route-records).
     var openSubtitle: (() -> Void)?
+    /// Drawn as a free-standing board with rounded corners rather than edge to edge.
+    var board = false
     @ViewBuilder var lines: Lines
     @Environment(\.colorScheme) private var colorScheme
 
@@ -20,7 +24,7 @@ struct PlaceSignView<Lines: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             body(style)
                 .padding(.horizontal, PlaceSignStyle.side)
-                .padding(.top, PlaceSignStyle.top)
+                .padding(.top, board ? PlaceSignStyle.side : PlaceSignStyle.top)
                 .padding(.bottom, PlaceSignStyle.side)
             if let warning = sign.warning { OverheadBand(warning: warning, ink: style.ink) }
         }
@@ -31,7 +35,9 @@ struct PlaceSignView<Lines: View>: View {
                 style.panel
                 switch sign.look {
                 case .Trail:
-                    RoundedRectangle(cornerRadius: 16, style: .continuous).inset(by: 6).stroke(style.detail, lineWidth: 2)
+                    // Concentric with a board's corners.
+                    RoundedRectangle(cornerRadius: PlaceSignStyle.boardCorner, style: .continuous).inset(by: 6)
+                        .stroke(style.detail, lineWidth: 2)
                 case .Paved, .Kerb:
                     VStack {
                         Rectangle().fill(style.detail).frame(height: 2).padding(.top, 4)
@@ -48,8 +54,16 @@ struct PlaceSignView<Lines: View>: View {
             }
             .clipped()
         }
-        .overlay(alignment: .bottom) {
-            if colorScheme == .dark, let edge = style.edge { Rectangle().fill(edge).frame(height: 1) }
+        .clipShape(RoundedRectangle(cornerRadius: board ? PlaceSignStyle.boardCorner : 0, style: .continuous))
+        .overlay {
+            // The paved and dive signs' edge, which parts them from a dark sheet: around a board, under an edge-to-edge sign.
+            if colorScheme == .dark, let edge = style.edge {
+                if board {
+                    RoundedRectangle(cornerRadius: PlaceSignStyle.boardCorner, style: .continuous).strokeBorder(edge, lineWidth: 1)
+                } else {
+                    Rectangle().fill(edge).frame(height: 1).frame(maxHeight: .infinity, alignment: .bottom)
+                }
+            }
         }
         .environment(\.colorScheme, .dark)
     }

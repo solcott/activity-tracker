@@ -104,11 +104,11 @@ fun rememberMapSheetState(initial: MapSheetDetent = MapSheetDetent.Middle): MapS
  * down again. [map] is given how much of its lower part the resting sheet hides, so it can frame what it shows above the sheet. The sheet
  * looks as Material's standard bottom sheet does: the theme's extra-large top corners, its container colour and elevation, and its handle.
  *
- * A place page (ui/card-pages) gives the sheet a [head], its place sign: drawn edge to edge at the sheet's top under the grabber (in
- * [grabberColor], to read on the sign), staying put while [sheet] scrolls under it, and setting the lowest height to its own unless
- * [peekHeight] says otherwise, so the sign alone shows there. Its first card marked with [mapSheetLead] sets the middle height to the head
- * and that card, with the top of whatever follows it showing (ui/card-pages); until it's laid out, or with no card marked, the middle is
- * half the space. The map always keeps at least a quarter of it.
+ * A place page (ui/card-pages) gives the sheet a [head], its place sign as a board: drawn at the sheet's top, the grabber in its top margin
+ * (in [grabberColor] when given), staying put while [sheet] scrolls under it, and setting the lowest height to its own unless [peekHeight]
+ * says otherwise, so the sign alone shows there. Its first card marked with [mapSheetLead] sets the middle height to the head and that
+ * card, with the top of whatever follows it showing (ui/card-pages); until it's laid out, or with no card marked, the middle is half the
+ * space. The map always keeps at least a quarter of it.
  *
  * A live capture screen (DESIGN.md "Live capture") sets its own heights: [peekHeight] for the lowest and [middleHeight] for the middle
  * (else half the space), and [bottom], its controls, drawn over the sheet at the bottom of the space so they stay under the thumb at every
@@ -197,8 +197,8 @@ fun MapSheetLayout(
 }
 
 /**
- * The sheet's top: the grabber alone, or [head] edge to edge with the grabber in its top margin, telling [onHeadHeight] how tall the head
- * is. A screen reader's action on the grabber calls [onGrabber].
+ * The sheet's top: the grabber alone, or [head] with the grabber in its top margin, telling [onHeadHeight] how tall the head is. A screen
+ * reader's action on the grabber calls [onGrabber].
  */
 @Composable
 private fun SheetTop(head: (@Composable () -> Unit)?, grabberColor: Color?, onHeadHeight: (Int) -> Unit, onGrabber: () -> Unit) {
@@ -224,7 +224,7 @@ private fun SheetTop(head: (@Composable () -> Unit)?, grabberColor: Color?, onHe
     if (head == null) {
         Box(grabber.padding(vertical = GRABBER_PADDING), contentAlignment = Alignment.Center) { handleBar() }
     } else {
-        // The sign under the grabber, which sits in its top margin.
+        // The head under the grabber, which sits in its top margin.
         Box(Modifier.fillMaxWidth().onSizeChanged { onHeadHeight(it.height) }) {
             head()
             Box(grabber.padding(top = HEAD_GRABBER_TOP), contentAlignment = Alignment.Center) { handleBar() }
@@ -363,5 +363,5 @@ private val GRABBER_WIDTH = 32.dp
 private val GRABBER_HEIGHT = 4.dp
 private val GRABBER_PADDING = 22.dp
 
-/** How far below the sheet's top edge the grabber sits over a [MapSheetLayout]'s head, in the top margin a place sign leaves for it. */
+/** How far below the sheet's top edge the grabber sits over a [MapSheetLayout]'s head, in the top margin it leaves for it. */
 private val HEAD_GRABBER_TOP = 8.dp
