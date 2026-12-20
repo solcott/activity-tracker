@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.activity
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.xrpc.InvalidRecordException
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.OutboxHold
@@ -115,6 +116,7 @@ class RejectedChanges(
             holdKey = holdKey,
             label = label,
             needsSignIn = lastError?.startsWith(OutboxProcessor.NEEDS_SIGN_IN_ERROR) == true,
+            invalidRecord = lastError?.startsWith(InvalidRecordException.LOCAL_INVALID_RECORD) == true,
             kind = operations.of(operation)?.changeKind ?: kindOf(collection),
             rejectedAt = Instant.fromEpochMilliseconds(rejectedAt),
             title = activity?.title,

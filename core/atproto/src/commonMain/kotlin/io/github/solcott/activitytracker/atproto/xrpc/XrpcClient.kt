@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.atproto.xrpc
 
+import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -32,7 +33,10 @@ import kotlinx.serialization.KSerializer
 /**
  * Minimal XRPC client. One instance talks to one service (a user's PDS or the AppView); auth is pluggable via [RequestAuthenticator] (DPoP
  * for the PDS, service-auth JWTs for the AppView). [onRateLimit] hears the [RateLimit] of every response that states one, success or not.
+ * [recordCheck], where given, checks every record a repo or space write carries before it's sent and sets the write's `validate`
+ * (data/record-validation); [logger] hears its refusals.
  */
+@Suppress("LongParameterList") // Every one but the first two defaulted, each a separate concern of the transport.
 class XrpcClient(
     private val http: HttpClient,
     private val serviceUrl: () -> String,
@@ -40,7 +44,11 @@ class XrpcClient(
     private val extraHeaders: Map<String, String> = emptyMap(),
     private val onRateLimit: ((RateLimit) -> Unit)? = null,
     private val clock: Clock = Clock.System,
+    private val recordCheck: RecordCheck? = null,
+    logger: Logger = Logger,
 ) {
+    private val log = logger.withTag("XrpcClient")
+
     constructor(
         http: HttpClient,
         serviceUrl: String,
@@ -73,7 +81,8 @@ class XrpcClient(
 
     /** [headers] are sent with this call only, after the client's own (e.g. [atprotoProxy]). */
     suspend fun <I, O> procedure(method: XrpcProcedure<I, O>, input: I, headers: Map<String, String> = emptyMap()): O {
-        val body = AtJson.encodeToString(method.input, input)
+        val sent = recordCheck?.gate(input, log) ?: input
+        val body = AtJson.encodeToString(method.input, sent)
         val response =
             execute(method.nsid, HttpMethod.Post) {
                 headers.forEach { (k, v) -> header(k, v) }
@@ -163,7 +172,7 @@ class XrpcBytes(val bytes: ByteArray, val contentType: String?)
  * A failed XRPC call. [rateLimit] is the limit the response stated, and [retryAfter] when a 429 said to try again; both null when the
  * server sent no such headers.
  */
-class XrpcException(
+open class XrpcException(
     val status: Int,
     val error: String,
     override val message: String?,

@@ -96,6 +96,7 @@ class SessionClients(
             authenticator = sessionManager.pdsAuthenticator,
             onRateLimit = this.pacing::heard,
             clock = clock,
+            recordCheck = LexiconRecordCheck,
         )
 
     val appView: XrpcClient =

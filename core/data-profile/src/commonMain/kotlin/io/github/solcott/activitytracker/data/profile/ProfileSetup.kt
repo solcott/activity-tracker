@@ -41,7 +41,6 @@ class ProfileSetup(
                     collection = Nsid.ACTOR_PROFILE,
                     record = AtJson.encodeToJsonElement(ProfileRecord.serializer(), ProfileRecord(createdAt = clock.now())),
                     rkey = ProfileRecord.RKEY,
-                    validate = false,
                 ),
             )
         }

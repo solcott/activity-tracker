@@ -50,8 +50,11 @@ object PutRecord {
         val collection: String,
         val rkey: String,
         val record: JsonElement,
-        /** Our lexicons are unknown to most PDSes; `false` skips schema validation there. */
-        val validate: Boolean? = false,
+        /**
+         * Left out, a PDS checks a record whose lexicon it can resolve; `false` skips that. A client's record check sets it for each write
+         * (data/record-validation).
+         */
+        val validate: Boolean? = null,
         /**
          * Compare and swap: the CID the record must have now for the write to apply, refused with [RepoErrors.INVALID_SWAP] otherwise. Left
          * out, the write applies whatever is there.
@@ -90,8 +93,11 @@ object ApplyWrites {
     data class Input(
         val repo: Did,
         val writes: List<Write>,
-        /** Our lexicons are unknown to most PDSes; `false` skips schema validation there. */
-        val validate: Boolean? = false,
+        /**
+         * Left out, a PDS checks a record whose lexicon it can resolve; `false` skips that. A client's record check sets it for each write
+         * (data/record-validation).
+         */
+        val validate: Boolean? = null,
     )
 
     /** One write; build it with [create], [update] or [delete]. */

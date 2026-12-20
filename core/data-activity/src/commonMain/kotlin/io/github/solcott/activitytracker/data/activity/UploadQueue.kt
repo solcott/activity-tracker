@@ -196,7 +196,8 @@ class UploadQueue(
         sending: String?,
     ) = run {
         val needsSignIn = refused.filter { it.needsSignIn }.mapTo(mutableSetOf()) { it.holdKey }
-        val shown = items.map { it.toItem(sending, needsSignIn) }
+        val invalid = refused.filter { it.invalidRecord }.mapTo(mutableSetOf()) { it.holdKey }
+        val shown = items.map { it.toItem(sending, needsSignIn, invalid) }
         val byId = items.zip(shown).toMap()
         val live = items.filter { it.finishedAt == null && !it.skipped }.sortedBy { it.firstWrite ?: Long.MAX_VALUE }
         val current =
@@ -243,7 +244,7 @@ class UploadQueue(
             else -> null
         }
 
-    private fun UploadItemRow.toItem(sending: String?, needsSignIn: Set<String>) =
+    private fun UploadItemRow.toItem(sending: String?, needsSignIn: Set<String>, invalid: Set<String>) =
         UploadItem(
             id = id,
             uri = rkey?.let { AtUri.of(clients.did, Nsid.FEED_ACTIVITY, it) },
@@ -258,6 +259,7 @@ class UploadQueue(
             total = totalWrites,
             finishedAt = finishedAt?.let(Instant::fromEpochMilliseconds),
             needsSignIn = rkey != null && rkey in needsSignIn && state(sending) == UploadState.Refused,
+            invalidRecord = rkey != null && rkey in invalid && state(sending) == UploadState.Refused,
         )
 
     companion object {

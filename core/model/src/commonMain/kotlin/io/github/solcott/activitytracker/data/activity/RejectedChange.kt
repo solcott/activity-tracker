@@ -23,6 +23,11 @@ data class RejectedChange(
      * queue offers that in place of Retry and Discard.
      */
     val needsSignIn: Boolean = false,
+    /**
+     * Whether the app refused it before sending, its record not matching its lexicon (data/record-validation): no server saw it, so the
+     * queue says it couldn't publish it rather than that the server refused it.
+     */
+    val invalidRecord: Boolean = false,
 ) {
     enum class Kind {
         Activity,

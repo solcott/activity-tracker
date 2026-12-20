@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.data.auth.SecretCipher
 import io.github.solcott.activitytracker.data.auth.decryptOrNull
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
+import io.github.solcott.activitytracker.data.di.LexiconRecordCheck
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -122,7 +123,7 @@ class GroupSessions(
      */
     suspend fun <T> call(club: Did, block: suspend (XrpcClient) -> T): T {
         val (manager, session) = held(club)
-        val client = XrpcClient(http, session.pdsUrl, manager.pdsAuthenticator)
+        val client = XrpcClient(http, { session.pdsUrl }, manager.pdsAuthenticator, recordCheck = LexiconRecordCheck)
         return runSuspendCatching { block(client) }
             .getOrElse { e ->
                 throw when (e) {

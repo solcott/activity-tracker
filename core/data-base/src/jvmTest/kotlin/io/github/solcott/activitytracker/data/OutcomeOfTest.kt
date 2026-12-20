@@ -1,7 +1,10 @@
 package io.github.solcott.activitytracker.data
 
 import io.github.solcott.activitytracker.atproto.oauth.OAuthServerException
+import io.github.solcott.activitytracker.atproto.xrpc.InvalidRecordException
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.lexicon.validation.RecordViolation
+import io.github.solcott.activitytracker.lexicon.validation.Rule
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.dataresult.Outcome
@@ -34,6 +37,15 @@ class OutcomeOfTest {
     @Test
     fun xrpcErrorIsApiWithItsName() = runTest {
         assertEquals(DataError.Api(listOf("No segment"), code = "NotFound"), failure(XrpcException(400, "NotFound", "No segment")))
+    }
+
+    @Test
+    fun aRecordTheAppRefusesIsAnApiErrorLikeTheServersRefusal() = runTest {
+        val violation = RecordViolation("com.example.note", "text", Rule.MaxGraphemes(300))
+        assertEquals(
+            DataError.Api(listOf(violation.toString()), code = InvalidRecordException.LOCAL_INVALID_RECORD),
+            failure(InvalidRecordException(violation)),
+        )
     }
 
     @Test

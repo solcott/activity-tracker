@@ -28,6 +28,8 @@ data class UploadItem(
      * so it offers that in place of Send again and Cancel.
      */
     val needsSignIn: Boolean = false,
+    /** Refused by the app before sending ([RejectedChange.invalidRecord], data/record-validation): it says it couldn't publish it. */
+    val invalidRecord: Boolean = false,
 ) {
     /** Waiting and refused items can be cancelled; once a write of it is sent or sending, an activity can't (data/upload-queue). */
     val cancellable: Boolean

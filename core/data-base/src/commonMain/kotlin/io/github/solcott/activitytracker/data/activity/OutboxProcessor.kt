@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.activity
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.xrpc.InvalidRecordException
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.db.AppDatabase
@@ -196,10 +197,16 @@ class OutboxProcessor(
 
     /**
      * What a rejected write keeps as its error. A refusal for a scope the session wasn't granted is kept as needing sign-in
-     * (auth/permission-sets): retried when a session starts ([RejectedChanges.retryNeedingSignIn]), never discarded on its own.
+     * (auth/permission-sets): retried when a session starts ([RejectedChanges.retryNeedingSignIn]), never discarded on its own. A record
+     * the app's own check refused before sending (data/record-validation) starts with [InvalidRecordException.LOCAL_INVALID_RECORD]; its
+     * error names the collection, path and rule, never a value.
      */
     private fun rejection(e: Throwable, error: String): String =
-        if (e is XrpcException && e.error == SpaceErrors.SCOPE_MISSING) "$NEEDS_SIGN_IN_ERROR: $error" else error
+        when {
+            e is InvalidRecordException -> "${InvalidRecordException.LOCAL_INVALID_RECORD}: $error"
+            e is XrpcException && e.error == SpaceErrors.SCOPE_MISSING -> "$NEEDS_SIGN_IN_ERROR: $error"
+            else -> error
+        }
 
     /**
      * Whether a bulk write may go now: imports not paused by the athlete, no bulk pause, and each limit the PDS stated has a tenth left or
