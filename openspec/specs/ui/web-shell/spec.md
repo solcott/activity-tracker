@@ -274,3 +274,10 @@ Every page of the web app SHALL tell search engines not to index it (`noindex`),
 #### Scenario: Crawler
 - **WHEN** a search engine fetches a link to alice's Public ride
 - **THEN** the page it gets says `noindex`
+
+### Requirement: The web app works from the keyboard
+Beyond its focus rings, the web app SHALL meet `ui/accessibility`'s keyboard requirement on every page: Tab reaches the header, the page's controls in reading order and the footer, Enter and Space act, and Escape closes what is open.
+
+#### Scenario: Tabbing a page
+- **WHEN** someone signed in presses Tab repeatedly from the top of the feed
+- **THEN** focus moves through the header, each card's controls in reading order and the footer, ringed each time
