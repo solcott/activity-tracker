@@ -22,7 +22,10 @@ struct PostPage: View {
                 }
             }
         }
-        .pageTitle(Text(PostPageTexts.shared.title))
+        .pageTitle(Text(PostPageTexts.shared.title)) {
+            // Share in the bar (ui/share-link); the post's own Report stays on its card.
+            ShareLinkButton(link: state.notFound ? nil : state.page?.shareLink)
+        }
         .quoteSheet(state.page?.quote)
     }
 

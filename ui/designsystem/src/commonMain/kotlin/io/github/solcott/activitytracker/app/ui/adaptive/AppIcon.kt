@@ -75,6 +75,8 @@ enum class AppIcon(
     Ungroup(MaterialIcons.CallSplit, "arrow.branch"),
     Trim(MaterialIcons.ContentCut, "scissors"),
     Export(Icons.Filled.Share, "square.and.arrow.up"),
+    /** Share a page's link (ui/share-link): the system share sheet on phones, Copy link on desktop and web. */
+    Share(Icons.Filled.Share, "square.and.arrow.up"),
     Close(Icons.Filled.Close, "xmark"),
     /** A row's handle for dragging it to a new place in a list, as iOS draws one in edit mode. */
     DragHandle(MaterialIcons.DragHandle, "line.3.horizontal"),

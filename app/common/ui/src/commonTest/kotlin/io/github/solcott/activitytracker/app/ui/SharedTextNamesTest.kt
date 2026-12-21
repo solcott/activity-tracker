@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.ui
 
 import io.github.solcott.activitytracker.app.ChangeTexts
 import io.github.solcott.activitytracker.app.FailureReason
+import io.github.solcott.activitytracker.app.ShareTexts
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.CardPreviewCharts
 import io.github.solcott.activitytracker.app.activitylist.CardPreviews
@@ -247,6 +248,7 @@ class SharedTextNamesTest {
                 listOf(false, true).map { VisibilityTexts.lockedNote(VisibilityFields(canChoose = false, spacesUnsupported = it)) } +
                 NameScope.entries.map(MapBrowseTexts::scope) +
                 listOf(MapBrowseTexts.searchEverywhere, MapBrowseTexts.locating) +
+                listOf(ShareTexts.share, ShareTexts.copyLink, ShareTexts.copied) +
                 listOf(CreatePlaceTexts.nameTitle, CreatePlaceTexts.unnamed, CreatePlaceTexts.visibilityTitle, CreatePlaceTexts.limitLine) +
                 listOf(false, true).map(CreatePlaceTexts::publish) +
                 listOf(false, true).flatMap { touch -> listOf(false, true).map { MapBrowseTexts.rowAction(it, touch) } } +

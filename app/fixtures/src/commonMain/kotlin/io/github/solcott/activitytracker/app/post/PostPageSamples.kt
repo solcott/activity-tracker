@@ -32,6 +32,7 @@ object PostPageSamples {
             val bobs = fakeComment("3kc2", fakeProfileBasic(Fixed.BOB), "Exactly why I proposed it.")
             return PostPage(
                 post = post,
+                shareLink = Fixed.shareLink(post.uri.value),
                 comments =
                     CommentsPreview.of(
                         post.commentCount,

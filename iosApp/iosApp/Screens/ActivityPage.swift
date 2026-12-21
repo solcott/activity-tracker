@@ -38,6 +38,8 @@ struct ActivityPage: View {
             titleShown: shown
         ) {
             if let page {
+                // Share before the page's menu (ui/share-link).
+                ShareLinkButton(link: page.shareLink)
                 ActivityPageMenu(page: page, exporting: $exporting)
             }
         }

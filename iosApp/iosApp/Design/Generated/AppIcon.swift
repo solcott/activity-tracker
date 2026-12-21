@@ -31,6 +31,7 @@ enum AppIcon: CaseIterable {
     case ungroup
     case trim
     case export
+    case share
     case close
     case dragHandle
     case location
@@ -107,6 +108,7 @@ enum AppIcon: CaseIterable {
         case .ungroup: "arrow.branch"
         case .trim: "scissors"
         case .export: "square.and.arrow.up"
+        case .share: "square.and.arrow.up"
         case .close: "xmark"
         case .dragHandle: "line.3.horizontal"
         case .location: "location"

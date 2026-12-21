@@ -55,6 +55,7 @@ typealias CircuitUiState = ExportedKotlinPackages.com.slack.circuit.runtime.Circ
 typealias TextFieldPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.textfield
 typealias KotlinTextFieldState = TextFieldPackage.TextFieldState
 typealias FailureReason = ExportedKotlinPackages.io.github.solcott.activitytracker.app.FailureReason
+typealias ShareTexts = ExportedKotlinPackages.io.github.solcott.activitytracker.app.ShareTexts
 typealias LoginPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.login
 typealias LoginScreen = LoginPackage.LoginScreen
 typealias LoginState = LoginPackage.LoginState

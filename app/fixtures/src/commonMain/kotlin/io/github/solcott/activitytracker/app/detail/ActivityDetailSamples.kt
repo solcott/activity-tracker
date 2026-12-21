@@ -50,6 +50,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
+@Suppress("LargeClass") // One sample per state of the activity page, the busiest in the app, as the screenshot and UI tests need them.
 object ActivityDetailSamples {
     val activity: ActivityView = fakeActivity(record = fakeActivityRecord(device = "Garmin Edge 840"))
 
@@ -59,6 +60,7 @@ object ActivityDetailSamples {
             val comment = fakeComment()
             return ActivityDetailPage(
                 activity = activity,
+                shareLink = Fixed.shareLink(activity.uri.value),
                 comments =
                     CommentsPreview.of(
                         activity.commentCount,

@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.CountTap
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.SignInCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
@@ -61,6 +62,7 @@ fun PostPageUi(state: PostPageState, modifier: Modifier = Modifier) {
         listState = listState,
         verticalPadding = 12.dp,
         notFound = if (state.notFound) stringResource(Res.string.post_unavailable) else null,
+        actions = { ShareLinkAction(page?.shareLink) },
     ) { loaded ->
         pageItems(state, loaded, retry)
     }

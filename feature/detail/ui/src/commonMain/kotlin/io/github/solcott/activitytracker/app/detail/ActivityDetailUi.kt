@@ -66,6 +66,7 @@ import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
 import io.github.solcott.activitytracker.app.ui.MediaMosaicUi
 import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -118,6 +119,8 @@ fun ActivityDetailUi(state: ActivityDetailState, modifier: Modifier = Modifier) 
                 subtitle = state.content.data?.takeIf { it.signedOut != null }?.let { ActivityPageTexts.byline(it.activity).string() },
                 actions = {
                     val loaded = state.content.data
+                    // Share before the page's menu (ui/share-link).
+                    ShareLinkAction(loaded?.shareLink)
                     loaded?.let { ManageMenu(it) }
                     if (loaded != null && ActivityPageTexts.offersReport(loaded)) OthersActivityMenu(loaded)
                 },
