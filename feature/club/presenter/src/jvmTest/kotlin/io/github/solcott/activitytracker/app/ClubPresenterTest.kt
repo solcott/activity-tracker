@@ -4597,7 +4597,11 @@ class ClubPresenterTest {
             awaitUntil { it.statusSheet?.closed == true }.statusSheet!!.eventSink(TrailStatusEvent.SetScheduled(true))
             val on = awaitUntil { it.statusSheet?.showsSchedule == true }.statusSheet!!
             assertFalse(on.showsReopens, "Ends says when it reopens")
-            on.eventSink(TrailStatusEvent.ScheduleTimeChanged(end = true, minuteOfDay = on.startsMinute))
+            // Ends defaults to two hours on, the next day after 10 PM: put it on the start's day first so the end equals the start.
+            on.eventSink(TrailStatusEvent.ScheduleDateChanged(end = true, date = checkNotNull(on.startsOn)))
+            awaitUntil { it.statusSheet?.endsOn == on.startsOn }
+                .statusSheet!!
+                .eventSink(TrailStatusEvent.ScheduleTimeChanged(end = true, minuteOfDay = on.startsMinute))
             val held = awaitUntil { it.statusSheet?.scheduleHeld != null }.statusSheet!!
             assertEquals(AppText.named("steward_schedule_held"), held.scheduleHeld)
             assertFalse(held.canPost)
