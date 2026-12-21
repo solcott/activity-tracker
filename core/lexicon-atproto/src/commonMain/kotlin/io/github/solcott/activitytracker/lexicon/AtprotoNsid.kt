@@ -29,6 +29,12 @@ object AtprotoNsid {
      */
     const val BSKY_GRAPH_VERIFICATION = "app.bsky.graph.verification"
 
+    /**
+     * Bluesky's public typeahead search, which a client calls on Bluesky's public AppView only after the person chose to search all Bluesky
+     * accounts at sign-in (auth/handle-typeahead). The AppView never calls it.
+     */
+    const val BSKY_SEARCH_ACTORS_TYPEAHEAD = "app.bsky.actor.searchActorsTypeahead"
+
     /** Bluesky's rich text facet, which a club thread's text uses for links and tags. Not ours: its features keep Bluesky's names. */
     const val BSKY_RICHTEXT_FACET = "app.bsky.richtext.facet"
 

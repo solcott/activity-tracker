@@ -16,7 +16,8 @@
     "app.bsky.richtext.facet": "io.github.solcott.activitytracker.lexicon.app.RichTextFacet",
     "org.atgrp.internal.defs#actorView": "io.github.solcott.activitytracker.lexicon.atgrp.AtgrpActorView",
     "org.atgrp.internal.defs#modRecordView": "io.github.solcott.activitytracker.lexicon.atgrp.ModRecordView",
-    "com.atproto.label.defs#selfLabels": "kotlinx.serialization.json.JsonObject"
+    "com.atproto.label.defs#selfLabels": "kotlinx.serialization.json.JsonObject",
+    "app.bsky.actor.defs#profileViewBasic": "io.github.solcott.activitytracker.lexicon.app.BskyActorSuggestion"
   },
   "packages": {
     "app.bsky": "io.github.solcott.activitytracker.lexicon.app",
@@ -406,6 +407,16 @@
     "app.bsky.actor.profile": {
       "exclude": true,
       "reason": "The AppView reads only an athlete's self-labels from its raw JSON (profile/signed-out-visibility), so no Kotlin type mirrors it."
+    },
+    "app.bsky.actor.searchActorsTypeahead": {
+      "kotlin": "BskySearchActorsTypeahead",
+      "reason": "Named for its namespace, beside our own actor.searchActorsTypeahead in the same package.",
+      "fields": {
+        "params.term": {
+          "unread": true,
+          "reason": "Deprecated upstream for q; we never send it."
+        }
+      }
     },
     "app.bsky.graph.block": {
       "kotlin": "BskyBlockRecord",
