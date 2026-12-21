@@ -170,6 +170,26 @@ class PostsTest : PostTestBase() {
         assertTrue(profilePosts(alice, null).isEmpty())
     }
 
+    /**
+     * A signed-out profile's Posts tab (profile/signed-out-profile): Public posts alone, none of an opted-out author's or a taken-down one.
+     */
+    @Test
+    fun signedOutOnlyServedPublicPostsList() {
+        aliceProposes()
+        share()
+        propose(name = "Lower Wiggly", rkey = "3kq")
+        share(tier = Visibility.FOLLOWERS, rkey = "3kq")
+        assertEquals(listOf(postUri()), profilePosts(alice, null).map { it.uri.value })
+
+        commit(alice, Nsid.ACTOR_PROFILE, "self", """{"displayName":"a","hideWhenSignedOut":true}""")
+        assertTrue(runCatching { profilePosts(alice, null) }.getOrDefault(emptyList()).isEmpty(), "opted out")
+        commit(alice, Nsid.ACTOR_PROFILE, "self", """{"displayName":"a"}""")
+        assertEquals(1, profilePosts(alice, null).size, "shown again")
+
+        label(postUri(), "!takedown")
+        assertTrue(profilePosts(alice, null).isEmpty(), "taken down")
+    }
+
     @Test
     fun aMutualsPostNeedsAFollowBack() {
         aliceProposes()

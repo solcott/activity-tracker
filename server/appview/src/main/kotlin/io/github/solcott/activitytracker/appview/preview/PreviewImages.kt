@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
+import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -35,10 +36,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The drawn preview images (feed/link-previews): `/preview/site.png`, and a profile's, an activity's and a segment's card. Each request
- * builds its card from the view the XRPC query serves a viewer who isn't signed in, so a subject that stops being served answers 404 at
- * once, whatever is cached; only the drawing is kept, in memory, keyed by everything the card shows (an activity's or segment's text and
- * served line, a profile's name, handle and avatar CID), so a change draws a new one.
+ * The drawn preview images (feed/link-previews): `/preview/site.png`, and a profile's, an activity's, a segment's and a trail's card. Each
+ * request builds its card from the view the XRPC query serves a viewer who isn't signed in, so a subject that stops being served answers
+ * 404 at once, whatever is cached; only the drawing is kept, in memory, keyed by everything the card shows (an activity's or segment's text
+ * and served line, a profile's name, handle and avatar CID), so a change draws a new one.
  */
 @Suppress("LongParameterList") // The views, the drawer, avatars, sport names and the two dispatchers tests replace.
 internal class PreviewImages(
@@ -62,14 +63,20 @@ internal class PreviewImages(
             when {
                 subject == listOf("site") -> Keyed(PreviewCard.Site, PreviewCard.Site)
                 subject.size == 2 && subject[0] == "profile" && did(subject[1]) -> runSuspendCatching { profile(subject[1]) }.getOrNull()
-                subject.size == 3 && subject[0] == "activity" && did(subject[1]) && rkey(subject[2]) ->
-                    runSuspendCatching { activity(subject[1], subject[2]) }.getOrNull()
-                subject.size == 3 && subject[0] == "segment" && did(subject[1]) && rkey(subject[2]) ->
-                    runSuspendCatching { segment(subject[1], subject[2]) }.getOrNull()
+                subject.size == 3 && did(subject[1]) && rkey(subject[2]) -> record(subject[0], subject[1], subject[2])
                 else -> null
             } ?: return null
         return drawn.getOrFetch(card.key) { withContext(drawing) { cards.png(card.card) } }
     }
+
+    /** The card of a record path's [kind] (an activity, a segment, a trail), or null for any other kind or what isn't served. */
+    private suspend fun record(kind: String, did: String, rkey: String): Keyed? =
+        when (kind) {
+            "activity" -> runSuspendCatching { activity(did, rkey) }.getOrNull()
+            "segment" -> runSuspendCatching { segment(did, rkey) }.getOrNull()
+            "trail" -> runSuspendCatching { trail(did, rkey) }.getOrNull()
+            else -> null
+        }
 
     /** A card and what identifies its drawing: the card itself, or for a profile what it was drawn from. */
     private data class Keyed(val card: PreviewCard, val key: Any)
@@ -153,6 +160,27 @@ internal class PreviewImages(
                 stats = stats,
                 lines = listOf(line).filter { it.size >= 2 },
                 icon = SportIconNames.of(ActivityType(segment.record.sport)),
+            )
+        return Keyed(card, card)
+    }
+
+    /** A trail's route card: its served pieces, its length and how many segment groups lie on it, as the signed-out Trail page lists. */
+    private suspend fun trail(did: String, rkey: String): Keyed {
+        val path = segments.path(null, GetPath.Params(uri = AtUri.of(Did(did), Nsid.FEED_PATH, rkey))).path
+        val sport = path.sports.firstOrNull()
+        val kind = PreviewTexts.pathKind(path.kind)
+        val stats =
+            listOfNotNull(
+                path.lengthMeters.takeIf { it > 0 }?.let { CardStat(PreviewTexts.distance(it), "Distance") },
+                path.groupCount.takeIf { it > 0 }?.let { CardStat(it.toString(), if (it == 1) "Segment" else "Segments") },
+            )
+        val card =
+            PreviewCard.Route(
+                title = path.name,
+                byline = sport?.let { "${names.segmentSport(it)} ${kind.lowercase()}" } ?: kind,
+                stats = stats,
+                lines = path.lines.mapNotNull(SegmentGeometry::decodePolyline).filter { it.size >= 2 },
+                icon = SportIconNames.of(ActivityType(sport ?: "hike")),
             )
         return Keyed(card, card)
     }

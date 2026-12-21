@@ -139,6 +139,26 @@ class SegmentLeaderboardsTest : SegmentTestBase() {
         assertNull(leader.viewer, "hidden from her own board too")
     }
 
+    /** A signed-out segment or trail page (segments/signed-out-segment-pages) ranks only what a stranger may see. */
+    @Test
+    fun signedOutBoardsAndTrailLeadersRankPublicEffortsOfServedAthletes() = testApplication {
+        start()
+        trail()
+        segment("3ks", did = carol)
+        effort(alice, "3ka", speed = 9.0, tier = Visibility.FOLLOWERS)
+        effort(bob, "3kb", speed = 8.0)
+        effort(dave, "3kd", speed = 5.0)
+        follow(carol, alice)
+        commit(bob, Nsid.ACTOR_PROFILE, "self", """{"displayName":"b","hideWhenSignedOut":true}""")
+        matchActive()
+
+        assertEquals(listOf(dave to 1), client.board().entries.places, "Alice's is Followers, Bob opted out")
+        val leader = client.leaders().getValue(segmentUri("3ks", carol))
+        assertEquals(dave, leader.leader.athlete.did.value)
+        assertNull(leader.viewer)
+        assertEquals(listOf(alice to 1, bob to 2, dave to 3), client.board(carol).entries.places, "signed in, nothing changes")
+    }
+
     @Test
     fun aProposedSegmentOnATrailHasNoLeader() = testApplication {
         start()
@@ -489,6 +509,34 @@ class SegmentLeaderboardsTest : SegmentTestBase() {
         runBlocking { LabelStore(db, labeler, null).apply(labeler, 1, listOf(testLabel(labeler, alice, "!takedown"))) }
 
         assertEquals(listOf(bob), client.board(carol).entries.map { it.athlete.did.value })
+    }
+
+    @Test
+    fun signedOutBoardsDropWhoKeepsOffAndTakenDownEfforts() = testApplication {
+        val labeler = "did:plc:labeler"
+        application { appView(config.copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test")), db, verifier) }
+        startApplication()
+        segment("3ks", did = carol)
+        effort(alice, "3ka", speed = 9.0)
+        effort(bob, "3kb", speed = 8.0)
+        effort(dave, "3kd", speed = 6.0)
+        effort(dave, "3ke", speed = 5.0)
+        spaceWrite(
+            self(alice),
+            Nsid.ACTOR_SEGMENT_PREFS,
+            "self",
+            """{"matching":true,"hideFromLeaderboards":true,"updatedAt":"2026-10-15T12:00:00Z"}""",
+        )
+        matchActive()
+        runBlocking {
+            LabelStore(db, labeler, null)
+                .apply(labeler, 1, listOf(testLabel(labeler, bob, "!takedown"), testLabel(labeler, activityUri("3kd", dave), "!takedown")))
+        }
+
+        // Alice keeps off leaderboards, bob's account and dave's fastest activity are taken down: signed out, dave's next best alone.
+        assertEquals(listOf(dave to 1), client.board().entries.places)
+        assertEquals(activityUri("3ke", dave), client.board().entries.single().effort.activity.value)
+        assertNull(client.board().viewer)
     }
 
     @Test

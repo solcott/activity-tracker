@@ -25,6 +25,10 @@ import kotlin.test.assertTrue
 class PreviewRoutesTest : PostTestBase() {
     private val publicUrl = "http://localhost:8081"
 
+    private companion object {
+        const val PHOTO_CID = "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
+    }
+
     private fun ApplicationTestBuilder.start() {
         // The labeler `label` writes as, trusted as the app's own.
         application { appView(config.copy(labeler = AppViewConfig.Labeler("did:plc:labeler", "http://labeler.test")), db, verifier) }
@@ -135,6 +139,61 @@ class PreviewRoutesTest : PostTestBase() {
         assertEquals("Trail 214", meta["og:title"])
         assertTrue(meta.getValue("og:description").startsWith("Ride segment · "), meta["og:description"])
         assertEquals("$publicUrl/segment/$importer/3ks", meta["og:url"])
+    }
+
+    /** The importer's trail along the segment's line, with an official photo when [photo]. */
+    private fun trail(photo: Boolean = false) =
+        commit(
+            importer,
+            Nsid.FEED_PATH,
+            "anns",
+            """{"name":"Ann's","kind":"trail","lines":["${lineOf(straight)}"],"source":"osm","license":"ODbL-1.0",""" +
+                (if (!photo) ""
+                else
+                    """"photo":{"image":{"${'$'}type":"blob","ref":{"${'$'}link":"$PHOTO_CID"},"mimeType":"image/jpeg","size":412000},""" +
+                        """"alt":"Ann's in spring","aspectRatio":{"width":2000,"height":1500},""" +
+                        """"attribution":"Draper City GIS Division","license":"CC-BY-4.0"},""") +
+                """"createdAt":"2026-10-01T00:00:00Z"}""",
+        )
+
+    @Test
+    fun aTrailPreviewsItsNameAndRouteCard() = testApplication {
+        commit(importer, Nsid.ACTOR_PROFILE, "self", """{"displayName":"Trails"}""")
+        activeSegment()
+        trail()
+        start()
+        val (response, meta) = page("/trail/importer.test/anns")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("Ann&#39;s", meta["og:title"])
+        assertTrue(
+            meta.getValue("og:description").contains(" · ") && meta.getValue("og:description").contains(" km"),
+            meta["og:description"],
+        )
+        assertEquals("$publicUrl/trail/$importer/anns", meta["og:url"], "written with the DID")
+        assertTrue(meta.getValue("og:image").startsWith("$publicUrl/preview/trail/$importer/anns.png"), meta["og:image"])
+        assertPng(png("/preview/trail/$importer/anns.png"))
+    }
+
+    @Test
+    fun aTrailWithAnOfficialPhotoShowsIt() = testApplication {
+        activeSegment()
+        trail(photo = true)
+        start()
+        val meta = page("/trail/$importer/anns").second
+        assertTrue(meta.getValue("og:image").contains(PHOTO_CID), meta["og:image"])
+        assertEquals("Ann&#39;s in spring", meta["og:image:alt"])
+    }
+
+    @Test
+    fun aTrailThatIsntServedGetsTheSiteCardAndNoImage() = testApplication {
+        activeSegment()
+        trail()
+        start()
+        label("at://$importer/${Nsid.FEED_PATH}/anns", "!takedown")
+        assertSiteCard(page("/trail/$importer/anns").second, "/trail/$importer/anns")
+        assertEquals(HttpStatusCode.NotFound, png("/preview/trail/$importer/anns.png").status)
+        assertSiteCard(page("/trail/$importer/missing").second, "/trail/$importer/missing")
+        assertEquals(HttpStatusCode.NotFound, png("/preview/trail/$importer/missing.png").status)
     }
 
     // ---------------------------------------------------------------- Images

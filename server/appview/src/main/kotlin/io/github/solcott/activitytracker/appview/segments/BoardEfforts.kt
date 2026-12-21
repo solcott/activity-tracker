@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.api.TierTests
 import io.github.solcott.activitytracker.appview.api.accountInactive
 import io.github.solcott.activitytracker.appview.api.admitsBySets
 import io.github.solcott.activitytracker.appview.api.labelledUntil
+import io.github.solcott.activitytracker.appview.api.signedOutHidden
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.CourseBoardHolds
@@ -174,14 +175,16 @@ internal fun JdbcTransaction.refreshBoardEffortsLabelled(subjects: Collection<St
 /**
  * Rows of `segment_board_efforts` [viewer] may see: each row's level read as its tier by the tier rule `visibleTo` reads its sets with
  * ([admitsBySets]: the athlete; an effective follower; one followed back too; nothing across a block), and nothing withheld at [now] but
- * their own. Signed out, public rows not withheld. The same rule as `Place.usesVisibleTo` gives over the source tables, since admission is
- * downward closed and [narrowestTier] keeps the narrower of the two tiers it checks.
+ * their own. Signed out, public rows not withheld, of athletes who haven't opted out ([signedOutHidden]). The same rule as
+ * `Place.usesVisibleTo` gives over the source tables, since admission is downward closed and [narrowestTier] keeps the narrower of the two
+ * tiers it checks.
  */
 internal fun boardRowsVisibleTo(viewer: Did?, now: Long = System.currentTimeMillis()): Op<Boolean> {
     val tier = SegmentBoardEfforts.tier
     val author = SegmentBoardEfforts.authorDid
     val open = SegmentBoardEfforts.withheldUntil.isNull() or (SegmentBoardEfforts.withheldUntil lessEq now)
-    if (viewer == null) return (tier eq TIER_PUBLIC) and open
+    // Signed out, an athlete who opted out of being shown then is on no board, so ranks count without them (profile/signed-out-visibility).
+    if (viewer == null) return (tier eq TIER_PUBLIC) and open and not(signedOutHidden(author))
     val levels = TierTests(tier eq TIER_PUBLIC, tier eq TIER_FOLLOWERS, tier eq TIER_MUTUALS)
     return admitsBySets(viewer.value, levels, author) and (open or (author eq viewer.value))
 }

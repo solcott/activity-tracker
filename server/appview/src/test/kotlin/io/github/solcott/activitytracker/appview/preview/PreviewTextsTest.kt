@@ -80,6 +80,17 @@ class PreviewTextsTest {
     }
 
     @Test
+    fun `a trail`() {
+        val text = PreviewTexts.trail("Ann's", "Trail", "Hike", 6_200, 4)
+        assertEquals("Ann's", text.title)
+        assertEquals("Hike trail · 6.2 km · 4 segments", text.description)
+        assertEquals("Route of Ann's: Hike trail · 6.2 km · 4 segments", text.imageAlt)
+        assertEquals("Road · 1 segment", PreviewTexts.trail("Old Mill", "Road", null, 0, 1).description, "no sport, no length")
+        assertEquals("Paddle river · 3 km", PreviewTexts.trail("Lower Gorge", "River", "Paddle", 3_000, 0).description)
+        assertEquals("Trail", PreviewTexts.pathKind("bridleway"), "an unknown kind reads as a trail")
+    }
+
+    @Test
     fun `long text is cut at a word with an ellipsis`() {
         val long = (1..80).joinToString(" ") { "word$it" }
         val cut = PreviewTexts.cut(long)

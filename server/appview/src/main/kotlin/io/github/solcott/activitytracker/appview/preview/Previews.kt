@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
+import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -64,6 +65,7 @@ internal class Previews(
             is PreviewPath.Activity -> activity(path.actor, path.rkey)
             is PreviewPath.Post -> post(path.actor, path.rkey)
             is PreviewPath.Segment -> segment(path.did, path.rkey)
+            is PreviewPath.Trail -> trail(path.actor, path.rkey)
         }
 
     private val siteImage =
@@ -118,6 +120,26 @@ internal class Previews(
         return Preview(text, image, PreviewPage.Kind.ARTICLE, "/segment/${served.authority}/${served.rkey}")
     }
 
+    private suspend fun trail(actor: String, rkey: String): Preview {
+        // A trail is the segment importer's, the same for every viewer (segments/segment-paths): its DID needs no profile behind it.
+        val did = if (actor.startsWith("did:")) Did(actor) else didOf(actor)
+        val path = segments.path(null, GetPath.Params(uri = AtUri.of(did, Nsid.FEED_PATH, rkey))).path
+        val text =
+            PreviewTexts.trail(
+                name = path.name,
+                kind = PreviewTexts.pathKind(path.kind),
+                sport = path.sports.firstOrNull()?.let(names::segmentSport),
+                distanceMeters = path.lengthMeters,
+                segments = path.groupCount,
+            )
+        // Its official photo when it has one (segments/path-media), else its route card.
+        val photo = path.photo?.image
+        val image =
+            photo?.let(::photoImage)?.copy(alt = photo.alt?.trim()?.takeIf { it.isNotEmpty() } ?: "Photo of ${path.name}")
+                ?: card("/preview/trail/$did/$rkey.png", path.cid.value, text.imageAlt)
+        return Preview(text, image, PreviewPage.Kind.ARTICLE, "/trail/$did/$rkey")
+    }
+
     /** A drawn card at [path] on this host, its URL changing with [version] so a crawler fetches it again after a change. */
     private fun card(path: String, version: String?, alt: String): PreviewImage {
         val query = version?.let { "?v=" + Integer.toHexString(it.hashCode()) }.orEmpty()
@@ -164,7 +186,8 @@ internal fun Route.linkPreviewRoutes(
 }
 
 /**
- * The shareable paths' preview pages (feed/link-previews); anything under `/profile/` or `/segment/` that isn't one gets the site's card.
+ * The shareable paths' preview pages (feed/link-previews); anything under `/profile/`, `/segment/` or `/trail/` that isn't one gets the
+ * site's card.
  */
 internal fun Route.previewRoutes(previews: Previews) {
     val answer: suspend RoutingContext.() -> Unit = {
@@ -175,6 +198,7 @@ internal fun Route.previewRoutes(previews: Previews) {
     }
     get("/profile/{rest...}", answer)
     get("/segment/{rest...}", answer)
+    get("/trail/{rest...}", answer)
 }
 
 /** How long a preview page may be kept: a subject that stops being served stops showing within it. */

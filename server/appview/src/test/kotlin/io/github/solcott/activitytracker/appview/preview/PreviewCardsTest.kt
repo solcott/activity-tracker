@@ -62,6 +62,16 @@ class PreviewCardsTest {
             icon = "fitness_center",
         )
 
+    /** A trail's card: its pieces as served, its length and its segment count (segments/signed-out-segment-pages). */
+    private val trail =
+        PreviewCard.Route(
+            title = "Ann's",
+            byline = "Hike trail",
+            stats = listOf(CardStat("6.2 km", "Distance"), CardStat("4", "Segments")),
+            lines = listOf(loop(1_200.0, from = 0.0, turns = 0.45), loop(1_200.0, from = 0.5, turns = 0.3)),
+            icon = "hiking",
+        )
+
     private fun avatar(): BufferedImage =
         BufferedImage(400, 300, BufferedImage.TYPE_INT_RGB).apply {
             val g = createGraphics()
@@ -75,6 +85,8 @@ class PreviewCardsTest {
     @Test fun aRide() = golden("ride", ride)
 
     @Test fun aRunWithHiddenEndsAndAGap() = golden("run", run)
+
+    @Test fun aTrailsRouteCard() = golden("trail", trail)
 
     @Test fun aStrengthSessionDrawsItsIcon() = golden("strength", strength)
 

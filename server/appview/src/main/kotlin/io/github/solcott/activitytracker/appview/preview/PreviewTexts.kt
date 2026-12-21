@@ -86,6 +86,33 @@ internal object PreviewTexts {
         return PreviewText(name, cut(description), cut("Route of $name: $description"))
     }
 
+    /**
+     * A trail, road or river: its name, and "{sport} {kind} · {distance} · {n} segments", the sport its first one in the app's order, each
+     * figure left out when it has none.
+     */
+    fun trail(name: String, kind: String, sport: String?, distanceMeters: Long?, segments: Int?): PreviewText {
+        val what = sport?.let { "$it ${kind.lowercase(Locale.ENGLISH)}" } ?: kind
+        val description =
+            listOfNotNull(
+                    what,
+                    distanceMeters?.takeIf { it > 0 }?.let(::distance),
+                    segments?.takeIf { it > 0 }?.let(::segmentCount),
+                )
+                .joinToString(SEPARATOR)
+        return PreviewText(name, cut(description), cut("Route of $name: $description"))
+    }
+
+    /** A path kind's word: "Road", "River", else "Trail" (an open enum). */
+    fun pathKind(kind: String): String =
+        when (kind) {
+            "road" -> "Road"
+            "river" -> "River"
+            else -> "Trail"
+        }
+
+    /** "1 segment", "4 segments". */
+    fun segmentCount(count: Int): String = if (count == 1) "1 segment" else "$count segments"
+
     /** Kilometres to one decimal, trimmed: "12.4 km", "10 km". */
     fun distance(meters: Long): String = "${decimal("#,##0.#").format(meters / METERS_PER_KM)} km"
 
