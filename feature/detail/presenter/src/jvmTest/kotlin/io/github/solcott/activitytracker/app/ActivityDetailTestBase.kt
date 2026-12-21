@@ -47,6 +47,7 @@ open class ActivityDetailTestBase : ActivityTestBase() {
             r.groups,
             r.races,
             r.auth,
+            shareLinks = TEST_SHARE_LINKS,
         )
     }
 

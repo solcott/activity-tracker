@@ -8,6 +8,7 @@ import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.rememberSignedOutComments
+import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.login.LoginScreen
 import io.github.solcott.activitytracker.app.login.SignInAsk
 import io.github.solcott.activitytracker.app.login.SignInAsks
@@ -41,6 +42,7 @@ fun SharedActivityPresenter(
     navigator: Navigator,
     appView: AnonymousAppView,
     asks: SignInAsks,
+    shareLinks: ShareLinks,
 ): ActivityDetailState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
@@ -90,6 +92,7 @@ fun SharedActivityPresenter(
     val page = shown?.let {
         ActivityDetailPage(
             activity = it,
+            shareLink = shareLinks.of(ActivityDetailScreen(it.uri.value)),
             comments =
                 CommentsPreview.of(it.commentCount, comments.threads, emptyList(), SignedOutViewer.NO_ONE, loading = comments.loading) {
                     ask(SignInReason.Comment, false)

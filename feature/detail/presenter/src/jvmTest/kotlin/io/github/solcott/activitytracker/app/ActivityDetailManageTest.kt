@@ -230,6 +230,7 @@ class ActivityDetailManageTest {
                 segmentsOf(clients).let { OwnGroups(it.groups, it.store) },
                 RaceOptInRepository(clients, writer, Clock.System),
                 testAuthRepository(sessions, db, http),
+                shareLinks = TEST_SHARE_LINKS,
             )
         }
     }

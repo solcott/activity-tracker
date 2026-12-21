@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.interactions.rememberComments
 import io.github.solcott.activitytracker.app.interactions.rememberLikesList
 import io.github.solcott.activitytracker.app.interactions.rememberRepostsList
 import io.github.solcott.activitytracker.app.isNotFound
+import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
@@ -61,6 +62,7 @@ fun PostPagePresenter(
     blocks: BlockRepository,
     reports: ReportRepository,
     quotes: QuotePosts,
+    shareLinks: ShareLinks,
 ): PostPageState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
@@ -118,6 +120,7 @@ fun PostPagePresenter(
     val page = post?.let {
         PostPage(
             post = it,
+            shareLink = shareLinks.of(PostPageScreen(it.uri.value)),
             comments =
                 CommentsPreview.of(
                     it.commentCount,

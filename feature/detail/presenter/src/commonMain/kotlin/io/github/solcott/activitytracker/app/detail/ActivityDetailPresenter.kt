@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.app.interactions.rememberComments
 import io.github.solcott.activitytracker.app.interactions.rememberLikesList
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
@@ -110,6 +111,7 @@ fun ActivityDetailPresenter(
     groups: OwnGroups,
     races: RaceOptInRepository,
     auth: AuthRepository,
+    shareLinks: ShareLinks,
 ): ActivityDetailState {
     val uri = AtUri(screen.uri)
     var likeError by remember { mutableStateOf<UiError?>(null) }
@@ -297,6 +299,7 @@ fun ActivityDetailPresenter(
     val page = shown?.let {
         ActivityDetailPage(
             activity = it,
+            shareLink = shareLinks.of(ActivityDetailScreen(it.uri.value)),
             comments =
                 CommentsPreview.of(
                     it.commentCount,

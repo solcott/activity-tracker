@@ -55,6 +55,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             val loaded = awaitLoaded()
@@ -97,6 +98,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             val loaded = awaitLoaded()
@@ -132,6 +134,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             val loaded = awaitLoaded()
@@ -167,6 +170,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.ToggleLikesList)
@@ -204,6 +208,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.ToggleLikesList)
@@ -239,6 +244,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             var state = awaitLoaded()
@@ -276,6 +282,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             var state = awaitLoaded()
@@ -310,6 +317,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             assertNull(awaitLoaded().charts)

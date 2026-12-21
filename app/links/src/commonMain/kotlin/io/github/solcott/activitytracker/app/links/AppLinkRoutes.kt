@@ -308,6 +308,16 @@ object AppLinkRoutes {
             else -> null
         }
 
+    /**
+     * The link Share hands on for [screen] (ui/share-link): its canonical path on [host], the AppView's public host, as
+     * `https://<host><path>`; null with no https host or for a screen no link opens. Pass a screen built from the served view's AT-URI,
+     * which names the DID, so a page opened from a handle shares the same link as one opened from the DID.
+     */
+    fun shareUrl(screen: Screen, host: String?): String? {
+        if (host.isNullOrBlank()) return null
+        return linkOf(screen)?.let { "https://$host${it.path}" }
+    }
+
     /** [screen]'s canonical link, or null for a screen no link opens ([excluded]) or one holding a URI of another collection. */
     @Suppress("CyclomaticComplexMethod", "LongMethod") // One branch per screen.
     fun linkOf(screen: Screen): AppLink? =

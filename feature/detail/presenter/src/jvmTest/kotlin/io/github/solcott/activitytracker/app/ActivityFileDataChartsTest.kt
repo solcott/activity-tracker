@@ -45,6 +45,7 @@ class ActivityFileDataChartsTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             var state = awaitLoaded()

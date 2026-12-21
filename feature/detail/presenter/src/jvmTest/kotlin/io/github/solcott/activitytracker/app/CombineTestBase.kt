@@ -372,6 +372,7 @@ open class CombineTestBase {
                 g.groups,
                 g.races,
                 g.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }
     }

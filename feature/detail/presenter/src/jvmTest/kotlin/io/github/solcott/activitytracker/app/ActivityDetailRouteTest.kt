@@ -182,6 +182,7 @@ class ActivityDetailRouteTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.OpenMap)

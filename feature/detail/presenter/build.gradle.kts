@@ -3,6 +3,8 @@ plugins { id("activitytracker.feature.presenter") }
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            // The link Share hands on (ui/share-link).
+            implementation(projects.appLinks)
             // Screens the activity opens: its club event, its comments, editing, gear, adding people, the route map and gallery, profiles,
             // adding a
             // recording, segments

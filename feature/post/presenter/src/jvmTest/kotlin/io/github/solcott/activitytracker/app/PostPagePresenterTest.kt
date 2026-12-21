@@ -57,7 +57,18 @@ class PostPagePresenterTest : ActivityTestBase() {
             """"viewer":{${if (liked) """"like":"at://did:plc:alice/${Nsid.FEED_LIKE}/3klike"""" else ""}}}"""
 
     private fun presenterOf(r: Repos, navigator: FakeNavigator = FakeNavigator(screen)): @Composable () -> PostPageState = {
-        PostPagePresenter(screen, navigator, r.feed, r.activities, r.profiles, r.names, r.blocks, r.reports, r.quotes)
+        PostPagePresenter(
+            screen,
+            navigator,
+            r.feed,
+            r.activities,
+            r.profiles,
+            r.names,
+            r.blocks,
+            r.reports,
+            r.quotes,
+            shareLinks = TEST_SHARE_LINKS,
+        )
     }
 
     private suspend fun app.cash.turbine.ReceiveTurbine<PostPageState>.awaitPage(done: (PostPage) -> Boolean = { true }): PostPage =
@@ -277,6 +288,7 @@ class PostPagePresenterTest : ActivityTestBase() {
                 r.blocks,
                 r.reports,
                 r.quotes,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             val state = awaitUntil { it.content.data != null }

@@ -96,9 +96,11 @@ class SharedPostPresenterTest {
     @Test
     fun aPublicPostShowsWithEveryActAskingToSignIn() = runTest {
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SharedPostPresenter(screen, navigator, appView, asks) }) {
+        presenterTestOf({ SharedPostPresenter(screen, navigator, appView, asks, shareLinks = TEST_SHARE_LINKS) }) {
             val state = awaitUntil { it.content.data != null }
             val page = state.content.data!!
+            val at = page.post.uri
+            assertEquals("https://appview.test/profile/${at.authority}/post/${at.rkey}", page.shareLink)
             assertEquals(SignedOutViewer("Alice Reyes"), page.signedOut)
             assertNull(page.likesList)
             state.eventSink(PostPageEvent.Post(PostEvent.Like(page.post)))
@@ -122,7 +124,7 @@ class SharedPostPresenterTest {
     fun aPostNotServedSignedOutOpensTheFrontPage() = runTest {
         answer = "missing"
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SharedPostPresenter(screen, navigator, appView, asks) }) {
+        presenterTestOf({ SharedPostPresenter(screen, navigator, appView, asks, shareLinks = TEST_SHARE_LINKS) }) {
             assertEquals(LoginScreen, navigator.awaitResetRoot().newRoot)
             cancelAndIgnoreRemainingEvents()
         }
@@ -132,7 +134,7 @@ class SharedPostPresenterTest {
     fun aFailureShowsRetryNotSignIn() = runTest {
         answer = "broken"
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SharedPostPresenter(screen, navigator, appView, asks) }) {
+        presenterTestOf({ SharedPostPresenter(screen, navigator, appView, asks, shareLinks = TEST_SHARE_LINKS) }) {
             val failed = awaitUntil { it.content.status is LoadStatus.Failed }
             answer = "found"
             failed.eventSink(PostPageEvent.Retry)

@@ -60,6 +60,7 @@ class ActivityDetailSegmentsTest : ActivityDetailTestBase() {
                 r.groups,
                 r.races,
                 r.auth,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }) {
             val state = awaitUntil { s -> s.loaded()?.let(ready) == true }.page()!!

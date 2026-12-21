@@ -112,9 +112,12 @@ class SharedActivityPresenterTest {
 
     @Test
     fun aPublicRideShowsWithoutAnythingOfASession() = runTest {
-        presenterTestOf({ SharedActivityPresenter(screen, FakeNavigator(screen), appView, asks) }) {
+        presenterTestOf({ SharedActivityPresenter(screen, FakeNavigator(screen), appView, asks, shareLinks = TEST_SHARE_LINKS) }) {
             val page = awaitPage()
             assertEquals(uri, page.activity.uri)
+            // Signed-out pages share too (ui/share-link): the canonical link on the AppView's host.
+            val at = page.activity.uri
+            assertEquals("https://appview.test/profile/${at.authority}/activity/${at.rkey}", page.shareLink)
             assertEquals(SignedOutViewer("Alice Reyes"), page.signedOut)
             assertEquals(SignedOutViewer.NO_ONE, page.viewerDid)
             assertFalse(page.isOwn)
@@ -133,7 +136,7 @@ class SharedActivityPresenterTest {
     @Test
     fun everyActAsksToSignInWithWhy() = runTest {
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SharedActivityPresenter(screen, navigator, appView, asks) }) {
+        presenterTestOf({ SharedActivityPresenter(screen, navigator, appView, asks, shareLinks = TEST_SHARE_LINKS) }) {
             val page = awaitPage()
             page.eventSink(ActivityDetailEvent.ToggleLike)
             navigator.awaitAsked()
@@ -159,7 +162,7 @@ class SharedActivityPresenterTest {
         answer = "missing"
         asks.ask = SignInAsk(SignInReason.Like)
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SharedActivityPresenter(screen, navigator, appView, asks) }) {
+        presenterTestOf({ SharedActivityPresenter(screen, navigator, appView, asks, shareLinks = TEST_SHARE_LINKS) }) {
             assertEquals(LoginScreen, navigator.awaitResetRoot().newRoot)
             // The front page names the link alone, as for any link waiting for sign-in.
             assertNull(asks.ask)
@@ -171,7 +174,7 @@ class SharedActivityPresenterTest {
     fun aFailureShowsRetryNotSignIn() = runTest {
         answer = "broken"
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SharedActivityPresenter(screen, navigator, appView, asks) }) {
+        presenterTestOf({ SharedActivityPresenter(screen, navigator, appView, asks, shareLinks = TEST_SHARE_LINKS) }) {
             val failed = awaitUntil { it.content.status is LoadStatus.Failed }
             answer = "found"
             failed.eventSink(ActivityDetailEvent.Retry)

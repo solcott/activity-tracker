@@ -197,6 +197,11 @@ data class ActivityDetailPage(
     val canChooseRace: Boolean = true,
     /** Why the last race choice failed, other than the session's scope. */
     val raceError: UiError? = null,
+    /**
+     * The link Share hands on (ui/share-link): the activity's canonical path on the AppView's public host, named by DID; null when the
+     * build has no https link host, and then the page offers no Share.
+     */
+    val shareLink: String? = null,
 ) {
     /** The Race cards the page shows (segments/race-boards): only on the athlete's own activity, whatever was served. */
     val shownRaces: ImmutableList<ActivityRaceCard>

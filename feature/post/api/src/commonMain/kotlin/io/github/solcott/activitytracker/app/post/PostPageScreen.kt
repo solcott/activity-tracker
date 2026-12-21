@@ -66,6 +66,11 @@ data class PostPage(
     val quote: QuoteFields = QuoteFields(),
     /** Set when no one is signed in (feed/signed-out-pages): every act asks them to sign in, and the page shows a card that does. */
     val signedOut: SignedOutViewer? = null,
+    /**
+     * The link Share hands on (ui/share-link): the post's canonical path on the AppView's public host, named by DID; null when the build
+     * has no https link host, and then the page offers no Share.
+     */
+    val shareLink: String? = null,
 ) {
     /** Show likes is offered: someone liked it, or the list is shown. */
     val showsLikesToggle: Boolean
