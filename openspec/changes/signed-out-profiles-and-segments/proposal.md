@@ -8,7 +8,6 @@
 
 - **A profile opens signed out on the web** (`/profile/{actor}`). It shows:
   - the athlete's heading (avatar, name, handle, bio) and their follower and following counts;
-  - their Public totals: this year's distance, time and count, and records, all from Public activities only;
   - their Public activities and Public posts, paged, as the signed-out activity and post pages draw them.
 
   Everything the profile shows only to followers or to the athlete waits for sign-in: other tabs (goals, gear, the calendar) and the follow lists. An athlete who opted out (`profile/signed-out-visibility`), isn't served or is taken down gets the shared-link notice, as an activity does today.
@@ -34,7 +33,7 @@ Yes. The signed-out heading and sign-in card for each of the three pages, and ho
 
 ## Decisions
 
-- **The signed-out profile shows Public totals** (this year's distance, time and count, and records). They are worked out from the athlete's Public activities alone, never from the mixed-tier stats a signed-in viewer sees, so they can read lower than those.
+- **The signed-out profile matches the signed-in one** (decided 2026-12-21). It adds no year totals or records: the signed-in profile shows neither and the AppView serves neither, so the signed-out page shows nothing a signed-in stranger wouldn't. Year totals could come later, for both pages, as a change of their own.
 - **A signed-out segment shows no Mayor.** A Mayor worked out from Public efforts alone could name someone other than the signed-in Mayor, so the signed-out boards row leaves the Mayor out.
 
 ## Capabilities
@@ -45,7 +44,7 @@ Yes. The signed-out heading and sign-in card for each of the three pages, and ho
 
 ### Modified Capabilities
 - `feed/signed-out-pages`: the fallback and sign-in card cover the new pages; the list of pages that open signed out grows.
-- `feed/link-previews`: trails get a preview (if `shareable-link-previews` is archived first; otherwise that change takes it).
+- `feed/link-previews`: trails get a preview.
 - `ui/share-link`: Share on profiles, segments and trails.
 
 ## Impact
@@ -56,4 +55,4 @@ Yes. The signed-out heading and sign-in card for each of the three pages, and ho
   - add privacy catalogue entries;
   - add tests for opt-outs, takedowns and keep-off-leaderboards.
 - **Web client:** signed-out presenters or modes for the profile, segment and trail pages, reading without a session as `SharedActivityPresenter` does, and `:app-links` routing those paths to them while signed out.
-- **Depends on** `shareable-link-previews` for Share and previews, and can land before or after it.
+- **Builds on** `shareable-link-previews` (archived 2026-12-21), whose Share action and preview pages it extends.
