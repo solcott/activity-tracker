@@ -36,10 +36,26 @@ class LoginTextNamesTest {
                     SignedOutTexts.line,
                     SignedOutTexts.signIn,
                     SignedOutTexts.createAccount,
-                )
+                ) +
+                suggestionTexts
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
+
+    private val suggestionTexts: List<AppText> =
+        listOf(
+            HandleSuggestionTexts.device,
+            HandleSuggestionTexts.appView,
+            HandleSuggestionTexts.bluesky,
+            HandleSuggestionTexts.forget(HandleSuggestion("did:plc:alice", "alice.test", null, null, HandleSuggestion.Source.Device)),
+            HandleSuggestionTexts.offer,
+            HandleSuggestionTexts.offerExplain,
+            HandleSuggestionTexts.searchBluesky,
+            HandleSuggestionTexts.notNow,
+            HandleSuggestionTexts.blueskyOn,
+            HandleSuggestionTexts.turnOff,
+            HandleSuggestionTexts.handleMissing,
+        ) + SuggestionStatus.entries.mapNotNull(HandleSuggestionTexts::status)
 
     private val reasons =
         listOf(SignInReason.Like, SignInReason.Comment, SignInReason.Repost, SignInReason.MoreFrom("alice"), SignInReason.Open)

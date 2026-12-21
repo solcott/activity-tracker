@@ -4,7 +4,9 @@ import SwiftUI
 /// (ui/ios-native-shell). The wordmark in ink and the headline, then one card, the three numbered promises or the one notice that says
 /// why the athlete is here (`LoginState.notice`); and pinned at the bottom, above the keyboard, the handle field, a failure under it,
 /// Sign in (or the waiting line with Cancel, or progress) and "New to ATProto? Create an account". The card scrolls above the bottom part,
-/// so a notice never moves the field. Create an account opens as a sheet (`CreateAccountView`) while the state holds one.
+/// so a notice never moves the field. While the field has the keyboard, the accounts it suggests take the card's place, held down over
+/// the field (auth/handle-typeahead, `HandleSuggestionsCard`). Create an account opens as a sheet (`CreateAccountView`) while the state
+/// holds one.
 struct LoginView: View {
     let state: LoginState
     /// The handle as typed, held here so Sign in can follow it. It starts on the state's field and the field moves it when the
@@ -38,30 +40,59 @@ struct LoginView: View {
         }
     }
 
-    /// The wordmark, the headline and the one card.
-    private var top: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(.appName)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                Text(LoginTexts.shared.headline(compact: sizeClass == .compact))
-                    .font(.title2.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.top, 4)
-                if let notice = state.notice {
-                    NoticeCard(title: LoginTexts.shared.noticeTitle(notice: notice), line: LoginTexts.shared.noticeLine(notice: notice))
-                } else {
-                    promises
+    /// The wordmark, the headline and the one card: the promises or the notice, scrolling above the field; or, while they show, the
+    /// suggestions, held down over the field. As on a phone's shared sign-in (`SuggestionsOverField`), the header stays over the
+    /// suggestions only while both fit; otherwise the card has the room alone and scrolls its rows inside it, so nothing scrolls up under
+    /// the status bar.
+    @ViewBuilder private var top: some View {
+        if state.suggestions.shown {
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 16) {
+                    header
+                    Spacer(minLength: 0)
+                    HandleSuggestionsCard(suggestions: state.suggestions)
                 }
+                ScrollView {
+                    HandleSuggestionsCard(suggestions: state.suggestions)
+                }
+                .defaultScrollAnchor(.bottom)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
+                .clipped()
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .readableColumn()
             .padding(.top, 16)
             .padding(.bottom, 8)
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    header
+                    if let notice = state.notice {
+                        NoticeCard(title: LoginTexts.shared.noticeTitle(notice: notice), line: LoginTexts.shared.noticeLine(notice: notice))
+                    } else {
+                        promises
+                    }
+                }
+                .readableColumn()
+                .padding(.top, 16)
+                .padding(.bottom, 8)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// The wordmark in ink and the headline.
+    @ViewBuilder private var header: some View {
+        Text(.appName)
+            .font(.headline)
+            .foregroundStyle(.primary)
+        Text(LoginTexts.shared.headline(compact: sizeClass == .compact))
+            .font(.title2.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 4)
     }
 
     /// The three numbered promises, one card of rows: a grey numeral disc, a semibold title and a muted line, with More where it has
@@ -96,13 +127,18 @@ struct LoginView: View {
                 model: handle,
                 state: state.handle,
                 options: TextFieldOptions(
-                    keyboard: .URL, capitalization: .never, autocorrection: false, contentType: .username, submitLabel: .go
+                    keyboard: .URL, capitalization: .never, autocorrection: false, contentType: .username, submitLabel: .go,
+                    onFocusChange: { state.suggestions.eventSink(HandleSuggestionsEvent.Focus(focused: $0)) }
                 ),
                 onSubmit: submit
             )
             .disabled(state.busy)
             if let failed = state.status as? AuthStatus.Failed {
                 ErrorMessage(text: AppStrings.string(LoginTexts.shared.failure(status: failed)), layout: .row)
+                    .font(.subheadline)
+            } else if state.handleMissing {
+                // A full-looking handle that names no account, checked as typing paused (design D6).
+                ErrorMessage(text: AppStrings.string(HandleSuggestionTexts.shared.handleMissing), layout: .row)
                     .font(.subheadline)
             }
             action

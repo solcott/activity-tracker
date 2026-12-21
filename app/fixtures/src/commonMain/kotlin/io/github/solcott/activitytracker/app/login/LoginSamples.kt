@@ -34,7 +34,51 @@ object LoginSamples {
                 "signUpFailed" to state(AuthStatus.Failed(AuthStatus.Stage.FinishSignUp), handle = ""),
                 "permissionsFailed" to state(AuthStatus.Failed(AuthStatus.Stage.LoadPermissions, host = "bsky.social")),
                 "shared" to state(AuthStatus.Idle, handle = "").copy(shared = SharedPage.Activity),
+                "suggestionsDevice" to state(AuthStatus.Idle, handle = "").copy(suggestions = deviceSuggestions),
+                "suggestionsTyped" to state(AuthStatus.Idle, handle = "al").copy(suggestions = typedSuggestions),
+                "suggestionsExplaining" to
+                    state(AuthStatus.Idle, handle = "carol")
+                        .copy(
+                            suggestions =
+                                HandleSuggestions(shown = true, offer = BlueskyOffer.Explaining, status = SuggestionStatus.NoMatches),
+                        ),
+                "suggestionsBluesky" to
+                    state(AuthStatus.Idle, handle = "carol")
+                        .copy(
+                            suggestions = HandleSuggestions(shown = true, bluesky = persistentListOf(carol), offer = BlueskyOffer.On),
+                        ),
+                "suggestionsLoading" to
+                    state(AuthStatus.Idle, handle = "zz")
+                        .copy(
+                            suggestions = HandleSuggestions(shown = true, offer = BlueskyOffer.Offer, status = SuggestionStatus.Loading),
+                        ),
+                "suggestionsUnavailable" to
+                    state(AuthStatus.Idle, handle = "alice.test")
+                        .copy(
+                            suggestions =
+                                HandleSuggestions(shown = true, offer = BlueskyOffer.Offer, status = SuggestionStatus.Unavailable),
+                        ),
+                "suggestionsNone" to
+                    state(AuthStatus.Idle, handle = "zzq")
+                        .copy(
+                            suggestions = HandleSuggestions(shown = true, offer = BlueskyOffer.Offer, status = SuggestionStatus.NoMatches),
+                        ),
+                "handleMissing" to state(AuthStatus.Idle, handle = "alcie.test").copy(handleMissing = true),
             )
+
+    private val alice = HandleSuggestion("did:plc:alice", "alice.test", "Alice Rivera", null, HandleSuggestion.Source.Device)
+    private val bob = HandleSuggestion("did:plc:bob", "bob.test", null, null, HandleSuggestion.Source.Device)
+    private val alan = HandleSuggestion("did:plc:alan", "alan.test", "Alan Park", null, HandleSuggestion.Source.AppView)
+    private val carol = HandleSuggestion("did:plc:carol", "carol.bsky.social", "Carol", null, HandleSuggestion.Source.Bluesky)
+
+    /** The field focused while empty: this device's accounts alone. */
+    val deviceSuggestions: HandleSuggestions
+        get() = HandleSuggestions(shown = true, device = persistentListOf(alice, bob))
+
+    /** `al` typed: this device's match, the AppView's, and the offer to search Bluesky. */
+    val typedSuggestions: HandleSuggestions
+        get() =
+            HandleSuggestions(shown = true, device = persistentListOf(alice), appView = persistentListOf(alan), offer = BlueskyOffer.Offer)
 }
 
 /** The Create an account page's states (auth/create-account): its hosts as their checks find them, and Another host. */

@@ -61,6 +61,11 @@ typealias LoginState = LoginPackage.LoginState
 typealias LoginEvent = LoginPackage.LoginEvent
 typealias LoginNotice = LoginPackage.LoginNotice
 typealias LoginPromise = LoginPackage.LoginPromise
+// The accounts sign-in's field suggests (auth/handle-typeahead).
+typealias HandleSuggestions = LoginPackage.HandleSuggestions
+typealias HandleSuggestion = LoginPackage.HandleSuggestion
+typealias HandleSuggestionsEvent = LoginPackage.HandleSuggestionsEvent
+typealias HandleSuggestionTexts = LoginPackage.HandleSuggestionTexts
 // Create an account (auth/create-account), the sheet over sign-in, and the hosts it lists.
 typealias CreateAccountState = LoginPackage.CreateAccountState
 typealias CreateAccountEvent = LoginPackage.CreateAccountEvent

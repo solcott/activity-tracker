@@ -2,159 +2,33 @@ package io.github.solcott.activitytracker.app
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.app.login.CreateAccountEvent
 import io.github.solcott.activitytracker.app.login.Expiry
 import io.github.solcott.activitytracker.app.login.LoginEvent
 import io.github.solcott.activitytracker.app.login.LoginNotice
-import io.github.solcott.activitytracker.app.login.LoginPresenter
 import io.github.solcott.activitytracker.app.login.SharedPage
 import io.github.solcott.activitytracker.app.login.SignInAsk
 import io.github.solcott.activitytracker.app.login.SignInReason
-import io.github.solcott.activitytracker.app.login.SnapshotSignInAsks
-import io.github.solcott.activitytracker.app.login.WaitingLinks
-import io.github.solcott.activitytracker.atproto.AtprotoConfig
-import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
-import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
-import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
-import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
-import io.github.solcott.activitytracker.coroutines.runSuspendCatching
-import io.github.solcott.activitytracker.data.appLoopback
-import io.github.solcott.activitytracker.data.auth.AuthBrowser
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator
-import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.data.auth.EndedSession
 import io.github.solcott.activitytracker.data.auth.HostCheck
-import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.PrivateData
-import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
-import io.github.solcott.activitytracker.data.auth.SignUpHostChecker
 import io.github.solcott.activitytracker.data.auth.SignUpMethod
-import io.github.solcott.activitytracker.data.auth.testAccountCleanups
-import io.github.solcott.activitytracker.data.clubs.testClubSessions
-import io.github.solcott.activitytracker.data.clubs.testClubSignIns
-import io.github.solcott.activitytracker.data.db.inMemoryDatabase
-import io.github.solcott.activitytracker.data.export.testDataExports
-import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
-import io.github.solcott.activitytracker.location.ActivityRecorder
-import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.RecordingState
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
-class LoginPresenterTest {
-    private val opened = mutableListOf<String>()
-    private val resolvedHandles = mutableListOf<String?>()
-    private val metadataRequests = mutableListOf<String>()
-
-    /** Sign-ups started: each asks the host's protected-resource metadata once; the host checks' requests are counted out. */
-    private var checkRequests = 0
-
-    private fun signUpStarts() = metadataRequests.size - checkRequests
-
-    // Every network call fails: handle resolution can't succeed, and a refresh is refused.
-    private val http =
-        HttpClient(
-            MockEngine { request ->
-                if (request.url.encodedPath == "/.well-known/oauth-protected-resource") metadataRequests += request.url.host
-                if (request.url.encodedPath.endsWith("/com.atproto.identity.resolveHandle")) {
-                    resolvedHandles += request.url.parameters["handle"]
-                }
-                if (request.url.encodedPath == "/oauth/token") {
-                    respond("""{"error":"invalid_grant"}""", HttpStatusCode.BadRequest, headersOf("Content-Type", "application/json"))
-                } else {
-                    respond("", HttpStatusCode.NotFound)
-                }
-            },
-        ) {
-            expectSuccess = false
-        }
-    private val db = inMemoryDatabase()
-    private val store = RoomOAuthStore(db, Clock.System, InMemorySecretCipher(), Logger)
-    private val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
-    private lateinit var manager: OAuthSessionManager
-    private lateinit var auth: AuthRepository
-
-    /** The link waiting for sign-in, as `LinkRequests` names it: snapshot state the test sets. */
-    private val waiting =
-        object : WaitingLinks {
-            override var shared: SharedPage? by mutableStateOf(null)
-        }
-
-    /** What the shared page under the front page asked for: snapshot state the test sets. */
-    private val asks = SnapshotSignInAsks()
-
-    private fun presenter(): LoginPresenter {
-        val config =
-            AtprotoConfig(
-                plcUrl = "http://localhost:2582",
-                handleResolverUrl = "http://localhost:2583",
-                appViewUrl = "http://localhost:8081",
-                appViewDid = "did:web:localhost%3A8081",
-                oauth = OAuthClientConfig.appLoopback("http://127.0.0.1:8080/"),
-            )
-        manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
-        auth =
-            AuthRepository(
-                manager,
-                db,
-                http,
-                recorder,
-                testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
-                Logger,
-            )
-        val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
-        return LoginPresenter(
-            AuthCoordinator(auth, AuthBrowser { opened += it }, setOf(testClubSignIns(db, http, config)), Logger),
-            auth,
-            recorder,
-            SignUpHostChecker(http, oauth),
-            waiting,
-            asks,
-        )
-    }
-
-    /** Alice was signed in, and her refresh was refused. */
-    private suspend fun TestScope.aliceExpired() {
-        store.saveSession(
-            OAuthSession(
-                did = Did(ALICE),
-                handle = Handle("alice.test"),
-                pdsUrl = "http://localhost:2583",
-                issuer = "http://localhost:2583",
-                tokenEndpoint = "http://localhost:2583/oauth/token",
-                accessToken = "at1",
-                refreshToken = "rt1",
-                expiresAt = null,
-                scope = "atproto",
-                dpopKey = DpopKey.generate().serialize(),
-            ),
-        )
-        manager.restore()
-        backgroundScope.launch { auth.endExpiredSessions() }
-        runSuspendCatching { manager.freshSession(forceRefresh = true) }
-        auth.lastEnd.first { it != null }
-    }
+class LoginPresenterTest : LoginPresenterTestBase() {
 
     @Test
     fun afterAnExpiryTheHandleIsFilledIn() = runTest {
@@ -470,9 +344,5 @@ class LoginPresenterTest {
             while (state.createAccount != null) state = awaitItem()
             cancelAndIgnoreRemainingEvents()
         }
-    }
-
-    private companion object {
-        const val ALICE = "did:plc:alice"
     }
 }

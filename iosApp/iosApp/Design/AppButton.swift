@@ -140,6 +140,7 @@ private struct AppButtonLabel: View {
 struct AppTextButton: View {
     private let title: Text
     private let action: () -> Void
+    private var leading = false
 
     init(_ title: LocalizedStringResource, action: @escaping () -> Void) {
         self.title = Text(title)
@@ -158,9 +159,23 @@ struct AppTextButton: View {
         self.action = action
     }
 
+    /// The same button with its words wrapping from the leading edge, as a row's text does, where the system centres a label that
+    /// wraps: the last row of sign-in's suggestions.
+    func leadingAligned() -> AppTextButton {
+        var button = self
+        button.leading = true
+        return button
+    }
+
     var body: some View {
-        Button(action: action) { title }
-            .buttonStyle(.borderless)
+        Button(action: action) {
+            if leading {
+                title.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                title
+            }
+        }
+        .buttonStyle(.borderless)
     }
 }
 

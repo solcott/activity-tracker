@@ -2,7 +2,9 @@ package io.github.solcott.activitytracker.app.ui.adaptive
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -11,13 +13,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -46,6 +56,40 @@ fun BoxScope.AppMenu(expanded: Boolean, onDismiss: () -> Unit, items: ImmutableL
         }
     }
 }
+
+/**
+ * A field's suggestions in a pop-up under it, anchored to the enclosing box: Material's dropdown that never takes focus, so typing goes on
+ * in the field while it's open and the field handles the arrow keys. A click outside leaves it open (a click on the field is outside it):
+ * the field closes it on Escape or as it loses focus. [content] draws the rows, each with [AppHighlight]'s fill.
+ */
+@Composable
+fun BoxScope.AppFieldMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // The room under the field, so a long list scrolls there rather than flipping above the field and hiding what's typed.
+    var fieldBottom by remember { mutableFloatStateOf(0f) }
+    Box(Modifier.matchParentSize().onGloballyPositioned { fieldBottom = it.boundsInWindow().bottom })
+    val density = LocalDensity.current
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val below = with(density) { (windowHeight - fieldBottom).toDp() } - FieldMenuMargin
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier = modifier.heightIn(max = below.coerceAtLeast(FieldMenuMinHeight)),
+        shape = AppMenuShape,
+        properties = PopupProperties(focusable = false, dismissOnClickOutside = false),
+        content = content,
+    )
+}
+
+/** What Material's dropdown keeps clear of the window's edge, and a little more, so a capped field menu always fits under its field. */
+private val FieldMenuMargin = 56.dp
+
+/** The least a field menu shows when the field sits near the window's foot: two rows. */
+private val FieldMenuMinHeight = 120.dp
 
 /**
  * A "…" button that opens [items] in an [AppMenu] under it: a row's, card's or page's menu of what can be done with it. [label] says to a

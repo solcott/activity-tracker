@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,13 +22,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +70,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.app_name
@@ -87,30 +101,38 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
             Modifier.fillMaxSize().safeDrawingPadding().readableWidth(LOGIN_MAX_WIDTH).padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = if (pinned) Arrangement.Top else Arrangement.Center,
         ) {
-            Column(
-                (if (pinned) Modifier.weight(1f) else Modifier)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    stringResource(Res.string.app_name),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    LoginTexts.headline(compact = pinned).string(),
-                    Modifier.semantics { heading() }.padding(top = 8.dp),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                NoticeOrPromises(state)
+            if (pinned && suggestionsInSlot(state)) {
+                SuggestionsOverField(state, Modifier.weight(1f))
+            } else {
+                Column(
+                    (if (pinned) Modifier.weight(1f) else Modifier)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    LoginHeader(compact = pinned)
+                    NoticeOrPromises(state)
+                }
             }
             SignInControls(state)
         }
     }
     state.createAccount?.let { CreateAccountSheet(it) }
+}
+
+/** The app's name over the headline, at the top of the phone's and the centred column's sign-in. */
+@Composable
+internal fun LoginHeader(compact: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            LoginTexts.headline(compact = compact).string(),
+            Modifier.semantics { heading() }.padding(top = 8.dp),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
 }
 
 /**
@@ -192,14 +214,25 @@ private fun WebSigningIn(actions: LoginShellActions?, modifier: Modifier = Modif
     }
 }
 
-/** The promises, or the one notice in their place. */
+/**
+ * The slot above the field: on a phone the handle's suggestions while they show (design D7), else the one notice, else the promises.
+ * Desktop and web show the suggestions in a menu under the field instead.
+ */
 @Composable
-private fun NoticeOrPromises(state: LoginState) {
-    when (val notice = state.notice) {
-        null -> Promises()
-        else -> AppNotice(title = LoginTexts.noticeTitle(notice).string(), line = LoginTexts.noticeLine(notice).string())
+private fun NoticeOrPromises(state: LoginState, modifier: Modifier = Modifier) {
+    val notice = state.notice
+    when {
+        suggestionsInSlot(state) -> HandleSuggestionsCard(state.suggestions, modifier)
+        notice == null -> Box(modifier) { Promises() }
+        else ->
+            AppNotice(title = LoginTexts.noticeTitle(notice).string(), line = LoginTexts.noticeLine(notice).string(), modifier = modifier)
     }
 }
+
+/** Whether the suggestions take the promises' place: on a phone, whose keyboard leaves no room for a menu under the field. */
+@Composable
+@ReadOnlyComposable
+private fun suggestionsInSlot(state: LoginState): Boolean = state.suggestions.shown && LocalUiPlatform.current.isMobile
 
 /** The web's sign-in card: Sign in, then the field, Sign in and Create an account, which the header's Sign in brings into view. */
 @Composable
@@ -251,24 +284,8 @@ private fun Promises() {
  */
 @Composable
 private fun SignInControls(state: LoginState, actions: LoginShellActions? = null) {
-    val fieldModifier =
-        if (actions != null) Modifier.focusRequester(actions.field).bringIntoViewRequester(actions.fieldInView) else Modifier
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AppTextField(
-            state = state.handle,
-            label = stringResource(Res.string.login_handle_label),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            enabled = !state.busy,
-            keyboardOptions =
-                KeyboardOptions(
-                    capitalization = KeyboardCapitalization.None,
-                    autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Go,
-                ),
-            onKeyboardAction = { state.eventSink(LoginEvent.Submit) },
-            modifier = fieldModifier.fillMaxWidth(),
-        )
+        HandleField(state, actions)
         (state.status as? AuthStatus.Failed)?.let {
             Text(LoginTexts.failure(it).string(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
@@ -312,6 +329,87 @@ private fun SignInControls(state: LoginState, actions: LoginShellActions? = null
         }
     }
 }
+
+/**
+ * The handle field, which the web shell's header Sign in focuses ([actions]), and on desktop and web the suggestions menu under it: the
+ * arrow keys move through the menu's rows, Enter picks the one they're on and Escape closes it until the next edit.
+ */
+@Composable
+private fun HandleField(state: LoginState, actions: LoginShellActions?) {
+    val fieldModifier =
+        if (actions != null) Modifier.focusRequester(actions.field).bringIntoViewRequester(actions.fieldInView) else Modifier
+    val suggestions = state.suggestions
+    val inMenu = !LocalUiPlatform.current.isMobile
+    val typed = state.handle.text.toString()
+    var dismissed by remember(typed) { mutableStateOf(false) }
+    var highlighted by remember(suggestions.rows) { mutableStateOf<Int?>(null) }
+    val menuShown = inMenu && suggestions.shown && !dismissed
+    var fieldWidth by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth()) {
+            AppTextField(
+                state = state.handle,
+                label = stringResource(Res.string.login_handle_label),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                enabled = !state.busy,
+                keyboardOptions =
+                    KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Go,
+                    ),
+                onKeyboardAction = { state.eventSink(LoginEvent.Submit) },
+                modifier =
+                    fieldModifier
+                        .fillMaxWidth()
+                        .onSizeChanged { fieldWidth = with(density) { it.width.toDp() } }
+                        .onFocusChanged { suggestions.eventSink(HandleSuggestionsEvent.Focus(it.isFocused)) }
+                        .onPreviewKeyEvent { event ->
+                            if (!menuShown || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (val move = suggestionKey(event.key, suggestions.rows.lastIndex, highlighted)) {
+                                null -> false
+                                SuggestionKey.Close -> true.also { dismissed = true }
+                                SuggestionKey.Pick -> {
+                                    val row = highlighted?.let(suggestions.rows::getOrNull) ?: return@onPreviewKeyEvent false
+                                    suggestions.eventSink(HandleSuggestionsEvent.Pick(row.handle))
+                                    true
+                                }
+                                is SuggestionKey.Move -> {
+                                    highlighted = move.to
+                                    move.handled
+                                }
+                            }
+                        },
+            )
+            if (inMenu) {
+                HandleSuggestionsMenu(state, menuShown, highlighted, onDismiss = { dismissed = true }, Modifier.width(fieldWidth))
+            }
+        }
+        // Under the field while the menu is closed; the open menu, which would cover it there, leads with it instead.
+        HandleMissingText(shown = state.handleMissing && !menuShown)
+    }
+}
+
+private sealed interface SuggestionKey {
+    data class Move(val to: Int?, val handled: Boolean) : SuggestionKey
+
+    data object Pick : SuggestionKey
+
+    data object Close : SuggestionKey
+}
+
+/** What a key pressed in the handle field does to the open suggestions menu, or null when the field keeps it. */
+private fun suggestionKey(key: Key, lastIndex: Int, highlighted: Int?): SuggestionKey? =
+    when (key) {
+        Key.DirectionDown -> SuggestionKey.Move(((highlighted ?: -1) + 1).coerceAtMost(lastIndex), handled = lastIndex >= 0)
+        Key.DirectionUp -> SuggestionKey.Move(highlighted?.minus(1)?.takeIf { it >= 0 }, handled = true)
+        Key.Enter,
+        Key.NumPadEnter -> SuggestionKey.Pick
+        Key.Escape -> SuggestionKey.Close
+        else -> null
+    }
 
 /** A phone-width form, centred, on desktop and web. */
 private val LOGIN_MAX_WIDTH = 420.dp

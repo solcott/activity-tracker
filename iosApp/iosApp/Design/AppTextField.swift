@@ -9,6 +9,8 @@ struct TextFieldOptions {
     var submitLabel: SubmitLabel = .done
     /// Whether the field takes the keyboard as it first appears (a sheet opened to write one thing: a photo's description).
     var focusesOnAppear = false
+    /// Told when the field gains or loses the keyboard (sign-in's suggestions show while its field has it).
+    var onFocusChange: ((Bool) -> Void)?
 
     /// Whether the keyboard has no Return key of its own (the number and phone pads), so the field adds a Done above it to put it
     /// away.
@@ -172,6 +174,7 @@ struct AppTextField: View {
             .onSubmit(onSubmit)
             .focused($focused)
             .onAppear { if options.focusesOnAppear { focused = true } }
+            .onChange(of: focused) { options.onFocusChange?(focused) }
             .toolbar {
                 if options.needsDoneBar && focused {
                     ToolbarItemGroup(placement: .keyboard) {

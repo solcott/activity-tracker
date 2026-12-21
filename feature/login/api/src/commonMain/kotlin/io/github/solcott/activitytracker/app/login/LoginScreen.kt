@@ -28,6 +28,10 @@ data class LoginState(
     val shared: SharedPage? = null,
     /** What the viewer tried on the shared page under this one, when they came from it (feed/signed-out-pages). */
     val reason: SignInReason? = null,
+    /** The accounts the handle field suggests (auth/handle-typeahead). */
+    val suggestions: HandleSuggestions = HandleSuggestions(),
+    /** The typed handle was checked and has no account: "No account found for that handle" shows under the field. */
+    val handleMissing: Boolean = false,
     val eventSink: (LoginEvent) -> Unit,
 ) : CircuitUiState {
     val busy: Boolean

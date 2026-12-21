@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 
 @CircuitInject(LoginScreen::class, AppScope::class)
 @Inject
+@Suppress("LongParameterList") // Sign-in, sign-up and the handle suggestions, each from what it asks.
 class LoginPresenter(
     private val coordinator: AuthCoordinator,
     private val auth: AuthRepository,
@@ -39,6 +40,7 @@ class LoginPresenter(
     private val hostChecker: SignUpHostChecker,
     private val waiting: WaitingLinks,
     private val asks: SignInAsks,
+    private val suggestionSources: HandleSuggestionSources,
 ) : Presenter<LoginState> {
     @Composable
     override fun present(): LoginState {
@@ -46,7 +48,9 @@ class LoginPresenter(
         // After an expiry or a chosen Sign in again the athlete signs back in to the same account, so its handle is filled in
         // (auth/oauth-session). After leaving, signing in again starts the account afresh, so nothing is filled in (auth/leaving).
         val left = lastEnd?.takeIf { it.reason == EndedSession.Reason.Left }
-        val handle = key(lastEnd) { rememberTextFieldState(if (left != null) "" else lastEnd?.handle?.value.orEmpty()) }
+        val prefill = if (left != null) "" else lastEnd?.handle?.value.orEmpty()
+        val handle = key(lastEnd) { rememberTextFieldState(prefill) }
+        val suggestionsHolder = rememberHandleSuggestions(handle, prefill, suggestionSources)
         val recording by recorder.state.collectAsState()
         val expired =
             lastEnd?.takeIf { it.reason == EndedSession.Reason.Expired }?.let { Expiry(recording = recording.inProgressFor(it.did.value)) }
@@ -76,6 +80,12 @@ class LoginPresenter(
             createAccount,
             shared,
             reason = ask?.reason,
+            suggestions =
+                suggestionsHolder.suggestions(active = !status.inFlight) { picked ->
+                    flights.launch(LoginEvent.Submit) { coordinator.signIn(picked.lowercase()) }
+                },
+            // A sign-in that failed says why itself (design D6).
+            handleMissing = suggestionsHolder.handleMissing && status !is AuthStatus.Failed,
         ) { event ->
             when (event) {
                 LoginEvent.Submit -> {

@@ -5,7 +5,7 @@ import Testing
 
 /// Sign-in in each of its sample states, against its references (dev/ios-snapshot-tests): the promises or the one notice, and the
 /// pinned field, failure and Sign in under them; then the expired notice at an accessibility size, and the promises with the keyboard up,
-/// drawn as the screen's height the keyboard leaves.
+/// drawn as the screen's height the keyboard leaves; and the accounts the field suggests in the card's place, in each of their states.
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct LoginSnapshotTests {
@@ -13,6 +13,8 @@ struct LoginSnapshotTests {
         "loaded", "starting", "failed", "expired", "expiredRecording", "signInAgain", "left", "waiting", "expiredFailed", "signUpFailed",
         "permissionsFailed",
         "shared",
+        "suggestionsDevice", "suggestionsTyped", "suggestionsExplaining", "suggestionsBluesky", "suggestionsLoading",
+        "suggestionsUnavailable", "suggestionsNone", "handleMissing",
     ]
 
     @Test(arguments: samples)
