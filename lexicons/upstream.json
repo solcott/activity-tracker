@@ -560,6 +560,11 @@
           "sha256": "27aef5410649c578cc39106df9b01e8ed7917425e27b01672530dce82a7b7d6f"
         },
         {
+          "from": "lexicons/app/bsky/graph/follow.json",
+          "to": "lexicons/app/bsky/graph/follow.json",
+          "sha256": "507790a01b646d511277f09385c6712b6e986b6fa8f60abd4ad2a4d9b01b0723"
+        },
+        {
           "from": "lexicons/app/bsky/graph/verification.json",
           "to": "lexicons/app/bsky/graph/verification.json",
           "sha256": "baa911bbc03cdbdf8f00d3965f51b3c9d517ba8a712fbf0a05fe65d81342b389"
@@ -575,6 +580,7 @@
           "lexicons/app/bsky/actor/profile.json",
           "lexicons/app/bsky/actor/searchActorsTypeahead.json",
           "lexicons/app/bsky/graph/block.json",
+          "lexicons/app/bsky/graph/follow.json",
           "lexicons/app/bsky/graph/verification.json",
           "lexicons/app/bsky/richtext/facet.json"
         ]

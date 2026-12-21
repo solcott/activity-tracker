@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.graph.getBlueskyMatches",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Which of up to 50 accounts, read from the requesting athlete's own app.bsky.graph.follow records, use this app (graph/bluesky-suggestions). Returns, in the order given, those with an app profile the caller is served, leaving out the caller, accounts they follow or have asked to follow, accounts blocked either way and accounts they muted. Stores nothing. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["actors"],
+        "properties": {
+          "actors": { "type": "array", "minLength": 1, "maxLength": 50, "items": { "type": "string", "format": "did" } }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["profiles"],
+          "properties": {
+            "profiles": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" } }
+          }
+        }
+      },
+      "errors": [{ "name": "InvalidRequest", "description": "More than 50 DIDs." }]
+    }
+  }
+}

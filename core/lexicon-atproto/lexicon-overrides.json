@@ -405,8 +405,42 @@
       }
     },
     "app.bsky.actor.profile": {
-      "exclude": true,
-      "reason": "The AppView reads only an athlete's self-labels from its raw JSON (profile/signed-out-visibility), so no Kotlin type mirrors it."
+      "kotlin": "BskyProfileRecord",
+      "reason": "Named for its namespace, beside our own actor.profile's ProfileRecord in the same package.",
+      "fields": {
+        "pronouns": {
+          "unread": true,
+          "reason": "Onboarding shows only the name, bio and photo; the AppView reads the self-labels from the raw JSON (profile/signed-out-visibility)."
+        },
+        "website": {
+          "unread": true,
+          "reason": "Onboarding shows only the name, bio and photo; the AppView reads the self-labels from the raw JSON (profile/signed-out-visibility)."
+        },
+        "banner": {
+          "unread": true,
+          "reason": "Onboarding shows only the name, bio and photo; the AppView reads the self-labels from the raw JSON (profile/signed-out-visibility)."
+        },
+        "labels": {
+          "unread": true,
+          "reason": "Onboarding shows only the name, bio and photo; the AppView reads the self-labels from the raw JSON (profile/signed-out-visibility)."
+        },
+        "joinedViaStarterPack": {
+          "unread": true,
+          "reason": "Onboarding shows only the name, bio and photo; the AppView reads the self-labels from the raw JSON (profile/signed-out-visibility)."
+        },
+        "pinnedPost": {
+          "unread": true,
+          "reason": "Onboarding shows only the name, bio and photo; the AppView reads the self-labels from the raw JSON (profile/signed-out-visibility)."
+        },
+        "links": {
+          "unread": true,
+          "reason": "Onboarding shows only the name, bio and photo; the AppView reads the self-labels from the raw JSON (profile/signed-out-visibility)."
+        },
+        "createdAt": {
+          "unread": true,
+          "reason": "Onboarding shows only the name, bio and photo; the AppView reads the self-labels from the raw JSON (profile/signed-out-visibility)."
+        }
+      }
     },
     "app.bsky.actor.searchActorsTypeahead": {
       "kotlin": "BskySearchActorsTypeahead",
@@ -421,6 +455,16 @@
     "app.bsky.graph.block": {
       "kotlin": "BskyBlockRecord",
       "reason": "Named for its namespace, beside our own graph.block's BlockRecord in the same package."
+    },
+    "app.bsky.graph.follow": {
+      "kotlin": "BskyFollowRecord",
+      "reason": "Named for its namespace, beside our own graph.follow's FollowRecord in the same package.",
+      "fields": {
+        "via": {
+          "unread": true,
+          "reason": "Which starter pack or list led to the follow; suggestions need only the subject."
+        }
+      }
     },
     "app.bsky.graph.verification": {
       "kotlin": "BskyVerificationRecord",

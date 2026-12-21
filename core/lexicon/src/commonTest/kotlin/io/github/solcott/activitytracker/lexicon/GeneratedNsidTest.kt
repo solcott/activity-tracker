@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetBlueskyMatches
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
@@ -179,6 +180,7 @@ class GeneratedNsidTest {
         assertEquals(Nsid.GRAPH_GET_FOLLOWS, GetFollows.method.nsid)
         assertEquals(Nsid.GRAPH_GET_FOLLOW_REQUESTS, GetFollowRequests.method.nsid)
         assertEquals(Nsid.GRAPH_GET_BLOCKS, GetBlocks.method.nsid)
+        assertEquals(Nsid.GRAPH_GET_BLUESKY_MATCHES, GetBlueskyMatches.method.nsid)
         assertEquals(Nsid.GRAPH_GET_MUTES, GetMutes.method.nsid)
     }
 
@@ -191,6 +193,7 @@ class GeneratedNsidTest {
                     Nsid.GRAPH_GET_FOLLOWS,
                     Nsid.GRAPH_GET_FOLLOW_REQUESTS,
                     Nsid.GRAPH_GET_BLOCKS,
+                    Nsid.GRAPH_GET_BLUESKY_MATCHES,
                     Nsid.GRAPH_GET_MUTES,
                 )
         names.forEach { assertEquals("${Nsid.NAMESPACE}.graph", it.substringBeforeLast('.'), it) }

@@ -19,9 +19,16 @@ object AtprotoNsid {
 
     /**
      * Bluesky's public profile record. The AppView reads only its self-labels, and only for athletes, to honour `!no-unauthenticated`
-     * (profile/signed-out-visibility); clients never write `app.bsky.*` records.
+     * (profile/signed-out-visibility); a client reads the athlete's own to start their profile from it (profile/onboarding). Clients never
+     * write `app.bsky.*` records.
      */
     const val BSKY_ACTOR_PROFILE = "app.bsky.actor.profile"
+
+    /**
+     * Bluesky's public follow record. A client lists the athlete's own to suggest whom to follow here (graph/bluesky-suggestions); the
+     * AppView never indexes it and clients never write it.
+     */
+    const val BSKY_GRAPH_FOLLOW = "app.bsky.graph.follow"
 
     /**
      * Bluesky's public verification record, in the verifier's repo. The AppView indexes it only from operator-trusted outside verifiers

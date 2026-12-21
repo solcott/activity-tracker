@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetBlueskyMatches
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
@@ -206,6 +207,7 @@ fun Route.xrpcRoutes(
     xrpcQuery(GetDiveSiteDives.method, verifier) { params, viewer -> views.diveSiteDives(viewer, params) }
     xrpcViewerQuery(SearchActors.method, verifier) { params, viewer -> search.search(viewer, params) }
     xrpcViewerQuery(CheckName.method, verifier) { params, viewer -> search.checkName(viewer, params) }
+    xrpcViewerQuery(GetBlueskyMatches.method, verifier) { params, viewer -> search.blueskyMatches(viewer, params) }
     // Answered as to a signed-out caller whoever asks (auth/handle-typeahead).
     xrpcQuery(SearchActorsTypeahead.method, verifier) { params, _ -> typeahead.suggest(params) }
     xrpcQuery(GetFollowers.method, verifier) { params, viewer -> graph.followers(viewer, params) }

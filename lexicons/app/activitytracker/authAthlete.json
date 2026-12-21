@@ -229,6 +229,7 @@
             "app.activitytracker.goal.getGoals",
             "app.activitytracker.goal.getMarkPreview",
             "app.activitytracker.graph.getBlocks",
+            "app.activitytracker.graph.getBlueskyMatches",
             "app.activitytracker.graph.getFollowRequests",
             "app.activitytracker.graph.getFollowers",
             "app.activitytracker.graph.getFollows",

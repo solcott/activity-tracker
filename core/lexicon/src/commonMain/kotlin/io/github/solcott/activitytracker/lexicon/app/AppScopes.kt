@@ -199,6 +199,7 @@ object AppScopes {
             "$NS.goal.getGoals",
             "$NS.goal.getMarkPreview",
             "$NS.graph.getBlocks",
+            "$NS.graph.getBlueskyMatches",
             "$NS.graph.getFollowRequests",
             "$NS.graph.getFollowers",
             "$NS.graph.getFollows",

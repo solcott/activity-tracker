@@ -182,6 +182,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
       - io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
       - io.github.solcott.activitytracker.lexicon.app.GetBlocks
+      - io.github.solcott.activitytracker.lexicon.app.GetBlueskyMatches
       - io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
       - io.github.solcott.activitytracker.lexicon.app.GetClub
       - io.github.solcott.activitytracker.lexicon.app.GetClubFeed

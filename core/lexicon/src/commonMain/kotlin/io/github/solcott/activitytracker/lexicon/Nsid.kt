@@ -58,6 +58,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetBlueskyMatches
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
@@ -500,11 +501,14 @@ object Nsid {
     /** An athlete's mute of one account, kept only in their `interactions` space ([SPACE_ATHLETE]) and keyed by the subject's DID. */
     const val GRAPH_MUTE = MuteRecord.TYPE
     const val GRAPH_GET_BLOCKS = GetBlocks.NSID
+    /** Which of a batch of the caller's Bluesky follows use the app (graph/bluesky-suggestions). */
+    const val GRAPH_GET_BLUESKY_MATCHES = GetBlueskyMatches.NSID
     const val GRAPH_GET_MUTES = GetMutes.NSID
 
-    // Bluesky's, which the AppView reads: aliases of AtprotoNsid's (:core-lexicon-atproto), where each is described.
+    // Bluesky's, which the AppView or a client reads: aliases of AtprotoNsid's (:core-lexicon-atproto), where each is described.
     const val BSKY_GRAPH_BLOCK = AtprotoNsid.BSKY_GRAPH_BLOCK
     const val BSKY_ACTOR_PROFILE = AtprotoNsid.BSKY_ACTOR_PROFILE
+    const val BSKY_GRAPH_FOLLOW = AtprotoNsid.BSKY_GRAPH_FOLLOW
     const val BSKY_GRAPH_VERIFICATION = AtprotoNsid.BSKY_GRAPH_VERIFICATION
     const val BSKY_RICHTEXT_FACET = AtprotoNsid.BSKY_RICHTEXT_FACET
 

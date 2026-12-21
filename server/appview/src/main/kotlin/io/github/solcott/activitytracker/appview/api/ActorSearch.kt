@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.identity.NameHolder
 import io.github.solcott.activitytracker.appview.identity.ReservedNames.Companion.reservedNames
@@ -10,16 +11,19 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.GetBlueskyMatches
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.notInSubQuery
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -65,6 +69,35 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
                         findableBy(q, it.did.value, it.handle.value, it.displayName, it.nameReserved, String::lowercase)
                     }
             SearchActors.Output(actors = found, cursor = nextOffset(offset, pageSize, rows.size))
+        }
+    }
+
+    /**
+     * [GetBlueskyMatches] (graph/bluesky-suggestions): which of the DIDs, read from [viewer]'s own Bluesky follows, have an app profile
+     * [viewer] is shown, in the order asked, leaving out [viewer], accounts they follow or asked to follow (any `follows` row, approved or
+     * not), accounts in a block with them either way and accounts they mute. Stores nothing; the call log keeps the path alone.
+     */
+    suspend fun blueskyMatches(viewer: Did, params: GetBlueskyMatches.Params): GetBlueskyMatches.Output {
+        if (params.actors.size > GetBlueskyMatches.MAX_ACTORS) {
+            invalidRequest("At most ${GetBlueskyMatches.MAX_ACTORS} actors, not ${params.actors.size}")
+        }
+        val asked = params.actors.map { it.value }.distinct().filter { it != viewer.value }
+        if (asked.isEmpty()) return GetBlueskyMatches.Output(emptyList())
+        return db.tx {
+            val followed = Follows.select(Follows.subjectDid).where { Follows.authorDid eq viewer.value }
+            val found =
+                Actors.select(Actors.did)
+                    .where {
+                        (Actors.did inList asked) and
+                            (Actors.hasProfile eq true) and
+                            (Actors.did notInSubQuery followed) and
+                            accountShownTo(viewer, Actors.did) and
+                            notMuted(viewer, Actors.did)
+                    }
+                    .map { it[Actors.did] }
+                    .toSet()
+            val profiles = listedProfiles(found, viewer, avatars)
+            GetBlueskyMatches.Output(asked.mapNotNull { profiles[it] })
         }
     }
 
