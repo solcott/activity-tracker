@@ -150,6 +150,7 @@ import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteRecord
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchActorsTypeahead
 import io.github.solcott.activitytracker.lexicon.app.SearchAmenities
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
@@ -238,6 +239,8 @@ object Nsid {
     const val ACTOR_ORGANIZATION = OrganizationRecord.TYPE
     const val ACTOR_GET_PROFILE = GetProfile.NSID
     const val ACTOR_SEARCH_ACTORS = SearchActors.NSID
+    /** Sign-in's handle suggestions (auth/handle-typeahead): needs no auth, answers only what a signed-out caller may see. */
+    const val ACTOR_SEARCH_ACTORS_TYPEAHEAD = SearchActorsTypeahead.NSID
     const val ACTOR_CHECK_NAME = CheckName.NSID
     /**
      * An organization's public vouch for another organization it knows (clubs/delegated-verification), keyed by the subject's DID and

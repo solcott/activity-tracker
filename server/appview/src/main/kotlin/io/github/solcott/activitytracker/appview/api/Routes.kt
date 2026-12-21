@@ -130,6 +130,7 @@ import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchActorsTypeahead
 import io.github.solcott.activitytracker.lexicon.app.SearchAmenities
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
@@ -173,6 +174,7 @@ fun Route.xrpcRoutes(
     views: Views,
     graph: GraphViews,
     search: ActorSearch,
+    typeahead: ActorTypeahead,
     streams: ActivityStreamsViews,
     invites: InviteViews,
     spaceAccess: SpaceAccess,
@@ -204,6 +206,8 @@ fun Route.xrpcRoutes(
     xrpcQuery(GetDiveSiteDives.method, verifier) { params, viewer -> views.diveSiteDives(viewer, params) }
     xrpcViewerQuery(SearchActors.method, verifier) { params, viewer -> search.search(viewer, params) }
     xrpcViewerQuery(CheckName.method, verifier) { params, viewer -> search.checkName(viewer, params) }
+    // Answered as to a signed-out caller whoever asks (auth/handle-typeahead).
+    xrpcQuery(SearchActorsTypeahead.method, verifier) { params, _ -> typeahead.suggest(params) }
     xrpcQuery(GetFollowers.method, verifier) { params, viewer -> graph.followers(viewer, params) }
     xrpcQuery(GetFollows.method, verifier) { params, viewer -> graph.follows(viewer, params) }
     xrpcViewerQuery(GetFollowRequests.method, verifier) { params, viewer -> graph.followRequests(viewer, params) }

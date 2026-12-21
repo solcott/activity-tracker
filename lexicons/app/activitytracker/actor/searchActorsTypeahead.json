@@ -1,0 +1,33 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.actor.searchActorsTypeahead",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Suggest accounts to someone typing a handle at sign-in. Needs no auth, and answers a signed-in caller the same way. Lists only accounts the AppView serves to a caller who isn't signed in, matched by prefix: an exact handle first, then handle prefixes, then display-name prefixes, then (from 3 characters) a word of the name.",
+      "parameters": {
+        "type": "params",
+        "required": ["q"],
+        "properties": {
+          "q": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64,
+            "description": "What's typed, case-insensitive. A leading '@' is ignored. Shorter or longer text is refused."
+          },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 8, "default": 8 }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["actors"],
+          "properties": {
+            "actors": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.actor.defs#actorSuggestion" } }
+          }
+        }
+      }
+    }
+  }
+}

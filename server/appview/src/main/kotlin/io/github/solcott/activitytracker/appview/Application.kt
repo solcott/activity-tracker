@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.admin.DatabaseSizes
 import io.github.solcott.activitytracker.appview.admin.HealthSources
 import io.github.solcott.activitytracker.appview.api.ActivityStreamsViews
 import io.github.solcott.activitytracker.appview.api.ActorSearch
+import io.github.solcott.activitytracker.appview.api.ActorTypeahead
 import io.github.solcott.activitytracker.appview.api.AmenityViews
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.CalendarFeedTokens
@@ -606,6 +607,7 @@ private fun Route.publicRoutes(
         views,
         GraphViews(db, avatars),
         ActorSearch(db, avatars),
+        ActorTypeahead(db, avatars),
         streams,
         InviteViews(db, avatars, streams),
         SpaceAccess(db, Did(config.serviceDid)),

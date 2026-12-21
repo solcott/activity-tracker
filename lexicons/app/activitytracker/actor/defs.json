@@ -32,6 +32,17 @@
         "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "name when its name matches a reservation it doesn't own, so displayName is left out and it shows as its handle; handle when only its handle's first label does (identity/reserved-names). Absent otherwise." }
       }
     },
+    "actorSuggestion": {
+      "type": "object",
+      "description": "An account suggested to someone signing in: only what its signed-out profile page already shows.",
+      "required": ["did", "handle"],
+      "properties": {
+        "did": { "type": "string", "format": "did" },
+        "handle": { "type": "string", "format": "handle" },
+        "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
+        "avatar": { "type": "string", "format": "uri", "description": "URL of the athlete's profile picture." }
+      }
+    },
     "latestActivity": {
       "type": "object",
       "description": "A listed athlete's newest activity the caller may see, in brief.",

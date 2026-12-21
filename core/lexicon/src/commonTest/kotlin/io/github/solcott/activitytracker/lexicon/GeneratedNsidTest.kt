@@ -119,6 +119,7 @@ import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchActorsTypeahead
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
@@ -262,6 +263,7 @@ class GeneratedNsidTest {
         assertEquals(Nsid.ACTOR_PROFILE, typeOf(ProfileRecord.serializer(), ProfileRecord()))
         assertEquals(Nsid.ACTOR_GET_PROFILE, GetProfile.method.nsid)
         assertEquals(Nsid.ACTOR_SEARCH_ACTORS, SearchActors.method.nsid)
+        assertEquals(Nsid.ACTOR_SEARCH_ACTORS_TYPEAHEAD, SearchActorsTypeahead.method.nsid)
         assertEquals(Nsid.SPACE_NOTIFY_SPACE, NotifySpace.method.nsid)
         val spaces =
             mapOf(
