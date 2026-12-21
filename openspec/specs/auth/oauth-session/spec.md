@@ -122,7 +122,7 @@ With no notice to show, the login screen SHALL show, above the handle field, thr
 - **THEN** the login screen shows the three promises, then the handle field, Sign in and Create an account at the bottom
 
 ### Requirement: One notice at a time, in the promises' place
-The login screen SHALL show at most one notice, in the promises' place: having left Activity Tracker first, then Sign in again, then an expired session, then a shared link waiting for sign-in. Showing or changing a notice SHALL NOT move the handle field or Sign in. A failed sign-in SHALL show under the handle field, not as a notice.
+The login screen SHALL show at most one notice, in the promises' place: having left Activity Tracker first, then Sign in again, then an expired session, then a shared link waiting for sign-in. Showing or changing a notice, or showing suggestions in its place, SHALL NOT move the handle field or Sign in. A failed sign-in, and a typed handle found to have no account, SHALL show under the handle field, not as a notice.
 
 #### Scenario: Expired and Sign in again
 - **WHEN** the login screen has both an expiry and a chosen Sign in again to report
