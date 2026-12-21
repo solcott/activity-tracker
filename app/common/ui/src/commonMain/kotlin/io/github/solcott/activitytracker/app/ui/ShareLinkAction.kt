@@ -10,14 +10,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import io.github.solcott.activitytracker.app.ShareTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -55,7 +59,8 @@ fun ShareLinkAction(link: String?) {
 /** "Link copied", over the foot of the window like a snackbar, read out once. */
 @Composable
 private fun LinkCopiedNote() {
-    Popup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -NOTE_LIFT)) {
+    val lift = with(LocalDensity.current) { NOTE_LIFT.roundToPx() }
+    Popup(popupPositionProvider = remember(lift) { WindowFoot(lift) }) {
         Text(
             ShareTexts.copied.string(),
             color = MaterialTheme.colorScheme.inverseOnSurface,
@@ -68,5 +73,19 @@ private fun LinkCopiedNote() {
     }
 }
 
+/** Centred near the window's foot, wherever the button that opened it is (a Popup's alignment is the button's). */
+private class WindowFoot(private val lift: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset =
+        IntOffset(
+            (windowSize.width - popupContentSize.width) / 2,
+            windowSize.height - popupContentSize.height - lift,
+        )
+}
+
 private val COPIED_SHOWN = 2.seconds
-private const val NOTE_LIFT = 96
+private val NOTE_LIFT = 48.dp
