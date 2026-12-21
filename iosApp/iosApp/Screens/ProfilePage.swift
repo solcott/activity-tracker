@@ -158,10 +158,13 @@ struct ProfilePage: View {
         .disabled(state.followPending)
     }
 
+    /// Share on every profile (ui/share-link), then Settings on the athlete's own, the More menu on anyone else's, and nothing more
+    /// on a profile shared with someone who isn't signed in (profile/signed-out-profile).
     @ViewBuilder private var barActions: some View {
+        ShareLinkButton(link: state.shareLink)
         if state.isSelf {
             AppIconButton(.settings, label: .profileSettings) { send(ProfileEvent.OpenSettings.shared) }
-        } else if state.profile != nil {
+        } else if state.profile != nil && state.offersMoreMenu {
             Menu {
                 Button {
                     send(ProfileEvent.ToggleMute.shared)

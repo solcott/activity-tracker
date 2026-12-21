@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
@@ -11,6 +12,8 @@ import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.amenity.AmenityList
 import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.chart.LineChart
+import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -39,6 +42,12 @@ import kotlinx.collections.immutable.toImmutableList
  * [sport], a `SegmentSportGroup` value, is the browse filter it was opened with.
  */
 @CircuitSerializable(SessionScope::class) data class PathScreen(val uri: String, val sport: String? = null) : Screen
+
+/**
+ * A trail shared with someone who isn't signed in (segments/signed-out-segment-pages): the same [PathState] as [PathScreen], read without
+ * an account, with no line of the viewer's. Only the web's signed-out shell opens it.
+ */
+@CircuitSerializable(AppScope::class) data class SharedPathScreen(val uri: String) : Screen
 
 /**
  * The Trail page's content: the path, its segment groups, longest first, its data's [credit] and the [otherCredits] of pieces from other
@@ -176,8 +185,19 @@ data class PathState(
      * sharing the page's one selection with [amenities] and the segment rows. Null with none, and on every other path.
      */
     val rapids: AmenityList? = null,
+    /** The trail's link Share hands on (ui/share-link), for every viewer; null until it loads, or when the build has no link host. */
+    val shareLink: String? = null,
+    /**
+     * Set when the page is shared with someone who isn't signed in (segments/signed-out-segment-pages), naming the trail for its sign-in
+     * card: rows keep their leaders with no "You:" line. Null for a signed-in viewer.
+     */
+    val signedOut: SignedOutViewer? = null,
     val eventSink: (PathEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** A row says the viewer's own time ("You:"): never on a trail shared signed out, which has no viewer. */
+    val showsOwnPlace: Boolean
+        get() = signedOut == null
+
     /** What the list and map show: [filtered], or all of [content] while nothing narrows it. */
     val shown: PathContent
         get() = filtered ?: content.data
@@ -495,6 +515,9 @@ data class PathState(
 
 sealed interface PathEvent {
     data object Back : PathEvent
+
+    /** The sign-in card on a trail shared signed out: the front page, saying [reason], on Create an account when [createAccount]. */
+    data class AskSignIn(val reason: SignInReason, val createAccount: Boolean = false) : PathEvent
 
     data object Retry : PathEvent
 

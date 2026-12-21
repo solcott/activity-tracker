@@ -3,6 +3,8 @@ plugins { id("activitytracker.feature.presenter") }
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            // The link Share hands on (ui/share-link).
+            implementation(projects.appLinks)
             // Screens the profile opens: the Inbox, starred segments and settings.
             implementation(projects.featureClubApi)
             implementation(projects.featureInboxApi)

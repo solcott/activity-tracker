@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeTrailAttributes
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
@@ -105,7 +106,20 @@ object PathSamples {
 
     /** The page's states for each loading kind (ui/content-loading). */
     val all: Map<String, PathState>
-        get() = contentSamples(PathContent(), content, ::page)
+        get() = contentSamples(PathContent(), content, ::page) + (SIGNED_OUT to signedOut)
+
+    const val SIGNED_OUT = "signedOut"
+
+    /**
+     * The trail shared with someone who isn't signed in (segments/signed-out-segment-pages): rows keep their leaders with no "You:" line,
+     * Share in the bar and the card asking them to sign in.
+     */
+    val signedOut: PathState
+        get() =
+            loaded.copy(
+                shareLink = "https://activitytracker.app/trail/did:plc:draper/3kpath1",
+                signedOut = SignedOutViewer(content.path?.name.orEmpty()),
+            )
 
     val loaded: PathState
         get() = page(ContentStates.loaded(content))

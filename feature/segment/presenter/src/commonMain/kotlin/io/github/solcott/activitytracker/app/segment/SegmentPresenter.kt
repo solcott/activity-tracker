@@ -11,12 +11,6 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
-import io.github.solcott.activitytracker.activityfile.TimeZones
-import io.github.solcott.activitytracker.app.amenity.AmenityCard
-import io.github.solcott.activitytracker.app.amenity.AmenityCards
-import io.github.solcott.activitytracker.app.amenity.AmenityPlace
-import io.github.solcott.activitytracker.app.amenity.rememberAmenityPicks
-import io.github.solcott.activitytracker.app.amenity.rememberAmenityRows
 import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
@@ -25,7 +19,7 @@ import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.MarkTexts
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
-import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
 import io.github.solcott.activitytracker.app.rememberBoardSummary
@@ -86,6 +80,7 @@ fun SegmentPresenter(
     amenities: AmenityRepository,
     clock: Clock,
     photoReminder: PhotoReminderSetting,
+    shareLinks: ShareLinks,
 ): SegmentState {
     // The segment shown: the screen's, or another of its segment group chosen on the page (segments/segment-groups), swapped in place so
     // the page
@@ -117,12 +112,12 @@ fun SegmentPresenter(
                 },
             )
         }
-    // The segment and its profile come from one read; the screen's content is the segment.
-    val content = detail.mapContent { it?.segment }
-    val profile = remember(detail.data) { detail.data?.let(::segmentProfileOf) }
-    val segment = content.data
-    val polyline = remember(segment) { segment?.let { mapLine(it.record.line) } }
-    val group = remember(segment, detail.data?.groupMembers) { segment?.let { GroupSwitcher.of(it, detail.data?.groupMembers.orEmpty()) } }
+    // What's along the segment, in its direction (places/amenities): extra, so no card and no error until it loads or when it fails.
+    val unitSystem by units.units.collectAsState()
+    val alongFound = rememberPlaceAmenities(amenities, uri, reload.key)
+    val shape = rememberSegmentShape(detail, alongFound, unitSystem, clock)
+    val segment = shape.segment
+    val group = shape.group
     // The star is extra: unknown (null) hides it rather than showing it unstarred.
     LaunchedEffect(shown, reload.key) { if (!flights.isRunning(SegmentEvent.ToggleStar)) starred = stars.isStarred(uri) }
     // A lift, snowmobile segment or sled run has no boards (segments/segment-lifts, segments/segment-page), so it's never treated as one
@@ -150,40 +145,32 @@ fun SegmentPresenter(
             navigator.goTo(it)
         }
 
-    // What's along the segment, in its direction (places/amenities): extra, so no card and no error until it loads or when it fails. Its
-    // map has no camera of its own, so the card's focus frames a selected mark.
-    val unitSystem by units.units.collectAsState()
-    val alongFound = rememberPlaceAmenities(amenities, uri, reload.key)
-    val amenityRows = rememberAmenityRows(alongFound, AmenityPlace.Segment, unitSystem, segment?.distanceMeters?.toDouble())
-    // A river segment's rapids make their own card after the profile, sharing the selection (segments/segment-page).
-    val picks = rememberAmenityPicks()
-    val cards = remember(amenityRows) { AmenityCards.of(amenityRows) }
-    val rapidList = picks.list(cards.rapids, AmenityCard.Rapids)
-    val amenityList = picks.list(cards.along, AmenityCard.AlongTheWay)
-
     return SegmentState(
-        content = content,
-        polyline = polyline,
+        content = shape.content,
+        polyline = shape.polyline,
         // The viewer's own efforts are extra too: the segment shows without them, and no error, when they fail to load.
         efforts = ownEfforts.data,
         starred = starred,
-        credit = segment?.record?.let(::creditOf),
+        credit = shape.credit,
         mayor = boards.mayor,
         leaderboard = boards.leaderboard,
         trails = trails,
         names = placeNames,
-        profile = profile,
+        profile = shape.profile,
         group = group,
         shown = uri,
         trail = trail,
         reports = reports,
         timeGoal = timeGoal,
-        amenities = amenityList,
-        raceOrganizer = raceOrganizerLine(segment, clock),
-        rapids = rapidList,
+        amenities = shape.amenities,
+        raceOrganizer = shape.raceOrganizer,
+        rapids = shape.rapids,
+        shareLink = segment?.let { shareLinks.of(SegmentScreen(it.uri.value)) },
     ) { event ->
         when (event) {
             SegmentEvent.Back -> navigator.pop()
+            // Only a page shared signed out asks.
+            is SegmentEvent.AskSignIn -> Unit
             is SegmentEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
             is SegmentEvent.OpenWorkday -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
             SegmentEvent.Retry -> reload.retry()
@@ -216,10 +203,6 @@ fun SegmentPresenter(
         }
     }
 }
-
-/** The segment to show after [switch]: the one it names when it is in [group], else still [shown]. */
-private fun shownAfter(group: GroupSwitcher?, switch: SegmentEvent.SwitchGroup, shown: String): String =
-    group?.offering(switch.uri)?.value ?: shown
 
 /**
  * The Mayor (segments/segment-mayors) and the leaderboard's leader (segments/segment-leaderboards) of [uri] on [board], read at one entry
@@ -275,7 +258,3 @@ private fun rememberTimeGoal(goals: GoalRepository, segment: SegmentView?, loadK
         }
     }
 }
-
-/** [segment]'s race organizer's line at [clock]'s now on the device's clock (segments/trail-updates); null when no course grant counts. */
-private fun raceOrganizerLine(segment: SegmentView?, clock: Clock): StewardLine? =
-    segment?.raceOrganizer?.let { TrailStewardTexts.raceOrganizerLine(it, clock.now(), TimeZones.device()) }

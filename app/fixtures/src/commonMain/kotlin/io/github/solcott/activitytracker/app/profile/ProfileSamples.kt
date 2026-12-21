@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.goals.goalGlance
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.people.RowFollows
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
@@ -122,6 +123,25 @@ object ProfileSamples {
     val ownEmpty: ProfileState
         get() = state(ContentStates.loaded(profile.copy(sports = null, details = null))).copy(isSelf = true, viewerDid = Fixed.ALICE.value)
 
+    /**
+     * Alice's profile shared with someone who isn't signed in (profile/signed-out-profile): her Public activities, no viewer, and the card
+     * asking them to sign in.
+     */
+    val signedOut: ProfileState
+        get() {
+            val stranger = profile.copy(viewer = null)
+            return ProfileState(
+                content = ContentStates.loaded(stranger),
+                activities =
+                    ContentStates.loaded(
+                        FeedSamples.activities.filter { it.visibility == null || it.visibility == Visibility.PUBLIC }.toImmutableList(),
+                    ),
+                viewerDid = SignedOutViewer.NO_ONE.value,
+                shareLink = "https://activitytracker.app/profile/${stranger.handle.value}",
+                signedOut = SignedOutViewer(stranger.shownName),
+            )
+        }
+
     val all: Map<String, ProfileState>
         get() =
             mapOf(
@@ -136,6 +156,7 @@ object ProfileSamples {
                 "posts" to posts,
                 "noPosts" to noPosts,
                 "postsFailed" to postsFailed,
+                "signedOut" to signedOut,
             )
 
     /** The Utah League, verifying two teams. */

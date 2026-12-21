@@ -18,6 +18,15 @@ sealed interface SignInReason {
     /** Opened the author, or chose Sign in on the page's card: "Sign in to see more from [author]". */
     data class MoreFrom(val author: String) : SignInReason
 
+    /** Chose Follow on a signed-out profile (profile/signed-out-profile): "Sign in to follow [name]". */
+    data class Follow(val name: String) : SignInReason
+
+    /** Chose Report conditions on a signed-out segment or trail (segments/signed-out-segment-pages). */
+    data object ReportConditions : SignInReason
+
+    /** Opened a signed-out segment's Leaderboard card (segments/signed-out-segment-pages). */
+    data object Leaderboard : SignInReason
+
     /** Opened anything else on the page: a photo, the map, a segment, a list. */
     data object Open : SignInReason
 }

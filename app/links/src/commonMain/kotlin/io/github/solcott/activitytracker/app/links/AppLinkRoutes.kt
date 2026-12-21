@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.profile.SharedProfileScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
@@ -64,6 +65,8 @@ import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMayorsScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.segment.SharedPathScreen
+import io.github.solcott.activitytracker.app.segment.SharedSegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
@@ -139,6 +142,10 @@ object AppLinkRoutes {
             // the link itself names the signed-in page.
             SharedActivityScreen::class,
             SharedPostScreen::class,
+            // A signed-out profile, segment or trail (profile/signed-out-profile, segments/signed-out-segment-pages), the same way.
+            SharedProfileScreen::class,
+            SharedSegmentScreen::class,
+            SharedPathScreen::class,
             LeaveScreen::class,
             LeftElsewhereScreen::class,
             SegmentBrowseScreen::class,
@@ -201,16 +208,22 @@ object AppLinkRoutes {
     }
 
     /**
-     * The page [link] shows someone who isn't signed in on the web (feed/signed-out-pages): an activity's or post's own page, as its
-     * signed-out screen, resolving a handle in it with [resolve]; null for any other link, a sub-page included, which waits for sign-in.
+     * The page [link] shows someone who isn't signed in on the web (feed/signed-out-pages, profile/signed-out-profile,
+     * segments/signed-out-segment-pages): an activity's, post's, profile's, segment's or trail's own page, as its signed-out twin
+     * ([SignedOutTwins]), resolving a handle in it with [resolve]; null for any other link, a sub-page included, which waits for sign-in.
      */
     suspend fun signedOutPageOf(link: AppLink, resolve: suspend (String) -> String?): Screen? {
-        if (sharedPageOf(link) != SharedPage.Activity && sharedPageOf(link) != SharedPage.Post) return null
-        return when (val page = plan(link, viewer = "", resolve)?.chain?.singleOrNull()) {
-            is ActivityDetailScreen -> SharedActivityScreen(page.uri)
-            is PostPageScreen -> SharedPostScreen(page.uri)
-            else -> null
-        }
+        val page = plan(link, viewer = "", resolve)?.chain?.singleOrNull() ?: return null
+        // Only the page the link names: a record link whose handle didn't resolve plans the profile, which waits for sign-in.
+        val named =
+            when (sharedPageOf(link)) {
+                SharedPage.Activity -> page is ActivityDetailScreen
+                SharedPage.Post -> page is PostPageScreen
+                SharedPage.Profile -> page is ProfileScreen
+                SharedPage.Place -> page is SegmentScreen || page is PathScreen
+                else -> false
+            }
+        return if (named) SignedOutTwins.of(page) else null
     }
 
     /**

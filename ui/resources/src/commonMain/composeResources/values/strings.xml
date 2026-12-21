@@ -544,8 +544,13 @@
     <string name="login_heading_repost">Sign in to repost</string>
     <string name="login_heading_more_from">Sign in to see more from %1$s</string>
     <string name="login_heading_open">Sign in to see more</string>
+    <string name="login_heading_follow">Sign in to follow %1$s</string>
+    <string name="login_heading_report_conditions">Sign in to report conditions</string>
+    <string name="login_heading_leaderboard">Sign in to see the leaderboard</string>
     <string name="login_notice_shared_back_activity">Back takes you to the activity, and it opens again once you've signed in.</string>
     <string name="login_notice_shared_back_post">Back takes you to the post, and it opens again once you've signed in.</string>
+    <string name="login_notice_shared_back_profile">Back takes you to the profile, and it opens again once you've signed in.</string>
+    <string name="login_notice_shared_back_place">Back takes you to the place, and it opens again once you've signed in.</string>
     <string name="settings_signed_out">Show to people who aren't signed in</string>
     <string name="settings_signed_out_line">Your Public activities and posts open from a link without an account. Off asks them to sign in first.</string>
     <string name="settings_signed_out_more">Public records in your account can still be read by other apps.</string>
@@ -556,6 +561,9 @@
     <string name="settings_search_signed_out_keywords">signed out, logged out, public, link, share, visitors, anonymous, account</string>
     <string name="signed_out_card_title">See more from %1$s</string>
     <string name="signed_out_card_line">Sign in to like, comment, and follow. Activity Tracker keeps your training in your own ATProto account.</string>
+    <string name="signed_out_card_profile_line">Sign in to follow %1$s and see who they follow. Activity Tracker keeps your training in your own ATProto account.</string>
+    <string name="signed_out_card_place_title">Find your place on %1$s</string>
+    <string name="signed_out_card_place_line">Sign in to see your efforts and place, and to report conditions. Activity Tracker keeps your training in your own ATProto account.</string>
     <string name="login_lede">Your activities live in your own ATProto account, and you choose who sees each part.</string>
     <string name="login_notice_expired_recording">Sign in again to carry on. Your recording is still running.</string>
     <string name="login_notice_left_title">You've left Activity Tracker</string>

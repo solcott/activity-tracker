@@ -39,7 +39,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
@@ -51,6 +53,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.SignedOutCard
 import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -63,6 +66,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.countryName
@@ -82,7 +87,10 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
     val profile = state.profile ?: return
     // An organization's page has a header of its own (clubs/organization-accounts).
     state.organization?.let { org ->
-        OrganizationHeader(state, org, retry, modifier)
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            OrganizationHeader(state, org, retry)
+            SignedOutProfileCard(state)
+        }
         return
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -104,6 +112,26 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         if (state.showsClimbing) ProfileClimbingCard(state, onOpen = { state.eventSink(ProfileEvent.OpenClimbing) })
         ProfileActionsRow(state)
         About(state)
+        SignedOutProfileCard(state)
+    }
+}
+
+/**
+ * The sign-in card closing the header of a profile shared with someone who isn't signed in (profile/signed-out-profile): the page's one
+ * call to sign in, in the header pane when wide and above the tabs when narrow. Nothing for a signed-in viewer.
+ */
+@Composable
+private fun SignedOutProfileCard(state: ProfileState) {
+    val viewer = state.signedOut ?: return
+    val reason = SignInReason.MoreFrom(viewer.authorName)
+    WithWindowWidth { width ->
+        SignedOutCard(
+            title = SignedOutTexts.author(viewer.authorName),
+            line = SignedOutTexts.profileLine(viewer.authorName),
+            onSignIn = { state.eventSink(ProfileEvent.AskSignIn(reason)) },
+            onCreateAccount = { state.eventSink(ProfileEvent.AskSignIn(reason, createAccount = true)) },
+            compact = width == WindowWidth.Compact,
+        )
     }
 }
 

@@ -10,12 +10,13 @@ import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.rememberSignedOutComments
 import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.login.LoginScreen
-import io.github.solcott.activitytracker.app.login.SignInAsk
 import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
+import io.github.solcott.activitytracker.app.login.rememberSignedOutLinks
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
+import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.feed.AnonymousAppView
@@ -70,10 +71,8 @@ fun SharedActivityPresenter(
     val lead = pageContent.cards.firstOrNull { !it.section.isTable }?.section
     val author = shown?.author?.shownName.orEmpty()
 
-    val ask: (SignInReason, Boolean) -> Unit = { reason, createAccount ->
-        asks.ask = SignInAsk(reason, createAccount)
-        navigator.goTo(LoginScreen)
-    }
+    val links = rememberSignedOutLinks(navigator, asks)
+    val ask: (SignInReason, Boolean) -> Unit = links::ask
     val sink: (ActivityDetailEvent) -> Unit = { event ->
         when (event) {
             ActivityDetailEvent.Back -> navigator.pop()
@@ -84,6 +83,9 @@ fun SharedActivityPresenter(
             // All data in the side pane is this page's; on its own page it's a screen of a session.
             is ActivityDetailEvent.OpenAllData ->
                 if (event.inPane) view.on(event, lead, screen.uri, navigator) else ask(SignInReason.Open, false)
+            // The author and the people the page lists open their signed-out profiles (profile/signed-out-profile).
+            ActivityDetailEvent.OpenAuthor -> shown?.let { links.open(ProfileScreen(it.author.did.value), SignInReason.MoreFrom(author)) }
+            is ActivityDetailEvent.OpenProfile -> links.open(ProfileScreen(event.did.value))
             else -> ask(signedOutReason(event, author), false)
         }
     }

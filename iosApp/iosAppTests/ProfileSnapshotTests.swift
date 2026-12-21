@@ -10,6 +10,7 @@ import Testing
 struct ProfileSnapshotTests {
     nonisolated private static let samples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "self", "ownEmpty", "posts", "noPosts", "postsFailed",
+        "signedOut",
     ]
     nonisolated private static let variants = [
         "following", "requested", "followPending", "muted", "blocked", "blockedOnBluesky", "ownApproving", "ownShared", "details",

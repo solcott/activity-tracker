@@ -34,6 +34,7 @@ struct SegmentPage: View {
         .pageTitle(
             Text(verbatim: state.segment.map { PlaceNameTexts.shared.currentName(segment: $0) } ?? ""), titleShown: state.segment == nil
         ) {
+            ShareLinkButton(link: state.shareLink)
             if state.segment != nil, let starred = state.starred {
                 AppIconButton(.star, label: SegmentPageTexts.shared.star(starred: starred), filled: starred) {
                     send(SegmentEvent.ToggleStar.shared)
@@ -251,11 +252,11 @@ private struct SegmentBoards: View {
             LeaderCardView(
                 title: state.leaderboardTitle, leader: board?.leader?.athlete,
                 value: board?.leader.map { texts.leaderboardValue(entry: $0) }, none: board.map { _ in texts.leaderboardNone },
-                own: board?.viewer.map { texts.leaderboardYours(entry: $0) },
+                own: state.showsOwnPlace ? board?.viewer.map { texts.leaderboardYours(entry: $0) } : nil,
                 stacked: true
             ) { send(SegmentEvent.OpenLeaderboard.shared) }
             .leaderCardFrame()
-            if let mayor = state.mayor {
+            if state.showsMayor, let mayor = state.mayor {
                 LeaderCardView(
                     title: texts.mayorTitle, leader: mayor.leader?.athlete, value: mayor.leader.map { texts.mayorValue(entry: $0) },
                     none: texts.mayorNone, own: mayor.viewer.map { texts.mayorYours(entry: $0) }, stacked: true

@@ -9,12 +9,13 @@ import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.rememberSignedOutComments
 import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.login.LoginScreen
-import io.github.solcott.activitytracker.app.login.SignInAsk
 import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
+import io.github.solcott.activitytracker.app.login.rememberSignedOutLinks
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.posts.PostEvent
+import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.feed.AnonymousAppView
@@ -52,22 +53,26 @@ fun SharedPostPresenter(
     val comments = rememberSignedOutComments(uri, reload.key, appView)
     val author = post?.author?.shownName.orEmpty()
 
-    val ask: (SignInReason, Boolean) -> Unit = { reason, createAccount ->
-        asks.ask = SignInAsk(reason, createAccount)
-        navigator.goTo(LoginScreen)
-    }
+    val links = rememberSignedOutLinks(navigator, asks)
+    val ask: (SignInReason, Boolean) -> Unit = links::ask
     val sink: (PostPageEvent) -> Unit = { event ->
         when (event) {
             PostPageEvent.Back -> navigator.pop()
             PostPageEvent.Retry -> reload.retry()
             is PostPageEvent.AskSignIn -> ask(event.reason, event.createAccount)
             // Already here.
-            is PostPageEvent.Post -> if (event.event !is PostEvent.OpenPost) ask(signedOutReason(event.event, author), false)
+            is PostPageEvent.Post ->
+                when (val tapped = event.event) {
+                    is PostEvent.OpenPost -> Unit
+                    // The author opens their signed-out profile (profile/signed-out-profile).
+                    is PostEvent.OpenAuthor -> links.open(ProfileScreen(tapped.post.author.did.value), SignInReason.MoreFrom(author))
+                    else -> ask(signedOutReason(tapped, author), false)
+                }
             is PostPageEvent.OpenComments -> ask(SignInReason.Comment, false)
             PostPageEvent.ToggleLikesList,
             PostPageEvent.ToggleRepostsList,
-            PostPageEvent.OpenQuotes,
-            is PostPageEvent.OpenProfile -> ask(SignInReason.Open, false)
+            PostPageEvent.OpenQuotes -> ask(SignInReason.Open, false)
+            is PostPageEvent.OpenProfile -> links.open(ProfileScreen(event.did.value))
         }
     }
     val page = post?.let {

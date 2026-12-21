@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
@@ -458,6 +459,14 @@ object TrailReportTexts {
             offersReport = mayReport,
         )
     }
+
+    /**
+     * The card for [segment] shown to a visitor who isn't signed in (segments/signed-out-segment-pages): Report conditions alone, always
+     * offered, which asks them to sign in; no ask line and no Add photos.
+     */
+    fun signedOutCard(segment: SegmentView?, now: Instant, zone: TimeZone): ConditionsCard? =
+        card(segment?.copy(viewer = SegmentViewerState(canReportConditions = true)), now, zone, canWrite = true)
+            ?.copy(ask = null, offersAddPhotos = false)
 
     /** Each of [items] as its tag's name with how many gave it ("Muddy · 3"): the one line a trail's, a crag's and a spot's cards share. */
     fun <T> tagCounts(items: List<T>?, name: (T) -> AppText, count: (T) -> Int): ImmutableList<AppText> =

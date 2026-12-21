@@ -31,12 +31,6 @@ class LoginTextNamesTest {
                 SharedPage.entries.map { LoginTexts.heading(state(signingInAgain = false, shared = it)) } +
                 listOfNotNull(LoginTexts.lede(state(signingInAgain = false))) +
                 SharedPage.entries.flatMap { page -> reasons.map { LoginTexts.heading(state(signingInAgain = false, page, it)) } } +
-                listOf(
-                    SignedOutTexts.title(SignedOutViewer("Alice")),
-                    SignedOutTexts.line,
-                    SignedOutTexts.signIn,
-                    SignedOutTexts.createAccount,
-                ) +
                 suggestionTexts
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
@@ -58,7 +52,16 @@ class LoginTextNamesTest {
         ) + SuggestionStatus.entries.mapNotNull(HandleSuggestionTexts::status)
 
     private val reasons =
-        listOf(SignInReason.Like, SignInReason.Comment, SignInReason.Repost, SignInReason.MoreFrom("alice"), SignInReason.Open)
+        listOf(
+            SignInReason.Like,
+            SignInReason.Comment,
+            SignInReason.Repost,
+            SignInReason.MoreFrom("alice"),
+            SignInReason.Follow("alice"),
+            SignInReason.ReportConditions,
+            SignInReason.Leaderboard,
+            SignInReason.Open,
+        )
 
     private fun state(signingInAgain: Boolean, shared: SharedPage? = null, reason: SignInReason? = null) =
         LoginState(textFieldStateOf(), AuthStatus.Idle, signingInAgain = signingInAgain, shared = shared, reason = reason, eventSink = {})

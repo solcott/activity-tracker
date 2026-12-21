@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNames
 import io.github.solcott.activitytracker.app.text.AppText
@@ -29,6 +30,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PlaceListPadding
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -63,6 +65,7 @@ fun SegmentUi(state: SegmentState, modifier: Modifier = Modifier) {
                 // The sign names it (ui/card-pages); the bar keeps the name for screen readers.
                 titleShown = false,
                 actions = {
+                    ShareLinkAction(state.shareLink)
                     val starred = state.starred
                     if (segment != null && starred != null) {
                         AppIconButton(
@@ -191,6 +194,16 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
         state.group?.takeIf { it.offered }?.let { group -> item { GroupChoices(group, state.eventSink) } }
         // The middle sheet shows the sign and the boards, or the first effort without them (ui/card-pages).
         if (state.showsBoards) item { Boards(state, Modifier.mapSheetLead()) }
+        // Shared with someone who isn't signed in: the page's one call to sign in, where their place would be.
+        state.signedOut?.let { viewer ->
+            item(key = "signedOut") {
+                SignedOutPlaceCard(
+                    viewer,
+                    SignInReason.Leaderboard,
+                    onAsk = { reason, create -> state.eventSink(SegmentEvent.AskSignIn(reason, create)) },
+                )
+            }
+        }
         efforts(state)
         // What it's like now (segments/trail-reports).
         state.reports.card?.let { card ->
@@ -255,8 +268,16 @@ private fun Boards(state: SegmentState, modifier: Modifier = Modifier) {
             grow(1f)
             shrink(0f)
         }
-        LeaderboardCard(state.leaderboardTitle, state.leaderboard, onClick = { state.eventSink(SegmentEvent.OpenLeaderboard) }, card)
-        state.mayor?.let { mayor -> MayorCard(mayor, onClick = { state.eventSink(SegmentEvent.OpenMayors) }, card, stacked = true) }
+        LeaderboardCard(
+            state.leaderboardTitle,
+            state.leaderboard,
+            state.showsOwnPlace,
+            onClick = { state.eventSink(SegmentEvent.OpenLeaderboard) },
+            card,
+        )
+        state.mayor
+            ?.takeIf { state.showsMayor }
+            ?.let { mayor -> MayorCard(mayor, onClick = { state.eventSink(SegmentEvent.OpenMayors) }, card, stacked = true) }
     }
 }
 
@@ -266,13 +287,19 @@ private fun Boards(state: SegmentState, modifier: Modifier = Modifier) {
  * leaderboard.
  */
 @Composable
-private fun LeaderboardCard(title: AppText, leaderboard: LeaderboardSummary?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun LeaderboardCard(
+    title: AppText,
+    leaderboard: LeaderboardSummary?,
+    showsOwnPlace: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     LeaderCard(
         title = title.string(),
         leader = leaderboard?.leader?.athlete,
         leaderValue = leaderboard?.leader?.let { SegmentPageTexts.leaderboardValue(it).string() }.orEmpty(),
         noneText = leaderboard?.let { SegmentPageTexts.leaderboardNone.string() },
-        viewerText = leaderboard?.viewer?.let { SegmentPageTexts.leaderboardYours(it).string() },
+        viewerText = leaderboard?.viewer?.takeIf { showsOwnPlace }?.let { SegmentPageTexts.leaderboardYours(it).string() },
         onClick = onClick,
         modifier = modifier,
         stacked = true,

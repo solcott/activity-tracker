@@ -49,5 +49,5 @@ class AmenityRepository(private val clients: SessionClients) {
     }
 
     /** These views as the apps show them: unknown kinds left out, and an element served twice (two regions' imports) kept once. */
-    private fun List<AmenityView>.known(): List<Amenity> = mapNotNull(Amenity::of).distinctBy { it.id }
+    private fun List<AmenityView>.known(): List<Amenity> = Amenity.known(this)
 }

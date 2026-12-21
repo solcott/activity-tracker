@@ -38,7 +38,7 @@ Each kind SHALL be titled and described as follows, with the athlete's display n
 
 #### Scenario: Trail
 - **WHEN** "Ann's" is a 6.2 km hiking trail with 4 segments
-- **THEN** its title is "Ann's" and its description is "Hiking trail · 6.2 km · 4 segments"
+- **THEN** its title is "Ann's" and its description is "Hike trail · 6.2 km · 4 segments"
 
 #### Scenario: Long text
 - **WHEN** a post's text or a bio is longer than 200 characters

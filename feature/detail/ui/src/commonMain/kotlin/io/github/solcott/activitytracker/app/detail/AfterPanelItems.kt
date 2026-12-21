@@ -2,11 +2,10 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.login.SignInReason
-import io.github.solcott.activitytracker.app.login.SignedOutTexts
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
-import io.github.solcott.activitytracker.app.ui.SignInCard
-import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.SignedOutCard
 
 internal const val SOCIAL_KEY = "social"
 internal const val TRAINING_LOAD_KEY = "trainingLoad"
@@ -23,7 +22,7 @@ internal fun LazyListScope.afterPanel(state: ActivityDetailPage, editMembers: ((
     if (ActivityPageTexts.showsManageLines(state)) item(key = MANAGE_KEY) { ManageLines(state, editMembers) }
     item(key = SOCIAL_KEY) { SocialOrShared(state) }
     // Signed out (feed/signed-out-pages): the one card that asks, right after the counts it explains.
-    state.signedOut?.let { viewer -> item(key = SIGN_IN_KEY) { SignedOutCard(state, viewer, compact) } }
+    state.signedOut?.let { viewer -> item(key = SIGN_IN_KEY) { SignedOutActivityCard(state, viewer, compact) } }
     if (state.showsGroup) item(key = PageJump.GROUP) { TogetherWith(state) }
     item(key = TRAINING_LOAD_KEY) { TrainingLoadCard(state.page.trainingLoad) }
 }
@@ -40,12 +39,10 @@ internal fun afterPanelKeys(state: ActivityDetailPage): List<String> = buildList
 
 /** The sign-in card on a page shared with someone who isn't signed in: its Sign in asks for more from the author. */
 @Composable
-private fun SignedOutCard(state: ActivityDetailPage, viewer: SignedOutViewer, compact: Boolean) {
-    SignInCard(
-        title = SignedOutTexts.title(viewer).string(),
-        line = SignedOutTexts.line.string(),
-        signIn = SignedOutTexts.signIn.string(),
-        createAccount = SignedOutTexts.createAccount.string(),
+private fun SignedOutActivityCard(state: ActivityDetailPage, viewer: SignedOutViewer, compact: Boolean) {
+    SignedOutCard(
+        title = SignedOutTexts.author(viewer.authorName),
+        line = SignedOutTexts.authorLine,
         onSignIn = { state.eventSink(ActivityDetailEvent.AskSignIn(SignInReason.MoreFrom(viewer.authorName))) },
         onCreateAccount = {
             state.eventSink(ActivityDetailEvent.AskSignIn(SignInReason.MoreFrom(viewer.authorName), createAccount = true))

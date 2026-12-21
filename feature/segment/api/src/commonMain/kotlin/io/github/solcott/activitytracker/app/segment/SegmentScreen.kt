@@ -4,11 +4,14 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.amenity.AmenityList
 import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.chart.LineChart
+import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -38,6 +41,12 @@ import kotlinx.collections.immutable.toImmutableList
  * AppView's default.
  */
 @CircuitSerializable(SessionScope::class) data class SegmentScreen(val uri: String, val board: String? = null) : Screen
+
+/**
+ * A segment shared with someone who isn't signed in (segments/signed-out-segment-pages): the same [SegmentState] as [SegmentScreen], read
+ * without an account, with no Mayor and no place of the viewer's. Only the web's signed-out shell opens it.
+ */
+@CircuitSerializable(AppScope::class) data class SharedSegmentScreen(val uri: String) : Screen
 
 @Immutable
 data class SegmentState(
@@ -104,8 +113,23 @@ data class SegmentState(
      * the map's class marks, sharing [amenities]' selection. Null with none.
      */
     val rapids: AmenityList? = null,
+    /** The segment's link Share hands on (ui/share-link), for every viewer; null until it loads, or when the build has no link host. */
+    val shareLink: String? = null,
+    /**
+     * Set when the page is shared with someone who isn't signed in (segments/signed-out-segment-pages), naming the segment for its sign-in
+     * card: no star, goal, efforts, Mayor, own place or report controls. Null for a signed-in viewer.
+     */
+    val signedOut: SignedOutViewer? = null,
     val eventSink: (SegmentEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** The boards row shows the Mayor card: never on a segment shared signed out, which has no Mayor to show (design decision 5). */
+    val showsMayor: Boolean
+        get() = signedOut == null
+
+    /** The Leaderboard card says the viewer's own place: never on a segment shared signed out, which has no viewer. */
+    val showsOwnPlace: Boolean
+        get() = signedOut == null
+
     /** [content]'s segment: the last loaded, or null before the first. */
     val segment: SegmentView?
         get() = content.data
@@ -221,10 +245,11 @@ data class SegmentState(
 
     /**
      * Whether the boards row shows: an active segment whose efforts are ranked ([ranksEfforts]: not a lift, snowmobile segment or sled
-     * run), which always has its Leaderboard card.
+     * run), which always has its Leaderboard card; shared signed out, only once its board has a leader, since no place of the viewer's
+     * could fill it.
      */
     val showsBoards: Boolean
-        get() = offersLeaderboard
+        get() = offersLeaderboard && (signedOut == null || leaderboard?.leader != null)
 
     /** A lift is matched but never ranked or renamed (segments/segment-lifts): no leaderboard, Mayor or names. */
     val isLift: Boolean
@@ -242,9 +267,12 @@ data class SegmentState(
     val offersLeaderboard: Boolean
         get() = segment?.let { it.ranksEfforts && SegmentStatus.of(it.status) == SegmentStatus.ACTIVE } == true
 
-    /** Whether the efforts part shows: on every segment but a sled run, which no activity type matches yet (segments/segment-page). */
+    /**
+     * Whether the efforts part shows: on every segment but a sled run, which no activity type matches yet (segments/segment-page), and
+     * never shared signed out, with no efforts of the viewer's.
+     */
     val showsEfforts: Boolean
-        get() = segment?.record?.sport != SegmentSportGroup.SLED
+        get() = signedOut == null && segment?.record?.sport != SegmentSportGroup.SLED
 
     /**
      * The efforts part's heading: Your sessions on an unranked track (segments/lap-tracks), Your rides on a lift or a snowmobile segment,
@@ -349,6 +377,9 @@ sealed interface SegmentCredit {
 
 sealed interface SegmentEvent {
     data object Back : SegmentEvent
+
+    /** The sign-in card on a segment shared signed out: the front page, saying [reason], on Create an account when [createAccount]. */
+    data class AskSignIn(val reason: SignInReason, val createAccount: Boolean = false) : SegmentEvent
 
     /** Opens the athlete's time goal here, or the new goal form preset to a time on this segment ([SegmentState.timeGoal]). */
     data object TimeGoal : SegmentEvent

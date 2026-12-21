@@ -110,6 +110,9 @@ object LoginTexts {
             SignInReason.Comment -> AppText.named("login_heading_comment")
             SignInReason.Repost -> AppText.named("login_heading_repost")
             is SignInReason.MoreFrom -> AppText.named("login_heading_more_from", AppText.written(reason.author))
+            is SignInReason.Follow -> AppText.named("login_heading_follow", AppText.written(reason.name))
+            SignInReason.ReportConditions -> AppText.named("login_heading_report_conditions")
+            SignInReason.Leaderboard -> AppText.named("login_heading_leaderboard")
             SignInReason.Open -> AppText.named("login_heading_open")
             null -> null
         }
@@ -135,7 +138,7 @@ object LoginTexts {
 }
 
 /** The pages a link shows signed out (feed/signed-out-pages), whose notice says Back returns to them. */
-private val PAGES_SHOWN_SIGNED_OUT = setOf(SharedPage.Activity, SharedPage.Post)
+private val PAGES_SHOWN_SIGNED_OUT = setOf(SharedPage.Activity, SharedPage.Post, SharedPage.Profile, SharedPage.Place)
 
 /** The kind's part of a string's name: `login_notice_shared_title_activity`. */
 private val SharedPage.token: String
@@ -143,18 +146,3 @@ private val SharedPage.token: String
 
 /** One numbered promise on the login screen: its [title], its [line], and [more] behind More where one line can't say it all. */
 @Immutable data class LoginPromise(val title: AppText, val line: AppText, val more: AppText? = null)
-
-/** The card a shared page shows someone who isn't signed in (feed/signed-out-pages), and the line under its title. */
-object SignedOutTexts {
-    /** "See more from alice". */
-    fun title(viewer: SignedOutViewer): AppText = AppText.named("signed_out_card_title", AppText.written(viewer.authorName))
-
-    val line: AppText
-        get() = AppText.named("signed_out_card_line")
-
-    val signIn: AppText
-        get() = AppText.named("login_sign_in")
-
-    val createAccount: AppText
-        get() = AppText.named("login_create_account")
-}

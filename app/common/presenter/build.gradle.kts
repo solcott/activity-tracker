@@ -15,6 +15,8 @@ kotlin {
             api(projects.featureCommentsApi)
             // The activity-list sink opens the activity, the gallery and profiles.
             api(projects.featureDetailApi)
+            // SignedOutLinks asks to sign in from a signed-out page (feed/signed-out-pages).
+            api(projects.featureLoginApi)
             api(projects.featureMediaApi)
             // The post sink opens the post page (feed/post-page).
             api(projects.featurePostApi)
@@ -25,6 +27,8 @@ kotlin {
             api(projects.featureSegmentApi)
             api(projects.featureSiteApi)
 
+            // SignedOutLinks opens a page's signed-out twin.
+            implementation(projects.appLinks)
             implementation(libs.circuitx.subcircuit)
         }
         commonTest.dependencies { implementation(libs.circuit.test) }

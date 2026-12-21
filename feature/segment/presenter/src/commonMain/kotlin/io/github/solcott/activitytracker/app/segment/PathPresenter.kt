@@ -13,6 +13,7 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.MapSegmentLine
+import io.github.solcott.activitytracker.app.Reload
 import io.github.solcott.activitytracker.app.amenity.AmenityCard
 import io.github.solcott.activitytracker.app.amenity.AmenityCards
 import io.github.solcott.activitytracker.app.amenity.AmenityMark
@@ -24,13 +25,17 @@ import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.browse.MapSelection
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.links.ShareLinks
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.amenities.Amenity
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.TrailReports
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
@@ -49,15 +54,11 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentSet
 
 /**
- * The Trail page (segments/path-page): loads the path and the segments on it, lists them one row per segment group, longest first, narrowed
- * to the browse filter it was opened with until the athlete shows every sport, and shares a selection between the map and the list as
- * browse does ([MapSelection]). Rows in one of the path's sections fold under it, expanded until the athlete collapses it; selecting a
- * row's line expands its section. The search, filters and sort (segments/path-filters) narrow and order the list and the map's lines;
- * they're retained, so they last while the page is open, and a new visit starts without them.
+ * The Trail page (segments/path-page) for a signed-in athlete: the page [rememberPathPage] builds from the session's reads, the athlete's
+ * own reports laid over the trail's conditions ([TrailReports.pathConditions]). Rows, photos and clubs open their pages.
  */
 @CircuitInject(PathScreen::class, SessionScope::class)
 @Composable
-@Suppress("CyclomaticComplexMethod") // One branch per page event; the choices are PathChoices'.
 fun PathPresenter(
     screen: PathScreen,
     navigator: Navigator,
@@ -66,13 +67,75 @@ fun PathPresenter(
     reports: TrailReports,
     amenities: AmenityRepository,
     clock: Clock,
+    shareLinks: ShareLinks,
 ): PathState {
-    val choices = rememberRetained { PathChoices(screen.sport) }
+    val unitSystem by units.units.collectAsState()
+    val reload = rememberReload()
+    // Retained, so coming back from a segment shows the page at once; a retry reloads under it.
+    val loaded = produceRetainedContentState<GetPath.Output?>(null, screen.uri, reload.key) { segments.pathOutcome(AtUri(screen.uri)) }
+    // The trail's conditions are extra (segments/trail-reports): the page shows without them, and no error, when they fail to load.
+    val rollUp =
+        rememberRetainedExtra(screen.uri, reload.key) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.getOrNull() }
+    val alongFound = rememberPlaceAmenities(amenities, AtUri(screen.uri), reload.key)
+    return rememberPathPage(
+        PathSources(screen.uri, screen.sport, loaded, rollUp, alongFound, unitSystem, reload),
+        clock = clock,
+        navigator = navigator,
+        shareLink = shareLinks.of(PathScreen(screen.uri)),
+    ) { event ->
+        when (event) {
+            // The viewer places the official photos it leads with itself (segments/path-media): a rider's photo opens by its own index.
+            is PathEvent.OpenPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = event.index))
+            PathEvent.OpenOfficialPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, official = true))
+            // A section's official photo leads the trail's photos, before the trail's own (segments/path-media).
+            is PathEvent.OpenSectionPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, section = event.name, official = true))
+            is PathEvent.Open -> navigator.goTo(SegmentScreen(event.uri.value))
+            is PathEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
+            is PathEvent.OpenWorkday -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
+            else -> Unit
+        }
+    }
+}
+
+/**
+ * What the Trail page reads, wherever it comes from: the path [uri] browse opened with [sport], its [loaded] answer, the trail's conditions
+ * [rollUp] and what's along it [alongFound] (both extra, null when missing), in [units], reloaded by [reload].
+ */
+internal data class PathSources(
+    val uri: String,
+    val sport: String?,
+    val loaded: ContentState<GetPath.Output?>,
+    val rollUp: GetPathConditions.Output?,
+    val alongFound: ImmutableList<Amenity>?,
+    val units: UnitSystem,
+    val reload: Reload,
+)
+
+/**
+ * The Trail page (segments/path-page) over [sources], for a signed-in athlete and a viewer who isn't signed in alike: shows the path and
+ * the segments on it, lists them one row per segment group, longest first, narrowed to the browse filter it was opened with until the
+ * athlete shows every sport, and shares a selection between the map and the list as browse does ([MapSelection]). Rows in one of the path's
+ * sections fold under it, expanded until the athlete collapses it; selecting a row's line expands its section. The search, filters and sort
+ * (segments/path-filters) narrow and order the list and the map's lines; they're retained, so they last while the page is open, and a new
+ * visit starts without them.
+ */
+@Composable
+@Suppress("CyclomaticComplexMethod", "LongMethod") // One branch per page event; the choices are PathChoices'.
+internal fun rememberPathPage(
+    sources: PathSources,
+    clock: Clock,
+    navigator: Navigator,
+    shareLink: String?,
+    signedOut: SignedOutViewer? = null,
+    /** Takes what leaves the page: a segment, a photo, a club, a work day and a sign-in ask. */
+    leave: (PathEvent) -> Unit,
+): PathState {
+    val choices = rememberRetained { PathChoices(sources.sport) }
     val sport = choices.sport
     val filter = choices.filter
     val query = choices.query
-    val unitSystem by units.units.collectAsState()
-    val reload = rememberReload()
+    val unitSystem = sources.units
+    val reload = sources.reload
     val selection = rememberRetained { MapSelection() }
     var collapsed by rememberRetained { mutableStateOf(persistentSetOf<String>()) }
     // Retained, not saved: a new visit opens with the Trail details folded (segments/trail-attributes).
@@ -80,9 +143,8 @@ fun PathPresenter(
     // Retained, not saved: a new visit opens with the description folded (segments/path-media).
     var descriptionExpanded by rememberRetained { mutableStateOf(false) }
     var sectionTextsExpanded by rememberRetained { mutableStateOf(persistentSetOf<String>()) }
-    // Retained, so coming back from a segment shows the page at once; a retry reloads under it. A new sport filter only regroups what
-    // loaded, so it never asks again.
-    val loaded = produceRetainedContentState<GetPath.Output?>(null, screen.uri, reload.key) { segments.pathOutcome(AtUri(screen.uri)) }
+    // A new sport filter only regroups what loaded, so it never asks again.
+    val loaded = sources.loaded
     val content =
         remember(loaded, sport) { ContentState(loaded.data?.let { contentOf(it, sport) } ?: PathContent(), loaded.origin, loaded.status) }
 
@@ -101,10 +163,8 @@ fun PathPresenter(
     val typed = query.text.toString()
     val shown = remember(content.data, filter, typed, sport, unitSystem) { filter.apply(content.data, typed, sport, unitSystem) }
 
-    // The trail's conditions are extra (segments/trail-reports): the page shows without them, and no error, when they fail to load.
     val zone = remember { TimeZones.device() }
-    val rollUp =
-        rememberRetainedExtra(screen.uri, reload.key) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.getOrNull() }
+    val rollUp = sources.rollUp
     val official = path?.officialStatus
     // The steward's word (segments/trail-updates) comes with the path, so it shows even while the roll-up is missing.
     val stewardship = path?.let { TrailStewardTexts.leading(it.landManager, it.stewardship, clock.now(), it.raceOrganizer) }
@@ -146,7 +206,7 @@ fun PathPresenter(
     }
 
     // What's along the trail is extra too (places/amenities): no card, and no error, until it loads or when it fails.
-    val alongFound = rememberPlaceAmenities(amenities, AtUri(screen.uri), reload.key)
+    val alongFound = sources.alongFound
     val amenityRows = rememberAmenityRows(alongFound, AmenityPlace.Trail, unitSystem, path?.lengthMeters?.toDouble())
     val picks = rememberAmenityPicks()
     // One selection with the segment rows: opening an amenity clears a selected row, and the page's own camera frames its mark. A paddle
@@ -161,7 +221,7 @@ fun PathPresenter(
     val rapidList = picks.list(cards.rapids, AmenityCard.Rapids, cardFocus = false, onSelected = onAmenity)
     val amenityList = picks.list(cards.along, AmenityCard.AlongTheWay, cardFocus = false, onSelected = onAmenity)
 
-    fun open(uri: AtUri) = navigator.goTo(SegmentScreen(uri.value))
+    fun open(uri: AtUri) = leave(PathEvent.Open(uri))
 
     /** Shows the row of [uri]: its section, when collapsed, expands. */
     fun reveal(uri: AtUri?) {
@@ -190,6 +250,8 @@ fun PathPresenter(
         amenities = amenityList,
         raceOrganizer = path?.raceOrganizer?.let { TrailStewardTexts.raceOrganizerLine(it, clock.now(), zone) },
         rapids = rapidList,
+        shareLink = shareLink,
+        signedOut = signedOut,
     ) { event ->
         if (choices.on(event)) return@PathState
         // Selecting a segment row closes an open amenity (places/amenities).
@@ -207,19 +269,11 @@ fun PathPresenter(
             is PathEvent.SetAllSections ->
                 collapsed = if (event.expanded) persistentSetOf() else shown.sections.map { it.name }.toPersistentSet()
             PathEvent.ToggleDetails -> detailsExpanded = !detailsExpanded
-            // The viewer places the official photos it leads with itself (segments/path-media): a rider's photo opens by its own index.
-            is PathEvent.OpenPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = event.index))
-            PathEvent.OpenOfficialPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, official = true))
             PathEvent.ToggleDescription -> descriptionExpanded = !descriptionExpanded
             is PathEvent.ToggleSectionDescription ->
                 sectionTextsExpanded =
                     if (event.name in sectionTextsExpanded) sectionTextsExpanded.removing(event.name)
                     else sectionTextsExpanded.adding(event.name)
-            // A section's official photo leads the trail's photos, before the trail's own (segments/path-media).
-            is PathEvent.OpenSectionPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, section = event.name, official = true))
-            is PathEvent.Open -> open(event.uri)
-            is PathEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
-            is PathEvent.OpenWorkday -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
             is PathEvent.TapRow ->
                 if (event.uri == selection.selected) {
                     open(event.uri)
@@ -227,7 +281,7 @@ fun PathPresenter(
                     val row = shown.groups.find { it.shown.uri == event.uri }
                     selection.selectRow(event.uri, row?.let { SegmentGeometry.decodePolyline(it.shown.record.line) })
                 }
-            else -> Unit
+            else -> leave(event)
         }
     }
 }

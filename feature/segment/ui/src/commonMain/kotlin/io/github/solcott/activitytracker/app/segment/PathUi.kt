@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LocalClock
@@ -45,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.SelectableRow
+import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -121,6 +123,7 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
                 title = (state.path?.name ?: PathTexts.title.string()),
                 onBack = { state.eventSink(PathEvent.Back) },
                 titleShown = false,
+                actions = { ShareLinkAction(state.shareLink) },
             )
         },
     ) { padding ->
@@ -236,6 +239,15 @@ private fun PathList(
                 // The land manager's photo and description (segments/path-media); its numbers are on the sign.
                 OfficialPhoto(state, Modifier.padding(top = 12.dp))
                 OfficialDescription(state, Modifier.padding(top = 12.dp, bottom = 4.dp))
+                // Shared with someone who isn't signed in: the page's one call to sign in, in the header so the rows keep their indexes.
+                state.signedOut?.let { viewer ->
+                    SignedOutPlaceCard(
+                        viewer,
+                        SignInReason.Open,
+                        onAsk = { reason, create -> state.eventSink(PathEvent.AskSignIn(reason, create)) },
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
             }
         }
         // A section's rapids down the river (segments/path-page), then what's along the way (places/amenities), after the description
@@ -337,7 +349,7 @@ private fun GroupRow(state: PathState, group: SegmentGroupRow, hover: MapBrowseH
             onOpen = { state.eventSink(state.openEvent(group)) },
             rating = group.rating,
             indent = indent,
-            extra = leader?.let(PathTexts::yours),
+            extra = leader?.takeIf { state.showsOwnPlace }?.let(PathTexts::yours),
             trailing = leader?.let { { LeaderColumn(it) } },
             closed = state.conditions?.closedLine(group.shown.uri.value),
         )

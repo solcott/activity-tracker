@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.login.SignInAsk
 import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
+import io.github.solcott.activitytracker.app.profile.SharedProfileScreen
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.appLoopback
@@ -141,9 +142,15 @@ class SharedActivityPresenterTest {
             page.eventSink(ActivityDetailEvent.ToggleLike)
             navigator.awaitAsked()
             assertEquals(SignInAsk(SignInReason.Like), asks.ask)
+            // The author and anyone the page lists open their signed-out profiles, asking nothing.
             page.eventSink(ActivityDetailEvent.OpenAuthor)
-            navigator.awaitAsked()
-            assertEquals(SignInAsk(SignInReason.MoreFrom("Alice Reyes")), asks.ask)
+            assertEquals(SharedProfileScreen(page.activity.author.did.value), navigator.awaitNextScreen())
+            navigator.pop()
+            navigator.awaitPop()
+            page.eventSink(ActivityDetailEvent.OpenProfile(Did("did:plc:bob")))
+            assertEquals(SharedProfileScreen("did:plc:bob"), navigator.awaitNextScreen())
+            navigator.pop()
+            navigator.awaitPop()
             page.eventSink(ActivityDetailEvent.OpenComments(focus = true))
             navigator.awaitAsked()
             assertEquals(SignInAsk(SignInReason.Comment), asks.ask)

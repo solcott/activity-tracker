@@ -30801,6 +30801,28 @@
         }
       }
     },
+    "login_heading_follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to follow %1$@"
+          }
+        }
+      }
+    },
+    "login_heading_leaderboard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see the leaderboard"
+          }
+        }
+      }
+    },
     "login_heading_like_activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30841,6 +30863,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in to see more"
+          }
+        }
+      }
+    },
+    "login_heading_report_conditions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to report conditions"
           }
         }
       }
@@ -31065,6 +31098,17 @@
         }
       }
     },
+    "login_notice_shared_back_place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back takes you to the place, and it opens again once you've signed in."
+          }
+        }
+      }
+    },
     "login_notice_shared_back_post" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31072,6 +31116,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back takes you to the post, and it opens again once you've signed in."
+          }
+        }
+      }
+    },
+    "login_notice_shared_back_profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back takes you to the profile, and it opens again once you've signed in."
           }
         }
       }
@@ -43997,6 +44052,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in to like, comment, and follow. Activity Tracker keeps your training in your own ATProto account."
+          }
+        }
+      }
+    },
+    "signed_out_card_place_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see your efforts and place, and to report conditions. Activity Tracker keeps your training in your own ATProto account."
+          }
+        }
+      }
+    },
+    "signed_out_card_place_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find your place on %1$@"
+          }
+        }
+      }
+    },
+    "signed_out_card_profile_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to follow %1$@ and see who they follow. Activity Tracker keeps your training in your own ATProto account."
           }
         }
       }

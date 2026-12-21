@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.goals.GoalsScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
@@ -109,6 +110,7 @@ fun ProfilePresenter(
     races: RaceOptInRepository,
     clock: Clock,
     athleteWeek: AthleteWeek,
+    shareLinks: ShareLinks,
 ): ProfileState {
     val reload = rememberReload()
     // The header drives the page. Retained, so coming back from an activity shows it at once; a retry reloads under it.
@@ -291,11 +293,16 @@ fun ProfilePresenter(
         organizationUpdates = organizationUpdates.orEmpty().toImmutableList(),
         organizationUpdatesLoaded = linkedClub == null || organizationUpdates != null,
         claimedClubName = claimedClubName,
+        // Share on every profile, the viewer's own included (ui/share-link).
+        shareLink = did?.let { shareLinks.of(ProfileScreen(it)) },
     ) { event ->
         when (event) {
             ProfileEvent.Back -> {
                 navigator.pop()
             }
+
+            // Only a profile shared signed out offers sign-in.
+            is ProfileEvent.AskSignIn -> Unit
 
             ProfileEvent.OpenGoals -> did?.let { navigator.goTo(GoalsScreen(it)) }
 

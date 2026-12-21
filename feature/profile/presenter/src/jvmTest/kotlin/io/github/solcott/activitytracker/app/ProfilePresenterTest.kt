@@ -387,6 +387,7 @@ class ProfilePresenterTest {
                 races = RaceOptInRepository(clients, zones.writer, Clock.System),
                 clock = Clock.System,
                 athleteWeek = athleteWeek,
+                shareLinks = TEST_SHARE_LINKS,
             )
         }
     }

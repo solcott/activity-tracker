@@ -366,6 +366,13 @@ object ProfileTexts {
             .map { ProfileTabOption(it, tab(it, vouched)) }
             .toImmutableList()
 
+    /**
+     * The tabs a profile shared with someone who isn't signed in offers (profile/signed-out-profile): only Activities and Posts of [tabs],
+     * since the rest need an account.
+     */
+    fun signedOutTabs(tabs: ImmutableList<ProfileTabOption>): ImmutableList<ProfileTabOption> =
+        tabs.filter { it.tab == ProfileTab.Activities || it.tab == ProfileTab.Posts }.toImmutableList()
+
     /** What Posts says when the athlete has none the viewer may see. */
     val postsEmpty: AppText
         get() = AppText.named("profile_posts_empty")

@@ -79,8 +79,23 @@ class LoginTextsTest {
         // Opening anything else on the page (a photo, the map, a commenter) asks to see more, not to see the page it came from.
         assertEquals(AppText.named("login_heading_open"), heading(SharedPage.Activity, SignInReason.Open))
         assertEquals(
+            AppText.named("login_heading_follow", AppText.written("Alice Rivera")),
+            heading(SharedPage.Profile, SignInReason.Follow("Alice Rivera")),
+        )
+        assertEquals(AppText.named("login_heading_report_conditions"), heading(SharedPage.Place, SignInReason.ReportConditions))
+        assertEquals(AppText.named("login_heading_leaderboard"), heading(SharedPage.Place, SignInReason.Leaderboard))
+        assertEquals(
             AppText.named("login_notice_shared_back_post"),
             LoginTexts.noticeLine(LoginNotice.Shared(SharedPage.Post, SignInReason.Comment)),
+        )
+        // A profile, segment or trail is shown signed out too (profile/signed-out-profile, segments/signed-out-segment-pages).
+        assertEquals(
+            AppText.named("login_notice_shared_back_profile"),
+            LoginTexts.noticeLine(LoginNotice.Shared(SharedPage.Profile, SignInReason.Follow("Alice Rivera"))),
+        )
+        assertEquals(
+            AppText.named("login_notice_shared_back_place"),
+            LoginTexts.noticeLine(LoginNotice.Shared(SharedPage.Place, SignInReason.Leaderboard)),
         )
         // A link waiting with no shared page behind it says it opens once signed in.
         assertEquals(AppText.named("login_notice_shared"), LoginTexts.noticeLine(LoginNotice.Shared(SharedPage.Post)))

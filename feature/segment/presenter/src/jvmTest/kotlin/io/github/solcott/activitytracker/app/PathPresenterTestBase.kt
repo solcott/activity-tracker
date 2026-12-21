@@ -152,7 +152,18 @@ open class PathPresenterTestBase {
         val reports =
             TrailReports(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, feed.state)
         presenterTestOf(
-            { PathPresenter(screen, navigator, SegmentRepository(clients), units, reports, AmenityRepository(clients), Clock.System) },
+            {
+                PathPresenter(
+                    screen,
+                    navigator,
+                    SegmentRepository(clients),
+                    units,
+                    reports,
+                    AmenityRepository(clients),
+                    Clock.System,
+                    TEST_SHARE_LINKS,
+                )
+            },
             block = block,
         )
     }

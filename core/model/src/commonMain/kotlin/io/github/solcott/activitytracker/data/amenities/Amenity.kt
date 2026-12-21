@@ -42,6 +42,9 @@ data class Amenity(
         get() = "$key:$kind"
 
     companion object {
+        /** [views] as the apps show them: each of a kind this build knows, once by [id]. */
+        fun known(views: List<AmenityView>): List<Amenity> = views.mapNotNull(::of).distinctBy { it.id }
+
         /** [view] as the apps show it, or null for a kind this build doesn't know (places/amenities, "Unknown kind served"). */
         fun of(view: AmenityView): Amenity? =
             view

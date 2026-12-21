@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetComments
+import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -74,6 +75,10 @@ class AnonymousAppViewTest {
                             else -> respond("""{"error":"NotFound","message":"no"}""", HttpStatusCode.BadRequest, json)
                         }
                     "missing" -> respond("""{"error":"NotFound","message":"no"}""", HttpStatusCode.BadRequest, json)
+                    "hiddenAccount" -> {
+                        val error = if (request.url.encodedPath.endsWith(GetProfile.NSID)) "ProfileNotFound" else "ActorNotFound"
+                        respond("""{"error":"$error","message":"Unknown actor"}""", HttpStatusCode.BadRequest, json)
+                    }
                     else -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                 }
             },
@@ -97,7 +102,8 @@ class AnonymousAppViewTest {
         appView.streams(uri)
         appView.comments(uri)
         appView.post(AtUri.of(did, Nsid.FEED_POST, "3kpost"))
-        assertEquals(4, requests.size)
+        everyPlaceRead()
+        assertEquals(4 + PLACE_READS, requests.size)
         requests.forEach { request ->
             assertEquals("appview.test", request.url.host)
             assertNull(request.headers[HttpHeaders.Authorization], "${request.url} carried Authorization")
@@ -112,6 +118,47 @@ class AnonymousAppViewTest {
         assertNull(appView.streams(uri))
         assertNull(appView.comments(uri))
         assertNull(appView.post(AtUri.of(did, Nsid.FEED_POST, "3kpost")))
+        assertEquals(List(PLACE_READS) { null }, everyPlaceRead(), "profile/signed-out-profile, segments/signed-out-segment-pages")
+    }
+
+    /** The AppView names an account it doesn't serve `ProfileNotFound` or `ActorNotFound`: null, as `NotFound` is. */
+    @Test
+    fun anAccountNotServedIsNull() = runTest {
+        answer = "hiddenAccount"
+        assertNull(appView.profile("alice.test"))
+        assertNull(appView.authorActivities("alice.test"))
+        assertNull(appView.authorPosts("alice.test"))
+        assertFailsWith<XrpcException> { appView.activity(uri) }
+    }
+
+    @Test
+    fun aTrailsAndASegmentsPhotosNameTheirPlace() = runTest {
+        appView.trailPhotos(trail)
+        appView.trailPhotos(segment)
+        assertEquals(trail.toString(), requests[0].url.parameters["path"])
+        assertNull(requests[0].url.parameters["segment"])
+        assertEquals(segment.toString(), requests[1].url.parameters["segment"])
+    }
+
+    private val segment = AtUri.of(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "3ks")
+    private val trail = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "anns")
+
+    /** Every read a signed-out profile, segment or trail page makes, in order. */
+    private suspend fun everyPlaceRead(): List<Any?> =
+        listOf(
+            appView.profile("alice.test"),
+            appView.authorActivities("alice.test"),
+            appView.authorPosts("alice.test"),
+            appView.segment(segment),
+            appView.leaderboard(segment),
+            appView.path(trail),
+            appView.pathConditions(trail),
+            appView.trailPhotos(trail),
+            appView.placeAmenities(segment),
+        )
+
+    private companion object {
+        const val PLACE_READS = 9
     }
 
     @Test

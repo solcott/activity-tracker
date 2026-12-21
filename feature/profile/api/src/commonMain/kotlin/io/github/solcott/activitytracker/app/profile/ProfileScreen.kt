@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.chart.PyramidChart
@@ -12,6 +13,8 @@ import io.github.solcott.activitytracker.app.club.ClubTrailRow
 import io.github.solcott.activitytracker.app.club.RaceTexts
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.identity.IdentityMarks
+import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.moderation.Revealed
@@ -50,6 +53,13 @@ import kotlinx.collections.immutable.persistentListOf
 
 /** [actor] is a DID or handle. */
 @CircuitSerializable(SessionScope::class) data class ProfileScreen(val actor: String) : Screen
+
+/**
+ * A profile shared with someone who isn't signed in (profile/signed-out-profile): the same [ProfileState] as [ProfileScreen], read without
+ * an account, as a stranger sees it, with [ProfileState.signedOut] set. Only the web's signed-out shell opens it. [actor] is a DID or
+ * handle.
+ */
+@CircuitSerializable(AppScope::class) data class SharedProfileScreen(val actor: String) : Screen
 
 @Immutable
 data class ProfileState(
@@ -126,8 +136,19 @@ data class ProfileState(
      * another athlete's profile never shows the viewer's week; null elsewhere and until the session first builds it.
      */
     val week: WeekSummary? = null,
+    /** The profile's link Share hands on (ui/share-link), on every profile; null until it loads, or when the build has no link host. */
+    val shareLink: String? = null,
+    /**
+     * Set when the page is shared with someone who isn't signed in (profile/signed-out-profile), naming the athlete for its sign-in card:
+     * no More menu, only Activities and Posts, and Follow asks them to sign in. Null for a signed-in viewer.
+     */
+    val signedOut: SignedOutViewer? = null,
     val eventSink: (ProfileEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** The top bar's Settings or More menu shows: not on a profile shared signed out, which has no account to act with. */
+    val offersMoreMenu: Boolean
+        get() = signedOut == null
+
     /**
      * What waits in the athlete's own Inbox (graph/people-inbox): their undeclined follow requests and undeclined pending invites, and the
      * open reports in the clubs they moderate.
@@ -277,7 +298,10 @@ data class ProfileState(
 
     /** The tabs below the header, as the account's kind picks them ([ProfileTexts.tabs]). */
     val tabs: ImmutableList<ProfileTabOption>
-        get() = ProfileTexts.tabs(profile?.organization?.kind, profile?.organization?.vouched)
+        get() =
+            ProfileTexts.tabs(profile?.organization?.kind, profile?.organization?.vouched).let {
+                if (signedOut != null) ProfileTexts.signedOutTabs(it) else it
+            }
 
     /** Whether the page draws its tab row: not for a single tab (a brand's Posts, listed directly under the header). */
     val showsTabRow: Boolean
@@ -410,6 +434,9 @@ enum class ProfileTab {
 @Immutable
 sealed interface ProfileEvent {
     data object Back : ProfileEvent
+
+    /** The sign-in card on a profile shared signed out: the front page, saying [reason], on Create an account when [createAccount]. */
+    data class AskSignIn(val reason: SignInReason, val createAccount: Boolean = false) : ProfileEvent
 
     /** The Goals card's heading: the athlete's Goals page. */
     data object OpenGoals : ProfileEvent

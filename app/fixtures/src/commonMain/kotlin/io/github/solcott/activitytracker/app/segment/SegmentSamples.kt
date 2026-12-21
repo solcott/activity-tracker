@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeTrailAttributes
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.goals.GoalFixtures
 import io.github.solcott.activitytracker.app.goals.MarkTexts
+import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.data.segments.BoardMeta
 import io.github.solcott.activitytracker.lexicon.Did
@@ -55,6 +56,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
 import io.github.solcott.activitytracker.lexicon.app.TrailSeason
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
@@ -64,6 +66,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.TimeZone
 
 object SegmentSamples {
     val segment: SegmentView = fakeSegment()
@@ -145,6 +148,24 @@ object SegmentSamples {
             )
         }
 
+    /**
+     * The segment shared with someone who isn't signed in (segments/signed-out-segment-pages): its leader with no place of the viewer's, no
+     * star, efforts or Mayor, Report conditions asking them to sign in, Share in the bar and the card asking them to sign in.
+     */
+    val signedOut: SegmentState
+        get() =
+            SegmentState(
+                content = ContentStates.loaded(segment.copy(viewer = null)),
+                polyline = segment.record.line,
+                reports =
+                    ReportFields(
+                        card = TrailReportTexts.signedOutCard(segment.copy(viewer = null), Fixed.NOW, TimeZone.UTC),
+                    ),
+                leaderboard = LeaderboardSummary(fakeLeaderboardEntry(athlete = fakeProfileBasic(Fixed.BOB)), viewer = null),
+                shareLink = "https://activitytracker.app/segment/${segment.uri.authority}/${segment.uri.rkey}",
+                signedOut = SignedOutViewer(segment.currentName),
+            )
+
     val all: Map<String, SegmentState>
         get() =
             mapOf(
@@ -164,9 +185,11 @@ object SegmentSamples {
                 TRAIL_SUGGEST to trailSuggest,
                 TRAIL_QUICK_CHECK to trailQuickCheck,
                 TRAIL_INVITE to trailInvite,
+                SIGNED_OUT to signedOut,
             ) + TrailReportSamples.all
 
     const val LIFT = "lift"
+    const val SIGNED_OUT = "signedOut"
     const val TRAIL = "trail"
 
     /**

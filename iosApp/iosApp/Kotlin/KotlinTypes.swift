@@ -606,6 +606,7 @@ typealias GearMountView = LexiconAppPackage.GearMountView
 // The profile (ios-native-profile): its contract, what it says and which actions it shows, and the lexicon and moderation types its
 // header reads.
 typealias ProfileScreen = ProfilePackage.ProfileScreen
+typealias SharedProfileScreen = ProfilePackage.SharedProfileScreen
 typealias ProfileState = ProfilePackage.ProfileState
 typealias ProfileEvent = ProfilePackage.ProfileEvent
 typealias ProfileTexts = ProfilePackage.ProfileTexts
@@ -801,6 +802,7 @@ typealias BrowseChip = SegmentPackage.BrowseChip
 typealias BrowsedRow = SegmentPackage.BrowsedRow
 typealias BrowseRow = SegmentPackage.BrowseRow
 typealias PathScreen = SegmentPackage.PathScreen
+typealias SharedPathScreen = SegmentPackage.SharedPathScreen
 typealias PathState = SegmentPackage.PathState
 typealias PathEvent = SegmentPackage.PathEvent
 typealias PathContent = SegmentPackage.PathContent
@@ -878,6 +880,7 @@ typealias BandStop = ExportedKotlinPackages.io.github.solcott.activitytracker.da
 typealias PixelSpan = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.PixelSpan
 typealias ChartBreakLabel = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.ChartBreakLabel
 typealias SegmentScreen = SegmentPackage.SegmentScreen
+typealias SharedSegmentScreen = SegmentPackage.SharedSegmentScreen
 typealias SegmentState = SegmentPackage.SegmentState
 typealias SegmentEvent = SegmentPackage.SegmentEvent
 typealias SegmentPageTexts = SegmentPackage.SegmentPageTexts

@@ -109,6 +109,7 @@ extension ScreenRegistry {
 
         // The profile (ios-native-profile), drawn with the native activity card; Report and Posts wait.
         registry.register(ProfileScreen.self, ProfileState.self) { state in ProfilePage(state: state) }
+        registry.register(SharedProfileScreen.self, ProfileState.self) { state in ProfilePage(state: state) }
 
         // Posts (ios-native-post-card): a post's page and its quotes, drawn with the native post card; Report waits.
         registry.register(PostPageScreen.self, PostPageState.self) { state in PostPage(state: state) }
@@ -136,6 +137,7 @@ extension ScreenRegistry {
         // embeds, and which draw natively too if anything pushes them), and accepting an invite.
         registry.register(SegmentMapScreen.self, SegmentMapState.self) { state in SegmentMapView(state: state) }
         registry.register(PathScreen.self, PathState.self) { state in PathPage(state: state) }
+        registry.register(SharedPathScreen.self, PathState.self) { state in PathPage(state: state) }
         registry.register(SegmentBrowseScreen.self, SegmentBrowseState.self) { state in
             SegmentBrowseView(state: state, memory: SegmentsMapMemory())
         }
@@ -146,6 +148,7 @@ extension ScreenRegistry {
 
         // The segment page (ios-native-charts), with the native chart, map and names.
         registry.register(SegmentScreen.self, SegmentState.self) { state in SegmentPage(state: state) }
+        registry.register(SharedSegmentScreen.self, SegmentState.self) { state in SegmentPage(state: state) }
         // Trail reports (segments/trail-reports): every report on a segment and their photos full screen, over the segment or Trail page.
         registry.register(TrailReportsScreen.self, TrailReportsState.self) { state in TrailReportsView(state: state) }
         registry.register(TrailPhotosScreen.self, TrailPhotosState.self) { state in TrailPhotosView(state: state) }

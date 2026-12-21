@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.ui
 import io.github.solcott.activitytracker.app.ChangeTexts
 import io.github.solcott.activitytracker.app.FailureReason
 import io.github.solcott.activitytracker.app.ShareTexts
+import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.CardPreviewCharts
 import io.github.solcott.activitytracker.app.activitylist.CardPreviews
@@ -249,6 +250,15 @@ class SharedTextNamesTest {
                 NameScope.entries.map(MapBrowseTexts::scope) +
                 listOf(MapBrowseTexts.searchEverywhere, MapBrowseTexts.locating) +
                 listOf(ShareTexts.share, ShareTexts.copyLink, ShareTexts.copied) +
+                listOf(
+                    SignedOutTexts.author("Alice"),
+                    SignedOutTexts.authorLine,
+                    SignedOutTexts.profileLine("Alice"),
+                    SignedOutTexts.place("Ann's"),
+                    SignedOutTexts.placeLine,
+                    SignedOutTexts.signIn,
+                    SignedOutTexts.createAccount,
+                ) +
                 listOf(CreatePlaceTexts.nameTitle, CreatePlaceTexts.unnamed, CreatePlaceTexts.visibilityTitle, CreatePlaceTexts.limitLine) +
                 listOf(false, true).map(CreatePlaceTexts::publish) +
                 listOf(false, true).flatMap { touch -> listOf(false, true).map { MapBrowseTexts.rowAction(it, touch) } } +

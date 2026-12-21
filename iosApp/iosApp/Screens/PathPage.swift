@@ -56,6 +56,7 @@ struct PathPage: View {
         .pageTitle(state.path.map { Text(verbatim: $0.name) } ?? Text(PathTexts.shared.title), titleShown: state.path == nil)
         .modifier(PathSearch(searchable: state.searchable, query: query, field: state.query, prompt: Text(PathTexts.shared.search)))
         .appToolbar {
+            ToolbarItem(placement: .primaryAction) { ShareLinkButton(link: state.shareLink) }
             if state.searchable || !state.sportOptions.isEmpty {
                 ToolbarItem(placement: .primaryAction) { filterMenu }
             }
@@ -291,7 +292,8 @@ struct PathPage: View {
         let selected = state.isSelected(group: group)
         let leader = state.leaderOf(group: group)
         // The viewer's own place reads in the row's text colour, apart from the grey details (segments/path-page).
-        let yours = leader.flatMap { PathTexts.shared.yours(leader: $0) }.map { Text($0).foregroundStyle(.primary) }
+        let yours = leader.flatMap { state.showsOwnPlace ? PathTexts.shared.yours(leader: $0) : nil }
+            .map { Text($0).foregroundStyle(.primary) }
         // A closed segment says so under its name, in words as well as in red (segments/trail-reports).
         let closed = state.conditions?.closedLine(uri: group.shown.uri.value).map { Text($0).foregroundStyle(.error) }
         return AppItemRow(

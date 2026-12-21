@@ -12,11 +12,13 @@ import io.github.solcott.activitytracker.app.post.PostPageState
 import io.github.solcott.activitytracker.app.post.SharedPostPresenter
 import io.github.solcott.activitytracker.app.post.SharedPostScreen
 import io.github.solcott.activitytracker.app.posts.PostEvent
+import io.github.solcott.activitytracker.app.profile.SharedProfileScreen
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.feed.AnonymousAppView
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.uistate.LoadStatus
@@ -109,9 +111,15 @@ class SharedPostPresenterTest {
             state.eventSink(PostPageEvent.Post(PostEvent.Repost(page.post)))
             navigator.awaitAsked()
             assertEquals(SignInAsk(SignInReason.Repost), asks.ask)
+            // The author opens their signed-out profile, asking nothing; a liker's too.
             state.eventSink(PostPageEvent.Post(PostEvent.OpenAuthor(page.post)))
-            navigator.awaitAsked()
-            assertEquals(SignInAsk(SignInReason.MoreFrom("Alice Reyes")), asks.ask)
+            assertEquals(SharedProfileScreen("did:plc:alice"), navigator.awaitNextScreen())
+            navigator.pop()
+            navigator.awaitPop()
+            state.eventSink(PostPageEvent.OpenProfile(Did("did:plc:bob")))
+            assertEquals(SharedProfileScreen("did:plc:bob"), navigator.awaitNextScreen())
+            navigator.pop()
+            navigator.awaitPop()
             state.eventSink(PostPageEvent.OpenComments(focus = true))
             navigator.awaitAsked()
             assertEquals(SignInAsk(SignInReason.Comment), asks.ask)

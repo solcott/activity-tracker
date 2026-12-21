@@ -9,8 +9,10 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.amenities.Amenity
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
+import io.github.solcott.activitytracker.data.feed.AnonymousAppView
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.dataresult.dataOrNull
@@ -28,6 +30,18 @@ import kotlinx.collections.immutable.toImmutableList
 fun rememberPlaceAmenities(amenities: AmenityRepository, subject: AtUri?, reloadKey: Any? = null): ImmutableList<Amenity>? =
     rememberRetainedExtra(subject, reloadKey, enabled = subject != null) {
         subject?.let { amenities.along(it).dataOrNull()?.toImmutableList() }
+    }
+
+/**
+ * [rememberPlaceAmenities] for a page shared with someone who isn't signed in (segments/signed-out-segment-pages): the same amenities, read
+ * without an account. Extra in the same way: null before they answer, when they fail, and when the place isn't served signed out.
+ */
+@Composable
+fun rememberPlaceAmenities(appView: AnonymousAppView, subject: AtUri?, reloadKey: Any? = null): ImmutableList<Amenity>? =
+    rememberRetainedExtra(subject, reloadKey, enabled = subject != null) {
+        subject?.let { place ->
+            runSuspendCatching { appView.placeAmenities(place) }.getOrNull()?.let { Amenity.known(it.amenities).toImmutableList() }
+        }
     }
 
 /** [amenities] as rows for [place] in [units], along a line of [lineMeters]; empty before they load. */

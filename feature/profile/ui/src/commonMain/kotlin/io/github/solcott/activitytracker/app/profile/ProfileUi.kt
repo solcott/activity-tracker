@@ -52,6 +52,7 @@ import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -334,10 +335,15 @@ private fun LazyListScope.postsSection(state: ProfileState, motion: ProfileLayou
     }
 }
 
-/** The top bar's actions: Settings on the athlete's own profile, the block and mute menu on anyone else's. */
+/**
+ * The top bar's actions: Share on every profile (ui/share-link), then Settings on the athlete's own, the block and mute menu on anyone
+ * else's, and nothing more on a profile shared with someone who isn't signed in.
+ */
 @Composable
 private fun ProfileBarActions(state: ProfileState) {
     val profile = state.profile
+    ShareLinkAction(state.shareLink)
+    if (!state.offersMoreMenu) return
     if (state.isSelf) {
         AppIconButton(AppIcon.Settings, ProfileTexts.settings.string(), { state.eventSink(ProfileEvent.OpenSettings) })
     } else if (profile != null) {
