@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.ThresholdSource
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceRecordUri
@@ -582,6 +583,20 @@ class ProfileRepositoryTest {
 
         repo.saveNow(ProfileEdit("Alice", "", ProfileDetails(), DetailsVisibility(), AvatarEdit.Remove))
         assertNull(record?.avatar)
+    }
+
+    @Test
+    fun reusedAvatarNamesTheSameBlobWithoutUploading() = runTest {
+        val blob = BlobRef(ref = BlobRef.Link("bafkbluesky"), mimeType = "image/jpeg", size = 42)
+        val repo = repository()
+        repo.saveNow(ProfileEdit("Alice", "", ProfileDetails(), DetailsVisibility(), AvatarEdit.Reuse(blob)))
+
+        assertEquals(listOf("record"), writes.map { it.first })
+        assertEquals(blob, record?.avatar)
+        assertEquals(
+            "http://pds.test/xrpc/com.atproto.sync.getBlob?did=did%3Aplc%3Aalice&cid=bafkbluesky",
+            repo.profile(did.value).avatar,
+        )
     }
 
     @Test

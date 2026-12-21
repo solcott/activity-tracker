@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.ownBlobUrl
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -29,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
@@ -131,16 +133,31 @@ class ProfileRepository(
             ProfileRecord(displayName = displayName, description = description, sports = sports.orEmpty(), followPolicy = followPolicy)
                 .withQueued(queued, clock) ?: return this
         val details = OwnDetails(details ?: ProfileDetails(), DetailsVisibility()).withQueued(queued).details
-        // The last save that touches the picture decides: a removal hides it, a new one shows the old until it's uploaded.
+        // The last save that touches the picture decides: a removal hides it, a reused blob shows at once, a new one shows the old until
+        // it's uploaded.
         val lastPicture = queued.lastOrNull { it.avatar != null || it.changes.any { change -> change.path == AVATAR } }
-        val removed = lastPicture != null && lastPicture.avatar == null
+        val reused =
+            lastPicture
+                ?.changes
+                ?.lastOrNull { it.path == AVATAR }
+                ?.value
+                ?.takeUnless { it is JsonNull }
+                ?.let {
+                    runCatching { AtJson.decodeFromJsonElement(BlobRef.serializer(), it) }.getOrNull()
+                }
+        val removed = lastPicture != null && lastPicture.avatar == null && reused == null
         return copy(
             displayName = shownRecord.displayName,
             description = shownRecord.description,
             followPolicy = shownRecord.followPolicy.toFollowPolicy(),
             sports = ProfileSports.clean(shownRecord.sports).takeUnless { it.isEmpty() },
             details = details.takeUnless { it == ProfileDetails() },
-            avatar = if (removed) null else avatar,
+            avatar =
+                when {
+                    removed -> null
+                    reused != null && lastPicture.avatar == null -> ownBlobUrl(clients.pdsUrl, did, reused.ref.link)
+                    else -> avatar
+                },
         )
     }
 
@@ -296,7 +313,13 @@ class ProfileRepository(
         val was =
             edit.base?.let { fields(it.displayName, it.description, it.sports, it.followPolicy) }
                 ?: JsonObject(owned.associateWith { JsonNull })
-        val changes = RecordMerge.diff(was, mine) + listOfNotNull(FieldChange(AVATAR, null).takeIf { edit.avatar == AvatarEdit.Remove })
+        val picture =
+            when (val avatar = edit.avatar) {
+                AvatarEdit.Remove -> FieldChange(AVATAR, null)
+                is AvatarEdit.Reuse -> FieldChange(AVATAR, AtJson.encodeToJsonElement(BlobRef.serializer(), avatar.blob))
+                else -> null
+            }
+        val changes = RecordMerge.diff(was, mine) + listOfNotNull(picture)
         val replace = edit.avatar as? AvatarEdit.Replace
         val avatar = replace?.let { QueuedAvatar(saves.newAvatarKey(), it.mimeType) }
         saves.queue(ProfileSavePayload(changes, details, avatar), replace?.bytes)

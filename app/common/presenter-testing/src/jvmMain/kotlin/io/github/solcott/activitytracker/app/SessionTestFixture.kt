@@ -60,7 +60,11 @@ import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
+import io.github.solcott.activitytracker.data.profile.BlueskyFollows
+import io.github.solcott.activitytracker.data.profile.BlueskyProfileReader
+import io.github.solcott.activitytracker.data.profile.BlueskySuggestionsDismissal
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
+import io.github.solcott.activitytracker.data.profile.OnboardingCheck
 import io.github.solcott.activitytracker.data.profile.OrganizationRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
@@ -74,6 +78,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.AtprotoNsid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -91,6 +96,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
+import io.github.solcott.activitytracker.lexicon.app.GetBlueskyMatches
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
@@ -241,6 +247,15 @@ class SessionTestFixture {
 
     /** Alice's profile record as JSON, both in her repo and as the AppView indexed it; null for none. */
     var profileRecord: String? = null
+
+    /** Alice's `app.bsky.actor.profile` as JSON (profile/onboarding); null for none. */
+    var bskyProfileRecord: String? = null
+
+    /** The subjects of Alice's `app.bsky.graph.follow` records, newest first (graph/bluesky-suggestions), served in one page. */
+    var bskyFollows: List<String> = emptyList()
+
+    /** Which of [bskyFollows] `graph.getBlueskyMatches` says use the app, each `profileViewBasic` JSON by DID. */
+    val blueskyUsers = mutableMapOf<String, String>()
 
     /** Whether the AppView says Alice's Bluesky profile hides her from people who aren't signed in (profile/signed-out-visibility). */
     var signedOutLabel = false
@@ -489,6 +504,7 @@ class SessionTestFixture {
                                 Nsid.FEED_ACTIVITY -> if (rkey in activityRecordsAt) activityRecordsAt[rkey] else activityRecord
                                 Nsid.FORMY_ACTIVITY -> formyRecords[rkey]
                                 Nsid.ACTOR_ORGANIZATION -> organizationRecord
+                                AtprotoNsid.BSKY_ACTOR_PROFILE -> bskyProfileRecord
                                 else -> profileRecord
                             }
                         if (collection != Nsid.FEED_ACTIVITY && collection != Nsid.FORMY_ACTIVITY) profileReads++
@@ -956,6 +972,11 @@ class SessionTestFixture {
                                 gearCollections.map { (rkey, value) ->
                                     """{"collection":"${Nsid.GEAR_COLLECTION}","rkey":"$rkey","cid":"bafyrec","value":$value}"""
                                 }
+                            else if (collection == AtprotoNsid.BSKY_GRAPH_FOLLOW && place == "repo")
+                                bskyFollows.mapIndexed { i, subject ->
+                                    """{"uri":"at://$did/$collection/f$i","cid":"bafyf","value":""" +
+                                        """{"${'$'}type":"$collection","subject":"$subject","createdAt":"2026-01-01T00:00:00Z"}}"""
+                                }
                             else if (collection == Nsid.FORMY_ACTIVITY && place == "repo")
                                 formyRecords.map { (rkey, value) ->
                                     """{"uri":"at://$did/$collection/$rkey","cid":"bafyrec","value":$value}"""
@@ -975,6 +996,11 @@ class SessionTestFixture {
                                     else """{"collection":"${Nsid.GEAR_ITEM}","rkey":"$rkey","cid":"bafyrec","value":$value}"""
                                 }
                         respond("""{"records":[${records.joinToString(",")}]}""", headers = json)
+                    }
+
+                    "/xrpc/${GetBlueskyMatches.NSID}" -> {
+                        val asked = request.url.parameters.getAll("actors").orEmpty()
+                        respond("""{"profiles":[${asked.mapNotNull { blueskyUsers[it] }.joinToString(",")}]}""", headers = json)
                     }
 
                     "/xrpc/com.atproto.repo.deleteRecord" -> {
@@ -1101,6 +1127,14 @@ class SessionTestFixture {
         val knownAccounts: KnownAccounts,
         /** Whether sign-in on this device also searches Bluesky (auth/handle-typeahead), which Settings turns off. */
         val blueskySearch: BlueskySearchSetting,
+        /** Alice's Bluesky profile, read from her repo (profile/onboarding), over [bskyProfileRecord]. */
+        val bluesky: BlueskyProfileReader,
+        /** Her Bluesky follows who use the app (graph/bluesky-suggestions), over [bskyFollows] and [blueskyUsers]. */
+        val blueskyFollows: BlueskyFollows,
+        /** Whether onboarding opens, and its mark once done. */
+        val onboarding: OnboardingCheck,
+        /** Whether Alice dismissed the Bluesky suggestions on this device. */
+        val blueskyDismissal: BlueskySuggestionsDismissal,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1253,6 +1287,10 @@ class SessionTestFixture {
             PhotoReminderSetting(db),
             knownAccounts,
             BlueskySearchSetting(db),
+            BlueskyProfileReader(clients),
+            BlueskyFollows(clients),
+            OnboardingCheck(db, clients, profiles, BlueskyProfileReader(clients)),
+            BlueskySuggestionsDismissal(db, clients),
         )
     }
 

@@ -57,4 +57,10 @@ sealed interface AvatarEdit {
 
     /** A new picture, already downscaled to fit the lexicon's 1 MB limit. */
     class Replace(val bytes: ByteArray, val mimeType: String) : AvatarEdit
+
+    /**
+     * A picture already in the athlete's repo, such as their Bluesky profile's (profile/onboarding): the record names the same [blob], so
+     * nothing is uploaded.
+     */
+    data class Reuse(val blob: BlobRef) : AvatarEdit
 }
