@@ -247,7 +247,7 @@ private struct TileGlyph: View {
     let side: CGFloat
 
     var body: some View {
-        Image(drawable: drawable).renderingMode(.template).resizable().scaledToFit().frame(width: side, height: side)
+        DrawableImage(name: drawable, side: side)
     }
 }
 
@@ -478,11 +478,7 @@ private struct VenueChips: View {
             ForEach(chips.indices, id: \.self) { index in
                 let chip = chips[index]
                 HStack(spacing: 4) {
-                    Image(drawable: chip.glyph.drawable)
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 14, height: 14)
+                    DrawableImage(name: chip.glyph.drawable, side: 14)
                         .accessibilityHidden(true)
                     Text(chip.word).font(.footnote.weight(.semibold))
                 }

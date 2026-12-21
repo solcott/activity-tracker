@@ -7,10 +7,43 @@ extension Image {
         self.init(systemName: filled ? icon.filledSymbol : icon.symbol)
     }
 
-    /// One of the shared UI's vendored drawables, by its name there (dev/ios-native-resources): a template image, so it takes the
-    /// colour its view gives it.
-    init(drawable name: String) {
-        self.init("Drawable/\(name)")
+}
+
+/// One of the shared UI's vendored drawables, by its name there (dev/ios-native-resources), fitted in a square `side` points wide: a
+/// template image, so it takes the colour its view gives it. Each is a vector the asset catalog would rasterise once, at whichever size
+/// it was first drawn, and scale that for every other size, so how an icon looked hung on what had been drawn before it. This draws
+/// the vector at exactly this side and the screen's scale instead, and keeps that bitmap for the next view of the same size.
+struct DrawableImage: View {
+    let name: String
+    let side: CGFloat
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        Image(uiImage: DrawableRaster.image(name, side: side, scale: scale))
+            .renderingMode(.template)
+            .frame(width: side, height: side)
+    }
+}
+
+/// The drawables `DrawableImage` has drawn, one bitmap for each name, side and scale.
+@MainActor
+private enum DrawableRaster {
+    private static let cache = NSCache<NSString, UIImage>()
+
+    static func image(_ name: String, side: CGFloat, scale: CGFloat) -> UIImage {
+        let key = "\(name)|\(side)|\(scale)" as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        guard let vector = UIImage(named: "Drawable/\(name)"), side > 0 else { return UIImage() }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = false
+        let fit = min(side / vector.size.width, side / vector.size.height)
+        let drawn = CGSize(width: vector.size.width * fit, height: vector.size.height * fit)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            vector.draw(in: CGRect(origin: CGPoint(x: (side - drawn.width) / 2, y: (side - drawn.height) / 2), size: drawn))
+        }.withRenderingMode(.alwaysTemplate)
+        cache.setObject(image, forKey: key)
+        return image
     }
 }
 
@@ -26,10 +59,7 @@ struct SportIcon: View {
     }
 
     var body: some View {
-        Image(drawable: name)
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
+        DrawableImage(name: name, side: size)
             // Decorative: it always sits beside the type's name.
             .accessibilityHidden(true)
     }
@@ -42,11 +72,7 @@ struct DrawableIcon: View {
     @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 20
 
     var body: some View {
-        Image(drawable: name)
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
+        DrawableImage(name: name, side: size)
             .foregroundStyle(.secondary)
             .accessibilityHidden(true)
     }

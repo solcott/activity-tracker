@@ -387,9 +387,7 @@ struct LineArrowAnnotation: MapContent {
 /// disc of the surface colour, as the shared `LineArrowMapMark`. The page or row names the site, so it is unread.
 struct LineArrowMapMark: View {
     var body: some View {
-        Image(drawable: "line_arrow")
-            .resizable()
-            .frame(width: 17, height: 17)
+        DrawableImage(name: "line_arrow", side: 17)
             .foregroundStyle(Color.accentColor)
             .frame(width: 28, height: 28)
             .background(Color(.systemBackground), in: Circle())

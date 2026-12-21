@@ -239,11 +239,7 @@ private struct AmenityGlyphImage: View {
 
     var body: some View {
         if let drawable = glyph.nativeDrawable {
-            Image(drawable: drawable)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: side, height: side)
+            DrawableImage(name: drawable, side: side)
         } else if let symbol = glyph.sfSymbol {
             Image(systemName: symbol)
                 .resizable()

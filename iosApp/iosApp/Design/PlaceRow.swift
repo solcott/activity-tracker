@@ -69,7 +69,7 @@ enum PlaceMark {
                 .frame(width: 22, height: 22)
                 .overlay {
                     if overhead {
-                        Image(drawable: "line_arrow").resizable().frame(width: 14, height: 14).foregroundStyle(Color.accentColor)
+                        DrawableImage(name: "line_arrow", side: 14).foregroundStyle(Color.accentColor)
                     }
                 }
                 .accessibilityHidden(true)
@@ -104,11 +104,7 @@ struct SignSwatch: View {
     var size: CGFloat = 22
 
     var body: some View {
-        Image(drawable: glyph)
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: size * 15 / 22, height: size * 15 / 22)
+        DrawableImage(name: glyph, side: size * 15 / 22)
             .foregroundStyle(style.ink)
             .frame(width: size, height: size)
             .background(style.panel, in: RoundedRectangle(cornerRadius: size * 5 / 22, style: .continuous))
