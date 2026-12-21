@@ -69,6 +69,20 @@ class RateLimitTest {
         assertEquals(HttpStatusCode.TooManyRequests, client.didDoc("192.0.2.1, 203.0.113.7").status)
     }
 
+    // ---------------------------------------------------------------- Link previews (feed/link-previews)
+
+    @Test
+    fun previewsHaveTheirOwnBucketAtTheGeneralLimit() = testApplication {
+        application { appView(config("RATE_LIMIT_PER_MINUTE" to "2", "RATE_LIMIT_ANONYMOUS_PER_MINUTE" to "0"), h2.db, verifier) }
+        assertEquals(HttpStatusCode.OK, client.get("/profile/nobody.test").status)
+        assertEquals(HttpStatusCode.OK, client.get("/preview/site.png").status)
+        val limited = client.get("/segment/did:plc:nobody/3kx")
+        assertEquals(HttpStatusCode.TooManyRequests, limited.status)
+        assertNotNull(limited.headers[HttpHeaders.RetryAfter])
+        // A crawler's burst leaves the same address its other calls.
+        repeat(2) { assertEquals(HttpStatusCode.OK, client.didDoc().status) }
+    }
+
     // ---------------------------------------------------------------- Queries without a viewer (feed/signed-out-pages)
 
     private suspend fun HttpClient.profileQuery(signedIn: Boolean = false, origin: String? = null) =

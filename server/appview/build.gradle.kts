@@ -7,6 +7,23 @@ plugins {
 
 application { mainClass.set("io.github.solcott.activitytracker.appview.ApplicationKt") }
 
+// What link previews draw and say with (feed/link-previews): the apps' strings, for sport names, and Inter, copied from :ui-resources
+// so the AppView names a sport, sets type and draws a sport's icon as the apps do, without a second copy committed.
+val previewResources: TaskProvider<Sync> =
+    tasks.register<Sync>("previewResources") {
+        description = "Copies the apps' strings and Inter into the AppView's resources for link previews."
+        from(rootDir.resolve("ui/resources/src/commonMain/composeResources/values/strings.xml")) { into("preview") }
+        from(rootDir.resolve("ui/resources/src/nonMobileMain/composeResources/font")) {
+            include("inter_regular.ttf", "inter_medium.ttf", "inter_semibold.ttf")
+            into("preview/font")
+        }
+        // The sports' Material Symbols, which a card with no route draws (SportIconNames names them).
+        from(rootDir.resolve("ui/resources/src/commonMain/composeResources/drawable")) { into("preview/drawable") }
+        into(layout.buildDirectory.dir("generated/preview-resources"))
+    }
+
+sourceSets.main { resources.srcDir(previewResources) }
+
 // Every test class starts its own H2 database and Flyway run, and the suite outgrew Gradle's default 512 MB test heap, then 1 GB.
 tasks.test { maxHeapSize = "2g" }
 
@@ -162,6 +179,8 @@ dependencies {
     implementation(projects.coreLexicon)
     // Segment geometry and cells (SegmentGeometry, SegmentCells), shared with clients.
     implementation(projects.coreLocation)
+    // The web sky's colours and ranges (SkyRanges, ShellPalette) that link preview cards draw, shared with the web shell.
+    implementation(projects.coreModel)
     // Terrain tiles for segment elevation (segments/segment-elevation), shared with the segment importer.
     implementation(projects.serverTerrain)
     // Mapping files' status blocks, read as the importer checks them (segments/official-trail-status).
@@ -182,6 +201,8 @@ dependencies {
     implementation(libs.ipaddress)
     // Decodes labelers' subscribeLabels frames (DAG-CBOR); the server only, clients never see CBOR.
     implementation(libs.jackson.dataformat.cbor)
+    // Sport icons (Material Symbols' path data) as shapes for preview cards (feed/link-previews).
+    implementation(libs.jsvg)
     // Land managers' boundaries hold a trail's whole line (clubs/organization-accounts), with no PostGIS on H2.
     implementation(libs.jts.core)
     implementation(libs.kermit)

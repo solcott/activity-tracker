@@ -52,8 +52,8 @@ data class RateLimits(val perMinute: Int = 0, val forwardedHops: Int = 0, val an
  * otherwise be limited together: an athlete's PDS asking `checkAccess` for every one of its users, and the space host's
  * `confirmRegistration` and `notifySpaceUpdate`. The probes and the admin site (signed in, a few people) aren't limited either. Queries
  * without a viewer (`GET /xrpc/…` with no `Authorization`) count apart, against [RateLimits.anonymousPerMinute], whatever their `Origin`,
- * the web app's included; with that 0 they count with the rest. A limited request is answered `429 RateLimitExceeded` with `Retry-After`
- * (the XRPC error body comes from the status page in `appView`).
+ * the web app's included; with that 0 they count with the rest. Link preview pages and images count apart too, at the general limit. A
+ * limited request is answered `429 RateLimitExceeded` with `Retry-After` (the XRPC error body comes from the status page in `appView`).
  */
 fun Application.installRateLimits(limits: RateLimits) {
     if (limits.perMinute <= 0 && limits.anonymousPerMinute <= 0) return
@@ -63,6 +63,7 @@ fun Application.installRateLimits(limits: RateLimits) {
                 when {
                     exempt(call.request.local.uri) -> Exempt
                     limits.anonymousPerMinute > 0 && anonymousQuery(call) -> Anonymous(clientAddress(call, limits.forwardedHops))
+                    limits.perMinute > 0 && previewRequest(call) -> Preview(clientAddress(call, limits.forwardedHops))
                     limits.perMinute > 0 -> clientAddress(call, limits.forwardedHops)
                     else -> Exempt
                 }
@@ -71,12 +72,25 @@ fun Application.installRateLimits(limits: RateLimits) {
                 when (key) {
                     Exempt -> RateLimiter.Unlimited
                     is Anonymous -> RateLimiter.default(limit = limits.anonymousPerMinute, refillPeriod = 1.minutes)
+                    // Sized as the public image routes are, the general limit, but apart from it (feed/link-previews).
+                    is Preview -> RateLimiter.default(limit = limits.perMinute, refillPeriod = 1.minutes)
                     else -> RateLimiter.default(limit = limits.perMinute, refillPeriod = 1.minutes)
                 }
             }
         }
     }
 }
+
+/** A client address's link preview pages and images, counted apart so a crawler's burst can't use up its XRPC calls. */
+private data class Preview(val address: String)
+
+/** A link preview page (`/profile/…`, `/segment/…`) or image (`/preview/…`; feed/link-previews). */
+internal fun previewRequest(call: ApplicationCall): Boolean {
+    val path = call.request.local.uri.substringBefore('?')
+    return call.request.local.method == HttpMethod.Get && PREVIEW_PREFIXES.any(path::startsWith)
+}
+
+private val PREVIEW_PREFIXES = listOf("/profile/", "/segment/", "/preview/")
 
 /** A client address's queries without a viewer, counted apart from its other requests. */
 private data class Anonymous(val address: String)

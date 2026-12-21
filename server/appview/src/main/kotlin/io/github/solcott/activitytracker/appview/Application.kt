@@ -97,6 +97,7 @@ import io.github.solcott.activitytracker.appview.ops.installRateLimits
 import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
+import io.github.solcott.activitytracker.appview.preview.linkPreviewRoutes
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
 import io.github.solcott.activitytracker.appview.segments.AmenityStore
 import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
@@ -614,7 +615,7 @@ private fun Route.publicRoutes(
         verifier,
         verifier.forAudiences(setOf(config.managingAppService)),
     )
-    segmentRoutes(
+    val segmentViews =
         SegmentViews(
             db,
             avatars,
@@ -624,9 +625,9 @@ private fun Route.publicRoutes(
             activeAthletes = config.segmentActiveAthletes,
             media = MediaUrls(config.publicUrl),
             stewards = stewards,
-        ),
-        verifier,
-    )
+        )
+    segmentRoutes(segmentViews, verifier)
+    linkPreviewRoutes(views, segmentViews, config.publicUrl, config.webOrigins.firstOrNull(), thumbnails)
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
     val amenityCache = PlaceAmenityCache(clock)
