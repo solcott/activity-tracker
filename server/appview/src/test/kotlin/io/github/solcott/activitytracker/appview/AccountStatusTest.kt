@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
+import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
@@ -82,5 +83,16 @@ class AccountStatusTest : ModerationTestBase() {
             application { appView(config, db, ServiceAuthVerifier(service, keys = { null })) }
             client.assertBobGone(null)
         }
+    }
+
+    @Test
+    fun oneAccount_sStatusHidesOnlyThatAccountFromSearch() = testApplication {
+        start()
+        listOf(alice, bob, carol).forEach(::profile)
+        // By DID: this fixture resolves no handles, so a DID is what finds an account here.
+        // The status check reads `actors` inside a search over `actors`: it must ask about each row, not whether any account is inactive.
+        account(carol, active = false, status = "deactivated")
+        assertEquals(listOf(bob), client.query(SearchActors.method, alice, "?q=$bob").actors.map { it.did.value })
+        assertEquals(emptyList(), client.query(SearchActors.method, alice, "?q=$carol").actors)
     }
 }

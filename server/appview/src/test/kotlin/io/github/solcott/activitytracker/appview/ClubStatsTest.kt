@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.LabelValues
+import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
@@ -30,6 +31,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
@@ -99,6 +101,27 @@ class ClubStatsTest : ClubFixture() {
         assertEquals(10_500, stats.total.movingTime)
         assertEquals(350, stats.total.elevationGain)
         assertEquals(listOf(ClubStatSport.RUN), stats.sports)
+    }
+
+    @Test
+    fun anInactiveAccountOutsideTheClubTakesNoMemberOutOfItsStats() = testApplication {
+        startStats()
+        listOf(alice, bob, carol).forEach(::profile)
+        ridersClub()
+        run(alice, "3ka1", km = 10)
+        run(bob, "3kb1", km = 5)
+        assertEquals(15_000, client.stats(carol).total.distance)
+        // Someone else's deactivated account, in no club: the members' served check must ask about each member, not about any account.
+        transaction(db) {
+            Actors.insert {
+                it[did] = "did:plc:dave"
+                it[handle] = "dave.test"
+                it[status] = "deactivated"
+                it[indexedAt] = 0
+            }
+        }
+        assertEquals(15_000, client.stats(carol).total.distance)
+        assertEquals(2, client.stats(carol).total.members)
     }
 
     @Test
