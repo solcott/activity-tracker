@@ -26,7 +26,7 @@
 ### The AppView answers the shareable paths
 Shared links already point at the AppView's host, so the AppView answers `GET /profile/{actor}`, `/profile/{actor}/activity/{rkey}`, `/profile/{actor}/post/{rkey}` and `/segment/{did}/{rkey}` with a small HTML page. It holds the preview tags and sends browsers on to the web app: a `<link rel="canonical">`, an immediate `location.replace` to the same path on the first `APPVIEW_WEB_ORIGINS` origin, and a `<meta http-equiv="refresh">` fallback for browsers with scripts off. Crawlers read the head and don't run the script. With no web origin configured, the page shows the title and description as plain text.
 
-The paths are parsed with `:app-links`' `AppLinkRoutes` (JVM), so the AppView and the app agree on what a path is. A handle is resolved with the AppView's identity cache, and `og:url` is written with the DID.
+The AppView parses the four path shapes itself (`PreviewPaths`), pinned by tests on both sides: the AppView's parse tests, and an `:app-links` test that its links for those screens have those shapes. `:app-links` isn't used on the server: it depends on Circuit and every feature's `-api`. A handle is resolved with the AppView's identity cache, and `og:url` is written with the DID.
 
 *Alternatives:*
 - An edge function on the web app's static host would tie previews to a host we haven't chosen, and would have to call the AppView anyway.
@@ -93,7 +93,7 @@ The preview pages and images join `installRateLimits` as their own bucket per cl
 - **Compose:**
   - An `AppIconButton(AppIcon.Share)` in `AppTopBar`'s actions, before the Manage or Report menu.
   - On Android, `Intent.ACTION_SEND` through the system chooser.
-  - On desktop and web, the clipboard, with a snackbar saying "Link copied". The UI calls a `LinkSharer` composition local that each app shell provides (the chooser on Android, the clipboard elsewhere), so the page has no platform code.
+  - On desktop and web, the clipboard, with a snackbar saying "Link copied". The page places `ShareLinkAction` (`:app-common-ui`), which asks `rememberLinkSharer()`, an `expect` with an Android actual (the chooser) and a desktop and web one (the clipboard), as `rememberFileHandOff` does for exports, so the page has no platform code. "Link copied" is a short note over the foot of the window, since the shells have no snackbar host.
 - **iOS:** SwiftUI's `ShareLink(item: URL)` in the page's toolbar (`ActivityPage`, `PostPage`). A link needs no "did it run" answer, so `ShareLink` fits here, unlike an export.
 - **Signed-out web pages** offer Copy link too.
 
