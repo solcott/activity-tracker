@@ -117,6 +117,9 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadFollowers,
         LoadFollowing,
         LoadFollowRequests,
+
+        /** Bluesky follows who use the app (graph/bluesky-suggestions). */
+        LoadBlueskySuggestions,
         AnswerFollowRequest,
         LoadActivityInvites,
         LoadClubs,

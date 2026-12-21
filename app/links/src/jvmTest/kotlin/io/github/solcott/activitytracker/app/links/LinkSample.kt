@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
+import io.github.solcott.activitytracker.app.search.BlueskySuggestionsScreen
 import io.github.solcott.activitytracker.app.segment.CreateSegmentScreen
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
@@ -104,6 +105,7 @@ val linkSamples: Map<String, LinkSample> =
     listOf(
             LinkSample(FeedScreen, "/"),
             LinkSample(AthleteSearchScreen, "/search"),
+            LinkSample(BlueskySuggestionsScreen, "/search/bluesky"),
             LinkSample(ClubsHomeScreen, "/clubs"),
             LinkSample(ClubSearchScreen, "/clubs/search"),
             LinkSample(CreateClubScreen, "/clubs/new"),

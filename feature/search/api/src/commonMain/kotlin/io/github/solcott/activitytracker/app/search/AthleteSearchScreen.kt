@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.people.BlueskyGlimpse
 import io.github.solcott.activitytracker.app.people.PeopleGroup
 import io.github.solcott.activitytracker.app.people.PeopleSections
 import io.github.solcott.activitytracker.app.people.RowFollows
@@ -46,6 +47,8 @@ data class AthleteSearchState(
     val follows: RowFollows = RowFollows(),
     /** Why the last follow from a row failed; the next one clears it. */
     val actionError: UiError? = null,
+    /** People the athlete follows on Bluesky who use the app, after Recent before typing (graph/bluesky-suggestions). */
+    val bluesky: BlueskyGlimpse = BlueskyGlimpse(),
     val eventSink: (AthleteSearchEvent) -> Unit,
 ) : CircuitUiState {
     /** Whether the query is blank, so Search shows [recent] (or its prompt) instead of results. */

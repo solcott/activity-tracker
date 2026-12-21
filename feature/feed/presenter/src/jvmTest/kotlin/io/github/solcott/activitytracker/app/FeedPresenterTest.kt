@@ -24,12 +24,15 @@ import io.github.solcott.activitytracker.app.feed.ImportBatchScreen
 import io.github.solcott.activitytracker.app.feedfilter.DateRange
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
+import io.github.solcott.activitytracker.app.onboarding.OnboardingScreen
+import io.github.solcott.activitytracker.app.people.BlueskyGlimpseEvent
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteEvent
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
+import io.github.solcott.activitytracker.app.search.BlueskySuggestionsScreen
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
@@ -55,6 +58,10 @@ import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
+import io.github.solcott.activitytracker.data.profile.BlueskyFollows
+import io.github.solcott.activitytracker.data.profile.BlueskyProfileReader
+import io.github.solcott.activitytracker.data.profile.BlueskySuggestionsDismissal
+import io.github.solcott.activitytracker.data.profile.OnboardingCheck
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
@@ -229,6 +236,9 @@ class FeedPresenterTest {
                     r.clubs,
                     r.clubEvents,
                     handoff,
+                    OnboardingCheck(r.db, r.clients, r.profiles, BlueskyProfileReader(r.clients)),
+                    BlueskyFollows(r.clients),
+                    BlueskySuggestionsDismissal(r.db, r.clients),
                 )
             },
             block = block,
@@ -314,12 +324,27 @@ class FeedPresenterTest {
                             headers = json,
                         )
                     }
+                    // The athlete's Bluesky follows, when a test gives them one (graph/bluesky-suggestions).
+                    followsBob &&
+                        path == "/xrpc/com.atproto.repo.listRecords" &&
+                        request.url.parameters["collection"] == "app.bsky.graph.follow" ->
+                        respond(
+                            """{"records":[{"uri":"at://did:plc:alice/app.bsky.graph.follow/3kf","cid":"bafyf",""" +
+                                """"value":{"${'$'}type":"app.bsky.graph.follow","subject":"did:plc:bob",""" +
+                                """"createdAt":"2026-03-01T00:00:00Z"}}]}""",
+                            headers = json,
+                        )
+                    followsBob && path == "/xrpc/${Nsid.GRAPH_GET_BLUESKY_MATCHES}" ->
+                        respond("""{"profiles":[{"did":"did:plc:bob","handle":"bob.test"}]}""", headers = json)
                     else -> respond("", HttpStatusCode.NotFound)
                 }
             },
         ) {
             expectSuccess = false
         }
+
+    /** Whether the athlete follows Bob on Bluesky, who uses the app (graph/bluesky-suggestions). */
+    @Volatile private var followsBob = false
 
     /** How many times the athlete's week was read (goals/athlete-week). */
     private val weekReads = AtomicInteger()
@@ -481,6 +506,9 @@ class FeedPresenterTest {
                             clubs,
                             clubEvents,
                             handoff,
+                            OnboardingCheck(db, clients, profiles, BlueskyProfileReader(clients)),
+                            BlueskyFollows(clients),
+                            BlueskySuggestionsDismissal(db, clients),
                         )
                         .also { last = it }
                 }
@@ -594,6 +622,19 @@ class FeedPresenterTest {
         filterTest(navigator = navigator) {
             awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.OpenFind)
             assertEquals(AthleteSearchScreen, navigator.awaitResetRoot().newRoot)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theEmptyFollowingFeedShowsWhoTheyFollowOnBluesky() = runTest {
+        followsBob = true
+        val navigator = FakeNavigator(FeedScreen)
+        filterTest(navigator = navigator) {
+            val shown = awaitUntil { it.bluesky.shows }
+            assertEquals(listOf("did:plc:bob"), shown.bluesky.accounts.map { it.did.value })
+            shown.bluesky.eventSink(BlueskyGlimpseEvent.SeeAll)
+            assertEquals(BlueskySuggestionsScreen, navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1031,6 +1072,30 @@ class FeedPresenterTest {
         }
         presenterTest(FakeNavigator(FeedScreen), FakeLocationTracker(), seed, stalled) {
             awaitUntil { !it.content.isLoading }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aNewAthleteFromBlueskyIsShownOnboardingOnce() = runTest {
+        // Her PDS holds a Bluesky profile and no app profile yet (profile/onboarding).
+        val fromBluesky =
+            HttpClient(
+                MockEngine { request ->
+                    val json = headersOf("Content-Type", "application/json")
+                    val collection = request.url.parameters["collection"]
+                    if (request.url.encodedPath.endsWith("getRecord") && collection == "app.bsky.actor.profile") {
+                        respond("""{"uri":"at://did:plc:alice/$collection/self","value":{"displayName":"Alice"}}""", headers = json)
+                    } else {
+                        respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
+                    }
+                },
+            ) {
+                expectSuccess = false
+            }
+        val navigator = FakeNavigator(FeedScreen)
+        presenterTest(navigator, UnsupportedLocationTracker(), http = fromBluesky) {
+            assertEquals(OnboardingScreen, navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

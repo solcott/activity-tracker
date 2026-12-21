@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
 import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
+import io.github.solcott.activitytracker.app.ui.BlueskyGlimpseCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -130,6 +131,8 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
                             }
                         }
                     }
+                    // People the athlete follows on Bluesky, after Recent (graph/bluesky-suggestions).
+                    if (state.beforeTyping && state.bluesky.shows) item(key = "bluesky") { BlueskyGlimpseCard(state.bluesky) }
                     AthleteSearchTexts.prompt(state)?.let { prompt -> item { Message(prompt.string()) } }
                     if (footer) webFooterItem(listState, 8.dp, listPadding)
                 }

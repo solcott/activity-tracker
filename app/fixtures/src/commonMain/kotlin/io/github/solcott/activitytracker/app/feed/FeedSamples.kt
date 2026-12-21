@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeRepostedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeUnavailableQuote
 import io.github.solcott.activitytracker.app.goals.goalGlance
 import io.github.solcott.activitytracker.app.report.Reporting
+import io.github.solcott.activitytracker.app.search.BlueskySuggestionsSamples
 import io.github.solcott.activitytracker.app.week.YourWeekSamples
 import io.github.solcott.activitytracker.data.activity.UploadSummary
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -273,6 +274,8 @@ object FeedSamples {
                         filterScreen = FeedFilterScreen(FeedFilterSamples.narrowed.filter),
                     ),
                 "emptyManualOnly" to empty.copy(canRecord = false),
+                // A new athlete's empty Following feed with people they follow on Bluesky (graph/bluesky-suggestions).
+                "emptyBluesky" to empty.copy(bluesky = BlueskySuggestionsSamples.glimpse),
                 "askingSegments" to loaded.copy(askSegments = true),
                 "actionFailed" to loaded.copy(error = UiError(UiError.Kind.SaveSettings, null)),
                 // The wide feed's side column (feed/feed-cards): nothing coming up, no clubs, and Coming up failed.

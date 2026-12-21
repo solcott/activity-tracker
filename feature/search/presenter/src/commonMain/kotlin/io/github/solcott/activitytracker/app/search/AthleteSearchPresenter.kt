@@ -13,13 +13,17 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.people.BlueskyGlimpse
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.profile.rememberBlueskyGlimpse
 import io.github.solcott.activitytracker.app.profile.rememberRowFollows
 import io.github.solcott.activitytracker.app.rememberSearchPaging
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
+import io.github.solcott.activitytracker.data.profile.BlueskyFollows
+import io.github.solcott.activitytracker.data.profile.BlueskySuggestionsDismissal
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.RecentSearches
 import io.github.solcott.activitytracker.lexicon.Did
@@ -42,6 +46,8 @@ fun AthleteSearchPresenter(
     profiles: ProfileRepository,
     recentSearches: RecentSearches,
     handoff: SearchHandoff,
+    bluesky: BlueskyFollows,
+    blueskyDismissal: BlueskySuggestionsDismissal,
 ): AthleteSearchState {
     // Saveable, so the query (and with it the results) is still there on coming back from an athlete's profile.
     val query = rememberTextFieldState()
@@ -68,22 +74,34 @@ fun AthleteSearchPresenter(
 
     val recent by remember { recentSearches.recent }.collectAsState(emptyList())
     var actionError by rememberRetained { mutableStateOf<UiError?>(null) }
-    val follows = rememberRowFollows(profiles) { actionError = it }
+    val loadedFollows = rememberRowFollows(profiles) { actionError = it }
+    // A follow from a row clears the last one's failure.
+    val follows =
+        loadedFollows.copy(
+            eventSink = { event ->
+                actionError = null
+                loadedFollows.eventSink(event)
+            },
+        )
     val flights = rememberSingleFlight()
+    val blueskyGlimpse =
+        rememberBlueskyGlimpse(
+            navigator,
+            bluesky,
+            blueskyDismissal,
+            follows,
+            limit = BlueskyGlimpse.IN_SEARCH,
+            enabled = trimmed.isEmpty() && mode == SearchMode.Athletes,
+        )
 
     return AthleteSearchState(
         query = query,
         results = results.state,
         mode = mode,
         recent = recent.toImmutableList(),
-        follows =
-            follows.copy(
-                eventSink = { event ->
-                    actionError = null
-                    follows.eventSink(event)
-                },
-            ),
+        follows = follows,
         actionError = actionError,
+        bluesky = blueskyGlimpse,
     ) { event ->
         when (event) {
             AthleteSearchEvent.Back -> {

@@ -711,6 +711,12 @@ Every list of people (search, recent searches, followers, following, the Inbox's
 - **The action:** at the trailing edge, one action for this list: Follow (an outlined pill with a violet label), Following and Requested (the same outline, the label in ink muted), with progress while it's written; Remove (a close icon) beside it on the athlete's own removable followers; Unblock / Unmute on the block lists (none on a block made on Bluesky); a recent search's remove (a close icon); a club member's ⋯ menu of role changes; Invite people's Invite (outlined) or, in its place in ink muted, why not (Invited, Member, No inbox); none on Join activity's inviter, whose row opens nothing and whose line says "Added you to this activity". Never a filled pill on every row.
 - **In a card:** rows share a card, split by hairlines, each filling it to its edges (Card rows).
 
+### Bluesky suggestions
+People the athlete follows on Bluesky who use this app (graph/bluesky-suggestions) show in two places, drawn alike (`BlueskyGlimpseCard`; `BlueskyGlimpseSection` on iOS): under the empty Following feed's message (up to three) and in Search before anything is typed, after Recent (up to five). A section headed "People you follow on Bluesky" with See all at the header's trailing end, Person rows with Follow, and Dismiss (a text button) at its foot. One Dismiss hides both places on this device. A failure or no one shows nothing: the section is an offer, never an error. See all opens the full list, a page at a time, each row with the latest activity line.
+
+### Onboarding
+A new athlete with a Bluesky profile and no app profile sees a full-screen flow over the feed, once per account on this device (profile/onboarding). Welcome: a Notice saying the profile started from Bluesky and that Bluesky's stays as it is, then the photo, name and bio (Edit profile's fields and limits), in a centred readable column on wide windows; Skip in the bar writes nothing, Continue in the save bar saves through the outbox. People you know follows only when someone is in it: an intro line, Person rows with Follow (no Follow all), and Done. The step count ("1 of 2") shows only when there are two pages.
+
 ### Week strip
 A week of dated things at a glance (a club's This week) is a week strip (`WeekStrip` in `:app-common-ui`; `WeekStrip` in `iosApp/iosApp/Design`), over Kotlin's `WeekDay`s (`app.calendar`):
 - **Seven equal columns, Monday to Sunday:** each day's initial over a 28px mark. Today's initial is bold ink, past days' muted, the rest ink muted.

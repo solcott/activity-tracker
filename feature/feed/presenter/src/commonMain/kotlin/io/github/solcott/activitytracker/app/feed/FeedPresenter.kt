@@ -25,8 +25,12 @@ import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.goals.GoalsScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
+import io.github.solcott.activitytracker.app.onboarding.OnboardingScreen
+import io.github.solcott.activitytracker.app.people.BlueskyGlimpse
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
+import io.github.solcott.activitytracker.app.profile.rememberBlueskyGlimpse
+import io.github.solcott.activitytracker.app.profile.rememberRowFollows
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
@@ -52,6 +56,9 @@ import io.github.solcott.activitytracker.data.feed.QuotePosts
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
+import io.github.solcott.activitytracker.data.profile.BlueskyFollows
+import io.github.solcott.activitytracker.data.profile.BlueskySuggestionsDismissal
+import io.github.solcott.activitytracker.data.profile.OnboardingCheck
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
@@ -66,6 +73,7 @@ import io.github.solcott.dataresult.Origin
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
+import io.github.solcott.uistate.hasLoaded
 import kotlin.time.Clock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -98,6 +106,9 @@ fun FeedPresenter(
     clubs: ClubRepository,
     clubEvents: ClubEventRepository,
     searchHandoff: SearchHandoff,
+    onboarding: OnboardingCheck,
+    bluesky: BlueskyFollows,
+    blueskyDismissal: BlueskySuggestionsDismissal,
 ): FeedState {
     val viewerDid = profiles.did.value
     // Retained, so the scope and filter survive opening an activity and coming back.
@@ -161,6 +172,15 @@ fun FeedPresenter(
         launch { askGroups = groupPrefs.shouldAsk() }
     }
 
+    // A new athlete from Bluesky starts with onboarding over the feed (profile/onboarding), asked once a session: retained, so
+    // coming back to the feed doesn't ask again, and a failed read answers no until the next session.
+    var onboardingAsked by rememberRetained { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (onboardingAsked) return@LaunchedEffect
+        onboardingAsked = true
+        if (onboarding.shouldOpen()) navigator.goTo(OnboardingScreen)
+    }
+
     // The athlete's own goals in progress head their Following feed (goals/goals-page); best effort, so a failure shows no tiles.
     val goalChanges by goals.changes.collectAsState()
     val units by unitsRepository.units.collectAsState()
@@ -174,6 +194,16 @@ fun FeedPresenter(
     val week by athleteWeek.week.collectAsState()
     val revealed = rememberRevealed()
     val side = rememberFeedSide(clubs, clubEvents)
+    // Under the empty Following feed's message (graph/bluesky-suggestions): read only once it's empty and unfiltered.
+    val blueskyGlimpse =
+        rememberBlueskyGlimpse(
+            navigator,
+            bluesky,
+            blueskyDismissal,
+            rememberRowFollows(profiles) { error = it },
+            limit = BlueskyGlimpse.IN_FEED,
+            enabled = scope == FeedScope.Following && !filter.isNarrowed && content.hasLoaded && content.data.isEmpty(),
+        )
     return FeedState(
         content,
         error,
@@ -192,6 +222,7 @@ fun FeedPresenter(
         goals = glance,
         week = week,
         side = side.state,
+        bluesky = blueskyGlimpse,
     ) { event ->
         when (event) {
             FeedEvent.OpenGoals -> navigator.goTo(GoalsScreen(viewerDid))

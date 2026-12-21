@@ -37,6 +37,8 @@ object AthleteSearchSamples {
             mapOf(
                 "blank" to blank,
                 "recent" to recent,
+                // People Alice follows on Bluesky after her recent searches (graph/bluesky-suggestions).
+                "bluesky" to recent.copy(bluesky = BlueskySuggestionsSamples.glimpse),
                 "noMatch" to blank.copy(query = textFieldStateOf("zzz")),
                 "segments" to all.getValue(SampleKind.LOADED).copy(mode = SearchMode.Segments),
             )

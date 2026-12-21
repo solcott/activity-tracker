@@ -18,6 +18,8 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
+import io.github.solcott.activitytracker.data.profile.BlueskyFollows
+import io.github.solcott.activitytracker.data.profile.BlueskySuggestionsDismissal
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.RecentSearches
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -112,6 +114,8 @@ class AthleteSearchPresenterTest {
         val profiles: ProfileRepository,
         val recent: RecentSearches,
         val feed: FeedRepository,
+        val bluesky: BlueskyFollows,
+        val blueskyDismissal: BlueskySuggestionsDismissal,
     )
 
     private suspend fun athletes(): Deps {
@@ -122,6 +126,8 @@ class AthleteSearchPresenterTest {
             TestZones(db, clients).profiles(),
             RecentSearches(db, clients, feed.state, TickingClock()),
             feed,
+            BlueskyFollows(clients),
+            BlueskySuggestionsDismissal(db, clients),
         )
     }
 
@@ -129,7 +135,7 @@ class AthleteSearchPresenterTest {
 
     @Composable
     private fun present(navigator: FakeNavigator, deps: Deps): AthleteSearchState =
-        AthleteSearchPresenter(navigator, deps.athletes, deps.profiles, deps.recent, handoff)
+        AthleteSearchPresenter(navigator, deps.athletes, deps.profiles, deps.recent, handoff, deps.bluesky, deps.blueskyDismissal)
 
     private val AthleteSearchState.handles
         get() = results.items.map { it.handle.value }

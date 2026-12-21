@@ -19,7 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.Gender
 @Suppress("TooManyFunctions") // One function per thing the form says, as the shared and the native form ask them.
 object EditProfileTexts {
     /** "5/64": how much of [max] the text holds, under a field with a limit. */
-    fun counter(text: String, max: Int): AppText = AppText.named("edit_profile_length", AppText.whole(text.length), AppText.whole(max))
+    fun counter(text: String, max: Int): AppText = ProfileFieldTexts.counter(text, max)
 
     /** The weight's label in [units]: "Weight (kg)" or "Weight (lb)". */
     fun weightLabel(units: UnitSystem): AppText =
@@ -87,13 +87,13 @@ object EditProfileTexts {
 
     /** What the photo badge's menu, and a screen reader, call it: "Edit photo". */
     val photoEdit: AppText
-        get() = AppText.named("edit_profile_photo_edit")
+        get() = ProfileFieldTexts.photoEdit
 
     /**
      * Whether a field's length counter shows: once [text] is within a tenth of [max] or past it, so a counter appears only where the limit
      * is near. Past it, the counter is in the error colour and Save waits, as before.
      */
-    fun counterShown(text: String, max: Int): Boolean = text.length * COUNTER_NEAR_DENOMINATOR >= max * COUNTER_NEAR_NUMERATOR
+    fun counterShown(text: String, max: Int): Boolean = ProfileFieldTexts.counterShown(text, max)
 
     /**
      * A folded detail group's value line, from what [state] holds as typed: "Boulder, CO, United States", "Apr 12, 1990", "168 cm · 61.5
@@ -159,32 +159,6 @@ object EditProfileTexts {
         return listOfNotNull(height, weight).let(AppText::dotted)
     }
 }
-
-private const val COUNTER_NEAR_NUMERATOR = 9
-private const val COUNTER_NEAR_DENOMINATOR = 10
-
-/** Edit profile's limits, for each UI's fields and for the avatar's compression. */
-object EditProfileLimits {
-    val displayName: Int
-        get() = EditProfileState.DISPLAY_NAME_MAX_LENGTH
-
-    val description: Int
-        get() = EditProfileState.DESCRIPTION_MAX_LENGTH
-
-    /** City, state or province, and a self-described gender. */
-    val detail: Int
-        get() = EditProfileState.DETAIL_MAX_LENGTH
-
-    /** Avatars are shown small, so 512 px JPEGs stay well under the lexicon's 1 MB limit. */
-    val avatarPixels: Int
-        get() = AVATAR_PIXELS
-
-    val avatarQuality: Int
-        get() = AVATAR_QUALITY
-}
-
-private const val AVATAR_PIXELS = 512
-private const val AVATAR_QUALITY = 85
 
 /**
  * The gender menu's choices: Not set, each known `Gender`, and Self-describe, which shows a field for the athlete's own words. Each choice

@@ -1,18 +1,12 @@
 package io.github.solcott.activitytracker.app.profile
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
@@ -20,27 +14,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.AudienceMark
-import io.github.solcott.activitytracker.app.ui.Avatar
-import io.github.solcott.activitytracker.app.ui.AvatarFrame
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
@@ -49,8 +33,6 @@ import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
@@ -61,7 +43,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.countryName
 import io.github.solcott.activitytracker.app.ui.detailGroupLabel
-import io.github.solcott.activitytracker.app.ui.rememberAvatarPicker
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.visibilityScopeLabel
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -71,14 +52,11 @@ import io.github.solcott.activitytracker.composeApp.resources.edit_profile_descr
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_details_heading
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_display_name
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_locality
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_photo_change
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_photo_remove
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_region
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.textfield.TextFieldState
-import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -152,65 +130,18 @@ private fun IdentityCard(state: EditProfileState, modifier: Modifier = Modifier)
     }
 }
 
-/**
- * The profile photo at the profile's size, with a pencil badge; a tap opens Change photo (picked, then downscaled and compressed here) and,
- * when there is one, Remove photo.
- */
+/** The profile photo at the profile's size, with a pencil badge (the shared [ProfilePhotoButton]). */
 @Composable
 private fun EditableAvatar(state: EditProfileState, modifier: Modifier = Modifier) {
-    val pick =
-        rememberAvatarPicker(EditProfileLimits.avatarPixels, EditProfileLimits.avatarQuality) {
-            state.eventSink(EditProfileEvent.AvatarPicked(it))
-        }
-    var menu by remember { mutableStateOf(false) }
-    val editLabel = EditProfileTexts.photoEdit.string()
-    val change = stringResource(Res.string.edit_profile_photo_change)
-    val remove = stringResource(Res.string.edit_profile_photo_remove)
-    Box(modifier) {
-        Box(
-            Modifier.clip(CircleShape)
-                .clickable(enabled = state.loaded, onClickLabel = editLabel, role = Role.Button) {
-                    if (state.avatar == null) pick() else menu = true
-                }
-                .semantics { contentDescription = if (state.avatar == null) change else editLabel },
-        ) {
-            val name = state.displayName.text.toString()
-            when (val avatar = state.avatar) {
-                is AvatarImage.Saved -> Avatar(avatar.url, name, AVATAR_SIZE)
-                is AvatarImage.Picked ->
-                    AvatarFrame(name, AVATAR_SIZE) {
-                        val bytes = remember(avatar) { avatar.jpeg.toByteArray() }
-                        AsyncImage(bytes, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    }
-                null -> Avatar(null, name, AVATAR_SIZE)
-            }
-        }
-        // The badge: the brand's fill ringed in the card's colour, so it reads as sitting on the photo's edge.
-        Box(
-            Modifier.align(Alignment.BottomEnd)
-                .size(BADGE_SIZE)
-                .border(2.dp, MaterialTheme.colorScheme.surfaceContainerLow, CircleShape)
-                .padding(2.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            PlatformIcon(AppIcon.ManualEntry, null, size = 14.dp, tint = MaterialTheme.colorScheme.onPrimary)
-        }
-        AppMenu(
-            expanded = menu,
-            onDismiss = { menu = false },
-            items =
-                persistentListOf(
-                    AppMenuItem(change) { pick() },
-                    AppMenuItem(remove, destructive = true) { state.eventSink(EditProfileEvent.RemoveAvatar) },
-                ),
-        )
-    }
+    ProfilePhotoButton(
+        avatar = state.avatar,
+        name = state.displayName.text.toString(),
+        enabled = state.loaded,
+        onPick = { state.eventSink(EditProfileEvent.AvatarPicked(it)) },
+        onRemove = { state.eventSink(EditProfileEvent.RemoveAvatar) },
+        modifier = modifier,
+    )
 }
-
-private val AVATAR_SIZE = 80.dp
-private val BADGE_SIZE = 28.dp
 
 /** The detail groups under their heading, each folded to a strip, split by hairlines in one card. */
 @Composable
@@ -359,32 +290,5 @@ internal fun DetailTextField(
         enabled = enabled,
         singleLine = true,
         modifier = modifier,
-    )
-}
-
-/**
- * A text field with its length [counter] under it (null while the limit is far), which turns to an error when the text is too long
- * ([isError]).
- */
-@Composable
-private fun LimitedTextField(
-    state: TextFieldState,
-    label: String,
-    counter: AppText?,
-    isError: Boolean,
-    enabled: Boolean,
-    singleLine: Boolean,
-    modifier: Modifier = Modifier,
-    warning: AppText? = null,
-) {
-    AppTextField(
-        state,
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled,
-        label = label,
-        supportingText = counter?.string(),
-        warning = warning?.string(),
-        isError = isError,
-        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = 3),
     )
 }

@@ -23,6 +23,10 @@ import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
+import io.github.solcott.activitytracker.data.profile.BlueskyFollows
+import io.github.solcott.activitytracker.data.profile.BlueskyProfileReader
+import io.github.solcott.activitytracker.data.profile.BlueskySuggestionsDismissal
+import io.github.solcott.activitytracker.data.profile.OnboardingCheck
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -208,6 +212,9 @@ class SegmentsPromptTest {
                     clubs = clubs,
                     clubEvents = clubEvents,
                     searchHandoff = FakeSearchHandoff(),
+                    onboarding = OnboardingCheck(db, clients, profiles, BlueskyProfileReader(clients)),
+                    bluesky = BlueskyFollows(clients),
+                    blueskyDismissal = BlueskySuggestionsDismissal(db, clients),
                 )
             },
             block = block,

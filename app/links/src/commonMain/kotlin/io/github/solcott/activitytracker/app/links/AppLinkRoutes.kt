@@ -43,6 +43,7 @@ import io.github.solcott.activitytracker.app.login.SharedPage
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.moderation.ModerationScreen
+import io.github.solcott.activitytracker.app.onboarding.OnboardingScreen
 import io.github.solcott.activitytracker.app.post.PostPageScreen
 import io.github.solcott.activitytracker.app.post.PostQuotesScreen
 import io.github.solcott.activitytracker.app.post.SharedPostScreen
@@ -58,6 +59,7 @@ import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
+import io.github.solcott.activitytracker.app.search.BlueskySuggestionsScreen
 import io.github.solcott.activitytracker.app.segment.CreateSegmentScreen
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
@@ -146,6 +148,8 @@ object AppLinkRoutes {
             SharedProfileScreen::class,
             SharedSegmentScreen::class,
             SharedPathScreen::class,
+            // A first run the feed opens once per account on a device (profile/onboarding), never a page to land on.
+            OnboardingScreen::class,
             LeaveScreen::class,
             LeftElsewhereScreen::class,
             SegmentBrowseScreen::class,
@@ -168,7 +172,13 @@ object AppLinkRoutes {
         val rest = segments.drop(1)
         return when (segments.firstOrNull()) {
             null -> LinkPlan(LinkTab.Feed, emptyList())
-            SEARCH -> LinkPlan(LinkTab.Search, emptyList()).takeIf { rest.isEmpty() }
+            SEARCH ->
+                when (rest.singleOrNull()) {
+                    null -> LinkPlan(LinkTab.Search, emptyList()).takeIf { rest.isEmpty() }
+                    // Everyone the athlete follows on Bluesky who uses the app (graph/bluesky-suggestions).
+                    SEARCH_BLUESKY -> LinkPlan(LinkTab.Search, listOf(BlueskySuggestionsScreen))
+                    else -> null
+                }
             CLUBS -> clubs(rest)
             // A club by DID or handle, opened on the Clubs tab (clubs/club-page).
             CLUB -> club(rest)
@@ -337,6 +347,7 @@ object AppLinkRoutes {
         when (screen) {
             FeedScreen -> AppLink.of()
             AthleteSearchScreen -> AppLink.of(SEARCH)
+            BlueskySuggestionsScreen -> AppLink.of(SEARCH, SEARCH_BLUESKY)
             ClubsHomeScreen -> AppLink.of(CLUBS)
             ClubSearchScreen -> AppLink.of(CLUBS, CLUB_SEARCH)
             CreateClubScreen -> AppLink.of(CLUBS, CLUB_NEW)
@@ -718,6 +729,7 @@ object AppLinkRoutes {
     private const val ROUTE = "route"
     private const val ROUTES = "routes"
     private const val SEARCH = "search"
+    private const val SEARCH_BLUESKY = "bluesky"
     private const val CLUBS = "clubs"
     private const val SENSORS = "sensors"
     private const val CLUB = "club"

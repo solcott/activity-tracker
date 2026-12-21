@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.android.screenshots
 
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -47,4 +48,13 @@ private fun FeedGoalMarks() {
 @Composable
 private fun FeedGoalsMet() {
     ScreenPreview { FeedUi(FeedSamples.variants.getValue("goalsMet")) }
+}
+
+/** An empty Following feed with who the athlete follows on Bluesky under its message (graph/bluesky-suggestions). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_100, device = SCREENSHOT_DEVICE)
+@Preview(name = "tallPhoneDark", widthDp = 400, heightDp = 1_100, device = SCREENSHOT_DEVICE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun FeedEmptyBluesky() {
+    ScreenPreview { FeedUi(FeedSamples.variants.getValue("emptyBluesky")) }
 }

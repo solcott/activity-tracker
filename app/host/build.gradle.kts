@@ -31,6 +31,7 @@ kotlin {
             implementation(projects.featureFeedApi)
             implementation(projects.featureMapApi)
             implementation(projects.featureMediaApi)
+            implementation(projects.featureOnboardingApi)
             implementation(projects.featureProfileApi)
             implementation(projects.featureRecordApi)
             implementation(projects.featureSearchApi)

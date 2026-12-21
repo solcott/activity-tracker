@@ -243,22 +243,12 @@ data class EditProfileState(
          * The lexicon's `maxGraphemes`. Counting UTF-16 chars instead is stricter (an emoji can be two chars) but needs no grapheme
          * segmentation, and keeps well within the byte `maxLength`.
          */
-        const val DISPLAY_NAME_MAX_LENGTH = 64
-        const val DESCRIPTION_MAX_LENGTH = 256
+        const val DISPLAY_NAME_MAX_LENGTH = EditProfileLimits.DISPLAY_NAME_MAX_LENGTH
+        const val DESCRIPTION_MAX_LENGTH = EditProfileLimits.DESCRIPTION_MAX_LENGTH
 
         /** Locality, region and a self-described gender. */
-        const val DETAIL_MAX_LENGTH = 64
+        const val DETAIL_MAX_LENGTH = EditProfileLimits.DETAIL_MAX_LENGTH
     }
-}
-
-/** A profile picture for the edit screen to show. */
-@Immutable
-sealed interface AvatarImage {
-    /** The saved picture, by URL. */
-    data class Saved(val url: String) : AvatarImage
-
-    /** A picture picked on this screen and not yet saved. */
-    data class Picked(val jpeg: ByteString) : AvatarImage
 }
 
 sealed interface EditProfileEvent {

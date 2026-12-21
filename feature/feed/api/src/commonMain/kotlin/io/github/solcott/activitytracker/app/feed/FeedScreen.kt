@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.moderation.Revealed
+import io.github.solcott.activitytracker.app.people.BlueskyGlimpse
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteFields
 import io.github.solcott.activitytracker.app.report.Reporting
@@ -96,6 +97,8 @@ data class FeedState(
     val week: WeekSummary? = null,
     /** The wide feed's side column (feed/feed-cards): loaded only once a UI says it shows one ([FeedEvent.SideShown]). */
     val side: FeedSide = FeedSide(),
+    /** People the athlete follows on Bluesky who use the app, under the empty Following feed's message (graph/bluesky-suggestions). */
+    val bluesky: BlueskyGlimpse = BlueskyGlimpse(),
     val eventSink: (FeedEvent) -> Unit,
 ) : CircuitUiState {
     /** [content]'s items: the last loaded, or none yet. */

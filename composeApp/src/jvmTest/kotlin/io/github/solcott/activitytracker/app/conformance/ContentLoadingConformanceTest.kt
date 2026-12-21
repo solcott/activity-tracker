@@ -83,6 +83,8 @@ import io.github.solcott.activitytracker.app.map.RouteMapSamples
 import io.github.solcott.activitytracker.app.map.RouteMapUi
 import io.github.solcott.activitytracker.app.media.MediaGallerySamples
 import io.github.solcott.activitytracker.app.media.MediaGalleryUi
+import io.github.solcott.activitytracker.app.onboarding.OnboardingSamples
+import io.github.solcott.activitytracker.app.onboarding.OnboardingUi
 import io.github.solcott.activitytracker.app.post.PostPageSamples
 import io.github.solcott.activitytracker.app.post.PostPageUi
 import io.github.solcott.activitytracker.app.post.PostQuotesSamples
@@ -100,6 +102,8 @@ import io.github.solcott.activitytracker.app.profile.ProfileSamples
 import io.github.solcott.activitytracker.app.profile.ProfileUi
 import io.github.solcott.activitytracker.app.search.AthleteSearchSamples
 import io.github.solcott.activitytracker.app.search.AthleteSearchUi
+import io.github.solcott.activitytracker.app.search.BlueskySuggestionsSamples
+import io.github.solcott.activitytracker.app.search.BlueskySuggestionsUi
 import io.github.solcott.activitytracker.app.segment.CreateSegmentSamples
 import io.github.solcott.activitytracker.app.segment.CreateSegmentUi
 import io.github.solcott.activitytracker.app.segment.PathSamples
@@ -238,6 +242,8 @@ class ContentLoadingConformanceTest {
             entry({ BlockListSamples.all }, "Fay") { BlockListUi(it) },
             entry({ AthleteSearchSamples.all }, "Carol") { AthleteSearchUi(it) },
             entry({ EditProfileSamples.all }, null) { EditProfileUi(it) },
+            entry({ OnboardingSamples.all }, "Fay") { OnboardingUi(it) },
+            entry({ BlueskySuggestionsSamples.all }, "Fay") { BlueskySuggestionsUi(it) },
             entry({ TrainingZonesSamples.all }, null) { TrainingZonesUi(it) },
             entry({ ThresholdHistorySamples.all }, null) { ThresholdHistoryUi(it) },
             entry({ ZonesSamples.all }, null) { ZonesUi(it) },

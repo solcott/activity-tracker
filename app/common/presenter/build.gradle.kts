@@ -23,6 +23,8 @@ kotlin {
             api(projects.featureProfileApi)
             // rememberReporting builds report's Reporting.
             api(projects.featureReportApi)
+            // The Bluesky glimpse's See all (graph/bluesky-suggestions).
+            api(projects.featureSearchApi)
             // The post sink opens the segment or dive site a shared proposal names (feed/posts).
             api(projects.featureSegmentApi)
             api(projects.featureSiteApi)

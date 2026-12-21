@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
+import io.github.solcott.activitytracker.app.onboarding.OnboardingScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
@@ -66,6 +67,6 @@ enum class TopLevelDestination {
                 top !is SegmentMapScreen &&
                 top !is TrailPhotosScreen
 
-        private val FullScreenFlows = setOf(RecordScreen, ManualActivityScreen, EditProfileScreen)
+        private val FullScreenFlows = setOf(RecordScreen, ManualActivityScreen, EditProfileScreen, OnboardingScreen)
     }
 }

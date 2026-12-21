@@ -30,6 +30,8 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
+import io.github.solcott.activitytracker.data.profile.BlueskyFollows
+import io.github.solcott.activitytracker.data.profile.BlueskySuggestionsDismissal
 import io.github.solcott.activitytracker.data.profile.RecentSearches
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.client.HttpClient
@@ -56,38 +58,7 @@ class SearchTabSegmentsTest {
 
     @Test
     fun segmentsModeOpensOnTheTabAndKeepsItsStateComingBack() = runComposeUiTest {
-        val session = runBlocking { signedInTestSession(http, did = Did("did:plc:alice")) }
-        val athletes = AthleteSearchRepository(session.clients)
-        val profiles = testProfiles(session.clients)
-        val feedState = FeedRepository(session.db, session.clients, LocalLikes(), Logger).state
-        val recent = RecentSearches(session.db, session.clients, feedState, Clock.System)
-        val circuit =
-            Circuit.Builder()
-                .addPresenter<AthleteSearchScreen, AthleteSearchState> { _, navigator, _ ->
-                    presenterOf { AthleteSearchPresenter(navigator, athletes, profiles, recent, SessionSearchHandoff()) }
-                }
-                .addUi<AthleteSearchScreen, AthleteSearchState> { state, modifier -> AthleteSearchUi(state, modifier) }
-                .addPresenter<SegmentBrowseScreen, BrowseStub> { _, navigator, _ ->
-                    presenterOf {
-                        val id = rememberRetained { ++created }
-                        BrowseStub(id) { navigator.goTo(ProfileScreen("did:plc:carol")) }
-                    }
-                }
-                .addUi<SegmentBrowseScreen, BrowseStub> { state, modifier ->
-                    Text("browse ${state.created}", modifier.clickable { state.open() })
-                }
-                .addPresenter<SiteBrowseScreen, BrowseStub> { _, navigator, _ ->
-                    presenterOf {
-                        val id = rememberRetained { ++created }
-                        BrowseStub(id) { navigator.goTo(ProfileScreen("did:plc:carol")) }
-                    }
-                }
-                .addUi<SiteBrowseScreen, BrowseStub> { state, modifier ->
-                    Text("sites ${state.created}", modifier.clickable { state.open() })
-                }
-                .addPresenter<ProfileScreen, ProfileStub> { _, _, _ -> presenterOf { ProfileStub } }
-                .addUi<ProfileScreen, ProfileStub> { _, modifier -> Text("profile", modifier) }
-                .build()
+        val circuit = circuit()
         lateinit var tab: Navigator
         setContent {
             AppPreview {
@@ -115,5 +86,50 @@ class SearchTabSegmentsTest {
         runOnIdle { tab.pop() }
         onNodeWithText("sites 2").assertExists()
         assertEquals(2, created, "the same dive site browse screen, not a new one")
+    }
+
+    /** Athlete search over a signed-in session, with stubs for the browse screens it embeds and the profile they open. */
+    private fun circuit(): Circuit {
+        val session = runBlocking { signedInTestSession(http, did = Did("did:plc:alice")) }
+        val athletes = AthleteSearchRepository(session.clients)
+        val profiles = testProfiles(session.clients)
+        val feedState = FeedRepository(session.db, session.clients, LocalLikes(), Logger).state
+        val recent = RecentSearches(session.db, session.clients, feedState, Clock.System)
+        return Circuit.Builder()
+            .addPresenter<AthleteSearchScreen, AthleteSearchState> { _, navigator, _ ->
+                presenterOf {
+                    AthleteSearchPresenter(
+                        navigator,
+                        athletes,
+                        profiles,
+                        recent,
+                        SessionSearchHandoff(),
+                        BlueskyFollows(session.clients),
+                        BlueskySuggestionsDismissal(session.db, session.clients),
+                    )
+                }
+            }
+            .addUi<AthleteSearchScreen, AthleteSearchState> { state, modifier -> AthleteSearchUi(state, modifier) }
+            .addPresenter<SegmentBrowseScreen, BrowseStub> { _, navigator, _ ->
+                presenterOf {
+                    val id = rememberRetained { ++created }
+                    BrowseStub(id) { navigator.goTo(ProfileScreen("did:plc:carol")) }
+                }
+            }
+            .addUi<SegmentBrowseScreen, BrowseStub> { state, modifier ->
+                Text("browse ${state.created}", modifier.clickable { state.open() })
+            }
+            .addPresenter<SiteBrowseScreen, BrowseStub> { _, navigator, _ ->
+                presenterOf {
+                    val id = rememberRetained { ++created }
+                    BrowseStub(id) { navigator.goTo(ProfileScreen("did:plc:carol")) }
+                }
+            }
+            .addUi<SiteBrowseScreen, BrowseStub> { state, modifier ->
+                Text("sites ${state.created}", modifier.clickable { state.open() })
+            }
+            .addPresenter<ProfileScreen, ProfileStub> { _, _, _ -> presenterOf { ProfileStub } }
+            .addUi<ProfileScreen, ProfileStub> { _, modifier -> Text("profile", modifier) }
+            .build()
     }
 }
