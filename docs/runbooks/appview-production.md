@@ -75,7 +75,12 @@ The AppView can run on Fly before all of this is done (for testing with a few ac
 - [ ] **The web app is hosted** with the production AppView URL (a follow-up: Cloudflare Pages or similar).
 
 **Moderation and safety**
-- [ ] **A labeler is trusted**: the project's Ozone instance (`LABELER_DID`, `LABELER_URL`), and a decision on also honouring Bluesky's moderation labels (`BSKY_LABELER_DID`). App stores require a way to report and remove abusive content; reports reach moderators only with Ozone and `APPVIEW_TRIAGE_DID`/`APPVIEW_TRIAGE_PASSWORD`.
+- [ ] **blocker:** **Moderation is staffed** (moderation/report-handling, [moderation.md](moderation.md)). App stores require a working way to report and remove abusive content, and the report sheet tells athletes their report went to the app's moderators. All of:
+  - the app's Ozone labeler is set on the AppView (`LABELER_DID`, `LABELER_URL`) and in release builds (`activitytracker.labelerDid`), so reports reach it;
+  - Bluesky's moderation labeler is trusted for account labels (`BSKY_LABELER_DID`, `BSKY_LABELER_URL`; values in moderation.md, section 8);
+  - the triage account is on the labeler's team with the triage role only, and set as `APPVIEW_TRIAGE_DID` and `APPVIEW_TRIAGE_PASSWORD`;
+  - moderation.md names an owner and a backup, both with the moderator role;
+  - each of them has done moderation.md's end-to-end check (section 9) on production: a test report seen in Ozone, taken down, gone from the app, and reversed.
 - [ ] **Admins are set** (`APPVIEW_ADMINS`), at least one operator, and the admin site signs in at `https://<host>/admin`.
 - [ ] **A privacy policy and terms** say what the AppView stores (the list in the backup runbook, section 1) and how deleting an account removes it.
 
