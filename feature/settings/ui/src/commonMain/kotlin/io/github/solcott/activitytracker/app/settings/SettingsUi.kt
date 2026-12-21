@@ -144,6 +144,18 @@ private fun SettingsList(state: SettingsState) {
                 SettingsTexts.signedOutStatus(state),
             )
         }
+        // This device's choice to search Bluesky at sign-in, the login offer's (auth/handle-typeahead); once it's read.
+        state.blueskySearch?.let { on ->
+            AppStripDivider()
+            SettingSwitch(
+                SettingsTexts.blueskySearch.string(),
+                on,
+                enabled = true,
+                { state.eventSink(SettingsEvent.BlueskySearchChanged(it)) },
+                SettingsTexts.blueskySearchExplanation,
+                null,
+            )
+        }
         AppStripDivider()
         PageRow(
             stringResource(Res.string.settings_segments_and_groups),

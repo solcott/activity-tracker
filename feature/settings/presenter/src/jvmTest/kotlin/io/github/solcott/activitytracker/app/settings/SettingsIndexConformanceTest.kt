@@ -39,7 +39,7 @@ class SettingsIndexConformanceTest {
     /** Each page's settings, by the key its control is changed through. */
     private val pageSettings: Map<String, List<String>> =
         mapOf(
-            "Settings" to listOf(Keys.UNITS, Keys.SIGNED_OUT),
+            "Settings" to listOf(Keys.UNITS, Keys.SIGNED_OUT, Keys.BLUESKY_SEARCH),
             "Activity defaults" to listOf(Keys.DEFAULTS_ACTIVITY) + DetailCategory.all.map(Keys::category),
             "Privacy zones" to listOf(Keys.ZONE_RADIUS, Keys.HIDE_ENDS),
             "Segments & groups" to listOf(Keys.MATCHING, Keys.LEADERBOARDS, Keys.BRACKETS, Keys.GROUPS),
@@ -57,7 +57,15 @@ class SettingsIndexConformanceTest {
     fun everyEntryResolvesToALiveValueAndEvent() = runTest {
         val repos = fixture.repos()
         val sources =
-            SettingsSources(repos.units, repos.defaults, repos.privacy, repos.segmentPrefs, repos.leaderboardBrackets, repos.groupPrefs)
+            SettingsSources(
+                repos.units,
+                repos.defaults,
+                repos.privacy,
+                repos.segmentPrefs,
+                repos.leaderboardBrackets,
+                repos.groupPrefs,
+                repos.blueskySearch,
+            )
         val summaries = SettingsState("alice.test", needsSignIn = false, units = repos.units.units.value, saving = false, error = null) {}
         presenterTestOf({
             val flights = rememberSingleFlight()

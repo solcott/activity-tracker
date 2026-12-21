@@ -529,6 +529,17 @@
         }
       }
     },
+    "account_sign_out_forget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out and forget this account"
+          }
+        }
+      }
+    },
     "account_technical_details" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31241,6 +31252,149 @@
         }
       }
     },
+    "login_suggestions_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Activity Tracker"
+          }
+        }
+      }
+    },
+    "login_suggestions_bluesky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Bluesky · not using Activity Tracker yet"
+          }
+        }
+      }
+    },
+    "login_suggestions_bluesky_on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching Bluesky too"
+          }
+        }
+      }
+    },
+    "login_suggestions_device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device"
+          }
+        }
+      }
+    },
+    "login_suggestions_forget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget %1$@ on this device"
+          }
+        }
+      }
+    },
+    "login_suggestions_loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for accounts…"
+          }
+        }
+      }
+    },
+    "login_suggestions_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No accounts match"
+          }
+        }
+      }
+    },
+    "login_suggestions_not_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "login_suggestions_offer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't find your account? Search all Bluesky accounts"
+          }
+        }
+      }
+    },
+    "login_suggestions_offer_explain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you type here will be sent to Bluesky's public search, from this device."
+          }
+        }
+      }
+    },
+    "login_suggestions_search_bluesky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Bluesky"
+          }
+        }
+      }
+    },
+    "login_suggestions_turn_off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off"
+          }
+        }
+      }
+    },
+    "login_suggestions_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggestions aren't available right now"
+          }
+        }
+      }
+    },
     "login_waiting_for_browser" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42395,6 +42549,28 @@
         }
       }
     },
+    "settings_bluesky_search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Bluesky when signing in"
+          }
+        }
+      }
+    },
+    "settings_bluesky_search_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device, what you type at sign-in is also sent to Bluesky's public search."
+          }
+        }
+      }
+    },
     "settings_bring_in_all" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42974,6 +43150,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "block"
+          }
+        }
+      }
+    },
+    "settings_search_bluesky_search_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sign in, log in, handle, account, suggestions, typeahead, Bluesky, search"
           }
         }
       }

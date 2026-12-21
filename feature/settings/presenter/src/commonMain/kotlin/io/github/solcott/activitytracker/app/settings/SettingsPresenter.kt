@@ -68,6 +68,7 @@ fun SettingsPresenter(
     val query = search.text.toString()
     // The signed-out switch on the list itself, which search's result shares (profile/signed-out-visibility).
     val signedOut = rememberSignedOutSetting(profiles, flights) { error = it }
+    val blueskySearch = rememberBlueskySearchToggle(sources.blueskySearch, flights)
     val holders = if (query.isBlank()) null else rememberSearchHolders(sources, flights, signedOut) { error = it }
 
     val state =
@@ -88,6 +89,7 @@ fun SettingsPresenter(
             signedOutShown = signedOut.shown,
             bskyHidesSignedOut = profile?.signedOutLabel == true,
             savingSignedOut = signedOut.saving,
+            blueskySearch = blueskySearch.on,
             displayName = profile?.displayName,
             avatar = profile?.avatar,
             search = search,
@@ -107,6 +109,8 @@ fun SettingsPresenter(
             SettingsEvent.OpenModeration -> if (canModerate) navigator.openFromSettings(ModerationScreen)
 
             is SettingsEvent.SignedOutShownChanged -> signedOut.set(event.shown)
+
+            is SettingsEvent.BlueskySearchChanged -> blueskySearch.set(event.on)
 
             is SettingsEvent.SearchWords -> words = event.words
 

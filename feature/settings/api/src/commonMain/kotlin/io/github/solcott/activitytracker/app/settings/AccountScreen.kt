@@ -88,13 +88,17 @@ sealed interface DataExportStatus {
     data object Failed : DataExportStatus
 }
 
-/** The athlete chose to end the session, [signInAgain] or just sign out, and [pending] would be left behind. */
-@Immutable data class EndingSession(val signInAgain: Boolean, val pending: PendingWork)
+/**
+ * The athlete chose to end the session, [signInAgain] or just sign out (and with [forget], stop sign-in offering the account on this
+ * device), and [pending] would be left behind.
+ */
+@Immutable data class EndingSession(val signInAgain: Boolean, val pending: PendingWork, val forget: Boolean = false)
 
 sealed interface AccountEvent {
     data object Back : AccountEvent
 
-    data object SignOut : AccountEvent
+    /** Ends the session; with [forget], sign-in stops offering this account on this device too (auth/handle-typeahead). */
+    data class SignOut(val forget: Boolean = false) : AccountEvent
 
     /** Ends the session and returns to the login screen with the handle filled in, to renew the grant. */
     data object SignInAgain : AccountEvent
@@ -103,7 +107,7 @@ sealed interface AccountEvent {
      * Ends the session as [AccountState.confirming] asked: signing in again or just signing out. It carries the choice because the dialog
      * dismisses itself, sending [Dismiss], before its action runs.
      */
-    data class Confirm(val signInAgain: Boolean) : AccountEvent
+    data class Confirm(val signInAgain: Boolean, val forget: Boolean = false) : AccountEvent
 
     data object Dismiss : AccountEvent
 

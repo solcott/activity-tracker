@@ -265,6 +265,19 @@ class SettingsSearchPresenterTest {
         /** The index's words as an English UI shows them. */
         val englishWords: List<String> by lazy { SettingsIndex.searchTexts().map { it.resolve(EnglishStrings) } }
     }
+
+    @Test
+    fun blueskyFindsTheSignInSearchSwitchWhichTurnsItOnForThisDevice() = runTest {
+        fixture.settings { repos ->
+            val found = search("bluesky")
+            val toggle = awaitUntil { it.match(Keys.BLUESKY_SEARCH) != null }.match(Keys.BLUESKY_SEARCH) as SettingsMatch.Toggle
+            assertFalse(toggle.checked)
+            found.eventSink(SettingsEvent.Toggle(Keys.BLUESKY_SEARCH, true))
+            awaitUntil { (it.match(Keys.BLUESKY_SEARCH) as? SettingsMatch.Toggle)?.checked == true }
+            assertTrue(repos.blueskySearch.isEnabled())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }
 
 /** The shared strings as `strings.xml` holds them, standing in for a UI's resolver. */

@@ -53,6 +53,11 @@ class AccountPresenterTest {
         }
     }
 
+    /** Alice as a completed sign-in on this device remembers her. */
+    private suspend fun SessionTestFixture.Repos.rememberAlice() {
+        knownAccounts.remember(clients.did, clients.handle)
+    }
+
     /** Queues a run while the PDS can't be reached, so it waits on the device. */
     private suspend fun SessionTestFixture.Repos.queueARun() {
         fixture.offline = true
@@ -84,9 +89,52 @@ class AccountPresenterTest {
     @Test
     fun signingOutWithNothingPendingEndsTheSessionAtOnce() = runTest {
         account { repos ->
-            awaitItem().eventSink(AccountEvent.SignOut)
+            awaitItem().eventSink(AccountEvent.SignOut())
             repos.auth.session.first { it == null }
             assertNull(repos.auth.lastEnd.value)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun signingOutKeepsTheAccountOfferedAtSignIn() = runTest {
+        account(before = { it.rememberAlice() }) { repos ->
+            awaitItem().eventSink(AccountEvent.SignOut())
+            repos.auth.session.first { it == null }
+            assertEquals(listOf(repos.clients.did), repos.knownAccounts.accounts.first().map { it.did })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun signingOutAndForgettingStopsOfferingTheAccount() = runTest {
+        account(before = { it.rememberAlice() }) { repos ->
+            awaitItem().eventSink(AccountEvent.SignOut(forget = true))
+            repos.auth.session.first { it == null }
+            repos.knownAccounts.accounts.first { it.isEmpty() }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun forgettingWithWorkPendingAsksFirstThenForgetsAndKeepsTheQueuedWrites() = runTest {
+        account(
+            before = {
+                it.rememberAlice()
+                it.queueARun()
+            },
+        ) { repos ->
+            awaitItem().eventSink(AccountEvent.SignOut(forget = true))
+            val asking = awaitUntil { it.confirming != null }
+            assertEquals(true, asking.confirming?.forget, "the question keeps the choice to forget")
+            assertEquals(1, asking.confirming?.pending?.changes)
+            assertEquals(listOf(repos.clients.did), repos.knownAccounts.accounts.first().map { it.did }, "nothing forgotten while asking")
+
+            asking.eventSink(AccountEvent.Dismiss)
+            asking.eventSink(AccountEvent.Confirm(signInAgain = false, forget = true))
+            repos.auth.session.first { it == null }
+            repos.knownAccounts.accounts.first { it.isEmpty() }
+            assertEquals(1, repos.uploads.summary.first().own, "the queued write stays, keyed by the DID, for its next sign-in")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -104,7 +152,7 @@ class AccountPresenterTest {
     @Test
     fun pendingUploadsAskFirstAndCancellingStaysSignedIn() = runTest {
         account(before = { it.queueARun() }) { repos ->
-            awaitItem().eventSink(AccountEvent.SignOut)
+            awaitItem().eventSink(AccountEvent.SignOut())
             val asking = awaitUntil { it.confirming != null }
             assertEquals(EndingSession(signInAgain = false, PendingWork(changes = 1, importSaving = false)), asking.confirming)
 
@@ -118,7 +166,7 @@ class AccountPresenterTest {
     @Test
     fun confirmingSignsOutAndKeepsTheQueuedWrites() = runTest {
         account(before = { it.queueARun() }) { repos ->
-            awaitItem().eventSink(AccountEvent.SignOut)
+            awaitItem().eventSink(AccountEvent.SignOut())
             val asking = awaitUntil { it.confirming != null }
             // As the dialog sends them: it dismisses itself, then runs its action; a second tap changes nothing.
             asking.eventSink(AccountEvent.Dismiss)
@@ -215,7 +263,7 @@ class AccountPresenterTest {
     @Test
     fun anExportNotYetSavedIsMentionedOnSignOutAndSigningOutDeletesIt() = runTest {
         account(before = { repos -> repos.dataExporter.start() }) { repos ->
-            awaitItem().eventSink(AccountEvent.SignOut)
+            awaitItem().eventSink(AccountEvent.SignOut())
             val asking = awaitUntil { it.confirming != null }
             assertEquals(PendingWork(changes = 0, importSaving = false, exportPending = true), asking.confirming?.pending)
 

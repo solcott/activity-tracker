@@ -42,7 +42,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** Settings' list (ui/settings-layout): units, the rows' summaries, opening pages and moderation. */
 /** The repositories Settings' search reads through. */
-internal fun SessionTestFixture.Repos.sources() = SettingsSources(units, defaults, privacy, segmentPrefs, leaderboardBrackets, groupPrefs)
+internal fun SessionTestFixture.Repos.sources() =
+    SettingsSources(units, defaults, privacy, segmentPrefs, leaderboardBrackets, groupPrefs, blueskySearch)
 
 class SettingsPresenterTest {
     private val fixture = SessionTestFixture()
@@ -272,5 +273,21 @@ class SettingsPresenterTest {
             assertEquals(true, awaitItem().needsSignIn)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun theBlueskySearchSwitchFollowsThisDevicesChoiceAndChangesItAtOnce() = runTest {
+        val repos = fixture.settings {
+            val initial = awaitUntil { it.blueskySearch != null }
+            assertEquals(false, initial.blueskySearch)
+            initial.eventSink(SettingsEvent.BlueskySearchChanged(true))
+            awaitUntil { it.blueskySearch == true }
+            initial.eventSink(SettingsEvent.BlueskySearchChanged(false))
+            awaitUntil { it.blueskySearch == false }
+            initial.eventSink(SettingsEvent.BlueskySearchChanged(true))
+            awaitUntil { it.blueskySearch == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(true, repos.blueskySearch.isEnabled(), "nothing to save: the device's choice is already changed")
     }
 }

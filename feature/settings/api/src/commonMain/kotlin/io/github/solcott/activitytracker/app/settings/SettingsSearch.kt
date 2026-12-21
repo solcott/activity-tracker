@@ -77,6 +77,7 @@ object SettingsIndex {
         const val ZONE_RADIUS = "privacyZones.zone.*"
         const val HIDE_ENDS = "privacyZones.hideEnds"
         const val SIGNED_OUT = "privacy.signedOut"
+        const val BLUESKY_SEARCH = "privacy.blueskySearch"
         const val SEGMENTS = "segments"
         const val MATCHING = "segments.matching"
         const val LEADERBOARDS = "segments.leaderboards"
@@ -128,6 +129,13 @@ object SettingsIndex {
         add(Keys.ZONE_RADIUS, zones, SettingKind.CHOICE, "privacy_zones_radius", "settings_search_zone_keywords")
         add(Keys.HIDE_ENDS, zones, SettingKind.CHOICE, "privacy_zones_hide_ends", "privacy_zones_hide_ends_help")
         add(Keys.SIGNED_OUT, SettingsSearchPage.PRIVACY, SettingKind.TOGGLE, "settings_signed_out", "settings_search_signed_out_keywords")
+        add(
+            Keys.BLUESKY_SEARCH,
+            SettingsSearchPage.PRIVACY,
+            SettingKind.TOGGLE,
+            "settings_bluesky_search",
+            "settings_search_bluesky_search_keywords",
+        )
         val segments = SettingsSearchPage.SEGMENTS_AND_GROUPS
         add(Keys.SEGMENTS, segments, SettingKind.PAGE, "settings_segments_and_groups", "settings_search_segments_keywords")
         add(Keys.MATCHING, segments, SettingKind.TOGGLE, "settings_segments_matching", "settings_segments_matching_line")

@@ -53,6 +53,7 @@ object SettingsSamples {
                 segmentMatching = true,
                 clubsShownByDefault = true,
                 signedOutShown = true,
+                blueskySearch = false,
                 displayName = "Alice Rivera",
                 eventSink = {},
             )

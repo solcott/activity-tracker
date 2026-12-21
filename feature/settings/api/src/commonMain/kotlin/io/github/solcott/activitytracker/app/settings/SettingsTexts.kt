@@ -126,6 +126,13 @@ object SettingsTexts {
     val signedOut: AppText
         get() = AppText.named("settings_signed_out")
 
+    /** The switch for searching Bluesky at sign-in on this device (auth/handle-typeahead). */
+    val blueskySearch: AppText
+        get() = AppText.named("settings_bluesky_search")
+
+    val blueskySearchExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_bluesky_search_line"))
+
     val signedOutExplanation: ExplanationText
         get() = ExplanationText(AppText.named("settings_signed_out_line"), AppText.named("settings_signed_out_more"))
 

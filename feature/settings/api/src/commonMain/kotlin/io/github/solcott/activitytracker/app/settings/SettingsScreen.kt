@@ -56,6 +56,8 @@ data class SettingsState(
     /** Whether their Bluesky profile's `!no-unauthenticated` self-label hides them signed out whatever the switch says. */
     val bskyHidesSignedOut: Boolean = false,
     val savingSignedOut: Boolean = false,
+    /** Whether sign-in on this device also searches Bluesky (auth/handle-typeahead); null until read. */
+    val blueskySearch: Boolean? = null,
     /** The athlete's display name, the account card's title; null until read, or without one (the card shows the handle). */
     val displayName: String? = null,
     /** The athlete's avatar, on the account card. */
@@ -86,6 +88,9 @@ sealed interface SettingsEvent {
 
     /** The "Show to people who aren't signed in" switch, flipped. */
     data class SignedOutShownChanged(val shown: Boolean) : SettingsEvent
+
+    /** The "Search Bluesky when signing in" switch, flipped (auth/handle-typeahead). */
+    data class BlueskySearchChanged(val on: Boolean) : SettingsEvent
 
     /**
      * The shown words of [SettingsIndex.searchTexts], resolved by the UI in order, which typed words are matched against; sent again when

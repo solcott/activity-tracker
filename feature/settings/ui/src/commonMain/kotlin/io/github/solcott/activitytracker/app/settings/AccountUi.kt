@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.composeApp.resources.account_section_le
 import io.github.solcott.activitytracker.composeApp.resources.account_section_managed
 import io.github.solcott.activitytracker.composeApp.resources.account_section_sign_in
 import io.github.solcott.activitytracker.composeApp.resources.account_server
+import io.github.solcott.activitytracker.composeApp.resources.account_sign_out_forget
 import io.github.solcott.activitytracker.composeApp.resources.account_technical_details
 import io.github.solcott.activitytracker.composeApp.resources.account_title
 import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
@@ -90,7 +91,14 @@ fun AccountUi(state: AccountState, modifier: Modifier = Modifier) {
             SettingsCard(null) {
                 AppListRow(
                     stringResource(Res.string.profile_sign_out),
-                    onClick = { state.eventSink(AccountEvent.SignOut) },
+                    onClick = { state.eventSink(AccountEvent.SignOut()) },
+                    enabled = !state.ending,
+                    placement = HighlightPlacement.Fill,
+                )
+                // Signs out the same way, then stops offering the account at sign-in on this device (auth/handle-typeahead).
+                AppListRow(
+                    stringResource(Res.string.account_sign_out_forget),
+                    onClick = { state.eventSink(AccountEvent.SignOut(forget = true)) },
                     enabled = !state.ending,
                     placement = HighlightPlacement.Fill,
                 )
@@ -210,7 +218,7 @@ private fun EndDialog(ending: EndingSession, eventSink: (AccountEvent) -> Unit) 
         confirmLabel = AccountTexts.endAction(ending).string(),
         destructive = true,
         onConfirm = {
-            eventSink(AccountEvent.Confirm(ending.signInAgain))
+            eventSink(AccountEvent.Confirm(ending.signInAgain, ending.forget))
         },
         onDismiss = { eventSink(AccountEvent.Dismiss) },
     )

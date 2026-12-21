@@ -153,4 +153,20 @@ class SettingsUiTest {
         onNodeWithText("Segments & groups").assertIsSelected()
         onNodeWithText("Activity defaults").assertIsNotSelected()
     }
+
+    @Test
+    fun theBlueskySearchSwitchFollowsTheSignedOutOneAndSaysWhatItSends() = runComposeUiTest {
+        val events = mutableListOf<SettingsEvent>()
+        var state by mutableStateOf(SettingsSamples.default.copy(eventSink = { events += it }))
+        setContent { AppPreview(platform = UiPlatform.Desktop) { SettingsUi(state) } }
+        val signedOut = onNodeWithText("Show to people who aren't signed in").fetchSemanticsNode().positionInRoot.y
+        val switch = onNodeWithText("Search Bluesky when signing in")
+        assertTrue(switch.fetchSemanticsNode().positionInRoot.y > signedOut)
+        onNodeWithText("sent to Bluesky's public search", substring = true).assertExists()
+        switch.performScrollTo().performClick()
+        assertEquals(SettingsEvent.BlueskySearchChanged(true), events.last())
+        // Unread, no switch.
+        state = state.copy(blueskySearch = null)
+        onNodeWithText("Search Bluesky when signing in").assertDoesNotExist()
+    }
 }

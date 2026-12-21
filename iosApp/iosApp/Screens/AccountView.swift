@@ -53,7 +53,10 @@ struct AccountView: View {
                 SectionHeader(Text(.accountSectionExport))
             }
             Section {
-                Button(.profileSignOut) { state.eventSink(AccountEvent.SignOut.shared) }
+                Button(.profileSignOut) { state.eventSink(AccountEvent.SignOut(forget: false)) }
+                    .disabled(state.ending)
+                // Signs out the same way, then stops offering the account at sign-in on this device (auth/handle-typeahead).
+                Button(.accountSignOutForget) { state.eventSink(AccountEvent.SignOut(forget: true)) }
                     .disabled(state.ending)
             }
             // Apart from Sign out and from the server's page, where the account itself is deleted (auth/leaving).
@@ -78,7 +81,7 @@ struct AccountView: View {
             presenting: state.confirming
         ) { ending in
             Button(role: .destructive) {
-                state.eventSink(AccountEvent.Confirm(signInAgain: ending.signInAgain))
+                state.eventSink(AccountEvent.Confirm(signInAgain: ending.signInAgain, forget: ending.forget))
             } label: {
                 Text(AccountTexts.shared.endAction(ending: ending))
             }

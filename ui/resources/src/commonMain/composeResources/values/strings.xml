@@ -546,6 +546,9 @@
     <string name="settings_signed_out_line">Your Public activities and posts open from a link without an account. Off asks them to sign in first.</string>
     <string name="settings_signed_out_more">Public records in your account can still be read by other apps.</string>
     <string name="settings_signed_out_bsky">Your Bluesky settings also hide you from people who aren't signed in.</string>
+    <string name="settings_bluesky_search">Search Bluesky when signing in</string>
+    <string name="settings_bluesky_search_line">On this device, what you type at sign-in is also sent to Bluesky's public search.</string>
+    <string name="settings_search_bluesky_search_keywords">sign in, log in, handle, account, suggestions, typeahead, Bluesky, search</string>
     <string name="settings_search_signed_out_keywords">signed out, logged out, public, link, share, visitors, anonymous, account</string>
     <string name="signed_out_card_title">See more from %1$s</string>
     <string name="signed_out_card_line">Sign in to like, comment, and follow. Activity Tracker keeps your training in your own ATProto account.</string>
@@ -555,6 +558,20 @@
     <string name="login_notice_left">Your ATProto account %1$s and its other apps are unchanged.</string>
     <string name="login_new_to_atproto">New to ATProto?</string>
     <string name="login_create_account">Create an account</string>
+    <!-- Sign-in suggestions under the handle field (auth/handle-typeahead). -->
+    <string name="login_suggestions_device">On this device</string>
+    <string name="login_suggestions_app">On Activity Tracker</string>
+    <string name="login_suggestions_bluesky">On Bluesky · not using Activity Tracker yet</string>
+    <string name="login_suggestions_forget">Forget %1$s on this device</string>
+    <string name="login_suggestions_offer">Can't find your account? Search all Bluesky accounts</string>
+    <string name="login_suggestions_offer_explain">What you type here will be sent to Bluesky's public search, from this device.</string>
+    <string name="login_suggestions_search_bluesky">Search Bluesky</string>
+    <string name="login_suggestions_not_now">Not now</string>
+    <string name="login_suggestions_bluesky_on">Searching Bluesky too</string>
+    <string name="login_suggestions_turn_off">Turn off</string>
+    <string name="login_suggestions_loading">Looking for accounts…</string>
+    <string name="login_suggestions_unavailable">Suggestions aren't available right now</string>
+    <string name="login_suggestions_none">No accounts match</string>
     <string name="create_account_title">Create an account</string>
     <string name="create_account_intro">Your account is made at an ATProto host, not by Activity Tracker, and works with other ATProto apps too.</string>
     <string name="create_account_hosts">Hosts</string>
@@ -810,6 +827,8 @@
     <string name="account_end_import">An import is still saving. Signing out stops it, and the activities it hasn't saved yet are dropped.</string>
     <string name="account_end_export">Your data export hasn't been saved. Signing out cancels it and deletes it from this device.</string>
     <string name="account_end_sign_out_anyway">Sign out anyway</string>
+    <!-- Account page: the row under Sign out that also stops offering this account at sign-in on this device (auth/handle-typeahead). -->
+    <string name="account_sign_out_forget">Sign out and forget this account</string>
     <string name="account_end_sign_in_again_anyway">Sign in again anyway</string>
     <!-- The Account page's data export (auth/data-export). -->
     <string name="account_section_export">Your data</string>

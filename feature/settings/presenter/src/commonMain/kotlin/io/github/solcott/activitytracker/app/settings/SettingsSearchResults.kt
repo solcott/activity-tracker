@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
+import io.github.solcott.activitytracker.data.auth.BlueskySearchSetting
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
 import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsRepository
@@ -29,6 +30,7 @@ import kotlinx.collections.immutable.toImmutableList
 
 /** What Settings' search reads and changes its matches through: the repositories behind the pages' holders. */
 @Inject
+@Suppress("LongParameterList") // One repository per kind of setting the search reaches.
 class SettingsSources(
     val units: UnitsRepository,
     val defaults: ActivityDefaults,
@@ -36,6 +38,7 @@ class SettingsSources(
     val segmentPrefs: SegmentPrefsRepository,
     val leaderboardBrackets: LeaderboardBracketsRepository,
     val groupPrefs: GroupPrefsRepository,
+    val blueskySearch: BlueskySearchSetting,
 )
 
 /**
@@ -43,7 +46,7 @@ class SettingsSources(
  * through, so a change from the results saves, waits, caps and fails exactly as it does there.
  */
 @Stable
-@Suppress("TooManyFunctions") // Toggle, choose and match each setting kind, with a builder per choice the results offer.
+@Suppress("TooManyFunctions", "LongParameterList") // A holder per setting kind; toggle, choose and match each, a builder per choice.
 internal class SearchHolders(
     val units: UnitsSetting,
     val defaults: DefaultVisibilitySettings,
@@ -51,6 +54,7 @@ internal class SearchHolders(
     val segments: SegmentMatchingSetting,
     val groups: GroupActivitiesSetting,
     val signedOut: SignedOutSetting,
+    val blueskySearch: BlueskySearchToggle,
 ) {
     private val segmentsState: SegmentsAndGroupsState
         get() = segmentsAndGroupsState(segments, groups, null)
@@ -62,6 +66,7 @@ internal class SearchHolders(
             Keys.LEADERBOARDS -> segments.onEvent(SegmentsAndGroupsEvent.LeaderboardsChanged(on))
             Keys.BRACKETS -> segments.onEvent(SegmentsAndGroupsEvent.BracketBoardsChanged(on))
             Keys.SIGNED_OUT -> signedOut.set(on)
+            Keys.BLUESKY_SEARCH -> blueskySearch.set(on)
         }
     }
 
@@ -103,19 +108,27 @@ internal class SearchHolders(
             else -> null
         }
 
-    private fun toggleOf(entry: SettingsIndexEntry, summaries: SettingsState): SettingsMatch.Toggle? {
-        if (entry.key == Keys.SIGNED_OUT) {
-            return signedOut.shown?.let { shown ->
-                SettingsMatch.Toggle(
-                    entry.key,
-                    entry.title,
-                    shown,
-                    enabled = !signedOut.saving,
-                    SettingsTexts.signedOutExplanation,
-                    SettingsTexts.signedOutStatus(signedOut.saving, summaries.bskyHidesSignedOut),
-                )
-            }
+    private fun toggleOf(entry: SettingsIndexEntry, summaries: SettingsState): SettingsMatch.Toggle? =
+        when (entry.key) {
+            Keys.SIGNED_OUT ->
+                signedOut.shown?.let { shown ->
+                    SettingsMatch.Toggle(
+                        entry.key,
+                        entry.title,
+                        shown,
+                        enabled = !signedOut.saving,
+                        SettingsTexts.signedOutExplanation,
+                        SettingsTexts.signedOutStatus(signedOut.saving, summaries.bskyHidesSignedOut),
+                    )
+                }
+            Keys.BLUESKY_SEARCH ->
+                blueskySearch.on?.let { on ->
+                    SettingsMatch.Toggle(entry.key, entry.title, on, enabled = true, SettingsTexts.blueskySearchExplanation, null)
+                }
+            else -> segmentsToggleOf(entry)
         }
+
+    private fun segmentsToggleOf(entry: SettingsIndexEntry): SettingsMatch.Toggle? {
         val state = segmentsState
         val note = SettingsTexts.segmentsStatus(state)
         return when (entry.key) {
@@ -284,6 +297,7 @@ internal fun rememberSearchHolders(
         rememberSegmentMatchingSetting(sources.segmentPrefs, sources.leaderboardBrackets, flights, onError),
         rememberGroupActivitiesSetting(sources.groupPrefs, flights, onError),
         signedOut,
+        rememberBlueskySearchToggle(sources.blueskySearch, flights),
     )
 
 /**

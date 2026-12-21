@@ -73,7 +73,19 @@ class AccountUiTest {
         val events = mutableListOf<AccountEvent>()
         setContent { AppPreview { AccountUi(AccountSamples.default.copy(eventSink = { events += it })) } }
         onNodeWithText("Sign out").performScrollTo().performClick()
-        assertEquals(AccountEvent.SignOut, events.last())
+        assertEquals(AccountEvent.SignOut(), events.last())
+    }
+
+    @Test
+    fun signOutAndForgetSitsUnderSignOutAndSendsTheForget() = runComposeUiTest {
+        val events = mutableListOf<AccountEvent>()
+        setContent { AppPreview { AccountUi(AccountSamples.default.copy(eventSink = { events += it })) } }
+        val signOut = onNodeWithText("Sign out").fetchSemanticsNode().boundsInRoot
+        val forget = onNodeWithText("Sign out and forget this account").fetchSemanticsNode().boundsInRoot
+        val leave = onNodeWithText("Leave Activity Tracker").fetchSemanticsNode().boundsInRoot
+        assertEquals(true, forget.top >= signOut.bottom && leave.top >= forget.bottom, "Sign out, then forget, then Leave")
+        onNodeWithText("Sign out and forget this account").performScrollTo().performClick()
+        assertEquals(AccountEvent.SignOut(forget = true), events.last())
     }
 
     @Test

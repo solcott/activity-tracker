@@ -60,15 +60,15 @@ fun AccountPresenter(
         produceState<ExportArchive?>(null, readyId) { value = readyId?.let { exports.archive(it, TimeZone.currentSystemDefault()) } }
 
     // Dropping the session tears down the SessionGraph and returns to LoginScreen, so nothing after the end runs here.
-    suspend fun end(signInAgain: Boolean) {
-        if (signInAgain) auth.signInAgain() else auth.signOut()
+    suspend fun end(signInAgain: Boolean, forget: Boolean) {
+        if (signInAgain) auth.signInAgain() else auth.signOut(forget = forget)
     }
 
-    fun ask(signInAgain: Boolean) {
+    fun ask(signInAgain: Boolean, forget: Boolean = false) {
         flights.launch(EndSession) {
             // A check that can't read the device's queue ends the session as asked: the queued writes stay on the device either way.
             val pending = runSuspendCatching { check.pending() }.getOrNull()
-            if (pending == null) end(signInAgain) else confirming = EndingSession(signInAgain, pending)
+            if (pending == null) end(signInAgain, forget) else confirming = EndingSession(signInAgain, pending, forget)
         }
     }
 
@@ -92,11 +92,11 @@ fun AccountPresenter(
     ) { event ->
         when (event) {
             AccountEvent.Back -> navigator.pop()
-            AccountEvent.SignOut -> if (confirming == null) ask(signInAgain = false)
+            is AccountEvent.SignOut -> if (confirming == null) ask(signInAgain = false, forget = event.forget)
             AccountEvent.SignInAgain -> if (confirming == null) ask(signInAgain = true)
             is AccountEvent.Confirm -> {
                 confirming = null
-                flights.launch(EndSession) { end(event.signInAgain) }
+                flights.launch(EndSession) { end(event.signInAgain, event.forget) }
             }
             AccountEvent.Dismiss -> confirming = null
             // Starting runs where the platform keeps it alive; a paused or failed export goes on from where it stopped.

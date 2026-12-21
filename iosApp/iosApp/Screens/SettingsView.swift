@@ -65,6 +65,13 @@ struct SettingsView: View {
                     explanation: SettingsTexts.shared.signedOutExplanation, note: SettingsTexts.shared.signedOutStatus(state: state)
                 ) { state.eventSink(SettingsEvent.SignedOutShownChanged(shown: $0)) }
             }
+            // This device's choice to search Bluesky at sign-in, the login offer's (auth/handle-typeahead), once it's read.
+            if let on = state.blueskySearch {
+                SettingSwitchRow(
+                    title: Text(SettingsTexts.shared.blueskySearch), isOn: on, enabled: true,
+                    explanation: SettingsTexts.shared.blueskySearchExplanation, note: nil
+                ) { state.eventSink(SettingsEvent.BlueskySearchChanged(on: $0)) }
+            }
             row(
                 .settingsSegmentsAndGroups,
                 summary: SettingsTexts.shared.segmentMatching(on: state.segmentMatching),
