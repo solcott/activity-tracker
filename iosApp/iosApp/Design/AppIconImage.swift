@@ -21,7 +21,7 @@ struct SportIcon: View {
     @ScaledMetric private var size: CGFloat
 
     init(_ type: KotlinActivityType, size: CGFloat = 24) {
-        name = SportIconNames.shared.of(type: type)
+        name = SportImages.shared.of(type: type)
         _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 

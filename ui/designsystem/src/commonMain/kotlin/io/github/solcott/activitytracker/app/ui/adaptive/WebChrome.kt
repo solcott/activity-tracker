@@ -50,8 +50,8 @@ import io.github.solcott.activitytracker.app.ui.theme.WebChromeDark
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeLight
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_back
+import io.github.solcott.activitytracker.data.layout.SkyRanges
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -315,81 +315,13 @@ private val SKY_HEADING = 40.sp
 private val SKY_HEADING_LINE = 48.sp
 private val SKY_HEADING_TRACKING = (-0.6).sp
 
-private fun ranges(vararg xy: Float): ImmutableList<Offset> = persistentListOf(*Array(xy.size / 2) { Offset(xy[it * 2], xy[it * 2 + 1]) })
+private fun ranges(xy: List<Float>): ImmutableList<Offset> = xy.chunked(2) { (x, y) -> Offset(x, y) }.toImmutableList()
 
 /** How wide one run of a range is, in dp: a window wider repeats it, a narrower one shows part of it, so the slopes keep their angle. */
-private const val RANGE_SPAN = 1440f
+private const val RANGE_SPAN = SkyRanges.SPAN
 
 /** The far range: broad, darker, behind. */
-val FarRange: ImmutableList<Offset> =
-    ranges(
-        0f,
-        .40f,
-        120f,
-        .30f,
-        260f,
-        .37f,
-        380f,
-        .18f,
-        470f,
-        .33f,
-        600f,
-        .19f,
-        720f,
-        .36f,
-        820f,
-        .23f,
-        980f,
-        .36f,
-        1080f,
-        .12f,
-        1200f,
-        .30f,
-        1320f,
-        .19f,
-        1440f,
-        .33f,
-    )
+val FarRange: ImmutableList<Offset> = ranges(SkyRanges.FAR)
 
 /** The near range: sharper, lighter, meeting the page. */
-val NearRange: ImmutableList<Offset> =
-    ranges(
-        0f,
-        .89f,
-        180f,
-        .87f,
-        300f,
-        .78f,
-        440f,
-        .85f,
-        500f,
-        .64f,
-        560f,
-        .82f,
-        640f,
-        .51f,
-        700f,
-        .70f,
-        780f,
-        .89f,
-        840f,
-        .77f,
-        890f,
-        .56f,
-        940f,
-        .33f,
-        1000f,
-        .86f,
-        1060f,
-        .73f,
-        1120f,
-        .38f,
-        1180f,
-        .80f,
-        1230f,
-        .60f,
-        1300f,
-        .86f,
-        1440f,
-        .89f,
-    )
+val NearRange: ImmutableList<Offset> = ranges(SkyRanges.NEAR)

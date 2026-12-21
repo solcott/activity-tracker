@@ -14,14 +14,14 @@ struct AppIconTests {
     }
 
     @Test func everySportImageIsInTheAssetCatalog() {
-        let missing = SportIconNames.shared.all.filter { UIImage(named: "Drawable/\($0)") == nil }
+        let missing = SportImages.shared.all.filter { UIImage(named: "Drawable/\($0)") == nil }
         #expect(missing.isEmpty, "No image for \(missing)")
     }
 
     @Test func aSportsImageFollowsItsSubSport() {
         #expect(
-            SportIconNames.shared.of(type: KotlinActivityType(sport: "ride", subSport: "eBike"))
-                != SportIconNames.shared.of(type: KotlinActivityType(sport: "ride", subSport: nil)))
-        #expect(SportIconNames.shared.of(type: KotlinActivityType(sport: "quidditch", subSport: nil)) == "sports_and_outdoors")
+            SportImages.shared.of(type: KotlinActivityType(sport: "ride", subSport: "eBike"))
+                != SportImages.shared.of(type: KotlinActivityType(sport: "ride", subSport: nil)))
+        #expect(SportImages.shared.of(type: KotlinActivityType(sport: "quidditch", subSport: nil)) == "sports_and_outdoors")
     }
 }

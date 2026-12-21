@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import io.github.solcott.activitytracker.data.layout.ShellPalette
+import io.github.solcott.activitytracker.data.layout.SkyRanges
 
 /*
  * The brand ("High country"): violet, with amber for likes and highlights (tertiary). Full Material 3 tonal role sets from HCT tonal
@@ -117,7 +118,7 @@ val WebChromeLight =
         sky = Color(ShellPalette.Light.selected),
         onSky = Color(0xFFFFFFFF),
         onSkyMuted = Color(0xCCFFFFFF),
-        farRange = Color(0xFF7C63DC),
+        farRange = Color(SkyRanges.FAR_LIGHT),
         nearRange = Color(ShellPalette.Light.nearRange),
         dusk = Color(ShellPalette.Light.dusk),
         onDusk = Color(ShellPalette.Light.onDusk),

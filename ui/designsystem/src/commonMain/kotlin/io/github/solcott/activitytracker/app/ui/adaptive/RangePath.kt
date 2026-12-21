@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.ui.adaptive
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import io.github.solcott.activitytracker.data.layout.SkyRanges
 
 /** A range's outline through [p] (pixels), each peak and valley rounded over [EASE] of the slopes either side, closed along the foot. */
 internal fun rangePath(p: List<Offset>, width: Float, height: Float): Path =
@@ -23,4 +24,4 @@ internal fun rangePath(p: List<Offset>, width: Float, height: Float): Path =
     }
 
 /** How much of each slope a peak's or valley's round takes. */
-internal const val EASE = 0.16f
+internal const val EASE = SkyRanges.EASE
