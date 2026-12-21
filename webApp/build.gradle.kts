@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.metro)
+    id("activitytracker.native.oauth")
 }
 
 // Web application shell (the wasmJs counterpart of :androidApp / iosApp): owns the Metro graph,
@@ -49,3 +50,10 @@ kotlin {
 // One link of the app, so check (and CI) proves the web app still links. Nothing else in check needs the executable, and fastCheck
 // leaves it out with every other wasm compilation.
 addToFullCheck("compileDevelopmentExecutableKotlinWasmJs")
+
+// index.html's link card names its image by the AppView's public URL (feed/link-previews), this build's like every client's.
+tasks.named<ProcessResources>("wasmJsProcessResources") {
+    val appviewPublicUrl = nativeOAuth.appviewPublicUrl
+    inputs.property("appviewPublicUrl", appviewPublicUrl)
+    filesMatching("index.html") { filter { line -> line.replace("@APPVIEW_PUBLIC_URL@", appviewPublicUrl.get().trimEnd('/')) } }
+}
