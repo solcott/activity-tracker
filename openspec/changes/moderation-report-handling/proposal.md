@@ -13,7 +13,7 @@ The atproto product guidelines ask apps to plan for moderation reports before la
 - **A launch check.** The production checklist's moderation item points to the runbook and requires a named owner before launch.
 - **Bluesky labels.** Records the decision the checklist leaves open: whether to also honour Bluesky's moderation labeler (`BSKY_LABELER_DID`).
 
-Open question for the proposal's owner: who handles reports, and the response time to commit to.
+Decided in the design: the runbook names the owner and a backup (the launch check requires both), every report gets a first look within 24 hours with urgent reasons first, and production honours Bluesky's account labels as `moderation/labels` already specifies.
 
 Out of scope: automated detection, appeals tooling beyond what Ozone offers, a transparency report.
 
