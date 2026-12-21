@@ -2234,6 +2234,50 @@
         }
       }
     },
+    "bluesky_suggestions_dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "bluesky_suggestions_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of the people you follow on Bluesky use this app yet."
+          }
+        }
+      }
+    },
+    "bluesky_suggestions_see_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all"
+          }
+        }
+      }
+    },
+    "bluesky_suggestions_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People you follow on Bluesky"
+          }
+        }
+      }
+    },
     "board_period_today" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17344,6 +17388,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load blocked accounts"
+          }
+        }
+      }
+    },
+    "error_load_bluesky_suggestions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load people you follow on Bluesky"
           }
         }
       }
@@ -33063,6 +33118,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Since yesterday"
+          }
+        }
+      }
+    },
+    "onboarding_continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "onboarding_notice_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change anything you like. Your Bluesky profile stays as it is."
+          }
+        }
+      }
+    },
+    "onboarding_notice_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We started your profile from Bluesky"
+          }
+        }
+      }
+    },
+    "onboarding_people_bar_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can find more people in Search"
+          }
+        }
+      }
+    },
+    "onboarding_people_bar_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow anyone you like"
+          }
+        }
+      }
+    },
+    "onboarding_people_intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You follow them on Bluesky, and they use this app too."
+          }
+        }
+      }
+    },
+    "onboarding_people_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People you know"
+          }
+        }
+      }
+    },
+    "onboarding_profile_bar_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved to this app only, not to Bluesky"
+          }
+        }
+      }
+    },
+    "onboarding_profile_bar_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your profile here"
+          }
+        }
+      }
+    },
+    "onboarding_skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
+    "onboarding_step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "onboarding_welcome" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome"
           }
         }
       }

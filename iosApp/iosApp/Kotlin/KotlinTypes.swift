@@ -747,6 +747,17 @@ typealias AthleteSearchState = SearchPackage.AthleteSearchState
 typealias AthleteSearchEvent = SearchPackage.AthleteSearchEvent
 typealias AthleteSearchTexts = SearchPackage.AthleteSearchTexts
 typealias SearchMode = SearchPackage.SearchMode
+typealias BlueskySuggestionsScreen = SearchPackage.BlueskySuggestionsScreen
+typealias BlueskySuggestionsState = SearchPackage.BlueskySuggestionsState
+typealias BlueskySuggestionsEvent = SearchPackage.BlueskySuggestionsEvent
+
+// Onboarding (profile/onboarding) and the Bluesky suggestions the empty feed and Search show (graph/bluesky-suggestions).
+typealias OnboardingPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.onboarding
+typealias OnboardingScreen = OnboardingPackage.OnboardingScreen
+typealias OnboardingState = OnboardingPackage.OnboardingState
+typealias OnboardingEvent = OnboardingPackage.OnboardingEvent
+typealias BlueskyGlimpse = PeoplePackage.BlueskyGlimpse
+typealias BlueskyGlimpseEvent = PeoplePackage.BlueskyGlimpseEvent
 typealias LeftElsewhereScreen = SettingsPackage.LeftElsewhereScreen
 typealias LeftElsewhereState = SettingsPackage.LeftElsewhereState
 typealias LeftElsewhereEvent = SettingsPackage.LeftElsewhereEvent

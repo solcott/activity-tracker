@@ -124,6 +124,8 @@ extension ScreenRegistry {
         // Search (ios-native-search): the Search tab's root, with the shared segment browse embedded in Segments mode, and the choice
         // after leaving on another device, shown in place of the app.
         registry.register(AthleteSearchScreen.self, AthleteSearchState.self) { state in AthleteSearchView(state: state) }
+        registry.register(BlueskySuggestionsScreen.self, BlueskySuggestionsState.self) { state in BlueskySuggestionsView(state: state) }
+        registry.register(OnboardingScreen.self, OnboardingState.self) { state in OnboardingView(state: state) }
         registry.register(LeftElsewhereScreen.self, LeftElsewhereState.self) { state in LeftElsewhereView(state: state) }
 
         // The dive site page (ios-native-map), the first drawn with the native route map, with its names and the name sheet.

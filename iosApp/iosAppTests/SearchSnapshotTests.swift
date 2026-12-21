@@ -12,7 +12,7 @@ struct SearchSnapshotTests {
     nonisolated private static let searchSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let searchVariants = ["blank", "recent", "noMatch", "segments"]
+    nonisolated private static let searchVariants = ["blank", "recent", "bluesky", "noMatch", "segments"]
     nonisolated private static let leftElsewhereSamples = ["loaded", "checking", "everything", "rejoining", "rejoinFailed"]
 
     @Test(arguments: searchSamples + searchVariants)

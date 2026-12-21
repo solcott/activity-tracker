@@ -196,6 +196,9 @@
         /// The Search tab (ios-native-search) in each state it shows, states beyond content loading apart; the left-elsewhere choice.
         static var athleteSearch: [String: AthleteSearchState] { SearchPackage.AthleteSearchSamples.shared.all }
         static var athleteSearchVariants: [String: AthleteSearchState] { SearchPackage.AthleteSearchSamples.shared.variants }
+        static var blueskySuggestions: [String: BlueskySuggestionsState] { SearchPackage.BlueskySuggestionsSamples.shared.all }
+        static var onboarding: [String: OnboardingState] { OnboardingPackage.OnboardingSamples.shared.all }
+        static var onboardingVariants: [String: OnboardingState] { OnboardingPackage.OnboardingSamples.shared.variants }
         static var leftElsewhere: [String: LeftElsewhereState] { SettingsPackage.LeftElsewhereSamples.shared.all }
         /// The dive site page (ios-native-map) in each state it shows, states beyond content loading apart.
         static var diveSite: [String: SiteState] { SitePackage.SiteSamples.shared.all }

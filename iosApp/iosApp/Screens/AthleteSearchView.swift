@@ -86,6 +86,10 @@ struct AthleteSearchView: View {
             if state.showsRecent {
                 recent
             }
+            // People the athlete follows on Bluesky, after Recent before typing (graph/bluesky-suggestions).
+            if state.beforeTyping {
+                BlueskyGlimpseSection(glimpse: state.bluesky)
+            }
             // What to type, before anything is and with no recent searches: a search that hasn't run has nothing else to show.
             if let prompt = AthleteSearchTexts.shared.prompt(state: state) {
                 EmptyMessage(prompt)

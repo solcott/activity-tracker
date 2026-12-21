@@ -180,6 +180,10 @@ struct FeedPage: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 24)
             .listStatusRow()
+            // People the athlete follows on Bluesky, under the empty Following feed's message (graph/bluesky-suggestions).
+            if FeedTexts.shared.emptyOffersFind(state: state) {
+                BlueskyGlimpseSection(glimpse: state.bluesky)
+            }
         }
     }
 
