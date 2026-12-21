@@ -6,30 +6,32 @@ The guidelines ask that content shared out of an app reads well wherever it land
 
 ## What Changes
 
-- **Previews for the pages anyone may see.** A request for a shareable path (an activity `/profile/{did}/activity/{rkey}`, a post, a profile, a segment, a site, a club's public page) gets the web app's HTML with `og:title`, `og:description`, `og:image`, `og:url`, `twitter:card` and the canonical URL filled in for that page. Browsers then boot the app as today; crawlers read the tags.
+- **Previews for the pages anyone may see.** A request for a shareable path (an activity `/profile/{did}/activity/{rkey}`, a post, a profile or a segment) gets the web app's HTML with `og:title`, `og:description`, `og:image`, `og:url`, `twitter:card` and the canonical URL filled in for that page. Browsers then boot the app as today; crawlers read the tags.
 - **Only what a signed-out viewer sees.** The preview is built from the AppView's answer to a viewer who isn't signed in, so it shows nothing more than the signed-out page: no non-public activity, no opted-out athlete (`profile/signed-out-visibility`), no taken-down or blocked content, and no hidden start or end of a route. Anything not served gets the generic site preview, with nothing hinting it exists.
 - **A preview image.** An activity's preview image is its first public photo, or else a rendered card of its route (privacy zones and hidden ends removed) with the sport, distance and time; profiles use the avatar, segments their route. Images are rendered on the AppView, sized for link cards, and cached no longer than the page's own visibility allows.
 - **Indexing stays off.** `noindex` stays for now: previews are for links people share, not for search engines. Opening indexing is its own decision.
-- **The share sheet uses the same URLs.** The app's Share action already copies the web URL (`app-links`); it keeps doing so, so every shared link gets a preview.
+- **A Share action.** The app has none today. Activities and posts get Share in the page's top bar for every viewer: the system share sheet on Android and iOS, Copy link on desktop and web. It always hands on the page's canonical https link on the AppView's host (`app-links`), so every shared link gets a preview where anyone may see it, and the site's card where not.
 
-Out of scope: hosting the web app in production (the runbook's open item); search-engine indexing; oEmbed or embeddable cards for other sites (a later change if wanted); Bluesky's own `app.bsky.embed.external` cards, which Bluesky builds from these tags.
+Out of scope: previews for sites, clubs and other pages (they get the site's card); hosting the web app in production (the runbook's open item); search-engine indexing; oEmbed or embeddable cards for other sites (a later change if wanted); Bluesky's own `app.bsky.embed.external` cards, which Bluesky builds from these tags.
 
 ## Design round
 
-Yes: the generated route card image (layout, type, colours, light and dark), and the title and description wording per page kind. Run the Impeccable round when design and specs are written.
+Done (Impeccable shape, 2026-12-20): the image is the web shell's violet sky and ranges, one image for light and dark feeds; figures always metric; Share on every activity and post. The brief is in design.md.
 
 ## Capabilities
 
 ### New Capabilities
 - `feed/link-previews`: which paths get previews, what each preview holds, how it's limited to what a signed-out viewer sees, the preview image, and what unserved links get.
+- `ui/share-link`: Share on activities and posts, each platform's way of sharing, and the link it hands on.
 
 ### Modified Capabilities
 - `feed/signed-out-pages`: the same pages now answer crawlers with their preview tags.
-- `ui/deep-links`: shared links carry canonical URLs.
+- `ui/deep-links`: a shared link is the page's canonical https link.
 
 ## Impact
 
-- **Serving:** the web app's HTML must be served per path, by the AppView or by whatever hosts the web app (an edge function if it's a static host); design decides, and it ties into the production web hosting item in `docs/runbooks/appview-production.md`.
+- **Serving:** the AppView answers the shareable paths on its own host, where shared links already point, and sends browsers on to the web app; the web app's static host needs no edge function.
 - **AppView:** a preview route reading the signed-out views, a route-card renderer (the photo-thumbnail image stack), rate limits, the privacy catalogue entry.
 - **Web:** `index.html` becomes a template with default tags.
+- **Clients:** a Share action on the activity and post pages (Compose and SwiftUI).
 - **App behaviour:** shared links show a title, description and image.
