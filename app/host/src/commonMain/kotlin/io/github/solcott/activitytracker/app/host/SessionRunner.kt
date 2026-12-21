@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.auth.AccountMarks
+import io.github.solcott.activitytracker.data.auth.KnownAccounts
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.export.DataExporter
@@ -169,6 +170,7 @@ class RepositorySessionSteps(
     private val siteMoves: SiteMoves,
     private val athleteWeek: AthleteWeek,
     private val profiles: ProfileRepository,
+    private val knownAccounts: KnownAccounts,
 ) : SessionSteps {
     override val leaving: Flow<Boolean>
         get() = accountMarks.observeLeaving(session.did).map { it != null }
@@ -198,7 +200,12 @@ class RepositorySessionSteps(
         profiles.saveWaiting
             .distinctUntilChanged()
             .filter { !it }
-            .collectLatest { ownAvatar.value = readUntilSuccess { profiles.ownProfile().avatarUrl } }
+            .collectLatest {
+                val own = readUntilSuccess { profiles.ownProfile() }
+                ownAvatar.value = own.avatarUrl
+                // Sign-in's list shows the account as its profile does now (auth/handle-typeahead).
+                runSuspendCatching { knownAccounts.refresh(session.did, session.handle, own.displayName, own.avatarUrl) }
+            }
     }
 
     override suspend fun checkStillHere() {

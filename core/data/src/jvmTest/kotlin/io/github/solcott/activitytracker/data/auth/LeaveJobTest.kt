@@ -49,6 +49,7 @@ class LeaveJobTest {
                 s.db,
                 pds.http,
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
+                KnownAccounts(s.db),
                 testAccountCleanups(s.db, testImportSaves(s.db), exports, testClubSessions(s.db)),
                 Logger,
             )

@@ -129,6 +129,7 @@ class AuthRepositoryTest {
                 db,
                 http,
                 recorder,
+                KnownAccounts(db),
                 testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
                 Logger,
             )
@@ -163,7 +164,7 @@ class AuthRepositoryTest {
                 }
             }
         val cleanups = setOf(cleanup("exports", 2), cleanup("saves", 1, fails = true), cleanup("searches", 3))
-        val auth = AuthRepository(manager, db, http, recorder(), cleanups, Logger)
+        val auth = AuthRepository(manager, db, http, recorder(), KnownAccounts(db), cleanups, Logger)
 
         auth.signOut()
 
@@ -185,7 +186,7 @@ class AuthRepositoryTest {
                 }
             }
         val cleanups = setOf(cleanup("exports", 2, fails = true), cleanup("saves", 1, fails = true), cleanup("searches", 3))
-        val auth = AuthRepository(manager, db, http, recorder(), cleanups, Logger)
+        val auth = AuthRepository(manager, db, http, recorder(), KnownAccounts(db), cleanups, Logger)
 
         val thrown = assertFailsWith<IllegalStateException> { auth.discardAccountOrThrow(Did(did)) }
 
@@ -207,6 +208,7 @@ class AuthRepositoryTest {
                 db,
                 http,
                 recorder(),
+                KnownAccounts(db),
                 testAccountCleanups(db, testImportSaves(db), exports, testClubSessions(db)),
                 Logger,
             )
@@ -227,6 +229,7 @@ class AuthRepositoryTest {
                 db,
                 http,
                 recorder,
+                KnownAccounts(db),
                 testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
                 Logger,
             )
@@ -252,6 +255,7 @@ class AuthRepositoryTest {
                 db,
                 http,
                 recorder,
+                KnownAccounts(db),
                 testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
                 Logger,
             )
@@ -277,6 +281,7 @@ class AuthRepositoryTest {
                 db,
                 http,
                 recorder(),
+                KnownAccounts(db),
                 testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
                 Logger,
             )
@@ -289,14 +294,16 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun aCompletedSignInClearsTheExpiry() = runTest {
+    fun aCompletedSignInClearsTheExpiryAndRemembersTheAccount() = runTest {
         signedIn()
+        val known = KnownAccounts(db)
         val auth =
             AuthRepository(
                 manager,
                 db,
                 http,
                 recorder(),
+                known,
                 testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
                 Logger,
             )
@@ -323,5 +330,57 @@ class AuthRepositoryTest {
 
         assertNull(auth.lastEnd.value)
         assertEquals("at2", auth.session.value?.accessToken)
+        assertEquals(listOf(Did(did)), known.accounts.first().map { it.did }, "sign-in offers the account next time")
+    }
+
+    private fun TestScope.withKnown(known: KnownAccounts) =
+        AuthRepository(
+            manager,
+            db,
+            http,
+            recorder(),
+            known,
+            testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
+            Logger,
+        )
+
+    @Test
+    fun aChosenSignOutKeepsTheAccountOffered() = runTest {
+        signedIn()
+        val known = KnownAccounts(db)
+        known.remember(Did(did), Handle("alice.test"))
+        val auth = withKnown(known)
+
+        auth.signOut()
+
+        assertNull(auth.session.value)
+        assertEquals(listOf(Did(did)), known.accounts.first().map { it.did })
+    }
+
+    @Test
+    fun signingOutAndForgettingDropsTheAccountOnceTheSessionHasEnded() = runTest {
+        signedIn()
+        val known = KnownAccounts(db)
+        known.remember(Did(did), Handle("alice.test"))
+        known.remember(Did("did:plc:bob"), Handle("bob.test"))
+        val auth = withKnown(known)
+
+        auth.signOut(forget = true)
+
+        assertNull(auth.session.value)
+        assertNull(store.loadSession())
+        assertEquals(listOf(Did("did:plc:bob")), known.accounts.first().map { it.did }, "only the account signed out of is forgotten")
+    }
+
+    @Test
+    fun leavingForgetsTheAccount() = runTest {
+        signedIn()
+        val known = KnownAccounts(db)
+        known.remember(Did(did), Handle("alice.test"))
+        val auth = withKnown(known)
+
+        auth.left()
+
+        assertEquals(emptyList(), known.accounts.first())
     }
 }

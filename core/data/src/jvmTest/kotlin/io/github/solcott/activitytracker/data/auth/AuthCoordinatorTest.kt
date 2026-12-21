@@ -62,6 +62,7 @@ class AuthCoordinatorTest {
                 db,
                 http,
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
+                KnownAccounts(db),
                 testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
                 Logger,
             ),

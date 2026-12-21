@@ -45,6 +45,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_16_17,
         MIGRATION_17_18,
         MIGRATION_18_19,
+        MIGRATION_19_20,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -279,6 +280,16 @@ private val MIGRATION_18_19 =
         it.runSql("CREATE INDEX IF NOT EXISTS `index_outbox_did_rejectedAt_holdKey` ON `outbox` (`did`, `rejectedAt`, `holdKey`)")
     }
 
+/** 19 → 20 (auth/handle-typeahead): the accounts signed in on this device, which sign-in offers under the handle field. */
+private val MIGRATION_19_20 =
+    Migration(19, 20) {
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `known_account` (`did` TEXT NOT NULL, `handle` TEXT NOT NULL, `displayName` TEXT, " +
+                "`avatarUrl` TEXT, `lastSignedInAt` INTEGER NOT NULL, PRIMARY KEY(`did`))",
+        )
+        it.runSql("CREATE INDEX IF NOT EXISTS `index_known_account_lastSignedInAt` ON `known_account` (`lastSignedInAt`)")
+    }
+
 @Database(
     entities =
         [
@@ -305,8 +316,9 @@ private val MIGRATION_18_19 =
             ClubDiscussionSeenEntity::class,
             RecordingSensorEntity::class,
             PairedSensorEntity::class,
+            KnownAccountEntity::class,
         ],
-    version = 19,
+    version = 20,
 )
 // One accessor per DAO, which Room needs on the database class.
 @Suppress("TooManyFunctions")
@@ -337,6 +349,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun clubDiscussionSeen(): ClubDiscussionSeenDao
 
     abstract fun pairedSensors(): PairedSensorDao
+
+    abstract fun knownAccounts(): KnownAccountDao
 }
 
 @Suppress("KotlinNoActualForExpect")

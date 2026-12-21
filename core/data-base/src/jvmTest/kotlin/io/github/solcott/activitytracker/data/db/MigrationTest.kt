@@ -241,6 +241,19 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    fun version19GainsAnEmptyKnownAccountsTable() = runTest {
+        val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
+        createVersion(file, 19)
+
+        val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
+        assertEquals(listOf("3kold"), db.outbox().pending("did:plc:alice").map { it.rkey })
+        assertEquals(emptyList(), db.knownAccounts().observe().first())
+        db.knownAccounts().signedIn(KnownAccountEntity(did = "did:plc:alice", handle = "alice.test", lastSignedInAt = 1))
+        assertEquals(listOf("alice.test"), db.knownAccounts().observe().first().map { it.handle })
+        db.close()
+    }
+
     private fun createVersion1(file: File) = createVersion(file, 1)
 
     /**

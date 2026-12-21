@@ -24,7 +24,16 @@ data class AtprotoConfig(
     val labelerDid: Did? = null,
     /** The group host the app makes clubs on (clubs/club-hosting, design D1); null where none is configured, and Create club says so. */
     val groupHostUrl: String? = null,
-)
+    /**
+     * Bluesky's public AppView, which sign-in's search of all Bluesky accounts calls directly once the person chose it
+     * (auth/handle-typeahead). The real host everywhere, the local stack included, since the search is opt-in; tests point it at a mock.
+     */
+    val bskyPublicAppViewUrl: String = BSKY_PUBLIC_APPVIEW,
+) {
+    companion object {
+        const val BSKY_PUBLIC_APPVIEW = "https://public.api.bsky.app"
+    }
+}
 
 data class OAuthClientConfig(
     /** Either a loopback client id (`http://localhost?...`) or an HTTPS URL to client metadata (the native, web or admin client's). */

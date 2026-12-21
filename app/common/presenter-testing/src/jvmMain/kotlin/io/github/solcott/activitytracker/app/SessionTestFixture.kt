@@ -20,6 +20,8 @@ import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.BlueskySearchSetting
+import io.github.solcott.activitytracker.data.auth.KnownAccounts
 import io.github.solcott.activitytracker.data.auth.LeaveJob
 import io.github.solcott.activitytracker.data.auth.testAccountCleanups
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
@@ -1095,6 +1097,10 @@ class SessionTestFixture {
         val vouches: VouchRepository,
         /** Whether this device's forms remind Alice of photos with no description (feed/photo-descriptions). */
         val photoReminder: PhotoReminderSetting,
+        /** The accounts this device offers at sign-in (auth/handle-typeahead), which [auth] remembers and forgets. */
+        val knownAccounts: KnownAccounts,
+        /** Whether sign-in on this device also searches Bluesky (auth/handle-typeahead), which Settings turns off. */
+        val blueskySearch: BlueskySearchSetting,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1168,7 +1174,17 @@ class SessionTestFixture {
                 zones.formy,
             )
         val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
-        val auth = AuthRepository(manager, db, http, recorder, testAccountCleanups(db, saves, exports, testClubSessions(db)), Logger)
+        val knownAccounts = KnownAccounts(db)
+        val auth =
+            AuthRepository(
+                manager,
+                db,
+                http,
+                recorder,
+                knownAccounts,
+                testAccountCleanups(db, saves, exports, testClubSessions(db)),
+                Logger,
+            )
         val marks = AccountMarks(db)
         val clubPrefs = ClubPrefsRepository(clients, Clock.System, zones.selfRecords)
         return Repos(
@@ -1235,6 +1251,8 @@ class SessionTestFixture {
             ),
             testVouchRepository(session, http, zones.writer, zones.outbox, sessions = clubSessions),
             PhotoReminderSetting(db),
+            knownAccounts,
+            BlueskySearchSetting(db),
         )
     }
 

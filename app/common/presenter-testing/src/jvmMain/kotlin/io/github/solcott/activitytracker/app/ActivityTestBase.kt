@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.KnownAccounts
 import io.github.solcott.activitytracker.data.auth.testAccountCleanups
 import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
@@ -572,6 +573,7 @@ fun testAuthRepository(sessions: OAuthSessionManager, db: AppDatabase, http: Htt
         db,
         http,
         ActivityRecorder(FakeLocationTracker(), Clock.System),
+        KnownAccounts(db),
         testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
         Logger,
     )

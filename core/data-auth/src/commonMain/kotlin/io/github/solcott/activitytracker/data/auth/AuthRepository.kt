@@ -41,12 +41,13 @@ data class EndedSession(val did: Did, val handle: Handle, val reason: Reason) {
 
 @SingleIn(AppScope::class)
 @Inject
-@Suppress("TooManyFunctions") // Each way a session starts and ends, and the account cleanup the ends share.
+@Suppress("TooManyFunctions", "LongParameterList") // Each way a session starts and ends, and what each start and end touches.
 class AuthRepository(
     private val sessionManager: OAuthSessionManager,
     private val db: AppDatabase,
     private val http: HttpClient,
     private val recorder: ActivityRecorder,
+    private val knownAccounts: KnownAccounts,
     cleanups: Set<AccountCleanup>,
     logger: Logger,
 ) {
@@ -75,9 +76,18 @@ class AuthRepository(
 
     /** [callback] are the query parameters of the OAuth redirect. */
     suspend fun completeSignIn(callback: Map<String, String>): OAuthSession =
-        sessionManager.completeSignIn(callback).also { lastEnd.value = null }
+        sessionManager.completeSignIn(callback).also { session ->
+            lastEnd.value = null
+            // Sign-in's list offers it next time (auth/handle-typeahead); failing to remember it never fails the sign-in.
+            runSuspendCatching { knownAccounts.remember(session.did, session.handle) }
+                .onFailure { e -> log.w(e) { "Couldn't remember the account signed in" } }
+        }
 
-    suspend fun signOut() = endSession(expired = null)
+    /**
+     * The athlete's chosen sign-out. With [forget], sign-in stops offering the account on this device too (auth/account-page); its queued
+     * writes are kept either way, keyed by its DID, and still upload when it signs in here again.
+     */
+    suspend fun signOut(forget: Boolean = false) = endSession(expired = null, forget = forget)
 
     /**
      * Ends the session as a chosen sign-out does, then keeps its account for the login screen, which fills in the handle and says signing
@@ -102,6 +112,7 @@ class AuthRepository(
             sessionManager.signOut(revoke = true)
             db.feed().clearAll()
             http.pluginOrNull(HttpCache)?.clearAllCaches()
+            forget(ending.did)
         }
     }
 
@@ -144,11 +155,12 @@ class AuthRepository(
      * even if its caller is cancelled: dropping the session drops the session's screens, and with them the scope that called this, while
      * the caches it clears still hold other athletes' non-public data.
      */
-    private suspend fun endSession(expired: OAuthSession?, signingInAgain: OAuthSession? = null) {
-        withContext(NonCancellable) { endSessionNow(expired, signingInAgain) }
+    private suspend fun endSession(expired: OAuthSession?, signingInAgain: OAuthSession? = null, forget: Boolean = false) {
+        withContext(NonCancellable) { endSessionNow(expired, signingInAgain, forget) }
     }
 
-    private suspend fun endSessionNow(expired: OAuthSession?, signingInAgain: OAuthSession?) {
+    private suspend fun endSessionNow(expired: OAuthSession?, signingInAgain: OAuthSession?, forget: Boolean) {
+        val ending = sessionManager.session.value?.did
         if (expired == null) {
             // A recording in progress stops, kept on the device for this account's next sign-in. An expiry leaves it running, for the
             // athlete to sign back in to (record/gps-recording).
@@ -167,5 +179,12 @@ class AuthRepository(
         db.feed().clearAll()
         // HttpCache files authenticated responses under public storage unless they're `Cache-Control: private`.
         http.pluginOrNull(HttpCache)?.clearAllCaches()
+        // Only once the session has ended, so failing to forget can't leave anyone signed in.
+        if (forget && ending != null) forget(ending)
+    }
+
+    /** Stops sign-in offering [did] on this device; a failure is logged, never thrown, since the session has already ended. */
+    private suspend fun forget(did: Did) {
+        runSuspendCatching { knownAccounts.forget(did) }.onFailure { e -> log.w(e) { "Couldn't forget the account" } }
     }
 }

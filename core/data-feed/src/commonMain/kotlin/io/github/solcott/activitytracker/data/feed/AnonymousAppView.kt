@@ -9,11 +9,13 @@ import io.github.solcott.activitytracker.data.nullWhenNotFound
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ActorSuggestion
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.PostView
+import io.github.solcott.activitytracker.lexicon.app.SearchActorsTypeahead
 import io.ktor.client.HttpClient
 
 /**
@@ -43,6 +45,13 @@ class AnonymousAppView(http: HttpClient, config: AtprotoConfig) {
 
     /** The post [uri], or null when it isn't served signed out. */
     suspend fun post(uri: AtUri): PostView? = nullWhenNotFound { appView.query(GetPost.method, GetPost.Params(uri)).post }
+
+    /**
+     * The accounts whose handle or name starts with [prefix] (2 to 64 characters), at most [SearchActorsTypeahead.MAX_LIMIT], for sign-in's
+     * suggestions (auth/handle-typeahead). Throws on any failure, a rate limit included.
+     */
+    suspend fun suggestActors(prefix: String): List<ActorSuggestion> =
+        appView.query(SearchActorsTypeahead.method, SearchActorsTypeahead.Params(prefix, limit = SearchActorsTypeahead.MAX_LIMIT)).actors
 
     /** The first page of [subject]'s comment threads served signed out (those written for everyone), or null when it isn't served. */
     suspend fun comments(subject: AtUri): GetComments.Output? = nullWhenNotFound {

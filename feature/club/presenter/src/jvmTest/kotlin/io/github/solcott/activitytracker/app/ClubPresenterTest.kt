@@ -105,6 +105,7 @@ import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.KnownAccounts
 import io.github.solcott.activitytracker.data.auth.testAccountCleanups
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
@@ -1015,6 +1016,7 @@ class ClubPresenterTest {
                 test.db,
                 http,
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
+                KnownAccounts(test.db),
                 testAccountCleanups(test.db, testImportSaves(test.db), testDataExports(test.db), testClubSessions(test.db)),
                 Logger,
             )

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.segment.StarredSegmentsState
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.KnownAccounts
 import io.github.solcott.activitytracker.data.auth.testAccountCleanups
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.AppDatabase
@@ -123,6 +124,7 @@ class StarredSegmentsPresenterTest {
                 db,
                 http,
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
+                KnownAccounts(db),
                 testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
                 Logger,
             )
