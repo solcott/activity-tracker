@@ -3,6 +3,9 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
 import io.github.solcott.activitytracker.appview.api.VouchViews
+import io.github.solcott.activitytracker.appview.api.organizationViewsOf
+import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -25,9 +28,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.update
 
 /** The vouch queries (clubs/delegated-verification): `getVouched`, `getOwnVouches`, `searchVouchable` and the counts on views. */
 class VouchQueriesTest : VouchFixture() {
+    private val wasatch = "did:plc:wasatchteam"
+
     private suspend fun HttpClient.vouched(actor: String, viewer: String? = bob, relation: String? = null): GetVouched.Output {
         val query = "actor=${actor.encodeURLParameter()}" + relation?.let { "&relation=$it" }.orEmpty()
         val response = query(GetVouched.method.nsid, query, viewer)
@@ -190,6 +197,35 @@ class VouchQueriesTest : VouchFixture() {
         assertEquals(VouchRefusal.OUTSIDE_REGION, found.getValue(idaho).reason)
         assertEquals(VouchRefusal.KIND, found.getValue("did:plc:cotrails").reason)
         assertEquals(VouchRefusal.SELF, client.searchVouchable("utah").organizations.single().reason)
+    }
+
+    /** [did]'s account goes inactive, as its PDS's `#account` event would leave it. */
+    private fun deactivate(did: String) = runBlocking { db.tx { Actors.update({ Actors.did eq did }) { it[status] = "deactivated" } } }
+
+    @Test
+    fun anotherAccount_sStatusKeepsAnOrganizationAccountFindable() = testApplication {
+        start()
+        chain()
+        orgAccount(wasatch, "wasatchteam.org", "Wasatch Team", OrganizationKind.TEAM)
+        athlete(carol, "carol.test", "Carol")
+        deactivate(carol)
+        // Both reads judge each account by its own `actors` row, not by whether any account is inactive.
+        assertEquals(listOf(wasatch), client.searchVouchable("wasatch").organizations.map { it.organization.did.value })
+        deactivate(wasatch)
+        assertEquals(emptyList(), client.searchVouchable("wasatch").organizations)
+    }
+
+    @Test
+    fun anOrganizationViewNamesAnAccountWhileItsOwnAccountIsServed() {
+        orgAccount(wasatch, "wasatchteam.org", "Wasatch Team", OrganizationKind.TEAM)
+        athlete(carol, "carol.test", "Carol")
+        fun views() = runBlocking {
+            db.tx { organizationViewsOf(listOf(wasatch), ClubDomains.ANY, AvatarUrls(""), ClubImageUrls("")).keys }
+        }
+        deactivate(carol)
+        assertEquals(setOf(wasatch), views(), "another account's status changes nothing")
+        deactivate(wasatch)
+        assertEquals(emptySet(), views())
     }
 
     @Test

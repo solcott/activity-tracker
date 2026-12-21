@@ -12,6 +12,7 @@ import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.compoundOr
 import org.jetbrains.exposed.v1.core.eq
@@ -91,9 +92,19 @@ internal fun labelledUntil(subjects: List<Expression<String>>, values: List<Stri
 internal fun accountServed(author: Expression<String>): Op<Boolean> =
     not(accountInactive(author)) and not(labelled(author, LabelValues.TAKEDOWN))
 
+/**
+ * `actors` under its own name inside [accountInactive] and [signedOutHidden], so a query that is itself over [Actors] (search, member
+ * lists, organization views) stays correlated: unaliased, its `actors.did` would bind to the subquery's own row and ask about any account.
+ */
+private val SubjectActors = Actors.alias("subject_actors")
+
 /** Whether the account [author]'s hosting status isn't active (`actors.status` set). Correlated to the outer query's author column. */
 internal fun accountInactive(author: Expression<String>): Op<Boolean> =
-    exists(Actors.select(Actors.did).where { (Actors.did eq author) and Actors.status.isNotNull() })
+    exists(
+        SubjectActors.select(SubjectActors[Actors.did]).where {
+            (SubjectActors[Actors.did] eq author) and SubjectActors[Actors.status].isNotNull()
+        },
+    )
 
 /**
  * Whether the athlete [author] keeps themselves from viewers who aren't signed in (profile/signed-out-visibility): their profile's
@@ -102,8 +113,9 @@ internal fun accountInactive(author: Expression<String>): Op<Boolean> =
  */
 internal fun signedOutHidden(author: Expression<String>): Op<Boolean> =
     exists(
-        Actors.select(Actors.did).where {
-            (Actors.did eq author) and ((Actors.signedOutHidden eq true) or (Actors.bskyNoUnauthenticated eq true))
+        SubjectActors.select(SubjectActors[Actors.did]).where {
+            (SubjectActors[Actors.did] eq author) and
+                ((SubjectActors[Actors.signedOutHidden] eq true) or (SubjectActors[Actors.bskyNoUnauthenticated] eq true))
         },
     )
 
