@@ -200,7 +200,8 @@ abstract class SwiftContractsExtension(
  * is run from Xcode's build phase: run anywhere else, the task fails saying so, not passing on nothing.
  *
  * It also has the export's copy into Xcode's products directory keep the time of a module file it rewrites unchanged
- * ([keepUnchangedTimestamps]), so Xcode recompiles the app's Swift only when what Kotlin exports changed.
+ * ([keepUnchangedTimestamps]), so Xcode recompiles the app's Swift only when what Kotlin exports changed, and a link after a failed one
+ * start from an empty incremental cache ([clearCacheAfterFailedLink]).
  */
 class SwiftExportConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -224,6 +225,8 @@ class SwiftExportConventionPlugin : Plugin<Project> {
             tasks
                 .named { it.startsWith("copy") && it.endsWith("SPMIntermediates") }
                 .configureEach { keepUnchangedTimestamps(skip = { it.extension == "a" }) }
+            val linkCache = layout.buildDirectory.dir(INCREMENTAL_LINK_CACHE)
+            tasks.named { it.startsWith("linkSwiftExportBinary") }.configureEach { clearCacheAfterFailedLink(linkCache.get().asFile) }
             // The native UI's strings, icons and sport images, generated from the shared UI's sources (dev/ios-native-resources). Both
             // tasks read and write text only, so the check is in `check` on every machine.
             val root = isolated.rootProject.projectDirectory
