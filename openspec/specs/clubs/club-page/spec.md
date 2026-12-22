@@ -125,11 +125,19 @@ An owner SHALL also be able to make and remove admins and owners, set the access
 - **THEN** Show members to anyone is turned off and no longer offered, so making the club Public again doesn't show its members until an owner turns it back on
 
 ### Requirement: Clubs open from links
-A club SHALL open from `/club/{handle or DID}`, and `/clubs/invites` SHALL open the Inbox over the Clubs tab, on the web app's own paths, the app's https links and the app's scheme. A club the AppView can't read SHALL open on an "Unavailable in Activity Tracker" state.
+A club SHALL open from `/club/{handle or DID}`, and `/clubs/invites` SHALL open the Inbox over the Clubs tab, on the web app's own paths, the app's https links and the app's scheme. A club the AppView can't read SHALL open on an "Unavailable in Activity Tracker" state. A link to a page over a club (Manage club and its pages, Invite people, an event, a race's results, a goal or a thread) SHALL open the same page whether it names the club by handle or DID; when the handle can't be resolved, it SHALL open the club page alone, which says the club couldn't be shown.
 
 #### Scenario: Shared link
 - **WHEN** someone opens a link to a public club
 - **THEN** the app opens that club's page on the Clubs tab
+
+#### Scenario: Club sub-page by handle
+- **WHEN** someone opens `/club/trails.example.com/settings/verified`
+- **THEN** the club's Verified organizations page opens over Manage club, as it does from the link with the club's DID
+
+#### Scenario: Unknown club handle
+- **WHEN** a link to a club's event names a handle that doesn't resolve
+- **THEN** the club page opens alone and says the club couldn't be shown
 
 ### Requirement: Club screens load like every other screen
 Every club screen SHALL load, fail and retry as ui/content-loading defines. On iOS, every club screen SHALL be drawn natively in SwiftUI in the shared screens' words.

@@ -182,7 +182,7 @@ object AppLinkRoutes {
                 }
             CLUBS -> clubs(rest)
             // A club by DID or handle, opened on the Clubs tab (clubs/club-page).
-            CLUB -> club(rest)
+            CLUB -> ClubLinkRoutes.plan(rest, resolve)
             PROFILE -> profile(rest, viewer, resolve)
             SEGMENT -> place(rest, Nsid.FEED_SEGMENT, resolve) { uri, tail -> segment(uri, tail, query) }
             TRAIL -> place(rest, Nsid.FEED_PATH, resolve) { uri, tail -> trail(uri, tail, query) }
@@ -275,60 +275,6 @@ object AppLinkRoutes {
             CLUB_INVITES -> LinkPlan(LinkTab.Clubs, listOf(InboxScreen))
             CLUB_SEARCH -> LinkPlan(LinkTab.Clubs, listOf(ClubSearchScreen))
             CLUB_NEW -> LinkPlan(LinkTab.Clubs, listOf(CreateClubScreen))
-            else -> null
-        }
-
-    /**
-     * A club's page, or a page over it: Invite people, Manage club, Edit profile over Manage club (clubs/club-page), or one of its
-     * discussion threads by its author and record key (clubs/club-discussions).
-     */
-    private fun club(rest: List<String>): LinkPlan? {
-        val club = rest.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
-        val tail = rest.drop(1)
-        val stack =
-            when {
-                tail.size == THREAD_PARTS && tail[0] == CLUB_THREAD ->
-                    clubThread(club, tail[1], tail[2])?.let { listOf(ClubScreen(club), it) }
-                tail.size == EVENT_PARTS && tail[0] == CLUB_EVENT && tail[1].isNotBlank() ->
-                    listOf(ClubScreen(club), ClubEventScreen(club, tail[1]))
-                // A race's board over its event (segments/race-boards).
-                tail.size == EVENT_PARTS + 1 && tail[0] == CLUB_EVENT && tail[1].isNotBlank() && tail[2] == RACE_RESULTS ->
-                    listOf(ClubScreen(club), ClubEventScreen(club, tail[1]), RaceBoardScreen(club, tail[1]))
-                tail.firstOrNull() == CLUB_GOAL -> clubGoal(club, tail.drop(1))
-                else -> clubPage(club, tail)
-            }
-        return stack?.let { LinkPlan(LinkTab.Clubs, it) }
-    }
-
-    /** A club goal's page over its club (goals/club-goals), Change over it, or the new club goal form. */
-    @Suppress("ReturnCount") // A path that doesn't match returns null as soon as it shows.
-    private fun clubGoal(club: String, tail: List<String>): List<Screen>? {
-        val clubPage = ClubScreen(club)
-        if (tail == listOf(NEW)) return listOf(clubPage, NewClubGoalScreen(club))
-        val rkey = tail.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
-        val uri = AtUri.parseOrNull("at://$club/${Nsid.CLUB_GOAL}/$rkey")?.takeIf { it.rkey == rkey }?.value ?: return null
-        return when (tail.drop(1)) {
-            emptyList<String>() -> listOf(clubPage, ClubGoalScreen(uri))
-            listOf(EDIT) -> listOf(clubPage, ClubGoalScreen(uri), NewClubGoalScreen(club, uri))
-            else -> null
-        }
-    }
-
-    private fun clubThread(club: String, author: String, rkey: String): ClubThreadScreen? =
-        AtUri.parseOrNull("at://$author/${Nsid.CLUB_THREAD}/$rkey")
-            ?.takeIf { author.isNotBlank() && rkey.isNotBlank() && it.rkey == rkey }
-            ?.let { ClubThreadScreen(club, it.value) }
-
-    private fun clubPage(club: String, tail: List<String>): List<Screen>? =
-        when (tail) {
-            emptyList<String>() -> listOf(ClubScreen(club))
-            listOf(CLUB_INVITE) -> listOf(ClubScreen(club), ClubInvitePeopleScreen(club))
-            listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
-            listOf(CLUB_SETTINGS, CLUB_PROFILE) -> listOf(ClubScreen(club), ClubSettingsScreen(club), EditClubProfileScreen(club))
-            listOf(CLUB_SETTINGS, CLUB_REVIEW) -> listOf(ClubScreen(club), ClubSettingsScreen(club), ClubReviewScreen(club))
-            listOf(CLUB_SETTINGS, VERIFIED) -> listOf(ClubScreen(club), ClubSettingsScreen(club), VerifiedOrganizationsScreen(club))
-            listOf(CLUB_SETTINGS, CLUB_STEWARDSHIP) ->
-                listOf(ClubScreen(club), ClubSettingsScreen(club), StewardshipApplicationScreen(club))
             else -> null
         }
 
@@ -739,18 +685,6 @@ object AppLinkRoutes {
     private const val CLUB_INVITES = "invites"
     private const val CLUB_SEARCH = "search"
     private const val CLUB_NEW = "new"
-    private const val CLUB_INVITE = "invite"
-    private const val CLUB_THREAD = "thread"
-    /** `thread/{author}/{rkey}` after a club. */
-    private const val THREAD_PARTS = 3
-    private const val CLUB_EVENT = "event"
-    private const val CLUB_GOAL = "goal"
-    private const val EVENT_PARTS = 2
-    private const val RACE_RESULTS = "results"
-    private const val CLUB_SETTINGS = "settings"
-    private const val CLUB_PROFILE = "profile"
-    private const val CLUB_REVIEW = "review"
-    private const val CLUB_STEWARDSHIP = "stewardship"
     private const val STARRED_SEGMENTS = "starred-segments"
     private const val FOLLOW_REQUESTS = "follow-requests"
     private const val INVITES = "invites"
@@ -773,7 +707,7 @@ object AppLinkRoutes {
     private const val MAP = "map"
     private const val MEDIA = "media"
     private const val DATA = "data"
-    private const val EDIT = "edit"
+    internal const val EDIT = "edit"
     private const val PEOPLE = "people"
     private const val COMBINE = "combine"
     private const val NEW_SEGMENT = "new-segment"
@@ -797,7 +731,7 @@ object AppLinkRoutes {
     private const val SETTINGS_ORGANIZATION = "organization"
 
     /** Verified organizations, under Organization settings or Manage club (clubs/delegated-verification). */
-    private const val VERIFIED = "verified"
+    internal const val VERIFIED = "verified"
     private const val MODERATION = "moderation"
     private const val BLOCKED = "blocked"
     private const val MUTED = "muted"
@@ -805,7 +739,7 @@ object AppLinkRoutes {
     private const val DEFAULT = "default"
     private const val HISTORY = "history"
     private const val IGNORED_SENSORS = "ignored-sensors"
-    private const val NEW = "new"
+    internal const val NEW = "new"
     private const val COLLECTION = "collection"
     private const val BOARD = "board"
     private const val SEGMENT_ARG = "segment"
