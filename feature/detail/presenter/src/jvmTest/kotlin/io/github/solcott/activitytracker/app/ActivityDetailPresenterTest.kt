@@ -56,6 +56,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             val loaded = awaitLoaded()
@@ -99,6 +100,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             val loaded = awaitLoaded()
@@ -135,6 +137,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             val loaded = awaitLoaded()
@@ -171,6 +174,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.ToggleLikesList)
@@ -209,6 +213,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.ToggleLikesList)
@@ -245,6 +250,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             var state = awaitLoaded()
@@ -283,6 +289,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             var state = awaitLoaded()
@@ -318,6 +325,7 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             assertNull(awaitLoaded().charts)

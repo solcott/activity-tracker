@@ -18,6 +18,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
+import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
@@ -35,6 +37,7 @@ import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
@@ -82,9 +85,15 @@ class ActivityDetailManageTest {
     /** Every write the PDS took, in order, as "put|delete collection/rkey". */
     private val writes = mutableListOf<String>()
 
+    /** The Bluesky post [main] names (feed/bluesky-cross-post), and the tier it's served at; null for never posted, and for Public. */
+    private var post: AtUri? = null
+    private var tier: String? = null
+    private lateinit var bluesky: BlueskyPosting
+
     private fun record(recordingOf: String?) =
         """{"sport":"dive","startedAt":"2026-09-30T10:00:00Z","elapsedTime":1800,"createdAt":"2026-09-30T10:31:00Z"""" +
             recordingOf?.let { ""","recordingOf":"$it"""" }.orEmpty() +
+            post?.takeIf { recordingOf == null }?.let { ""","blueskyPost":{"uri":"$it","cid":"bafypostx"}""" }.orEmpty() +
             "}"
 
     private fun view(uri: String): String {
@@ -100,7 +109,9 @@ class ActivityDetailManageTest {
                 ""
             }
         return """{"uri":"$uri","cid":"bafy$rkey","author":$author,"record":${record(if (isMain) null else main)},""" +
-            """"likeCount":0,"commentCount":0,"indexedAt":"2026-09-30T10:31:01Z","viewer":{}$list}"""
+            """"likeCount":0,"commentCount":0,"indexedAt":"2026-09-30T10:31:01Z","viewer":{}$list""" +
+            tier?.let { ""","visibility":"$it"""" }.orEmpty() +
+            "}"
     }
 
     private fun String.target(): String {
@@ -210,7 +221,9 @@ class ActivityDetailManageTest {
                 activities,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testFormy(db, clients),
+                BlueskyPostOperation(db, clients, Clock.System),
             )
+        bluesky = testBlueskyPosting(db, clients)
         return {
             ActivityDetailPresenter(
                 ActivityDetailScreen(uri),
@@ -231,6 +244,7 @@ class ActivityDetailManageTest {
                 RaceOptInRepository(clients, writer, Clock.System),
                 testAuthRepository(sessions, db, http),
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = bluesky,
             )
         }
     }
@@ -316,6 +330,52 @@ class ActivityDetailManageTest {
             gate.complete(Unit)
             navigator.awaitPop()
             assertEquals(listOf("delete ${Nsid.FEED_ACTIVITY}/3kmain", "delete ${Nsid.FEED_ACTIVITY_STREAMS}/3kmain"), writes)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun deletingAPostedActivityKeepsItsBlueskyPostUnlessAsked() = runTest {
+        recordings = emptyList()
+        post = AtUri("at://did:plc:alice/app.bsky.feed.post/3kpost")
+        val navigator = FakeNavigator(ActivityDetailScreen(main))
+        presenterTestOf(presenter(main, navigator)) {
+            val loaded = awaitLoaded()
+            assertEquals(true, loaded.manage?.blueskyPost)
+            assertNull(loaded.manage?.stillPosted, "a Public activity's post is no surprise")
+            loaded.eventSink(ActivityDetailEvent.Delete(withRecordings = false))
+            navigator.awaitPop()
+            assertEquals(emptyMap(), bluesky.changes.value)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun deletingAPostedActivityCanDeleteItsBlueskyPostToo() = runTest {
+        recordings = emptyList()
+        post = AtUri("at://did:plc:alice/app.bsky.feed.post/3kpost")
+        val navigator = FakeNavigator(ActivityDetailScreen(main))
+        presenterTestOf(presenter(main, navigator)) {
+            awaitLoaded().eventSink(ActivityDetailEvent.Delete(withRecordings = false, deletePost = true))
+            navigator.awaitPop()
+            assertEquals(mapOf<String, AtUri?>("3kmain" to null), bluesky.changes.value)
+            assertTrue("delete ${Nsid.FEED_ACTIVITY}/3kmain" in writes)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aNarrowedActivitysPostIsDeletedFromItsNotice() = runTest {
+        recordings = emptyList()
+        post = AtUri("at://did:plc:alice/app.bsky.feed.post/3kpost")
+        tier = "followers"
+        presenterTestOf(presenter(main)) {
+            val loaded = awaitLoaded()
+            assertEquals("https://bsky.app/profile/did:plc:alice/post/3kpost", loaded.manage?.stillPosted)
+            loaded.eventSink(ActivityDetailEvent.DeleteBlueskyPost)
+            awaitUntil { it.page()?.manage?.let { manage -> manage.stillPosted == null } == true }
+            assertEquals(mapOf<String, AtUri?>("3kmain" to null), bluesky.changes.value)
+            assertFalse("delete ${Nsid.FEED_ACTIVITY}/3kmain" in writes, "the activity stays")
             cancelAndIgnoreRemainingEvents()
         }
     }

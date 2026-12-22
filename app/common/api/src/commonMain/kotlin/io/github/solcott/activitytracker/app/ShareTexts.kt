@@ -13,6 +13,9 @@ object ShareTexts {
     /** Said for a moment once the link is on the clipboard. */
     val copied: AppText = AppText.named("share_link_copied")
 
+    /** The button's label when it opens a menu of ways to share (feed/bluesky-cross-post): "Share options". */
+    val menuLabel: AppText = AppText.named("share_menu")
+
     /** The button's label: [copyLink] where Share copies, else [share]. */
     fun label(copies: Boolean): AppText = if (copies) copyLink else share
 }

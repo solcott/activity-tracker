@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
@@ -1224,6 +1225,7 @@ class SessionTestFixture {
                 activities,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 zones.formy,
+                BlueskyPostOperation(db, clients, Clock.System),
             )
         val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
         val knownAccounts = KnownAccounts(db)

@@ -31,4 +31,8 @@ data class SignInAgainNotice(val error: UiError, val offersSignInAgain: Boolean)
  * [UiError.Kind.PermissionsSignInAgain]) or a club ([UiError.Kind.ClubSignInAgain]).
  */
 val UiError.asksSignInAgain: Boolean
-    get() = kind == UiError.Kind.SignInAgain || kind == UiError.Kind.ClubSignInAgain || kind == UiError.Kind.PermissionsSignInAgain
+    get() =
+        kind == UiError.Kind.SignInAgain ||
+            kind == UiError.Kind.ClubSignInAgain ||
+            kind == UiError.Kind.PermissionsSignInAgain ||
+            kind == UiError.Kind.BlueskySignInAgain

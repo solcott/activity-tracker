@@ -89,6 +89,20 @@ class ActivityPageTextsTest {
         )
     }
 
+    /** feed/bluesky-cross-post: the post is kept unless the last button is chosen. */
+    @Test
+    fun deletingAPostedActivityOffersToDeleteThePostToo() {
+        val posted = manage.copy(members = 0, otherRecordings = 0, blueskyPost = true)
+        assertEquals(
+            listOf(ActivityDetailEvent.Delete(false), ActivityDetailEvent.Delete(false, deletePost = true)),
+            ActivityPageTexts.deleteChoices(posted).map { it.event() },
+        )
+        assertEquals(
+            AppText.named("delete_activity_message_posted", AppText.named("delete_activity_message")),
+            ActivityPageTexts.deleteMessage(posted),
+        )
+    }
+
     /** feed/formy-mirror: another app's copy at the activity's rkey is named in the confirmation, since deleting deletes it too. */
     @Test
     fun deletingAnActivityAnotherAppAlsoHoldsSaysItGoesFromThereToo() {

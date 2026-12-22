@@ -70,6 +70,14 @@ private fun ActivityDetailOwnShared() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("ownShared")) }
 }
 
+/** Narrowed after it was posted (feed/bluesky-cross-post): the owner's notice that the Bluesky post is still up. */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailStillPosted() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("stillPosted")) }
+}
+
 /** A run that met a goal: the logbook says so last, with nowhere to jump (goals/goal-met-marks). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)

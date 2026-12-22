@@ -616,6 +616,24 @@ object ActivityDetailSamples {
             return mapOf(
                 "shared" to state(sharedPage),
                 "ownShared" to state(ownSharedPage),
+                // The owner's Public ride: Share opens a menu with Post to Bluesky, or the post once it's written
+                // (feed/bluesky-cross-post).
+                "postToBluesky" to state(own.copy(manage = ownManage, blueskyPost = BlueskyPostRow.Offer)),
+                "postedToBluesky" to
+                    state(
+                        own.copy(
+                            manage = ownManage,
+                            blueskyPost = BlueskyPostRow.Posted("https://bsky.app/profile/did:plc:alice/post/3kpost"),
+                        ),
+                    ),
+                // Narrowed to Followers after it was posted: the owner's notice that the post is still up.
+                "stillPosted" to
+                    state(
+                        own.copy(
+                            activity = own.activity.copy(visibility = Visibility.FOLLOWERS),
+                            manage = ownManage.copy(blueskyPost = true, stillPosted = "https://bsky.app/profile/did:plc:alice/post/3kpost"),
+                        ),
+                    ),
                 "ownRide" to
                     state(
                         own.copy(

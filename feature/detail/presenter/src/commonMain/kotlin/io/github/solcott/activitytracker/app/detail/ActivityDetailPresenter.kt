@@ -55,6 +55,8 @@ import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.BlueskyPosting
+import io.github.solcott.activitytracker.data.activity.BlueskyPosts
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.trim.TrimRules
@@ -80,6 +82,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.MIN_MEMBERS
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
@@ -112,6 +115,7 @@ fun ActivityDetailPresenter(
     races: RaceOptInRepository,
     auth: AuthRepository,
     shareLinks: ShareLinks,
+    bluesky: BlueskyPosting,
 ): ActivityDetailState {
     val uri = AtUri(screen.uri)
     var likeError by remember { mutableStateOf<UiError?>(null) }
@@ -167,7 +171,7 @@ fun ActivityDetailPresenter(
     val sections = shown?.let { detailSections(it, shownCharts) } ?: persistentListOf()
     val narrower = narrowerCategories(served?.takeIf { managesRecord }, charts.streams)
     val pageContent = rememberPage(shown, shownCharts, narrower)
-    val manage = rememberManage(activity.takeIf { managesRecord }, extrasKey, feed, manager, navigator, flights) { reload.retry() }
+    val manage = rememberManage(activity.takeIf { managesRecord }, extrasKey, feed, manager, bluesky, navigator, flights) { reload.retry() }
     val dataSources = rememberDataSources(activity.takeIf { managesRecord }, extrasKey, manager, flights) { reload.retry() }
     val chartSources = remember(shown, sections) { chartSources(shown, sections) }
     val suggestion =
@@ -204,6 +208,9 @@ fun ActivityDetailPresenter(
     // The races the athlete's own activity finished, each with their choice to be shown on its results (segments/race-boards).
     val raceCards = rememberActivityRaces(shown, isOwn, races, auth, flights, navigator)
 
+    // Post to Bluesky under Share, and the composer over the page (feed/bluesky-cross-post).
+    val blueskyShare = rememberBlueskyShare(shown, managesRecord, bluesky)
+
     val view = rememberPageView()
     val lead = pageContent.cards.firstOrNull { !it.section.isTable }?.section
 
@@ -213,6 +220,9 @@ fun ActivityDetailPresenter(
             ActivityDetailEvent.Back -> {
                 navigator.pop()
             }
+
+            ActivityDetailEvent.PostToBluesky,
+            is ActivityDetailEvent.Composer -> blueskyShare.on(event)
 
             // Only a signed-out page asks (SharedActivityPresenter).
             is ActivityDetailEvent.AskSignIn -> Unit
@@ -261,6 +271,7 @@ fun ActivityDetailPresenter(
             is ActivityDetailEvent.OpenComments -> navigator.goTo(CommentsScreen(screen.uri, focus = event.focus))
 
             is ActivityDetailEvent.Delete,
+            ActivityDetailEvent.DeleteBlueskyPost,
             ActivityDetailEvent.Ungroup,
             is ActivityDetailEvent.RemoveMember,
             ActivityDetailEvent.Split -> manage.on(event)
@@ -300,6 +311,8 @@ fun ActivityDetailPresenter(
         ActivityDetailPage(
             activity = it,
             shareLink = shareLinks.of(ActivityDetailScreen(it.uri.value)),
+            blueskyPost = blueskyShare.row,
+            composer = blueskyShare.composer,
             comments =
                 CommentsPreview.of(
                     it.commentCount,
@@ -368,17 +381,19 @@ fun ActivityDetailPresenter(
 /** The owner's delete, ungroup, split and member removal: [state] is null on someone else's activity. */
 private class Manage(
     val state: ActivityManage?,
-    val delete: (withRecordings: Boolean) -> Unit,
+    val delete: (withRecordings: Boolean, deletePost: Boolean) -> Unit,
     val ungroup: () -> Unit,
     val removeMember: (AtUri) -> Unit = {},
     val split: () -> Unit = {},
+    val deletePost: () -> Unit = {},
 ) {
     fun on(event: ActivityDetailEvent) {
         when (event) {
-            is ActivityDetailEvent.Delete -> delete(event.withRecordings)
+            is ActivityDetailEvent.Delete -> delete(event.withRecordings, event.deletePost)
             ActivityDetailEvent.Ungroup -> ungroup()
             is ActivityDetailEvent.RemoveMember -> removeMember(event.uri)
             ActivityDetailEvent.Split -> split()
+            ActivityDetailEvent.DeleteBlueskyPost -> deletePost()
             else -> Unit
         }
     }
@@ -395,10 +410,13 @@ private fun rememberManage(
     loadKey: Int,
     feed: FeedRepository,
     manager: ActivityManager,
+    bluesky: BlueskyPosting,
     navigator: Navigator,
     flights: SingleFlight,
     reload: () -> Unit,
 ): Manage {
+    val postChanges by bluesky.changes.collectAsState()
+    val postsPending by bluesky.pending.collectAsState(emptySet())
     var error by remember { mutableStateOf<UiError?>(null) }
     val recordingOf = activity?.record?.recordingOf
     val latestRecordingOf by rememberUpdatedState(recordingOf)
@@ -419,7 +437,8 @@ private fun rememberManage(
         rememberRetainedExtra(activity?.uri, enabled = activity != null, clearOnFailure = true) {
             activity?.let { runSuspendCatching { manager.otherAppCopy(it) }.getOrNull() }
         }
-    activity ?: return Manage(null, {}, {})
+    activity ?: return Manage(null, { _, _ -> }, {})
+    val post = bluesky.postOf(activity, postChanges)
     val recordings = activity.recordings.orEmpty()
     val members = activity.record.combined?.members.orEmpty()
     val state =
@@ -432,14 +451,29 @@ private fun rememberManage(
             error = error,
             otherAppCopy = otherApp != null,
             otherApp = otherApp?.host,
+            blueskyPost = post != null,
+            stillPosted =
+                post
+                    ?.takeIf { activity.visibilityOrPublic != Visibility.PUBLIC && activity.uri.rkey !in postsPending }
+                    ?.let(BlueskyPosts::webUrl),
         )
     return Manage(
         state,
-        delete = { withRecordings ->
+        delete = { withRecordings, deletePost ->
             flights.launchAction(delete, UiError.Kind.DeleteActivity, { error = it }) {
                 error = null
                 manager.delete(activity, withRecordings)
+                // The athlete chose to take the Bluesky post down too (feed/bluesky-cross-post); kept otherwise, as it's theirs.
+                if (deletePost && post != null) bluesky.delete(activity.uri, post)
                 navigator.pop()
+            }
+        },
+        deletePost = {
+            if (post != null) {
+                flights.launchAction(ActivityDetailEvent.DeleteBlueskyPost, UiError.Kind.PostToBluesky, { error = it }) {
+                    error = null
+                    bluesky.delete(activity.uri, post)
+                }
             }
         },
         ungroup = {

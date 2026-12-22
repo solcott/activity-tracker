@@ -47,6 +47,28 @@
     <string name="error_update_block">Couldn't update block</string>
     <string name="error_update_mute">Couldn't update mute</string>
     <string name="error_send_report">Couldn't send the report</string>
+    <string name="error_bluesky_sign_in_again">Sign in again to allow posting to Bluesky. Your text is kept.</string>
+    <string name="error_post_to_bluesky">Couldn't post to Bluesky</string>
+    <string name="bluesky_post_title">Post to Bluesky</string>
+    <string name="bluesky_post_action">Post</string>
+    <string name="bluesky_post_text_label">Post text</string>
+    <string name="bluesky_post_count">%1$s / %2$s</string>
+    <plurals name="bluesky_post_count_left">
+        <item quantity="one">%1$s character left</item>
+        <item quantity="other">%1$s characters left</item>
+    </plurals>
+    <plurals name="bluesky_post_count_over">
+        <item quantity="one">%1$s character over the limit</item>
+        <item quantity="other">%1$s characters over the limit</item>
+    </plurals>
+    <string name="bluesky_post_replies_note">Replies and likes stay on Bluesky.</string>
+    <string name="bluesky_post_pending">Posting to Bluesky…</string>
+    <string name="bluesky_posted">Posted to Bluesky</string>
+    <string name="bluesky_still_posted_title">Still posted to Bluesky</string>
+    <string name="bluesky_still_posted_line">This activity is no longer Public, but your Bluesky post about it is.</string>
+    <string name="bluesky_delete_post">Delete post</string>
+    <string name="bluesky_open_post">Open</string>
+    <string name="bluesky_post_card_loading">Loading the link card…</string>
     <string name="error_propose_segment_name">Couldn't send the name</string>
     <string name="error_load_post_share">Couldn't check how this proposal is shared</string>
     <string name="error_load_posts">Couldn't load posts</string>
@@ -503,6 +525,7 @@
     <!-- An activity's or post's top bar (ui/share-link): the system share sheet on phones, the clipboard on desktop and web. -->
     <string name="share_link">Share</string>
     <string name="share_copy_link">Copy link</string>
+    <string name="share_menu">Share options</string>
     <string name="share_link_copied">Link copied</string>
     <string name="detail_device_after_type">· %1$s</string>
 
@@ -2837,6 +2860,10 @@
     <string name="activity_visibility_sign_in_again">Sign in again to choose who sees your activities. Until then they're Public.</string>
     <string name="activity_visibility_narrowing_title">Make this activity less visible?</string>
     <string name="activity_visibility_narrowing_body">It was Public, so apps and services may already have a copy. Changing who can see it here can't recall those copies.</string>
+    <string name="activity_visibility_narrowing_body_posted">It was Public, so apps and services may already have a copy. Changing who can see it here can't recall those copies. Its Bluesky post stays on Bluesky unless you delete it too.</string>
+    <string name="activity_visibility_narrowing_delete_post">Change and delete post</string>
+    <string name="delete_activity_message_posted">%1$s Its Bluesky post stays on Bluesky unless you delete it too.</string>
+    <string name="delete_activity_and_post">Delete with Bluesky post</string>
     <string name="activity_visibility_narrowing_confirm">Change anyway</string>
     <string name="activity_visibility_badge_followers">Followers</string>
     <string name="activity_visibility_badge_mutuals">Mutuals</string>

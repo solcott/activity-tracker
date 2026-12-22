@@ -48,6 +48,7 @@ open class ActivityDetailTestBase : ActivityTestBase() {
             r.races,
             r.auth,
             shareLinks = TEST_SHARE_LINKS,
+            bluesky = testBlueskyPosting(r.db, r.clients),
         )
     }
 

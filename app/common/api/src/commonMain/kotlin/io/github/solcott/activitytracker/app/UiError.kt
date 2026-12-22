@@ -310,6 +310,14 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         SignInAgain,
 
         /**
+         * The session predates posting to Bluesky, so the composer can't post until the athlete signs in again (feed/bluesky-cross-post).
+         */
+        BlueskySignInAgain,
+
+        /** A Bluesky post, or its delete, couldn't be queued (feed/bluesky-cross-post). */
+        PostToBluesky,
+
+        /**
          * The athlete's PDS refused a call for a permission the session wasn't granted (a repo write, an upload, service auth;
          * auth/permission-sets): the app now asks for more than when they signed in, and signing in again grants it. The session stays
          * signed in.

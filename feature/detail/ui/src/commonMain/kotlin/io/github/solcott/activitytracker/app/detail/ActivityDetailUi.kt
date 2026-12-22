@@ -120,7 +120,7 @@ fun ActivityDetailUi(state: ActivityDetailState, modifier: Modifier = Modifier) 
                 actions = {
                     val loaded = state.content.data
                     // Share before the page's menu (ui/share-link).
-                    ShareLinkAction(loaded?.shareLink)
+                    ShareLinkAction(loaded?.shareLink, more = blueskyShareItems(loaded))
                     loaded?.let { ManageMenu(it) }
                     if (loaded != null && ActivityPageTexts.offersReport(loaded)) OthersActivityMenu(loaded)
                 },
@@ -156,6 +156,7 @@ private fun LoadedContent(
     modifier: Modifier = Modifier,
 ) {
     ReportingHost(state.reporting)
+    BlueskyComposerHost(state)
     val handOff = rememberFileHandOff()
     val exported = state.export?.file
     SideEffect(exported) {
@@ -412,6 +413,7 @@ internal fun ManageLines(state: ActivityDetailPage, editMembers: (() -> Unit)?, 
         Recordings(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) })
         Members(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) }, onEdit = editMembers)
         state.combineSuggestion?.takeIf { !it.asPrompt }?.let { CombineSuggestionBanner(it, state.eventSink) }
+        StillPostedNotice(state.manage, state.eventSink)
         state.manage?.error?.let { ErrorText(it) }
         state.routeError?.let { ErrorText(it) }
         ActivityPageTexts.notices(state).forEach { Text(it.string(), style = MaterialTheme.typography.bodySmall) }

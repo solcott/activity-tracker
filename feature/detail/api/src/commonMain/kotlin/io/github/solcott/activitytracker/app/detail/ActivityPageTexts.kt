@@ -72,9 +72,9 @@ class ActivityMenuItem(val label: AppText, val action: ActivityMenuAction, val d
 
 /** A button of the delete confirmation: its [label], and whether it takes the other recordings or members too. */
 @Immutable
-class ActivityDeleteChoice(val label: AppText, val withRecordings: Boolean) {
+class ActivityDeleteChoice(val label: AppText, val withRecordings: Boolean, val deletePost: Boolean = false) {
     /** What choosing it sends. */
-    fun event(): ActivityDetailEvent = ActivityDetailEvent.Delete(withRecordings)
+    fun event(): ActivityDetailEvent = ActivityDetailEvent.Delete(withRecordings, deletePost)
 }
 
 /**
@@ -192,6 +192,7 @@ object ActivityPageTexts {
             activity.combinedInto != null ||
             page.combineSuggestion?.asPrompt == false ||
             page.manage?.error != null ||
+            page.manage?.stillPosted != null ||
             page.routeError != null ||
             notices(page).isNotEmpty()
     }
@@ -361,17 +362,28 @@ object ActivityPageTexts {
             } else {
                 AppText.Plural("delete_activity_group_message", others, persistentListOf(AppText.written("$others")))
             }
-        if (!manage.otherAppCopy) return message
+        val withPost = if (manage.blueskyPost) AppText.named("delete_activity_message_posted", message) else message
+        if (!manage.otherAppCopy) return withPost
         // feed/formy-mirror: deleting it here deletes the copy another app keeps at its record key too.
         val app = manage.otherApp
         val also =
             if (app == null) AppText.named("delete_activity_other_app")
             else AppText.named("delete_activity_other_app_named", AppText.written(app))
-        return AppText.named("delete_activity_message_with", message, also)
+        return AppText.named("delete_activity_message_with", withPost, also)
     }
 
-    /** The delete confirmation's buttons: Delete; or, with other recordings or members, Delete all and Delete only this one. */
+    /**
+     * The delete confirmation's buttons: Delete; or, with other recordings or members, Delete all and Delete only this one. A posted
+     * activity's (feed/bluesky-cross-post) keep its Bluesky post, and a last button deletes the post too, with the first choice's reach.
+     */
     fun deleteChoices(manage: ActivityManage): List<ActivityDeleteChoice> {
+        val choices = keepPostChoices(manage)
+        if (!manage.blueskyPost) return choices
+        val first = choices.first()
+        return choices + ActivityDeleteChoice(AppText.named("delete_activity_and_post"), first.withRecordings, deletePost = true)
+    }
+
+    private fun keepPostChoices(manage: ActivityManage): List<ActivityDeleteChoice> {
         val others = manage.otherRecordings + manage.members
         if (others == 0) return listOf(ActivityDeleteChoice(AppText.named("detail_delete"), withRecordings = false))
         return listOf(

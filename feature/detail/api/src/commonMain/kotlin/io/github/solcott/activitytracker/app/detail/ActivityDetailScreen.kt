@@ -202,6 +202,10 @@ data class ActivityDetailPage(
      * build has no https link host, and then the page offers no Share.
      */
     val shareLink: String? = null,
+    /** The owner's Bluesky row under Share (feed/bluesky-cross-post): null unless this is their own Public activity. */
+    val blueskyPost: BlueskyPostRow? = null,
+    /** The Bluesky composer while it's open over the page. */
+    val composer: BlueskyComposeScreen? = null,
 ) {
     /** The Race cards the page shows (segments/race-boards): only on the athlete's own activity, whatever was served. */
     val shownRaces: ImmutableList<ActivityRaceCard>
@@ -391,6 +395,12 @@ data class ActivityManage(
     val otherAppCopy: Boolean = false,
     /** The app holding [otherAppCopy], by its host; null when it names none. */
     val otherApp: String? = null,
+    /**
+     * The activity names a Bluesky post (feed/bluesky-cross-post): the delete confirmation also offers to delete it, keeping it by default.
+     */
+    val blueskyPost: Boolean = false,
+    /** The web page of the Bluesky post still up for an activity that's no longer Public, which the owner's notice opens or deletes. */
+    val stillPosted: String? = null,
 )
 
 /**
@@ -418,6 +428,15 @@ data class ActivityExportState(
 
 sealed interface ActivityDetailEvent {
     data object Back : ActivityDetailEvent
+
+    /** Share's Post to Bluesky: opens the composer (feed/bluesky-cross-post). */
+    data object PostToBluesky : ActivityDetailEvent
+
+    /** The still-posted notice's Delete post: takes the Bluesky post down and leaves the activity as it is. */
+    data object DeleteBlueskyPost : ActivityDetailEvent
+
+    /** The composer closed, or queued its post. */
+    data class Composer(val event: BlueskyComposeOuterEvent) : ActivityDetailEvent
 
     /** Signed out (feed/signed-out-pages): the viewer chose an act, or the card's Sign in or Create an account ([createAccount]). */
     data class AskSignIn(val reason: SignInReason, val createAccount: Boolean = false) : ActivityDetailEvent
@@ -457,8 +476,11 @@ sealed interface ActivityDetailEvent {
     /** Opens the page of the gear item at [uri], one the activity lists. */
     data class OpenGear(val uri: String) : ActivityDetailEvent
 
-    /** The owner deletes the activity, confirmed, and its other recordings too [withRecordings] or else leaves them as activities. */
-    data class Delete(val withRecordings: Boolean) : ActivityDetailEvent
+    /**
+     * The owner deletes the activity, confirmed, and its other recordings too [withRecordings] or else leaves them as activities, and its
+     * Bluesky post too when [deletePost].
+     */
+    data class Delete(val withRecordings: Boolean, val deletePost: Boolean = false) : ActivityDetailEvent
 
     /** The owner splits the two activities of a group apart: see [ActivityManage.canUngroup]. */
     data object Ungroup : ActivityDetailEvent

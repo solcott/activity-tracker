@@ -1255,6 +1255,17 @@
         }
       }
     },
+    "activity_visibility_narrowing_body_posted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was Public, so apps and services may already have a copy. Changing who can see it here can't recall those copies. Its Bluesky post stays on Bluesky unless you delete it too."
+          }
+        }
+      }
+    },
     "activity_visibility_narrowing_confirm" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1262,6 +1273,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change anyway"
+          }
+        }
+      }
+    },
+    "activity_visibility_narrowing_delete_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change and delete post"
           }
         }
       }
@@ -2494,6 +2516,204 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blocked on Bluesky. Unblock them there."
+          }
+        }
+      }
+    },
+    "bluesky_delete_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete post"
+          }
+        }
+      }
+    },
+    "bluesky_open_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
+    "bluesky_post_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post"
+          }
+        }
+      }
+    },
+    "bluesky_post_card_loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading the link card…"
+          }
+        }
+      }
+    },
+    "bluesky_post_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "bluesky_post_count_left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ character left"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ characters left"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "bluesky_post_count_over" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ character over the limit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ characters over the limit"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "bluesky_post_pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posting to Bluesky…"
+          }
+        }
+      }
+    },
+    "bluesky_post_replies_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replies and likes stay on Bluesky."
+          }
+        }
+      }
+    },
+    "bluesky_post_text_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post text"
+          }
+        }
+      }
+    },
+    "bluesky_post_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post to Bluesky"
+          }
+        }
+      }
+    },
+    "bluesky_posted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posted to Bluesky"
+          }
+        }
+      }
+    },
+    "bluesky_still_posted_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This activity is no longer Public, but your Bluesky post about it is."
+          }
+        }
+      }
+    },
+    "bluesky_still_posted_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still posted to Bluesky"
           }
         }
       }
@@ -12981,6 +13201,17 @@
         }
       }
     },
+    "delete_activity_and_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete with Bluesky post"
+          }
+        }
+      }
+    },
     "delete_activity_group_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13021,6 +13252,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Its likes and comments go with it. This can't be undone."
+          }
+        }
+      }
+    },
+    "delete_activity_message_posted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Its Bluesky post stays on Bluesky unless you delete it too."
           }
         }
       }
@@ -17095,6 +17337,17 @@
         }
       }
     },
+    "error_bluesky_sign_in_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to allow posting to Bluesky. Your text is kept."
+          }
+        }
+      }
+    },
     "error_cancel_club_event" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18521,6 +18774,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't post the thread"
+          }
+        }
+      }
+    },
+    "error_post_to_bluesky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't post to Bluesky"
           }
         }
       }
@@ -44382,6 +44646,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Link copied"
+          }
+        }
+      }
+    },
+    "share_menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share options"
           }
         }
       }

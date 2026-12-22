@@ -6,6 +6,9 @@ import com.slack.circuit.subcircuit.SubUi
 import io.github.solcott.activitytracker.app.club.ClubDiscoverState
 import io.github.solcott.activitytracker.app.club.ClubDiscoverSubScreen
 import io.github.solcott.activitytracker.app.club.ClubDiscoverUi
+import io.github.solcott.activitytracker.app.detail.BlueskyComposeScreen
+import io.github.solcott.activitytracker.app.detail.BlueskyComposeState
+import io.github.solcott.activitytracker.app.detail.BlueskyComposeUi
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterState
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterUi
@@ -39,6 +42,7 @@ object SessionPreviewSubUis : PreviewSubUis {
         when (screen) {
             is FeedFilterScreen -> SubUi<FeedFilterState> { state, modifier -> FeedFilterUi(state, modifier) }
             is ReportScreen -> SubUi<ReportState> { state, modifier -> ReportUi(state, modifier) }
+            is BlueskyComposeScreen -> SubUi<BlueskyComposeState> { state, modifier -> BlueskyComposeUi(state, modifier) }
             is SensorsSheet -> SubUi<SensorsState> { state, modifier -> SensorsSheetUi(state, modifier) }
             is ProposePlaceNameScreen -> SubUi<ProposePlaceNameState> { state, modifier -> ProposePlaceNameUi(state, modifier) }
             is ClubDiscoverSubScreen -> SubUi<ClubDiscoverState> { state, modifier -> ClubDiscoverUi(state, modifier) }

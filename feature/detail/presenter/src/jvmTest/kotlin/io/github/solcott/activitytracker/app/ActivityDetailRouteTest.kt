@@ -183,6 +183,7 @@ class ActivityDetailRouteTest : ActivityDetailTestBase() {
                 r.races,
                 r.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = testBlueskyPosting(r.db, r.clients),
             )
         }) {
             awaitLoaded().eventSink(ActivityDetailEvent.OpenMap)

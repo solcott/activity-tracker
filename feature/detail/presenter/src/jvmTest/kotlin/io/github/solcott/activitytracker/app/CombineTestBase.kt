@@ -16,6 +16,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
+import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.DataKind
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
@@ -269,6 +271,7 @@ open class CombineTestBase {
         val diveSites: SiteRepository,
         val races: RaceOptInRepository,
         val auth: AuthRepository,
+        val bluesky: BlueskyPosting,
     )
 
     /** A session that can write to the repo only, so the PDS here is just Alice's repo. */
@@ -322,6 +325,7 @@ open class CombineTestBase {
                 activities,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testFormy(db, clients),
+                BlueskyPostOperation(db, clients, Clock.System),
             )
         return Graph(
             feed,
@@ -337,6 +341,7 @@ open class CombineTestBase {
             SiteRepository(clients),
             RaceOptInRepository(clients, writer, Clock.System),
             testAuthRepository(sessions, db, http),
+            testBlueskyPosting(db, clients),
         )
     }
 
@@ -373,6 +378,7 @@ open class CombineTestBase {
                 g.races,
                 g.auth,
                 shareLinks = TEST_SHARE_LINKS,
+                bluesky = g.bluesky,
             )
         }
     }

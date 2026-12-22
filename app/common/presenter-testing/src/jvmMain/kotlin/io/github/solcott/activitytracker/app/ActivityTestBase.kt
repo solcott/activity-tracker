@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
+import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
@@ -545,6 +546,7 @@ open class ActivityTestBase {
                 activities,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testFormy(db, clients),
+                BlueskyPostOperation(db, clients, Clock.System),
             ),
             ActivityExporter(db, clients, tracks, sources, feed),
             UnitsRepository(profiles, Logger, units),
