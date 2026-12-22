@@ -8,6 +8,9 @@
 #   scripts/ios-test.sh -n 6         in six
 #   scripts/ios-test.sh --no-build   test the last build again
 #
+# The tests run in another time zone than the Mac's (Asia/Tokyo, or the one TEST_RUNNER_TZ names), so a view or a test that reads the
+# device's zone instead of the samples' clock fails here, not only on a Mac or a runner somewhere else.
+#
 # The simulators are its own ("ActivityTracker tests 1" and up), of the iOS version the snapshot references were recorded on
 # (Snapshots.recordedOn), created when missing. It shuts down the ones it booted when it ends.
 # The snapshot suites are spread by how many references each has. The first process runs everything the others weren't given, so
@@ -41,6 +44,10 @@ tests=iosApp/iosAppTests
 references=$tests/__Snapshots__
 out=iosApp/build/ios-test
 xcode=(xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator)
+
+# xcodebuild hands a TEST_RUNNER_ variable to the test process without its prefix.
+export TEST_RUNNER_TZ=${TEST_RUNNER_TZ:-Asia/Tokyo}
+[[ -f /usr/share/zoneinfo/$TEST_RUNNER_TZ ]] || die "TEST_RUNNER_TZ names no time zone: '$TEST_RUNNER_TZ'"
 
 # The snapshot suites, heaviest first, as "<references> <suite>". A references folder is named after the test file, so a suite counts
 # only where that file declares a type of the same name; any other stays with the first process.
@@ -160,7 +167,7 @@ products=$("${xcode[@]}" -showBuildSettings 2>/dev/null | sed -nE 's/^ +BUILT_PR
 run=$(find "$(dirname "$products")" -maxdepth 1 -name 'iosApp_*.xctestrun' -exec ls -t {} + 2>/dev/null | head -1)
 [[ -n $run ]] || die "no test build found: run without --no-build"
 
-echo "ios-test: testing in $shards processes on iOS ${version/-/.} simulators ($out/shard-N.log)"
+echo "ios-test: testing in $shards processes on iOS ${version/-/.} simulators, in the time zone $TEST_RUNNER_TZ ($out/shard-N.log)"
 started=$SECONDS
 for ((i = 0; i < shards; i++)); do
   rm -rf "$out/shard-$((i + 1)).xcresult"
