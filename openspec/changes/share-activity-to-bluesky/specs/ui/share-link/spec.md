@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: A Public activity's owner gets a Share menu
-For the owner of a Public activity, Share in the activity's top bar SHALL open a menu instead of acting at once: the platform's usual Share (the share sheet on Android and iOS, Copy link on desktop and web), then Post to Bluesky, or "Posted to Bluesky" once the activity names its post (feed/bluesky-cross-post). An activity card's own menu SHALL offer the same Bluesky row to its owner. Every other viewer, and the owner of an activity that isn't Public, SHALL get Share as before.
+For the owner of a Public activity, Share in the activity's top bar SHALL open a menu instead of acting at once: the platform's usual Share (the share sheet on Android and iOS, Copy link on desktop and web), then Post to Bluesky, or "Posted to Bluesky" once the activity names its post (feed/bluesky-cross-post). Every other viewer, and the owner of an activity that isn't Public, SHALL get Share as before.
 
 #### Scenario: Owner on iPhone
 - **WHEN** alice taps Share on her own Public run on an iPhone

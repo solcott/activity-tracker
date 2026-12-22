@@ -22,11 +22,15 @@ The app SHALL offer Post to Bluesky only to the signed-in owner of an activity w
 - **THEN** nothing on its page offers Post to Bluesky
 
 ### Requirement: The composer starts from the title and the link
-Post to Bluesky SHALL open a composer whose text starts as the activity's title, a blank line, and the activity's canonical link (ui/share-link). The athlete MAY edit the text freely. The composer SHALL count the text in graphemes against Bluesky's limit of 300, SHALL show the count, and SHALL hold Post back while the text is blank or over the limit.
+Post to Bluesky SHALL open a composer whose text starts as the activity's title, a blank line, and the activity's canonical link (ui/share-link). An activity without a title SHALL use its link preview's title in its place, or start as the link alone while there is no preview to read, and the preview's title SHALL NOT replace text the athlete has typed. The athlete MAY edit the text freely. The composer SHALL count the text in graphemes against Bluesky's limit of 300, SHALL show the count, and SHALL hold Post back while the text is blank or over the limit.
 
 #### Scenario: Prefilled text
 - **WHEN** alice opens the composer on her run "Sunrise loop"
 - **THEN** the text reads "Sunrise loop", a blank line, and the run's canonical link, and the count shows how many of 300 it uses
+
+#### Scenario: Untitled run
+- **WHEN** alice opens the composer on her indoor track run with no title
+- **THEN** the text reads the preview's title "Indoor Track Run", a blank line, and the run's canonical link
 
 #### Scenario: Over the limit
 - **WHEN** alice's text reaches 301 graphemes
