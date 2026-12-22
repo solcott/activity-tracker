@@ -1,8 +1,19 @@
 package io.github.solcott.activitytracker.app.links
 
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
+import io.github.solcott.activitytracker.app.club.ClubReviewScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubThreadScreen
+import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
+import io.github.solcott.activitytracker.app.club.RaceBoardScreen
+import io.github.solcott.activitytracker.app.club.StewardshipApplicationScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
+import io.github.solcott.activitytracker.app.goals.ClubGoalScreen
+import io.github.solcott.activitytracker.app.goals.NewClubGoalScreen
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
@@ -13,13 +24,20 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
 import io.github.solcott.activitytracker.lexicon.Nsid
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 
 /** The tab and stack a link builds (ui/deep-links: tabs, parents, handles, owner-only pages) and how a stack takes it. */
 class LinkPlanTest {
+    private companion object {
+        const val CLUB_DID = "did:plc:club"
+        const val CLUB_HANDLE = "trails.clubs.test"
+    }
+
     private val links = AppLinks("appview.example.com")
     private val bobActivity = "at://$BOB/${Nsid.FEED_ACTIVITY}/3kact"
     private val segment = "at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kseg"
@@ -29,6 +47,7 @@ class LinkPlanTest {
             when (it) {
                 VIEWER_HANDLE -> VIEWER
                 "bob.test" -> BOB
+                CLUB_HANDLE -> CLUB_DID
                 else -> null
             }
         }
@@ -85,6 +104,38 @@ class LinkPlanTest {
         assertEquals(LinkPlan(LinkTab.Current, listOf(ProfileScreen("nobody.test"))), open("/profile/nobody.test/activity/3kact"))
         assertEquals(LinkPlan(LinkTab.Current, listOf(ProfileScreen("nobody.test"))), open("/segment/nobody.test/3kseg"))
         assertEquals(LinkPlan(LinkTab.Current, listOf(ProfileScreen(BOB))), open("/profile/bob.test"), "written with the DID")
+    }
+
+    @Test
+    fun everyClubPageOpensWithTheDidWhetherNamedByHandleOrDid() = runTest {
+        val club = ClubScreen(CLUB_DID)
+        val settings = ClubSettingsScreen(CLUB_DID)
+        val event = ClubEventScreen(CLUB_DID, "3kevent")
+        val goal = "at://$CLUB_DID/${Nsid.CLUB_GOAL}/3kgoal"
+        for ((path, chain) in
+            mapOf(
+                "" to listOf(club),
+                "/invite" to listOf(club, ClubInvitePeopleScreen(CLUB_DID)),
+                "/settings" to listOf(club, settings),
+                "/settings/profile" to listOf(club, settings, EditClubProfileScreen(CLUB_DID)),
+                "/settings/review" to listOf(club, settings, ClubReviewScreen(CLUB_DID)),
+                "/settings/verified" to listOf(club, settings, VerifiedOrganizationsScreen(CLUB_DID)),
+                "/settings/stewardship" to listOf(club, settings, StewardshipApplicationScreen(CLUB_DID)),
+                "/event/3kevent" to listOf(club, event),
+                "/event/3kevent/results" to listOf(club, event, RaceBoardScreen(CLUB_DID, "3kevent")),
+                "/goal/new" to listOf(club, NewClubGoalScreen(CLUB_DID)),
+                "/goal/3kgoal" to listOf(club, ClubGoalScreen(goal)),
+                "/goal/3kgoal/edit" to listOf(club, ClubGoalScreen(goal), NewClubGoalScreen(CLUB_DID, goal)),
+                "/thread/$BOB/3kthread" to listOf(club, ClubThreadScreen(CLUB_DID, "at://$BOB/${Nsid.CLUB_THREAD}/3kthread")),
+                "/thread/bob.test/3kthread" to listOf(club, ClubThreadScreen(CLUB_DID, "at://$BOB/${Nsid.CLUB_THREAD}/3kthread")),
+            )) {
+            val plan = LinkPlan(LinkTab.Clubs, chain)
+            assertEquals(plan, open("/club/$CLUB_DID$path"), "by DID: $path")
+            assertEquals(plan, open("/club/$CLUB_HANDLE$path"), "by handle: $path")
+            assertEquals(LinkPlan(LinkTab.Clubs, listOf(ClubScreen("nobody.test"))), open("/club/nobody.test$path"), "unknown: $path")
+        }
+        assertNull(open("/club/$CLUB_HANDLE/elsewhere"))
+        assertNull(open("/club/nobody.test/elsewhere"), "no page has the path, whoever it names")
     }
 
     @Test

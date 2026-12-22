@@ -522,6 +522,8 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    path.endsWith(GetClub.method.nsid) && request.url.parameters["club"] == UNKNOWN_CLUB ->
+                        respond("""{"error":"${GetClub.CLUB_NOT_FOUND}"}""", HttpStatusCode.BadRequest, json)
                     path.endsWith(GetClub.method.nsid) ->
                         respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(club)), HttpStatusCode.OK, json)
                     path.endsWith(GetCourseCrossings.method.nsid) -> {
@@ -1453,6 +1455,38 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun aHandleNoClubHasShowsTheFailedPage() = runTest {
+        val repository = clubs()
+        presenterTestOf({
+            ClubPresenter(
+                ClubScreen(UNKNOWN_CLUB),
+                FakeNavigator(ClubScreen(UNKNOWN_CLUB)),
+                repository,
+                auth,
+                feed,
+                activities,
+                prefs,
+                stats,
+                discussions,
+                signIn,
+                embedSources,
+                Clock.System,
+                listingAsks,
+                eventsRepo,
+                trailsRepo,
+                clubGoals,
+                goalsRepo,
+                vouches,
+                PhotoReminderSetting(database),
+            )
+        }) {
+            val failed = awaitUntil { it.content.errorOrNull != null }
+            assertNull(failed.view)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aSessionFromBeforeClubsIsAskedToSignInAgainRatherThanJoin() = runTest {
         club = fakeClubView(policy = "open")
         val repository = clubs(scope = "atproto transition:generic")
@@ -2138,6 +2172,7 @@ class ClubPresenterTest {
 
     private companion object {
         /** The cursor of the fake's second `getMembers` page. */
+        const val UNKNOWN_CLUB = "nobody.test"
         const val SECOND_MEMBERS_PAGE = "p2"
 
         val json = headersOf(HttpHeaders.ContentType, "application/json")
