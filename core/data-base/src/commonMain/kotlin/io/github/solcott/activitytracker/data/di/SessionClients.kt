@@ -243,16 +243,16 @@ class SessionClients(
     private val athleteSpaceScopes: List<String> = session.scope.split(' ').filter { it.startsWith("space:${Nsid.SPACE_ATHLETE}") }
 
     /**
-     * Whether this session's grant lets it create [collection] records in the athlete's repo: `transition:generic`, a `repo:*` grant, or a
-     * `repo:` scope naming [collection] whose actions, if listed, include create. A session signed in before the app asked for [collection]
-     * (feed/bluesky-cross-post's `app.bsky.feed.post`) has none, and signs in again before writing one.
+     * Whether this session's grant lets it [action] (`create`, `update` or `delete`) [collection] records in the athlete's repo
+     * ([grantsRepoWrite]). A session signed in before the app asked for [collection] (feed/bluesky-cross-post's `app.bsky.feed.post`) may
+     * do none of them, and signs in again first.
      */
-    fun canCreateInRepo(collection: String): Boolean =
-        grantsRepoWrite(sessionManager.session.value?.scope ?: session.scope, collection, "create")
+    fun canWriteToRepo(collection: String, action: String): Boolean =
+        grantsRepoWrite(sessionManager.session.value?.scope ?: session.scope, collection, action)
 
-    /** [canCreateInRepo] for [collection] now and after each change of the session's grant (signing in again). */
-    fun canCreateInRepoUpdates(collection: String): Flow<Boolean> =
-        sessionManager.session.map { canCreateInRepo(collection) }.distinctUntilChanged()
+    /** [canWriteToRepo] now and after each change of the session's grant (signing in again). */
+    fun canWriteToRepoUpdates(collection: String, action: String): Flow<Boolean> =
+        sessionManager.session.map { canWriteToRepo(collection, action) }.distinctUntilChanged()
 
     /**
      * Whether the grant covers clubs (spaces/client-protocol): Atmosphere Groups' participation set, as asked for, or the `org.atgrp.*`

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
 /**
@@ -32,16 +33,27 @@ class BlueskyPosting(
      * composer says so in place of Post.
      */
     val canPost: Boolean
-        get() = clients.canCreateInRepo(Nsid.BSKY_FEED_POST)
+        get() = clients.canWriteToRepo(Nsid.BSKY_FEED_POST, "create")
 
     /** [canPost] now and after the athlete signs in again. */
     val canPostUpdates: Flow<Boolean>
-        get() = clients.canCreateInRepoUpdates(Nsid.BSKY_FEED_POST)
+        get() = clients.canWriteToRepoUpdates(Nsid.BSKY_FEED_POST, "create")
+
+    /** Whether this session's grant lets it delete a Bluesky post; one signed in before the app asked for it signs in again first. */
+    val canDelete: Boolean
+        get() = clients.canWriteToRepo(Nsid.BSKY_FEED_POST, "delete")
+
+    /** [canDelete] now and after the athlete signs in again. */
+    val canDeleteUpdates: Flow<Boolean>
+        get() = clients.canWriteToRepoUpdates(Nsid.BSKY_FEED_POST, "delete")
 
     /** The rkeys of activities whose post, or its delete, is still queued. */
     val pending: Flow<Set<String>> = combine(posts.pending, deletes.pending) { queued, deleting -> (queued + deleting).toSet() }
 
-    /** What this session did to posts, by activity rkey: the post it queued, or null once it queued the post's delete. */
+    /**
+     * What this session knows of posts beyond the records it's served, by activity rkey: the post it queued, or null once it queued the
+     * post's delete or found the post gone ([checkStillPosted]).
+     */
     val changes: StateFlow<Map<String, AtUri?>>
         field = MutableStateFlow(emptyMap())
 
@@ -58,6 +70,21 @@ class BlueskyPosting(
         val uri = posts.queue(rkey, text, card, deviceLanguage())
         changes.update { it + (rkey to uri) }
         return uri
+    }
+
+    /**
+     * Looks for [view]'s post in the athlete's own repo, and forgets it in [changes] when it isn't there: deleted in Bluesky or another
+     * app, so the activity can be posted again. A post still queued isn't there yet and is left alone. Throws when the PDS can't be read,
+     * which says nothing about the post.
+     */
+    suspend fun checkStillPosted(view: ActivityView) {
+        val post = postOf(view, changes.value)
+        val rkey = view.uri.rkey
+        val postKey = post?.rkey
+        if (rkey == null || postKey == null || rkey in pending.first()) return
+        if (clients.readOwnRepoRecord(Nsid.BSKY_FEED_POST, postKey) == null) {
+            changes.update { if (postOf(view, it) == post) it + (rkey to null) else it }
+        }
     }
 
     /** Queues deleting [post], the Bluesky post of the athlete's own activity [activity], and clearing it from the activity (design D7). */

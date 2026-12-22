@@ -70,6 +70,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -171,9 +172,17 @@ class EditActivityPresenterTest {
     private fun MockRequestHandleScope.activityAt(place: String, collection: String?) =
         if (collection == Nsid.FEED_ACTIVITY && place in held) {
             respond("""{"uri":"$uri","cid":"bafyactx","value":$record}""", headers = headersOf("Content-Type", "application/json"))
+        } else if (collection == Nsid.BSKY_FEED_POST && !postGone) {
+            respond("""{"uri":"$POST","cid":"bafypostx","value":{}}""", headers = headersOf("Content-Type", "application/json"))
         } else {
             respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, headersOf("Content-Type", "application/json"))
         }
+
+    /** The activity's Bluesky post was deleted in Bluesky: the athlete's repo no longer holds it. */
+    private var postGone = false
+
+    /** The session's grant. */
+    private var scope = AppScopes.DEFAULT_SCOPE
 
     /** Whether the AppView lists Alice in a club, which offers Show in club feeds (clubs/club-feed). */
     private var inAClub = false
@@ -434,7 +443,7 @@ class EditActivityPresenterTest {
 
     @Suppress("LongMethod") // Wires every store the screen reaches for.
     private suspend fun presenter(navigator: FakeNavigator): @Composable () -> EditActivityState {
-        val (db, sessions, clients) = signedInTestSession(http, did = alice)
+        val (db, sessions, clients) = signedInTestSession(http, did = alice, scope = scope)
         auth = testAuthRepository(sessions, db, http)
         this.db = db
         bluesky = testBlueskyPosting(db, clients)
@@ -839,6 +848,34 @@ class EditActivityPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(mapOf("3kdive" to null), bluesky.changes.value, "the post's delete is queued")
+    }
+
+    @Test
+    fun narrowingAnActivityWhosePostIsGoneAsksAsBefore() = runTest {
+        record = record.dropLast(1) + ""","blueskyPost":{"uri":"$POST","cid":"bafypostx"}}"""
+        postGone = true
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.visibility != null }
+            loaded.visibility!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
+            awaitUntil { it.visibility?.activity == Visibility.SELF }.eventSink(EditActivityEvent.Save)
+            awaitUntil { it.confirmNarrowing && !it.narrowingPost }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSessionWithoutThePostScopeIsntOfferedToDeleteThePost() = runTest {
+        record = record.dropLast(1) + ""","blueskyPost":{"uri":"$POST","cid":"bafypostx"}}"""
+        scope = AppScopes.DEFAULT_SCOPE.split(' ').filter { it != "transition:generic" && "app.bsky.feed.post" !in it }.joinToString(" ")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.visibility != null }
+            loaded.visibility!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
+            awaitUntil { it.visibility?.activity == Visibility.SELF }.eventSink(EditActivityEvent.Save)
+            val asked = awaitUntil { it.confirmNarrowing }
+            assertTrue(asked.narrowingPost, "the question still says the post stays")
+            assertFalse(asked.offersPostDelete)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

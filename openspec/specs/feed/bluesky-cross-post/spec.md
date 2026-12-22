@@ -62,7 +62,9 @@ Posting SHALL write one `app.bsky.feed.post` record to the athlete's own repo, t
 - **THEN** the composer closes, the page shows the post as on its way, and the outbox writes it once she is back online
 
 ### Requirement: The activity records its post
-Once its post is written, the activity record SHALL name it in a public field holding the post's AT-URI and CID. The field SHALL stay on the record when the athlete edits the activity, and SHALL move with the record if its visibility changes. Only the athlete's own `app.bsky.feed.post` records SHALL be named.
+Once its post is written, the activity record SHALL name it in a public field holding the post's AT-URI and CID. The field SHALL stay on the record when the athlete edits the activity, and SHALL move with the record if its visibility changes. Rebuilding a combined activity SHALL keep the post it names, and SHALL never take a member's. Only the athlete's own `app.bsky.feed.post` records SHALL be named.
+
+When the owner opens a posted activity, the app SHALL look for the named post in their own repo. When it isn't there, the app SHALL treat the activity as not posted: Post to Bluesky is offered again, and nothing offers to delete the post. A post still waiting to upload, or a repo that can't be read, SHALL NOT count as gone.
 
 #### Scenario: Posted state
 - **WHEN** alice has posted her run and opens it on another of her devices
@@ -72,12 +74,28 @@ Once its post is written, the activity record SHALL name it in a public field ho
 - **WHEN** alice renames her posted run
 - **THEN** the run still names its post, and the post on Bluesky is unchanged
 
+#### Scenario: Recording added to a posted combined activity
+- **WHEN** alice adds a third recording to her posted combined ride
+- **THEN** the rebuilt ride still names its post
+
+#### Scenario: Post deleted in Bluesky
+- **WHEN** alice deletes the post in Bluesky's own app and opens her run again
+- **THEN** its Share menu offers Post to Bluesky
+
+#### Scenario: Offline
+- **WHEN** alice opens her posted run while her PDS can't be reached
+- **THEN** its Share menu still shows "Posted to Bluesky"
+
 ### Requirement: The app asks for the post scope when it first posts
-Writing a Bluesky post SHALL need the scope `repo:app.bsky.feed.post` with create and delete. A session whose grant lacks it SHALL show the sign-in-again notice in the composer instead of posting, and SHALL keep the composer's text through signing in again.
+Writing a Bluesky post SHALL need the scope `repo:app.bsky.feed.post` with create and delete. A session whose grant lacks it SHALL show the sign-in-again notice in the composer instead of posting, and SHALL keep the composer's text through signing in again. Such a session SHALL NOT be offered to delete a post: the still-posted notice offers Sign in again in its place, and the narrowing and delete questions say that deleting the post takes signing in again.
 
 #### Scenario: First post on an older session
 - **WHEN** alice, signed in before this change, presses Post
 - **THEN** the composer asks her to sign in again to allow posting to Bluesky, and her text is kept
+
+#### Scenario: Deleting a post on an older session
+- **WHEN** alice, on a device signed in before this change, opens her narrowed run that is still posted
+- **THEN** the notice offers Sign in again in place of Delete post, and no delete is queued
 
 ### Requirement: A post outlives its activity's Public visibility, and the app offers to delete it
 A post SHALL stay on Bluesky when its activity is narrowed from Public or deleted; it is the athlete's. When the athlete narrows a posted activity from Public, or deletes it, the app SHALL offer to delete the Bluesky post as well, defaulting to keeping it. While a posted activity isn't Public, its page SHALL show the owner a notice offering to delete the post. Deleting it SHALL delete the post record through the outbox and clear the activity's field. The preview behind the post's card SHALL then show the site's card (feed/link-previews).

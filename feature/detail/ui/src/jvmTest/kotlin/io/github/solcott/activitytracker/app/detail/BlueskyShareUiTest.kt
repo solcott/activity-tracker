@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -81,5 +82,31 @@ class BlueskyShareUiTest {
         onNodeWithText("Still posted to Bluesky").performScrollTo().assertIsDisplayed()
         onNodeWithText("Delete post").performScrollTo().performClick()
         assertEquals(listOf<ActivityDetailEvent>(ActivityDetailEvent.DeleteBlueskyPost), sent)
+    }
+
+    @Test
+    fun aSessionThatCantDeleteThePostIsOfferedToSignInAgain() = runComposeUiTest {
+        val sent = mutableListOf<ActivityDetailEvent>()
+        val narrowed = page("stillPostedSignIn").copy(eventSink = { sent += it })
+        setContent {
+            AppPreview(platform = UiPlatform.Android) {
+                ActivityDetailUi(ActivityDetailState(ContentStates.loaded(narrowed), eventSink = {}))
+            }
+        }
+        onNodeWithText("Delete post").assertDoesNotExist()
+        onNodeWithText("Sign in again").performScrollTo().performClick()
+        assertEquals(listOf<ActivityDetailEvent>(ActivityDetailEvent.SignInAgain), sent)
+    }
+
+    @Test
+    fun aPostOnItsWayIsADisabledRow() = runComposeUiTest {
+        val pending = page("postToBluesky").copy(blueskyPost = BlueskyPostRow.Pending)
+        setContent {
+            AppPreview(platform = UiPlatform.Android) {
+                ActivityDetailUi(ActivityDetailState(ContentStates.loaded(pending), eventSink = {}))
+            }
+        }
+        onNodeWithContentDescription("Share options").performClick()
+        onNodeWithText("Posting to Bluesky…").assertIsNotEnabled()
     }
 }

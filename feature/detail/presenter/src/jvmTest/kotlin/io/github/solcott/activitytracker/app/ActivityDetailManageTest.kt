@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailEvent
 import io.github.solcott.activitytracker.app.detail.ActivityDetailPresenter
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailState
+import io.github.solcott.activitytracker.app.detail.BlueskyPostRow
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
@@ -40,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -88,6 +90,12 @@ class ActivityDetailManageTest {
     /** The Bluesky post [main] names (feed/bluesky-cross-post), and the tier it's served at; null for never posted, and for Public. */
     private var post: AtUri? = null
     private var tier: String? = null
+
+    /** The post was deleted in Bluesky: the athlete's repo no longer holds it. */
+    private var postGone = false
+
+    /** The session's grant. */
+    private var scope = AppScopes.DEFAULT_SCOPE
     private lateinit var bluesky: BlueskyPosting
 
     private fun record(recordingOf: String?) =
@@ -140,6 +148,8 @@ class ActivityDetailManageTest {
                             respond("""{"error":"${SpaceErrors.SCOPE_MISSING}"}""", HttpStatusCode.Forbidden, json)
                         } else if (failGetRecord) {
                             respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                        } else if (postGone && request.url.parameters["collection"] == Nsid.BSKY_FEED_POST) {
+                            respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
                         } else {
                             val rkey = request.url.parameters["rkey"]!!
                             respond("""{"uri":"${uri(alice, rkey)}","cid":"bafyoldx","value":${record(main)}}""", headers = json)
@@ -173,7 +183,7 @@ class ActivityDetailManageTest {
         uri: String,
         navigator: FakeNavigator = FakeNavigator(ActivityDetailScreen(uri)),
     ): @Composable () -> ActivityDetailState {
-        val (db, sessions, clients) = signedInTestSession(http, did = alice)
+        val (db, sessions, clients) = signedInTestSession(http, did = alice, scope = scope)
         val feed = FeedRepository(db, clients, localLikes, Logger)
         val zones = TestZones(db, clients)
         val (outbox, writer, streams) = Triple(zones.outbox, zones.writer, zones.streams)
@@ -376,6 +386,49 @@ class ActivityDetailManageTest {
             awaitUntil { it.page()?.manage?.let { manage -> manage.stillPosted == null } == true }
             assertEquals(mapOf<String, AtUri?>("3kmain" to null), bluesky.changes.value)
             assertFalse("delete ${Nsid.FEED_ACTIVITY}/3kmain" in writes, "the activity stays")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aPostDeletedInBlueskyIsOfferedAgain() = runTest {
+        recordings = emptyList()
+        post = AtUri("at://did:plc:alice/app.bsky.feed.post/3kpost")
+        postGone = true
+        presenterTestOf(presenter(main)) {
+            val page = awaitUntil { it.page()?.blueskyPost == BlueskyPostRow.Offer }.page()
+            assertEquals(false, page?.manage?.blueskyPost, "nothing left to delete")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aPostThatCantBeLookedForStaysShown() = runTest {
+        recordings = emptyList()
+        post = AtUri("at://did:plc:alice/app.bsky.feed.post/3kpost")
+        tier = "followers"
+        failGetRecord = true
+        presenterTestOf(presenter(main)) {
+            awaitUntil { it.page()?.manage?.stillPosted != null }
+            testScheduler.advanceUntilIdle()
+            assertEquals(emptyMap(), bluesky.changes.value)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSessionWithoutThePostScopeNeverQueuesAPostsDelete() = runTest {
+        recordings = emptyList()
+        post = AtUri("at://did:plc:alice/app.bsky.feed.post/3kpost")
+        tier = "followers"
+        scope = "atproto repo:${Nsid.FEED_ACTIVITY}"
+        presenterTestOf(presenter(main)) {
+            val loaded = awaitLoaded()
+            assertNotNull(loaded.manage?.stillPosted)
+            assertEquals(false, loaded.manage?.canDeletePost, "the notice offers Sign in again")
+            loaded.eventSink(ActivityDetailEvent.DeleteBlueskyPost)
+            testScheduler.advanceUntilIdle()
+            assertEquals(emptyMap(), bluesky.changes.value)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -62,6 +62,9 @@ class EditActivityUiTest {
         state = asking.copy(narrowingPost = true)
         onNodeWithText("Change and delete post").performClick()
         assertEquals(listOf<EditActivityEvent>(EditActivityEvent.ConfirmNarrowingDeletingPost), events)
+        state = asking.copy(narrowingPost = true, canDeletePost = false)
+        onNodeWithText("Change and delete post").assertDoesNotExist()
+        onNodeWithText("sign in again first", substring = true).assertExists()
     }
 
     /** sites/crags: a climb's Crag strip reads its pick, and opened lists the track's crags, then None, then the search. */

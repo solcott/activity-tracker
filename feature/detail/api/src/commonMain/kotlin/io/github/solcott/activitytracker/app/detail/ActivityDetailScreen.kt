@@ -399,9 +399,15 @@ data class ActivityManage(
      * The activity names a Bluesky post (feed/bluesky-cross-post): the delete confirmation also offers to delete it, keeping it by default.
      */
     val blueskyPost: Boolean = false,
+    /** The session may delete that post; one signed in before the app could post offers to sign in again instead. */
+    val canDeletePost: Boolean = true,
     /** The web page of the Bluesky post still up for an activity that's no longer Public, which the owner's notice opens or deletes. */
     val stillPosted: String? = null,
-)
+) {
+    /** The delete confirmation offers to delete the Bluesky post too. */
+    val offersPostDelete: Boolean
+        get() = blueskyPost && canDeletePost
+}
 
 /**
  * Exporting the signed-in athlete's own activity as a file rebuilt from its record, streams and full track, or as the [original] file it

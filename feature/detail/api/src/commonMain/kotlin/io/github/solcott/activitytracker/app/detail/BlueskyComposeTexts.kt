@@ -38,15 +38,22 @@ object BlueskyComposeTexts {
             is BlueskyPostRow.Posted -> AppText.named("bluesky_posted")
         }
 
-    /** The owner's notice on an activity that's no longer Public while its post is still up: its title, line and two buttons. */
+    /**
+     * The owner's notice on an activity that's no longer Public while its post is still up: its title, line and two buttons, Sign in again
+     * in Delete post's place when the session can't.
+     */
     val stillPostedTitle: AppText
         get() = AppText.named("bluesky_still_posted_title")
 
-    val stillPostedLine: AppText
-        get() = AppText.named("bluesky_still_posted_line")
+    /** Why the notice shows, and in a session that can't delete the post, that signing in again allows it. */
+    fun stillPostedLine(manage: ActivityManage): AppText =
+        AppText.named(if (manage.canDeletePost) "bluesky_still_posted_line" else "bluesky_still_posted_line_sign_in")
 
     val deletePost: AppText
         get() = AppText.named("bluesky_delete_post")
+
+    val signInAgain: AppText
+        get() = AppText.named("action_sign_in_again")
 
     val openPost: AppText
         get() = AppText.named("bluesky_open_post")

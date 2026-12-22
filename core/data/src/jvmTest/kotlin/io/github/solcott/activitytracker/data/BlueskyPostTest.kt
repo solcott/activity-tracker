@@ -1,9 +1,12 @@
 package io.github.solcott.activitytracker.data
 
+import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
+import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.LinkCard
 import io.github.solcott.activitytracker.data.activity.LinkCardImage
+import io.github.solcott.activitytracker.data.activity.LinkCards
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -13,15 +16,20 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.BskyExternalEmbed
 import io.github.solcott.activitytracker.lexicon.app.BskyPostRecord
 import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -242,5 +250,56 @@ class BlueskyPostTest {
         assertEquals(post, activity(rkey)?.blueskyPost?.uri)
         assertEquals(1, postPuts())
         assertTrue(s.db.outbox().pending(did.value).isEmpty())
+    }
+
+    private fun posting(s: FakeAthletePds.Session) =
+        BlueskyPosting(
+            s.clients,
+            LinkCards(HttpClient(MockEngine { respondError(HttpStatusCode.NotFound) }), Logger),
+            s.blueskyPosts,
+            s.blueskyDeletes,
+        )
+
+    @Test
+    fun aPostDeletedInBlueskyIsForgottenAndTheActivityCanBePostedAgain() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(draft())
+        val rkey = uri.rkey!!
+        val post = s.blueskyPosts.queue(rkey, "Lunch ride $link", card, language = null)
+        s.outbox.drain()
+        val posting = posting(s)
+        val view = view(uri, assertNotNull(activity(rkey)))
+
+        posting.checkStillPosted(view)
+        assertEquals(post, posting.postOf(view, posting.changes.value), "still there")
+
+        pds.stored.getValue(repo).remove("${Nsid.BSKY_FEED_POST}/${post.rkey}")
+        posting.checkStillPosted(view)
+        assertNull(posting.postOf(view, posting.changes.value))
+
+        val again = posting.post(uri, "Again $link", card)
+        s.outbox.drain()
+        assertEquals(again, activity(rkey)?.blueskyPost?.uri, "the new post replaces the gone one's name")
+    }
+
+    @Test
+    fun aPostStillQueuedIsNotTakenForDeleted() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(draft())
+        pds.failPutsOf = Nsid.BSKY_FEED_POST
+        pds.failPutsStatus = HttpStatusCode.InternalServerError
+        val posting = posting(s)
+        val post = posting.post(uri, "Lunch ride $link", card)
+        val view = view(uri, assertNotNull(activity(uri.rkey!!)))
+
+        posting.checkStillPosted(view)
+
+        assertEquals(post, posting.postOf(view, posting.changes.value))
+    }
+
+    @Test
+    fun onlyASessionGrantedThePostScopeMayDelete() = runTest {
+        assertTrue(posting(pds.session("atproto ${AppScopes.BSKY_POST_SCOPE}")).canDelete)
+        assertFalse(posting(pds.session("atproto repo:${Nsid.FEED_ACTIVITY}")).canDelete)
     }
 }

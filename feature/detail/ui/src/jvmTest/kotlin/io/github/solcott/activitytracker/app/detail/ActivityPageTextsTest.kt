@@ -61,6 +61,18 @@ class ActivityPageTextsTest {
         assertEquals(ActivityDetailEvent.Trim, ActivityPageTexts.ownerMenu(page).single { it.action == ActivityMenuAction.Trim }.event())
     }
 
+    /** feed/bluesky-cross-post: only a session that may delete the post offers to, and another says to sign in again. */
+    @Test
+    fun aPostedActivitysDeleteOffersThePostToASessionThatMayDeleteIt() {
+        val posted = manage.copy(members = 0, blueskyPost = true)
+        val plain = AppText.named("delete_activity_message")
+        assertEquals(listOf(false, true), ActivityPageTexts.deleteChoices(posted).map { it.deletePost })
+        assertEquals(AppText.named("delete_activity_message_posted", plain), ActivityPageTexts.deleteMessage(posted))
+        val older = posted.copy(canDeletePost = false)
+        assertEquals(listOf(false), ActivityPageTexts.deleteChoices(older).map { it.deletePost })
+        assertEquals(AppText.named("delete_activity_message_posted_sign_in", plain), ActivityPageTexts.deleteMessage(older))
+    }
+
     @Test
     fun aRichRidesSectionsNameEachCardInOrderThenSegmentsAndAllData() {
         val ride = checkNotNull(ActivityDetailMosaicSamples.variants.getValue("photos").content.data)

@@ -317,8 +317,11 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
          */
         BlueskySignInAgain,
 
-        /** A Bluesky post, or its delete, couldn't be queued (feed/bluesky-cross-post). */
+        /** A Bluesky post couldn't be queued (feed/bluesky-cross-post). */
         PostToBluesky,
+
+        /** A Bluesky post's delete couldn't be queued (feed/bluesky-cross-post). */
+        DeleteBlueskyPost,
 
         /**
          * The athlete's PDS refused a call for a permission the session wasn't granted (a repo write, an upload, service auth;

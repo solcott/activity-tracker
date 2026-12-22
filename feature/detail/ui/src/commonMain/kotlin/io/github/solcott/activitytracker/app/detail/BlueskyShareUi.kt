@@ -22,7 +22,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * The owner's Bluesky row under Share (feed/bluesky-cross-post): Post to Bluesky opens the composer, Posting to Bluesky… does nothing while
+ * The owner's Bluesky row under Share (feed/bluesky-cross-post): Post to Bluesky opens the composer, Posting to Bluesky… is disabled while
  * the post is on its way, and Posted to Bluesky opens the post.
  */
 @Composable
@@ -33,7 +33,7 @@ internal fun blueskyShareItems(page: ActivityDetailPage?): ImmutableList<AppMenu
     val sink = page.eventSink
     return remember(row, label, sink) {
         persistentListOf(
-            AppMenuItem(label) {
+            AppMenuItem(label, enabled = row != BlueskyPostRow.Pending) {
                 when (row) {
                     BlueskyPostRow.Offer -> sink(ActivityDetailEvent.PostToBluesky)
                     BlueskyPostRow.Pending -> Unit
@@ -44,19 +44,25 @@ internal fun blueskyShareItems(page: ActivityDetailPage?): ImmutableList<AppMenu
     }
 }
 
-/** That an activity no longer Public is still posted to Bluesky (feed/bluesky-cross-post), with Delete post and Open; nothing otherwise. */
+/** That an activity no longer Public is still posted to Bluesky (feed/bluesky-cross-post), with Delete post (or Sign in again) and Open. */
 @Composable
 internal fun StillPostedNotice(manage: ActivityManage?, eventSink: (ActivityDetailEvent) -> Unit, modifier: Modifier = Modifier) {
     val url = manage?.stillPosted ?: return
     val uris = LocalUriHandler.current
     AppNotice(
         title = BlueskyComposeTexts.stillPostedTitle.string(),
-        line = BlueskyComposeTexts.stillPostedLine.string(),
+        line = BlueskyComposeTexts.stillPostedLine(manage).string(),
         modifier = modifier.fillMaxWidth().padding(top = 8.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppSecondaryButton(onClick = { eventSink(ActivityDetailEvent.DeleteBlueskyPost) }, enabled = !manage.busy) {
-                Text(BlueskyComposeTexts.deletePost.string())
+            if (manage.canDeletePost) {
+                AppSecondaryButton(onClick = { eventSink(ActivityDetailEvent.DeleteBlueskyPost) }, enabled = !manage.busy) {
+                    Text(BlueskyComposeTexts.deletePost.string())
+                }
+            } else {
+                AppSecondaryButton(onClick = { eventSink(ActivityDetailEvent.SignInAgain) }) {
+                    Text(BlueskyComposeTexts.signInAgain.string())
+                }
             }
             AppTextButton(onClick = { uris.openUri(url) }) { Text(BlueskyComposeTexts.openPost.string()) }
         }

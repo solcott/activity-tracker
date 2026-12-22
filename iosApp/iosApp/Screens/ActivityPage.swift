@@ -77,10 +77,10 @@ private struct ActivityShare: View {
     }
 }
 
-/// That an activity no longer Public is still posted to Bluesky (feed/bluesky-cross-post), with Delete post and Open.
+/// That an activity no longer Public is still posted to Bluesky (feed/bluesky-cross-post), with Delete post (or Sign in again) and Open.
 private struct StillPostedNotice: View {
     let url: String
-    let busy: Bool
+    let manage: ActivityManage
     let send: (any ActivityDetailEvent) -> Void
 
     @Environment(\.openURL) private var openURL
@@ -89,10 +89,14 @@ private struct StillPostedNotice: View {
         let texts = BlueskyComposeTexts.shared
         VStack(alignment: .leading, spacing: 8) {
             Text(texts.stillPostedTitle).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
-            Text(texts.stillPostedLine).font(.subheadline)
+            Text(texts.stillPostedLine(manage: manage)).font(.subheadline)
             HStack(spacing: 12) {
-                AppSecondaryButton(texts.deletePost) { send(ActivityDetailEvent.DeleteBlueskyPost.shared) }
-                    .disabled(busy)
+                if manage.canDeletePost {
+                    AppSecondaryButton(texts.deletePost) { send(ActivityDetailEvent.DeleteBlueskyPost.shared) }
+                        .disabled(manage.busy)
+                } else {
+                    AppSecondaryButton(texts.signInAgain) { send(ActivityDetailEvent.SignInAgain.shared) }
+                }
                 AppTextButton(texts.openPost) {
                     if let url = URL(string: url) { openURL(url) }
                 }
@@ -762,7 +766,7 @@ private struct ActivityManageRows: View {
                 CombineBanner(suggestion: suggestion, send: send)
             }
             if let manage = page.manage, let url = manage.stillPosted {
-                StillPostedNotice(url: url, busy: manage.busy, send: send)
+                StillPostedNotice(url: url, manage: manage, send: send)
             }
             if let error = page.manage?.error { ErrorMessage(error, layout: .row) }
             if let error = page.routeError { ErrorMessage(error, layout: .row) }

@@ -38,14 +38,14 @@ struct EditActivityView: View {
             isPresented: .shown(state.confirmNarrowing) { send(EditActivityEvent.CancelNarrowing.shared) }
         ) {
             Button(.activityVisibilityNarrowingConfirm) { send(EditActivityEvent.ConfirmNarrowing.shared) }
-            if state.narrowingPost {
+            if state.offersPostDelete {
                 Button(.activityVisibilityNarrowingDeletePost, role: .destructive) {
                     send(EditActivityEvent.ConfirmNarrowingDeletingPost.shared)
                 }
             }
             Button(.actionCancel, role: .cancel) {}
         } message: {
-            Text(EditActivityTexts.shared.narrowingBody(posted: state.narrowingPost))
+            Text(EditActivityTexts.shared.narrowingBody(state: state))
         }
         .alert(
             Text(.coreChartsWideningTitle),

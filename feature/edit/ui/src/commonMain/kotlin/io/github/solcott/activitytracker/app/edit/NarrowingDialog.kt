@@ -18,18 +18,18 @@ internal fun NarrowingDialog(state: EditActivityState) {
     val keep = stringResource(Res.string.activity_visibility_narrowing_confirm)
     val delete = EditActivityTexts.narrowingDeletePost.string()
     val sink = state.eventSink
-    val posted = state.narrowingPost
+    val offersDelete = state.offersPostDelete
     val actions =
-        remember(posted, keep, delete, sink) {
+        remember(offersDelete, keep, delete, sink) {
             buildList {
                 add(AppDialogAction(keep) { sink(EditActivityEvent.ConfirmNarrowing) })
-                if (posted) add(AppDialogAction(delete, destructive = true) { sink(EditActivityEvent.ConfirmNarrowingDeletingPost) })
+                if (offersDelete) add(AppDialogAction(delete, destructive = true) { sink(EditActivityEvent.ConfirmNarrowingDeletingPost) })
             }
                 .toImmutableList()
         }
     AppAlertDialog(
         title = stringResource(Res.string.activity_visibility_narrowing_title),
-        message = EditActivityTexts.narrowingBody(posted).string(),
+        message = EditActivityTexts.narrowingBody(state).string(),
         actions = actions,
         cancelLabel = stringResource(Res.string.action_cancel),
         onDismiss = { sink(EditActivityEvent.CancelNarrowing) },

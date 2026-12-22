@@ -49,6 +49,7 @@
     <string name="error_send_report">Couldn't send the report</string>
     <string name="error_bluesky_sign_in_again">Sign in again to allow posting to Bluesky. Your text is kept.</string>
     <string name="error_post_to_bluesky">Couldn't post to Bluesky</string>
+    <string name="error_delete_bluesky_post">Couldn't delete the Bluesky post</string>
     <string name="bluesky_post_title">Post to Bluesky</string>
     <string name="bluesky_post_action">Post</string>
     <string name="bluesky_post_text_label">Post text</string>
@@ -66,6 +67,7 @@
     <string name="bluesky_posted">Posted to Bluesky</string>
     <string name="bluesky_still_posted_title">Still posted to Bluesky</string>
     <string name="bluesky_still_posted_line">This activity is no longer Public, but your Bluesky post about it is.</string>
+    <string name="bluesky_still_posted_line_sign_in">This activity is no longer Public, but your Bluesky post about it is. Sign in again to delete the post.</string>
     <string name="bluesky_delete_post">Delete post</string>
     <string name="bluesky_open_post">Open</string>
     <string name="bluesky_post_card_loading">Loading the link card…</string>
@@ -2862,8 +2864,10 @@
     <string name="activity_visibility_narrowing_title">Make this activity less visible?</string>
     <string name="activity_visibility_narrowing_body">It was Public, so apps and services may already have a copy. Changing who can see it here can't recall those copies.</string>
     <string name="activity_visibility_narrowing_body_posted">It was Public, so apps and services may already have a copy. Changing who can see it here can't recall those copies. Its Bluesky post stays on Bluesky unless you delete it too.</string>
+    <string name="activity_visibility_narrowing_body_posted_sign_in">It was Public, so apps and services may already have a copy. Changing who can see it here can't recall those copies. Its Bluesky post stays on Bluesky. To delete the post from here, sign in again first.</string>
     <string name="activity_visibility_narrowing_delete_post">Change and delete post</string>
     <string name="delete_activity_message_posted">%1$s Its Bluesky post stays on Bluesky unless you delete it too.</string>
+    <string name="delete_activity_message_posted_sign_in">%1$s Its Bluesky post stays on Bluesky. To delete the post from here, sign in again first.</string>
     <string name="delete_activity_and_post">Delete with Bluesky post</string>
     <string name="activity_visibility_narrowing_confirm">Change anyway</string>
     <string name="activity_visibility_badge_followers">Followers</string>

@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
+import io.github.solcott.activitytracker.app.rememberOwnBlueskyPost
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -415,7 +416,7 @@ private fun rememberManage(
     flights: SingleFlight,
     reload: () -> Unit,
 ): Manage {
-    val postChanges by bluesky.changes.collectAsState()
+    val ownPost = rememberOwnBlueskyPost(activity, loadKey, bluesky)
     val postsPending by bluesky.pending.collectAsState(emptySet())
     var error by remember { mutableStateOf<UiError?>(null) }
     val recordingOf = activity?.record?.recordingOf
@@ -438,7 +439,6 @@ private fun rememberManage(
             activity?.let { runSuspendCatching { manager.otherAppCopy(it) }.getOrNull() }
         }
     activity ?: return Manage(null, { _, _ -> }, {})
-    val post = bluesky.postOf(activity, postChanges)
     val recordings = activity.recordings.orEmpty()
     val members = activity.record.combined?.members.orEmpty()
     val state =
@@ -451,9 +451,10 @@ private fun rememberManage(
             error = error,
             otherAppCopy = otherApp != null,
             otherApp = otherApp?.host,
-            blueskyPost = post != null,
+            blueskyPost = ownPost.post != null,
+            canDeletePost = ownPost.canDelete,
             stillPosted =
-                post
+                ownPost.post
                     ?.takeIf { activity.visibilityOrPublic != Visibility.PUBLIC && activity.uri.rkey !in postsPending }
                     ?.let(BlueskyPosts::webUrl),
         )
@@ -464,13 +465,13 @@ private fun rememberManage(
                 error = null
                 manager.delete(activity, withRecordings)
                 // The athlete chose to take the Bluesky post down too (feed/bluesky-cross-post); kept otherwise, as it's theirs.
-                if (deletePost && post != null) bluesky.delete(activity.uri, post)
+                ownPost.deletable?.takeIf { deletePost }?.let { bluesky.delete(activity.uri, it) }
                 navigator.pop()
             }
         },
         deletePost = {
-            if (post != null) {
-                flights.launchAction(ActivityDetailEvent.DeleteBlueskyPost, UiError.Kind.PostToBluesky, { error = it }) {
+            ownPost.deletable?.let { post ->
+                flights.launchAction(ActivityDetailEvent.DeleteBlueskyPost, UiError.Kind.DeleteBlueskyPost, { error = it }) {
                     error = null
                     bluesky.delete(activity.uri, post)
                 }

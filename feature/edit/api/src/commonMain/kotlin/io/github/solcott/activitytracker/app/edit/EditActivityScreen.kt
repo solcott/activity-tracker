@@ -59,6 +59,8 @@ data class EditActivityState(
      * by default.
      */
     val narrowingPost: Boolean = false,
+    /** The session may delete that post; one signed in before the app could post says to sign in again instead of offering it. */
+    val canDeletePost: Boolean = true,
     /**
      * Saving an activity from before detail categories would make its core charts (elevation, distance) as visible as the activity (a
      * `Visibility` value), wider than its charts are now: ask first. Null when it wouldn't.
@@ -95,6 +97,10 @@ data class EditActivityState(
     /** A save refused for a permission the session lacks, as a notice with Sign in again ([EditActivityEvent.SignInAgain]); else null. */
     val signInAgainNotice: SignInAgainNotice?
         get() = SignInAgainNotice.forFailure(error)
+
+    /** The narrowing question offers to delete the Bluesky post too. */
+    val offersPostDelete: Boolean
+        get() = narrowingPost && canDeletePost
 
     override fun back() = eventSink(EditActivityEvent.Back)
 
@@ -173,9 +179,16 @@ sealed interface EditActivityEvent {
 
 /** What the edit form says that follows a rule (dev/shared-display-text), chosen here for the shared and the native form. */
 object EditActivityTexts {
-    /** The narrowing question's message: with [posted], that the Bluesky post stays unless deleted too. */
-    fun narrowingBody(posted: Boolean): AppText =
-        if (posted) AppText.named("activity_visibility_narrowing_body_posted") else AppText.named("activity_visibility_narrowing_body")
+    /**
+     * The narrowing question's message: with a post, that it stays on Bluesky unless deleted too, or that deleting it takes signing in
+     * again.
+     */
+    fun narrowingBody(state: EditActivityState): AppText =
+        when {
+            !state.narrowingPost -> AppText.named("activity_visibility_narrowing_body")
+            state.canDeletePost -> AppText.named("activity_visibility_narrowing_body_posted")
+            else -> AppText.named("activity_visibility_narrowing_body_posted_sign_in")
+        }
 
     /** The narrowing question's action that also deletes the Bluesky post. */
     val narrowingDeletePost: AppText = AppText.named("activity_visibility_narrowing_delete_post")

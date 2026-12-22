@@ -1266,6 +1266,17 @@
         }
       }
     },
+    "activity_visibility_narrowing_body_posted_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was Public, so apps and services may already have a copy. Changing who can see it here can't recall those copies. Its Bluesky post stays on Bluesky. To delete the post from here, sign in again first."
+          }
+        }
+      }
+    },
     "activity_visibility_narrowing_confirm" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2703,6 +2714,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This activity is no longer Public, but your Bluesky post about it is."
+          }
+        }
+      }
+    },
+    "bluesky_still_posted_line_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This activity is no longer Public, but your Bluesky post about it is. Sign in again to delete the post."
           }
         }
       }
@@ -13256,6 +13278,17 @@
         }
       }
     },
+    "delete_activity_message_posted_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Its Bluesky post stays on Bluesky. To delete the post from here, sign in again first."
+          }
+        }
+      }
+    },
     "delete_activity_message_with" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17564,6 +17597,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't delete activity"
+          }
+        }
+      }
+    },
+    "error_delete_bluesky_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete the Bluesky post"
           }
         }
       }

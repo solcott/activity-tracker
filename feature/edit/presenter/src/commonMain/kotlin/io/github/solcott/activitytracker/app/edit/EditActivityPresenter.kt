@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.record.ActivityTypeChoice
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
 import io.github.solcott.activitytracker.app.record.GearChoice
 import io.github.solcott.activitytracker.app.record.GearChoices
+import io.github.solcott.activitytracker.app.rememberOwnBlueskyPost
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.shownName
@@ -179,8 +180,7 @@ fun EditActivityPresenter(
     val locked = changes.isNotEmpty()
 
     // The activity's Bluesky post as this session last saw it, which the narrowing question offers to delete too.
-    val postChanges by bluesky.changes.collectAsState()
-    val post = shown?.let { bluesky.postOf(it, postChanges) }
+    val ownPost = rememberOwnBlueskyPost(shown, reload.key, bluesky)
     var deletePost by remember { mutableStateOf(false) }
 
     fun save(current: ActivityView) {
@@ -204,7 +204,7 @@ fun EditActivityPresenter(
             if (changes.any { it.part in RECORD_PARTS } || edit.clubsHidden != null) manager.edit(current, edit)
             saveVisibility(manager, current, visibility, PlacedEdits(gearEdit, crag.change, ticks.change, venue.change))
             // The athlete chose to take the Bluesky post down with the narrowing (feed/bluesky-cross-post); queued after the move.
-            if (deletePost && post != null) bluesky.delete(current.uri, post)
+            ownPost.deletable?.takeIf { deletePost }?.let { bluesky.delete(current.uri, it) }
             exclusion.save()
             navigator.pop()
         }
@@ -229,7 +229,8 @@ fun EditActivityPresenter(
         confirmDiscard = discard.confirming,
         visibility = visibility.fields,
         confirmNarrowing = visibility.confirmingNarrowing,
-        narrowingPost = visibility.confirmingNarrowing && post != null,
+        narrowingPost = visibility.confirmingNarrowing && ownPost.post != null,
+        canDeletePost = ownPost.canDelete,
         confirmCoreCharts = visibility.confirmingCoreCharts,
         leaderboardExclusion = exclusion.excluded.takeIf { shown != null },
         gear = gear.field.takeIf { shown != null },

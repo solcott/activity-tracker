@@ -361,7 +361,12 @@ object ActivityPageTexts {
             } else {
                 AppText.Plural("delete_activity_group_message", others, persistentListOf(AppText.written("$others")))
             }
-        val withPost = if (manage.blueskyPost) AppText.named("delete_activity_message_posted", message) else message
+        val withPost =
+            when {
+                !manage.blueskyPost -> message
+                manage.canDeletePost -> AppText.named("delete_activity_message_posted", message)
+                else -> AppText.named("delete_activity_message_posted_sign_in", message)
+            }
         if (!manage.otherAppCopy) return withPost
         // feed/formy-mirror: deleting it here deletes the copy another app keeps at its record key too.
         val app = manage.otherApp
@@ -373,11 +378,12 @@ object ActivityPageTexts {
 
     /**
      * The delete confirmation's buttons: Delete; or, with other recordings or members, Delete all and Delete only this one. A posted
-     * activity's (feed/bluesky-cross-post) keep its Bluesky post, and a last button deletes the post too, with the first choice's reach.
+     * activity's (feed/bluesky-cross-post) keep its Bluesky post, and a last button deletes the post too, with the first choice's reach, in
+     * a session that may.
      */
     fun deleteChoices(manage: ActivityManage): List<ActivityDeleteChoice> {
         val choices = keepPostChoices(manage)
-        if (!manage.blueskyPost) return choices
+        if (!manage.offersPostDelete) return choices
         val first = choices.first()
         return choices + ActivityDeleteChoice(AppText.named("delete_activity_and_post"), first.withRecordings, deletePost = true)
     }

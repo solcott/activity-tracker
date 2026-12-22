@@ -634,6 +634,19 @@ object ActivityDetailSamples {
                             manage = ownManage.copy(blueskyPost = true, stillPosted = "https://bsky.app/profile/did:plc:alice/post/3kpost"),
                         ),
                     ),
+                // The same in a session signed in before the app could post, which can't delete the post either.
+                "stillPostedSignIn" to
+                    state(
+                        own.copy(
+                            activity = own.activity.copy(visibility = Visibility.FOLLOWERS),
+                            manage =
+                                ownManage.copy(
+                                    blueskyPost = true,
+                                    canDeletePost = false,
+                                    stillPosted = "https://bsky.app/profile/did:plc:alice/post/3kpost",
+                                ),
+                        ),
+                    ),
                 "ownRide" to
                     state(
                         own.copy(
