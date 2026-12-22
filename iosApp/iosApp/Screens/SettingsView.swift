@@ -81,6 +81,10 @@ struct SettingsView: View {
                 summary: ClubsSettingsTexts.shared.summary(showByDefault: state.clubsShownByDefault),
                 opens: SettingsRows.clubs)
             row(
+                AiUseTexts.shared.title,
+                summary: state.aiUse,
+                opens: SettingsRows.aiUse)
+            row(
                 OrganizationSettingsTexts.shared.title,
                 summary: state.organization,
                 opens: SettingsRows.organization)
@@ -246,6 +250,7 @@ enum SettingsRows {
     static var privacyZones: any SettingsPage { SettingsPackage.PrivacyZonesScreen.shared }
     static var segmentsAndGroups: any SettingsPage { SettingsPackage.SegmentsAndGroupsScreen.shared }
     static var clubs: any SettingsPage { SettingsPackage.ClubsSettingsScreen.shared }
+    static var aiUse: any SettingsPage { SettingsPackage.AiUseScreen.shared }
     static var organization: any SettingsPage { SettingsPackage.OrganizationSettingsScreen.shared }
     static var trainingZones: any SettingsPage { SettingsPackage.TrainingZonesScreen.shared }
     static var gear: any SettingsPage { GearListScreen.shared }

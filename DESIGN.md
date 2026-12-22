@@ -434,6 +434,12 @@ Settings opens with a search field over its cards (Compose `SearchField`; iOS th
 - **How matches show:** grouped under their page's name in the list's order, each drawn as the setting itself (its strip, switch or row) from the same parts the pages use, so it can be changed in the results without opening the page, and saves, waits and fails as there. A match that is a page opens it.
 - **Nothing matches:** one line saying so, and Clear search.
 
+### AI use
+Settings → AI use (profile/ai-preference) says whether AI services may use what the athlete shares here, as a request they may honour, never a lock.
+- **The choices** sit in a card under the page's intro (its one line and More): Allow, Don't allow and No preference as described rows (`AppChoiceList`; iOS `ChoiceList`), each saved the moment it's chosen, with Saving… under them while it saves. When Advanced has set the uses apart, no row is marked and the note under them says why; the Settings row reads Mixed.
+- **Advanced** is a summary strip below, naming the same state, that opens to Training, Inference, Synthetic content and Embeddings, each a two-way segmented control (Allow / Don't allow) with its line under it, neither segment chosen while that use isn't said.
+- **Another app's account-wide preference** shows first as a notice ("Set for your whole account by another app"), naming what it says of each use, with More saying the page's choices still apply here. It is read only: the app never writes or changes it.
+
 ### Privacy zones map
 The zones as stored, on a map card: each a dashed ink circle (2px, never violet) at its stored, offset centre with its radius, its name on a surface chip at the centre, fitted to every circle whole (`ZonesMap`). Static, so a drag scrolls the page. Where no tiles load (previews, screenshots, the web) the same circles are drawn on a plain tonal ground. No zones, no map.
 

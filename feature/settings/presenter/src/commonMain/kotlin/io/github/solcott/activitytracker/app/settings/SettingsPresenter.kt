@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
+import io.github.solcott.activitytracker.data.profile.AiPreferenceRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.sensors.PairedSensors
 import io.github.solcott.activitytracker.sensors.SensorHub
@@ -37,6 +38,7 @@ fun SettingsPresenter(
     moderation: ModerationRepository,
     profiles: ProfileRepository,
     clubPrefs: ClubPrefsRepository,
+    aiPreferences: AiPreferenceRepository,
     sensorHub: SensorHub,
     pairedSensors: PairedSensors,
 ): SettingsState {
@@ -52,6 +54,8 @@ fun SettingsPresenter(
     LaunchedEffect(Unit) { runSuspendCatching { sources.segmentPrefs.refresh() } }
     val clubChoices by clubPrefs.current.collectAsState()
     LaunchedEffect(Unit) { runSuspendCatching { clubPrefs.refresh() } }
+    val aiUse by aiPreferences.current.collectAsState()
+    LaunchedEffect(Unit) { runSuspendCatching { aiPreferences.preferences() } }
     val paired by remember(pairedSensors) { pairedSensors.paired }.collectAsState(emptyList())
     // Asked once a session; an AppView that can't say leaves the entry out.
     val canModerate = rememberRetainedExtra(clearOnFailure = true) { runSuspendCatching { moderation.canModerate() }.getOrNull() } ?: false
@@ -83,6 +87,7 @@ fun SettingsPresenter(
             hidesRouteEnds = (privacySettings?.hideEndsMeters ?: 0) > 0,
             segmentMatching = segments?.isOn,
             clubsShownByDefault = clubChoices?.let { !it.hideByDefault },
+            aiUse = AiUseTexts.summary(aiUse),
             organization = profile?.let { OrganizationSettingsTexts.summary(it.organization?.kind, known = true) },
             sensors = if (sensorHub.isSupported) SensorsTexts.summary(paired) else null,
             canModerate = canModerate,

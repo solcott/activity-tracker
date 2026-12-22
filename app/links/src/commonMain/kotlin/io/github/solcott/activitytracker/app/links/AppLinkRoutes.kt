@@ -75,6 +75,7 @@ import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.app.sensors.SensorsScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
+import io.github.solcott.activitytracker.app.settings.AiUseScreen
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
@@ -439,6 +440,7 @@ object AppLinkRoutes {
             PrivacyZonesScreen -> AppLink.of(SETTINGS, PRIVACY_ZONES)
             SegmentsAndGroupsScreen -> AppLink.of(SETTINGS, SEGMENTS_AND_GROUPS)
             ClubsSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_CLUBS)
+            AiUseScreen -> AppLink.of(SETTINGS, SETTINGS_AI_USE)
             OrganizationSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_ORGANIZATION)
             is VerifiedOrganizationsScreen ->
                 screen.club?.let { AppLink.of(CLUB, it, CLUB_SETTINGS, VERIFIED) } ?: AppLink.of(SETTINGS, SETTINGS_ORGANIZATION, VERIFIED)
@@ -632,6 +634,7 @@ object AppLinkRoutes {
                 PRIVACY_ZONES -> listOf(PrivacyZonesScreen)
                 SEGMENTS_AND_GROUPS -> listOf(SegmentsAndGroupsScreen)
                 SETTINGS_CLUBS -> listOf(ClubsSettingsScreen)
+                SETTINGS_AI_USE -> listOf(AiUseScreen)
                 SETTINGS_ORGANIZATION ->
                     return when (rest.drop(1)) {
                         emptyList<String>() -> listOf(SettingsScreen, OrganizationSettingsScreen)
@@ -790,6 +793,7 @@ object AppLinkRoutes {
     private const val PRIVACY_ZONES = "privacy-zones"
     private const val SEGMENTS_AND_GROUPS = "segments-and-groups"
     private const val SETTINGS_CLUBS = "clubs"
+    private const val SETTINGS_AI_USE = "ai-use"
     private const val SETTINGS_ORGANIZATION = "organization"
 
     /** Verified organizations, under Organization settings or Manage club (clubs/delegated-verification). */

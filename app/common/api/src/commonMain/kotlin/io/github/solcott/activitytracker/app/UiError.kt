@@ -241,6 +241,9 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         SaveProfile,
         SaveZones,
         LoadPrivacyZones,
+
+        /** The athlete's AI preference records (profile/ai-preference). */
+        LoadAiUse,
         SavePrivacyZones,
         LoadGear,
 

@@ -65,6 +65,7 @@ class SettingsPresenterTest {
                 forModeration,
                 repos.profiles,
                 repos.clubPrefs,
+                repos.aiPreferences,
                 sensorHub,
                 pairedSensors,
             )

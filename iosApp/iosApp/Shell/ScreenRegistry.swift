@@ -52,6 +52,7 @@ extension ScreenRegistry {
         registry.register(ActivityDefaultsScreen.self, ActivityDefaultsState.self) { state in ActivityDefaultsView(state: state) }
         registry.register(SegmentsAndGroupsScreen.self, SegmentsAndGroupsState.self) { state in SegmentsAndGroupsView(state: state) }
         registry.register(ClubsSettingsScreen.self, ClubsSettingsState.self) { state in ClubsSettingsView(state: state) }
+        registry.register(AiUseScreen.self, AiUseState.self) { state in AiUseView(state: state) }
         registry.register(OrganizationSettingsScreen.self, OrganizationSettingsState.self) { state in OrganizationSettingsView(state: state)
         }
         registry.register(VerifiedOrganizationsScreen.self, VerifiedOrganizationsState.self) { state in

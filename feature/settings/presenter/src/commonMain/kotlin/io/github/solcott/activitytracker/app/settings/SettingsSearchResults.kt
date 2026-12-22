@@ -343,6 +343,7 @@ internal fun pageOf(key: String): SettingsPage? =
         Keys.PRIVACY_ZONES -> PrivacyZonesScreen
         Keys.SEGMENTS -> SegmentsAndGroupsScreen
         Keys.CLUBS -> ClubsSettingsScreen
+        Keys.AI_USE -> AiUseScreen
         Keys.TRAINING_ZONES,
         Keys.HEART_RATE_ZONES,
         Keys.POWER_ZONES,

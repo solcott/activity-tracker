@@ -1475,6 +1475,270 @@
         }
       }
     },
+    "ai_use_advanced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        }
+      }
+    },
+    "ai_use_allow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        }
+      }
+    },
+    "ai_use_allow_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI services may use what you share here."
+          }
+        }
+      }
+    },
+    "ai_use_deny" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't allow"
+          }
+        }
+      }
+    },
+    "ai_use_deny_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask AI services not to use what you share here."
+          }
+        }
+      }
+    },
+    "ai_use_embedding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embeddings"
+          }
+        }
+      }
+    },
+    "ai_use_embedding_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indexing it for AI search."
+          }
+        }
+      }
+    },
+    "ai_use_inference" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inference"
+          }
+        }
+      }
+    },
+    "ai_use_inference_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI reading it to answer a question or do a task."
+          }
+        }
+      }
+    },
+    "ai_use_intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say whether AI may use what you share publicly here."
+          }
+        }
+      }
+    },
+    "ai_use_intro_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your choice is saved publicly in your account for your activities, posts, comments, segments, trail and site reports, routes, gear and goals. It is a request that AI services may honour, not a lock: anything public can still be read by anyone."
+          }
+        }
+      }
+    },
+    "ai_use_mixed_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced sets your uses differently, so no choice is marked."
+          }
+        }
+      }
+    },
+    "ai_use_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No preference"
+          }
+        }
+      }
+    },
+    "ai_use_none_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say nothing, and leave it to each service."
+          }
+        }
+      }
+    },
+    "ai_use_notice_allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ allowed"
+          }
+        }
+      }
+    },
+    "ai_use_notice_denied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ not allowed"
+          }
+        }
+      }
+    },
+    "ai_use_notice_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app saved this for everything in your account. Your choices here still apply to what you share in this app. Change the account-wide one in the app that set it."
+          }
+        }
+      }
+    },
+    "ai_use_notice_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set for your whole account by another app"
+          }
+        }
+      }
+    },
+    "ai_use_segment_allow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        }
+      }
+    },
+    "ai_use_segment_deny" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't allow"
+          }
+        }
+      }
+    },
+    "ai_use_synthetic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synthetic content"
+          }
+        }
+      }
+    },
+    "ai_use_synthetic_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making new content from it."
+          }
+        }
+      }
+    },
+    "ai_use_training" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training"
+          }
+        }
+      }
+    },
+    "ai_use_training_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teaching AI models with it."
+          }
+        }
+      }
+    },
     "amenity_detail_hours" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17355,6 +17619,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load activity invites"
+          }
+        }
+      }
+    },
+    "error_load_ai_use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load your AI preference"
           }
         }
       }
@@ -42780,6 +43055,61 @@
         }
       }
     },
+    "settings_ai_summary_allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed"
+          }
+        }
+      }
+    },
+    "settings_ai_summary_mixed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed"
+          }
+        }
+      }
+    },
+    "settings_ai_summary_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No preference"
+          }
+        }
+      }
+    },
+    "settings_ai_summary_not_allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not allowed"
+          }
+        }
+      }
+    },
+    "settings_ai_use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI use"
+          }
+        }
+      }
+    },
     "settings_blocked_accounts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43381,6 +43711,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "handle DID server sign-in profile"
+          }
+        }
+      }
+    },
+    "settings_search_ai_use_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "artificial intelligence training machine learning LLM data"
           }
         }
       }

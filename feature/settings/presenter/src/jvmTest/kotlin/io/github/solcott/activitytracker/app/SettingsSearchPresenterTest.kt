@@ -49,6 +49,7 @@ class SettingsSearchPresenterTest {
                 moderation,
                 repos.profiles,
                 repos.clubPrefs,
+                repos.aiPreferences,
                 sensorHub,
                 pairedSensors,
             )

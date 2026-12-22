@@ -64,6 +64,7 @@ import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.app.sensors.SensorsScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
+import io.github.solcott.activitytracker.app.settings.AiUseScreen
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
@@ -198,6 +199,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(PrivacyZonesScreen, "/settings/privacy-zones"),
             LinkSample(SegmentsAndGroupsScreen, "/settings/segments-and-groups"),
             LinkSample(ClubsSettingsScreen, "/settings/clubs"),
+            LinkSample(AiUseScreen, "/settings/ai-use"),
             LinkSample(OrganizationSettingsScreen, "/settings/organization"),
             LinkSample(VerifiedOrganizationsScreen(), "/settings/organization/verified"),
             LinkSample(VerifiedOrganizationsScreen("did:plc:club"), "/club/did:plc:club/settings/verified"),

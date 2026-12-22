@@ -41,6 +41,18 @@ struct SettingsPagesSnapshotTests {
     }
 
     @Test(arguments: ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
+    func aiUse(sample: String) throws {
+        let state = try #require(Samples.aiUse[sample])
+        assertAppSnapshot(of: NavigationStack { AiUseView(state: state) }, named: sample)
+    }
+
+    @Test(arguments: ["noPreference", "allowed", "mixed", "accountWide", "saving", "saveFailed"])
+    func aiUseVariants(sample: String) throws {
+        let state = try #require(Samples.aiUseVariants[sample])
+        assertAppSnapshot(of: NavigationStack { AiUseView(state: state) }, named: sample)
+    }
+
+    @Test(arguments: ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
     func organizationSettings(sample: String) throws {
         let state = try #require(Samples.organizationSettings[sample])
         assertAppSnapshot(of: NavigationStack { OrganizationSettingsView(state: state) }, named: sample)
@@ -67,6 +79,8 @@ struct SettingsPagesSnapshotTests {
             Set(Samples.clubsSettingsVariants.keys) == [
                 "noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "saveWaiting", "signInAgain",
             ])
+        #expect(Set(Samples.aiUse.keys) == ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
+        #expect(Set(Samples.aiUseVariants.keys) == ["noPreference", "allowed", "mixed", "accountWide", "saving", "saveFailed"])
         #expect(Set(Samples.organizationSettings.keys) == ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
         #expect(
             Set(Samples.organizationSettingsVariants.keys) == [

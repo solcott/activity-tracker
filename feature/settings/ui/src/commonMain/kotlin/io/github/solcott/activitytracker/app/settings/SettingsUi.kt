@@ -172,6 +172,13 @@ private fun SettingsList(state: SettingsState) {
         )
         AppStripDivider()
         PageRow(
+            AiUseTexts.title.string(),
+            state.aiUse?.string(),
+            { open(AiUseScreen) },
+            selected = pane.marks(AiUseScreen),
+        )
+        AppStripDivider()
+        PageRow(
             OrganizationSettingsTexts.title.string(),
             state.organization?.string(),
             { open(OrganizationSettingsScreen) },

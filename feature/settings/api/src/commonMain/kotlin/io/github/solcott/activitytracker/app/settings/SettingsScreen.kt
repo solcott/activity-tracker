@@ -39,6 +39,8 @@ data class SettingsState(
     val segmentMatching: Boolean? = null,
     /** Whether new activities start shown in club feeds (clubs/club-feed); null while it's unknown (not read yet, or unreadable). */
     val clubsShownByDefault: Boolean? = null,
+    /** AI use's row summary (profile/ai-preference): Allowed, Not allowed, Mixed or No preference; null until read. */
+    val aiUse: AppText? = null,
     /** Organization's row summary (clubs/organization-accounts): its kind, or "Not an organization"; null until the profile is read. */
     val organization: AppText? = null,
     /**
