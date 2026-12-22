@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The athlete's choice to be shown on one race's results (segments/race-boards). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo: whether someone raced is private until they choose to be listed. Turning the choice off deletes it. The AppView indexes it from self only, keeps one per athlete and race, uses it only to filter race boards, and serves it only to the athlete as their own choice.",
+      "description": "The athlete's choice to be shown on one race's results (segments/race-boards). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo: whether someone raced is private until they choose to be listed. Turning the choice off deletes it. The AppView indexes it from self only, keeps one per athlete and race, uses it only to filter race boards, and serves it only to the athlete as their own choice. Reuse: keep ours; no community or Bluesky lexicon holds this setting, which lives only in the athlete's space.",
       "key": "tid",
       "record": {
         "type": "object",

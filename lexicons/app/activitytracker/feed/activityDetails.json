@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "An activity's summary fields whose detail category (start time, heart rate, power, pace/speed, calories, map, cadence, gear, ticks) the athlete made narrower than the activity. Its rkey is its activity's. It is stored only in the athlete's app.activitytracker.space.athlete space for that category's tier (followers, mutuals or self), at most one per tier, and never in the repo: the AppView ignores a copy in a repo. Where it's stored is its only visibility. Its fields have the same names and units as on app.activitytracker.feed.activity, which leaves them out; a viewer admitted to this tier gets them on top of the activity's.",
+      "description": "An activity's summary fields whose detail category (start time, heart rate, power, pace/speed, calories, map, cadence, gear, ticks) the athlete made narrower than the activity. Its rkey is its activity's. It is stored only in the athlete's app.activitytracker.space.athlete space for that category's tier (followers, mutuals or self), at most one per tier, and never in the repo: the AppView ignores a copy in a repo. Where it's stored is its only visibility. Its fields have the same names and units as on app.activitytracker.feed.activity, which leaves them out; a viewer admitted to this tier gets them on top of the activity's. Reuse: keep ours, weighed against space.for-my.activity (which the app mirrors Public activities to, feed/formy-mirror) and the single-app fitness lexicons (fit.jogga, social.pace, world.treeline, app.attrails, app.fitsky), which it doesn't follow; none has visibility tiers, detail categories or streams.",
       "key": "tid",
       "record": {
         "type": "object",

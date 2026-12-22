@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The places an athlete hides from their routes, and how much of every route's start and end they hide. Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo; the AppView ignores it. Clients trim every activity's polyline by it before writing, at every visibility. No record means no zones and nothing hidden.",
+      "description": "The places an athlete hides from their routes, and how much of every route's start and end they hide. Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo; the AppView ignores it. Clients trim every activity's polyline by it before writing, at every visibility. No record means no zones and nothing hidden. Reuse: keep ours; no community or Bluesky lexicon holds this setting, which lives only in the athlete's space.",
       "key": "literal:self",
       "record": {
         "type": "object",

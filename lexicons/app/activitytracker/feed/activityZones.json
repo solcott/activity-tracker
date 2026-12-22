@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The athlete's heart rate and power zones for an activity, so its time in zone doesn't change with later thresholds, and the activity's training load. Its rkey is its activity's. Zone bounds and training load reveal training thresholds, so it is stored at the narrowest of the activity's heart rate visibility, its power visibility and the athlete's training visibility: in the athlete's repo when all three are public, otherwise in their app.activitytracker.space.athlete space for that tier. Where it's stored is its only visibility. The AppView serves it only to the viewers its place allows.",
+      "description": "The athlete's heart rate and power zones for an activity, so its time in zone doesn't change with later thresholds, and the activity's training load. Its rkey is its activity's. Zone bounds and training load reveal training thresholds, so it is stored at the narrowest of the activity's heart rate visibility, its power visibility and the athlete's training visibility: in the athlete's repo when all three are public, otherwise in their app.activitytracker.space.athlete space for that tier. Where it's stored is its only visibility. The AppView serves it only to the viewers its place allows. Reuse: keep ours, weighed against space.for-my.activity (which the app mirrors Public activities to, feed/formy-mirror) and the single-app fitness lexicons (fit.jogga, social.pace, world.treeline, app.attrails, app.fitsky), which it doesn't follow; none has visibility tiers, detail categories or streams.",
       "key": "tid",
       "record": {
         "type": "object",

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "An athlete's approval of one follower, which lets that account's follow count while the athlete's followPolicy is approve. Public, like every record. Its rkey is the subject's DID, so an athlete has at most one approval per follower; the AppView ignores an approval stored under any other rkey. Deleting it removes the follower.",
+      "description": "An athlete's approval of one follower, which lets that account's follow count while the athlete's followPolicy is approve. Public, like every record. Its rkey is the subject's DID, so an athlete has at most one approval per follower; the AppView ignores an approval stored under any other rkey. Deleting it removes the follower. Reuse: keep ours, weighed against app.bsky.graph.follow; follows of private athletes need approval, and following someone on Bluesky isn't following their training.",
       "key": "any",
       "record": {
         "type": "object",

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A climbing route or boulder problem under its crag (climbing/route-records). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when its crag is an indexed feed.site of kind crag, its name is valid, its grade, length and pitches are in range and its source is known, and derives its status (proposed, active, duplicate or archived), never reading one from the record. The segment importer's routes are keyed osm-<type>-<id>; athletes' by TID.",
+      "description": "A climbing route or boulder problem under its crag (climbing/route-records). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when its crag is an indexed feed.site of kind crag, its name is valid, its grade, length and pitches are in range and its source is known, and derives its status (proposed, active, duplicate or archived), never reading one from the record. The segment importer's routes are keyed osm-<type>-<id>; athletes' by TID. Reuse: keep ours; no community lexicon covers climbing routes.",
       "key": "any",
       "record": {
         "type": "object",

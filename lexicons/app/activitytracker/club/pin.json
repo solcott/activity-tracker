@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A thread pinned by the club (clubs/club-discussions), written as the club by an owner or admin with its group session into the club's own copy of its app.activitytracker.space.clubDiscussion space. Pinned threads lead the club's Discussions. The AppView indexes it only from the club's own copy, and counts only the latest pin per subject; unpinning deletes it.",
+      "description": "A thread pinned by the club (clubs/club-discussions), written as the club by an owner or admin with its group session into the club's own copy of its app.activitytracker.space.clubDiscussion space. Pinned threads lead the club's Discussions. The AppView indexes it only from the club's own copy, and counts only the latest pin per subject; unpinning deletes it. Reuse: keep ours; no community lexicon covers it, and it lives in the club's space.",
       "key": "tid",
       "record": {
         "type": "object",

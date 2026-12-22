@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "Whether the athlete's activities show in club feeds (clubs/club-feed), whether they're listed in club stats (clubs/club-stats), and in which clubs non-members may see them (clubs/club-membership). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means the defaults: shown in every club's feed, listed in every club's stats, and shown to no non-member. The AppView indexes it from self, never serves it, and uses it only to leave the athlete out of club feeds and club stats and to list them to non-members of clubs that show their members.",
+      "description": "Whether the athlete's activities show in club feeds (clubs/club-feed), whether they're listed in club stats (clubs/club-stats), and in which clubs non-members may see them (clubs/club-membership). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means the defaults: shown in every club's feed, listed in every club's stats, and shown to no non-member. The AppView indexes it from self, never serves it, and uses it only to leave the athlete out of club feeds and club stats and to list them to non-members of clubs that show their members. Reuse: keep ours; no community or Bluesky lexicon holds this setting, which lives only in the athlete's space.",
       "key": "literal:self",
       "record": {
         "type": "object",

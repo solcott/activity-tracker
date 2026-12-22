@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "What a crag or water spot is like now, from someone who was just there (sites/crags, sites/water-spots): condition tags, a water temperature on a spot, a short note and photos. Public: stored only in the author's repo, never in a space, and names its author. The AppView accepts a new one only while the site is an active crag, surf spot or swim spot, from an athlete with a visit to it from an activity that started in the 30 days (a crag) or 24 hours (a spot) before it was indexed, at most 5 per author and site in a UTC day, and only when it holds a tag the kind keeps, a water temperature on a spot, or a photo. A rewrite keeps its first indexing time.",
+      "description": "What a crag or water spot is like now, from someone who was just there (sites/crags, sites/water-spots): condition tags, a water temperature on a spot, a short note and photos. Public: stored only in the author's repo, never in a space, and names its author. The AppView accepts a new one only while the site is an active crag, surf spot or swim spot, from an athlete with a visit to it from an activity that started in the 30 days (a crag) or 24 hours (a spot) before it was indexed, at most 5 per author and site in a UTC day, and only when it holds a tag the kind keeps, a water temperature on a spot, or a photo. A rewrite keeps its first indexing time. Reuse: keep ours; no community lexicon covers it (community.lexicon.rating.* is proposed, to revisit when merged).",
       "key": "tid",
       "record": {
         "type": "object",

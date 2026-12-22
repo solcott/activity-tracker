@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A goal the club sets for its members' counted activities over one span (goals/club-goals), written as the club by its owners or admins in its app.activitytracker.space.club space. Progress is the club's stats totals over the span, which the AppView serves.",
+      "description": "A goal the club sets for its members' counted activities over one span (goals/club-goals), written as the club by its owners or admins in its app.activitytracker.space.club space. Progress is the club's stats totals over the span, which the AppView serves. Reuse: keep ours; no community lexicon covers it, and it lives in the club's space.",
       "key": "tid",
       "record": {
         "type": "object",

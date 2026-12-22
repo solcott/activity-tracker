@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The athlete's segment matching and leaderboard settings. Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means the athlete was never asked, and matching is off. While matching is on, clients write an app.activitytracker.feed.segmentTrack for each activity with a track; when it goes off they delete them all. The AppView indexes it from self, never serves it, and drops the athlete's segment tracks when it says off.",
+      "description": "The athlete's segment matching and leaderboard settings. Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means the athlete was never asked, and matching is off. While matching is on, clients write an app.activitytracker.feed.segmentTrack for each activity with a track; when it goes off they delete them all. The AppView indexes it from self, never serves it, and drops the athlete's segment tracks when it says off. Reuse: keep ours; no community or Bluesky lexicon holds this setting, which lives only in the athlete's space.",
       "key": "literal:self",
       "record": {
         "type": "object",

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A post in the feed (feed/posts). A Public post is stored in its author's repo, a Followers or Mutuals one in their app.activitytracker.space.athlete space for that tier; the AppView ignores one in self or interactions. The AppView accepts a post whose embed is a #proposal naming a feed.segmentNameProposal in the author's own repo with the post's record key, served only while that proposal is indexed, or a #quote of another feed.post with non-blank text (feed/quote-posts), served only to viewers who may also see the quoted post while it is served. Clients write one only by sharing a name proposal or by quoting a post.",
+      "description": "A post in the feed (feed/posts). A Public post is stored in its author's repo, a Followers or Mutuals one in their app.activitytracker.space.athlete space for that tier; the AppView ignores one in self or interactions. The AppView accepts a post whose embed is a #proposal naming a feed.segmentNameProposal in the author's own repo with the post's record key, served only while that proposal is indexed, or a #quote of another feed.post with non-blank text (feed/quote-posts), served only to viewers who may also see the quoted post while it is served. Clients write one only by sharing a name proposal or by quoting a post. Reuse: keep ours, weighed against app.bsky.feed.post; non-public ones live in the athlete's tier spaces, which Bluesky's records can't.",
       "key": "tid",
       "record": {
         "type": "object",

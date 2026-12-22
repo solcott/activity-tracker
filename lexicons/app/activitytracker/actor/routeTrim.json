@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "Which app.activitytracker.actor.privacyZones save every one of the athlete's activity polylines has been trimmed by and sent, and at which polyline detail they were built. A client whose zones revision differs, or whose polyline detail is newer than lineVersion, rebuilds the athlete's polylines from their tracks, then writes this. Lives only in the athlete's self space, never in the repo; the AppView ignores it. Kept apart from privacyZones so finishing a re-trim never overwrites a zone saved meanwhile.",
+      "description": "Which app.activitytracker.actor.privacyZones save every one of the athlete's activity polylines has been trimmed by and sent, and at which polyline detail they were built. A client whose zones revision differs, or whose polyline detail is newer than lineVersion, rebuilds the athlete's polylines from their tracks, then writes this. Lives only in the athlete's self space, never in the repo; the AppView ignores it. Kept apart from privacyZones so finishing a re-trim never overwrites a zone saved meanwhile. Reuse: keep ours; no community or Bluesky lexicon holds this setting, which lives only in the athlete's space.",
       "key": "literal:self",
       "record": {
         "type": "object",

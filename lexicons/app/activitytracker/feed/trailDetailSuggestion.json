@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A suggested value for one trail detail of a segment (segments/trail-detail-suggestions). Public: stored only in the author's repo, never in a space, and names its author. The AppView accepts it only from an athlete with efforts on the segment on enough distinct dates, while the segment is active and not a lift, when the value is new and the detail is outside its cooldown, and only one open suggestion per athlete per segment and detail. Rewriting an open suggestion with a different value clears its votes; a rewrite of a closed one is ignored.",
+      "description": "A suggested value for one trail detail of a segment (segments/trail-detail-suggestions). Public: stored only in the author's repo, never in a space, and names its author. The AppView accepts it only from an athlete with efforts on the segment on enough distinct dates, while the segment is active and not a lift, when the value is new and the detail is outside its cooldown, and only one open suggestion per athlete per segment and detail. Rewriting an open suggestion with a different value clears its votes; a rewrite of a closed one is ignored. Reuse: keep ours; no community or Bluesky lexicon covers it.",
       "key": "tid",
       "record": {
         "type": "object",

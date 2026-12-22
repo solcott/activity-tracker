@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A verifier vouches for an organization it knows (clubs/delegated-verification): a league for its teams, a governing body for its leagues. Public, like every repo record, and only ever about an organization, never an athlete. Keyed by the subject's DID, so there is one per pair and vouching again replaces it. It counts only while the AppView trusts its verifier for its kind and the subject still has the handle, name and kind written here. Deleting it ends the vouch. It grants nothing.",
+      "description": "A verifier vouches for an organization it knows (clubs/delegated-verification): a league for its teams, a governing body for its leagues. Public, like every repo record, and only ever about an organization, never an athlete. Keyed by the subject's DID, so there is one per pair and vouching again replaces it. It counts only while the AppView trusts its verifier for its kind and the subject still has the handle, name and kind written here. Deleting it ends the vouch. It grants nothing. Reuse: keep ours, weighed against app.bsky.graph.verification; a vouch is scoped (kinds, region, delegation) and only between organizations, which a Bluesky verification can't say.",
       "key": "any",
       "record": {
         "type": "object",

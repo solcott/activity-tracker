@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A follow of another athlete.",
+      "description": "A follow of another athlete. Reuse: keep ours, weighed against app.bsky.graph.follow; follows of private athletes need approval, and following someone on Bluesky isn't following their training.",
       "key": "tid",
       "record": {
         "type": "object",

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "Declares that the account is an organization (clubs/organization-accounts): a trail organization, a land manager, a league or a team that uses its own account rather than a club. Public, like every repo record, so its contact must be the organization's, never a person's private one. Deleting it ends the declaration. Naming a club links them only while that club's club.profile names this account back.",
+      "description": "Declares that the account is an organization (clubs/organization-accounts): a trail organization, a land manager, a league or a team that uses its own account rather than a club. Public, like every repo record, so its contact must be the organization's, never a person's private one. Deleting it ends the declaration. Naming a club links them only while that club's club.profile names this account back. Reuse: keep ours; no community lexicon declares an organization account, and app.bsky.graph.verification vouches for who an account is, not what kind it is.",
       "key": "literal:self",
       "record": {
         "type": "object",

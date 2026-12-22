@@ -257,6 +257,7 @@
         "endsAt": { "type": "string", "format": "datetime" },
         "status": { "type": "string", "knownValues": ["community.lexicon.calendar.event#scheduled", "community.lexicon.calendar.event#rescheduled", "community.lexicon.calendar.event#cancelled", "community.lexicon.calendar.event#planned", "community.lexicon.calendar.event#postponed"], "description": "The record's status; rescheduled shows as Time changed. A client reads an unknown value as scheduled." },
         "meetingPoint": { "type": "ref", "ref": "#meetingPoint" },
+        "place": { "type": "string", "maxLength": 1000, "maxGraphemes": 200, "description": "The first address or place another calendar app set on the event, as one line (an address's name, street, locality and region; a place's name). Locations with no readable name (Foursquare, H3) are kept on the record but not served." },
         "kind": { "type": "string", "knownValues": ["workout", "workday", "social"], "description": "From the event's details; workout when it has none." },
         "sportGroup": { "type": "string", "description": "From the event's details." },
         "route": { "type": "ref", "ref": "#eventRoute" },

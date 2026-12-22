@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The visibilities an athlete's new activities and their detail categories start with. Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. The activity defaults to public when the record or visibility is absent, and a category with no default starts at the activity's, except gear, which starts at self. A reader ignores a chartsVisibility left by older clients.",
+      "description": "The visibilities an athlete's new activities and their detail categories start with. Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. The activity defaults to public when the record or visibility is absent, and a category with no default starts at the activity's, except gear, which starts at self. A reader ignores a chartsVisibility left by older clients. Reuse: keep ours; no community or Bluesky lexicon holds this setting, which lives only in the athlete's space.",
       "key": "literal:self",
       "record": {
         "type": "object",

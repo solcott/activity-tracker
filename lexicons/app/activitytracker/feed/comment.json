@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A comment on an activity, a post (app.activitytracker.feed.post) or a club discussion thread (app.activitytracker.club.thread), told apart by the subject's collection, or a reply to one of its comments. A comment on a thread is stored in the commenter's copy of the club's app.activitytracker.space.clubDiscussion space, carries no audience, and is shown to whoever may read the club's discussions (clubs/club-discussions).",
+      "description": "A comment on an activity, a post (app.activitytracker.feed.post) or a club discussion thread (app.activitytracker.club.thread), told apart by the subject's collection, or a reply to one of its comments. A comment on a thread is stored in the commenter's copy of the club's app.activitytracker.space.clubDiscussion space, carries no audience, and is shown to whoever may read the club's discussions (clubs/club-discussions). Reuse: keep ours, weighed against app.bsky.feed.post (a reply); non-public ones live in the athlete's tier spaces, which Bluesky's records can't.",
       "key": "tid",
       "record": {
         "type": "object",

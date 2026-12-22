@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "An organization club's application to look after trails (clubs/trail-stewards), written as the club by an owner or admin into its app.activitytracker.space.club space, so it is as readable as the club's page. The AppView lists it for operators, who approve, narrow or reject it; an approval is the AppView's own state, never written here. Rewriting it applies again.",
+      "description": "An organization club's application to look after trails (clubs/trail-stewards), written as the club by an owner or admin into its app.activitytracker.space.club space, so it is as readable as the club's page. The AppView lists it for operators, who approve, narrow or reject it; an approval is the AppView's own state, never written here. Rewriting it applies again. Reuse: keep ours; no community lexicon covers it, and it lives in the club's space.",
       "key": "literal:self",
       "record": {
         "type": "object",

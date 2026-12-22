@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The athlete's private note on a goal's latest pause, such as Shoulder (goals/goal-pauses). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), keyed by the goal's rkey, whatever the goal's own visibility. The AppView indexes it from self only and serves it only to the athlete.",
+      "description": "The athlete's private note on a goal's latest pause, such as Shoulder (goals/goal-pauses). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), keyed by the goal's rkey, whatever the goal's own visibility. The AppView indexes it from self only and serves it only to the athlete. Reuse: keep ours; no community or Bluesky lexicon holds this setting, which lives only in the athlete's space.",
       "key": "any",
       "record": {
         "type": "object",

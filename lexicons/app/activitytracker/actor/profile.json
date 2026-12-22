@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "Athlete profile. Exactly one per repo.",
+      "description": "Athlete profile. Exactly one per repo. Reuse: keep ours, weighed against app.bsky.actor.profile; it holds the athlete's sports and athletic details, while name, bio and photo start from their Bluesky profile.",
       "key": "literal:self",
       "record": {
         "type": "object",

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "An athlete's block of one account. Lives only in the athlete's app.activitytracker.space.athlete interactions space, never in the public repo, so only the athlete and the AppView know of it. While it exists, neither account sees the other's activities, likes, comments or profile in this app, and follows between them don't count. The AppView also honors app.bsky.graph.block records in the athlete's repo the same way. Its rkey is the subject's DID; the AppView ignores a block stored under any other rkey.",
+      "description": "An athlete's block of one account. Lives only in the athlete's app.activitytracker.space.athlete interactions space, never in the public repo, so only the athlete and the AppView know of it. While it exists, neither account sees the other's activities, likes, comments or profile in this app, and follows between them don't count. The AppView also honors app.bsky.graph.block records in the athlete's repo the same way. Its rkey is the subject's DID; the AppView ignores a block stored under any other rkey. Reuse: keep ours, weighed against app.bsky.graph.block; it lives in the interactions space, where only the athlete and the AppView see it, and Bluesky's blocks are honoured besides.",
       "key": "any",
       "record": {
         "type": "object",

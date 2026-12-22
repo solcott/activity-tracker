@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A copy of an activity's track for segment matching and grouping, written only while the athlete's app.activitytracker.actor.segmentPrefs says matching is on or their app.activitytracker.actor.groupPrefs isn't off. Its rkey is its activity's. It leaves out every point inside the athlete's privacy zones or within their hide-start/end distance, as separate pieces never joined across what was left out, and holds no wall-clock time. Stored only in the athlete's app.activitytracker.space.athlete self space, whatever the activity's visibility, never in the repo. Only the athlete and the AppView read it: the AppView indexes it from self, uses it for each purpose only while that purpose is on, drops it when both go off, and never serves it.",
+      "description": "A copy of an activity's track for segment matching and grouping, written only while the athlete's app.activitytracker.actor.segmentPrefs says matching is on or their app.activitytracker.actor.groupPrefs isn't off. Its rkey is its activity's. It leaves out every point inside the athlete's privacy zones or within their hide-start/end distance, as separate pieces never joined across what was left out, and holds no wall-clock time. Stored only in the athlete's app.activitytracker.space.athlete self space, whatever the activity's visibility, never in the repo. Only the athlete and the AppView read it: the AppView indexes it from self, uses it for each purpose only while that purpose is on, drops it when both go off, and never serves it. Reuse: keep ours; no community lexicon covers it, and world.treeline.segment.record is one app's lexicon the app doesn't follow.",
       "key": "tid",
       "record": {
         "type": "object",

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The recording device and the sensors an imported activity's file names, with the identifiers that tell one device from another across activities. Its rkey is its activity's. It holds serial numbers, so it is stored only in the athlete's app.activitytracker.space.athlete self space, whatever the activity's visibility, and never in the repo. Only the athlete reads it: the AppView neither indexes nor serves it.",
+      "description": "The recording device and the sensors an imported activity's file names, with the identifiers that tell one device from another across activities. Its rkey is its activity's. It holds serial numbers, so it is stored only in the athlete's app.activitytracker.space.athlete self space, whatever the activity's visibility, and never in the repo. Only the athlete reads it: the AppView neither indexes nor serves it. Reuse: keep ours, weighed against space.for-my.activity (which the app mirrors Public activities to, feed/formy-mirror) and the single-app fitness lexicons (fit.jogga, social.pace, world.treeline, app.attrails, app.fitsky), which it doesn't follow; none has visibility tiers, detail categories or streams.",
       "key": "tid",
       "record": {
         "type": "object",

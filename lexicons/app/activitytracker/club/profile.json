@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A club's sports, home, cover and kind, written as the club in its app.activitytracker.space.club space. Its name, description, avatar and website are its org.atgrp.about.",
+      "description": "A club's sports, home, cover and kind, written as the club in its app.activitytracker.space.club space. Its name, description, avatar and website are its org.atgrp.about. Reuse: extend org.atgrp.about; the club's name, description and avatar are the group's, and this record adds only its sports, home, cover and kind.",
       "key": "literal:self",
       "record": {
         "type": "object",

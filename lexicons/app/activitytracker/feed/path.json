@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A trail or a road that segments lie on (segments/segment-paths): public, published only by the segment importer, and indexed only from its repo. Pure grouping: the AppView works out which segments lie on it from their lines and from the segments it names (its sections and segments), and lying on a path changes nothing about a segment. Not bound by segment lengths. Keyed by the importer's stable path id.",
+      "description": "A trail or a road that segments lie on (segments/segment-paths): public, published only by the segment importer, and indexed only from its repo. Pure grouping: the AppView works out which segments lie on it from their lines and from the segments it names (its sections and segments), and lying on a path changes nothing about a segment. Not bound by segment lengths. Keyed by the importer's stable path id. Reuse: keep ours; no community lexicon covers it, and world.treeline.segment.record is one app's lexicon the app doesn't follow.",
       "key": "any",
       "record": {
         "type": "object",

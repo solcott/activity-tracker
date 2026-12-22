@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A thread in a club's discussions (clubs/club-discussions), written by a member into their own copy of the club's app.activitytracker.space.clubDiscussion space, never their repo. Its URI is repo-style (at://<author>/app.activitytracker.club.thread/<rkey>), which feed.comment, feed.like and club.pin name. The AppView ignores one in a repo or any other space, one with an empty or overlong title or an overlong text, one from an author who has never been a member of the club, and the 11th and later from one author in one club in a UTC day.",
+      "description": "A thread in a club's discussions (clubs/club-discussions), written by a member into their own copy of the club's app.activitytracker.space.clubDiscussion space, never their repo. Its URI is repo-style (at://<author>/app.activitytracker.club.thread/<rkey>), which feed.comment, feed.like and club.pin name. The AppView ignores one in a repo or any other space, one with an empty or overlong title or an overlong text, one from an author who has never been a member of the club, and the 11th and later from one author in one club in a UTC day. Reuse: keep ours, weighed against app.bsky.feed.post; a thread lives in the club's space, which Bluesky's posts can't.",
       "key": "tid",
       "record": {
         "type": "object",
