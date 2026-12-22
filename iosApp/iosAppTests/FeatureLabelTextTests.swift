@@ -45,7 +45,7 @@ struct FeatureLabelTextTests {
         func manage(copy: Bool, app: String?) -> ActivityManage {
             ActivityManage(
                 otherRecordings: 0, canUngroup: false, members: 0, canCombine: false, busy: false, error: nil, otherAppCopy: copy,
-                otherApp: app)
+                otherApp: app, blueskyPost: false, stillPosted: nil)
         }
         let plain = read(ActivityPageTexts.shared.deleteMessage(manage: manage(copy: false, app: nil)))
         #expect(plain == "Its likes and comments go with it. This can't be undone.")

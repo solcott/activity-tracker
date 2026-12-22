@@ -961,6 +961,14 @@ typealias SharedActivityScreen = DetailPackage.SharedActivityScreen
 typealias ActivityDetailState = DetailPackage.ActivityDetailState
 typealias ActivityDetailPage = DetailPackage.ActivityDetailPage
 typealias ActivityDetailEvent = DetailPackage.ActivityDetailEvent
+// The Bluesky composer (feed/bluesky-cross-post): the sheet's sub-screen and its words.
+typealias BlueskyComposeScreen = DetailPackage.BlueskyComposeScreen
+typealias BlueskyComposeState = DetailPackage.BlueskyComposeState
+typealias BlueskyComposeEvent = DetailPackage.BlueskyComposeEvent
+typealias BlueskyComposeOuterEvent = DetailPackage.BlueskyComposeOuterEvent
+typealias BlueskyComposeTexts = DetailPackage.BlueskyComposeTexts
+typealias BlueskyPostRow = DetailPackage.BlueskyPostRow
+typealias BlueskyCardPreview = DetailPackage.BlueskyCardPreview
 typealias ActivityPageContent = DetailPackage.ActivityPageContent
 typealias ActivityPageTexts = DetailPackage.ActivityPageTexts
 typealias SitesReachedTexts = DetailPackage.SitesReachedTexts

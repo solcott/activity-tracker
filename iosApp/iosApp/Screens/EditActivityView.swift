@@ -38,9 +38,14 @@ struct EditActivityView: View {
             isPresented: .shown(state.confirmNarrowing) { send(EditActivityEvent.CancelNarrowing.shared) }
         ) {
             Button(.activityVisibilityNarrowingConfirm) { send(EditActivityEvent.ConfirmNarrowing.shared) }
+            if state.narrowingPost {
+                Button(.activityVisibilityNarrowingDeletePost, role: .destructive) {
+                    send(EditActivityEvent.ConfirmNarrowingDeletingPost.shared)
+                }
+            }
             Button(.actionCancel, role: .cancel) {}
         } message: {
-            Text(.activityVisibilityNarrowingBody)
+            Text(EditActivityTexts.shared.narrowingBody(posted: state.narrowingPost))
         }
         .alert(
             Text(.coreChartsWideningTitle),

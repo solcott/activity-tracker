@@ -14,3 +14,28 @@ struct ShareLinkButton: View {
         }
     }
 }
+
+/// Share as a menu (ui/share-link), for a page with more to do under it: the share row first, which opens the system share sheet, then
+/// `more`. With no link the menu holds `more` alone.
+struct ShareLinkMenu<More: View>: View {
+    let link: String?
+    @ViewBuilder let more: More
+
+    var body: some View {
+        Menu {
+            if let link, let url = URL(string: link) {
+                ShareLink(item: url) {
+                    Label {
+                        Text(ShareTexts.shared.share)
+                    } icon: {
+                        Image(AppIcon.share)
+                    }
+                }
+            }
+            more
+        } label: {
+            AppIconLabel(.share)
+        }
+        .accessibilityLabel(Text(ShareTexts.shared.menuLabel))
+    }
+}

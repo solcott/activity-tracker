@@ -17,6 +17,10 @@
         static var report: [String: ReportState] { ReportPackage.ReportSamples.shared.variants }
         static var proposePlaceName: [String: ProposePlaceNameState] { NamesPackage.ProposePlaceNameSamples.shared.variants }
 
+        /// The Bluesky composer (feed/bluesky-cross-post): loaded, without an image, the card loading, over the limit, posting, failed and
+        /// signing in again.
+        static var blueskyCompose: [String: BlueskyComposeState] { DetailPackage.BlueskyComposeSamples.shared.all }
+
         /// Settings' list in each state it shows.
         static var settings: [String: SettingsState] { SettingsPackage.SettingsSamples.shared.all }
 

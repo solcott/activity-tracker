@@ -39,7 +39,7 @@ struct ActivityPage: View {
         ) {
             if let page {
                 // Share before the page's menu (ui/share-link).
-                ShareLinkButton(link: page.shareLink)
+                ActivityShare(page: page)
                 ActivityPageMenu(page: page, exporting: $exporting)
             }
         }
@@ -47,6 +47,59 @@ struct ActivityPage: View {
 
     private func retry() {
         state.eventSink(ActivityDetailEvent.Retry.shared)
+    }
+}
+
+/// Share in the page's bar: one button, or the owner's menu with the Bluesky row under the share row (feed/bluesky-cross-post), which
+/// opens the composer or, once posted, the post.
+private struct ActivityShare: View {
+    let page: ActivityDetailPage
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if let row = page.blueskyPost {
+            ShareLinkMenu(link: page.shareLink) {
+                Button {
+                    if let posted = row as? BlueskyPostRow.Posted {
+                        if let url = URL(string: posted.url) { openURL(url) }
+                    } else if row is BlueskyPostRow.Offer {
+                        page.eventSink(ActivityDetailEvent.PostToBluesky.shared)
+                    }
+                } label: {
+                    Text(BlueskyComposeTexts.shared.shareRow(row: row))
+                }
+                .disabled(row is BlueskyPostRow.Pending)
+            }
+        } else {
+            ShareLinkButton(link: page.shareLink)
+        }
+    }
+}
+
+/// That an activity no longer Public is still posted to Bluesky (feed/bluesky-cross-post), with Delete post and Open.
+private struct StillPostedNotice: View {
+    let url: String
+    let busy: Bool
+    let send: (any ActivityDetailEvent) -> Void
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        let texts = BlueskyComposeTexts.shared
+        VStack(alignment: .leading, spacing: 8) {
+            Text(texts.stillPostedTitle).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            Text(texts.stillPostedLine).font(.subheadline)
+            HStack(spacing: 12) {
+                AppSecondaryButton(texts.deletePost) { send(ActivityDetailEvent.DeleteBlueskyPost.shared) }
+                    .disabled(busy)
+                AppTextButton(texts.openPost) {
+                    if let url = URL(string: url) { openURL(url) }
+                }
+            }
+        }
+        .insetTile()
+        .padding(.top, 4)
     }
 }
 
@@ -104,6 +157,11 @@ private struct ActivityPageBody: View {
         }
         .onChange(of: PageCard.openKey(page, openings: nil)) { openings.settle(page) }
         .reporting(page.reporting)
+        .blueskyComposer(
+            page.composer,
+            closed: { send(ActivityDetailEvent.Composer(event: BlueskyComposeOuterEvent.Closed.shared)) },
+            outerEvent: { send(ActivityDetailEvent.Composer(event: $0)) }
+        )
         .sheet(isPresented: $exporting) {
             if let export = page.export {
                 ActivityExportSheet(export: export, send: send)
@@ -702,6 +760,9 @@ private struct ActivityManageRows: View {
             members
             if let suggestion = page.combineSuggestion, !suggestion.asPrompt {
                 CombineBanner(suggestion: suggestion, send: send)
+            }
+            if let manage = page.manage, let url = manage.stillPosted {
+                StillPostedNotice(url: url, busy: manage.busy, send: send)
             }
             if let error = page.manage?.error { ErrorMessage(error, layout: .row) }
             if let error = page.routeError { ErrorMessage(error, layout: .row) }
