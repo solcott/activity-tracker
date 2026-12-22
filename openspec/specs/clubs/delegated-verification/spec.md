@@ -140,7 +140,7 @@ An organization whose counted vouches cover at least one organization SHALL have
 - **THEN** its page has no such tab
 
 ### Requirement: A verifier manages its vouches
-An account or organization club that may vouch SHALL have Verified organizations, from Organization settings or Manage club, showing what it may vouch for, a search of organizations that dims those it may not vouch for with the reason, and its vouches with Revoke. Other accounts SHALL NOT see it.
+An account or organization club that may vouch SHALL have Verified organizations, from Organization settings or, for a club's owners, Manage club, showing what it may vouch for, a search of organizations that dims those it may not vouch for with the reason, and its vouches with Revoke. Other accounts, and a club's admins and moderators, SHALL NOT be offered it, since a club's host lets only its owners write the club's public repo. Where this device's session as the club doesn't cover its vouches, the page SHALL offer Sign in as the club in place of the search, and SHALL say that only owners can verify when that sign-in still isn't given them.
 
 #### Scenario: Scope line
 - **WHEN** the Utah League opens Verified organizations
@@ -153,6 +153,18 @@ An account or organization club that may vouch SHALL have Verified organizations
 #### Scenario: Not a verifier
 - **WHEN** a trail organization that no trust covers opens Organization settings
 - **THEN** there is no Verified organizations row
+
+#### Scenario: An admin of a club that may vouch
+- **WHEN** an admin who isn't an owner opens Manage club for a league that may vouch
+- **THEN** there is no Verified organizations row
+
+#### Scenario: Signed in as the club before vouches were asked for
+- **WHEN** an owner whose session as the club predates the permission opens Verified organizations
+- **THEN** the club's vouches show with Sign in as the club and no search, and after signing in the search is offered
+
+#### Scenario: An admin opens the page by its link
+- **WHEN** an admin signs in as the club from the page
+- **THEN** it says only the club's owners can verify organizations for it, and doesn't ask again
 
 ### Requirement: Vouching confirms what is recorded
 Vouching SHALL open a confirmation showing the subject's name, handle and kind as they will be recorded, a relation defaulting from its kind, and, only for a root whose trust allows delegation, a choice of the kinds within its own that the subject may vouch for.
