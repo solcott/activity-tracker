@@ -12,7 +12,8 @@
 # device's zone instead of the samples' clock fails here, not only on a Mac or a runner somewhere else.
 #
 # The simulators are its own ("ActivityTracker tests 1" and up), of the iOS version the snapshot references were recorded on
-# (Snapshots.recordedOn), created when missing. It shuts down the ones it booted when it ends.
+# (Snapshots.recordedOn), created when missing. It shuts down the ones it booted when it ends. Every checkout uses the same ones, so
+# a second run on this Mac waits for the first to end.
 # The snapshot suites are spread by how many references each has. The first process runs everything the others weren't given, so
 # a new suite or a test that isn't a snapshot is never left out. Logs and result bundles: iosApp/build/ios-test.
 set -euo pipefail
@@ -91,8 +92,9 @@ runtime=$(xcrun simctl list runtimes available --json |
 [[ -n $runtime ]] ||
   die "no iOS ${version/-/.} simulator runtime, which the snapshot references need: add it in Xcode's Settings, under Components"
 
-# A simulator's boot now and then stalls for good, more often its first: it shows as booted, but its display server never comes up,
-# so a test process waits on it for ever. One that hasn't finished booting in boot_timeout seconds is shut down and booted again.
+# A simulator's boot can stall for good: it shows as booted, but its display server never comes up, so a test process waits on it for
+# ever. One that hasn't finished booting in boot_timeout seconds is shut down and booted again. Several booting at once is what stalls
+# them (each starts hundreds of processes), so they boot one after another: four take about a minute that way.
 boot_timeout=60
 boot() {
   local id=$1 attempt waiter=""
@@ -113,17 +115,24 @@ boot() {
     echo "ios-test: the simulator $id stalled booting (attempt $attempt); booting it again" >&2
     xcrun simctl shutdown "$id" >/dev/null 2>&1 || true
   done
+  echo "ios-test: the simulator $id did not boot: delete it (xcrun simctl delete) and run again" >&2
   return 1
+}
+boot_all() {
+  local id
+  for id in "$@"; do
+    boot "$id" || return 1
+  done
 }
 
 simulators=()
 booted=()
-boots=()
+boots=""
 pids=()
 # shellcheck disable=SC2329 # invoked by the traps below
 finish() {
   local pid id
-  for pid in ${boots[@]+"${boots[@]}"} ${pids[@]+"${pids[@]}"}; do
+  for pid in $boots ${pids[@]+"${pids[@]}"}; do
     kill "$pid" 2>/dev/null || true
   done
   for id in ${booted[@]+"${booted[@]}"}; do
@@ -133,6 +142,21 @@ finish() {
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+# One run at a time on this Mac: two would install the app over each other's and shut down each other's simulators. The lock is on file
+# descriptor 9, so it goes with this script however it ends. What the script starts in the background closes it (9>&-), or a process
+# that outlives the script would keep the lock.
+exec 9>"$HOME/Library/Caches/activitytracker-ios-test.lock"
+waiting=false
+while true; do
+  status=0
+  lockf -s -t 2 9 || status=$?
+  ((status != 0)) || break
+  # 75 is the timeout: another run holds it.
+  ((status == 75)) || die "could not lock the test simulators (lockf exit $status)"
+  $waiting || echo "ios-test: waiting for another run of the iOS tests on this Mac to end" >&2
+  waiting=true
+done
 
 for ((i = 0; i < shards; i++)); do
   name="ActivityTracker tests $((i + 1))"
@@ -145,23 +169,21 @@ for ((i = 0; i < shards; i++)); do
   fi
   simulators[i]=$id
   [[ $found == *" Booted" ]] || booted+=("$id")
-  # Started now, so they boot while the app builds.
-  boot "$id" &
-  boots[i]=$!
 done
+# Started now, so they boot, and what each starts settles, while the app builds.
+boot_all "${simulators[@]}" 9>&- &
+boots=$!
 
 mkdir -p "$out"
 if $build; then
   echo "ios-test: building the app and its tests ($out/build.log)"
-  "${xcode[@]}" -destination "platform=iOS Simulator,id=${simulators[0]}" CODE_SIGN_IDENTITY=- build-for-testing >"$out/build.log" 2>&1 || {
+  "${xcode[@]}" -destination "platform=iOS Simulator,id=${simulators[0]}" CODE_SIGN_IDENTITY=- build-for-testing >"$out/build.log" 2>&1 9>&- || {
     grep -E '(error|warning: unre).*:|BUILD FAILED|FAILED' "$out/build.log" | head -40 >&2 || true
     die "the build failed: $out/build.log"
   }
 fi
-for ((i = 0; i < shards; i++)); do
-  wait "${boots[i]}" || die "the simulator 'ActivityTracker tests $((i + 1))' (${simulators[i]}) did not boot: delete it (xcrun simctl delete) and run again"
-done
-boots=()
+wait "$boots" || die "not every simulator booted"
+boots=""
 products=$("${xcode[@]}" -showBuildSettings 2>/dev/null | sed -nE 's/^ +BUILT_PRODUCTS_DIR = (.*)$/\1/p' | head -1)
 # The newest, should an older Xcode's be left beside it.
 run=$(find "$(dirname "$products")" -maxdepth 1 -name 'iosApp_*.xctestrun' -exec ls -t {} + 2>/dev/null | head -1)
@@ -173,7 +195,7 @@ for ((i = 0; i < shards; i++)); do
   rm -rf "$out/shard-$((i + 1)).xcresult"
   # shellcheck disable=SC2086 # one argument per suite: suite names hold no spaces
   xcodebuild test-without-building -xctestrun "$run" -destination "platform=iOS Simulator,id=${simulators[i]}" \
-    -resultBundlePath "$out/shard-$((i + 1)).xcresult" ${args[i]} >"$out/shard-$((i + 1)).log" 2>&1 &
+    -resultBundlePath "$out/shard-$((i + 1)).xcresult" ${args[i]} >"$out/shard-$((i + 1)).log" 2>&1 9>&- &
   pids[i]=$!
 done
 
