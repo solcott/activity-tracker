@@ -49,7 +49,7 @@ struct BlueskyComposeSheet: View {
                     Spacer()
                     Text(texts.count(state: state))
                         .monospacedDigit()
-                        .foregroundStyle(state.overLimit ? Color.red : Color.secondary)
+                        .foregroundStyle(state.overLimit ? Color.error : Color.secondary)
                         .accessibilityLabel(Text(texts.countDescription(state: state)))
                 }
             }
