@@ -74,7 +74,8 @@ class LoginSuggestionsPresenterTest : LoginPresenterTestBase() {
             val state = awaitItem()
             state.focus()
             state.type("al")
-            val merged = awaitUntil { it.suggestions.appView.isNotEmpty() }
+            // This device's accounts come from Room and the others from the AppView, in either order.
+            val merged = awaitUntil { it.suggestions.device.isNotEmpty() && it.suggestions.appView.isNotEmpty() }
             assertEquals(listOf(ALICE), merged.suggestions.device.map { it.did })
             assertEquals(listOf(ALAN), merged.suggestions.appView.map { it.did })
             assertEquals(BlueskyOffer.Offer, merged.suggestions.offer)
