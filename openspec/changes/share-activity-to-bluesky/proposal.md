@@ -14,15 +14,16 @@ The AT Protocol guidelines suggest bringing the conversation to your content by 
 
 Out of scope: posting other things (segments, routes, goals, posts), automatic posting of every Public activity, reading Bluesky replies into comments, and posting to other networks.
 
-## Open questions for design
+## Decided in the design round
 
-- Where the post's URI is kept so the page knows it was posted: locally per device, in the athlete's `self` space, or a public field on the activity record (public anyway, since the post is).
-- Whether to offer a default ("Ask to post to Bluesky when I save a Public activity") or keep it per activity only.
-- Whether the composer offers Bluesky's own interaction settings (who can reply, quote) or uses Bluesky's defaults.
+- The post is named by a public `blueskyPost` field on the activity record (the post is public anyway), so every device and the delete offer know it.
+- Per activity only: no "ask when I save" default.
+- Bluesky's own defaults for replies and quotes; the composer has text and the card alone.
+- Post to Bluesky sits in Share's menu for the owner of a Public activity.
 
 ## Design round
 
-Yes: the composer (text, counter, card preview), the action's place beside Share, the posted state, and the offer to delete the post. Run the Impeccable round when design and specs are written.
+Done (2026-12-21, see design.md): the composer (text, counter, card preview), the action's place beside Share, the posted state, and the offer to delete the post. Run the Impeccable round when design and specs are written.
 
 ## Capabilities
 
