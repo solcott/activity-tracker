@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.appview.db.SiteMoves
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
@@ -28,11 +29,14 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.withLocation
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
@@ -124,6 +128,30 @@ class SiteKindsTest : SiteTestBase() {
         assertEquals(SiteAccess(fee = true, operator = "Ginnie Springs Outdoors"), cave.access)
         val tooLong = client.xrpcOk(GetSite.method, mapOf("uri" to newSiteUri("3kd"))).site.record
         assertNull(tooLong.access, "an over-long operator is dropped, and nothing else was left")
+    }
+
+    /** sites/site-records: a community geo within the radius of the integer centre is served; a far or unreadable one is ignored. */
+    @Test
+    fun aSitesLocationIsServedOnlyWithinItsRadiusOfTheCentre() = testApplication {
+        application { appView(config, db, verifier) }
+        fun withLocation(rkey: String, east: Double, latitude: (String) -> String) {
+            val json = kindJson(east = east)
+            val record = AtJson.decodeFromString(SiteRecord.serializer(), json).withLocation()
+            val location = record.location!!.copy(latitude = latitude(record.location!!.latitude))
+            commit(alice, Nsid.FEED_SITE, rkey, AtJson.encodeToString(SiteRecord.serializer(), record.copy(location = location)))
+        }
+        withLocation("3ka", east = 0.0) { it }
+        // 0.0005 degrees of latitude is about 56 m, within the 100 m radius; 0.002 is about 222 m, outside it.
+        withLocation("3kb", east = 5000.0) { (it.toBigDecimal() + "0.0005".toBigDecimal()).toPlainString() }
+        withLocation("3kc", east = 10000.0) { (it.toBigDecimal() + "0.002".toBigDecimal()).toPlainString() }
+        withLocation("3kd", east = 15000.0) { "north" }
+        suspend fun location(rkey: String) = client.xrpcOk(GetSite.method, mapOf("uri" to newSiteUri(rkey))).site.record.location
+        assertEquals("Blue Hole", location("3ka")?.name, "its own centre")
+        assertNotNull(location("3kb"), "a little off, inside the radius")
+        assertNull(location("3kc"), "farther than the radius: ignored, the site still indexed")
+        assertNull(location("3kd"), "not degrees: ignored")
+        newSite("3ke", east = 20000.0)
+        assertNull(location("3ke"), "an older site has none, and is served as before")
     }
 
     @Test

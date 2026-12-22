@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.lexicon.app
 
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
+import io.github.solcott.activitytracker.lexicon.community.of
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 
@@ -88,6 +90,13 @@ fun DiveSiteRecord.Companion.decodeAsSiteOrNull(json: JsonElement): SiteRecord? 
     } catch (_: IllegalArgumentException) {
         null
     }
+
+/**
+ * This site with its [SiteRecord.location] written from its integer centre (sites/site-records): a community geo of [SiteRecord.lat] and
+ * [SiteRecord.lng] with seven decimals and its name, so other apps that read community locations can place it. Every writer of a new site
+ * calls it.
+ */
+fun SiteRecord.withLocation(): SiteRecord = copy(location = CalendarLocation.Geo.of(latE7 = lat, lngE7 = lng, name = name))
 
 /** A site of kind dive as the `feed.diveSite` released apps read, every field kept. */
 fun SiteRecord.asDiveSite(): DiveSiteRecord =

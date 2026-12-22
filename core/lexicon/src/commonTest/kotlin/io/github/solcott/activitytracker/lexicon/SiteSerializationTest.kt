@@ -20,7 +20,9 @@ import io.github.solcott.activitytracker.lexicon.app.isOverhead
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.overheadType
 import io.github.solcott.activitytracker.lexicon.app.radiusOf
+import io.github.solcott.activitytracker.lexicon.app.withLocation
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,6 +49,17 @@ class SiteSerializationTest {
             createdAt = Instant.parse("2026-10-15T12:00:00Z"),
             derivedFrom = derivedFrom,
         )
+
+    /** sites/site-records: the community geo is the integer centre with seven decimals and the site's name, written with its `$type`. */
+    @Test
+    fun aSitesLocationIsItsCentreAsACommunityGeo() {
+        val site = record().copy(lat = 405_601_234, lng = -1_116_512_345).withLocation()
+        assertEquals(CalendarLocation.Geo("40.5601234", longitude = "-111.6512345", name = "Blue Hole"), site.location)
+        val json = AtJson.encodeToJsonElement(SiteRecord.serializer(), site).jsonObject
+        assertEquals(CalendarLocation.Geo.TYPE, json["location"]?.jsonObject?.get("\$type")?.jsonPrimitive?.content)
+        assertEquals(site, AtJson.decodeFromJsonElement(SiteRecord.serializer(), json))
+        assertEquals("-0.0000001", record().copy(lat = -1).withLocation().location?.latitude, "a sign kept below a degree")
+    }
 
     @Test
     fun recordRoundTripsWithItsTypeAndKind() {

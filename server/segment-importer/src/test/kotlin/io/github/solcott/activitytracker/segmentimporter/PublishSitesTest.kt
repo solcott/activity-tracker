@@ -20,6 +20,8 @@ import io.github.solcott.activitytracker.lexicon.app.SurfBreak
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.WaterBody
 import io.github.solcott.activitytracker.lexicon.app.WaterSport
+import io.github.solcott.activitytracker.lexicon.app.withLocation
+import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
 import io.ktor.http.HttpStatusCode
 import java.io.StringWriter
 import kotlin.test.Test
@@ -92,6 +94,11 @@ class PublishSitesTest {
         assertEquals(SiteKind.SUMMIT, record.kind)
         assertEquals(3636, record.elevation)
         assertEquals(GNIS_ATTRIBUTION, record.attribution)
+        assertEquals(
+            CalendarLocation.Geo("39.8216000", longitude = "-111.7604000", name = "Mount Nebo"),
+            record.location,
+            "its community geo",
+        )
     }
 
     @Test
@@ -164,15 +171,16 @@ class PublishSitesTest {
         assertEquals(listOf(listOf(Triple("create", Nsid.FEED_SITE, "osm-node-1"))), fake.commits())
         assertEquals(
             SiteRecord(
-                kind = SiteKind.DIVE,
-                name = "SS Thistlegorm",
-                lat = 274_000_000,
-                lng = 340_000_000,
-                radius = 150,
-                source = "osm",
-                license = "ODbL-1.0",
-                createdAt = Instant.parse("2026-10-21T12:00:00Z"),
-            ),
+                    kind = SiteKind.DIVE,
+                    name = "SS Thistlegorm",
+                    lat = 274_000_000,
+                    lng = 340_000_000,
+                    radius = 150,
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-10-21T12:00:00Z"),
+                )
+                .withLocation(),
             AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-1"))),
         )
         assertEquals(

@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
+import io.github.solcott.activitytracker.lexicon.app.withLocation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -78,15 +79,16 @@ class HandoffTest {
         handoff(clients, clock)
         assertEquals(
             SiteRecord(
-                kind = SiteKind.DIVE,
-                name = "Blue Hole",
-                lat = 274_000_000,
-                lng = 340_000_000,
-                radius = 100,
-                source = "athlete",
-                license = "CC0-1.0",
-                createdAt = Instant.parse("2026-11-06T12:00:00Z"),
-            ),
+                    kind = SiteKind.DIVE,
+                    name = "Blue Hole",
+                    lat = 274_000_000,
+                    lng = 340_000_000,
+                    radius = 100,
+                    source = "athlete",
+                    license = "CC0-1.0",
+                    createdAt = Instant.parse("2026-11-06T12:00:00Z"),
+                )
+                .withLocation(),
             AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(Nsid.FEED_SITE to "handoff-bb")),
         )
     }

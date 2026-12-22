@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.WaterSport
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.errorOrNull
@@ -114,6 +115,11 @@ class CreateSitePresenterTest : ActivityTestBase() {
             val record = r.queuedSites().single()
             assertEquals("Lighthouse", record.name)
             assertEquals(285_720_000 to 345_380_000, record.lat to record.lng, "the entry, not the exit")
+            assertEquals(
+                CalendarLocation.Geo("28.5720000", longitude = "34.5380000", name = "Lighthouse"),
+                record.location,
+                "the community geo",
+            )
             assertEquals(DIVE.default, record.radius)
             assertEquals("athlete" to "CC0-1.0", record.source to record.license)
             assertEquals(activityUri, record.derivedFrom?.uri?.value)
@@ -160,6 +166,7 @@ class CreateSitePresenterTest : ActivityTestBase() {
             val record = r.queuedSites().single()
             assertEquals(SiteKind.SURF, record.kind)
             assertEquals(209_090_000 to -1_564_300_000, record.lat to record.lng, "the median of the session's fixes")
+            assertEquals("20.9090000" to "-156.4300000", record.location?.let { it.latitude to it.longitude })
             assertEquals(listOf(WaterSport.KITE), record.water?.sports)
         }
     }

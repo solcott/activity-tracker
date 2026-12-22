@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A named, public site of one kind, such as a dive site: a centre and a radius that consenting athletes' activities of the kind's sports are matched to by the kind's visit rule (sites/site-visits). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when it knows its kind, its name is valid, its centre is a valid position and its radius lies within its kind's bounds (sites/site-kinds; a dive site's are 25 to 500 m, a crag's 20 to 1000 m, a surf spot's 50 to 3000 m, a swim spot's 25 to 500 m, a venue's 15 to 500 m). A feed.diveSite rewritten as a feed.site under the same rkey in its creator's repo is a move, which keeps the site's history (sites/site-moves). Athletes' sites are keyed by TID; the segment importer's are keyed by the id of the extracted site they were published from.",
+      "description": "A named, public site of one kind, such as a dive site: a centre and a radius that consenting athletes' activities of the kind's sports are matched to by the kind's visit rule (sites/site-visits). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when it knows its kind, its name is valid, its centre is a valid position and its radius lies within its kind's bounds (sites/site-kinds; a dive site's are 25 to 500 m, a crag's 20 to 1000 m, a surf spot's 50 to 3000 m, a swim spot's 25 to 500 m, a venue's 15 to 500 m). A feed.diveSite rewritten as a feed.site under the same rkey in its creator's repo is a move, which keeps the site's history (sites/site-moves). Athletes' sites are keyed by TID; the segment importer's are keyed by the id of the extracted site they were published from. Reuse: extend community.lexicon.location.geo, weighed against community.lexicon.location.place; the integer centre stays for matching, and location gives other apps the same point as a community geo.",
       "key": "any",
       "record": {
         "type": "object",
@@ -53,6 +53,7 @@
           "license": { "type": "string", "maxLength": 64, "description": "The licence of the site's data, as an SPDX identifier such as CC0-1.0 or ODbL-1.0." },
           "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for the site's data. The AppView drops a blank or over-long one." },
           "derivedFrom": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The activity the site was placed from, named only when that activity and its Map category are public." },
+          "location": { "type": "ref", "ref": "community.lexicon.location.geo", "description": "The centre again as a community geo, so apps that read community locations can place the site: latitude and longitude in degrees with seven decimals, and the site's name. Written on every new or edited site; older sites have none. The AppView matches on lat and lng alone and ignores a location farther from them than the radius." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

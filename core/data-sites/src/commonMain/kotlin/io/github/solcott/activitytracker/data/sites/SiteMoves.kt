@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.decodeAsSiteOrNull
+import io.github.solcott.activitytracker.lexicon.app.withLocation
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
@@ -90,7 +91,9 @@ class SiteMoves(db: AppDatabase, private val clients: SessionClients, private va
     }
 
     private fun siteOf(value: JsonObject): SiteRecord? =
-        DiveSiteRecord.decodeAsSiteOrNull(value).also { if (it == null) log.w { "Dive site doesn't decode; left as it is" } }
+        DiveSiteRecord.decodeAsSiteOrNull(value)?.withLocation().also {
+            if (it == null) log.w { "Dive site doesn't decode; left as it is" }
+        }
 
     /** Whether a listed dive site decodes, so a move can write it; one that doesn't is left out of the listing. */
     private fun readable(value: JsonObject): Boolean =

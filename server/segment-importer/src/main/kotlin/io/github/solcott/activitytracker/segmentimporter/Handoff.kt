@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
+import io.github.solcott.activitytracker.lexicon.app.withLocation
 import kotlin.time.Clock
 import kotlinx.serialization.json.JsonElement
 
@@ -93,15 +94,16 @@ private fun recordOf(handoff: SubjectHandoff, clock: Clock): Pair<String, JsonEl
                     AtJson.encodeToJsonElement(
                         SiteRecord.serializer(),
                         SiteRecord(
-                            kind = handoff.siteKind ?: SiteKind.DIVE,
-                            name = handoff.name,
-                            lat = lat,
-                            lng = lng,
-                            radius = radius,
-                            source = SegmentSource.ATHLETE,
-                            license = HANDOFF_LICENSE,
-                            createdAt = clock.now(),
-                        ),
+                                kind = handoff.siteKind ?: SiteKind.DIVE,
+                                name = handoff.name,
+                                lat = lat,
+                                lng = lng,
+                                radius = radius,
+                                source = SegmentSource.ATHLETE,
+                                license = HANDOFF_LICENSE,
+                                createdAt = clock.now(),
+                            )
+                            .withLocation(),
                     )
         }
         else -> null

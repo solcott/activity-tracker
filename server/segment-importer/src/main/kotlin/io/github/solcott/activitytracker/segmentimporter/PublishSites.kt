@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.isWater
+import io.github.solcott.activitytracker.lexicon.app.withLocation
 import java.io.File
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.asFlow
@@ -59,22 +60,23 @@ private fun siteRecord(site: SiteEntry, clock: Clock): JsonElement =
     AtJson.encodeToJsonElement(
         SiteRecord.serializer(),
         SiteRecord(
-            kind = site.kind,
-            name = site.name,
-            lat = site.lat,
-            lng = site.lon,
-            radius = site.radius,
-            source = site.source,
-            license = site.license,
-            createdAt = clock.now(),
-            elevation = site.elevation,
-            attribution = site.attribution,
-            diveType = site.diveType,
-            access = site.access,
-            climbing = site.climbing.takeIf { site.kind == SiteKind.CRAG },
-            water = site.water.takeIf { SiteKind.isWater(site.kind) },
-            venue = site.venue.takeIf { site.kind == SiteKind.VENUE },
-        ),
+                kind = site.kind,
+                name = site.name,
+                lat = site.lat,
+                lng = site.lon,
+                radius = site.radius,
+                source = site.source,
+                license = site.license,
+                createdAt = clock.now(),
+                elevation = site.elevation,
+                attribution = site.attribution,
+                diveType = site.diveType,
+                access = site.access,
+                climbing = site.climbing.takeIf { site.kind == SiteKind.CRAG },
+                water = site.water.takeIf { SiteKind.isWater(site.kind) },
+                venue = site.venue.takeIf { site.kind == SiteKind.VENUE },
+            )
+            .withLocation(),
     )
 
 /** Publishes the sites in [file], then their crags' routes, printing what happened; throws what stopped it, after the summary. */

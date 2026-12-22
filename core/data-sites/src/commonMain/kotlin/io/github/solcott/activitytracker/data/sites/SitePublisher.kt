@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.radiusOf
+import io.github.solcott.activitytracker.lexicon.app.withLocation
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
 
@@ -51,17 +52,18 @@ class SitePublisher(
         val bounds = requireNotNull(SiteKind.radiusOf(kind)) { "Not a kind this app knows: $kind" }
         val record =
             SiteRecord(
-                kind = kind,
-                name = name.trim(),
-                lat = lat,
-                lng = lng,
-                radius = radius.coerceIn(bounds.min, bounds.max),
-                source = SegmentSource.ATHLETE,
-                license = LICENSE,
-                createdAt = clock.now(),
-                derivedFrom = derivedFrom,
-                water = water?.takeIf { SiteKind.isWater(kind) },
-            )
+                    kind = kind,
+                    name = name.trim(),
+                    lat = lat,
+                    lng = lng,
+                    radius = radius.coerceIn(bounds.min, bounds.max),
+                    source = SegmentSource.ATHLETE,
+                    license = LICENSE,
+                    createdAt = clock.now(),
+                    derivedFrom = derivedFrom,
+                    water = water?.takeIf { SiteKind.isWater(kind) },
+                )
+                .withLocation()
         writer.put(Nsid.FEED_SITE, rkey, SiteRecord.serializer(), record)
         sites.markCreated(dive)
         outbox.drain()

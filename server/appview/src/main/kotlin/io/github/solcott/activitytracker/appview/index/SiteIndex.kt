@@ -39,6 +39,9 @@ import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.asSite
 import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
+import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
+import io.github.solcott.activitytracker.lexicon.community.latE7
+import io.github.solcott.activitytracker.lexicon.community.lngE7
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
@@ -99,6 +102,19 @@ internal fun validAccess(access: SiteAccess?): SiteAccess? {
             it.isNotEmpty() && it.length <= SiteAccess.MAX_OPERATOR_LENGTH && graphemeCount(it) <= SiteAccess.MAX_OPERATOR_GRAPHEMES
         }
     return access.copy(operator = operator).takeIf { it.fee != null || it.permit != null || it.operator != null }
+}
+
+/**
+ * [record]'s community geo as stored and served (sites/site-records): kept only while it reads as degrees and lies within the site's radius
+ * of its integer centre, which stays the one indexed and matched on; null otherwise, so a disagreeing one is ignored.
+ */
+internal fun validLocation(record: SiteRecord): CalendarLocation.Geo? {
+    val location = record.location ?: return null
+    val lat = location.latE7
+    val lng = location.lngE7
+    return location.takeIf {
+        lat != null && lng != null && SegmentGeometry.distanceMeters(pointE7(lat, lng), pointE7(record.lat, record.lng)) <= record.radius
+    }
 }
 
 /** The `feed.diveSite` URI a `feed.site` at [uri] moves from: the same author and rkey. */
@@ -185,6 +201,7 @@ internal fun JdbcTransaction.upsertSite(
                     name = name,
                     attribution = attribution,
                     access = validAccess(record.access),
+                    location = validLocation(record),
                     // Climbing is read only on crags (sites/crags).
                     climbing = record.climbing.takeIf { record.kind == SiteKind.CRAG },
                     // Water is read only on surf and swim spots, held to the lexicon's bounds (sites/water-spots).

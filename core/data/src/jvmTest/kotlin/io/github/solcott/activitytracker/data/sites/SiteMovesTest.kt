@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -60,6 +61,11 @@ class SiteMovesTest {
         assertEquals(SiteKind.DIVE, site("3ka").kind)
         assertEquals("Shark Reef", site("3kb").name)
         assertEquals(120, site("3kb").radius, "every field kept")
+        assertEquals(
+            CalendarLocation.Geo("27.4000000", longitude = "34.0000000", name = "Shark Reef"),
+            site("3kb").location,
+            "with its community geo",
+        )
         assertEquals(
             listOf(
                 "put repo ${Nsid.FEED_SITE}/3ka",
