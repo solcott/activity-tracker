@@ -20,7 +20,8 @@ struct ClubEventSnapshotTests {
     ]
     nonisolated private static let eventSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let eventVariants = [
-        "full", "cancelled", "rescheduled", "nonMember", "past", "chooseGroup", "refused", "confirmDelete", "clubSignIn", "notFound",
+        "full", "cancelled", "rescheduled", "nonMember", "otherAppPlace", "placeOnly", "past", "chooseGroup", "refused", "confirmDelete",
+        "clubSignIn", "notFound",
     ]
     nonisolated private static let editSamples = ["loaded", "empty", "searching", "editingScope", "clubSignIn", "saveFailed", "loading"]
     /// Tall enough for the event's page and the whole form.

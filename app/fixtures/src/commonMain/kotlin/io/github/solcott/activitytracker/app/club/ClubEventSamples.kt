@@ -305,6 +305,8 @@ object ClubEventSamples {
                 "cancelled" to onEvent(cancelledSocial),
                 "rescheduled" to onEvent(workday, organiser = false),
                 "nonMember" to onEvent(tuesday.copy(viewer = null), member = false, organiser = false),
+                "otherAppPlace" to onEvent(tuesday.copy(place = "12300 S Rambling Rd, Draper, UT")),
+                "placeOnly" to onEvent(tuesday.copy(meetingPoint = null, place = "Draper City Park pavilion")),
                 "past" to onEvent(past[0], past = true),
                 "chooseGroup" to onEvent(tuesday.copy(viewer = ClubEventViewerState()), choosingGroupFor = RsvpAnswer.GOING),
                 "refused" to onEvent(refused = true),

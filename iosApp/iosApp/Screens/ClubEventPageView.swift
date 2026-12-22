@@ -159,6 +159,18 @@ struct ClubEventPageView: View {
                 .foregroundStyle(.tint)
                 .accessibilityHint(Text(.clubEventDirections))
             }
+            if let line = event.place {
+                if event.meetingPoint?.name != nil {
+                    Text(verbatim: line).font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    Label {
+                        Text(verbatim: line)
+                    } icon: {
+                        Image(.place)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            }
             if let kind = state.kindLine {
                 HStack(spacing: 8) {
                     if let icon = state.sportIcon { DrawableIcon(name: icon) }

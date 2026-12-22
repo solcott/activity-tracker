@@ -93,6 +93,17 @@ class ClubEventUiTest {
     }
 
     @Test
+    fun anAddressAnotherAppSetShowsUnderTheMeetingPointOrAlone() {
+        show({ ClubEventUi(ClubEventSamples.eventVariants.getValue("otherAppPlace")) }) {
+            onNodeWithText("Corner Canyon trailhead").assertExists()
+            onNodeWithText("12300 S Rambling Rd, Draper, UT").assertExists()
+        }
+        show({ ClubEventUi(ClubEventSamples.eventVariants.getValue("placeOnly")) }) {
+            onNodeWithText("Draper City Park pavilion").assertExists()
+        }
+    }
+
+    @Test
     fun aRefusedAnswerOffersSignInAgain() {
         val sent = mutableListOf<ClubEventEvent>()
         show({ ClubEventUi(ClubEventSamples.eventVariants.getValue("refused").copy(eventSink = { sent += it })) }) {

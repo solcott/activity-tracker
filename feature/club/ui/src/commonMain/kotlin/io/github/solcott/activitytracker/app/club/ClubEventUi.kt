@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -76,7 +75,6 @@ import io.github.solcott.activitytracker.composeApp.resources.allDrawableResourc
 import io.github.solcott.activitytracker.composeApp.resources.club_event_cancel
 import io.github.solcott.activitytracker.composeApp.resources.club_event_choose_group
 import io.github.solcott.activitytracker.composeApp.resources.club_event_delete
-import io.github.solcott.activitytracker.composeApp.resources.club_event_directions
 import io.github.solcott.activitytracker.composeApp.resources.club_event_keep
 import io.github.solcott.activitytracker.composeApp.resources.club_event_menu
 import io.github.solcott.activitytracker.composeApp.resources.club_event_pace_groups
@@ -265,7 +263,6 @@ private fun Header(state: ClubEventState, page: ClubEventPage, modifier: Modifie
 @Composable
 private fun TitleBlock(state: ClubEventState, event: ClubEventView, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val uris = LocalUriHandler.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             event.name,
@@ -289,17 +286,7 @@ private fun TitleBlock(state: ClubEventState, event: ClubEventView, modifier: Mo
         }
         state.raceMark?.let { MarkBadge(it.string()) }
         StatusBadges(state.badges.toImmutableList())
-        val point = event.meetingPoint
-        val url = state.directionsUrl
-        if (point != null && url != null) {
-            val label = stringResource(Res.string.club_event_directions)
-            AppItemRow(
-                title = { Text(point.name ?: ClubEventTexts.meetHere.string(), style = MaterialTheme.typography.bodyLarge) },
-                onClick = { uris.openUri(url) },
-                placement = HighlightPlacement.Bleed,
-                leading = { PlatformIcon(AppIcon.Place, label, size = 20.dp, tint = muted) },
-            )
-        }
+        PlaceRow(state, event)
         AppItemRow(
             title = { Text(state.page?.club?.displayName.orEmpty(), style = MaterialTheme.typography.bodyMedium) },
             onClick = { state.eventSink(ClubEventEvent.OpenClub) },

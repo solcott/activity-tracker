@@ -449,7 +449,10 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
         val ticket =
             AtJson.parseToJsonElement(
                     $$"""{"$type":"$${Nsid.CALENDAR_EVENT}","name":"Old","createdAt":"2026-01-01T00:00:00Z",""" +
-                        """"ticketUrl":"https://t.example"}""",
+                        """"ticketUrl":"https://t.example","locations":[""" +
+                        $$"""{"$type":"community.lexicon.location.geo","latitude":"40.0000000","longitude":"-111.0000000"},""" +
+                        $$"""{"$type":"community.lexicon.location.address","country":"US","street":"1 Trailhead Rd",""" +
+                        """"locality":"Draper","region":"UT"}]}""",
                 )
                 .jsonObject
         events.readingWhatWasWritten(mapOf((Nsid.CALENDAR_EVENT to series[2].rkey) to ticket))
@@ -465,6 +468,12 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
         assertEquals(CalendarEventStatus.RESCHEDULED, records[1].status, "three had answered")
         assertEquals("https://t.example", puts[1].getValue("record").jsonObject["ticketUrl"]?.jsonPrimitive?.content)
         assertEquals(Instant.parse("2026-01-01T00:00:00Z"), records[1].createdAt)
+        assertEquals(
+            listOf(CalendarLocation.Address(country = "US", street = "1 Trailhead Rd", locality = "Draper", region = "UT")),
+            records[1].locations.orEmpty().filterNot { it is CalendarLocation.Geo },
+            "the address another app set stays; the meeting point is the form's",
+        )
+        assertEquals(1, records[1].locations.orEmpty().count { it is CalendarLocation.Geo })
         assertTrue(records.all { it.name == "Tuesday night ride, later" })
 
         calls.clear()

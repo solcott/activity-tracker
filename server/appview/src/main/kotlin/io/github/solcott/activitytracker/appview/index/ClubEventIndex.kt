@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.lexicon.community.latE7
 import io.github.solcott.activitytracker.lexicon.community.lngE7
 import io.github.solcott.activitytracker.lexicon.community.meetingPoint
 import io.github.solcott.activitytracker.lexicon.community.of
+import io.github.solcott.activitytracker.lexicon.community.placeLine
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import java.time.DateTimeException
 import java.time.ZoneId
@@ -89,6 +90,7 @@ internal fun JdbcTransaction.upsertClubEvent(club: Did, rkey: String, cid: Strin
         it[meetingLat] = point?.latE7
         it[meetingLng] = point?.lngE7
         it[meetingName] = point?.name?.take(MAX_PLACE_NAME_CHARS)
+        it[meetingPlace] = event.placeLine?.take(MAX_PLACE_LINE_CHARS)
     }
     // A cancellation, or its end, changes what the race's course grant holds on the boards.
     refreshCourseHolds(clubEventUri(club, rkey), now)
@@ -315,6 +317,7 @@ private fun clearEvent(it: UpdateStatement) {
     it[ClubEvents.meetingLat] = null
     it[ClubEvents.meetingLng] = null
     it[ClubEvents.meetingName] = null
+    it[ClubEvents.meetingPlace] = null
 }
 
 /** Deletes the row of [club]'s event [rkey] when neither its event nor its details are indexed; whether it did. */
@@ -362,3 +365,6 @@ private const val MAX_NAME_CHARS = 1_200
 /** 3000 graphemes, generously in chars. */
 private const val MAX_DESCRIPTION_CHARS = 30_000
 private const val MAX_PLACE_NAME_CHARS = 640
+
+/** `club.defs#eventView.place`'s 200 graphemes, taken as characters, so it stays within them and the 1000 bytes. */
+private const val MAX_PLACE_LINE_CHARS = 200

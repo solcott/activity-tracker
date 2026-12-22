@@ -249,6 +249,8 @@ object ClubEvents : Table("club_events") {
     val meetingLat = integer("meeting_lat").nullable()
     val meetingLng = integer("meeting_lng").nullable()
     val meetingName = text("meeting_name").nullable()
+    /** The first address or place another calendar app set, as one line (`CalendarEventRecord.placeLine`). */
+    val meetingPlace = text("meeting_place").nullable()
     val hasDetails = bool("has_details").default(false)
     val kind = varchar("kind", 16).nullable()
     val sportGroup = varchar("sport_group", 32).nullable()

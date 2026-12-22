@@ -30,6 +30,25 @@ val CalendarEventRecord.Companion.MAX_DESCRIPTION_GRAPHEMES: Int
 val CalendarEventRecord.meetingPoint: CalendarLocation.Geo?
     get() = locations?.firstNotNullOfOrNull { it as? CalendarLocation.Geo }
 
+/**
+ * The first address or place another calendar app set, as one line: an address's name, street, locality and region (its country when it has
+ * nothing else), or a place's name; null when there's none. Foursquare and H3 locations have no readable line and are skipped.
+ */
+val CalendarEventRecord.placeLine: String?
+    get() = locations?.firstNotNullOfOrNull { it.placeLine() }
+
+private fun CalendarLocation.placeLine(): String? =
+    when (this) {
+        is CalendarLocation.Address ->
+            listOf(name, street, locality, region)
+                .mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
+                .distinct()
+                .joinToString(", ")
+                .ifEmpty { country.trim().ifEmpty { null } }
+        is CalendarLocation.Place -> name.trim().ifEmpty { null }
+        else -> null
+    }
+
 /** [CalendarLocation.Geo.latitude] in 1e-7 degrees, or null when it isn't a number in range. */
 val CalendarLocation.Geo.latE7: Int?
     get() = e7(latitude, MAX_LAT_DEGREES)

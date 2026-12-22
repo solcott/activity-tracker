@@ -460,6 +460,7 @@ class ClubEventViews(
                 canRace = canRace.takeIf { it },
                 description = row[ClubEvents.description],
                 meetingPoint = point,
+                place = row[ClubEvents.meetingPlace],
                 sportGroup = row[ClubEvents.sportGroup],
                 route = row[ClubEvents.routeUri]?.let { routes[it] },
                 cap = cap,

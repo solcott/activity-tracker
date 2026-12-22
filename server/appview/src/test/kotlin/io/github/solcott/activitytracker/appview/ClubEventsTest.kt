@@ -91,6 +91,7 @@ class ClubEventsTest : ClubFixture() {
         description: String? = null,
         startsAt: String? = (clock.now + hoursIn.hours).toString(),
         endsAt: String? = (clock.now + (hoursIn + lasting).hours).toString(),
+        otherLocations: String = "",
     ) {
         val fields =
             listOfNotNull(
@@ -98,7 +99,7 @@ class ClubEventsTest : ClubFixture() {
                     endsAt?.let { """"endsAt":"$it"""" },
                     status?.let { """"status":"$it"""" },
                     description?.let { """"description":"$it"""" },
-                    """"locations":[{"${'$'}type":"${Nsid.LOCATION_GEO}","latitude":"40.5","longitude":"-111.8","name":"Trailhead"}]""",
+                    """"locations":[$TRAILHEAD$otherLocations]""",
                 )
                 .joinToString("") { ",$it" }
         transaction(db) {
@@ -288,6 +289,26 @@ class ClubEventsTest : ClubFixture() {
 
         transaction(db) { deleteClubEventDetails(club, "3e1", jobs, now) }
         assertEquals(ClubEventKind.WORKOUT, client.eventOk(bob, "3e1").event.kind)
+    }
+
+    /** clubs/club-events: the first address or place another calendar app set is served as one line; FSQ and H3 have none. */
+    @Test
+    fun theFirstAddressOrPlaceAnotherAppSetIsServedUnderTheMeetingPoint() = testApplication {
+        application { appView(config, db, verifier, clock = clock) }
+        riders()
+        val t = "${'$'}type"
+        val fsq = """{"$t":"community.lexicon.location.fsq","fsq_place_id":"4b0","name":"Cafe"}"""
+        val address =
+            """{"$t":"community.lexicon.location.address","country":"US","street":"1 Trailhead Rd","locality":"Draper","region":"UT"}"""
+        event("3p1", hoursIn = 24, otherLocations = ",$fsq,$address")
+        event("3p2", hoursIn = 25, otherLocations = """,{"$t":"community.lexicon.location.address","country":"US"}""")
+        event("3p3", hoursIn = 26)
+        assertEquals("1 Trailhead Rd, Draper, UT", client.eventOk(bob, "3p1").event.place, "the Foursquare place has no line")
+        assertEquals("Trailhead", client.eventOk(bob, "3p1").event.meetingPoint?.name)
+        assertEquals("US", client.eventOk(bob, "3p2").event.place, "an address of a country alone")
+        assertNull(client.eventOk(bob, "3p3").event.place)
+        event("3p1", hoursIn = 24)
+        assertNull(client.eventOk(bob, "3p1").event.place, "an edit that drops it clears it")
     }
 
     @Test
@@ -563,5 +584,8 @@ class ClubEventsTest : ClubFixture() {
 
     private companion object {
         const val CID = "bafyreihwzzyxpay7qndclffr6usq5te3of4fra7yucklue2b5ckxhq7aeq"
+
+        /** Every test event's first location: a community geo. */
+        val TRAILHEAD = $$"""{"$type":"$${Nsid.LOCATION_GEO}","latitude":"40.5","longitude":"-111.8","name":"Trailhead"}"""
     }
 }
