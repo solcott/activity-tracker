@@ -24,7 +24,7 @@ A Kotlin Multiplatform activity tracker for athletes, backed by ATProtocol. Clie
 ./gradlew :server-appview:test                    # AppView tests (H2 in PostgreSQL mode, no Docker needed)
 ./gradlew -p build-logic :convention:test         # convention plugin TestKit tests
 ./gradlew generateIosResources                    # rewrite the iOS String Catalog, AppIcon.swift and sport images from strings.xml, AppIcon.kt and the drawables (check fails when they differ)
-./gradlew :detekt-rules:test                      # the repo's own detekt rules (UseTextFieldState, UseAppTextFieldState, UseSingleFlight, UseRunSuspendCatching, NoSystemClockInUi, NoPairInApi, NoDirectPdsWrites, NameGeneratedLexiconArguments, NoListRemoveFirstLast, NoSaveInTopBar)
+./gradlew :detekt-rules:test                      # the repo's own detekt rules (UseTextFieldState, UseAppTextFieldState, UseSingleFlight, UseRunSuspendCatching, NoSystemClockInUi, NoPairInApi, NoDirectPdsWrites, NameGeneratedLexiconArguments, NoListRemoveFirstLast, NoSaveInTopBar, ShowHandlesNotDids)
 ./gradlew :composeApp:jvmTest --tests "*.ContentLoadingConformanceTest"   # every content-loading screen's samples against ui/content-loading
 ./gradlew :androidApp:testDebugScreenshotTestDefaultTestSuite     # screenshots vs references (part of check; skipped while what it reads is unchanged since it passed, -PscreenshotTest.rerun runs it anyway); report in androidApp/build/reports/tests/
 ./gradlew :androidApp:updateDebugScreenshotTestDefaultTestSuite   # rewrite references in androidApp/src/screenshotTestDefaultDebug/reference after an intended UI change
@@ -80,6 +80,7 @@ Area rules in `.agents/rules/` (mirrored in `.claude/rules/`) load when you work
 
 | Rule | Covers |
 |---|---|
+| `atproto-guidelines.md` | Each atproto product guideline as it applies here, and what enforces it |
 | `lexicons.md` | Lexicon ↔ Kotlin mirror conventions, `Nsid`, open enums, optional fields |
 | `appview.md` | Any AppView file: the privacy inventory, blocks, effective follows, guarded client and identity caches, indexer idempotency, untrusted input, Flyway migrations, H2-portable SQL, routes, workers and roles |
 | `privacy-model.md` | The full data-flow and privacy catalogue: what the AppView stores and serves to whom, per feature |
@@ -100,4 +101,4 @@ Area rules in `.agents/rules/` (mirrored in `.claude/rules/`) load when you work
 Use Kotlin explicit backing fields (`val x: StateFlow<T>` + `field = MutableStateFlow(...)`), not `private val _x`; a hook blocks the latter. Hooks in `.agents/hooks/` (configured in `.agents/hooks.json` and `.claude/settings.json`) also guard generated files, committed migrations and Ozone imports.
 ## Skills & Subagents
 
-Custom skills live in `.agents/skills/` (`.claude/skills/` symlinks each one, the OpenSpec skills included; run `scripts/check-agent-sync.sh` after changing either side). `gradle-runner` and `lexicon-auditor` are subagents in Claude Code (`.agents/agents/`) and skills that point at them in Antigravity: prefer `gradle-runner` for any Gradle run. Archive an OpenSpec change with `openspec-archive-change`.
+Custom skills live in `.agents/skills/` (`.claude/skills/` symlinks each one, the OpenSpec skills included; run `scripts/check-agent-sync.sh` after changing either side). `gradle-runner` and `lexicon-auditor` are subagents in Claude Code (`.agents/agents/`) and skills that point at them in Antigravity: prefer `gradle-runner` for any Gradle run. Before merging a change to records, scopes, sign-in or what the AppView serves, `atproto-guidelines-review` reads it against the atproto guidelines (report-only). Archive an OpenSpec change with `openspec-archive-change`.

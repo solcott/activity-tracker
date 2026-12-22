@@ -79,4 +79,18 @@ tasks.test {
         .files(repoRoot.file("core/lexicon/lexicon-overrides.json"), repoRoot.file("core/lexicon-atproto/lexicon-overrides.json"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("overrides")
+    // AtprotoGuidelinesRuleTest reads the rule and looks for the checks it names among every module's tests.
+    inputs
+        .files(repoRoot.file(".agents/rules/atproto-guidelines.md"), repoRoot.file("iosApp/.swiftlint.yml"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("guidelinesRule")
+    inputs
+        .files(
+            repoRoot.asFileTree.matching {
+                include("**/src/*Test/**/*Test.kt", "**/src/test/**/*Test.kt", "detekt-rules/src/main/**/*.kt")
+                exclude("**/build/**", "**/node_modules/**", "**/.*/**")
+            },
+        )
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("namedChecks")
 }
