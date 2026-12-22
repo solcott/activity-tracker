@@ -42,6 +42,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
+import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
@@ -112,6 +114,10 @@ import kotlinx.serialization.json.jsonPrimitive
 
 @Suppress("LargeClass") // One test per part of Edit activity, each composing the presenter over the same fake PDS and AppView.
 class EditActivityPresenterTest {
+    private companion object {
+        const val POST = "at://did:plc:alice/app.bsky.feed.post/3kpost"
+    }
+
     private val alice = Did("did:plc:alice")
     private val uri = "at://${alice.value}/${Nsid.FEED_ACTIVITY}/3kdive"
 
@@ -422,6 +428,8 @@ class EditActivityPresenterTest {
     private fun body(request: io.ktor.client.request.HttpRequestData) =
         (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
 
+    private lateinit var bluesky: BlueskyPosting
+
     private val picked = PickedPhoto(ByteString(1, 2, 3), "image/webp", width = 3, height = 4)
 
     @Suppress("LongMethod") // Wires every store the screen reaches for.
@@ -429,6 +437,7 @@ class EditActivityPresenterTest {
         val (db, sessions, clients) = signedInTestSession(http, did = alice)
         auth = testAuthRepository(sessions, db, http)
         this.db = db
+        bluesky = testBlueskyPosting(db, clients)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         this.feed = feed
         val zones = TestZones(db, clients)
@@ -476,6 +485,7 @@ class EditActivityPresenterTest {
                 activities,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 testFormy(db, clients),
+                BlueskyPostOperation(db, clients, Clock.System),
             )
         val defaults = ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, zones.selfRecords), zones.selfRecords)
         val profiles = zones.profiles()
@@ -507,6 +517,7 @@ class EditActivityPresenterTest {
                 locator,
                 auth,
                 PhotoReminderSetting(db),
+                bluesky,
             )
         }
     }
@@ -796,6 +807,49 @@ class EditActivityPresenterTest {
         assertEquals(0, outbox.drain())
         // Only the move, the record otherwise unchanged: into the self space before out of the repo.
         assertEquals(listOf("put self", "delete repo"), writes)
+    }
+
+    @Test
+    fun narrowingAPostedActivityKeepsItsBlueskyPostByDefault() = runTest {
+        record = record.dropLast(1) + ""","blueskyPost":{"uri":"$POST","cid":"bafypostx"}}"""
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.visibility != null }
+            loaded.visibility!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
+            awaitUntil { it.visibility?.activity == Visibility.SELF }.eventSink(EditActivityEvent.Save)
+            val asked = awaitUntil { it.confirmNarrowing }
+            assertTrue(asked.narrowingPost, "the question offers to delete the post too")
+            asked.eventSink(EditActivityEvent.ConfirmNarrowing)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(emptyMap(), bluesky.changes.value, "the post stays on Bluesky")
+    }
+
+    @Test
+    fun narrowingAPostedActivityCanDeleteItsBlueskyPost() = runTest {
+        record = record.dropLast(1) + ""","blueskyPost":{"uri":"$POST","cid":"bafypostx"}}"""
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.visibility != null }
+            loaded.visibility!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
+            awaitUntil { it.visibility?.activity == Visibility.SELF }.eventSink(EditActivityEvent.Save)
+            awaitUntil { it.narrowingPost }.eventSink(EditActivityEvent.ConfirmNarrowingDeletingPost)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(mapOf("3kdive" to null), bluesky.changes.value, "the post's delete is queued")
+    }
+
+    @Test
+    fun narrowingAnActivityNeverPostedAsksAsBefore() = runTest {
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.visibility != null }
+            loaded.visibility!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
+            awaitUntil { it.visibility?.activity == Visibility.SELF }.eventSink(EditActivityEvent.Save)
+            assertFalse(awaitUntil { it.confirmNarrowing }.narrowingPost)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

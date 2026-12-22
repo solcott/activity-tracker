@@ -51,6 +51,19 @@ class EditActivityUiTest {
         assertEquals(listOf<EditActivityEvent>(EditActivityEvent.Save), events)
     }
 
+    /** feed/bluesky-cross-post: only a posted activity's narrowing question offers to delete the post too. */
+    @Test
+    fun narrowingAPostedActivityOffersToDeleteThePost() = runComposeUiTest {
+        val events = mutableListOf<EditActivityEvent>()
+        val asking = EditActivitySamples.variants.getValue("confirmNarrowing").copy(eventSink = { events += it })
+        var state by mutableStateOf(asking)
+        setContent { AppPreview { EditActivityUi(state) } }
+        onNodeWithText("Change and delete post").assertDoesNotExist()
+        state = asking.copy(narrowingPost = true)
+        onNodeWithText("Change and delete post").performClick()
+        assertEquals(listOf<EditActivityEvent>(EditActivityEvent.ConfirmNarrowingDeletingPost), events)
+    }
+
     /** sites/crags: a climb's Crag strip reads its pick, and opened lists the track's crags, then None, then the search. */
     @Test
     fun aClimbsCragStripListsItsCragsAndPicks() = runComposeUiTest {

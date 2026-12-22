@@ -71,9 +71,6 @@ import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.activity_visibility_narrowing_body
-import io.github.solcott.activitytracker.composeApp.resources.activity_visibility_narrowing_confirm
-import io.github.solcott.activitytracker.composeApp.resources.activity_visibility_narrowing_title
 import io.github.solcott.activitytracker.composeApp.resources.core_charts_widening_confirm
 import io.github.solcott.activitytracker.composeApp.resources.core_charts_widening_title
 import io.github.solcott.activitytracker.composeApp.resources.edit_activity_title
@@ -398,18 +395,7 @@ private fun Preview(preview: EditPreview) {
 @Composable
 private fun Dialogs(state: EditActivityState) {
     DiscardChangesDialog(state)
-    if (state.confirmNarrowing) {
-        AppConfirmDialog(
-            title = stringResource(Res.string.activity_visibility_narrowing_title),
-            message = stringResource(Res.string.activity_visibility_narrowing_body),
-            confirmLabel = stringResource(Res.string.activity_visibility_narrowing_confirm),
-            destructive = false,
-            onConfirm = {
-                state.eventSink(EditActivityEvent.ConfirmNarrowing)
-            },
-            onDismiss = { state.eventSink(EditActivityEvent.CancelNarrowing) },
-        )
-    }
+    if (state.confirmNarrowing) NarrowingDialog(state)
     state.confirmCoreCharts?.let { visibility ->
         AppConfirmDialog(
             title = stringResource(Res.string.core_charts_widening_title),

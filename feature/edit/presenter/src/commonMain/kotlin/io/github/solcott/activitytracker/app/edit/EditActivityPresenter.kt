@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityManager
+import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CragChange
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
@@ -89,6 +90,7 @@ fun EditActivityPresenter(
     locator: PlaceLocator,
     auth: AuthRepository,
     photoReminder: PhotoReminderSetting,
+    bluesky: BlueskyPosting,
 ): EditActivityState {
     val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
@@ -176,6 +178,11 @@ fun EditActivityPresenter(
         )
     val locked = changes.isNotEmpty()
 
+    // The activity's Bluesky post as this session last saw it, which the narrowing question offers to delete too.
+    val postChanges by bluesky.changes.collectAsState()
+    val post = shown?.let { bluesky.postOf(it, postChanges) }
+    var deletePost by remember { mutableStateOf(false) }
+
     fun save(current: ActivityView) {
         flights.launchAction(EditActivityEvent.Save, UiError.Kind.SaveActivity, { error = it }) {
             error = null
@@ -196,6 +203,8 @@ fun EditActivityPresenter(
             // leaderboards changed) doesn't, and saves offline.
             if (changes.any { it.part in RECORD_PARTS } || edit.clubsHidden != null) manager.edit(current, edit)
             saveVisibility(manager, current, visibility, PlacedEdits(gearEdit, crag.change, ticks.change, venue.change))
+            // The athlete chose to take the Bluesky post down with the narrowing (feed/bluesky-cross-post); queued after the move.
+            if (deletePost && post != null) bluesky.delete(current.uri, post)
             exclusion.save()
             navigator.pop()
         }
@@ -220,6 +229,7 @@ fun EditActivityPresenter(
         confirmDiscard = discard.confirming,
         visibility = visibility.fields,
         confirmNarrowing = visibility.confirmingNarrowing,
+        narrowingPost = visibility.confirmingNarrowing && post != null,
         confirmCoreCharts = visibility.confirmingCoreCharts,
         leaderboardExclusion = exclusion.excluded.takeIf { shown != null },
         gear = gear.field.takeIf { shown != null },
@@ -251,7 +261,15 @@ fun EditActivityPresenter(
             // Narrowing a Public activity can't recall what's already been published: the athlete is asked first.
             EditActivityEvent.Save -> if (textsFit && changes.isNotEmpty()) visibility.save(saveLoaded)
 
-            EditActivityEvent.ConfirmNarrowing -> visibility.narrowingAnswered(confirmed = true, saveLoaded)
+            EditActivityEvent.ConfirmNarrowing -> {
+                deletePost = false
+                visibility.narrowingAnswered(confirmed = true, saveLoaded)
+            }
+
+            EditActivityEvent.ConfirmNarrowingDeletingPost -> {
+                deletePost = true
+                visibility.narrowingAnswered(confirmed = true, saveLoaded)
+            }
 
             EditActivityEvent.CancelNarrowing -> visibility.narrowingAnswered(confirmed = false, saveLoaded)
 

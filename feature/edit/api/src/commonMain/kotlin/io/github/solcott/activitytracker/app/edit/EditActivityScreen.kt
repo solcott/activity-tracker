@@ -55,6 +55,11 @@ data class EditActivityState(
     /** Saving would narrow a Public activity: copies already published (on the firehose, in other apps) can't be recalled, so ask first. */
     val confirmNarrowing: Boolean = false,
     /**
+     * The activity being narrowed is posted to Bluesky (feed/bluesky-cross-post): the question also offers to delete the post, keeping it
+     * by default.
+     */
+    val narrowingPost: Boolean = false,
+    /**
      * Saving an activity from before detail categories would make its core charts (elevation, distance) as visible as the activity (a
      * `Visibility` value), wider than its charts are now: ask first. Null when it wouldn't.
      */
@@ -141,6 +146,9 @@ sealed interface EditActivityEvent {
     /** Saves after the warning that narrowing a Public activity can't recall published copies. */
     data object ConfirmNarrowing : EditActivityEvent
 
+    /** Saves after that warning and also deletes the activity's Bluesky post ([EditActivityState.narrowingPost]). */
+    data object ConfirmNarrowingDeletingPost : EditActivityEvent
+
     /** Back to editing without saving, from that warning. */
     data object CancelNarrowing : EditActivityEvent
 
@@ -165,6 +173,13 @@ sealed interface EditActivityEvent {
 
 /** What the edit form says that follows a rule (dev/shared-display-text), chosen here for the shared and the native form. */
 object EditActivityTexts {
+    /** The narrowing question's message: with [posted], that the Bluesky post stays unless deleted too. */
+    fun narrowingBody(posted: Boolean): AppText =
+        if (posted) AppText.named("activity_visibility_narrowing_body_posted") else AppText.named("activity_visibility_narrowing_body")
+
+    /** The narrowing question's action that also deletes the Bluesky post. */
+    val narrowingDeletePost: AppText = AppText.named("activity_visibility_narrowing_delete_post")
+
     /** The warning that saving makes an older activity's core charts as visible as the activity, naming that [visibility]. */
     fun coreChartsBody(visibility: String): AppText = AppText.named("core_charts_widening_body", LabelText.visibility(visibility))
 
