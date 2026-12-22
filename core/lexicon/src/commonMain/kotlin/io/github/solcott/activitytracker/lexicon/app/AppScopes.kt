@@ -238,8 +238,9 @@ object AppScopes {
     /**
      * What an athlete's session needs beside the athlete set, which holds only permissions under the app's namespace (auth/permission-sets,
      * design D1): the blob types it uploads, `space.for-my.activity` and `community.lexicon.preference.ai` records, Atmosphere Groups'
-     * participation set, clubs' events spaces, the group host's methods it calls as a member, and reports, which the PDS proxies to the
-     * labeler.
+     * participation set, clubs' events spaces, the group host's methods it calls as a member, reports, which the PDS proxies to the
+     * labeler, and creating and deleting the athlete's own `app.bsky.feed.post` when they post a Public activity to Bluesky
+     * (feed/bluesky-cross-post; [BSKY_POST_SCOPE]).
      */
     val ATHLETE_SEPARATE_SCOPES: List<String> =
         listOf(
@@ -250,7 +251,11 @@ object AppScopes {
             CLUB_EVENTS_SCOPE,
             "rpc?" + GROUP_HOST_MEMBER_METHODS.joinToString("&") { "lxm=$it" } + "&aud=*",
             "rpc:${CreateReport.method.nsid}?aud=*",
+            BSKY_POST_SCOPE,
         )
+
+    /** Creating and deleting a Bluesky post, never updating one or writing any other `app.bsky.*` record (feed/bluesky-cross-post). */
+    const val BSKY_POST_SCOPE: String = "repo:${Nsid.BSKY_FEED_POST}?action=create&action=delete"
 
     /**
      * What an athlete signs in with (auth/permission-sets): with [permissionSets], the athlete set, naming the AppView at [appViewDid] as

@@ -505,12 +505,15 @@ object Nsid {
     const val GRAPH_GET_BLUESKY_MATCHES = GetBlueskyMatches.NSID
     const val GRAPH_GET_MUTES = GetMutes.NSID
 
-    // Bluesky's, which the AppView or a client reads: aliases of AtprotoNsid's (:core-lexicon-atproto), where each is described.
+    // Bluesky's, which the AppView or a client reads (and the post, which a client writes): aliases of AtprotoNsid's
+    // (:core-lexicon-atproto), where each is described.
     const val BSKY_GRAPH_BLOCK = AtprotoNsid.BSKY_GRAPH_BLOCK
     const val BSKY_ACTOR_PROFILE = AtprotoNsid.BSKY_ACTOR_PROFILE
     const val BSKY_GRAPH_FOLLOW = AtprotoNsid.BSKY_GRAPH_FOLLOW
     const val BSKY_GRAPH_VERIFICATION = AtprotoNsid.BSKY_GRAPH_VERIFICATION
     const val BSKY_RICHTEXT_FACET = AtprotoNsid.BSKY_RICHTEXT_FACET
+    const val BSKY_FEED_POST = AtprotoNsid.BSKY_FEED_POST
+    const val BSKY_EMBED_EXTERNAL = AtprotoNsid.BSKY_EMBED_EXTERNAL
 
     /**
      * The app's OAuth permission sets (auth/permission-sets, `lexicons/.../authAthlete.json` and `authClub.json`): what an athlete's
@@ -671,8 +674,8 @@ object Nsid {
 
     /**
      * Record collections the app and the segment importer write, in repos or spaces (data/record-validation): every one of ours, and the
-     * upstream ones a club, its calendar, its moderation and the for-my mirror write. The client's record gate refuses any other, and each
-     * has a record schema (`RecordSchemasTest`).
+     * upstream ones a club, its calendar, its moderation and the for-my mirror write, and the Bluesky post an athlete posts of a Public
+     * activity (feed/bluesky-cross-post). The client's record gate refuses any other, and each has a record schema (`RecordSchemasTest`).
      */
     val writtenCollections: List<String> by lazy {
         AppCollections.records +
@@ -681,6 +684,7 @@ object Nsid {
                 CALENDAR_RSVP,
                 AI_PREFERENCE,
                 FORMY_ACTIVITY,
+                BSKY_FEED_POST,
                 LABEL_RECORD,
                 ATGRP_ABOUT,
                 ATGRP_CONFIG,

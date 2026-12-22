@@ -264,6 +264,7 @@ object DetailCategory {
             "recordingOf",
             "copyOf",
             "clubsHidden",
+            "blueskyPost",
             "combined",
             "media",
             "frontShifts",

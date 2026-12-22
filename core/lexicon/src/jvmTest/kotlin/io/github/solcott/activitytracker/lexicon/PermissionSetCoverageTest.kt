@@ -125,6 +125,7 @@ class PermissionSetCoverageTest {
         assertEquals("atproto", athlete.first())
         assertTrue("include:${Nsid.AUTH_ATHLETE}?aud=did:web:localhost%253A8081%23activity_appview" in athlete, athlete.toString())
         assertTrue(athlete.none { it.startsWith("transition:") }, athlete.toString())
+        assertTrue("repo:app.bsky.feed.post?action=create&action=delete" in athlete, "posting a Public activity to Bluesky")
         assertTrue(AppScopes.club(permissionSets = true).split(' ').none { it.startsWith("transition:") })
         assertEquals(AppScopes.DEFAULT_SCOPE, AppScopes.athlete(did, permissionSets = false))
         assertEquals(AppScopes.CLUB_SCOPE, AppScopes.club(permissionSets = false))

@@ -17,7 +17,12 @@
     "org.atgrp.internal.defs#actorView": "io.github.solcott.activitytracker.lexicon.atgrp.AtgrpActorView",
     "org.atgrp.internal.defs#modRecordView": "io.github.solcott.activitytracker.lexicon.atgrp.ModRecordView",
     "com.atproto.label.defs#selfLabels": "kotlinx.serialization.json.JsonObject",
-    "app.bsky.actor.defs#profileViewBasic": "io.github.solcott.activitytracker.lexicon.app.BskyActorSuggestion"
+    "app.bsky.actor.defs#profileViewBasic": "io.github.solcott.activitytracker.lexicon.app.BskyActorSuggestion",
+    "app.bsky.embed.images": "kotlinx.serialization.json.JsonObject",
+    "app.bsky.embed.video": "kotlinx.serialization.json.JsonObject",
+    "app.bsky.embed.gallery": "kotlinx.serialization.json.JsonObject",
+    "app.bsky.embed.record": "kotlinx.serialization.json.JsonObject",
+    "app.bsky.embed.recordWithMedia": "kotlinx.serialization.json.JsonObject"
   },
   "packages": {
     "app.bsky": "io.github.solcott.activitytracker.lexicon.app",
@@ -963,6 +968,126 @@
     "community.lexicon.preference.ai#preferenceSet": {
       "kotlin": "AiPreferenceSet",
       "reason": "Named for the record it belongs to."
+    },
+    "app.bsky.feed.post": {
+      "kotlin": "BskyPostRecord",
+      "reason": "Named for its namespace, beside our own feed.post's PostRecord in the same package.",
+      "fields": {
+        "entities": {
+          "unread": true,
+          "reason": "A client writes a post of its own activity with text, link facets, a language and a link card alone (feed/bluesky-cross-post); it never writes this field or reads a post back."
+        },
+        "reply": {
+          "unread": true,
+          "reason": "A client writes a post of its own activity with text, link facets, a language and a link card alone (feed/bluesky-cross-post); it never writes this field or reads a post back."
+        },
+        "labels": {
+          "unread": true,
+          "reason": "A client writes a post of its own activity with text, link facets, a language and a link card alone (feed/bluesky-cross-post); it never writes this field or reads a post back."
+        },
+        "tags": {
+          "unread": true,
+          "reason": "A client writes a post of its own activity with text, link facets, a language and a link card alone (feed/bluesky-cross-post); it never writes this field or reads a post back."
+        },
+        "topic": {
+          "unread": true,
+          "reason": "A client writes a post of its own activity with text, link facets, a language and a link card alone (feed/bluesky-cross-post); it never writes this field or reads a post back."
+        },
+        "embed": {
+          "type": "BskyPostEmbed",
+          "reason": "An open union whose only member written here is the link card (BskyExternalEmbed); the other kinds (images, video, gallery, quotes) aren't vendored, since no client writes or reads them, and decode to Unknown."
+        }
+      }
+    },
+    "app.bsky.feed.post#topic": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.feed.post#replyRef": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.feed.post#entity": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.feed.post#textSlice": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external": {
+      "kotlin": "BskyExternalEmbed",
+      "reason": "Named for its namespace and what it is: the convention's External names its inner def too."
+    },
+    "app.bsky.embed.external#external": {
+      "kotlin": "BskyExternalEmbed.External",
+      "reason": "Nested in the embed it belongs to.",
+      "fields": {
+        "associatedRefs": {
+          "unread": true,
+          "reason": "The card links our own page, backed by no record a client names here."
+        }
+      }
+    },
+    "app.bsky.embed.external#view": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewExternal": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewExternalSource": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewExternalSourceTheme": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#colorRGB": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewArticle": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewArticleViewerState": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewArticlePublication": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewArticlePublicationViewerState": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewArticlePublicationTheme": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewGallery": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewGalleryViewerState": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewGalleryImage": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.external#viewLivestream": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
+    },
+    "app.bsky.embed.defs#aspectRatio": {
+      "exclude": true,
+      "reason": "Bluesky's lexicon defines it; nothing in this app sends, reads or stores it."
     }
   }
 }

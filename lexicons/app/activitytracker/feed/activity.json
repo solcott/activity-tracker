@@ -95,6 +95,11 @@
             "format": "at-uri",
             "description": "Legacy: another recording of the activity at this URI, such as a backup dive computer's: the same athlete's, and not itself a recording. Feeds show the activity once, and its view lists the recordings. A link to anyone else's activity, or to a recording, is ignored. Clients no longer write it: other recordings are combined (#combined), and existing groups are turned into combined activities."
           },
+          "blueskyPost": {
+            "type": "ref",
+            "ref": "com.atproto.repo.strongRef",
+            "description": "The athlete's own app.bsky.feed.post of this activity, written when they posted it to Bluesky (feed/bluesky-cross-post). Public, as the post is. Clients ignore one whose DID isn't the activity's author; it is kept through edits and moves, and cleared when the post is deleted."
+          },
           "copyOf": {
             "type": "string",
             "format": "at-uri",

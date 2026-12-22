@@ -13,8 +13,8 @@ import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
  */
 object AtprotoNsid {
     /**
-     * Bluesky's public block record. The AppView honors an athlete's Bluesky blocks as blocks here too; clients never write `app.bsky.*`
-     * records.
+     * Bluesky's public block record. The AppView honors an athlete's Bluesky blocks as blocks here too; the one `app.bsky.*` record a
+     * client writes is [BSKY_FEED_POST].
      */
     const val BSKY_GRAPH_BLOCK = "app.bsky.graph.block"
 
@@ -45,6 +45,15 @@ object AtprotoNsid {
 
     /** Bluesky's rich text facet, which a club thread's text uses for links and tags. Not ours: its features keep Bluesky's names. */
     const val BSKY_RICHTEXT_FACET = "app.bsky.richtext.facet"
+
+    /**
+     * Bluesky's post. The one `app.bsky.*` record a client writes: an athlete's post of their own Public activity, made only when they
+     * press Post (feed/bluesky-cross-post).
+     */
+    const val BSKY_FEED_POST = "app.bsky.feed.post"
+
+    /** A link card embedded in a Bluesky post. */
+    const val BSKY_EMBED_EXTERNAL = "app.bsky.embed.external"
 
     /*
      * The Lexicon Community calendar (`community.lexicon.*`, mirrored in `lexicon/community`), which club events are written in. Not ours:
