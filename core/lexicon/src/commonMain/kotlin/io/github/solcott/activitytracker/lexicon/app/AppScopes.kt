@@ -237,13 +237,15 @@ object AppScopes {
 
     /**
      * What an athlete's session needs beside the athlete set, which holds only permissions under the app's namespace (auth/permission-sets,
-     * design D1): the blob types it uploads, `space.for-my.activity` records, Atmosphere Groups' participation set, clubs' events spaces,
-     * the group host's methods it calls as a member, and reports, which the PDS proxies to the labeler.
+     * design D1): the blob types it uploads, `space.for-my.activity` and `community.lexicon.preference.ai` records, Atmosphere Groups'
+     * participation set, clubs' events spaces, the group host's methods it calls as a member, and reports, which the PDS proxies to the
+     * labeler.
      */
     val ATHLETE_SEPARATE_SCOPES: List<String> =
         listOf(
             "blob?" + UPLOADED_BLOB_TYPES.joinToString("&") { "accept=${scopeParam(it)}" },
             "repo:${Nsid.FORMY_ACTIVITY}",
+            "repo:${Nsid.AI_PREFERENCE}",
             AtgrpScopes.PARTICIPATE,
             CLUB_EVENTS_SCOPE,
             "rpc?" + GROUP_HOST_MEMBER_METHODS.joinToString("&") { "lxm=$it" } + "&aud=*",

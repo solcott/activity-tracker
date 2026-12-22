@@ -59,6 +59,7 @@ import io.github.solcott.activitytracker.data.importsave.KeepNothing
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
+import io.github.solcott.activitytracker.data.profile.AiPreferenceRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.BlueskyFollows
 import io.github.solcott.activitytracker.data.profile.BlueskyProfileReader
@@ -310,6 +311,11 @@ class SessionTestFixture {
 
     /** Other apps' `space.for-my.activity` records in Alice's repo, as JSON, by rkey (feed/formy-adoption). */
     val formyRecords = mutableMapOf<String, String>()
+
+    /**
+     * Alice's `community.lexicon.preference.ai` records in her repo, as JSON, by rkey (profile/ai-preference); puts and deletes change it.
+     */
+    val aiPreferences = mutableMapOf<String, String>()
 
     /** The bytes `sync.getBlob` serves, by CID. */
     val blobs = mutableMapOf<String, ByteArray>()
@@ -977,6 +983,10 @@ class SessionTestFixture {
                                     """{"uri":"at://$did/$collection/f$i","cid":"bafyf","value":""" +
                                         """{"${'$'}type":"$collection","subject":"$subject","createdAt":"2026-01-01T00:00:00Z"}}"""
                                 }
+                            else if (collection == Nsid.AI_PREFERENCE && place == "repo")
+                                aiPreferences.map { (rkey, value) ->
+                                    """{"uri":"at://$did/$collection/$rkey","cid":"bafyrec","value":$value}"""
+                                }
                             else if (collection == Nsid.FORMY_ACTIVITY && place == "repo")
                                 formyRecords.map { (rkey, value) ->
                                     """{"uri":"at://$did/$collection/$rkey","cid":"bafyrec","value":$value}"""
@@ -1010,6 +1020,9 @@ class SessionTestFixture {
                             gear["repo"]?.remove(input.getValue("rkey").jsonPrimitive.content)
                         }
                         if (input.getValue("collection").jsonPrimitive.content == Nsid.ACTOR_ORGANIZATION) organizationRecord = null
+                        if (input.getValue("collection").jsonPrimitive.content == Nsid.AI_PREFERENCE) {
+                            aiPreferences.remove(input.getValue("rkey").jsonPrimitive.content)
+                        }
                         respond("{}", headers = json)
                     }
 
@@ -1035,6 +1048,9 @@ class SessionTestFixture {
                             }
                             if (input.getValue("collection").jsonPrimitive.content == Nsid.ACTOR_ORGANIZATION) {
                                 organizationRecord = input.getValue("record").toString()
+                            }
+                            if (input.getValue("collection").jsonPrimitive.content == Nsid.AI_PREFERENCE) {
+                                aiPreferences[input.getValue("rkey").jsonPrimitive.content] = input.getValue("record").toString()
                             }
                             respond("""{"uri":"at://$did/x/y","cid":"bafyrec"}""", headers = json)
                         }
@@ -1135,6 +1151,8 @@ class SessionTestFixture {
         val onboarding: OnboardingCheck,
         /** Whether Alice dismissed the Bluesky suggestions on this device. */
         val blueskyDismissal: BlueskySuggestionsDismissal,
+        /** Alice's AI preference (profile/ai-preference), over [aiPreferences], queued through the outbox. */
+        val aiPreferences: AiPreferenceRepository,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1291,6 +1309,7 @@ class SessionTestFixture {
             BlueskyFollows(clients),
             OnboardingCheck(db, clients, profiles, BlueskyProfileReader(clients)),
             BlueskySuggestionsDismissal(db, clients),
+            AiPreferenceRepository(clients, zones.writer, zones.outbox, Clock.System),
         )
     }
 

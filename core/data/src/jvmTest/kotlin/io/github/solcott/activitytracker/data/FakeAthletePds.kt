@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearSaves
 import io.github.solcott.activitytracker.data.goals.GoalSaves
+import io.github.solcott.activitytracker.data.profile.AiPreferenceRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSaves
@@ -764,6 +765,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val formy: FormyMirror,
         /** Whether the athlete shares with other apps (feed/formy-mirror). */
         val sharePrefs: SharePrefsRepository,
+        /** The athlete's AI preference records (profile/ai-preference), sent by [outbox]. */
+        val aiPreferences: AiPreferenceRepository,
     ) {
         /** A profile repository whose saves [outbox] sends. */
         fun profiles(clock: Clock = Clock.System) = ProfileRepository(clients, clock, Logger, profileSaves)
@@ -877,6 +880,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 formy,
                 // Read at the start, as the app's session does, so one that knows sharing is off queues nothing for other apps.
                 SharePrefsRepository(clients, Clock.System, selfRecords, formy).also { runCatching { it.load() } },
+                AiPreferenceRepository(clients, writer, outbox, clock),
             )
         }
     }
