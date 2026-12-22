@@ -1035,7 +1035,7 @@ class ClubRepository(
         }
         val provisioned =
             try {
-                oauth.provisionGroup(hostUrl, serviceAuth, request, AppScopes.CLUB_SCOPE)
+                oauth.forGroups.provisionGroup(hostUrl, serviceAuth, request, AppScopes.CLUB_SCOPE)
             } catch (e: OAuthErrorException) {
                 throw when (e.error) {
                     CheckAddress.HANDLE_NOT_AVAILABLE -> ClubHandleTakenException(draft.handle)

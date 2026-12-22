@@ -202,7 +202,7 @@ class GroupSessions(
         }
     }
 
-    private fun managerFor(club: Did) = OAuthSessionManager(oauth, ClubOAuthStore(club), clock, logger)
+    private fun managerFor(club: Did) = OAuthSessionManager(oauth.forGroups, ClubOAuthStore(club), clock, logger)
 
     /**
      * [OAuthSessionManager]'s store for one club's session, inside [store]. Pending sign-ins aren't kept here: club sign-in has its own.

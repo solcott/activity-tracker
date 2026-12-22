@@ -27,22 +27,22 @@ val AppSpaceScopes =
     )
 
 /**
- * The app's loopback client, asking for [scope] and declaring [declared], every scope the app may ask for (`AppScopes.athlete` and
- * `AppScopes.declared` for the build's permission-set choice; auth/permission-sets).
+ * The app's loopback client, signing athletes in with [scope] (`AppScopes.athlete` for the build's permission-set choice;
+ * auth/permission-sets) and acting as a club with [clubScope].
  */
 fun OAuthClientConfig.Companion.appLoopback(
     redirectUri: String,
     scope: String = AppScopes.DEFAULT_SCOPE,
-    declared: String = AppScopes.DECLARED_SCOPE,
-): OAuthClientConfig = loopback(redirectUri, scope, declared)
+    clubScope: String = AppScopes.CLUB_SCOPE,
+): OAuthClientConfig = loopback(redirectUri, scope, clubScope)
 
-/** The web app's client for its page [origin] (auth/web-client), asking for [scope] and declaring [declared] as [appLoopback] does. */
+/** The web app's client for its page [origin] (auth/web-client), with [scope] and [clubScope] as [appLoopback] has them. */
 fun OAuthClientConfig.Companion.appForWebOrigin(
     origin: String,
     appViewUrl: String,
     scope: String = AppScopes.DEFAULT_SCOPE,
-    declared: String = AppScopes.DECLARED_SCOPE,
-): OAuthClientConfig = forWebOrigin(origin, appViewUrl, scope, declared)
+    clubScope: String = AppScopes.CLUB_SCOPE,
+): OAuthClientConfig = forWebOrigin(origin, appViewUrl, scope, clubScope)
 
 /** [block]'s answer, or null when the AppView answers [AppViewErrors.NOT_FOUND]: what it asked for isn't served to this viewer. */
 inline fun <T> nullWhenNotFound(block: () -> T): T? =

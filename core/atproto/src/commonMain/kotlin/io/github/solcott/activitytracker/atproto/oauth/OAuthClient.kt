@@ -50,6 +50,15 @@ class OAuthClient(
     private val proofs = DpopProofs(clock)
 
     /**
+     * This client as it acts as a group's account ([provisionGroup], signing in as one, and those sessions' refreshes), under
+     * [OAuthClientConfig.groupClientId]. A session is refreshed only by the client id it was granted to.
+     */
+    val forGroups: OAuthClient by lazy {
+        if (config.groupClientId == config.clientId) this
+        else OAuthClient(http, identity, config.copy(clientId = config.groupClientId), clock)
+    }
+
+    /**
      * Starts sign-in for a handle or DID, asking for [scope] (the app's own by default; a club's account asks for the club scope). Open
      * [AuthorizationRequest.authorizeUrl] in a browser.
      */

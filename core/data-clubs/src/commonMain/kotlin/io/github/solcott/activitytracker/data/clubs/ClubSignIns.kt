@@ -69,7 +69,7 @@ class ClubSignIns(
     /** Starts signing [account] in as [club]: the authorization URL to open in the browser. */
     suspend fun begin(account: Did, club: Did): String {
         last.value = null
-        val request = oauth.startAuthorization(club.value, AppScopes.CLUB_SCOPE)
+        val request = oauth.forGroups.startAuthorization(club.value, AppScopes.CLUB_SCOPE)
         val pending = Pending(account, club, request.pending, clock.now().toEpochMilliseconds())
         db.keyValue()
             .put(KeyValueEntity(keyOf(request.pending.state), cipher.encrypt(AtJson.encodeToString(Pending.serializer(), pending))))
@@ -91,7 +91,7 @@ class ClubSignIns(
             return
         }
         runSuspendCatching {
-            val session = oauth.completeAuthorization(pending.authorization, callback)
+            val session = oauth.forGroups.completeAuthorization(pending.authorization, callback)
             if (session.did != pending.club) throw OAuthException("Signed in as ${session.did}, not ${pending.club}")
             sessions.save(pending.account, pending.club, session)
         }

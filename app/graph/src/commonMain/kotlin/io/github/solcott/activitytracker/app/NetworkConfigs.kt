@@ -51,8 +51,7 @@ object NetworkConfigs {
      * app is the OAuth loopback client; anywhere else, such as device mode's `web-<host>` tunnel or a deployed web host, it's the AppView's
      * hosted web client, which lists the origins its operator allows.
      */
-    fun web(origin: String): AtprotoConfig =
-        config(APPVIEW_URL) { scope, declared -> OAuthClientConfig.appForWebOrigin(origin, APPVIEW_URL, scope, declared) }
+    fun web(origin: String): AtprotoConfig = config(APPVIEW_URL) { scope -> OAuthClientConfig.appForWebOrigin(origin, APPVIEW_URL, scope) }
 
     /** Port of the desktop app's OAuth loopback listener (the web dev server has 8080, the AppView 8081). */
     const val DESKTOP_OAUTH_PORT = 8091
@@ -62,10 +61,10 @@ object NetworkConfigs {
      * still go through one in device mode).
      */
     fun desktop(port: Int = DESKTOP_OAUTH_PORT): AtprotoConfig =
-        config(APPVIEW_URL) { scope, declared -> OAuthClientConfig.appLoopback("http://127.0.0.1:$port/callback", scope, declared) }
+        config(APPVIEW_URL) { scope -> OAuthClientConfig.appLoopback("http://127.0.0.1:$port/callback", scope) }
 
     fun native(): AtprotoConfig =
-        config(NATIVE_APPVIEW_PUBLIC_URL) { scope, _ ->
+        config(NATIVE_APPVIEW_PUBLIC_URL) { scope ->
             OAuthClientConfig(
                 clientId = "$NATIVE_APPVIEW_PUBLIC_URL/oauth/client-metadata.json",
                 redirectUri = "$NATIVE_REDIRECT_SCHEME:/oauth/callback",
@@ -79,15 +78,15 @@ object NetworkConfigs {
      */
     const val PERMISSION_SETS = GeneratedNetworkConfig.PERMISSION_SETS
 
-    /** The config for the AppView at [appViewUrl], its OAuth client made by [oauth] from the athlete scope and the declared scope. */
-    private fun config(appViewUrl: String, oauth: (scope: String, declared: String) -> OAuthClientConfig): AtprotoConfig {
+    /** The config for the AppView at [appViewUrl], its OAuth client made by [oauth] from the athlete scope. */
+    private fun config(appViewUrl: String, oauth: (scope: String) -> OAuthClientConfig): AtprotoConfig {
         val appViewDid = "did:web:" + appViewUrl.substringAfter("://").substringBefore('/').replace(":", "%3A")
         return AtprotoConfig(
             plcUrl = PLC_URL,
             handleResolverUrl = HANDLE_RESOLVER_URL,
             appViewUrl = appViewUrl,
             appViewDid = appViewDid,
-            oauth = oauth(AppScopes.athlete(appViewDid, PERMISSION_SETS), AppScopes.declared(appViewDid, PERMISSION_SETS)),
+            oauth = oauth(AppScopes.athlete(appViewDid, PERMISSION_SETS)),
             labelerDid = LABELER_DID,
             groupHostUrl = GROUP_HOST_URL,
         )

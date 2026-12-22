@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.atproto
 
+import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.http.Url
 import io.ktor.http.encodeURLParameter
@@ -40,6 +41,10 @@ data class OAuthClientConfig(
     val clientId: String,
     val redirectUri: String,
     val scope: String,
+    /**
+     * The client id for acting as a group's account through its host ([OAuthClient.forGroups]): the loopback client's own, else [clientId].
+     */
+    val groupClientId: String = clientId,
 ) {
     companion object {
         /** The scope every atproto OAuth client asks for; an app adds its own (the app's are `AppScopes`, in `:core-lexicon`). */
@@ -47,12 +52,14 @@ data class OAuthClientConfig(
 
         /**
          * ATProto "loopback" development client: no hosted metadata required. Only valid for redirect URIs on 127.0.0.1 / [::1], so this is
-         * used by the web target in development. Its client id declares [declared] too, every scope the client may later ask for.
+         * used by desktop and by the web target in development. Its client id spells out the scopes it may ask for, and a group host
+         * refuses one over 2048 bytes (`org.atgrp.provisionGroup`), so acting as a group has an id of its own, declaring [groupScope]
+         * alone.
          */
-        fun loopback(redirectUri: String, scope: String = BASE_SCOPE, declared: String = scope): OAuthClientConfig {
-            val all = (scope.split(' ') + declared.split(' ')).distinct().joinToString(" ")
-            val clientId = "http://localhost?redirect_uri=${redirectUri.encodeURLParameter()}&scope=${all.encodeURLParameter()}"
-            return OAuthClientConfig(clientId, redirectUri, scope)
+        fun loopback(redirectUri: String, scope: String = BASE_SCOPE, groupScope: String = scope): OAuthClientConfig {
+            fun idFor(declared: String) =
+                "http://localhost?redirect_uri=${redirectUri.encodeURLParameter()}&scope=${declared.encodeURLParameter()}"
+            return OAuthClientConfig(idFor(scope), redirectUri, scope, groupClientId = idFor(groupScope))
         }
 
         /** Where the AppView serves the web app's hosted client metadata (auth/web-client). */
@@ -70,10 +77,10 @@ data class OAuthClientConfig(
          * The web app's client for its page [origin] (auth/web-client): the loopback client on `127.0.0.1` or `[::1]` (the web app moves
          * `localhost` to the first), else [hostedWeb].
          */
-        fun forWebOrigin(origin: String, appViewUrl: String, scope: String = BASE_SCOPE, declared: String = scope): OAuthClientConfig {
+        fun forWebOrigin(origin: String, appViewUrl: String, scope: String = BASE_SCOPE, groupScope: String = scope): OAuthClientConfig {
             val host = Url(origin).host.removePrefix("[").removeSuffix("]")
             return if (host == "127.0.0.1" || host == "::1") {
-                loopback("${origin.trimEnd('/')}/", scope, declared)
+                loopback("${origin.trimEnd('/')}/", scope, groupScope)
             } else {
                 hostedWeb(appViewUrl, origin, scope)
             }
