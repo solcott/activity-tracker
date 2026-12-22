@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -44,7 +44,7 @@ fun AuthorHeader(
     detail: String? = null,
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val name = author.shownName
+    val name = LabelText.name(author).string()
     Row(
         modifier.then(
             if (onClick != null) {

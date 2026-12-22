@@ -2423,7 +2423,7 @@
     <string name="club_review_this_event">this event</string>
     <string name="club_review_this_member">this member</string>
     <string name="club_review_this_post">this post</string>
-    <string name="club_review_unknown_account">Unknown account</string>
+    <string name="unknown_account">Unknown account</string>
     <string name="club_review_unavailable">The club's host can't show %1$s anymore.</string>
     <string name="club_review_all_reviewed">All reviewed</string>
     <plurals name="club_review_answered">

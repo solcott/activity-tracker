@@ -261,9 +261,6 @@ object ClubModerationTexts {
 
     val allReviewed: AppText = AppText.named("club_review_all_reviewed")
 
-    /** An account under review that has no profile here and no verified handle, named so rather than by its DID. */
-    val unknownAccount: AppText = AppText.named("club_review_unknown_account")
-
     /** Under All reviewed: "3 answered · 1 skipped", or "3 answered". */
     fun doneSummary(answered: Int, skipped: Int): AppText =
         if (skipped == 0) AppText.count("club_review_answered", answered)

@@ -128,7 +128,7 @@ struct TrailConditionsSection: View {
             if let note = card.note {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(verbatim: note.author).font(.subheadline.weight(.semibold))
+                        Text(LabelText.shared.name(name: note.author)).font(.subheadline.weight(.semibold))
                         Text(note.age).font(.subheadline).foregroundStyle(.secondary)
                     }
                     Text(verbatim: note.text).font(.subheadline)

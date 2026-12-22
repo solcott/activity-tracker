@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.calendar.GridCell
 import io.github.solcott.activitytracker.app.calendar.MonthGrid
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import kotlinx.collections.immutable.ImmutableList
@@ -21,7 +22,7 @@ import kotlinx.datetime.toLocalDateTime
 /** What the batch page says and how it groups its activities, for the shared and the native page (dev/shared-display-text). */
 object ImportBatchTexts {
     /** The page's title: who imported the batch, as its card showed them. */
-    fun title(state: ImportBatchState): AppText = AppText.named("import_batch_title", AppText.written(state.name))
+    fun title(state: ImportBatchState): AppText = AppText.named("import_batch_title", LabelText.name(state.name))
 
     /** [state]'s loaded activities by month, as [months] groups them. */
     fun months(state: ImportBatchState, zone: TimeZone): List<ImportBatchMonth> = months(state.activities.items, zone)

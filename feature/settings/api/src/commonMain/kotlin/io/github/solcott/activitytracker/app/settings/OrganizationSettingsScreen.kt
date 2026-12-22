@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.BrandNotice
 import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.app.text.VouchTexts
@@ -65,9 +66,8 @@ data class OrganizationClubNotice(
     val text: AppText
         get() =
             when (reason) {
-                Reason.NoProfile -> AppText.named("org_settings_club_no_profile", AppText.written(name))
-                else ->
-                    AppText.named(if (linking) "org_settings_club_owed_link" else "org_settings_club_owed_unlink", AppText.written(name))
+                Reason.NoProfile -> AppText.named("org_settings_club_no_profile", LabelText.name(name))
+                else -> AppText.named(if (linking) "org_settings_club_owed_link" else "org_settings_club_owed_unlink", LabelText.name(name))
             }
 
     /** Why it's owed and what fixes it, under [text]; null for a club with no profile, which nothing here fixes. */

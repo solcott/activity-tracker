@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.profile
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -97,7 +96,7 @@ data class ProfileFact(
 @Suppress("TooManyFunctions") // One function per thing the page says, as the shared and the native page ask them.
 object ProfileTexts {
     /** The page's title: the athlete's shown name, or "Profile" until it loads. */
-    fun title(profile: ProfileView?): AppText = profile?.let { AppText.written(it.shownName) } ?: AppText.named("profile_title")
+    fun title(profile: ProfileView?): AppText = profile?.let { LabelText.name(it) } ?: AppText.named("profile_title")
 
     /** The athlete as a sentence names them (the block confirmation): their display name, or their handle with its `@`. */
     fun name(profile: ProfileView): AppText = LabelText.shownName(profile)

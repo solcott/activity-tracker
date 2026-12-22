@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
@@ -122,7 +123,7 @@ data class EditRecording(
 
     /** People's line: the names of those added, or "No one added"; null when they couldn't be read. */
     fun peopleSummary(): AppText? = invitees?.let { names ->
-        AppText.joined(names.map(AppText::written)) ?: AppText.named("edit_people_none")
+        AppText.joined(names.map { LabelText.name(it) }) ?: AppText.named("edit_people_none")
     }
 
     companion object {

@@ -18,7 +18,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.DomainBadge
@@ -95,7 +95,7 @@ private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org:
             org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
             IdentityMarkBadges(
                 state.identityMarks,
-                profile.shownName,
+                LabelText.name(profile).string(),
                 onOpen = { did, isClub -> state.eventSink(ProfileEvent.OpenOrganization(did, isClub)) },
                 onEditProfile = { state.eventSink(ProfileEvent.EditProfile) },
             )

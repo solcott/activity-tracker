@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.app.login
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.auth.AuthStatus
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
 import kotlin.test.Test
@@ -81,6 +83,10 @@ class LoginTextsTest {
         assertEquals(
             AppText.named("login_heading_follow", AppText.written("Alice Rivera")),
             heading(SharedPage.Profile, SignInReason.Follow("Alice Rivera")),
+        )
+        assertEquals(
+            AppText.named("login_heading_follow", LabelText.unknownAccount),
+            heading(SharedPage.Profile, SignInReason.Follow(Handle.INVALID.value)),
         )
         assertEquals(AppText.named("login_heading_report_conditions"), heading(SharedPage.Place, SignInReason.ReportConditions))
         assertEquals(AppText.named("login_heading_leaderboard"), heading(SharedPage.Place, SignInReason.Leaderboard))

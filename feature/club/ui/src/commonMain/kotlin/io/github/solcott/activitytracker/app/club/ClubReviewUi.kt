@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -331,7 +332,7 @@ private fun Subject(subject: ReviewSubject) {
             }
             is ReviewSubject.Member ->
                 subject.actor?.let { PersonRow(it, onClick = null) }
-                    ?: Text(ClubModerationTexts.unknownAccount.string(), style = MaterialTheme.typography.bodyLarge)
+                    ?: Text(LabelText.unknownAccount.string(), style = MaterialTheme.typography.bodyLarge)
             is ReviewSubject.Unavailable ->
                 Text(
                     ClubModerationTexts.unavailable(subject.kind).string(),

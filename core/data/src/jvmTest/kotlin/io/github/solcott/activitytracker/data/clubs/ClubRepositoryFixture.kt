@@ -81,6 +81,9 @@ open class ClubRepositoryFixture {
     /** Canned group host answers by NSID, as JSON, ahead of the fixture's own (club moderation's `org.atgrp.mod.*`). */
     protected val hostAnswers = mutableMapOf<String, String>()
 
+    /** The DIDs handles resolve to at their own `.well-known/atproto-did`, by handle. */
+    protected val wellKnownDids = mutableMapOf<String, String>()
+
     /** Whether the PDS and the host answer `com.atproto.repo.putRecord` as one that wrote the record, rather than with `{}`. */
     protected var answersRepoPuts = false
 
@@ -182,6 +185,7 @@ open class ClubRepositoryFixture {
                     """{"id":"${club.value}","alsoKnownAs":["at://lonepeak.clubs.test"],"verificationMethod":[],""" +
                         """"service":[{"id":"#atproto_pds","type":"AtprotoPersonalDataServer","serviceEndpoint":"https://host.test"}]}""",
                 )
+            path == "/.well-known/atproto-did" && host in wellKnownDids -> respond(wellKnownDids.getValue(host))
             path == "/.well-known/did.json" ->
                 json(
                     """{"id":"$appView","service":[{"id":"#activitytracker_space","type":"AtprotoSpaceService",""" +

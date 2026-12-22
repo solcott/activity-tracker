@@ -162,7 +162,7 @@ struct RankRow: View {
     @ScaledMetric(relativeTo: .headline) private var crownSize: CGFloat = 26
 
     var body: some View {
-        let name = self.name ?? athlete.map(AppPackage.getShownName) ?? ""
+        let name = self.name ?? athlete.map { AppStrings.string(LabelText.shared.name(account: $0)) } ?? ""
         let title = Text(verbatim: name).fontWeight(own ? .semibold : nil)
         // The day in the footnote's size, as the shared row's small line; it wraps beside a long count rather than shrinking.
         let lines = (detail.map { [Text($0).font(.footnote)] } ?? []) + noteLine
@@ -359,7 +359,7 @@ struct LeaderCardView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 if let leader {
-                    let name = AppPackage.getShownName(leader)
+                    let name = AppStrings.string(LabelText.shared.name(account: leader))
                     HStack(spacing: 12) {
                         Avatar(url: leader.avatar, name: name, size: 36)
                         if stacked {

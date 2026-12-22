@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.app.text
 
 import io.github.solcott.activitytracker.app.media.PhotoLabels
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.sport.SportCategory
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Gender
@@ -48,19 +50,39 @@ object LabelText {
     /** What a photo is read out as: its alt text, or "Photo" when it has none. Every photo view, gallery and tile, says the same. */
     fun photoDescription(alt: String?): AppText = PhotoLabels.of(alt)
 
-    /** An account handle with its `@` prefix. */
-    fun handle(handle: String): AppText = AppText.named("handle_format", AppText.written(handle))
+    /**
+     * What an account is called when there is nothing to call it by: no display name, and no handle that resolves back to it. Never its
+     * DID, nor the placeholder handle (dev/atproto-guidelines).
+     */
+    val unknownAccount: AppText = AppText.named("unknown_account")
+
+    /** An account handle with its `@` prefix, or [unknownAccount] for the placeholder of a handle that doesn't resolve. */
+    fun handle(handle: String): AppText = handleLine(handle) ?: unknownAccount
+
+    /** The handle line under a name, with its `@`; null for a handle that doesn't resolve, which has no line. */
+    fun handleLine(handle: String): AppText? =
+        if (handle == Handle.INVALID.value) null else AppText.named("handle_format", AppText.written(handle))
+
+    /** [name], an account's `shownName`, as text: [unknownAccount] when all it has is the placeholder handle. */
+    fun name(name: String): AppText = if (name == Handle.INVALID.value) unknownAccount else AppText.written(name)
+
+    /** The name an athlete is shown by above their own handle line: their display name, or their handle without its `@`. */
+    fun name(account: ProfileViewBasic): AppText = name(account.shownName)
+
+    /** The name an athlete is shown by above their own handle line: their display name, or their handle without its `@`. */
+    fun name(account: ProfileView): AppText = name(account.shownName)
 
     /**
      * Whom a line names on its own (a report, a block, a moderated comment): the athlete's display name, or their handle with its `@` when
-     * they have none. `shownName`, which drops the `@`, is for a name shown above its own handle line.
+     * they have none. [name], which drops the `@`, is for a name shown above its own handle line.
      */
     fun shownName(account: ProfileViewBasic): AppText = shownName(account.displayName, account.handle.value)
 
     /** Whom a line names on its own: the athlete's display name, or their handle with its `@` when they have none. */
     fun shownName(account: ProfileView): AppText = shownName(account.displayName, account.handle.value)
 
-    private fun shownName(displayName: String?, handle: String): AppText = displayName?.let(AppText::written) ?: handle(handle)
+    private fun shownName(displayName: String?, handle: String): AppText =
+        displayName?.takeIf { it.isNotBlank() }?.let(AppText::written) ?: handle(handle)
 
     /** A disclosure's state as spoken: Expanded, or Collapsed. */
     fun expanded(expanded: Boolean): AppText = AppText.named(if (expanded) "detail_section_expanded" else "detail_section_collapsed")

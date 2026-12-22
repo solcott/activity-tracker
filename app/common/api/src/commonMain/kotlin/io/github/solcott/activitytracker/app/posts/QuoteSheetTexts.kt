@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.posts
 
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 
@@ -37,7 +36,7 @@ object QuoteSheetTexts {
     fun audience(visibility: String): AppText = LabelText.visibility(visibility)
 
     /** The quoted post's author, over its text. */
-    fun quotedAuthor(fields: QuoteFields): AppText = AppText.written(fields.quoting?.author?.shownName.orEmpty())
+    fun quotedAuthor(fields: QuoteFields): AppText = fields.quoting?.author?.let(LabelText::name) ?: AppText.written("")
 
     val deleteTitle: AppText
         get() = AppText.named("quote_delete_title")

@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
@@ -97,7 +98,7 @@ private fun ReportStrip(row: TrailReportRow, state: TrailReportsState) {
             val club = row.club
             val clubDid = row.clubDid
             if (club != null && clubDid != null) ClubAvatar(clubDid, club, row.avatar, AVATAR_SIZE)
-            else Avatar(row.avatar, row.author, AVATAR_SIZE)
+            else Avatar(row.avatar, LabelText.name(row.author).string(), AVATAR_SIZE)
         },
         muted = !row.current,
     ) {

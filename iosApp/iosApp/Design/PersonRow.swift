@@ -57,7 +57,7 @@ struct PersonRow<Trailing: View>: View {
     }
 
     private var identity: some View {
-        let name = AppPackage.getShownName(account)
+        let name = AppStrings.string(LabelText.shared.name(account: account))
         return HStack(alignment: .center, spacing: 12) {
             Avatar(url: account.avatar, name: name, size: PersonRowLayout.avatar)
             VStack(alignment: .leading, spacing: 2) {
@@ -72,8 +72,9 @@ struct PersonRow<Trailing: View>: View {
                         badges
                     }
                 }
-                Text(LabelText.shared.handle(handle: account.handle.value))
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                if let handle = LabelText.shared.handleLine(handle: account.handle.value) {
+                    Text(handle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                }
                 if !sports.isEmpty || activity != nil {
                     // The activity line beside the icons while it fits, and whole under them when it doesn't.
                     ViewThatFits(in: .horizontal) {
@@ -101,7 +102,8 @@ struct PersonRow<Trailing: View>: View {
     }
 
     private var nameText: some View {
-        Text(verbatim: AppPackage.getShownName(account)).font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(3)
+        Text(verbatim: AppStrings.string(LabelText.shared.name(account: account))).font(.body.weight(.semibold)).foregroundStyle(.primary)
+            .lineLimit(3)
     }
 
     @ViewBuilder private var icons: some View {

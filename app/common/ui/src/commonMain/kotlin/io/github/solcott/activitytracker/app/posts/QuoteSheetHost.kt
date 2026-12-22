@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
@@ -30,7 +30,7 @@ import io.github.solcott.activitytracker.app.ui.string
 fun QuoteSheetHost(fields: QuoteFields) {
     fields.quoting?.let { post ->
         AppBottomSheet(onDismiss = { fields.eventSink(QuoteEvent.Cancel) }, sheetState = rememberAppSheetState()) {
-            QuoteSheet(fields, post.author.shownName, post.text)
+            QuoteSheet(fields, LabelText.name(post.author).string(), post.text)
         }
     }
     fields.confirmDelete?.let {

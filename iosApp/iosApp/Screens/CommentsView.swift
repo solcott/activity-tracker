@@ -113,7 +113,9 @@ struct CommentsPreviewRows: View {
         ForEach(preview.rows.elements(as: CommentPreviewRow.self), id: \.key) { row in
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 2) {
-                    CommentAuthorLine(author: Text(verbatim: row.author)) { row.posted(now: $0.now, zone: $0.kotlinZone) }
+                    CommentAuthorLine(author: Text(LabelText.shared.name(name: row.author))) {
+                        row.posted(now: $0.now, zone: $0.kotlinZone)
+                    }
                     Text(verbatim: row.text).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

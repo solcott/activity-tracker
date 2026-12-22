@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RouteRow
@@ -47,7 +48,7 @@ fun ClimbingPyramidUi(state: ClimbingPyramidState, modifier: Modifier = Modifier
         errorKind = UiError.Kind.LoadPyramid,
         onRetry = retry,
         modifier = modifier,
-        subtitle = state.name,
+        subtitle = state.name?.let { LabelText.name(it).string() },
         verticalPadding = 12.dp,
     ) { _ ->
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadPyramid, retry) }

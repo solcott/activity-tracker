@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.posts.PostActionRow
 import io.github.solcott.activitytracker.app.posts.PostCard
 import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
 import io.github.solcott.activitytracker.app.report.ReportingHost
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.CountTap
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -53,7 +54,7 @@ fun PostPageUi(state: PostPageState, modifier: Modifier = Modifier) {
     // Signed out, the page is titled by whose post it is (feed/signed-out-pages).
     val signedOut = state.content.data?.signedOut
     ListScreen(
-        title = signedOut?.authorName ?: stringResource(Res.string.post_page_title),
+        title = signedOut?.let { LabelText.name(it.authorName).string() } ?: stringResource(Res.string.post_page_title),
         onBack = { state.eventSink(PostPageEvent.Back) },
         content = state.content,
         errorKind = UiError.Kind.LoadPost,

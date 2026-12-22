@@ -24,7 +24,7 @@ object VerificationTexts {
      */
     fun chip(verification: OutsideVerification): AppText =
         verification.via?.let { via ->
-            AppText.named("verification_chip_via", AppText.written(nameOf(via)), AppText.written(verification.name))
+            AppText.named("verification_chip_via", LabelText.name(nameOf(via)), AppText.written(verification.name))
         } ?: AppText.named("verification_chip", AppText.written(verification.name))
 
     /** "Verified": the chip's sheet's title. */
@@ -48,7 +48,7 @@ object VerificationTexts {
 
     /** "NICA verifies Utah League": under a delegated vouch's row, who vouches for the delegate; null for any other. */
     fun rootLine(verification: OutsideVerification): AppText? =
-        verification.via?.let { AppText.named("vouch_root_line", AppText.written(verification.name), AppText.written(nameOf(it))) }
+        verification.via?.let { AppText.named("vouch_root_line", AppText.written(verification.name), LabelText.name(nameOf(it))) }
 
     /** "Open Utah League": a vouch's action, opening the organization that wrote it; null for an outside verification. */
     fun openWriter(verification: OutsideVerification): AppText? =

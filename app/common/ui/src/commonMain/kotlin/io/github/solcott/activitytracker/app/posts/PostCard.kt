@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.Avatar
@@ -245,7 +245,12 @@ private fun QuotedPost(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
         content.quotedHeader()?.let {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val author = quoted.author
-                Avatar(author.avatar, author.shownName, QUOTED_AVATAR, blur = ModerationDecision.mediaOf(null, author.labels))
+                Avatar(
+                    author.avatar,
+                    LabelText.name(author).string(),
+                    QUOTED_AVATAR,
+                    blur = ModerationDecision.mediaOf(null, author.labels),
+                )
                 Text(it.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

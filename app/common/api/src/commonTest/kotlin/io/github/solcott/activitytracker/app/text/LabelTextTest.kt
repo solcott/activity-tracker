@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.text
 
+import io.github.solcott.activitytracker.app.segment.ReportNote
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -27,6 +28,7 @@ class LabelTextTest {
                     "sensor_power" to "Power meter",
                     "sensor_other" to "Sensor",
                     "handle_format" to "@{1}",
+                    "unknown_account" to "Unknown account",
                     "gender_female" to "Female",
                     "detail_body" to "Body",
                     "zones_visibility_heading" to "Zones",
@@ -84,6 +86,27 @@ class LabelTextTest {
     }
 
     @Test
+    fun anAccountWithNoNameAndNoWorkingHandleIsUnknown() {
+        val nobody = ProfileViewBasic(did = Did("did:plc:nobody"), handle = Handle.INVALID)
+        assertEquals("Unknown account", LabelText.name(nobody).read())
+        assertEquals("Unknown account", LabelText.shownName(nobody).read())
+        assertEquals("Unknown account", LabelText.name(nobody.copy(displayName = " ")).read())
+        assertEquals("Unknown account", LabelText.shownName(nobody.copy(displayName = " ")).read())
+        assertEquals("Unknown account", LabelText.handle(Handle.INVALID.value).read())
+        assertEquals("Unknown account", LabelText.name(ProfileView(did = Did("did:plc:nobody"), handle = Handle.INVALID)).read())
+    }
+
+    @Test
+    fun aNameStandsWithoutABrokenHandlesLine() {
+        val carol = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle.INVALID, displayName = "Carol")
+        assertEquals("Carol", LabelText.name(carol).read())
+        assertEquals("Carol", LabelText.shownName(carol).read())
+        assertEquals(null, LabelText.handleLine(carol.handle.value))
+        assertEquals("@carol.test", LabelText.handleLine("carol.test")?.read())
+        assertEquals("carol.test", LabelText.name("carol.test").read())
+    }
+
+    @Test
     fun aDisclosureState() {
         assertEquals(AppText.named("detail_section_expanded"), LabelText.expanded(true))
         assertEquals(AppText.named("detail_section_collapsed"), LabelText.expanded(false))
@@ -114,5 +137,12 @@ class LabelTextTest {
     fun aDetailGroup() {
         assertEquals("Body", LabelText.detailGroup(DetailGroup.Body).read())
         assertEquals("Zones", LabelText.visibilityScope(DetailGroup.Training).read())
+    }
+
+    @Test
+    fun aReportsNoteNamesAnAccountThatCantBeNamedAsUnknown() {
+        val age = AppText.written("2d")
+        assertEquals(AppText.dotted(LabelText.unknownAccount, age), ReportNote(Handle.INVALID.value, age, "Muddy").byline)
+        assertEquals(AppText.dotted(AppText.written("Alice"), age), ReportNote("Alice", age, "Muddy").byline)
     }
 }

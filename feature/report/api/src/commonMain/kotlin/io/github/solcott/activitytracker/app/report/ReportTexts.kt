@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.moderation.ReportLimits
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
@@ -28,7 +29,7 @@ data class ReportReasonChoice(val reason: ReportReason) {
 @Suppress("TooManyFunctions") // One per thing the report sheet says, so both UIs ask the same.
 object ReportTexts {
     /** "Report Bob". */
-    fun title(authorName: String): AppText = AppText.named("report_title", AppText.written(authorName))
+    fun title(authorName: String): AppText = AppText.named("report_title", LabelText.name(authorName))
 
     /** The menu entry that opens the sheet. */
     val menuEntry: AppText
@@ -116,7 +117,7 @@ object ReportTexts {
             .toImmutableList()
 
     /** The Block offer card's title: "Stop seeing Bob?". */
-    fun blockTitle(authorName: String): AppText = AppText.named("report_block_title", AppText.written(authorName))
+    fun blockTitle(authorName: String): AppText = AppText.named("report_block_title", LabelText.name(authorName))
 
     /** What blocking does, on the offer's card (graph/blocks). */
     val blockEffect: AppText
@@ -127,7 +128,7 @@ object ReportTexts {
         get() = AppText.named("action_done")
 
     /** "Block Bob", offered once the report is sent. */
-    fun blockOffer(authorName: String): AppText = AppText.named("report_block_offer", AppText.written(authorName))
+    fun blockOffer(authorName: String): AppText = AppText.named("report_block_offer", LabelText.name(authorName))
 
     /** The host's Block confirmation for [offer], as the profile's Block asks it. */
     fun blockConfirmTitle(offer: BlockOffer): AppText = BlockTexts.confirmTitle(AppText.written(offer.name))

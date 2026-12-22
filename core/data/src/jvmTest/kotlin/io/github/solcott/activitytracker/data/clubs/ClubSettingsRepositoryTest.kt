@@ -1,11 +1,14 @@
 package io.github.solcott.activitytracker.data.clubs
 
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.dataresult.Outcome
 import kotlin.test.Test
@@ -199,6 +202,36 @@ class ClubSettingsRepositoryTest : ClubRepositoryFixture() {
         repository.dropSessionIfSteppedDown(club, listOf(ClubRole.MEMBER))
         assertFalse(repository.canActAs(club))
     }
+
+    @Test
+    fun aJoinRequestNamesTheRequesterByTheirProfile() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        joinRequests = requestsFrom(bob.did.value)
+        appViewAnswers[Nsid.ACTOR_GET_PROFILE] = """{"did":"${bob.did.value}","handle":"bob.test","displayName":"Bob"}"""
+        assertEquals(listOf(bob), repository.joinRequestViews(club).map { it.requester })
+    }
+
+    @Test
+    fun aJoinRequestTheAppViewCannotNameShowsAVerifiedHandleOrNoneButNeverADid() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        val nobody = Did("did:plc:nobody")
+        joinRequests = requestsFrom(bob.did.value, nobody.value)
+        wellKnownDids["bob.test"] = bob.did.value
+        appViewErrors[Nsid.ACTOR_GET_PROFILE] = "ProfileNotFound"
+        val requesters = repository.joinRequestViews(club).map { it.requester }
+        assertEquals(listOf(bob.copy(displayName = null), ProfileViewBasic(did = nobody, handle = Handle.INVALID)), requesters)
+        // Approving still acts on the account itself.
+        calls.clear()
+        repository.approve(club, requesters.last().did)
+        assertTrue(calls.any { it.first == "host.test" && nobody.value in it.third })
+    }
+
+    private fun requestsFrom(vararg dids: String) =
+        dids.withIndex().joinToString(",", """{"requests":[""", "]}") { (day, did) ->
+            """{"member":"$did","createdAt":"2026-12-0${day + 1}T10:00:00Z"}"""
+        }
 
     @Test
     fun aSessionFromBeforeClubsMustSignInAgain() = runTest {

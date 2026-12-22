@@ -747,7 +747,10 @@ class ClubRepository(
 
     // Managing a club (clubs/club-page "Managing a club").
 
-    /** [club]'s pending join requests ([joinRequests]), oldest first, each with who asked; one the AppView can't name shows their DID. */
+    /**
+     * [club]'s pending join requests ([joinRequests]), oldest first, each with who asked; one the AppView can't name goes by their verified
+     * handle, or by [Handle.INVALID] when they have none, never by their DID.
+     */
     suspend fun joinRequestViews(club: Did): List<ClubJoinRequest> {
         val appView = Did(clients.managingApp().substringBefore('#'))
         return joinRequests(club)
@@ -760,7 +763,7 @@ class ClubRepository(
                     .getOrNull()
                 val basic =
                     profile?.let { ProfileViewBasic(did = it.did, handle = it.handle, displayName = it.displayName, avatar = it.avatar) }
-                        ?: ProfileViewBasic(did = request.member, handle = Handle(request.member.value))
+                        ?: ProfileViewBasic(did = request.member, handle = verifiedHandle(request.member) ?: Handle.INVALID)
                 ClubJoinRequest(basic, request.message, request.createdAt)
             }
     }

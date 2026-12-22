@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.GetPath
@@ -68,7 +68,7 @@ object PathTexts {
     fun leaderTime(leader: GetPath.SegmentLeader): AppText = SegmentBoardTexts.time(leader.leader)
 
     /** Who holds a row's fastest time, under it: their display name, or their handle. */
-    fun leaderName(leader: GetPath.SegmentLeader): AppText = AppText.written(leader.leader.athlete.shownName)
+    fun leaderName(leader: GetPath.SegmentLeader): AppText = LabelText.name(leader.leader.athlete)
 
     /**
      * The viewer's own time and place on a row's board, as the Leaderboard card says it ("You: 14:02 · #12"); null when they're not on it.

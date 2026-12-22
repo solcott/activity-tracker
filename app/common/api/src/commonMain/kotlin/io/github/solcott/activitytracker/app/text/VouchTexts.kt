@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.text
 
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
@@ -26,8 +27,10 @@ object VouchTexts {
     fun memberName(org: OrganizationView): String = org.displayName ?: org.handle.value
 
     /** "@pcmtb.org · Team": the line under a member's name, and under a search match that can be verified. */
-    fun memberLine(org: OrganizationView): AppText =
-        AppText.dotted(AppText.written("@${org.handle.value}"), OrganizationTexts.kind(org.kind))
+    fun memberLine(org: OrganizationView): AppText = under(org.handle, OrganizationTexts.kind(org.kind))
+
+    /** [handle]'s line with [what] after it, or [what] alone for a handle that doesn't resolve. */
+    private fun under(handle: Handle, what: AppText): AppText = LabelText.handleLine(handle.value)?.let { AppText.dotted(it, what) } ?: what
 
     /** A listed member's name, as [memberName]: also what names the member's type to Swift. */
     fun memberName(member: VouchedOrganization): String = memberName(member.organization)
@@ -94,8 +97,7 @@ object VouchTexts {
     val listEmpty: AppText = AppText.named("vouch_list_empty")
 
     /** "@pcmtb.org · Team": a row's line, its handle and kind now. */
-    fun rowLine(vouch: OwnVouch): AppText =
-        AppText.dotted(AppText.written("@${vouch.handle.value}"), VerificationTexts.relation(vouch.relation))
+    fun rowLine(vouch: OwnVouch): AppText = under(vouch.handle, VerificationTexts.relation(vouch.relation))
 
     /** Whether [vouch] no longer shows, so its row says why and offers Verify again where that would help. */
     fun isStale(vouch: OwnVouch): Boolean = vouch.status != VouchStatus.COUNTED

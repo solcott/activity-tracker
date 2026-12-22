@@ -14,7 +14,6 @@ import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.segment.VenueTexts
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
 import io.github.solcott.activitytracker.app.text.DateText
@@ -203,7 +202,7 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
         record.polyline?.let { RouteShape.of(it, record.polylineGaps, width, height, pad) }
 
     /** The author, by the name the app shows them. */
-    fun author(): AppText = AppText.written(activity.author.shownName)
+    fun author(): AppText = LabelText.name(activity.author)
 
     /** Its non-public tier's badge beside the author; null for a public activity. */
     fun badge(): AppText? = VisibilityTexts.badge(activity.visibilityOrPublic)
@@ -323,7 +322,7 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
 
         /** Whom an activity was done with: "with Bob", "with Bob and Carol", or "with Bob and 2 others"; null for no one. */
         fun togetherWith(partners: List<GroupPartner>): AppText? {
-            val names = partners.map { AppText.written(it.author.shownName) }
+            val names = partners.map { LabelText.name(it.author) }
             return when (names.size) {
                 0 -> null
                 1 -> AppText.named("card_with_one", names[0])

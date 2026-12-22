@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -75,7 +76,7 @@ private fun PreviewRow(row: CommentPreviewRow, onClick: () -> Unit) {
         Modifier.fillMaxWidth().highlight().clickable(role = Role.Button, onClick = onClick).highlightInset(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        CommentAuthorLine(row.author, row.createdAt)
+        CommentAuthorLine(LabelText.name(row.author).string(), row.createdAt)
         Text(row.text, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

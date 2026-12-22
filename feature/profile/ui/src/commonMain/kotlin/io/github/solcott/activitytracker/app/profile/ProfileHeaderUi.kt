@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.login.SignInReason
-import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
@@ -71,7 +71,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.countryName
-import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
@@ -180,7 +179,7 @@ private fun Identity(state: ProfileState, profile: ProfileView) {
             ) {
                 IdentityMarkBadges(
                     marks,
-                    profile.shownName,
+                    LabelText.name(profile).string(),
                     onOpen = { did, isClub -> state.eventSink(ProfileEvent.OpenOrganization(did, isClub)) },
                     onEditProfile = { state.eventSink(ProfileEvent.EditProfile) },
                 )
@@ -200,7 +199,7 @@ internal fun ProfileIdentityRow(state: ProfileState, profile: ProfileView, conte
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Avatar(
             profile.avatar,
-            profile.shownName,
+            LabelText.name(profile).string(),
             AVATAR_SIZE,
             blur = state.avatarBlur,
             onReveal = { state.revealed.eventSink(profile.did.value) },
@@ -212,13 +211,15 @@ internal fun ProfileIdentityRow(state: ProfileState, profile: ProfileView, conte
                 fontWeight = FontWeight.SemiBold,
             )
             // The handle repeats the name when there's no display name; it then says nothing new.
-            if (profile.displayName != null) {
-                Text(
-                    handleLabel(profile.handle.value),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            LabelText.handleLine(profile.handle.value)
+                ?.takeIf { profile.displayName != null }
+                ?.let {
+                    Text(
+                        it.string(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             content()
         }
     }

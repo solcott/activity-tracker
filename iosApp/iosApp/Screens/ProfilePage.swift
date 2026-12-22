@@ -281,8 +281,8 @@ struct ProfileIdentity<Picture: View, Details: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ProfileTexts.shared.title(profile: profile)).font(.title2.weight(.semibold))
                 // The handle repeats the name when there's no display name; it then says nothing new.
-                if profile.displayName != nil {
-                    Text(LabelText.shared.handle(handle: profile.handle.value))
+                if profile.displayName != nil, let handle = LabelText.shared.handleLine(handle: profile.handle.value) {
+                    Text(handle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

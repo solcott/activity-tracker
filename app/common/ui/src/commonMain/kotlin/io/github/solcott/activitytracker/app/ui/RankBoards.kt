@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.BoardChoice
-import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
@@ -110,7 +110,7 @@ fun RankRow(
     badge: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val name = athlete.shownName
+    val name = LabelText.name(athlete).string()
     val you = stringResource(Res.string.rank_board_you)
     Row(
         modifier
@@ -324,7 +324,7 @@ fun LeaderCard(
             if (leader == null) {
                 noneText?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
-                val name = leader.shownName
+                val name = LabelText.name(leader).string()
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(leader.avatar, name, 36.dp)
                     if (stacked) {

@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.report.Reporting
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.CardAction
 import io.github.solcott.activitytracker.app.ui.CardActionRow
@@ -163,7 +163,7 @@ private fun CommentRow(
     CommentRow(
         profile = comment.author,
         avatarSize = avatarSize,
-        author = comment.author.shownName,
+        author = LabelText.name(comment.author).string(),
         text = comment.text,
         createdAt = comment.createdAt,
         hidden = comment.hidden == true,
@@ -183,7 +183,7 @@ private fun SentCommentRow(comment: SentComment, state: CommentsState, modifier:
     CommentRow(
         profile = comment.author,
         avatarSize = avatarSize,
-        author = comment.author.shownName,
+        author = LabelText.name(comment.author).string(),
         text = comment.text,
         createdAt = comment.createdAt,
         hidden = false,

@@ -5,7 +5,6 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.icon.SportIconNames
 import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.segment.VenueTexts
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -93,7 +92,7 @@ object LogbookTexts {
             startMark = start?.mark,
             visibility = activity.visibilityOrPublic,
             title = ActivityPageTexts.heading(activity),
-            author = AppText.written(activity.author.shownName),
+            author = LabelText.name(activity.author),
             authorDid = activity.author.did,
             device = record.device?.let { AppText.named("detail_device_after_type", AppText.written(it)) },
             figures = page.page.hero,

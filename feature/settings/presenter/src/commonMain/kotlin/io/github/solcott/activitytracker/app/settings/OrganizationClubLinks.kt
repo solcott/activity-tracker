@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.GroupSessionRefusedException
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -51,13 +52,13 @@ internal class OrganizationClubLinks(
     val busy: Boolean
         get() = signInFlow.signingIn || owed.any { flights.isRunning(Resettle(it.club)) }
 
-    /** The notices, named from [names] (a club's DID to its name) where known. */
+    /** The notices, named from [names] (a club's DID to its name); one not known has no name to show ([Handle.INVALID]). */
     fun notices(names: Map<String, String>): ImmutableList<OrganizationClubNotice> =
         owed
             .map {
                 OrganizationClubNotice(
                     it.club.value,
-                    names[it.club.value] ?: it.club.value,
+                    names[it.club.value] ?: Handle.INVALID.value,
                     it.linking,
                     it.reason,
                     signInHere = it.club == signInFor,

@@ -41,7 +41,7 @@ struct ClimbingPyramidView: View {
                 }
             }
         }
-        .pageTitle(Text(state.title), subtitle: state.name.map { Text(verbatim: $0) })
+        .pageTitle(Text(state.title), subtitle: state.name.map { Text(LabelText.shared.name(name: $0)) })
     }
 
     /// The kind chips, the period's menu chip and, with several systems, a chip per system, wrapping.

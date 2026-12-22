@@ -34,7 +34,7 @@ object OrganizationTexts {
     fun nameOf(org: OrganizationView): String = org.displayName ?: org.handle.value
 
     /** "Staff of Salt Lake County": a club linked to the organization account [org]. */
-    fun staffOf(org: OrganizationView): AppText = AppText.named("org_staff_of", AppText.written(nameOf(org)))
+    fun staffOf(org: OrganizationView): AppText = AppText.named("org_staff_of", LabelText.name(nameOf(org)))
 
     /**
      * "Manages trails in Salt Lake County · 212 trails" (its jurisdiction's name, else the organization's [name]), or "Trail steward · 14

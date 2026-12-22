@@ -246,7 +246,7 @@ private struct ClubReviewSubjectCard: View {
                 if let actor = member.actor {
                     PersonRow(actor)
                 } else {
-                    Text(ClubModerationTexts.shared.unknownAccount)
+                    Text(LabelText.shared.unknownAccount)
                 }
             } else if let gone = subject as? ReviewSubject.Unavailable {
                 Text(ClubModerationTexts.shared.unavailable(kind: gone.kind)).foregroundStyle(.secondary)
@@ -263,7 +263,7 @@ private struct ClubReviewByline: View {
     let author: ProfileViewBasic
 
     var body: some View {
-        let name = AppPackage.getShownName(author)
+        let name = AppStrings.string(LabelText.shared.name(account: author))
         HStack(spacing: 8) {
             Avatar(url: author.avatar, name: name, size: 24)
             Text(verbatim: name).font(.subheadline).foregroundStyle(.secondary)

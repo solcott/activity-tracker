@@ -72,7 +72,7 @@ struct VerifiedOrganizationsView: View {
         ) { found in
             let reason = state.reason(found: found)
             let org = found.organization
-            let name = state.nameOf(found: found)
+            let name = AppStrings.string(LabelText.shared.name(name: state.nameOf(found: found)))
             OrganizationRow(
                 did: org.did.value, name: name, avatar: org.avatar, lines: [Text(reason ?? VouchTexts.shared.memberLine(org: org))],
                 picks: true, opens: reason == nil ? { send(VerifiedOrganizationsEvent.Pick(found: found)) } : nil
@@ -100,7 +100,7 @@ struct VerifiedOrganizationsView: View {
 
     /// The row, with Verify again under its flag on a stale one (a text button; Revoke is under More).
     private func row(_ vouch: OwnVouch) -> some View {
-        let name = state.nameOf(vouch: vouch)
+        let name = AppStrings.string(LabelText.shared.name(name: state.nameOf(vouch: vouch)))
         var lines = [Text(state.rowLine(vouch: vouch))]
         if let flag = state.flag(vouch: vouch) {
             // A stale vouch is a state, not a failure: ink, as D2's paused chip (DESIGN.md "Status Is Ink").
@@ -174,7 +174,7 @@ private struct ConfirmVouchSheet: View {
                         Text(VouchTexts.shared.confirmName)
                     }
                     LabeledContent {
-                        Text(verbatim: "@\(draft.handle)")
+                        Text(LabelText.shared.handle(handle: draft.handle))
                     } label: {
                         Text(VouchTexts.shared.confirmHandle)
                     }

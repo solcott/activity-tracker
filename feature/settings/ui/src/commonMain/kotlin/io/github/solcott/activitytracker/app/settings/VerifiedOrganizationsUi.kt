@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -113,7 +114,7 @@ private fun LazyListScope.results(state: VerifiedOrganizationsState) {
 @Composable
 private fun ResultRow(found: Vouchable, state: VerifiedOrganizationsState) {
     val org = found.organization
-    val name = state.nameOf(found)
+    val name = LabelText.name(state.nameOf(found)).string()
     val reason = state.reason(found)
     AppItemRow(
         title = { Text(name, style = MaterialTheme.typography.bodyLarge) },
@@ -147,7 +148,7 @@ private fun LazyListScope.vouches(state: VerifiedOrganizationsState) {
 
 @Composable
 private fun VouchRow(vouch: OwnVouch, state: VerifiedOrganizationsState) {
-    val name = state.nameOf(vouch)
+    val name = LabelText.name(state.nameOf(vouch)).string()
     AppItemRow(
         title = { Text(name, style = MaterialTheme.typography.bodyLarge) },
         onClick = { state.eventSink(VerifiedOrganizationsEvent.Open(vouch.subject.value, vouch.isClub)) },

@@ -168,11 +168,13 @@ private struct ClubThreadBody: View {
                     send(ClubThreadEvent.OpenProfile(did: thread.author.did.value))
                 } label: {
                     HStack(spacing: 12) {
-                        Avatar(url: thread.author.avatar, name: AppPackage.getShownName(thread.author), size: 40)
+                        Avatar(url: thread.author.avatar, name: AppStrings.string(LabelText.shared.name(account: thread.author)), size: 40)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 8) {
-                                Text(verbatim: AppPackage.getShownName(thread.author)).font(.body.weight(.semibold)).lineLimit(1)
+                                Text(verbatim: AppStrings.string(LabelText.shared.name(account: thread.author))).font(
+                                    .body.weight(.semibold)
+                                ).lineLimit(1)
                                 if let role = page.authorRole {
                                     MarkBadge(text: role)
                                 }

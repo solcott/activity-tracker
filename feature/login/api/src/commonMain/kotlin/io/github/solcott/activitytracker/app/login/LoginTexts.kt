@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.login
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.auth.AuthStatus
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -109,8 +110,8 @@ object LoginTexts {
                 AppText.named(if (notice.page == SharedPage.Post) "login_heading_like_post" else "login_heading_like_activity")
             SignInReason.Comment -> AppText.named("login_heading_comment")
             SignInReason.Repost -> AppText.named("login_heading_repost")
-            is SignInReason.MoreFrom -> AppText.named("login_heading_more_from", AppText.written(reason.author))
-            is SignInReason.Follow -> AppText.named("login_heading_follow", AppText.written(reason.name))
+            is SignInReason.MoreFrom -> AppText.named("login_heading_more_from", LabelText.name(reason.author))
+            is SignInReason.Follow -> AppText.named("login_heading_follow", LabelText.name(reason.name))
             SignInReason.ReportConditions -> AppText.named("login_heading_report_conditions")
             SignInReason.Leaderboard -> AppText.named("login_heading_leaderboard")
             SignInReason.Open -> AppText.named("login_heading_open")

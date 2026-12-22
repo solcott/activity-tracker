@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.units.UnitConversions
@@ -131,7 +132,7 @@ data class ConditionsCard(
 data class ReportNote(val author: String, val age: AppText, val text: String) {
     /** Who wrote it and when, under the note: "Alice · 2d". */
     val byline: AppText
-        get() = AppText.dotted(AppText.written(author), age)
+        get() = AppText.dotted(LabelText.name(author), age)
 }
 
 /** One photo in a strip: its [url], [alt] text, and, when a label asks it, the [blur] reason it's shown behind until tapped. */

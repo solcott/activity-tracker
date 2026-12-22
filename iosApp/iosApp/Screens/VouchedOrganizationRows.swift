@@ -17,7 +17,7 @@ struct VouchedOrganizationRows: View {
             heading: { VouchTexts.shared.memberHeading(members: items, index: Int32($0)) }
         ) { member in
             let org = member.organization
-            let name = VouchTexts.shared.memberName(member: member)
+            let name = AppStrings.string(LabelText.shared.name(name: VouchTexts.shared.memberName(member: member)))
             OrganizationRow(
                 did: org.did.value, name: name, avatar: org.avatar, lines: [Text(VouchTexts.shared.memberLine(member: member))],
                 opens: { open(org.did.value, member.isClub) })

@@ -818,7 +818,12 @@ object ClubSettingsSamples {
             persistentListOf(
                 ClubJoinRequest(fakeProfileBasic(Did("did:plc:dana")), "I ride Corner Canyon most mornings.", Fixed.NOW),
                 // No message: the card says "Wants to join".
-                ClubJoinRequest(fakeProfileBasic(Did("did:plc:erin")), null, Fixed.NOW),
+                // No profile and no handle that resolves: "Unknown account" (dev/atproto-guidelines).
+                ClubJoinRequest(
+                    fakeProfileBasic(Did("did:plc:erin"), handle = Handle.INVALID.value, displayName = null),
+                    null,
+                    Fixed.NOW,
+                ),
             )
 
     private val invites: ImmutableList<SentClubInvite>

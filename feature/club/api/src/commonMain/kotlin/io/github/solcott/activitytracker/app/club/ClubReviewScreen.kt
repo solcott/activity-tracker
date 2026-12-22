@@ -189,7 +189,7 @@ data class ClubReviewState(
                 is ReviewSubject.Thread -> subject.author?.let(LabelText::shownName)
                 is ReviewSubject.Comment -> subject.author?.let(LabelText::shownName)
                 else -> null
-            } ?: ClubModerationTexts.unknownAccount
+            } ?: LabelText.unknownAccount
 
     /** The confirmation's title, naming [subjectName]; null with no confirmation up or no report under review. */
     val confirmTitle: AppText?

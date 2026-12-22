@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -35,7 +36,7 @@ fun LazyListScope.vouchedOrganizations(
         val last = index == state.items.lastIndex || VouchTexts.memberHeading(state.items, index + 1) != null
         Column {
             heading?.let { AppSectionHeader(it.string(), Modifier.padding(top = 8.dp)) }
-            val name = VouchTexts.memberName(org)
+            val name = LabelText.name(VouchTexts.memberName(org)).string()
             Box(Modifier.lazyCardRow(first = index == 0 || heading != null, last = last, side = 0.dp)) {
                 AppItemRow(
                     title = { Text(name, style = MaterialTheme.typography.bodyLarge) },

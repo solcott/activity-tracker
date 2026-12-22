@@ -215,8 +215,10 @@ struct AccountHeader: View {
         HStack(spacing: 12) {
             Avatar(url: avatar, name: name, size: 48)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: name).font(.headline)
-                Text(LabelText.shared.handle(handle: handle)).font(.subheadline).foregroundStyle(.secondary)
+                Text(LabelText.shared.name(name: name)).font(.headline)
+                if let line = LabelText.shared.handleLine(handle: handle) {
+                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                }
                 if let summary {
                     Text(summary).font(.footnote).foregroundStyle(.secondary)
                 }

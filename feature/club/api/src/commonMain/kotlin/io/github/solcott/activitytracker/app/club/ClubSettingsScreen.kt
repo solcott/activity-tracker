@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
@@ -536,8 +537,7 @@ object ClubSettingsTexts {
     }
 
     /** The ⋯ menu's name on a member's row, for a screen reader: "Actions for Kim Marsh" (design D8). */
-    fun memberActions(member: ClubMemberView): AppText =
-        AppText.named("club_settings_member_actions", AppText.written(member.actor.shownName))
+    fun memberActions(member: ClubMemberView): AppText = AppText.named("club_settings_member_actions", LabelText.name(member.actor))
 
     /** The page's title, naming the club once loaded: "Manage Lone Peak Riders" (design D1). */
     fun title(club: ClubView?): AppText =
@@ -637,6 +637,6 @@ object ClubSettingsTexts {
         AppText.named(
             "club_hand_over_title",
             AppText.written(club.basic.displayName),
-            AppText.written(member.actor.shownName),
+            LabelText.name(member.actor),
         )
 }

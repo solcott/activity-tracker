@@ -45,7 +45,7 @@ import io.github.solcott.activitytracker.app.posts.PostCard
 import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
 import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.HiddenCard
@@ -468,7 +468,7 @@ private fun BlockMuteMenu(
     AppMoreMenu(ProfileTexts.more.string(), items, modifier)
     if (confirming) {
         BlockConfirmDialog(
-            title = ProfileTexts.blockConfirmTitle(AppText.written(name)),
+            title = ProfileTexts.blockConfirmTitle(LabelText.name(name)),
             onBlock = {
                 confirming = false
                 eventSink(ProfileEvent.ToggleBlock)

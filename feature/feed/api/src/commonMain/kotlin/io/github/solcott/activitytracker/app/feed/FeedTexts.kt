@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.feed
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DayText
@@ -148,7 +147,7 @@ object FeedUploadTexts {
  */
 object ImportCardTexts {
     /** Who imported the batch, as their name or handle. */
-    fun author(card: ImportCardView): AppText = AppText.written(card.author.shownName)
+    fun author(card: ImportCardView): AppText = LabelText.name(card.author)
 
     /** Whether the author's avatar is blurred under an account label, as every author line's is. */
     fun avatarBlurred(card: ImportCardView): Boolean = ModerationDecision.mediaOf(null, card.author.labels) != null

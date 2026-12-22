@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.posts
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.segment.SiteKindTexts
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -36,7 +35,7 @@ import kotlinx.datetime.TimeZone
 @Suppress("TooManyFunctions") // One per line of the card, so both UIs ask the same.
 class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: String, val reason: ReasonRepost? = null) {
     /** The author, by the name the app shows them. */
-    fun author(): AppText = AppText.written(post.author.shownName)
+    fun author(): AppText = LabelText.name(post.author)
 
     /** Its non-public audience's badge beside the author, as an activity card's (feed/feed-cards); null for a public post. */
     fun badge(): AppText? = VisibilityTexts.badge(post.visibilityOrPublic)
@@ -68,9 +67,9 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
                 AppText.Plural(
                     "post_reposted_by_others",
                     reason.others.toInt(),
-                    persistentListOf(AppText.written(reason.by.shownName), AppText.whole(reason.others)),
+                    persistentListOf(LabelText.name(reason.by), AppText.whole(reason.others)),
                 )
-            else -> AppText.named("post_reposted_by", AppText.written(reason.by.shownName))
+            else -> AppText.named("post_reposted_by", LabelText.name(reason.by))
         }
     }
 
@@ -152,7 +151,7 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
 
     /** "Bob · Followers" over the quoted post; null without one. */
     fun quotedHeader(): AppText? = quoted?.let {
-        AppText.dotted(AppText.written(it.author.shownName), LabelText.visibility(it.visibilityOrPublic))
+        AppText.dotted(LabelText.name(it.author), LabelText.visibility(it.visibilityOrPublic))
     }
 
     /** "Proposes “Wiggly Woods”" for a quoted post sharing a proposal; null otherwise. */

@@ -6,7 +6,6 @@ import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -180,7 +179,7 @@ object CommentsTexts {
 
     /** The note under a hidden comment: to the subject's author, that only they and its author see it; to its author, who hid it. */
     fun hiddenNote(state: CommentsState): AppText =
-        if (state.isOwn) AppText.named("comment_hidden") else AppText.named("comment_hidden_by", AppText.written(state.author.shownName))
+        if (state.isOwn) AppText.named("comment_hidden") else AppText.named("comment_hidden_by", LabelText.name(state.author))
 
     /** Every row of the list in order (decision 3 of ios-native-post-card), Report left in the menus when [reportAvailable]. */
     fun rows(state: CommentsState, reportAvailable: Boolean): ImmutableList<CommentRow> = buildList {
@@ -351,7 +350,7 @@ object CommentsTexts {
             isReply = isReply,
             uri = comment.uri,
             comment = comment,
-            author = AppText.written(comment.author.shownName),
+            author = LabelText.name(comment.author),
             text = comment.text,
             createdAt = comment.createdAt,
             hidden = hidden,
@@ -371,7 +370,7 @@ object CommentsTexts {
             kind = CommentRowKind.Sent,
             isReply = isReply,
             uri = comment.uri,
-            author = AppText.written(comment.author.shownName),
+            author = LabelText.name(comment.author),
             text = comment.text,
             createdAt = comment.createdAt,
             menu = menu(setOf(CommentAction.Delete), comment.uri),

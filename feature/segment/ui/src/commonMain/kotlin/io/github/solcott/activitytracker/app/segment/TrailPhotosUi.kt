@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.BlurCover
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
@@ -126,10 +127,11 @@ private fun Caption(page: TrailPhotoPage, state: TrailPhotosState) {
             CreditLineText(credit, color = muted, link = Color.White)
             return@Column
         }
+        val author = LabelText.name(page.author).string()
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(page.avatar, page.author, AVATAR_SIZE)
+            Avatar(page.avatar, author, AVATAR_SIZE)
             Column {
-                Text(page.author, color = Color.White, style = MaterialTheme.typography.titleSmall)
+                Text(author, color = Color.White, style = MaterialTheme.typography.titleSmall)
                 Text(page.age.string(), color = muted, style = MaterialTheme.typography.bodySmall)
             }
         }

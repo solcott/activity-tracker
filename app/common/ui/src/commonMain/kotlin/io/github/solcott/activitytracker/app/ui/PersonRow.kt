@@ -20,8 +20,8 @@ import io.github.solcott.activitytracker.app.people.PeopleGroup
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.RowFollow
 import io.github.solcott.activitytracker.app.people.RowFollows
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -55,7 +55,7 @@ fun PersonRow(
     placement: HighlightPlacement = HighlightPlacement.Fill,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val name = account.shownName
+    val name = LabelText.name(account).string()
     AppItemRow(
         modifier = modifier,
         onClick = onClick,
@@ -64,13 +64,15 @@ fun PersonRow(
         trailing = trailing,
         title = { ItemRowTitle(name, badge?.string(), status = status) },
     ) {
-        Text(
-            handleLabel(account.handle.value),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        LabelText.handleLine(account.handle.value)?.let {
+            Text(
+                it.string(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (sports.isNotEmpty() || activity != null) {
             // The activity line wraps whole under the icons rather than in a narrow column beside them.
             FlowRow(

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.invites.ActivityInvitesTexts
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.Relationship
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -267,8 +268,8 @@ object InboxTexts {
     /** A club's card: "3 reports to review". */
     fun clubReports(waiting: ClubReportsWaiting): AppText = ClubModerationTexts.toReview(waiting.open)
 
-    /** The club's name on its card, or its DID before its row is known. */
-    fun clubName(waiting: ClubReportsWaiting): AppText = AppText.written(waiting.view?.displayName ?: waiting.club.value)
+    /** The club's name on its card, or "Unknown account" before its row is known. */
+    fun clubName(waiting: ClubReportsWaiting): AppText = waiting.view?.displayName?.let(AppText::written) ?: LabelText.unknownAccount
 
     val review: AppText = ClubModerationTexts.review
 

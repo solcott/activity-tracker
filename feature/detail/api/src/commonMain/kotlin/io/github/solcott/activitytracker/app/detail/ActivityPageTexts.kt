@@ -8,7 +8,6 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.segment.TrackTexts
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
@@ -198,11 +197,11 @@ object ActivityPageTexts {
     }
 
     /** The author, by the name the app shows them. */
-    fun author(activity: ActivityView): AppText = AppText.written(activity.author.shownName)
+    fun author(activity: ActivityView): AppText = LabelText.name(activity.author)
 
     /** Whose activity it is, for a page shown signed out (feed/signed-out-pages): "Alice Reyes · @alice.test". */
     fun byline(activity: ActivityView): AppText =
-        FigureTexts.joined(listOf(author(activity), AppText.written("@${activity.author.handle.value}"))) ?: author(activity)
+        FigureTexts.joined(listOfNotNull(author(activity), LabelText.handleLine(activity.author.handle.value))) ?: author(activity)
 
     /** Whether the page waits behind the hidden warning: the labels hide it and the viewer hasn't chosen to see it here. */
     fun waitsHidden(page: ActivityDetailPage): Boolean =

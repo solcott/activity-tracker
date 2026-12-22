@@ -11,7 +11,6 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.people.PeopleSearch
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.Relationship
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -47,7 +46,7 @@ object ActivityInvitesTexts {
         invite.record.title?.let(AppText::written) ?: LabelText.activityType(ActivityType(invite.record.sport, invite.record.subSport))
 
     /** Who added the athlete: "Bob added you". */
-    fun from(invite: InviteView): AppText = AppText.named("activity_invites_from", AppText.written(invite.inviter.shownName))
+    fun from(invite: InviteView): AppText = AppText.named("activity_invites_from", LabelText.name(invite.inviter))
 
     /** The activity's distance in [units] and its time, or its time alone when it has no distance. */
     fun summary(invite: InviteView, units: UnitSystem): AppText {
@@ -135,7 +134,7 @@ object AcceptInviteTexts {
     val title: AppText = AppText.named("accept_invite_title")
 
     /** What accepting copies and leaves out, naming who added the athlete: the whole explanation. */
-    fun intro(invite: InviteView): AppText = AppText.named("accept_invite_intro", AppText.written(invite.inviter.shownName))
+    fun intro(invite: InviteView): AppText = AppText.named("accept_invite_intro", LabelText.name(invite.inviter))
 
     /** The line under the inviter's person row, which names them already. */
     val addedYou: AppText = AppText.named("accept_invite_added_you")
