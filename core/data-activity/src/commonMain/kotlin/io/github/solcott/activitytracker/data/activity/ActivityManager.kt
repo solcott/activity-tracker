@@ -689,7 +689,7 @@ internal constructor(
 
 /**
  * [built] with [line] as its polyline, and what the athlete gave the combined activity so far ([kept], when it's rebuilt): its title,
- * description, photos, type, ticks and crag and venue picks.
+ * description, photos, type, ticks, crag and venue picks and Bluesky post.
  */
 private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: SegmentedPolyline?): ActivityRecord =
     built.copy(
@@ -704,6 +704,8 @@ private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: Segment
         ticks = if (kept != null) kept.ticks else built.ticks,
         crag = if (kept != null) kept.crag else built.crag,
         venue = if (kept != null) kept.venue else built.venue,
+        // Its own Bluesky post, never a member's (feed/bluesky-cross-post).
+        blueskyPost = kept?.blueskyPost,
         // Kept off club feeds when the rebuilt activity was or a member is (clubs/club-feed).
         clubsHidden = true.takeIf { kept?.clubsHidden == true || built.clubsHidden == true },
         // And the fields another version or app wrote, which this one doesn't know (data/outbox).

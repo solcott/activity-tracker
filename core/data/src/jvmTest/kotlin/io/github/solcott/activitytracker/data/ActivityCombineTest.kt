@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.data.FakeAthletePds.Session
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.DataKind
+import io.github.solcott.activitytracker.data.activity.LinkCard
 import io.github.solcott.activitytracker.data.activity.OwnActivity
 import io.github.solcott.activitytracker.data.activity.SourceChoice
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
@@ -155,6 +156,26 @@ class ActivityCombineTest {
 
         assertEquals(combined, s.manager.combine(view(combined), view(phone)))
         assertEquals(true, view(combined).record.clubsHidden, "a rebuild keeps the combined activity's own choice")
+    }
+
+    /** feed/bluesky-cross-post: a rebuild keeps the combined activity's own post, and a new one takes none from its members. */
+    @Test
+    fun aRebuiltCombinedActivityKeepsItsBlueskyPost() = runTest {
+        val s = pds.session()
+        val (watch, edge) = s.two()
+        val card = LinkCard("https://activitytracker.test/x", "Lunch loop", "", image = null)
+        s.blueskyPosts.queue(watch.rkey!!, "The watch's", card, language = null)
+        s.outbox.drain()
+        val combined = s.manager.combine(view(watch), view(edge))
+        assertNull(view(combined).record.blueskyPost, "a member's post isn't the combined activity's")
+
+        val post = s.blueskyPosts.queue(combined.rkey!!, "Lunch loop", card, language = null)
+        s.outbox.drain()
+        val phone = s.activities.publish(draft("Phone", start = "2026-10-14T09:05:00Z", minutes = 50))
+        assertEquals(combined, s.manager.combine(view(combined), view(phone)))
+
+        assertEquals(3, view(combined).record.combined?.members?.size)
+        assertEquals(post, view(combined).record.blueskyPost?.uri)
     }
 
     @Test
