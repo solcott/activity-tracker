@@ -188,6 +188,10 @@ data class FieldOverride(
     @SerialName("kotlinOnly") val kotlinOnly: Boolean = false,
     /** The lexicon has this field but the Kotlin type doesn't read it. */
     val unread: Boolean = false,
+    /**
+     * The image needs no `alt` beside it: an avatar or a cover, which shows nothing the text around it doesn't say ([LexiconGuidelines]).
+     */
+    val decorative: Boolean = false,
     /** The sealed interface (simple, nested with dots, or qualified) a union field is held as. */
     val union: String? = null,
     /** The object of constants (simple, nested with dots, or qualified) holding this string field's `knownValues` or `enum`. */

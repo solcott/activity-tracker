@@ -294,6 +294,10 @@
         "sports": {
           "default": true,
           "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "avatar": {
+          "decorative": true,
+          "reason": "Always shown beside the athlete's name, which is its text."
         }
       }
     },
@@ -662,6 +666,10 @@
         "kind": {
           "constants": "ClubKind",
           "reason": "The kinds of club, shared with the club view's kind."
+        },
+        "cover": {
+          "decorative": true,
+          "reason": "A backdrop above the club's name and description, which say what it is."
         }
       }
     },
