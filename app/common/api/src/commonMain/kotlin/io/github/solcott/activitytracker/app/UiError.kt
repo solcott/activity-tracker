@@ -173,6 +173,9 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         /** This account holds no session as the club, so it can't write as it here. */
         ClubSessionMissing,
 
+        /** Only a club's owners may write its vouches (clubs/delegated-verification), and this account isn't one. */
+        ClubVouchOwnersOnly,
+
         /** Signing in as the club at its host didn't start or didn't finish. */
         SignInAsClub,
 

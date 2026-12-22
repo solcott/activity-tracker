@@ -66,7 +66,10 @@ object VerifiedOrganizationsSamples {
     val all: Map<String, VerifiedOrganizationsState>
         get() = pagedSamples<OwnVouch, VouchScope?, VerifiedOrganizationsState>(vouches, scope) { VerifiedOrganizationsState(vouches = it) }
 
-    /** Beyond [all]: a search with an out-of-scope match, a failed search, the confirm sheet as a root, and asking to revoke. */
+    /**
+     * Beyond [all]: a search with an out-of-scope match, a failed search, the confirm sheet as a root, asking to revoke, and a club whose
+     * session here can't write its vouches.
+     */
     val variants: Map<String, VerifiedOrganizationsState>
         get() {
             val loaded = PagedStates.end<OwnVouch, VouchScope?>(vouches, scope)
@@ -93,6 +96,7 @@ object VerifiedOrganizationsSamples {
                     VerifiedOrganizationsState(vouches = loaded, query = textFieldStateOf("composite"), results = PagedStates.failed()),
                 "confirming" to VerifiedOrganizationsState(vouches = loaded, draft = draft),
                 "revoking" to VerifiedOrganizationsState(vouches = loaded, revoking = vouches[1]),
+                "clubSignIn" to VerifiedOrganizationsState(vouches = loaded, canWrite = false, needsClubSignIn = true),
             )
         }
 }

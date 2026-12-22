@@ -219,9 +219,11 @@ data class ClubSettingsState(
     val canTurnOnDiscussions: Boolean
         get() = discussionsOn == false && canAct && !turningOnDiscussions
 
-    /** Verified organizations is offered: the club may vouch, and the viewer owns or administers it. */
+    /**
+     * Verified organizations is offered: the club may vouch, and the viewer owns it, since the host lets only owners write its public repo.
+     */
     val offersVerifiedOrganizations: Boolean
-        get() = vouchScope != null && canEditClub
+        get() = vouchScope != null && isOwner
 
     /** The Verified organizations row's line, what the scope covers. */
     val verifiedOrganizationsLine: AppText?

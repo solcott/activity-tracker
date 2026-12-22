@@ -3,10 +3,12 @@ package io.github.solcott.activitytracker.data.clubs
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.di.grantsRepoWrite
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -25,10 +27,17 @@ import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.atproto.DeleteRecord
 import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
 import kotlin.time.Clock
+
+/**
+ * The athlete's session as [club] can't write its vouches: it was granted before the app asked for them, or to someone who isn't an owner
+ * (the host grants a club's public repo to owners alone). Nothing was written, and an owner signs in as the club again.
+ */
+class ClubVouchScopeMissingException(val club: Did, cause: Throwable? = null) : Exception("Sign in as $club again to verify for it", cause)
 
 /**
  * An organization's vouches for the organizations under it (clubs/delegated-verification): public `actor.vouch` records in the author's
@@ -82,13 +91,23 @@ class VouchRepository(
         Page(output.vouches, output.scope, output.cursor)
     }
 
+    /**
+     * Whether the athlete's session as [club] was granted its vouches; false with no session as it here. A grant naming the club permission
+     * set counts, though one from before vouches joined the set is still refused at the write ([ClubVouchScopeMissingException]).
+     */
+    suspend fun canVouchAs(club: Did): Boolean {
+        val granted = sessions.scope(club) ?: return false
+        return "include:${Nsid.AUTH_CLUB}" in granted.split(' ') || VOUCH_ACTIONS.all { grantsRepoWrite(granted, Nsid.ACTOR_VOUCH, it) }
+    }
+
     /** Whether the account can vouch for [subject]: its vouch is keyed by the DID, which must be a valid record key. */
     fun canVouch(subject: Did): Boolean = RKEY.matches(subject.value)
 
     /**
      * Vouches for [subject] as it is now ([handle], [displayName], [kind]) as [relation] (an unknown one written as member), letting it
      * vouch in turn for [mayVouch] (at most four kinds). Written by [author], the account itself when null or the account, else a club it
-     * acts as. Verify again is the same call with the subject's current facts.
+     * acts as as an owner, refused with [ClubVouchScopeMissingException] when its session wasn't granted vouches. Verify again is the same
+     * call with the subject's current facts.
      */
     @Suppress("LongParameterList") // The subject as it is now, how it belongs, and who writes.
     suspend fun vouch(
@@ -114,7 +133,7 @@ class VouchRepository(
         val club = author.notSelf()
         if (club != null) {
             val json = AtJson.encodeToJsonElement(VouchRecord.serializer(), record)
-            asClub(club) { it.procedure(PutRecord.method, PutRecord.Input(club, Nsid.ACTOR_VOUCH, subject.value, json)) }
+            sessions.writeVouch(club) { it.procedure(PutRecord.method, PutRecord.Input(club, Nsid.ACTOR_VOUCH, subject.value, json)) }
         } else {
             writer.put(Nsid.ACTOR_VOUCH, subject.value, VouchRecord.serializer(), record)
             outbox.drain()
@@ -126,19 +145,30 @@ class VouchRepository(
         require(canVouch(subject)) { "A vouch is keyed by its subject's DID, which isn't a record key: $subject" }
         val club = author.notSelf()
         if (club != null) {
-            asClub(club) { it.procedure(DeleteRecord.method, DeleteRecord.Input(club, Nsid.ACTOR_VOUCH, subject.value)) }
+            sessions.writeVouch(club) { it.procedure(DeleteRecord.method, DeleteRecord.Input(club, Nsid.ACTOR_VOUCH, subject.value)) }
         } else {
             writer.delete(Nsid.ACTOR_VOUCH, subject.value)
             outbox.drain()
         }
     }
 
-    private suspend fun asClub(club: Did, write: suspend (XrpcClient) -> Unit) {
-        sessions.call(club) { write(it) }
-    }
-
     private fun Did?.notSelf(): Did? = this?.takeIf { it != clients.did }
 }
+
+/** Runs [write] as [club], a refusal for its session's scope as [ClubVouchScopeMissingException]. */
+private suspend fun GroupSessions.writeVouch(club: Did, write: suspend (XrpcClient) -> Unit) {
+    try {
+        call(club) { write(it) }
+    } catch (e: XrpcException) {
+        throw if (e.error in SCOPE_MISSING) ClubVouchScopeMissingException(club, e) else e
+    }
+}
+
+/** A put makes or replaces a vouch, a delete takes it back. */
+private val VOUCH_ACTIONS = listOf("create", "update", "delete")
+
+/** What a group host answers a write its token's grant doesn't cover: its own name for it, and atproto's. */
+private val SCOPE_MISSING = setOf("ScopeMissing", SpaceErrors.SCOPE_MISSING)
 
 /** atproto's record key syntax. */
 private val RKEY = Regex("^[A-Za-z0-9._:~-]{1,512}$")

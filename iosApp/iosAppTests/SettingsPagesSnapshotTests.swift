@@ -92,7 +92,7 @@ struct SettingsPagesSnapshotTests {
             Set(Samples.verifiedOrganizations.keys) == [
                 "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
             ])
-        #expect(Set(Samples.verifiedOrganizationsVariants.keys) == ["searching", "searchFailed", "confirming", "revoking"])
+        #expect(Set(Samples.verifiedOrganizationsVariants.keys) == ["searching", "searchFailed", "confirming", "revoking", "clubSignIn"])
     }
 
     @Test(arguments: [
@@ -103,7 +103,7 @@ struct SettingsPagesSnapshotTests {
         assertAppSnapshot(of: NavigationStack { VerifiedOrganizationsView(state: state) }, named: sample)
     }
 
-    @Test(arguments: ["searching", "searchFailed", "confirming", "revoking"])
+    @Test(arguments: ["searching", "searchFailed", "confirming", "revoking", "clubSignIn"])
     func verifiedOrganizationsVariants(sample: String) throws {
         let state = try #require(Samples.verifiedOrganizationsVariants[sample])
         assertAppSnapshot(of: NavigationStack { VerifiedOrganizationsView(state: state) }, named: sample)

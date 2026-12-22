@@ -44,6 +44,17 @@ class VerifiedOrganizationsUiTest {
     }
 
     @Test
+    fun aClubWhoseSessionCantVouchOffersTheSignInAndNoSearch() = runComposeUiTest {
+        val events = mutableListOf<VerifiedOrganizationsEvent>()
+        val state = VerifiedOrganizationsSamples.variants.getValue("clubSignIn").copy(eventSink = { events += it })
+        setContent { AppPreview { VerifiedOrganizationsUi(state) } }
+        onNodeWithText("Utah League").assertExists()
+        onNodeWithText("Search organizations").assertDoesNotExist()
+        onNodeWithText("Sign in as the club").performClick()
+        assertEquals<List<VerifiedOrganizationsEvent>>(listOf(VerifiedOrganizationsEvent.SignInAsClub), events)
+    }
+
+    @Test
     fun aFailedSearchShowsItsFailureAndNoMatches() = runComposeUiTest {
         setContent { AppPreview { VerifiedOrganizationsUi(VerifiedOrganizationsSamples.variants.getValue("searchFailed")) } }
         onNodeWithText("Couldn't search organizations", substring = true).assertExists()

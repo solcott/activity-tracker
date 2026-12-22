@@ -248,11 +248,7 @@ class SessionClients(
      * (feed/bluesky-cross-post's `app.bsky.feed.post`) has none, and signs in again before writing one.
      */
     fun canCreateInRepo(collection: String): Boolean =
-        (sessionManager.session.value?.scope ?: session.scope).split(' ').any { scope ->
-            scope == "transition:generic" ||
-                scope == "repo:*" ||
-                (scope.substringBefore('?') == "repo:$collection" && scopeParams(scope, "action").let { it.isEmpty() || "create" in it })
-        }
+        grantsRepoWrite(sessionManager.session.value?.scope ?: session.scope, collection, "create")
 
     /** [canCreateInRepo] for [collection] now and after each change of the session's grant (signing in again). */
     fun canCreateInRepoUpdates(collection: String): Flow<Boolean> =
@@ -355,3 +351,14 @@ private fun scopeParams(scope: String, name: String): List<String> =
     parseQueryString(scope.substringAfter('?', ""), decode = false).getAll(name).orEmpty()
 
 private const val HTTPS = "https://"
+
+/**
+ * Whether [granted], an OAuth grant, allows [action] (`create`, `update` or `delete`) on [collection] in the session's public repo:
+ * `transition:generic`, `repo:*`, or a `repo:` scope naming [collection] whose actions, if listed, include it.
+ */
+fun grantsRepoWrite(granted: String, collection: String, action: String): Boolean =
+    granted.split(' ').any { scope ->
+        scope == "transition:generic" ||
+            scope == "repo:*" ||
+            (scope.substringBefore('?') == "repo:$collection" && scopeParams(scope, "action").let { it.isEmpty() || action in it })
+    }

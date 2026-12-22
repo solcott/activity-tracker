@@ -410,6 +410,9 @@ class SessionTestFixture {
      */
     var clubOpenReports: List<String> = emptyList()
 
+    /** While set, the error the group host refuses a write to a club's own repo with (its `ScopeMissing`). */
+    var clubRepoRefusal: String? = null
+
     /** Whether the group host fails `querySubjects`. */
     var failClubReports = false
 
@@ -458,6 +461,8 @@ class SessionTestFixture {
                 clubSpaceWrites += AtJson.parseToJsonElement(body(request)).jsonObject
                 respond("""{"uri":"at://did:plc:lonepeak/x/y","cid":"bafyclub"}""", headers = json)
             }
+            path.endsWith("com.atproto.repo.putRecord") && clubRepoRefusal != null ->
+                respond("""{"error":"$clubRepoRefusal"}""", HttpStatusCode.Forbidden, json)
             !path.endsWith(Nsid.ATGRP_MOD_QUERY_SUBJECTS) -> null
             failClubReports -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
             else -> respond("""{"subjects":[${clubOpenReports.joinToString(",")}]}""", headers = json)

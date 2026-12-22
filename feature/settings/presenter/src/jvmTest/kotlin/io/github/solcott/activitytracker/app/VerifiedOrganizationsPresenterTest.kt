@@ -8,9 +8,11 @@ import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsPrese
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsState
 import io.github.solcott.activitytracker.app.text.VouchTexts
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
@@ -77,9 +79,108 @@ class VerifiedOrganizationsPresenterTest {
     private suspend fun presenter(
         screen: VerifiedOrganizationsScreen = VerifiedOrganizationsScreen(),
         navigator: FakeNavigator = FakeNavigator(screen),
+        clubScope: String? = null,
+        signIn: (suspend () -> ClubSignIn)? = null,
     ): @Composable () -> VerifiedOrganizationsState {
         val repos = fixture.repos()
-        return { VerifiedOrganizationsPresenter(screen, navigator, repos.vouches, Clock.System) }
+        clubScope?.let { fixture.actAsClub(scope = it) }
+        val clubSignIn = signIn?.invoke() ?: repos.clubSignIn
+        return { VerifiedOrganizationsPresenter(screen, navigator, repos.vouches, Clock.System, clubSignIn) }
+    }
+
+    private val club = VerifiedOrganizationsScreen(SessionTestFixture.CLUB.value)
+
+    /** What a club session granted before the app asked for vouches holds. */
+    private val beforeVouches = AppScopes.CLUB_SCOPE.replace(" ${AppScopes.CLUB_VOUCH_SCOPE}", "")
+
+    @Test
+    fun anOwnersClubSessionVouchesInTheClubsRepo() = runTest {
+        fixture.vouchScope = rootScope()
+        fixture.servedVouchable += team(pcc, "Park City Composite")
+        presenterTestOf(presenter(club, clubScope = AppScopes.CLUB_SCOPE)) {
+            val ready = awaitUntil { it.offersSearch }
+            assertFalse(ready.needsClubSignIn)
+            ready.query.setTextAndPlaceCursorAtEnd("park")
+            val found = awaitUntil { it.shownResults.isNotEmpty() }
+            found.eventSink(VerifiedOrganizationsEvent.Pick(found.shownResults.single()))
+            awaitUntil { it.draft != null }.eventSink(VerifiedOrganizationsEvent.Confirm)
+            val saved = awaitUntil { it.draft == null && !it.saving }
+            assertNull(saved.error)
+            assertEquals(listOf(pcc), saved.vouches.items.map { it.subject })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClubSessionFromBeforeVouchesOffersTheSignInBeforeAnythingIsPicked() = runTest {
+        fixture.vouchScope = rootScope()
+        fixture.servedOwnVouches += own(pcc, "Park City Composite")
+        presenterTestOf(presenter(club, clubScope = beforeVouches)) {
+            val asked = awaitUntil { it.vouches.hasLoaded && it.needsClubSignIn }
+            assertFalse(asked.offersSearch)
+            assertFalse(asked.canAct)
+            assertNull(asked.error, "a sign-in to offer, not a failure")
+            assertEquals(listOf(pcc), asked.vouches.items.map { it.subject }, "what the club verified still shows")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withNoSessionAsTheClubItOffersTheSignIn() = runTest {
+        fixture.vouchScope = rootScope()
+        presenterTestOf(presenter(club)) {
+            assertFalse(awaitUntil { it.vouches.hasLoaded && it.needsClubSignIn }.offersSearch)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A grant naming the permission set reads the same from before vouches joined it, so only the host's refusal tells. */
+    @Test
+    fun aVouchTheHostRefusesForItsScopeClosesTheSheetAndOffersTheSignIn() = runTest {
+        fixture.vouchScope = rootScope()
+        fixture.servedVouchable += team(pcc, "Park City Composite")
+        fixture.clubRepoRefusal = "ScopeMissing"
+        presenterTestOf(presenter(club, clubScope = AppScopes.club(permissionSets = true))) {
+            awaitUntil { it.offersSearch }.query.setTextAndPlaceCursorAtEnd("park")
+            val found = awaitUntil { it.shownResults.isNotEmpty() }
+            found.eventSink(VerifiedOrganizationsEvent.Pick(found.shownResults.single()))
+            awaitUntil { it.draft != null }.eventSink(VerifiedOrganizationsEvent.Confirm)
+            val refused = awaitUntil { it.needsClubSignIn && !it.saving }
+            assertNull(refused.draft)
+            assertNull(refused.error)
+            assertTrue(refused.vouches.items.isEmpty(), "nothing shows as verified")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun signingInAsAnOwnerOffersTheSearch() = runTest {
+        fixture.vouchScope = rootScope()
+        val host = ClubHostSignIn(fixture.did, SessionTestFixture.CLUB, grants = AppScopes.CLUB_SCOPE)
+        presenterTestOf(presenter(club, clubScope = beforeVouches, signIn = { host.signIn(fixture.clubSessions) })) {
+            awaitUntil { it.vouches.hasLoaded && it.needsClubSignIn }.eventSink(VerifiedOrganizationsEvent.SignInAsClub)
+            host.finish()
+            val signedIn = awaitUntil { it.offersSearch }
+            assertFalse(signedIn.needsClubSignIn)
+            assertNull(signedIn.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The host gives an admin's sign-in no vouches, so asking again would go round for ever. */
+    @Test
+    fun signingInAsAnAdminSaysOnlyOwnersVerify() = runTest {
+        fixture.vouchScope = rootScope()
+        val host = ClubHostSignIn(fixture.did, SessionTestFixture.CLUB, grants = beforeVouches)
+        presenterTestOf(presenter(club, signIn = { host.signIn(fixture.clubSessions) })) {
+            awaitUntil { it.vouches.hasLoaded && it.needsClubSignIn }.eventSink(VerifiedOrganizationsEvent.SignInAsClub)
+            host.finish()
+            val refused = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.ClubVouchOwnersOnly, refused.error?.kind)
+            assertFalse(refused.needsClubSignIn)
+            assertFalse(refused.offersSearch)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

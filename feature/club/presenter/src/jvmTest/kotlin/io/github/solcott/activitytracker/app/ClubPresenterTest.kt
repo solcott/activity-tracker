@@ -2279,6 +2279,21 @@ class ClubPresenterTest {
         }
     }
 
+    /** The host lets only a club's owners write its public repo, where its vouches are. */
+    @Test
+    fun manageClubHidesVerifiedOrganizationsFromAnAdmin() = runTest {
+        club = fakeClubView(roles = listOf("admin", "member")).let { it.copy(basic = it.basic.copy(kind = ClubKind.LEAGUE)) }
+        vouchScope = VouchScope(root = Did("did:plc:nica"), rootName = "NICA", kinds = listOf(OrganizationKind.TEAM))
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn, vouches) }) {
+            val loaded = awaitUntil { it.view != null && it.vouchScope != null }
+            assertTrue(loaded.canEditClub)
+            assertFalse(loaded.offersVerifiedOrganizations)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun manageClubHidesVerifiedOrganizationsWithoutAScope() = runTest {
         club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(kind = ClubKind.LEAGUE)) }

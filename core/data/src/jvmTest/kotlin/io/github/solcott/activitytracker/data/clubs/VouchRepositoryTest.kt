@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
@@ -35,12 +36,12 @@ import kotlinx.serialization.json.jsonObject
 class VouchRepositoryTest : ClubRepositoryFixture() {
     private val team = Did("did:plc:pcc")
 
-    private suspend fun vouches(): VouchRepository {
+    private suspend fun vouches(clubGrant: String = "atproto"): VouchRepository {
         answersRepoPuts = true
         repository()
         val config = testClubConfig()
         val store = testClubSessions(test.db)
-        store.save(alice, club, clubSession())
+        store.save(alice, club, clubSession(clubGrant))
         val account = test.manager.restore()!!
         val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
         val sessions = GroupSessions(account, store, oauth, http, Clock.System, Logger)
@@ -53,7 +54,7 @@ class VouchRepositoryTest : ClubRepositoryFixture() {
         )
     }
 
-    private suspend fun clubSession() =
+    private suspend fun clubSession(granted: String) =
         OAuthSession(
             did = club,
             handle = Handle("utahmtb.clubs.test"),
@@ -63,7 +64,7 @@ class VouchRepositoryTest : ClubRepositoryFixture() {
             accessToken = "at",
             refreshToken = "rt",
             expiresAt = Clock.System.now() + 1.hours,
-            scope = "atproto",
+            scope = granted,
             dpopKey = DpopKey.generate().serialize(),
         )
 
@@ -109,6 +110,26 @@ class VouchRepositoryTest : ClubRepositoryFixture() {
         vouches.revoke(team, author = club)
         assertEquals(club.value, bodies("host.test", "com.atproto.repo.deleteRecord").single().str("repo"))
         assertTrue(calls.none { it.first == "pds.test" && it.second.startsWith("com.atproto.repo.") }, "nothing in the athlete's repo")
+    }
+
+    @Test
+    fun aHostThatRefusesTheScopeAsksForTheClubsSignIn() = runTest {
+        provisionScope = AppScopes.CLUB_SCOPE.replace(" ${AppScopes.CLUB_VOUCH_SCOPE}", "")
+        val vouches = vouches()
+        assertFailsWith<ClubVouchScopeMissingException> {
+            vouches.vouch(team, Handle("pcmtb.org"), "Park City Composite", OrganizationKind.TEAM, VouchRelation.TEAM, author = club)
+        }
+        assertFailsWith<ClubVouchScopeMissingException> { vouches.revoke(team, author = club) }
+    }
+
+    @Test
+    fun onlyAGrantForEveryWriteOfAVouchCounts() = runTest {
+        val before = AppScopes.CLUB_SCOPE.replace(" ${AppScopes.CLUB_VOUCH_SCOPE}", "")
+        assertTrue(vouches(AppScopes.CLUB_SCOPE).canVouchAs(club))
+        assertTrue(vouches(AppScopes.club(permissionSets = true)).canVouchAs(club))
+        assertFalse(vouches(before).canVouchAs(club), "granted before the app asked for vouches")
+        assertFalse(vouches("$before repo:${Nsid.ACTOR_VOUCH}?action=create").canVouchAs(club), "Verify again and Revoke need the rest")
+        assertFalse(vouches().canVouchAs(Did("did:plc:other")), "no session as it here")
     }
 
     @Test

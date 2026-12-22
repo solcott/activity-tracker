@@ -168,6 +168,7 @@
     <string name="error_club_host_closed">This club host only creates clubs for people it has invited</string>
     <string name="error_club_members_private">Only a club's members can see who's in it, so its members list can't be shown to anyone else</string>
     <string name="error_club_session_missing">Sign in as the club to manage it on this device</string>
+    <string name="error_club_vouch_owners_only">Only the club's owners can verify organizations for it</string>
     <string name="error_sign_in_as_club">Couldn't sign in as the club. Only its owners, admins and moderators can</string>
     <string name="error_load_club_reports">Couldn't load the reports</string>
     <string name="error_answer_club_report">Couldn't send your answer</string>

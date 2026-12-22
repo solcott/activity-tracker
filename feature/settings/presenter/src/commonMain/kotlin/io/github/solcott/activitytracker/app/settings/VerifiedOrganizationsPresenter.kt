@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,11 +10,16 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.club.ClubScreen
-import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.club.rememberClubSignInFlow
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSearchPaging
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.uiErrorOf
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
+import io.github.solcott.activitytracker.data.clubs.ClubVouchScopeMissingException
+import io.github.solcott.activitytracker.data.clubs.GroupSessionRefusedException
 import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
@@ -39,8 +45,11 @@ fun VerifiedOrganizationsPresenter(
     navigator: Navigator,
     vouches: VouchRepository,
     clock: Clock,
+    clubSignIn: ClubSignIn,
 ): VerifiedOrganizationsState {
     val author = screen.club?.let(::Did)
+    // The club the page writes as, or null for the account itself, whose own session always covers its vouches.
+    val club = author?.takeIf { it != vouches.self }
     val reload = rememberReload()
     val list =
         rememberRetainedPaging(screen, reload.key, idOf = OwnVouch::subject) { cursor ->
@@ -66,8 +75,51 @@ fun VerifiedOrganizationsPresenter(
     val flights = rememberSingleFlight()
     val own = scope?.delegateKinds != null
 
+    // Whether the session as the club covers its vouches: null until read, and always true for the account.
+    var canWrite by rememberRetained { mutableStateOf(if (club == null) true else null) }
+    var needsClubSignIn by rememberRetained { mutableStateOf(false) }
+    LaunchedEffect(club) {
+        if (club == null || canWrite != null) return@LaunchedEffect
+        val covered = runSuspendCatching { vouches.canVouchAs(club) }.getOrDefault(false)
+        canWrite = covered
+        needsClubSignIn = !covered
+    }
+    val signInFlow =
+        rememberClubSignInFlow(
+            club,
+            clubSignIn,
+            flights,
+            onSignedIn = {
+                flights.launch(CheckGrant) {
+                    val covered = club != null && runSuspendCatching { vouches.canVouchAs(club) }.getOrDefault(false)
+                    canWrite = covered
+                    needsClubSignIn = false
+                    // A fresh sign-in the host still didn't give vouches to is an admin's or moderator's: signing in again won't help.
+                    error = if (covered) null else UiError(UiError.Kind.ClubVouchOwnersOnly)
+                }
+            },
+            onError = { error = it },
+        )
+
+    // A write as the club its session doesn't cover closes the sheet over the page and offers the sign-in; any other failure says so.
+    fun write(kind: UiError.Kind, block: suspend () -> Unit) {
+        flights.launch(WRITE) {
+            runSuspendCatching { block() }
+                .onSuccess { error = null }
+                .onFailure {
+                    if (it is GroupSessionRefusedException || it is ClubVouchScopeMissingException) {
+                        draft = null
+                        revoking = null
+                        error = null
+                        canWrite = false
+                        needsClubSignIn = true
+                    } else error = uiErrorOf(kind, it)
+                }
+        }
+    }
+
     fun save(shown: VouchDraft) {
-        flights.launchAction(WRITE, UiError.Kind.SaveVouch, { error = it }) {
+        write(UiError.Kind.SaveVouch) {
             val mayVouch = shown.mayVouch.filter { it in shown.delegateKinds }
             vouches.vouch(
                 subject = Did(shown.subject),
@@ -79,7 +131,6 @@ fun VerifiedOrganizationsPresenter(
                 author = author,
             )
             draft = null
-            error = null
             // The AppView reads the record from the firehose a moment later; until it does, the list shows it as written.
             val written =
                 OwnVouch(
@@ -108,6 +159,9 @@ fun VerifiedOrganizationsPresenter(
         revoking = revoking,
         saving = flights.isRunning(WRITE),
         error = error,
+        canWrite = canWrite == true,
+        needsClubSignIn = needsClubSignIn,
+        signingIn = signInFlow.signingIn,
     ) { event ->
         when (event) {
             VerifiedOrganizationsEvent.Back -> navigator.pop()
@@ -127,18 +181,21 @@ fun VerifiedOrganizationsPresenter(
             VerifiedOrganizationsEvent.CancelRevoke -> revoking = null
             VerifiedOrganizationsEvent.Revoke -> {
                 val shown = revoking ?: return@VerifiedOrganizationsState
-                flights.launchAction(WRITE, UiError.Kind.RevokeVouch, { error = it }) {
+                write(UiError.Kind.RevokeVouch) {
                     vouches.revoke(shown.subject, author)
                     revoking = null
-                    error = null
                     list.update { items -> items.filterNot { it.subject == shown.subject } }
                 }
             }
             is VerifiedOrganizationsEvent.Open -> navigator.goTo(if (event.isClub) ClubScreen(event.did) else ProfileScreen(event.did))
+            VerifiedOrganizationsEvent.SignInAsClub -> signInFlow.start()
             VerifiedOrganizationsEvent.DismissError -> error = null
         }
     }
 }
+
+/** Reading what a sign-in as the club was granted. */
+private object CheckGrant
 
 /** The one write at a time: a vouch or a revoke. */
 private const val WRITE = "vouch-write"

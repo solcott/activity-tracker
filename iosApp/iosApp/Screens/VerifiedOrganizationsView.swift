@@ -14,8 +14,9 @@ struct VerifiedOrganizationsView: View {
     }
 
     var body: some View {
-        // The search is the system's field in the bar (DESIGN.md "Settings search"), offered once Kotlin knows the scope.
-        if state.scope != nil {
+        // The search is the system's field in the bar (DESIGN.md "Settings search"), offered once Kotlin knows the scope and
+        // that a match can be verified.
+        if state.offersSearch {
             page
                 .searchable(text: query.binding, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(state.searchLabel))
                 .textInputAutocapitalization(.never)
@@ -32,6 +33,9 @@ struct VerifiedOrganizationsView: View {
                 Section {
                     Text(scope).font(.subheadline).foregroundStyle(.secondary).listStatusRow()
                 }
+            }
+            if state.needsClubSignIn {
+                ClubSignInRows(signingIn: state.signingIn) { send(VerifiedOrganizationsEvent.SignInAsClub.shared) }
             }
             ListErrorRow(state.error)
             if state.searching {
@@ -123,13 +127,13 @@ struct VerifiedOrganizationsView: View {
                 } label: {
                     Image(AppIcon.more).accessibilityLabel(Text(VouchTexts.shared.more(name: name)))
                 }
-                .disabled(state.saving)
+                .disabled(!state.canAct)
             }
             if state.canVerifyAgain(vouch: vouch) {
                 // Under the flag, in line with the row's text past the avatar and its gap.
                 AppTextButton(VouchTexts.shared.verifyAgain) { send(VerifiedOrganizationsEvent.VerifyAgain(vouch: vouch)) }
                     .font(.subheadline.weight(.semibold))
-                    .disabled(state.saving)
+                    .disabled(!state.canAct)
                     .frame(minHeight: 44, alignment: .leading)
                     .padding(.leading, avatarSize + 12)
             }

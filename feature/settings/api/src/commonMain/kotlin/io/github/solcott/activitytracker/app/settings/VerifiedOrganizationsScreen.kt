@@ -26,10 +26,10 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 
 /**
- * Verified organizations (clubs/delegated-verification): the organizations this account, or the club [club] it owns or administers,
- * verifies through its trusted verifier's scope. It says what the scope covers, searches organizations to verify (each out-of-scope one
- * with its reason), lists its vouches with stale ones flagged and Verify again where a change can be confirmed, and revokes after asking. A
- * vouch is the public `actor.vouch` record, written as the account through the outbox or as the club.
+ * Verified organizations (clubs/delegated-verification): the organizations this account, or the club [club] it owns, verifies through its
+ * trusted verifier's scope. It says what the scope covers, searches organizations to verify (each out-of-scope one with its reason), lists
+ * its vouches with stale ones flagged and Verify again where a change can be confirmed, and revokes after asking. A vouch is the public
+ * `actor.vouch` record, written as the account through the outbox or as the club.
  */
 @CircuitSerializable(SessionScope::class) data class VerifiedOrganizationsScreen(val club: String? = null) : SettingsPage
 
@@ -120,6 +120,12 @@ data class VerifiedOrganizationsState(
     val saving: Boolean = false,
     /** Why the last vouch, revoke or search failed. */
     val error: UiError? = null,
+    /** Whether vouches can be written: always as the account, and as a club once its session here is known to cover them. */
+    val canWrite: Boolean = true,
+    /** Whether the page offers Sign in as the club: this device has no session as it, or one from before the app asked for vouches. */
+    val needsClubSignIn: Boolean = false,
+    /** Whether that sign-in is under way. */
+    val signingIn: Boolean = false,
     val eventSink: (VerifiedOrganizationsEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The scope the vouches are judged by: null until loaded, and for an account no trust lets vouch. */
@@ -139,6 +145,14 @@ data class VerifiedOrganizationsState(
 
     val searchLabel: AppText
         get() = VouchTexts.searchLabel
+
+    /** Whether the search is offered: there is a scope to judge matches by, and a match can be verified. */
+    val offersSearch: Boolean
+        get() = scope != null && canWrite
+
+    /** Whether a vouch's Verify again and Revoke can be used. */
+    val canAct: Boolean
+        get() = canWrite && !saving
 
     /** Whether something is typed: the results show in the list's place. */
     val searching: Boolean
@@ -208,6 +222,9 @@ sealed interface VerifiedOrganizationsEvent {
 
     /** Opens a vouched organization's page, a club's when [isClub]. */
     data class Open(val did: String, val isClub: Boolean) : VerifiedOrganizationsEvent
+
+    /** Signs in as the club at its host, so its vouches can be written. */
+    data object SignInAsClub : VerifiedOrganizationsEvent
 
     data object DismissError : VerifiedOrganizationsEvent
 }

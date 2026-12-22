@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -15,6 +16,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubSignInNote
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.VouchTexts
@@ -70,7 +72,14 @@ fun VerifiedOrganizationsUi(state: VerifiedOrganizationsState, modifier: Modifie
                 state.scopeLine?.let {
                     Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (state.scope != null) {
+                if (state.needsClubSignIn) {
+                    ClubSignInNote(
+                        state.signingIn,
+                        { state.eventSink(VerifiedOrganizationsEvent.SignInAsClub) },
+                        contentPadding = PaddingValues(0.dp),
+                    )
+                }
+                if (state.offersSearch) {
                     SearchField(state.query, state.searchLabel.string(), Modifier.fillMaxWidth())
                 }
                 state.error?.let { ErrorText(it) }
@@ -161,7 +170,7 @@ private fun VouchRow(vouch: OwnVouch, state: VerifiedOrganizationsState) {
                 persistentListOf(
                     AppMenuItem(revoke, destructive = true) { state.eventSink(VerifiedOrganizationsEvent.AskRevoke(vouch)) },
                 ),
-                enabled = !state.saving,
+                enabled = state.canAct,
             )
         },
     ) {
@@ -175,10 +184,10 @@ private fun VouchRow(vouch: OwnVouch, state: VerifiedOrganizationsState) {
             Text(
                 VouchTexts.verifyAgain.string(),
                 Modifier.then(
-                    if (state.saving) Modifier else Modifier.quietLink { state.eventSink(VerifiedOrganizationsEvent.VerifyAgain(vouch)) },
+                    if (!state.canAct) Modifier else Modifier.quietLink { state.eventSink(VerifiedOrganizationsEvent.VerifyAgain(vouch)) },
                 ),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = if (state.saving) DIMMED else 1f),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = if (state.canAct) 1f else DIMMED),
             )
         }
     }
