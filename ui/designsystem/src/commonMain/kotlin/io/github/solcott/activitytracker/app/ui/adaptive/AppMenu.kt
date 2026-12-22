@@ -51,6 +51,7 @@ fun BoxScope.AppMenu(expanded: Boolean, onDismiss: () -> Unit, items: ImmutableL
                 },
                 color = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 leadingIcon = item.icon?.let { { PlatformIcon(it, null) } },
+                enabled = item.enabled,
                 trailingIcon = if (item.checked) ({ PlatformIcon(AppIcon.Check, null) }) else null,
             )
         }
@@ -110,6 +111,9 @@ fun AppMoreMenu(
     }
 }
 
+/** Material's opacity for disabled text, which [AppMenuEntry] sets itself since its label's colour is its own. */
+private const val DISABLED_ALPHA = 0.38f
+
 /** A pop-up menu's corners: rounder than its items' [AppHighlight] shape, so an item's fill nests inside them. */
 val AppMenuShape: Shape
     @Composable @ReadOnlyComposable get() = MaterialTheme.shapes.large
@@ -124,13 +128,15 @@ fun AppMenuEntry(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurface,
+    enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val source = rememberFocusRingSource()
     DropdownMenuItem(
-        text = { Text(label, color = color) },
+        text = { Text(label, color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA)) },
         onClick = onClick,
+        enabled = enabled,
         modifier =
             modifier.padding(horizontal = AppHighlight.Gutter).clip(AppHighlight.shape).focusRing(source, AppHighlight.shape).handCursor(),
         interactionSource = source,
