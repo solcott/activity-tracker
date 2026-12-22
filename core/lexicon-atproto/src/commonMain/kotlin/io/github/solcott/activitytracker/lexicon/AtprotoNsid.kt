@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.lexicon
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
+import io.github.solcott.activitytracker.lexicon.community.AiPreferenceRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
 import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 
@@ -58,6 +59,13 @@ object AtprotoNsid {
     const val LOCATION_FSQ = "community.lexicon.location.fsq"
     const val LOCATION_GEO = "community.lexicon.location.geo"
     const val LOCATION_HTHREE = "community.lexicon.location.hthree"
+
+    /**
+     * The Lexicon Community's AI preference (`community.lexicon.preference.ai`, privacy/ai-preference): what an athlete allows AI to do
+     * with their public data. The app writes one per collection of ours, never the account-wide `self`; the AppView indexes them from
+     * repos.
+     */
+    const val AI_PREFERENCE = AiPreferenceRecord.TYPE
 
     /*
      * Atmosphere Groups (`org.atgrp.*`, mirrored in `lexicon/atgrp`), which clubs are built on. Not ours: they keep the spec's names

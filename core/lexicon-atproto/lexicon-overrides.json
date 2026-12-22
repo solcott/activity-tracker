@@ -932,6 +932,37 @@
     "com.atproto.admin.defs#repoRef": {
       "kotlin": "ReportSubject.Repo",
       "reason": "The account member of the report subject union, nested in its sealed interface."
+    },
+    "community.lexicon.preference.ai": {
+      "fields": {
+        "scope": {
+          "union": "AiPreferenceScope",
+          "reason": "Named for the record it scopes."
+        }
+      },
+      "kotlin": "AiPreferenceRecord",
+      "keepUnknownFields": true,
+      "reason": "Named for what it declares; keeps the fields another app adds, so rewriting one of our records drops nothing."
+    },
+    "community.lexicon.preference.ai#collectionScope": {
+      "kotlin": "AiPreferenceScope.Collection",
+      "reason": "A member of the scope union, nested in it."
+    },
+    "community.lexicon.preference.ai#entityScope": {
+      "kotlin": "AiPreferenceScope.Entity",
+      "reason": "A member of the scope union, nested in it."
+    },
+    "community.lexicon.preference.ai#globalScope": {
+      "kotlin": "AiPreferenceScope.Global",
+      "reason": "A member of the scope union, nested in it; GlobalScope would read as the coroutine scope."
+    },
+    "community.lexicon.preference.ai#preference": {
+      "kotlin": "AiPreference",
+      "reason": "Named for the record it belongs to."
+    },
+    "community.lexicon.preference.ai#preferenceSet": {
+      "kotlin": "AiPreferenceSet",
+      "reason": "Named for the record it belongs to."
     }
   }
 }

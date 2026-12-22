@@ -53,6 +53,11 @@
           "from": "community/lexicon/location/place.json",
           "to": "lexicons/community/lexicon/location/place.json",
           "sha256": "6f35c78dfb9992a9d187058ab30cb03978f23d0dd6f53aa22ec150ea57dec9ac"
+        },
+        {
+          "from": "community/lexicon/preference/ai.json",
+          "to": "lexicons/community/lexicon/preference/ai.json",
+          "sha256": "6e62f33e06d4eebf97a7d1a3a31b6f2e110c480d289cd7f6be09c0b60dec04db"
         }
       ],
       "watch": {

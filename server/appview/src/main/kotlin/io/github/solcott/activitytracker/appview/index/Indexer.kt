@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityVenueStarts
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.AiPreferences
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteFtp
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
@@ -229,6 +230,7 @@ class Indexer(
     val bskyBlocks = BskyBlockIndex(db, clock)
     val bskyProfiles = BskyProfileIndex(db, clock)
     private val outsideVerifications = OutsideVerificationIndex(db, clock)
+    private val aiPreferences = AiPreferenceIndex(db, clock)
     private val vouches = VouchIndex(db, clock)
 
     /** The segment matcher's queue, which indexing fills in the transaction of each change that calls for a match. */
@@ -345,6 +347,19 @@ class Indexer(
         }
     }
 
+    /**
+     * Puts a record of a [KEPT_BEFORE_ACTOR] collection, read before [ensureActor] and kept only for some authors: Bluesky blocks, trusted
+     * verifiers' verifications, known actors' AI preferences and organizations' vouches. Returns whether it was kept.
+     */
+    private suspend fun putKeptBeforeActor(collection: String, author: Did, uri: AtUri, record: JsonObject): Boolean =
+        when (collection) {
+            Nsid.BSKY_GRAPH_BLOCK -> bskyBlocks.put(author, uri, record)
+            Nsid.BSKY_GRAPH_VERIFICATION -> outsideVerifications.put(author, uri, record)
+            Nsid.AI_PREFERENCE -> aiPreferences.put(author, uri, record)
+            Nsid.ACTOR_VOUCH -> vouches.put(author, uri, record)
+            else -> false
+        }
+
     /** A record from [author]'s repo, from Jetstream or a reindex, written only if [guard] (checked under the URI lock) allows it. */
     @Suppress("LongParameterList") // The record, and the check that may hold it back.
     private suspend fun repoWrite(
@@ -368,11 +383,12 @@ class Indexer(
                 db.tx { upsertFormyActivity(record, author, uri, cid, clock.now().toEpochMilliseconds()) }
                 RepoWriteResult.WRITTEN
             }
-        } else if (collection == Nsid.BSKY_GRAPH_BLOCK) {
+        } else if (collection in KEPT_BEFORE_ACTOR) {
+            // Before ensureActor: every account on the network may write these, and only some are kept (each index says whose).
             lockedOn(uri) {
                 when {
                     guard?.invoke() == false -> RepoWriteResult.HELD
-                    bskyBlocks.put(author, uri, record) -> RepoWriteResult.WRITTEN
+                    putKeptBeforeActor(collection, author, uri, record) -> RepoWriteResult.WRITTEN
                     else -> RepoWriteResult.INVALID
                 }
             }
@@ -386,24 +402,6 @@ class Indexer(
                         bskyProfiles.put(author, record)
                         RepoWriteResult.WRITTEN
                     }
-                }
-            }
-        } else if (collection == Nsid.BSKY_GRAPH_VERIFICATION) {
-            // Before ensureActor: every account on the network may write these, and only trusted verifiers' are kept.
-            lockedOn(uri) {
-                when {
-                    guard?.invoke() == false -> RepoWriteResult.HELD
-                    outsideVerifications.put(author, uri, record) -> RepoWriteResult.WRITTEN
-                    else -> RepoWriteResult.INVALID
-                }
-            }
-        } else if (collection == Nsid.ACTOR_VOUCH) {
-            // Before ensureActor: only organizations' are kept, and a club's never makes the club an actor.
-            lockedOn(uri) {
-                when {
-                    guard?.invoke() == false -> RepoWriteResult.HELD
-                    vouches.put(author, uri, record) -> RepoWriteResult.WRITTEN
-                    else -> RepoWriteResult.INVALID
                 }
             }
         } else {
@@ -1033,6 +1031,9 @@ class Indexer(
     }
 
     companion object {
+        /** The repo collections [putKeptBeforeActor] indexes. */
+        private val KEPT_BEFORE_ACTOR = setOf(Nsid.BSKY_GRAPH_BLOCK, Nsid.BSKY_GRAPH_VERIFICATION, Nsid.AI_PREFERENCE, Nsid.ACTOR_VOUCH)
+
         private const val DELETED = "deleted"
 
         /** A Jetstream commit that wrote a record its URI didn't hold. */
@@ -1095,6 +1096,8 @@ class Indexer(
                     Nsid.BSKY_GRAPH_VERIFICATION,
                     OutsideVerifications.uri,
                 ),
+                // Athletes' AI preferences (privacy/ai-preference), from the repo only.
+                HeldRows(AiPreferences, AiPreferences.did, origin = null, Nsid.AI_PREFERENCE, AiPreferences.uri),
             )
 
         /**

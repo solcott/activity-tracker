@@ -103,3 +103,24 @@ object NameReservationOwners : Table("name_reservation_owners") {
     const val KIND_DOMAIN = "domain"
     const val KIND_VERIFIER = "verifier"
 }
+
+/**
+ * Athletes' `community.lexicon.preference.ai` records (privacy/ai-preference), from repos only and only for known actors
+ * (`AiPreferenceIndex`). [scope] is a collection's NSID, or [SELF_SCOPE] for the account-wide default; each use is null where the record
+ * declares nothing.
+ */
+object AiPreferences : Table("ai_preferences") {
+    val uri = varchar("uri", 512)
+    val did = varchar("did", 255)
+    val scope = varchar("scope", 317)
+    val training = bool("training").nullable()
+    val inference = bool("inference").nullable()
+    val syntheticContent = bool("synthetic_content").nullable()
+    val embedding = bool("embedding").nullable()
+    val updatedAt = long("updated_at")
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
+
+    /** The [scope] of the account-wide default, the record at rkey `self` with a global scope. */
+    const val SELF_SCOPE = "self"
+}

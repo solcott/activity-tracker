@@ -629,6 +629,7 @@ object Nsid {
     const val LOCATION_FSQ = AtprotoNsid.LOCATION_FSQ
     const val LOCATION_GEO = AtprotoNsid.LOCATION_GEO
     const val LOCATION_HTHREE = AtprotoNsid.LOCATION_HTHREE
+    const val AI_PREFERENCE = AtprotoNsid.AI_PREFERENCE
     const val ATGRP_ABOUT = AtprotoNsid.ATGRP_ABOUT
     const val ATGRP_CONFIG = AtprotoNsid.ATGRP_CONFIG
     const val ATGRP_DECLARATION = AtprotoNsid.ATGRP_DECLARATION
@@ -678,6 +679,7 @@ object Nsid {
             listOf(
                 CALENDAR_EVENT,
                 CALENDAR_RSVP,
+                AI_PREFERENCE,
                 FORMY_ACTIVITY,
                 LABEL_RECORD,
                 ATGRP_ABOUT,
@@ -723,5 +725,6 @@ object Nsid {
             BSKY_ACTOR_PROFILE,
             ATGRP_DECLARATION,
             FORMY_ACTIVITY,
+            AI_PREFERENCE,
         )
 }

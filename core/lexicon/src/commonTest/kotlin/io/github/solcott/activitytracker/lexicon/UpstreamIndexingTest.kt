@@ -18,4 +18,10 @@ class UpstreamIndexingTest {
     fun outsideVerificationsAreIndexedFromTheFirehose() {
         assertTrue(Nsid.BSKY_GRAPH_VERIFICATION in Nsid.indexedCollections)
     }
+
+    @Test
+    fun aiPreferencesAreIndexedFromTheFirehose() {
+        assertEquals("community.lexicon.preference.ai", Nsid.AI_PREFERENCE)
+        assertTrue(Nsid.AI_PREFERENCE in Nsid.indexedCollections)
+    }
 }

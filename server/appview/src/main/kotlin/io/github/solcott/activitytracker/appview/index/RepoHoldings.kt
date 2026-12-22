@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.AiPreferences
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
@@ -149,6 +150,8 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.BSKY_GRAPH_BLOCK to byUri(Blocks.uri, origin = Blocks.origin),
         // Trusted outside verifiers' verifications (identity/outside-verifications), from the repo only.
         Nsid.BSKY_GRAPH_VERIFICATION to byUri(OutsideVerifications.uri),
+        // Athletes' AI preferences (privacy/ai-preference), from the repo only.
+        Nsid.AI_PREFERENCE to byUri(AiPreferences.uri),
         // Only its label is kept, on the account's row: held while the label is set, so a repo without the profile clears it.
         Nsid.BSKY_ACTOR_PROFILE to
             { author, _ ->

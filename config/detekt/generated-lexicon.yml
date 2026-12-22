@@ -563,6 +563,10 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.atgrp.SubmitAppeal
       - io.github.solcott.activitytracker.lexicon.atgrp.SubmitReport
       - io.github.solcott.activitytracker.lexicon.atgrp.UpdateSubject
+      - io.github.solcott.activitytracker.lexicon.community.AiPreference
+      - io.github.solcott.activitytracker.lexicon.community.AiPreferenceRecord
+      - io.github.solcott.activitytracker.lexicon.community.AiPreferenceScope
+      - io.github.solcott.activitytracker.lexicon.community.AiPreferenceSet
       - io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
       - io.github.solcott.activitytracker.lexicon.community.CalendarEventMedia
       - io.github.solcott.activitytracker.lexicon.community.CalendarEventMode
