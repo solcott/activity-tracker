@@ -19,3 +19,6 @@ enum class UnitSystem(val token: String) {
 
 /** The device's ISO 3166 region code, if the platform exposes one. */
 expect fun deviceRegion(): String?
+
+/** The device's language as a BCP 47 tag (`en-US`), if the platform names one: what a Bluesky post's `langs` holds. */
+expect fun deviceLanguage(): String?

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
+import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.MediaEdit
 import io.github.solcott.activitytracker.data.activity.NewPhoto
@@ -254,6 +255,7 @@ class ActivityRepositoryTest {
                 activities,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testFormy(db, clients),
+                BlueskyPostOperation(db, clients, Clock.System),
             )
         return activities
     }

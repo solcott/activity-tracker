@@ -18,6 +18,7 @@ kotlin {
         commonTest { kotlin.srcDir("src/sharedTestFixtures/kotlin") }
         commonTest.dependencies {
             implementation(libs.kermit.test)
+            implementation(libs.ktor.client.mock)
             implementation(libs.turbine)
         }
     }

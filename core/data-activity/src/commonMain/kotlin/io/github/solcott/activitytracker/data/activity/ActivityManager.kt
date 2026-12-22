@@ -69,6 +69,7 @@ class ActivityManager(
     private val activities: ActivityRepository,
     private val segmentTracks: SegmentTrackWrites,
     private val formy: FormyMirror,
+    private val blueskyPosts: BlueskyPostOperation,
 ) {
     /**
      * Deletes [activity], its streams, its track and its original file. A main activity's other recordings go too [withRecordings], or else
@@ -154,6 +155,7 @@ class ActivityManager(
         val record = change(current) ?: return
         UploadLog.queued(db, clients.did.value, rkey, UploadItemEntity.KIND_EDIT, record, batchId = null, clock.now())
         writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))
+        blueskyPosts.relinkAfterRewrite(rkey)
         formy.queueSync(uri, record.title)
         feed.rewrites.set(uri, record)
         feed.updateCached(uri) { feed.rewrites.rewritten(it, record) }
@@ -312,6 +314,7 @@ class ActivityManager(
         if (current.recordingOf != null) {
             val record = current.copy(recordingOf = null)
             writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))
+            blueskyPosts.relinkAfterRewrite(rkey)
         }
         formy.queueSync(recording)
         outbox.drain()
@@ -588,6 +591,7 @@ class ActivityManager(
         }
         val record = AtJson.keepingUnknown(ActivityRecord.serializer(), layout.record, stored?.places?.get(visibility)?.activity)
         writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))
+        blueskyPosts.relinkAfterRewrite(rkey)
     }
 
     /**

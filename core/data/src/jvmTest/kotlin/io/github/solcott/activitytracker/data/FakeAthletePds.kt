@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
+import io.github.solcott.activitytracker.data.activity.BlueskyPostDelete
+import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
 import io.github.solcott.activitytracker.data.activity.FormyBulk
 import io.github.solcott.activitytracker.data.activity.FormyMirror
 import io.github.solcott.activitytracker.data.activity.FormySync
@@ -443,9 +445,24 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     announced += body(request).getValue("space").jsonPrimitive.content.substringAfterLast('/')
                                     json("{}")
                                 }
-                                path == "/xrpc/com.atproto.repo.putRecord" || path == "/xrpc/com.atproto.space.putRecord" -> {
+                                path == "/xrpc/com.atproto.repo.putRecord" ||
+                                    path == "/xrpc/com.atproto.repo.createRecord" ||
+                                    path == "/xrpc/com.atproto.space.putRecord" -> {
                                     val input = body(request)
                                     val written = input.getValue("collection").jsonPrimitive.content
+                                    // A put needs the update permission too, which no session has for Bluesky's records
+                                    // (AppScopes.BSKY_POST_SCOPE); a create refuses an rkey already taken.
+                                    if (path == "/xrpc/com.atproto.repo.putRecord" && written.startsWith("app.bsky.")) {
+                                        val scope = "repo:$written?action=update"
+                                        return@addHandler spacesProbe(
+                                            HttpStatusCode.Forbidden,
+                                            "ScopeMissingError",
+                                            """Missing required scope \"$scope\"""",
+                                        )
+                                    }
+                                    val taken = "$written/${input["rkey"]?.jsonPrimitive?.contentOrNull}" in stored[repo].orEmpty()
+                                    if (path == "/xrpc/com.atproto.repo.createRecord" && taken)
+                                        return@addHandler error("InternalServerError", HttpStatusCode.InternalServerError)
                                     // The athlete set must name every collection a session writes in its repo (auth/permission-sets).
                                     check(
                                         path != "/xrpc/com.atproto.repo.putRecord" ||
@@ -767,6 +784,10 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val sharePrefs: SharePrefsRepository,
         /** The athlete's AI preference records (profile/ai-preference), sent by [outbox]. */
         val aiPreferences: AiPreferenceRepository,
+        /** Posts to Bluesky (feed/bluesky-cross-post), which [outbox] runs. */
+        val blueskyPosts: BlueskyPostOperation,
+        /** Deletes of those posts, which [outbox] runs. */
+        val blueskyDeletes: BlueskyPostDelete,
     ) {
         /** A profile repository whose saves [outbox] sends. */
         fun profiles(clock: Clock = Clock.System) = ProfileRepository(clients, clock, Logger, profileSaves)
@@ -808,6 +829,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             val gearCollections = GearCollections(db, clients, Clock.System).also { kinds += it }
             val selfRecords = testSelfRecords(db, clients).also { kinds += it }
             val goalSaves = GoalSaves(db, clients, Clock.System).also { kinds += it }
+            val blueskyPosts = BlueskyPostOperation(db, clients, Clock.System).also { kinds += it }
+            val blueskyDeletes = BlueskyPostDelete(db, clients, Clock.System).also { kinds += it }
             val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
             val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
             val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
@@ -858,6 +881,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                     activities,
                     testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                     formy,
+                    blueskyPosts,
                 ),
                 streams,
                 tracks,
@@ -881,6 +905,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 // Read at the start, as the app's session does, so one that knows sharing is off queues nothing for other apps.
                 SharePrefsRepository(clients, Clock.System, selfRecords, formy).also { runCatching { it.load() } },
                 AiPreferenceRepository(clients, writer, outbox, clock),
+                blueskyPosts,
+                blueskyDeletes,
             )
         }
     }
@@ -906,6 +932,7 @@ class FakeRateLimit(
     fun costOf(path: String): Int =
         when (path) {
             "/xrpc/com.atproto.repo.putRecord",
+            "/xrpc/com.atproto.repo.createRecord",
             "/xrpc/com.atproto.space.putRecord" -> putCost
             "/xrpc/com.atproto.repo.deleteRecord",
             "/xrpc/com.atproto.space.deleteRecord" -> deleteCost

@@ -78,6 +78,16 @@ class CrossOriginTest {
     }
 
     @Test
+    fun aPageOnAnyOriginMayReadAnActivitysPreview() = testApplication {
+        // The web app reads the card for a Bluesky post from the preview page, cross-origin (feed/bluesky-cross-post).
+        application { appView(config(), h2.db, verifier) }
+        val response = client.fromElsewhere("/profile/did:plc:alice/activity/3kabcdefghi22")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertNotNull(response.headers[HttpHeaders.AccessControlAllowOrigin])
+        assertNotEquals("true", response.headers[HttpHeaders.AccessControlAllowCredentials])
+    }
+
+    @Test
     fun theAdminSiteGetsNoCrossOriginAccess() = testApplication {
         application { appView(config(), h2.db, verifier) }
         assertNull(client.fromElsewhere("/admin").headers[HttpHeaders.AccessControlAllowOrigin])

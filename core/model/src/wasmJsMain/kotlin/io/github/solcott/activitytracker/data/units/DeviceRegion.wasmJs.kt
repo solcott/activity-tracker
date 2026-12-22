@@ -8,3 +8,5 @@ private fun navigatorLanguage(): JsString = js("navigator.language")
 /** The region subtag of the browser's language, e.g. `US` from `en-US`. */
 actual fun deviceRegion(): String? =
     navigatorLanguage().toString().split('-', '_').drop(1).firstOrNull { it.length == 2 && it.all(Char::isLetter) }
+
+actual fun deviceLanguage(): String? = navigatorLanguage().toString().ifEmpty { null }

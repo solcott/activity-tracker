@@ -38,8 +38,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.parseQueryString
 import io.ktor.http.parseUrl
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
@@ -238,6 +241,22 @@ class SessionClients(
     }
 
     private val athleteSpaceScopes: List<String> = session.scope.split(' ').filter { it.startsWith("space:${Nsid.SPACE_ATHLETE}") }
+
+    /**
+     * Whether this session's grant lets it create [collection] records in the athlete's repo: `transition:generic`, a `repo:*` grant, or a
+     * `repo:` scope naming [collection] whose actions, if listed, include create. A session signed in before the app asked for [collection]
+     * (feed/bluesky-cross-post's `app.bsky.feed.post`) has none, and signs in again before writing one.
+     */
+    fun canCreateInRepo(collection: String): Boolean =
+        (sessionManager.session.value?.scope ?: session.scope).split(' ').any { scope ->
+            scope == "transition:generic" ||
+                scope == "repo:*" ||
+                (scope.substringBefore('?') == "repo:$collection" && scopeParams(scope, "action").let { it.isEmpty() || "create" in it })
+        }
+
+    /** [canCreateInRepo] for [collection] now and after each change of the session's grant (signing in again). */
+    fun canCreateInRepoUpdates(collection: String): Flow<Boolean> =
+        sessionManager.session.map { canCreateInRepo(collection) }.distinctUntilChanged()
 
     /**
      * Whether the grant covers clubs (spaces/client-protocol): Atmosphere Groups' participation set, as asked for, or the `org.atgrp.*`
