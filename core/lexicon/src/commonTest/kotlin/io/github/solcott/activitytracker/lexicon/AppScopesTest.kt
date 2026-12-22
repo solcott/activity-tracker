@@ -144,6 +144,7 @@ class AppScopesTest {
                     "manage=create",
                     "manage=update",
                 ),
+                listOf("repo:app.activitytracker.actor.vouch", "action=create", "action=update", "action=delete"),
                 listOf(
                     "rpc:app.activitytracker.club.notifyClub",
                     "aud=*",

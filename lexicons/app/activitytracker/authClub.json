@@ -5,9 +5,21 @@
     "main": {
       "type": "permission-set",
       "title": "Activity Tracker club",
-      "detail": "Run the club's profile, goals, discussions and trail updates in Activity Tracker.",
-      "description": "For a club's account on its group host: writing the club's own Activity Tracker spaces (its club space, discussion space and trails space) and asking the app's AppView to index it again.",
+      "detail": "Run the club's profile, goals, discussions and trail updates in Activity Tracker, and verify organizations it knows.",
+      "description": "For a club's account on its group host: writing the club's own Activity Tracker spaces (its club space, discussion space and trails space), its public vouches for organizations, and asking the app's AppView to index it again.",
       "permissions": [
+        {
+          "type": "permission",
+          "resource": "repo",
+          "collection": [
+            "app.activitytracker.actor.vouch"
+          ],
+          "action": [
+            "create",
+            "update",
+            "delete"
+          ]
+        },
         {
           "type": "permission",
           "resource": "space",

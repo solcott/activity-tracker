@@ -99,6 +99,10 @@ class PermissionSetCoverageTest {
             assertEquals(spelledOutCollections(AppScopes.CLUB_SCOPE, type).sorted(), space.strings("collection").sorted(), type)
             assertEquals("self", space["authority"]!!.jsonPrimitive.content, "a club writes only its own spaces")
         }
+        val repo = permissions.ofResource("repo").single()
+        assertEquals(listOf(Nsid.ACTOR_VOUCH), repo.strings("collection"), "a club's repo holds its vouches and nothing else of ours")
+        assertEquals(AppScopes.CLUB_VOUCH_SCOPE, "repo:${Nsid.ACTOR_VOUCH}?" + repo.strings("action").joinToString("&") { "action=$it" })
+        assertTrue(AppScopes.CLUB_VOUCH_SCOPE in AppScopes.CLUB_SCOPE.split(' '))
         val rpc = permissions.ofResource("rpc").single()
         assertEquals(listOf(Nsid.CLUB_NOTIFY_CLUB), rpc.strings("lxm"))
         assertEquals("*", rpc["aud"]!!.jsonPrimitive.content)

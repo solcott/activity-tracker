@@ -146,7 +146,7 @@ class ActivityVisibilityTest {
 
     @Test
     fun aSessionWithoutTheSpaceScopePublishesPublicOnly() = runTest {
-        val s = session(scope = "atproto")
+        val s = session(scope = "atproto transition:generic")
         assertEquals(false, s.clients.canUseSpaces)
         val e = assertFailsWith<XrpcException> { s.activities.publish(draft(VisibilityChoice(Visibility.FOLLOWERS))) }
         assertEquals(SpaceErrors.SCOPE_MISSING, e.error)
@@ -545,7 +545,7 @@ class ActivityVisibilityTest {
 
     @Test
     fun aSessionWithoutTheSpaceScopeLikesPublicActivitiesOnly() = runTest {
-        val s = session(scope = "atproto")
+        val s = session(scope = "atproto transition:generic")
         val followers = s.bobs(Visibility.FOLLOWERS)
         val e = assertFailsWith<XrpcException> { s.activities.toggleLike(followers) }
         assertEquals(SpaceErrors.SCOPE_MISSING, e.error)

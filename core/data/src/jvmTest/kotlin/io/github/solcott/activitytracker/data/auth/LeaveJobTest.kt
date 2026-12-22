@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
@@ -99,6 +100,8 @@ class LeaveJobTest {
 
     @Test
     fun aRetiredAppCollectionStillInTheRepoGoesToo() = runTest {
+        // The athlete set names each collection, so one we retire stays in it, or this delete is refused there.
+        pds.signedInWith(AppScopes.DEFAULT_SCOPE)
         pds.stored[pds.repo] = mutableMapOf("${Nsid.NAMESPACE}.feed.retired/1" to record("${Nsid.NAMESPACE}.feed.retired"))
         leaving().job.start()
         assertEquals(emptySet(), pds.stored[pds.repo].orEmpty().keys)

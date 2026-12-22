@@ -52,6 +52,9 @@ object AppScopes {
         "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
             "&collection=${Nsid.LABEL_RECORD}&action=read&action=create&action=update&action=delete&manage=create&manage=update"
 
+    /** The club's vouches in its public repo (clubs/delegated-verification): made, made again when the subject changes, and revoked. */
+    const val CLUB_VOUCH_SCOPE = "repo:${Nsid.ACTOR_VOUCH}?action=create&action=update&action=delete"
+
     /**
      * What the app asks for as a club's account (clubs/club-hosting, design D6), from `provisionGroup` or signing in to the club: managing
      * it (roles, memberships, rules, about, config) and writing its club space's profile. A group host grants a space write only for the
@@ -64,6 +67,8 @@ object AppScopes {
      * again (clubs/club-hosting); `aud=*` since the AppView's DID differs per environment. An organization club also writes its stewardship
      * application into its club space, and creates its trails space and writes trail updates there as the club, which members with the
      * `steward` role may do too (clubs/trail-stewards). Owners and admins also set the club's goals in its club space (goals/club-goals).
+     * An organization club that may vouch writes its vouches into its own public repo, and nothing else there
+     * (clubs/delegated-verification; [CLUB_VOUCH_SCOPE]).
      */
     const val CLUB_SCOPE =
         "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}" +
@@ -73,7 +78,8 @@ object AppScopes {
             "&action=read&action=create&action=update&action=delete&manage=create&manage=update " +
             "$CLUB_EVENTS_HOST_SCOPE " +
             "space:${Nsid.SPACE_CLUB_TRAILS}?collection=${Nsid.CLUB_TRAIL_UPDATE}" +
-            "&action=read&action=create&action=update&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
+            "&action=read&action=create&action=update&action=delete&manage=create&manage=update $CLUB_VOUCH_SCOPE " +
+            "rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
 
     /** The AppView's service in its DID document, which service auth for it names (`<did>#activity_appview`; auth/permission-sets). */
     const val APPVIEW_SERVICE_ID = "activity_appview"

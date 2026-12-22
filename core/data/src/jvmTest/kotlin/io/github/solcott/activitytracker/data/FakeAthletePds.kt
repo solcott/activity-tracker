@@ -92,6 +92,7 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
@@ -308,6 +309,13 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                 )
                             }
                             val limitHeaders = if (cost > 0) limit?.headers() else null
+                            missingScope(path, request)?.let {
+                                return@addHandler spacesProbe(
+                                    HttpStatusCode.Forbidden,
+                                    "ScopeMissingError",
+                                    """Missing required scope \"$it\"""",
+                                )
+                            }
                             when {
                                 path == "/xrpc/com.atproto.server.getServiceAuth" -> {
                                     // The athlete set must name every AppView method a session calls (auth/permission-sets).
@@ -450,27 +458,10 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     path == "/xrpc/com.atproto.space.putRecord" -> {
                                     val input = body(request)
                                     val written = input.getValue("collection").jsonPrimitive.content
-                                    // A put needs the update permission too, which no session has for Bluesky's records
-                                    // (AppScopes.BSKY_POST_SCOPE); a create refuses an rkey already taken.
-                                    if (path == "/xrpc/com.atproto.repo.putRecord" && written.startsWith("app.bsky.")) {
-                                        val scope = "repo:$written?action=update"
-                                        return@addHandler spacesProbe(
-                                            HttpStatusCode.Forbidden,
-                                            "ScopeMissingError",
-                                            """Missing required scope \"$scope\"""",
-                                        )
-                                    }
+                                    // A create refuses an rkey already taken.
                                     val taken = "$written/${input["rkey"]?.jsonPrimitive?.contentOrNull}" in stored[repo].orEmpty()
                                     if (path == "/xrpc/com.atproto.repo.createRecord" && taken)
                                         return@addHandler error("InternalServerError", HttpStatusCode.InternalServerError)
-                                    // The athlete set must name every collection a session writes in its repo (auth/permission-sets).
-                                    check(
-                                        path != "/xrpc/com.atproto.repo.putRecord" ||
-                                            !written.startsWith("${Nsid.NAMESPACE}.") ||
-                                            written in AppScopes.ATHLETE_REPO_COLLECTIONS,
-                                    ) {
-                                        "$written is missing from AppScopes.ATHLETE_REPO_COLLECTIONS"
-                                    }
                                     val place = placeOf(input)
                                     if (place != repo && failSpacePuts)
                                         return@addHandler error("ServiceUnavailable", HttpStatusCode.ServiceUnavailable)
@@ -793,7 +784,25 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         fun profiles(clock: Clock = Clock.System) = ProfileRepository(clients, clock, Logger, profileSaves)
     }
 
+    private val narrowestScope = AppScopes.athlete("did:web:appview.test", permissionSets = true)
+    private var grant = GrantedWrites(narrowestScope, did.value)
+
+    /** Allows the writes [scope] covers, for a test about another sign-in than the narrowest, the one with the permission sets. */
+    fun signedInWith(scope: String) {
+        grant = GrantedWrites(scope, did.value)
+    }
+
+    /**
+     * The scope a write lacks, as the PDS checks it, by its kind (auth/permission-sets): against the narrowest sign-in even when the
+     * session carries [AppScopes.DEFAULT_SCOPE], whose `transition:generic` would hide a write a deployment with the sets refuses.
+     */
+    private fun missingScope(path: String, request: HttpRequestData): String? {
+        val method = path.removePrefix("/xrpc/")
+        return if (request.method == HttpMethod.Post && method in RECORD_WRITES) grant.missingFor(method, body(request)) else null
+    }
+
     suspend fun session(scope: String? = null, pacing: OutboxPacing = OutboxPacing(), clock: Clock = Clock.System): Session {
+        signedInWith(scope ?: narrowestScope)
         val (db, _, clients) =
             signedInTestSession(
                 http,
@@ -807,6 +816,10 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
     }
 
     companion object {
+        private val RECORD_WRITES =
+            listOf("repo.putRecord", "repo.createRecord", "repo.deleteRecord", "repo.applyWrites", "space.putRecord", "space.deleteRecord")
+                .map { "com.atproto.$it" }
+
         /** Every store a test reaches for, over [clients]: the fake's, or a live account's (feed/formy-mirror's live test). */
         @Suppress("LongMethod") // Builds every store a test reaches for.
         suspend fun athleteSession(db: AppDatabase, clients: SessionClients, clock: Clock = Clock.System): Session {

@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.data.GrantedWrites
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.appLoopback
@@ -140,6 +141,16 @@ open class ClubRepositoryFixture {
 
     protected val http = HttpClient(MockEngine { request -> handle(request) }) { expectSuccess = false }
 
+    /**
+     * What a session may write at [host] (auth/permission-sets): the club's at its group host, else the athlete's at their PDS. Each is the
+     * narrowest sign-in's, with the permission sets, unless a test signs in with a scope of its own.
+     */
+    private fun grantAt(host: String): GrantedWrites =
+        if (host == "host.test") GrantedWrites(provisionScope.takeIf { it != AppScopes.CLUB_SCOPE } ?: AppScopes.club(true), club.value)
+        else GrantedWrites(athleteScope.takeIf { it != AppScopes.DEFAULT_SCOPE } ?: AppScopes.athlete(appView, true), alice.value)
+
+    private var athleteScope = AppScopes.DEFAULT_SCOPE
+
     @Suppress(
         "LongMethod",
         "CyclomaticComplexMethod",
@@ -155,7 +166,11 @@ open class ClubRepositoryFixture {
                 .takeIf { it.startsWith("{") }
                 ?.let { AtJson.parseToJsonElement(it).jsonObject["collection"]?.jsonPrimitive?.content }
                 .orEmpty()
+        val missingScope =
+            body.takeIf { collection.isNotEmpty() }?.let { grantAt(host).missingFor(method, AtJson.parseToJsonElement(it).jsonObject) }
         when {
+            missingScope != null ->
+                json("""{"error":"ScopeMissingError","message":"Missing required scope \"$missingScope\""}""", HttpStatusCode.Forbidden)
             refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
             host == "appview.test" && (method to request.url.parameters["club"].orEmpty()) in clubAnswers ->
                 clubAnswers[method to request.url.parameters["club"].orEmpty()]?.let { json(it) }
@@ -334,6 +349,7 @@ open class ClubRepositoryFixture {
     }
 
     protected suspend fun repository(scope: String = AppScopes.DEFAULT_SCOPE): ClubRepository {
+        athleteScope = scope
         test = signedInTestSession(http, did = alice, scope = scope)
         val config =
             AtprotoConfig(
