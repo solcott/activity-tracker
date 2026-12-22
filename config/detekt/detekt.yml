@@ -93,6 +93,12 @@ activitytracker:
   # UIs (*Ui.kt) read LocalClock and LocalTimeZone, not the system clock or time zone, so previews and tests can fix them.
   NoSystemClockInUi:
     active: true
+  # People and clubs are shown by name or handle, never by DID (dev/atproto-guidelines). An allowed entry is a file's name.
+  ShowHandlesNotDids:
+    active: true
+    allowed:
+      # The athlete's own DID, to copy, folded away in the Account page's technical details (auth/account-page).
+      - AccountUi
   # A form commits from its save bar (DESIGN.md "Save bar"), so an AppTopBar's actions hold no Save, Submit or Publish; sheet headers pass.
   NoSaveInTopBar:
     active: true

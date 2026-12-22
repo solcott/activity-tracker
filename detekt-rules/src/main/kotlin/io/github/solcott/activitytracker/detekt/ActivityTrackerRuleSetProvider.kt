@@ -23,6 +23,7 @@ class ActivityTrackerRuleSetProvider : RuleSetProvider {
                 ::NameGeneratedLexiconArguments,
                 ::NoListRemoveFirstLast,
                 ::UseRunSuspendCatching,
+                ::ShowHandlesNotDids,
             ),
         )
 }

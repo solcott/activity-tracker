@@ -25,6 +25,7 @@ struct AccountView: View {
                 AppListRow(Text(.accountServer), summary: Text(verbatim: state.pdsHost))
                 // The DID, which few athletes need, folded away as the account's ID (auth/account-page).
                 DisclosureGroup(isExpanded: $technicalOpen) {
+                    // swiftlint:disable:next no_did_as_text - the athlete's own DID, to copy (auth/account-page)
                     AppListRow(Text(.accountDid), summary: Text(verbatim: state.did)) {
                         AppSecondaryButton(AccountTexts.shared.didCopy(copied: copied), small: true) {
                             UIPasteboard.general.string = state.did

@@ -65,3 +65,11 @@ custom_rules:
       - iosAppTests/
     message: "Read the time and time zone from the environment's ShownClock (`@Environment(\\.clock)`), so previews and tests can fix them."
     severity: error
+  # The Swift twin of the detekt rule ShowHandlesNotDids: people and clubs are shown by name or handle, never by DID.
+  no_did_as_text:
+    name: No DID as text
+    regex: '(\bText\((verbatim: )?|\b(summary|title|subtitle|label|name): )([$\w][\w.?!()]*[.?!])?(did|\w+Did)([?!]?\.value)?\s*[,)]'
+    excluded:
+      - iosAppTests/
+    message: "Show the account's name or handle (`LabelText.shared.name` or `handle`), which say \"Unknown account\" without one."
+    severity: error
