@@ -21,10 +21,21 @@ A build check SHALL fail when the app writes a record collection, uploads a blob
 - **WHEN** a batch holds a delete in a collection the scopes let the app only create in
 - **THEN** the whole batch is refused, naming the collection and the missing delete permission
 
+### Requirement: A club permission set names what the app does as a club
+The app SHALL publish a second permission-set lexicon, `app.activitytracker.authClub`, holding the permissions under the app's namespace that a club's own session needs: the club, discussion and trails spaces' grants for the collections only the club writes, creating, updating and deleting the club's own vouches in its public repo, and the method a club calls to ask the AppView to read it again.
+
+#### Scenario: Pinning a thread as the club
+- **WHEN** a club admin pins a thread through the club's session
+- **THEN** the club's host accepts the `club.pin` write in the club's discussion space
+
+#### Scenario: Vouching as the club
+- **WHEN** the owner of an organization club that may vouch verifies a team through the club's session
+- **THEN** the club's host accepts the `actor.vouch` write in the club's repo, and refuses one of any other collection there
+
 ## ADDED Requirements
 
 ### Requirement: Broad scopes need a reason
-A build check SHALL hold the list of scopes each kind of sign-in asks for and fail when a sign-in asks for one that isn't listed. A listed scope that is broad SHALL carry its reason in the list: a `transition:` scope, a wildcard collection, method or blob type, or every kind of write on a collection outside the app's namespace.
+A build check SHALL hold the list of scopes each kind of sign-in asks for and fail when a sign-in asks for one that isn't listed. A listed scope that is broad SHALL carry its reason in the list: a `transition:` scope, a wildcard collection, method, audience, space authority or blob type, or every kind of write on a collection outside the app's namespace.
 
 #### Scenario: A new scope
 - **WHEN** a change adds a scope to the athlete's sign-in without listing it
