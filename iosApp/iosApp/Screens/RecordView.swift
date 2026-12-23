@@ -28,7 +28,7 @@ enum RecordSheetHeight: CaseIterable {
 /// Recording an activity (record/record-screen-layout, record/gps-recording), over the states `RecordPresenter` publishes: the live map
 /// fills the screen, back, the sport and the GPS status float over its top and Recenter and the camera sit on its edge, and a sheet at
 /// three heights (presentation detents) holds the time, figures and controls, the controls kept at its bottom: Ready with the sport and
-/// Start (held while GPS searches, with Start without GPS); Pause and Finish; Resume and Finish; Finish asking Save ride, Keep going or
+/// Start (held while GPS searches, with Start without GPS), or Open Settings once location was refused; Pause and Finish; Resume and Finish; Finish asking Save ride, Keep going or
 /// Discard (which asks again). Save ride opens the Save step, the shared activity form (`ActivityFormSections`), whose back returns to
 /// the question. Recording is Kotlin's (`ActivityRecorder`); this draws the state and sends events. Start without location access asks Core
 /// Location (`LocationAuthorization`) and sends the answer. What follows a rule is Kotlin's (`RecordTexts`), shared with the Compose screen.
@@ -36,11 +36,8 @@ struct RecordView: View {
     let state: RecordState
     /// For a preview or snapshot, which can't show a presented sheet: the sheet drawn in place at this height. Nil presents the real one.
     private let sheetInPlace: RecordSheetHeight?
-    /// Set for a preview or snapshot, which can't choose the simulator's own answer; nil reads Core Location's.
-    private let refusedOverride: Bool?
 
     @State private var location = LocationAuthorization()
-    @State private var refused: Bool
     @State private var confirmingDiscard = false
     @State private var height: PresentationDetent
     @State private var following = true
@@ -50,11 +47,9 @@ struct RecordView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.liveCamera) private var liveCamera
 
-    init(state: RecordState, sheet: RecordSheetHeight? = nil, locationRefused: Bool? = nil) {
+    init(state: RecordState, sheet: RecordSheetHeight? = nil) {
         self.state = state
         sheetInPlace = sheet
-        refusedOverride = locationRefused
-        _refused = State(initialValue: locationRefused ?? false)
         _height = State(initialValue: (sheet ?? .middle).detent(compact: false))
     }
 
@@ -73,15 +68,17 @@ struct RecordView: View {
                 Text(RecordTexts.shared.label(action: .Discard, sport: state.type.selected.sport))
             }
         }
-        .onAppear(perform: readAccess)
         .onChange(of: scenePhase) { _, phase in
             // Back from Settings, where the athlete may have allowed it.
-            if phase == .active { readAccess() }
+            if phase == .active { send(RecordEvent.CheckAccess.shared) }
         }
         // VoiceOver hears the recording start, pause and resume, and the GPS signal's notice change, as the shared screen's live regions say them.
         .onChange(of: state.phase) { _, _ in announce(RecordTexts.shared.phaseAnnouncement(state: state)) }
         .onChange(of: RecordTexts.shared.signalNotice(state: state).map { AppStrings.string($0) }) { _, _ in
             announce(RecordTexts.shared.signalNotice(state: state))
+        }
+        .onChange(of: RecordTexts.shared.readyNotice(state: state).map { AppStrings.string($0) }) { _, _ in
+            if state.phase == .Ready { announce(RecordTexts.shared.readyNotice(state: state)) }
         }
         // Turning the phone keeps the sheet at the same step, moved to that step's height for the new shape.
         .onChange(of: compact) { was, now in
@@ -191,16 +188,19 @@ struct RecordView: View {
 
     private func perform(_ action: RecordAction) {
         switch action {
-        case .Start, .StartWithoutGps:
+        case .Start:
             if state.hasPermission {
-                send(action == .Start ? RecordEvent.Start.shared : RecordEvent.StartWithoutGps.shared)
+                send(RecordEvent.Start.shared)
             } else {
                 Task {
                     let granted = await location.request()
-                    refused = refusedOverride ?? location.refused
-                    send(RecordEvent.PermissionResult(granted: granted, withoutGps: action == .StartWithoutGps))
+                    send(RecordEvent.PermissionResult(granted: granted, canAskAgain: granted || !location.refused))
                 }
             }
+        case .StartWithoutGps: send(RecordEvent.StartWithoutGps.shared)
+        case .OpenSettings:
+            send(RecordEvent.SettingsOpened.shared)
+            UIApplication.shared.openAppSettings()
         case .Pause: send(RecordEvent.Pause.shared)
         case .Resume: send(RecordEvent.Resume.shared)
         case .Finish: send(RecordEvent.Finish.shared)
@@ -209,10 +209,6 @@ struct RecordView: View {
         case .Discard: confirmingDiscard = true
         case .Save: send(RecordEvent.Save.shared)
         }
-    }
-
-    private func readAccess() {
-        refused = refusedOverride ?? location.refused
     }
 
     private func send(_ event: any RecordEvent) {
@@ -360,13 +356,11 @@ private struct RecordSheet: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// While there's no fix, that Start waits for one, said first; then the recent sports as a few chips, More sports opening the full
-    /// picker.
+    /// What Start needs, said first (location access, in full ink since it's the athlete's to give, or a fix it waits for); then the
+    /// recent sports as a few chips, More sports opening the full picker.
     @ViewBuilder private var ready: some View {
-        if !state.hasPermission {
-            Text(RecordTexts.shared.locationOff).font(.subheadline)
-        } else if state.signal.searching {
-            Text(RecordTexts.shared.waitingForGps).font(.subheadline).foregroundStyle(.secondary)
+        if let notice = RecordTexts.shared.readyNotice(state: state) {
+            Text(notice).font(.subheadline).foregroundStyle(state.hasPermission ? .secondary : .primary)
         }
         RecentSportChips(field: state.type, enabled: RecordTexts.shared.typeChangeable(state: state))
     }

@@ -15,6 +15,8 @@ import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.CLLocationManagerDelegateProtocol
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
+import platform.CoreLocation.kCLAuthorizationStatusDenied
+import platform.CoreLocation.kCLAuthorizationStatusRestricted
 import platform.CoreLocation.kCLLocationAccuracyBest
 import platform.Foundation.NSDate
 import platform.Foundation.timeIntervalSince1970
@@ -30,6 +32,10 @@ class IosLocationTracker : LocationTracker {
 
     override fun hasPermission(): Boolean =
         manager.authorizationStatus.let { it == kCLAuthorizationStatusAuthorizedWhenInUse || it == kCLAuthorizationStatusAuthorizedAlways }
+
+    /** Refused by the athlete, or restricted by the device's owner. */
+    override fun isPermissionRefused(): Boolean =
+        manager.authorizationStatus.let { it == kCLAuthorizationStatusDenied || it == kCLAuthorizationStatusRestricted }
 
     @OptIn(ExperimentalForeignApi::class)
     override fun updates(): Flow<LocationSample> = callbackFlow {

@@ -111,6 +111,9 @@ fun RecordPresenter(
     }
     val reminder = rememberPhotoReminder(photoReminder)
     var hasPermission by remember { mutableStateOf(tracker.hasPermission()) }
+    // Refused as the system says (iOS), or as the prompt's last answer showed (Android, which says only then that it won't ask again).
+    var systemRefuses by remember { mutableStateOf(tracker.isPermissionRefused()) }
+    var promptSpent by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiError?>(null) }
     // The clock ticks for the time and for the signal, whose fix ages between positions.
     val now = rememberTickingNow(clock)
@@ -256,6 +259,7 @@ fun RecordPresenter(
         type = type.field,
         title = title,
         hasPermission = hasPermission,
+        locationRefused = !hasPermission && (systemRefuses || promptSpent),
         saving = saving,
         error = error,
         visibility = visibility.fields,
@@ -296,10 +300,20 @@ fun RecordPresenter(
         when (event) {
             is RecordEvent.PermissionResult -> {
                 hasPermission = event.granted
-                // The start that asked goes ahead: without GPS now, Start once there's a fix.
-                if (event.granted) {
-                    if (event.withoutGps) recorder.start(did.value, type.selected.recorded) else startOnFix = true
-                }
+                systemRefuses = tracker.isPermissionRefused()
+                promptSpent = !event.granted && !event.canAskAgain
+                // The Start that asked goes ahead once there's a fix.
+                if (event.granted) startOnFix = true
+            }
+
+            RecordEvent.CheckAccess -> {
+                hasPermission = tracker.hasPermission()
+                systemRefuses = tracker.isPermissionRefused()
+            }
+
+            RecordEvent.SettingsOpened -> {
+                // Settings can set it back to asking every time, so Start asks on return; refused still, its answer says so again.
+                promptSpent = false
             }
 
             RecordEvent.Start -> {

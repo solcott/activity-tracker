@@ -219,13 +219,16 @@ object RecordSamples {
             )
 
     /**
-     * The states beyond these the native screen draws: before location access is given, saving the ride, a refused save, a run, and the
-     * photo limit reached.
+     * The states beyond these the native screen draws: before location access is given and once it was refused, saving the ride, a refused
+     * save, a run, and the photo limit reached.
      */
     val variants: Map<String, RecordState>
         get() =
             mapOf(
                 "noPermission" to state(RecordingState.Status.Idle, GpsSignal.Searching).copy(hasPermission = false, position = null),
+                "locationRefused" to
+                    state(RecordingState.Status.Idle, GpsSignal.Searching)
+                        .copy(hasPermission = false, locationRefused = true, position = null),
                 "saving" to saveStep.copy(saving = true),
                 "finishFailed" to saveStep.copy(error = UiError(UiError.Kind.SaveActivity)),
                 // A save the PDS refused for a permission the session lacks: the notice with Sign in again.

@@ -41,6 +41,18 @@ class RecordTextsTest {
     }
 
     @Test
+    fun withoutLocationAccessStartAsksForItAndOnceRefusedOnlySettingsIsOffered() {
+        assertEquals(listOf(RecordAction.Start), actions(sample("noPermission")))
+        assertTrue(sample("noPermission").enabled(RecordAction.Start))
+        assertEquals(AppText.named("record_location_needed"), RecordTexts.readyNotice(sample("noPermission")))
+        assertEquals(listOf(RecordAction.OpenSettings), actions(sample("locationRefused")))
+        assertTrue(sample("locationRefused").enabled(RecordAction.OpenSettings))
+        assertEquals(AppText.named("record_location_off"), RecordTexts.readyNotice(sample("locationRefused")))
+        assertEquals(AppText.named("record_waiting_for_gps"), RecordTexts.readyNotice(sample("searching")))
+        assertEquals(null, RecordTexts.readyNotice(sample(SampleKind.LOADED)))
+    }
+
+    @Test
     fun aWeakOrLostSignalIsSaidInTheSheet() {
         assertEquals(AppText.named("record_gps_weak_notice"), RecordTexts.signalNotice(sample("weak")))
         assertEquals(AppText.named("record_gps_lost_notice"), RecordTexts.signalNotice(sample("lost")))
@@ -82,14 +94,15 @@ class RecordTextsTest {
     @Test
     fun everyNameTheScreenChoosesHasItsString() {
         val texts =
-            listOf(RecordTexts.title, RecordTexts.recovered, RecordTexts.saveFailed, RecordTexts.locationOff) +
-                listOf(RecordTexts.openSettings, RecordTexts.discardConfirm, RecordTexts.timeLabel, RecordTexts.finishQuestion) +
-                listOf(RecordTexts.saveStepTitle, RecordTexts.waitingForGps, RecordTexts.lapLabel, RecordTexts.lapsTitle) +
+            listOf(RecordTexts.title, RecordTexts.recovered, RecordTexts.saveFailed) +
+                listOf(RecordTexts.discardConfirm, RecordTexts.timeLabel, RecordTexts.finishQuestion) +
+                listOf(RecordTexts.saveStepTitle, RecordTexts.lapLabel, RecordTexts.lapsTitle) +
                 listOf(RecordTexts.recenter, RecordTexts.takePhoto, RecordTexts.photosFull, RecordTexts.photoTaken, RecordTexts.undo) +
                 listOf(RecordTexts.editTiles, RecordTexts.chooseFigure, RecordTexts.sheetDown, RecordTexts.sheetUp) +
                 listOf("ride", "run", "swim").flatMap { sport -> RecordAction.entries.map { RecordTexts.label(it, sport) } } +
                 FigureKind.entries.flatMap { kind -> listOf("ride", "run").map { RecordTexts.tileLabel(kind, it) } } +
                 samples.values.mapNotNull { RecordTexts.signalNotice(it) } +
+                samples.values.mapNotNull { RecordTexts.readyNotice(it) } +
                 samples.values.flatMap { state -> state.laps.map { RecordTexts.lap(it, UnitSystem.Metric).label } } +
                 samples.values.flatMap { RecordTexts.finishSummary(it, UnitSystem.Metric) }.map { it.label } +
                 samples.values.flatMap { state -> UnitSystem.entries.flatMap { RecordTexts.stats(state, it) } }.map { it.label }

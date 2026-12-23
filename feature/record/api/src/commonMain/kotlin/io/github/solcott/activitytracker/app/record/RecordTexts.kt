@@ -18,6 +18,8 @@ import kotlinx.collections.immutable.toImmutableList
 enum class RecordAction {
     Start,
     StartWithoutGps,
+    /** The app's page in the system's Settings, in Start's place once location was refused. */
+    OpenSettings,
     Pause,
     Resume,
     Finish,
@@ -49,10 +51,17 @@ object RecordTexts {
     /** The recording's last change couldn't be saved on the device; a failure. */
     val saveFailed: AppText = AppText.named("record_save_failed")
 
-    /** Location access was refused, so Start can't record until it's allowed in Settings. */
-    val locationOff: AppText = AppText.named("record_location_off")
-
-    val openSettings: AppText = AppText.named("record_open_settings")
+    /**
+     * What the sheet says before Start, or null with a fix: location was refused, so it can't record until that's allowed in Settings; it
+     * hasn't been asked for, which Start does; or Start waits for a fix.
+     */
+    fun readyNotice(state: RecordState): AppText? =
+        when {
+            state.locationRefused -> AppText.named("record_location_off")
+            !state.hasPermission -> AppText.named("record_location_needed")
+            state.signal.searching -> AppText.named("record_waiting_for_gps")
+            else -> null
+        }
 
     /** Asked before Discard throws the recording away. */
     val discardConfirm: AppText = AppText.named("record_discard_confirm")
@@ -65,9 +74,6 @@ object RecordTexts {
 
     /** The Save step's title. */
     val saveStepTitle: AppText = AppText.named("record_save_step_title")
-
-    /** Said while Start waits for a fix. */
-    val waitingForGps: AppText = AppText.named("record_waiting_for_gps")
 
     /** The chip after Ready's recent sports that opens the full type picker. */
     val moreSports: AppText = AppText.named("record_more_sports")
@@ -263,7 +269,13 @@ object RecordTexts {
     /** The controls for the recording's phase, in order. Every one is held while the recording is being saved ([RecordState.saving]). */
     fun controls(state: RecordState): List<RecordControl> =
         when (state.phase) {
-            RecordPhase.Ready -> listOfNotNull(RecordAction.Start, RecordAction.StartWithoutGps.takeIf { state.signal.searching })
+            RecordPhase.Ready ->
+                when {
+                    state.locationRefused -> listOf(RecordAction.OpenSettings)
+                    // Any recording needs the access, so Start asks for it first.
+                    !state.hasPermission || !state.signal.searching -> listOf(RecordAction.Start)
+                    else -> listOf(RecordAction.Start, RecordAction.StartWithoutGps)
+                }
             RecordPhase.Recording -> listOf(RecordAction.Pause, RecordAction.Finish)
             RecordPhase.Paused -> listOf(RecordAction.Resume, RecordAction.Finish)
             RecordPhase.Finishing -> listOf(RecordAction.SaveRide, RecordAction.KeepGoing, RecordAction.Discard)
@@ -281,6 +293,7 @@ object RecordTexts {
             when (action) {
                 RecordAction.Start -> "record_start"
                 RecordAction.StartWithoutGps -> "record_start_without_gps"
+                RecordAction.OpenSettings -> "record_open_settings"
                 RecordAction.Pause -> "record_pause"
                 RecordAction.Resume -> "record_resume"
                 RecordAction.Finish -> "record_finish"

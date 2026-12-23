@@ -137,17 +137,30 @@ Finish SHALL ask in the sheet: Save ride, Keep going or Discard. Discard SHALL a
 - **WHEN** alice taps Finish and then Discard
 - **THEN** she is asked first, and the recording is thrown away only when she confirms
 
-### Requirement: The native recording screen asks for location access
-The native recording screen SHALL ask for location access while in use when Start is tapped without it, and start recording once it is
-given. When access was refused it SHALL say that location is off and offer to open the app's settings.
+### Requirement: The recording screen asks for location access
+Without location access, Start SHALL be available and SHALL ask for access while in use, and recording SHALL start once it is given and
+there is a fix. The sheet SHALL say that recording needs the location. Once access was refused and the system won't ask again, the screen
+SHALL say that location is off and offer Open Settings in place of Start, and SHALL read the access again when the athlete returns.
 
 #### Scenario: First recording
 - **WHEN** alice taps Start for the first time
-- **THEN** iOS asks for location access while using the app, and recording starts when she allows it
+- **THEN** the phone asks for location access while using the app, and recording starts at the first fix once she allows it
 
 #### Scenario: Access refused
 - **WHEN** alice has refused location access and opens Record
 - **THEN** the screen says location is off for the app and offers Open Settings
+
+#### Scenario: Refused on Android
+- **WHEN** alice opens Record on an Android phone that no longer asks, and taps Start
+- **THEN** the screen says location is off for the app and offers Open Settings, since Android tells only once it is asked
+
+#### Scenario: Refused once
+- **WHEN** alice refuses the first prompt on Android, which may ask again
+- **THEN** Start stays available and asks again
+
+#### Scenario: Allowed in Settings
+- **WHEN** alice opens Settings from Record, allows location and comes back
+- **THEN** the screen looks for a fix and offers Start
 
 ### Requirement: A recording is saved with its description
 The recording's Save step SHALL offer the details form's description field under the title, on every platform. Saving SHALL save what is typed there, trimmed, as the activity's description; a blank one SHALL save none.

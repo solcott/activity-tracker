@@ -34,10 +34,14 @@ struct RecordTextTests {
         #expect(read(imperial[2].value).hasSuffix("ft"))
     }
 
-    @Test func theNoticesAreWorded() {
+    @Test func theNoticesAreWorded() throws {
         let texts = RecordTexts.shared
-        #expect(read(texts.locationOff).contains("Settings"))
-        #expect(read(texts.openSettings) == "Open Settings")
+        let refused = try #require(Samples.recordVariants["locationRefused"])
+        #expect(read(try #require(texts.readyNotice(state: refused))).contains("Settings"))
+        #expect(texts.controls(state: refused).map { read($0.label) } == ["Open Settings"])
+        let unasked = try #require(Samples.recordVariants["noPermission"])
+        #expect(texts.controls(state: unasked).map(\.action) == [.Start])
+        #expect(unasked.enabled(action: .Start))
         #expect(read(texts.discardConfirm).hasPrefix("Discard this recording?"))
     }
 

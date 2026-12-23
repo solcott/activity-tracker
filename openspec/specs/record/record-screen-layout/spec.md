@@ -40,7 +40,7 @@ The recording screen SHALL show the GPS signal as one of four states, each the p
 - **THEN** it reads that GPS is good
 
 ### Requirement: Start waits for a fix
-Before recording, the sheet SHALL offer the sport and Start. Start SHALL be held while GPS is Searching, with a way to start without GPS. A recording started without GPS SHALL record time from Start and its route from the first fix.
+Before recording, the sheet SHALL offer the sport and Start. With location access, Start SHALL be held while GPS is Searching, with a way to start without GPS; without it, Start asks for it (record/gps-recording). A recording started without GPS SHALL record time from Start and its route from the first fix.
 
 #### Scenario: Fix arrives
 - **WHEN** alice opens Record and her phone gets a fix 20 seconds later

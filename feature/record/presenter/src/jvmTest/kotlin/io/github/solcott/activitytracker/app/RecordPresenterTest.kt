@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.record.RecordEvent
 import io.github.solcott.activitytracker.app.record.RecordPresenter
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.record.RecordState
+import io.github.solcott.activitytracker.app.record.RecordTexts
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.data.activity.trim.KeptSpan
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
@@ -204,18 +205,23 @@ class RecordPresenterTest {
     }
 
     /** Before the athlete has answered the location prompt. */
-    private val unasked =
-        object : LocationTracker {
-            override fun hasPermission() = false
+    private class Access(var granted: Boolean = false, var refused: Boolean = false) : LocationTracker {
+        override fun hasPermission() = granted
 
-            override fun updates(): Flow<LocationSample> = emptyFlow()
-        }
+        override fun isPermissionRefused() = refused
 
-    private fun presenterUnasked(recorder: ActivityRecorder, repos: SessionTestFixture.Repos): @Composable () -> RecordState = {
+        override fun updates(): Flow<LocationSample> = emptyFlow()
+    }
+
+    private fun presenterUnasked(
+        recorder: ActivityRecorder,
+        repos: SessionTestFixture.Repos,
+        access: LocationTracker = Access(),
+    ): @Composable () -> RecordState = {
         RecordPresenter(
             FakeNavigator(RecordScreen),
             recorder,
-            unasked,
+            access,
             repos.activities,
             repos.typeChoices,
             repos.gearChoices,
@@ -234,11 +240,61 @@ class RecordPresenterTest {
     }
 
     @Test
-    fun grantingAccessForStartWithoutGpsStartsRecording() = runTest {
+    fun beforeAccessIsAskedForStartCanBeTappedToAskForIt() = runTest {
         val repos = fixture.repos()
-        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal(), samples = emptyList()), repos)) {
-            awaitUntil { !it.hasPermission }.eventSink(RecordEvent.PermissionResult(granted = true, withoutGps = true))
-            awaitUntil { it.status == RecordingState.Status.Recording }
+        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal()), repos)) {
+            val first = awaitUntil { !it.hasPermission }
+            assertTrue(first.signal.searching, "nothing watches positions without access")
+            assertTrue(first.enabled(RecordAction.Start), "so Start isn't held for a fix that can't come")
+            assertFalse(first.locationRefused)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRefusalThatCanBeAskedAgainKeepsStart() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal()), repos)) {
+            // Refused for good first, so the answer that can be asked again is a change to wait for.
+            awaitUntil { !it.hasPermission }.eventSink(RecordEvent.PermissionResult(granted = false, canAskAgain = false))
+            awaitUntil { it.locationRefused }.eventSink(RecordEvent.PermissionResult(granted = false, canAskAgain = true))
+            val again = awaitUntil { !it.locationRefused }
+            assertFalse(again.hasPermission)
+            assertTrue(again.enabled(RecordTexts.controls(again).single().action), "Start, which asks again")
+            assertEquals(RecordAction.Start, RecordTexts.controls(again).single().action)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRefusalForGoodOffersSettingsUntilTheyAreOpened() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal()), repos)) {
+            awaitUntil { !it.hasPermission }.eventSink(RecordEvent.PermissionResult(granted = false, canAskAgain = false))
+            val refused = awaitUntil { it.locationRefused }
+            assertEquals(listOf(RecordAction.OpenSettings), RecordTexts.controls(refused).map { it.action })
+
+            refused.eventSink(RecordEvent.SettingsOpened)
+            val back = awaitUntil { !it.locationRefused }
+            assertEquals(RecordAction.Start, RecordTexts.controls(back).single().action, "which asks again, if Settings now says to")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun allowingLocationInSettingsShowsOnTheWayBack() = runTest {
+        val repos = fixture.repos()
+        val access = Access(refused = true)
+        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal()), repos, access)) {
+            val refused = awaitUntil { !it.hasPermission }
+            assertTrue(refused.locationRefused, "said as the screen opens, where the system tells")
+
+            access.granted = true
+            access.refused = false
+            refused.eventSink(RecordEvent.CheckAccess)
+            val allowed = awaitUntil { it.hasPermission && !it.signal.searching }
+            assertFalse(allowed.locationRefused)
+            assertEquals(RecordingState.Status.Idle, allowed.status, "nothing starts by itself")
             cancelAndIgnoreRemainingEvents()
         }
     }

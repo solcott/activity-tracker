@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** The recording screen's phases and sheet heights (record/record-screen-layout, record/gps-recording). */
 @OptIn(ExperimentalTestApi::class)
@@ -38,6 +39,25 @@ class RecordUiTest {
         onNodeWithText("Start without GPS").assertExists()
         onNodeWithText("Waiting for GPS", substring = true).assertExists()
         onNodeWithContentDescription("Searching for GPS", substring = true).assertExists()
+    }
+
+    @Test
+    fun beforeLocationIsAskedForStartIsReady() = runComposeUiTest {
+        setContent { AppPreview { RecordUi(sample("noPermission")) } }
+        onNodeWithText("Start").assertIsEnabled()
+        onNodeWithText("Start without GPS").assertDoesNotExist()
+        onNodeWithText("Recording needs your location", substring = true).assertExists()
+    }
+
+    @Test
+    fun onceLocationIsRefusedOpenSettingsTakesStartsPlace() = runComposeUiTest {
+        val events = mutableListOf<RecordEvent>()
+        setContent { AppPreview { RecordUi(sample("locationRefused").copy(eventSink = { events += it })) } }
+        onNodeWithText("Start").assertDoesNotExist()
+        onNodeWithText("Location access is off", substring = true).assertExists()
+        onNodeWithText("Open Settings").assertIsEnabled().performClick()
+        assertEquals(RecordEvent.SettingsOpened, events.last())
+        assertEquals(RecordEvent.CheckAccess, events.first(), "read as the screen comes to the front")
     }
 
     @Test
@@ -99,11 +119,11 @@ class RecordUiTest {
 
     @Test
     fun discardAsksFirst() = runComposeUiTest {
-        var sent: RecordEvent? = null
-        setContent { AppPreview { RecordUi(sample("finishing").copy(eventSink = { sent = it })) } }
+        val sent = mutableListOf<RecordEvent>()
+        setContent { AppPreview { RecordUi(sample("finishing").copy(eventSink = { sent += it })) } }
         onNodeWithText("Discard").performClick()
         onNodeWithText("Discard this recording?", substring = true).assertExists()
-        assertEquals(null, sent, "nothing is thrown away until confirmed")
+        assertFalse(RecordEvent.Discard in sent, "nothing is thrown away until confirmed")
     }
 
     @Test

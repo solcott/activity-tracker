@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.sensors
 
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
+import io.github.solcott.activitytracker.app.record.rememberOpenAppSettings
 
 /** Android 12+ asks for the scan and connect permissions; the scan never locates the athlete (`neverForLocation` in the manifest). */
 @Composable
@@ -28,13 +28,11 @@ actual fun rememberBluetoothRequest(onAnswer: () -> Unit): () -> Unit {
 @ReadOnlyComposable
 actual fun rememberOpenBluetoothSettings(notice: BluetoothNotice): (() -> Unit)? {
     val context = LocalContext.current
-    return {
-        val intent =
-            when (notice) {
-                BluetoothNotice.Off -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-                BluetoothNotice.NotAllowed ->
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-            }
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val openAppSettings = rememberOpenAppSettings()
+    return when (notice) {
+        BluetoothNotice.Off -> {
+            { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+        BluetoothNotice.NotAllowed -> openAppSettings
     }
 }

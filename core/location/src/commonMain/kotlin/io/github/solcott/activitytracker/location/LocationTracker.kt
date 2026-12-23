@@ -24,5 +24,11 @@ interface LocationTracker {
     /** Whether location permission is currently granted. Requesting it is the UI's job. */
     fun hasPermission(): Boolean
 
+    /**
+     * Whether the system says location was refused, so that asking again shows nothing and only its Settings can allow it. False where the
+     * system doesn't tell refused from never asked (Android), which only the prompt's answer shows.
+     */
+    fun isPermissionRefused(): Boolean = false
+
     fun updates(): Flow<LocationSample>
 }

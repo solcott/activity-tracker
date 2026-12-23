@@ -221,19 +221,19 @@ internal fun Timer(state: RecordState, label: String = RecordTexts.timeLabel.str
 }
 
 /**
- * Before Start: while there's no fix, that Start waits for one, said first so it shows over the controls; then the athlete's recent sports
- * as a few chips, with More sports opening the full picker.
+ * Before Start: what it needs, said first so it shows over the controls (location access, or a fix it waits for); then the athlete's recent
+ * sports as a few chips, with More sports opening the full picker.
  */
 @Composable
 internal fun ReadySheet(state: RecordState, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (!state.hasPermission) {
-            Text(RecordTexts.locationOff.string(), style = MaterialTheme.typography.bodyMedium)
-        } else if (state.signal.searching) {
+        RecordTexts.readyNotice(state)?.let { notice ->
             Text(
-                RecordTexts.waitingForGps.string(),
+                notice.string(),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Location access is the athlete's to give, so it's asked for in full ink; a fix comes by itself.
+                color = if (state.hasPermission) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
         }
         RecentSportChips(state.type, RecordTexts.moreSports.string(), enabled = RecordTexts.typeChangeable(state))

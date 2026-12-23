@@ -163,9 +163,12 @@ data class RecordState(
     val saveFailed: Boolean = false,
     val type: ActivityTypeField,
     val title: TextFieldState,
+    /** Whether the app may read the location. Without it Start asks, unless it was refused ([locationRefused]). */
     val hasPermission: Boolean,
     val saving: Boolean,
     val error: UiError?,
+    /** Location was refused and asking again would show nothing, so Open Settings takes Start's place. Never while [hasPermission]. */
+    val locationRefused: Boolean = false,
     /** Who may see the activity and each detail category; starts at the athlete's defaults. */
     val visibility: VisibilityFields = VisibilityFields(),
     /** The gear used; starts at the athlete's defaults for the type. */
@@ -230,11 +233,14 @@ data class RecordState(
                 else -> RecordPhase.Ready
             }
 
-    /** Whether [action]'s control can be used: none while saving; Start not while GPS searches; Save only while the texts fit. */
+    /**
+     * Whether [action]'s control can be used: none while saving; Start not while GPS searches, but always without location access, which it
+     * asks for (nothing searches until then); Save only while the texts fit.
+     */
     fun enabled(action: RecordAction): Boolean =
         !saving &&
             when (action) {
-                RecordAction.Start -> !signal.searching
+                RecordAction.Start -> !hasPermission || !signal.searching
                 RecordAction.Save -> textsFit
                 else -> true
             }
@@ -274,10 +280,16 @@ sealed interface RecordEvent {
     data object SignInAgain : RecordEvent
 
     /**
-     * The athlete's answer to the location prompt that Start ([withoutGps] false) or Start without GPS asked for: once granted, that start
-     * goes ahead, Start as soon as there's a fix.
+     * The athlete's answer to the location prompt Start asked for: once granted, Start goes ahead as soon as there's a fix. Refused with
+     * [canAskAgain] false, the prompt won't show again, so only Settings can allow it.
      */
-    data class PermissionResult(val granted: Boolean, val withoutGps: Boolean = false) : RecordEvent
+    data class PermissionResult(val granted: Boolean, val canAskAgain: Boolean = true) : RecordEvent
+
+    /** The screen came to the front, perhaps back from Settings, where the athlete may have allowed location: reads the access again. */
+    data object CheckAccess : RecordEvent
+
+    /** Open Settings was tapped, which the UI opens. What is chosen there may let Start ask again. */
+    data object SettingsOpened : RecordEvent
 
     /** Starts recording, once there's a fix. */
     data object Start : RecordEvent

@@ -100,9 +100,7 @@ struct SensorsView: View {
 
     /// The app's page in the system's Settings, where Bluetooth is allowed; iOS has no page for Bluetooth itself to open.
     private func openSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) {
-            UIApplication.shared.open(url)
-        }
+        UIApplication.shared.openAppSettings()
     }
 
     private func send(_ event: any SensorsEvent) {

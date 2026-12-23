@@ -18,12 +18,14 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.subcircuit.SubCircuitContent
 import io.github.solcott.activitytracker.app.sensors.SensorsOuterEvent
@@ -73,19 +75,26 @@ fun RecordUi(state: RecordState, modifier: Modifier = Modifier) {
  */
 @Composable
 fun RecordLayout(state: RecordState, modifier: Modifier = Modifier, sheet: MapSheetDetent = MapSheetDetent.Middle) {
-    // Which start asked for access, so the answer starts it.
-    var askedWithoutGps by remember { mutableStateOf(false) }
-    val askPermission = rememberLocationPermissionRequest { state.eventSink(RecordEvent.PermissionResult(it, askedWithoutGps)) }
-    val requestPermission = { withoutGps: Boolean ->
-        askedWithoutGps = withoutGps
-        askPermission()
+    val canAskAgain = rememberCanAskForLocation()
+    val askPermission = rememberLocationPermissionRequest { granted ->
+        state.eventSink(RecordEvent.PermissionResult(granted, canAskAgain = granted || canAskAgain()))
+    }
+    val openSettings = rememberOpenAppSettings()
+    val sink by rememberUpdatedState(state.eventSink)
+    // Back from Settings, where the athlete may have allowed location.
+    LifecycleResumeEffect(Unit) {
+        sink(RecordEvent.CheckAccess)
+        onPauseOrDispose {}
     }
     var confirmingDiscard by remember { mutableStateOf(false) }
     val send: (RecordAction) -> Unit = { action ->
         when (action) {
-            RecordAction.Start -> if (state.hasPermission) state.eventSink(RecordEvent.Start) else requestPermission(false)
-            RecordAction.StartWithoutGps ->
-                if (state.hasPermission) state.eventSink(RecordEvent.StartWithoutGps) else requestPermission(true)
+            RecordAction.Start -> if (state.hasPermission) state.eventSink(RecordEvent.Start) else askPermission()
+            RecordAction.StartWithoutGps -> state.eventSink(RecordEvent.StartWithoutGps)
+            RecordAction.OpenSettings -> {
+                state.eventSink(RecordEvent.SettingsOpened)
+                openSettings()
+            }
             RecordAction.Pause -> state.eventSink(RecordEvent.Pause)
             RecordAction.Resume -> state.eventSink(RecordEvent.Resume)
             RecordAction.Finish -> state.eventSink(RecordEvent.Finish)

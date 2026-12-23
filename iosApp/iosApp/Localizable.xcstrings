@@ -38842,6 +38842,17 @@
         }
       }
     },
+    "record_location_needed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording needs your location. Your phone asks when you tap Start."
+          }
+        }
+      }
+    },
     "record_location_off" : {
       "extractionState" : "manual",
       "localizations" : {

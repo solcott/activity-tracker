@@ -14,13 +14,14 @@ struct RecordSnapshotTests {
         "saveStep", "onSegment", "segments", "heartRate", "heartConnecting", "heartLost", "heartNoZones", "sensorsOpen", "segmentDone",
     ]
     nonisolated private static let variants = [
-        "noPermission", "saving", "finishFailed", "permissionsSignInAgain", "run", "photosFull", "saveStepNewStrap", "onSegmentFirstTime",
+        "noPermission", "locationRefused", "saving", "finishFailed", "permissionsSignInAgain", "run", "photosFull", "saveStepNewStrap",
+        "onSegmentFirstTime",
     ]
 
     private static let tall = CGSize(width: 393, height: 1_500)
 
-    private func screen(_ state: RecordState, sheet: RecordSheetHeight = .middle, locationRefused: Bool = false) -> some View {
-        NavigationStack { RecordView(state: state, sheet: sheet, locationRefused: locationRefused) }
+    private func screen(_ state: RecordState, sheet: RecordSheetHeight = .middle) -> some View {
+        NavigationStack { RecordView(state: state, sheet: sheet) }
     }
 
     @Test(arguments: samples + variants)
@@ -46,11 +47,6 @@ struct RecordSnapshotTests {
     func heartPulledUp(sample: String) throws {
         let state = try #require(Samples.record[sample])
         assertAppSnapshot(of: screen(state, sheet: .up), size: Self.tall, named: "\(sample)Up")
-    }
-
-    @Test func locationRefused() throws {
-        let state = try #require(Samples.recordVariants["noPermission"])
-        assertAppSnapshot(of: screen(state, locationRefused: true), named: "locationRefused")
     }
 
     @Test func runInMiles() throws {
