@@ -21,6 +21,8 @@ struct ActivityCardView: View {
     /// False where its actions don't apply (a dive site's dives, an import batch, a report's subject): no action row, so nothing looks
     /// tappable.
     var showsActions = true
+    /// It sits under a heading that names its day (the feed's), so it says only the time.
+    var underItsDay = false
     let send: (any ActivityListEvent) -> Void
     var reveal: () -> Void = {}
 
@@ -122,7 +124,10 @@ struct ActivityCardView: View {
     @ViewBuilder private var author: some View {
         let line = CardAuthorHeader(
             avatar: content.activity.author.avatar, name: content.author(), blurred: content.avatarBlur != nil,
-            detail: clock.text(content.authorDetail(now: clock.now, zone: clock.kotlinZone))
+            detail: clock.text(
+                underItsDay
+                    ? content.authorDetailUnderItsDay(now: clock.now, zone: clock.kotlinZone)
+                    : content.authorDetail(now: clock.now, zone: clock.kotlinZone))
         ) {
             MarkBadge(text: content.badge(), description: content.badgeDescription())
         }
@@ -277,7 +282,7 @@ extension ActivityCardView {
     /// The card for `activity` as `viewerDid` sees it, its photos revealed by and revealing through the page's `revealed`.
     init(
         activity: ActivityView, viewerDid: String, revealed: Revealed, authorClickable: Bool = true, showsActions: Bool = true,
-        send: @escaping (any ActivityListEvent) -> Void
+        underItsDay: Bool = false, send: @escaping (any ActivityListEvent) -> Void
     ) {
         let uri = activity.uri.value
         self.init(
@@ -285,6 +290,7 @@ extension ActivityCardView {
             authorClickable: authorClickable,
             revealed: revealed.contains(key: uri),
             showsActions: showsActions,
+            underItsDay: underItsDay,
             send: send,
             reveal: { revealed.eventSink(uri) }
         )

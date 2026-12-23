@@ -50,6 +50,9 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
     fun authorDetail(now: Instant, zone: TimeZone): AppText =
         AppText.named("card_after_author", DayText.dayAndTime(post.createdAt, now, zone))
 
+    /** [authorDetail] under a heading that names its day (the feed's, `FeedDays`), which it doesn't repeat: "· 7:12 AM". */
+    fun authorDetailUnderItsDay(): AppText = AppText.named("card_after_author", AppText.Time(post.createdAt.epochSeconds))
+
     /** The author's own words, if any. */
     val text: String?
         get() = post.text

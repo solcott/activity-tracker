@@ -39,7 +39,6 @@ import io.github.solcott.activitytracker.app.feedfilter.FeedFilterOuterEvent
 import io.github.solcott.activitytracker.app.posts.PostCard
 import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
 import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -190,7 +189,7 @@ private fun Timeline(
 ) {
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
-    val headers = remember(state.items, now.toLocalDateTime(zone).date, zone) { state.dayHeaders(now, zone) }
+    val days = remember(state.items, now.toLocalDateTime(zone).date, zone) { state.days(now, zone) }
     // The athlete's week heads their feed on Android and desktop (ui/app-shell); the web keeps its week for its side column.
     val week = state.week?.takeIf { LocalWebChrome.current == null }
     // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
@@ -225,7 +224,7 @@ private fun Timeline(
                     state.error != null ||
                     state.askSegments ||
                     state.askGroups
-            timelineItems(state, headers, leading)
+            timelineItems(state, days, leading)
             emptyFeed(state)
             if (footer) webFooterItem(listState, 4.dp, listPadding)
         }
@@ -292,21 +291,21 @@ internal fun AddActivityMenu(state: FeedState, modifier: Modifier = Modifier) {
 }
 
 /**
- * The timeline's activities, import cards, posts and reposted posts, in their order, each day's first under its day ([headers]): the
- * heading and that card one item, so the heading sits 8dp over what it names (DESIGN.md "Card pages") while cards stay 12dp apart. A
- * heading takes 8dp more above it, unless it opens the list (nothing [leading] it), where the filter is already over it.
+ * The timeline's activities, import cards, posts and reposted posts, in their order, each day's first under its day ([days]): the heading
+ * and that card one item, so the heading sits 8dp over what it names (DESIGN.md "Card pages") while cards stay 12dp apart. A heading takes
+ * 8dp more above it, unless it opens the list (nothing [leading] it), where the filter is already over it.
  */
-private fun LazyListScope.timelineItems(state: FeedState, headers: Map<String, AppText>, leading: Boolean) {
+private fun LazyListScope.timelineItems(state: FeedState, days: FeedDayPlan, leading: Boolean) {
     state.items.forEachIndexed { index, item ->
         val key = state.keyOf(item)
-        val day = headers[key]
+        val day = days.header(key)
         if (day == null) {
-            item(key = key) { TimelineCard(state, item) }
+            item(key = key) { TimelineCard(state, item, days.isUnderOwnDay(key)) }
         } else {
             item(key = key, contentType = "day") {
                 Column(verticalArrangement = Arrangement.spacedBy(HEADING_TO_CARD)) {
                     DayHeader(day.string(), opensList = index == 0 && !leading)
-                    TimelineCard(state, item)
+                    TimelineCard(state, item, days.isUnderOwnDay(key))
                 }
             }
         }
@@ -323,7 +322,7 @@ private fun DayHeader(text: String, opensList: Boolean, modifier: Modifier = Mod
 }
 
 @Composable
-private fun TimelineCard(state: FeedState, item: TimelineItem) {
+private fun TimelineCard(state: FeedState, item: TimelineItem, underItsDay: Boolean) {
     when (item) {
         is ActivityView ->
             ActivityListCard(
@@ -332,9 +331,17 @@ private fun TimelineCard(state: FeedState, item: TimelineItem) {
                 authorClickable = true,
                 state.revealed,
                 onEvent = { state.eventSink(FeedEvent.Activity(it)) },
+                underItsDay = underItsDay,
             )
         is ImportCardView -> ImportCard(item, onClick = { state.eventSink(FeedEvent.OpenImportBatch(item)) })
-        is PostView -> PostCard(item, state.viewerDid, state.reporting.available, onEvent = { state.eventSink(FeedEvent.Post(it)) })
+        is PostView ->
+            PostCard(
+                item,
+                state.viewerDid,
+                state.reporting.available,
+                onEvent = { state.eventSink(FeedEvent.Post(it)) },
+                underItsDay = underItsDay,
+            )
         is RepostedPostView ->
             PostCard(
                 item.post,

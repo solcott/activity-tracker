@@ -307,6 +307,11 @@ class ActivityCardContentTest {
         val ride = card(ActivityCardSamples.ride)
         val start = ride.start(Fixed.NOW, TimeZone.UTC)
         assertEquals(named("card_after_author", start), ride.authorDetail(Fixed.NOW, TimeZone.UTC), "the device is the page's")
+        assertEquals(
+            named("card_after_author", AppText.Time(Fixed.STARTED_AT.epochSeconds, -360)),
+            ride.authorDetailUnderItsDay(Fixed.NOW, TimeZone.UTC),
+            "the feed's heading says the day",
+        )
         val mosaic = card(ActivityCardSamples.mosaic)
         val together = assertNotNull(mosaic.together())
         assertEquals(

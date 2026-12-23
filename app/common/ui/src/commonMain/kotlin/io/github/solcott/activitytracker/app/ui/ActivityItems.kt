@@ -45,6 +45,8 @@ fun ActivityListCard(
     onEvent: (ActivityListEvent) -> Unit,
     modifier: Modifier = Modifier,
     likeable: Boolean = true,
+    /** It sits under a heading that names its day (the feed's), so it says only the time. */
+    underItsDay: Boolean = false,
 ) {
     ActivityCard(
         activity = activity,
@@ -57,5 +59,6 @@ fun ActivityListCard(
         revealed = activity.uri.value in revealed,
         onReveal = { revealed.eventSink(activity.uri.value) },
         modifier = modifier,
+        underItsDay = underItsDay,
     )
 }

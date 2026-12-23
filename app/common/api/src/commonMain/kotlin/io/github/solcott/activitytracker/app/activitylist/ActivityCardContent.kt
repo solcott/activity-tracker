@@ -225,8 +225,13 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
      * What follows the author's name on the card's author line, muted (feed/feed-cards): a separator, its [start], then whom it was done
      * with when anyone ("· Today at 7:12 AM · with Carol"). What recorded it is the activity page's, not the card's.
      */
-    fun authorDetail(now: Instant, zone: TimeZone): AppText {
-        val start = start(now, zone)
+    fun authorDetail(now: Instant, zone: TimeZone): AppText = authorDetail(start(now, zone))
+
+    /** [authorDetail] under a heading that names its day (the feed's, `FeedDays`), which it doesn't repeat: "· 7:12 AM · with Carol". */
+    fun authorDetailUnderItsDay(now: Instant, zone: TimeZone): AppText =
+        authorDetail(if (activity.sharedFrom?.dateOnly == true) start(now, zone) else StartText.underItsDay(record, now, zone))
+
+    private fun authorDetail(start: AppText): AppText {
         val withOthers = together()?.let { AppText.dotted(start, it) } ?: start
         // A shared activity names the app it came from after its start: "· Mar 3 · From Treeline".
         return AppText.named("card_after_author", sharedFrom()?.let { AppText.dotted(withOthers, it) } ?: withOthers)

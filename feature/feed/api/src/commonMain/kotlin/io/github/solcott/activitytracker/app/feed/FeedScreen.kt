@@ -16,7 +16,6 @@ import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteFields
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.UploadSummary
 import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -127,7 +126,7 @@ data class FeedState(
         }
 
     /** The day headers over [items] (feed/feed-cards), by [keyOf]: each day's first item's, read in [zone] beside [now]'s day. */
-    fun dayHeaders(now: Instant, zone: TimeZone): Map<String, AppText> = FeedDays.headers(items, ::keyOf, now, zone)
+    fun days(now: Instant, zone: TimeZone): FeedDayPlan = FeedDays.of(items, ::keyOf, now, zone)
 }
 
 sealed interface FeedEvent {

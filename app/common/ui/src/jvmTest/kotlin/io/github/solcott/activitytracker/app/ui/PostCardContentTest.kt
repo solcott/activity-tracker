@@ -67,6 +67,11 @@ class PostCardContentTest {
             card.authorDetail(Fixed.NOW, TimeZone.UTC),
             "the author line says when, the badge whom",
         )
+        assertEquals(
+            named("card_after_author", AppText.Time(card.post.createdAt.epochSeconds)),
+            card.authorDetailUnderItsDay(),
+            "the feed's heading says the day",
+        )
         assertEquals(named("post_card_proposes", AppText.written("Wiggly Woods")), card.proposes())
         assertEquals(
             AppText.dotted(

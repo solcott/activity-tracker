@@ -48,7 +48,7 @@ Under its picture an activity card SHALL show, in order:
 
 #### Scenario: Order on the card
 - **WHEN** bob's feed shows alice's titled public ride with a route, done with carol
-- **THEN** her card shows the mosaic, then "Alice Moreno · Today at 7:12 AM · with Carol", the ride icon and title, then distance, time and elevation, then the action row
+- **THEN** her card shows the mosaic, then "Alice Moreno · 7:12 AM · with Carol" under Today, the ride icon and title, then distance, time and elevation, then the action row
 
 #### Scenario: Run with splits and a route
 - **WHEN** a card shows a run with a route and laps
@@ -63,10 +63,14 @@ Under its picture an activity card SHALL show, in order:
 - **THEN** the line under its figures reads "2 goals met"
 
 ### Requirement: An activity card's author line
-An activity card's author line SHALL show the avatar, the name, then muted, the start and whom it was done with ("Today at 7:12 AM · with Carol"), and the visibility badge when it isn't public.
+An activity card's author line SHALL show the avatar, the name, then muted, the start and whom it was done with ("Today at 7:12 AM · with Carol"), and the visibility badge when it isn't public. In the feed, under a day heading that names its day, a card SHALL give only the time ("7:12 AM · with Carol"), and one from another day than its heading its day too; a start served as a day alone keeps its day. A post card SHALL do the same.
+
+#### Scenario: Under its day's heading
+- **WHEN** alice's ride at 7:12 AM is under the feed's Yesterday heading
+- **THEN** its author line reads "Alice Moreno · 7:12 AM", and on her profile "Yesterday at 7:12 AM"
 
 #### Scenario: Followers ride done together
-- **WHEN** bob's feed shows alice's Followers ride, done with carol
+- **WHEN** alice's profile shows bob her Followers ride, done with carol
 - **THEN** its author line reads "Alice Moreno · Today at 7:12 AM · with Carol" with the Followers badge
 
 ### Requirement: Labels on an activity card

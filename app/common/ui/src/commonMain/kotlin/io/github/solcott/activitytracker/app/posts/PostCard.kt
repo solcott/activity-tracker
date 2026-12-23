@@ -79,6 +79,8 @@ fun PostCard(
     modifier: Modifier = Modifier,
     reason: ReasonRepost? = null,
     showActions: Boolean = true,
+    /** It sits under a heading that names its day (the feed's), so it says only the time. */
+    underItsDay: Boolean = false,
 ) {
     val content = remember(post, viewerDid, reason) { PostCardContent.of(post, viewerDid, reason) }
     val openLabel = PostCardContent.open().string()
@@ -86,7 +88,7 @@ fun PostCard(
         Column {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 content.repostedBy()?.let { RepostedBy(content, it.string(), onEvent) }
-                Header(content, onEvent)
+                Header(content, underItsDay, onEvent)
                 content.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 content.proposal?.let { Proposal(content, it, onEvent) }
                 if (content.quoted != null || content.quotedUnavailable) QuotedPost(content, onEvent)
@@ -274,13 +276,15 @@ private const val QUOTED_TEXT_LINES = 6
 private val QUOTED_AVATAR = 24.dp
 
 @Composable
-private fun Header(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
+private fun Header(content: PostCardContent, underItsDay: Boolean, onEvent: (PostEvent) -> Unit) {
     val post = content.post
+    val detail =
+        if (underItsDay) content.authorDetailUnderItsDay() else content.authorDetail(LocalClock.current.now(), LocalTimeZone.current)
     AuthorHeader(
         post.author,
         onClick = { onEvent(PostEvent.OpenAuthor(post)) },
         beside = { VisibilityBadge(post.visibilityOrPublic) },
-        detail = content.authorDetail(LocalClock.current.now(), LocalTimeZone.current).string(),
+        detail = detail.string(),
     )
 }
 

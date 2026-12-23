@@ -19,6 +19,8 @@ struct PostCardView: View {
     var showsActions = true
     /// A labeler is configured (`Reporting.available`), so someone else's post offers Report. Off where the caller doesn't say.
     var canReport = false
+    /// It sits under a heading that names its day (the feed's), so it says only the time.
+    var underItsDay = false
 
     @Environment(\.clock) private var clock
 
@@ -75,7 +77,8 @@ struct PostCardView: View {
             CardAuthorHeader(
                 avatar: post.author.avatar, name: content.author(),
                 blurred: ModerationTexts.shared.avatarBlurred(account: post.author),
-                detail: clock.text(content.authorDetail(now: clock.now, zone: clock.kotlinZone))
+                detail: clock.text(
+                    underItsDay ? content.authorDetailUnderItsDay() : content.authorDetail(now: clock.now, zone: clock.kotlinZone))
             ) {
                 MarkBadge(text: content.badge(), description: content.badgeDescription())
             }

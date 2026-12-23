@@ -28,7 +28,12 @@ class FeedDaysTest {
             postedAt = Instant.parse(at),
         )
 
-    private fun headers(vararg items: TimelineItem) = FeedDays.headers(items.toList(), { (it as ImportCardView).batch }, now, zone)
+    private fun plan(vararg items: TimelineItem) = FeedDays.of(items.toList(), { (it as ImportCardView).batch }, now, zone)
+
+    private fun headers(vararg items: TimelineItem): Map<String, AppText> {
+        val plan = plan(*items)
+        return items.map { (it as ImportCardView).batch }.mapNotNull { key -> plan.header(key)?.let { key to it } }.toMap()
+    }
 
     @Test
     fun eachDaysFirstItemGetsItsHeader() =
@@ -47,6 +52,13 @@ class FeedDaysTest {
             setOf("a"),
             headers(item("a", "2026-05-31T15:00:00Z"), item("b", "2026-06-01T15:00:00Z")).keys,
         )
+
+    /** A card repeats its day only where the header above it names another one. */
+    @Test
+    fun onlyItemsOfTheHeadersOwnDaySitUnderIt() {
+        val plan = plan(item("a", "2026-05-31T15:00:00Z"), item("b", "2026-05-31T14:00:00Z"), item("c", "2026-06-01T15:00:00Z"))
+        assertEquals(listOf(true, true, false), listOf("a", "b", "c").map(plan::isUnderOwnDay))
+    }
 
     @Test
     fun daysAreReadInTheViewersZone() =

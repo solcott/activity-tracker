@@ -25,6 +25,12 @@ object StartText {
         return if (start.dateOnly) day else AppText.named("page_start_value", day, AppText.Time(start.epochSeconds, offset))
     }
 
+    /** [record]'s start under a heading that names its day: its time of day alone, or its day when that is all the viewer was served. */
+    fun underItsDay(record: ActivityRecord, now: Instant, zone: TimeZone): AppText {
+        val start = startValue(record)
+        return if (start.dateOnly) of(start, now, zone) else AppText.Time(start.epochSeconds, start.utcOffsetMinutes)
+    }
+
     /** The clock [start]'s day is read on: its own offset, else UTC for a date-only start, else the viewer's [zone]. */
     fun clock(start: FigureValue.StartTime, zone: TimeZone): TimeZone =
         start.utcOffsetMinutes?.let { UtcOffset(seconds = it * SECONDS_PER_MINUTE).asTimeZone() }

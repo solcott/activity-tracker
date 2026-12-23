@@ -157,12 +157,12 @@ struct FeedPage: View {
         if state.askGroups {
             Section { GroupsPrompt(send: send) }
         }
-        let days = state.dayHeaders(now: clock.now, zone: clock.kotlinZone)
+        let days = state.days(now: clock.now, zone: clock.kotlinZone)
         ForEach(items, id: \.key) { entry in
             Section {
-                row(entry.item)
+                row(entry.item, underItsDay: days.isUnderOwnDay(key: entry.key))
             } header: {
-                if let day = days[entry.key] {
+                if let day = days.header(key: entry.key) {
                     DayHeader(text: day)
                 }
             }
@@ -195,19 +195,20 @@ struct FeedPage: View {
         }
     }
 
-    @ViewBuilder private func row(_ item: Any) -> some View {
+    @ViewBuilder private func row(_ item: Any, underItsDay: Bool) -> some View {
         if let activity = item as? ActivityView {
             ActivityCardView(
                 activity: activity,
                 viewerDid: state.viewerDid,
-                revealed: state.revealed
+                revealed: state.revealed,
+                underItsDay: underItsDay
             ) { send(FeedEvent.Activity(event: $0)) }
         } else if let card = item as? ImportCardView {
             FeedImportCard(card: card) { send(FeedEvent.OpenImportBatch(card: card)) }
         } else if let post = item as? PostView {
             PostCardView(
                 content: PostCardContent.Companion.shared.of(post: post, viewerDid: state.viewerDid, reason: nil),
-                send: { send(FeedEvent.Post(event: $0)) }, canReport: state.reporting.available)
+                send: { send(FeedEvent.Post(event: $0)) }, canReport: state.reporting.available, underItsDay: underItsDay)
         } else if let repost = item as? RepostedPostView {
             PostCardView(
                 content: PostCardContent.Companion.shared.of(

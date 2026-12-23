@@ -74,6 +74,8 @@ fun ActivityCard(
     onOpenComments: (() -> Unit)? = null,
     /** False where its actions don't apply (a dive site's dives, a report's subject): no action row, so nothing looks tappable. */
     showActions: Boolean = true,
+    /** It sits under a heading that names its day (the feed's), so it says only the time. */
+    underItsDay: Boolean = false,
 ) {
     val content = remember(activity, isOwn) { ActivityCardContent(activity, isOwn) }
     val units = LocalUnitSystem.current
@@ -90,11 +92,14 @@ fun ActivityCard(
             CardHead(content, onOpenMedia, revealed, onReveal)
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // A blurred avatar is revealed on the athlete's profile, which a tap here opens.
+                val now = LocalClock.current.now()
+                val zone = LocalTimeZone.current
+                val detail = if (underItsDay) content.authorDetailUnderItsDay(now, zone) else content.authorDetail(now, zone)
                 AuthorHeader(
                     activity.author,
                     onClick = onAuthorClick,
                     beside = { VisibilityBadge(activity.visibilityOrPublic) },
-                    detail = content.authorDetail(LocalClock.current.now(), LocalTimeZone.current).string(),
+                    detail = detail.string(),
                 )
                 if (!content.noticesFirst) ModerationNotice(content.decision, isOwn, warn = content.warn)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
