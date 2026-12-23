@@ -16,7 +16,8 @@ struct ProfileSnapshotTests {
         "following", "requested", "followPending", "muted", "blocked", "blockedOnBluesky", "ownApproving", "ownShared", "details",
         "followsYou",
         "ownDetails", "labeled", "warned", "hidden", "actionFailed", "goals", "ownGoals", "organization",
-        "organizationNoUpdates", "organizationWaiting", "verified", "organizationVerified", "verificationPaused", "nameReserved",
+        "organizationNoUpdates", "organizationWaiting", "organizationLabeled", "verified", "organizationVerified", "verificationPaused",
+        "nameReserved",
         "leagueMembers", "organizationVouched", "organizationVouchPaused", "brand", "climbing", "raceOrganizer",
         "raceOrganizerEmpty",
     ]

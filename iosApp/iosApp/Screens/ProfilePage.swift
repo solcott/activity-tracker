@@ -292,30 +292,13 @@ struct ProfileIdentity<Picture: View, Details: View>: View {
     }
 }
 
-/// A profile's header: the avatar beside the athlete's name over their handle and the badges saying what's between you, the labels'
-/// notices, the bio and the sports they list.
-struct ProfileHeader: View {
+/// A profile page's avatar, an athlete's or an organization's, blurred under its label until tapped, which reveals it as the shared avatar
+/// does.
+struct ProfileAvatar: View {
     let state: ProfileState
     let profile: ProfileView
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ProfileIdentity(profile: profile) {
-                avatar
-            } details: {
-                badges.padding(.top, 4)
-            }
-            notices
-            if let bio = state.bio {
-                Text(verbatim: bio)
-            }
-            sports
-        }
-        .padding(.vertical, 6)
-    }
-
-    /// The avatar, blurred under its label until tapped, which reveals it as the shared avatar does.
-    @ViewBuilder private var avatar: some View {
         let picture = Avatar(url: profile.avatar, name: AppStrings.string(ProfileTexts.shared.title(profile: profile)), size: 80)
         if let blur = state.avatarBlur, profile.avatar != nil {
             Button {
@@ -328,6 +311,29 @@ struct ProfileHeader: View {
         } else {
             picture
         }
+    }
+}
+
+/// A profile's header: the avatar beside the athlete's name over their handle and the badges saying what's between you, the labels'
+/// notices, the bio and the sports they list.
+struct ProfileHeader: View {
+    let state: ProfileState
+    let profile: ProfileView
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ProfileIdentity(profile: profile) {
+                ProfileAvatar(state: state, profile: profile)
+            } details: {
+                badges.padding(.top, 4)
+            }
+            notices
+            if let bio = state.bio {
+                Text(verbatim: bio)
+            }
+            sports
+        }
+        .padding(.vertical, 6)
     }
 
     @ViewBuilder private var badges: some View {

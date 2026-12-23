@@ -13,7 +13,7 @@ struct OrganizationHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ProfileIdentity(profile: profile, alignment: .top) {
-                Avatar(url: profile.avatar, name: AppStrings.string(ProfileTexts.shared.title(profile: profile)), size: 80)
+                ProfileAvatar(state: state, profile: profile)
             } details: {
                 FlowRow(spacing: 6, lineSpacing: 6) {
                     MarkBadge(text: organization.kind)

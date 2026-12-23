@@ -379,6 +379,17 @@ object ProfileSamples {
                             organizationUpdates = ClubTrailsSamples.latestRows,
                             organizationUpdatesLoaded = true,
                         ),
+                // Its avatar under a media label, blurred as an athlete's is.
+                "organizationLabeled" to
+                    state(
+                            ContentStates.loaded(
+                                organizationProfile.copy(
+                                    avatar = "https://example.test/slco.jpg",
+                                    labels = listOf(LabelView(labeler, value = "porn")),
+                                ),
+                            ),
+                        )
+                        .copy(activities = ContentStates.loaded(persistentListOf()), organizationUpdatesLoaded = true),
                 // Outside verifications and reserved names (identity/outside-verifications, identity/reserved-names): an athlete Bluesky
                 // verified, the county verified beside its domain, the athlete's own page while Bluesky's verification is paused, and an
                 // account whose reserved name is withheld, shown as its handle.
