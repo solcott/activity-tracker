@@ -93,9 +93,9 @@ data class SiteState(
      */
     val sport: String? = null,
     /**
-     * What's near the site, nearest first (places/amenities): "Dive centres nearby" on a dive site, else "Nearby", before the Names and
-     * About strips, and the map's amenity marks, whose camera follows [AmenityList.focus]. Null with none, and while they load or when they
-     * failed; the sheet's lead card is unchanged by it.
+     * What's near the site, nearest first (places/amenities): "Nearby", before the Names and About strips, and the map's amenity marks,
+     * whose camera follows [AmenityList.focus]. Null with none, and while they load or when they failed; the sheet's lead card is unchanged
+     * by it.
      */
     val amenities: AmenityList? = null,
     val eventSink: (SiteEvent) -> Unit = {},

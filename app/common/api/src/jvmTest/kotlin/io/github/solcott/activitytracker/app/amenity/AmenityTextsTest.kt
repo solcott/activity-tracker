@@ -186,8 +186,7 @@ class AmenityTextsTest {
 
     @Test
     fun aSiteTitlesItsCardByKind() {
-        assertEquals("Dive centres nearby", AmenityTexts.title(AmenityTexts.siteCard("dive")).read())
-        assertEquals("Nearby", AmenityTexts.title(AmenityTexts.siteCard("crag")).read())
+        assertEquals("Nearby", AmenityTexts.title(AmenityCard.Nearby).read())
     }
 
     @Test

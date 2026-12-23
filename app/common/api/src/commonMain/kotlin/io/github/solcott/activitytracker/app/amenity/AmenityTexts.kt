@@ -15,7 +15,6 @@ import io.github.solcott.activitytracker.lexicon.app.AmenityDetails
 import io.github.solcott.activitytracker.lexicon.app.AmenityHut
 import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.AmenityWater
-import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import kotlin.math.max
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -72,7 +71,6 @@ object AmenityTexts {
         AppText.named(
             when (card) {
                 AmenityCard.AlongTheWay -> "amenity_title_along"
-                AmenityCard.DiveCentresNearby -> "amenity_title_dive_centres"
                 AmenityCard.Nearby -> "amenity_title_nearby"
                 AmenityCard.Rapids -> "amenity_title_rapids"
             },
@@ -273,11 +271,6 @@ object AmenityTexts {
         amenities.mapNotNull {
             row(it, place, units, lineMeters)
         }
-
-    /**
-     * The card a site of [siteKind] (a `SiteKind` value) titles its amenities with: "Dive centres nearby" on a dive site, else "Nearby".
-     */
-    fun siteCard(siteKind: String?): AmenityCard = if (siteKind == SiteKind.DIVE) AmenityCard.DiveCentresNearby else AmenityCard.Nearby
 
     /**
      * A map browse's pinned card in its amenity form: [row]'s tile, title and line, its open lines and Directions (none for a rapid), and

@@ -4,7 +4,7 @@ import Testing
 @testable import ActivityTracker
 
 /// Amenities beside places (places/amenities, dev/ios-snapshot-tests): the Along the way card on the trail page with a row open and on
-/// the segment page, a dive site's Dive centres nearby, browse's card pinned on an amenity and the enlarged segment map's, light and dark.
+/// the segment page, a dive site's Nearby, browse's card pinned on an amenity and the enlarged segment map's, light and dark.
 /// Each card is drawn alone in its list at a phone's width, and its page at an iPad's, where the column shows the card in its place.
 /// Snapshots run outside a session, so maps draw their stand-ins (`\.liveMaps`), the selected disc placed on the route's.
 @MainActor

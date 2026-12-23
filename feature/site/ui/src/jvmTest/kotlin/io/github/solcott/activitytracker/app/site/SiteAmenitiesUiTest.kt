@@ -28,10 +28,10 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class SiteAmenitiesUiTest {
     @Test
-    fun aDiveSiteListsDiveCentresNearbyNearestFirst() = runComposeUiTest {
+    fun aDiveSiteListsWhatIsNearbyNearestFirst() = runComposeUiTest {
         setContent { AppPreview() { SiteUi(SiteSamples.diveSiteNearby) } }
         onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag(TestTags.AMENITY_CARD))
-        onNodeWithText("Dive centres nearby · 4").assertExists()
+        onNodeWithText("Nearby · 4").assertExists()
         val first = onAllNodesWithTag(TestTags.AMENITY_ROW).onFirst().fetchSemanticsNode()
         assertEquals("Red Sea Dive Co., Dive centre, 10.0 kilometers away", first.config[SemanticsProperties.ContentDescription].single())
     }

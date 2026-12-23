@@ -290,11 +290,11 @@ The iOS app SHALL draw the band, the kicker, the line arrow in place rows and on
 - **THEN** the sign reads "Cave · Dive site" and ends in the overhead band
 
 ### Requirement: The site page lists what's nearby
-When a site has amenities near it (`places/amenities`), its page SHALL show a card of them nearest first before the Names and About strips: "Dive centres nearby" on a dive site, "Nearby" on a summit, pass or crag. Its map SHALL draw their marks and share the card's selection. A site with none SHALL have no card, and the sheet's lead card SHALL be unchanged. iOS SHALL draw it natively.
+When a site has amenities near it (`places/amenities`), its page SHALL show a card of them nearest first before the Names and About strips: titled "Nearby" on every site. Its map SHALL draw their marks and share the card's selection. A site with none SHALL have no card, and the sheet's lead card SHALL be unchanged. iOS SHALL draw it natively.
 
 #### Scenario: Dive site with three nearby
 - **WHEN** a viewer using miles opens a dive site with dive centres 6.2 mi and 7.0 mi away and a slipway 6.8 mi away
-- **THEN** a "Dive centres nearby · 3" card lists them nearest first, each trailing its distance over "mi away", before the Names and About strips
+- **THEN** a "Nearby · 3" card lists them nearest first, each trailing its distance over "mi away", before the Names and About strips
 
 #### Scenario: Crag with a trailhead
 - **WHEN** a viewer opens a crag with a trailhead and its car park within 3 km

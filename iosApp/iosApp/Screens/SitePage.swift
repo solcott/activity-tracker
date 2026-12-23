@@ -83,7 +83,7 @@ struct SitePage: View {
             if let routes = state.routes {
                 CragRoutesSection(card: routes, send: send)
             }
-            // Dive centres nearby, or a summit's, pass's or crag's trailheads and parking (places/amenities), before the strips.
+            // A dive site's dive centres, or a summit's, pass's or crag's trailheads and parking (places/amenities), before the strips.
             if let amenities = state.amenities {
                 AmenitySection(list: amenities)
             }

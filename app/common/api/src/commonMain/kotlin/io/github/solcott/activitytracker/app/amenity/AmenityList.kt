@@ -51,10 +51,10 @@ enum class AmenityCard {
     /** A path's or segment's amenities, in order along it. */
     AlongTheWay,
 
-    /** A dive site's dive centres, slipways and parking, nearest first. */
-    DiveCentresNearby,
-
-    /** A summit's, pass's or crag's trailheads, parking, water, toilets, shelters and huts, nearest first. */
+    /**
+     * What is near a site, nearest first: a dive site's dive centres, slipways and parking, or a summit's, pass's or crag's trailheads,
+     * parking, water, toilets, shelters and huts.
+     */
     Nearby,
 
     /** A whitewater section's or river segment's rapids, in order down the river (segments/path-page). */
@@ -208,7 +208,7 @@ data class AmenityList(
     val visibleRows: ImmutableList<AmenityRow>
         get() = if (folded) rows.subList(0, FOLD).toImmutableList() else rows
 
-    /** The card's title alone: "Along the way", "Rapids", "Dive centres nearby" or "Nearby". */
+    /** The card's title alone: "Along the way", "Rapids" or "Nearby". */
     val title: AppText
         get() = AmenityTexts.title(card)
 

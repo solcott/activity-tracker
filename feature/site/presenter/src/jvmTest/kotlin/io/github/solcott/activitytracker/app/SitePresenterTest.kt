@@ -646,7 +646,7 @@ class SitePresenterTest {
         val sites = sites()
         presenterTestOf({ present(sites) }) {
             val card = assertNotNull(awaitUntil { it.amenities != null }.amenities)
-            assertEquals(AmenityCard.DiveCentresNearby, card.card)
+            assertEquals(AmenityCard.Nearby, card.card)
             assertEquals(listOf("n1", "w2", "n3"), card.shownRows.map { it.id.substringBefore(':') })
             assertEquals(AppText.named("map_browse_mi_away"), card.rows.first().value?.unit)
             assertEquals(AppText.written("6.2"), card.rows.first().value?.value)

@@ -51,7 +51,7 @@ private fun SegmentAmenitySelected() {
     ScreenPreview { SegmentUi(SegmentSamples.segmentAmenitySelected) }
 }
 
-/** A dive site's "Dive centres nearby · 4" before the strips, the sheet raised. */
+/** A dive site's "Nearby · 4" before the strips, the sheet raised. */
 @PreviewTest
 @PreviewAmenityPageSizes
 @Composable

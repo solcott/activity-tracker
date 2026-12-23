@@ -2366,17 +2366,6 @@
         }
       }
     },
-    "amenity_title_dive_centres" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dive centres nearby"
-          }
-        }
-      }
-    },
     "amenity_title_nearby" : {
       "extractionState" : "manual",
       "localizations" : {

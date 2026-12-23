@@ -171,7 +171,7 @@ object TestTags {
     /** A downstream chevron along a river line on a map's preview stand-in (segments/segment-direction). */
     const val DOWNSTREAM_CHEVRONS = "downstreamChevrons"
 
-    /** A page's card of amenities ("Along the way", "Dive centres nearby", "Nearby"). */
+    /** A page's card of amenities ("Along the way", "Nearby"). */
     const val AMENITY_CARD = "amenityCard"
 
     /** An amenity row in a page's card; its open lines and Directions follow it while it is open. */

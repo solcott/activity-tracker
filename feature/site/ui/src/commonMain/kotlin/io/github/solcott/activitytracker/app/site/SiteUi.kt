@@ -224,7 +224,7 @@ private fun SheetList(
             }
         // A crag's routes, after Top regular and Your visits (sites/crags).
         state.routes?.let { routes -> item { RoutesCard(routes, state.eventSink) } }
-        // Dive centres nearby, or a summit's, pass's or crag's trailheads and parking (places/amenities), before the strips.
+        // A dive site's dive centres, or a summit's, pass's or crag's trailheads and parking (places/amenities), before the strips.
         state.amenities?.let { amenities -> item(key = "amenities") { AmenityCard(amenities) } }
         item { Strips(state, site) }
         dives(state)

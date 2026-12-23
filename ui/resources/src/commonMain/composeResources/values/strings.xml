@@ -5757,7 +5757,6 @@
     <string name="amenity_kind_slipway">Boat launch</string>
     <string name="amenity_kind_dive_centre">Dive centre</string>
     <string name="amenity_title_along">Along the way</string>
-    <string name="amenity_title_dive_centres">Dive centres nearby</string>
     <string name="amenity_title_nearby">Nearby</string>
     <string name="amenity_show_all">Show all %1$s</string>
     <string name="amenity_directions">Directions</string>

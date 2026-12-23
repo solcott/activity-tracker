@@ -10,8 +10,8 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.amenity.AmenityCard
 import io.github.solcott.activitytracker.app.amenity.AmenityPlace
-import io.github.solcott.activitytracker.app.amenity.AmenityTexts
 import io.github.solcott.activitytracker.app.amenity.rememberAmenityPicks
 import io.github.solcott.activitytracker.app.amenity.rememberAmenityRows
 import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
@@ -161,7 +161,7 @@ fun SitePresenter(
     val unitSystem by units.units.collectAsState()
     val nearFound = rememberPlaceAmenities(amenities, site?.uri, reload.key)
     val amenityRows = rememberAmenityRows(nearFound, AmenityPlace.Site, unitSystem)
-    val amenityList = rememberAmenityPicks().list(amenityRows, AmenityTexts.siteCard(site?.kind))
+    val amenityList = rememberAmenityPicks().list(amenityRows, AmenityCard.Nearby)
 
     return SiteState(
         content = content,
