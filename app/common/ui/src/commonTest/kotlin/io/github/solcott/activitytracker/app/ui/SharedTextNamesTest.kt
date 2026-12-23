@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.chart.ChartTexts
 import io.github.solcott.activitytracker.app.club.ClubEventTexts
+import io.github.solcott.activitytracker.app.club.ClubTexts
 import io.github.solcott.activitytracker.app.club.RaceChoiceTexts
 import io.github.solcott.activitytracker.app.detail.AvgMaxMetric
 import io.github.solcott.activitytracker.app.detail.CardLines
@@ -839,6 +840,17 @@ class SharedTextNamesTest {
             )
         assertAllExist(listOf(RaceChoiceTexts.showMe, RaceChoiceTexts.heading, RaceChoiceTexts.line(race)))
     }
+
+    @Test
+    fun everyClubSignInWordNamesAString() =
+        assertAllExist(
+            listOf(
+                ClubTexts.signInNeeded,
+                ClubTexts.signInNeededLine,
+                ClubTexts.signIn(signingIn = true),
+                ClubTexts.signIn(signingIn = false),
+            ),
+        )
 
     @Test
     fun everyCommentsBlockWordNamesAString() {

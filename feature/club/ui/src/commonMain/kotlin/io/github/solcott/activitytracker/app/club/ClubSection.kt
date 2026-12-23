@@ -31,8 +31,8 @@ internal fun ClubListHeading(title: String) {
 
 /**
  * A club space that isn't on yet (Events, Discussions): a member's [note], and for an owner or admin who [canTurnOn] it, the button
- * [turnOnLabel] or, when their session as the club predates the space, the sign-in-as-the-club note ([ClubSignInNote], inset by
- * [signInPadding]) first.
+ * [turnOnLabel] or, when their session as the club predates the space, the sign-in-as-the-club note ([ClubSignInNote], flush with [note])
+ * first.
  */
 @Composable
 @Suppress("LongParameterList") // The note, the owner's choice and what each of its two steps does.
@@ -45,13 +45,12 @@ internal fun ClubSpaceOff(
     turnOnLabel: String,
     onTurnOn: () -> Unit,
     onSignIn: () -> Unit,
-    signInPadding: PaddingValues = PaddingValues(16.dp),
 ) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (canTurnOn) {
             if (needsClubSignIn) {
-                ClubSignInNote(signingIn, onSignIn = onSignIn, contentPadding = signInPadding)
+                ClubSignInNote(signingIn, onSignIn = onSignIn, contentPadding = PaddingValues(0.dp))
             } else {
                 AppButton(onClick = onTurnOn, enabled = !turningOn) { Text(turnOnLabel) }
             }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,8 +91,6 @@ internal fun LazyListScope.discussions(state: ClubState) {
                 turnOnLabel = ClubDiscussionTexts.turnOn.string(),
                 onTurnOn = { state.eventSink(ClubEvent.TurnOnDiscussions) },
                 onSignIn = { state.eventSink(ClubEvent.SignInAsClub) },
-                // Flush with the note, as Discussions has always laid it out.
-                signInPadding = PaddingValues(0.dp),
             )
         }
         return

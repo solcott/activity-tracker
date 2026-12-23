@@ -9,6 +9,10 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 
 /** What club screens say, chosen here for the shared and the native UI (dev/shared-display-text). */
 object ClubTexts {
+    /** The notice over a club page this device can't act on yet: that it isn't signed in as the club, then what signing in lets it do. */
+    val signInNeeded: AppText = AppText.named("club_sign_in_needed")
+    val signInNeededLine: AppText = AppText.named("club_sign_in_needed_line")
+
     /**
      * A club owner's page without a session as the club on this device (design D6): Sign in as the club, or that it waits for the browser
      * while [signingIn]. Manage club, Invite people, the club's own forms and New club goal (goals/club-goals) show it.

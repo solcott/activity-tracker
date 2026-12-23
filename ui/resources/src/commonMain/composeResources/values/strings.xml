@@ -5047,6 +5047,8 @@
     <string name="club_leave_body">You can join again later if the club lets you.</string>
     <string name="club_manage">Manage club</string>
     <string name="club_manage_named">Manage %1$s</string>
+    <string name="club_sign_in_needed">This device isn't signed in as the club</string>
+    <string name="club_sign_in_needed_line">Sign in as the club to manage it here.</string>
     <string name="club_sign_in_as">Sign in as the club</string>
     <string name="club_delete">Delete club</string>
     <string name="club_delete_title">Delete %1$s?</string>

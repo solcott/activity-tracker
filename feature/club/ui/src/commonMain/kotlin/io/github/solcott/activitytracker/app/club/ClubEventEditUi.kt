@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -115,7 +116,7 @@ fun ClubEventEditUi(state: ClubEventEditState, modifier: Modifier = Modifier) {
     ) {
         val card = Modifier.padding(horizontal = 16.dp)
         if (state.needsClubSignIn) {
-            ClubSignInNote(state.saving, onSignIn = { send(ClubEventEditEvent.SignInAsClub) }, card)
+            ClubSignInNote(state.saving, { send(ClubEventEditEvent.SignInAsClub) }, contentPadding = PaddingValues(0.dp))
         }
         state.error?.let { ErrorText(it, card) }
         EventStrips(state, card)

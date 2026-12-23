@@ -8933,6 +8933,28 @@
         }
       }
     },
+    "club_sign_in_needed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device isn't signed in as the club"
+          }
+        }
+      }
+    },
+    "club_sign_in_needed_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in as the club to manage it here."
+          }
+        }
+      }
+    },
     "club_signing_in" : {
       "extractionState" : "manual",
       "localizations" : {

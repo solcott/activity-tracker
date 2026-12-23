@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -143,7 +144,12 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
     item(key = "title") { TitleBlock(state, event, pad) }
     if (state.needsClubSignIn) {
         item(key = "club-sign-in") {
-            ClubSignInNote(state.acting, onSignIn = { state.eventSink(ClubEventEvent.SignInAsClub) }, pad)
+            ClubSignInNote(
+                state.acting,
+                onSignIn = { state.eventSink(ClubEventEvent.SignInAsClub) },
+                pad,
+                contentPadding = PaddingValues(0.dp),
+            )
         }
     }
     state.error?.let { error -> item(key = "error") { ErrorText(error, pad) } }

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -61,7 +62,13 @@ fun StewardshipApplicationUi(state: StewardshipApplicationState, modifier: Modif
         onPublish = { send(StewardshipApplicationEvent.Submit) },
         modifier = modifier,
     ) {
-        if (state.needsClubSignIn) ClubSignInNote(state.signingIn, { send(StewardshipApplicationEvent.SignInAsClub) })
+        if (state.needsClubSignIn) {
+            ClubSignInNote(
+                state.signingIn,
+                { send(StewardshipApplicationEvent.SignInAsClub) },
+                contentPadding = PaddingValues(0.dp),
+            )
+        }
         state.error?.let { ErrorText(it) }
         if (state.landManager) {
             // A land manager names its jurisdiction in place of trails; operators set its boundary (clubs/organization-accounts).
