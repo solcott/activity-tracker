@@ -84,13 +84,13 @@ fun Application.installRateLimits(limits: RateLimits) {
 /** A client address's link preview pages and images, counted apart so a crawler's burst can't use up its XRPC calls. */
 private data class Preview(val address: String)
 
-/** A link preview page (`/profile/…`, `/segment/…`) or image (`/preview/…`; feed/link-previews). */
+/** A link preview page (`/profile/…`, `/segment/…`, `/trail/…`) or image (`/preview/…`; feed/link-previews). */
 internal fun previewRequest(call: ApplicationCall): Boolean {
     val path = call.request.local.uri.substringBefore('?')
     return call.request.local.method == HttpMethod.Get && PREVIEW_PREFIXES.any(path::startsWith)
 }
 
-private val PREVIEW_PREFIXES = listOf("/profile/", "/segment/", "/preview/")
+private val PREVIEW_PREFIXES = listOf("/profile/", "/segment/", "/trail/", "/preview/")
 
 /** A client address's queries without a viewer, counted apart from its other requests. */
 private data class Anonymous(val address: String)
