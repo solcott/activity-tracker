@@ -50,8 +50,7 @@ class RoutePartsUiTest {
         onNodeWithText("Breakfast Burrito").assertIsDisplayed()
         // The check before the result is an icon, read as its alternate text.
         onNodeWithText("Sport · 20 m · ✓\u00A0Flash").assertIsDisplayed()
-        // Shown as "22", spoken as "22 ascents".
-        onNodeWithContentDescription("22 ascents").assertIsDisplayed()
+        onNodeWithText("22 ascents").assertIsDisplayed()
         onNodeWithContentDescription("Grade 5.10d", useUnmergedTree = true).assertIsDisplayed()
         onNodeWithText("Breakfast Burrito").performClick()
         assertEquals(1, opened)

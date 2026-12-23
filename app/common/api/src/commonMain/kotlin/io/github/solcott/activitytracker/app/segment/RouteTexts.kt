@@ -171,11 +171,8 @@ object RouteTexts {
     /** The viewer's best result at the end of a route row's line ("Flash"), which a check icon leads; null with none. */
     fun rowBest(route: RouteViewBasic, best: String?): AppText? = best?.let { result(it, isBoulder(route)) }
 
-    /** A row's ascents ("22"); null at none. */
-    fun ascents(count: Int?): AppText? = count?.takeIf { it > 0 }?.let(AppText::whole)
-
-    /** A row's ascents as a screen reader says them ("22 ascents"); null at none. */
-    fun ascentsSpoken(count: Int?): AppText? = count?.takeIf { it > 0 }?.let { AppText.count("route_ascents_spoken", it) }
+    /** A row's ascents ("22 ascents"); null at none. */
+    fun ascents(count: Int?): AppText? = count?.takeIf { it > 0 }?.let { AppText.count("route_row_ascents", it) }
 
     /** The route sign: the crag's sandstone sign with the grade in its tile, the kicker, the crag line, and Ascents and Climbers. */
     fun sign(view: RouteView, units: UnitSystem): PlaceSign {

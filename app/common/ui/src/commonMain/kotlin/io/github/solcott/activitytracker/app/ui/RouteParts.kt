@@ -101,9 +101,9 @@ fun RouteRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val count = RouteTexts.ascents(ascents)
-    val spokenCount = RouteTexts.ascentsSpoken(ascents)
     AppItemRow(
-        title = { Text(route.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        // Large text leaves the name little room beside its ascents, so it wraps; beside a control it would break inside a word.
+        title = { Text(route.name, maxLines = if (trailing == null) 2 else 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier,
         onClick = onClick,
         leading = { GradeChip(route.grade) },
@@ -111,10 +111,8 @@ fun RouteRow(
             when {
                 trailing != null -> ({ trailing() })
                 count != null -> ({
-                        val spoken = spokenCount?.string()
                         Text(
                             count.string(),
-                            modifier = if (spoken != null) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

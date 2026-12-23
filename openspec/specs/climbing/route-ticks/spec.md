@@ -141,7 +141,7 @@ A result SHALL show as an outlined chip in ink: dark outline for a send, light o
 - **THEN** their ticks are left out of every other viewer's ascents and counts
 
 ### Requirement: A route's figures count only what the viewer may see
-A route's Ascents figure SHALL count the sends the viewer may see under the ascents rules, and its Climbers figure the distinct athletes among them. A route's ascent count in lists SHALL be the same count.
+A route's Ascents figure SHALL count the sends the viewer may see under the ascents rules, and its Climbers figure the distinct athletes among them. A route's ascent count in lists SHALL be the same count, written with its word ("22 ascents").
 
 #### Scenario: Private ticks not counted
 - **WHEN** a route has 38 sends a viewer may see and 5 Only me sends

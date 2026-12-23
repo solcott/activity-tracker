@@ -21,14 +21,12 @@ struct RouteRow<Trailing: View>: View {
 
     var body: some View {
         let count = ascents.flatMap { RouteTexts.shared.ascents(count: $0) }
-        let spokenCount = ascents.flatMap { RouteTexts.shared.ascentsSpoken(count: $0) }
         let shownLine = line ?? (routeLine ? RouteTexts.shared.rowLine(route: route, units: stats.units, best: routeBest) : nil)
         let lines = shownLine.map { [RouteLine.text($0, best: best).font(.footnote)] } ?? []
         let title = name ?? Text(verbatim: route.name)
         if Trailing.self == EmptyView.self {
             AppItemRow(
-                title, lines: lines, summary: count.map { Text($0).accessibilityLabel(spokenCount.map { Text($0) } ?? Text($0)) },
-                opens: opens
+                title, lines: lines, summary: count.map { Text($0) }, opens: opens
             ) {
                 GradeChip(grade: route.grade)
             }

@@ -3732,7 +3732,7 @@
     <string name="route_ascents_none">No ascents that you can see yet</string>
     <string name="route_ascent_you">You</string>
     <string name="route_crag_routes">Routes</string>
-    <plurals name="route_ascents_spoken">
+    <plurals name="route_row_ascents">
         <item quantity="one">%1$s ascent</item>
         <item quantity="other">%1$s ascents</item>
     </plurals>

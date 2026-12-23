@@ -261,14 +261,13 @@ class RouteTextsTest {
         assertEquals(AppText.count("route_crag_all_problems", 214), RouteTexts.all(214, boulderField = true))
     }
 
-    /** A row's ascents read "22" and are spoken as "22 ascents"; none at none. */
+    /** A row's ascents read "22 ascents"; none at none. */
     @Test
-    fun aRowsAscentsAreSpokenAsAPlural() {
-        assertEquals(AppText.whole(22), RouteTexts.ascents(22))
-        assertEquals(AppText.count("route_ascents_spoken", 22), RouteTexts.ascentsSpoken(22))
-        assertEquals(AppText.count("route_ascents_spoken", 1), RouteTexts.ascentsSpoken(1))
-        assertNull(RouteTexts.ascentsSpoken(0))
-        assertNull(RouteTexts.ascentsSpoken(null))
+    fun aRowsAscentsSayWhatTheyCount() {
+        assertEquals(AppText.count("route_row_ascents", 22), RouteTexts.ascents(22))
+        assertEquals(AppText.count("route_row_ascents", 1), RouteTexts.ascents(1))
+        assertNull(RouteTexts.ascents(0))
+        assertNull(RouteTexts.ascents(null))
     }
 
     /** A route's length in the viewer's units: "25 m", or "82 ft"; none without one. */

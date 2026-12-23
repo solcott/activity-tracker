@@ -40404,39 +40404,6 @@
         }
       }
     },
-    "route_ascents_spoken" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ ascent"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ ascents"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "route_crag_all" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41000,6 +40967,39 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%2$@ pitches"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "route_row_ascents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ ascent"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ ascents"
                     }
                   }
                 }
