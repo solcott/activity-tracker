@@ -51,13 +51,13 @@ struct WhitewaterTextTests {
     }
 
     @Test func browsesSectionRowAndRapidCardReadAsKotlinWordsThem() throws {
-        let state = try #require(Samples.segmentBrowse["sections"])
-        let run = try #require(state.areaRows.first)
+        let state = try #require(Samples.explore["sections"])
+        let section = try #require(state.areaPlaces.first).place
         #expect(
-            read(SegmentBrowseTexts.shared.line(run: run, units: .Imperial))?.hasPrefix(
+            read(ExploreTexts.shared.line(place: section, units: .Imperial))?.hasPrefix(
                 "Section · 17.1 mi · Class III (IV) · Runnable now · 4 segments") == true)
-        #expect(SegmentBrowseTexts.shared.mark(row: run.row) is BrowseMark.Water)
-        let pinned = try #require(Samples.segmentBrowse["canyonRapidPinned"]?.selection(units: .Imperial))
+        #expect(ExploreTexts.shared.mark(place: section) is BrowseMark.Water)
+        let pinned = try #require(Samples.explore["canyonRapidPinned"]?.selection(units: .Imperial))
         #expect(pinned.rapidNumeral == "IV" && !pinned.offersDirections && !pinned.offersOpen)
         #expect(read(pinned.line) == "Class IV rapid")
     }

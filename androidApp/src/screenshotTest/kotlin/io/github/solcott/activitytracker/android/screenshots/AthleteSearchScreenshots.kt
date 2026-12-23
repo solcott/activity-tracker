@@ -40,4 +40,4 @@ private fun AthleteSearchRecent() {
     ScreenPreview { AthleteSearchUi(AthleteSearchSamples.recent) }
 }
 
-class AthleteSearchVariantStates : OtherSamples<AthleteSearchState>(AthleteSearchSamples.variants - "segments")
+class AthleteSearchVariantStates : OtherSamples<AthleteSearchState>(AthleteSearchSamples.variants)

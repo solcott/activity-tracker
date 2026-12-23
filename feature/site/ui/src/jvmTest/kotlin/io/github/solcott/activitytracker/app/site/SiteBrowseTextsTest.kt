@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.app.site
 
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
-import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeSummit
 import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.text.AppText
@@ -20,35 +20,18 @@ import kotlin.test.assertTrue
 /** The card a selected dive site pins, its row's line and distance, and the list's heading (sites/site-browse). */
 class SiteBrowseTextsTest {
     private val units = UnitSystem.Metric
+    private val site = fakeDiveSite()
 
     @Test
     fun aSelectedSitesCardReadsItsKindAndHowFarAway() {
-        val state = SiteBrowseSamples.selected
-        val shag = SiteBrowseSamples.sites[1]
-        val card = checkNotNull(state.selection(units))
+        val card = SiteBrowseTexts.selection(site, 3_100, units)
         assertTrue(card.isSite)
         assertNull(card.rating)
-        assertEquals(AppText.written(shag.site.currentName), card.name)
+        assertEquals(AppText.written(site.currentName), card.name)
         assertEquals(AppText.named("dive_site_kind"), card.line)
         assertEquals(listOf(MapBrowseTexts.awayFigure(3_100, units)), card.shownFigures)
         assertEquals(AppText.named("map_browse_open_dive_site"), card.openLabel)
-        assertNull(SiteBrowseSamples.loaded.selection(units))
-    }
-
-    @Test
-    fun aNameResultsCardHasNoFigures() {
-        val names = SiteBrowseSamples.nameResults
-        val state = names.copy(browse = names.browse.copy(selected = names.results.items.first().uri))
-        assertEquals(emptyList(), checkNotNull(state.selection(units)).shownFigures)
-    }
-
-    @Test
-    fun theRowTrailsItsDistanceAndTheHeadingCountsTheSites() {
-        val site = SiteBrowseSamples.sites.first().site
-        assertEquals(AppText.named("dive_site_kind"), SiteBrowseTexts.line(site))
-        assertEquals(ValueParts(AppText.written("0.12"), AppText.named("map_browse_km_away")), SiteBrowseTexts.awayParts(120, units))
-        assertEquals(AppText.named("map_browse_heading_area", AppText.whole(3)), SiteBrowseSamples.loaded.heading)
-        assertEquals(AppText.named("map_browse_heading_results"), SiteBrowseSamples.nameResults.heading)
+        assertEquals(emptyList(), SiteBrowseTexts.selection(site, null, units).shownFigures, "found by name, it doesn't say how far")
     }
 
     /** A summit or pass in a mixed list reads its kind and takes the granite mark, never a dive site's ring and radius (sites/summits). */
@@ -67,14 +50,14 @@ class SiteBrowseTextsTest {
         val cave = fakeCaveSite()
         assertEquals(AppText.named("dive_site_kind_cave"), SiteBrowseTexts.line(cave))
         assertEquals(BrowseMark.Site(overhead = true), SiteBrowseTexts.mark(cave))
-        val ordinary = SiteBrowseSamples.sites.first().site
-        assertEquals(BrowseMark.Site(overhead = false), SiteBrowseTexts.mark(ordinary))
+        assertEquals(AppText.named("dive_site_kind"), SiteBrowseTexts.line(site))
+        assertEquals(BrowseMark.Site(overhead = false), SiteBrowseTexts.mark(site))
     }
 
     @Test
     fun everyNameTheCardChoosesHasItsString() {
-        val card = checkNotNull(SiteBrowseSamples.selected.selection(units))
-        val texts = listOfNotNull(card.line, card.openLabel, SiteBrowseSamples.loaded.heading) + card.shownFigures.map { it.label }
+        val card = SiteBrowseTexts.selection(site, 3_100, units)
+        val texts = listOf(card.line, card.openLabel) + card.shownFigures.map { it.label }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }

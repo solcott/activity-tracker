@@ -501,6 +501,9 @@ sealed interface ProfileEvent {
     /** The athlete's own Inbox (graph/people-inbox): their follow requests and activity invites. */
     data object OpenInbox : ProfileEvent
 
+    /** The bar's Find athletes, on the athlete's own profile. */
+    data object OpenFindAthletes : ProfileEvent
+
     data object OpenSettings : ProfileEvent
 
     /** The organization's own Settings → Organization; ignored on anyone else's page. */

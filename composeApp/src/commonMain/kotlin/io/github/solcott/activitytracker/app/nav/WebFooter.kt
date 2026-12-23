@@ -169,11 +169,11 @@ private fun FooterName(modifier: Modifier = Modifier) {
     }
 }
 
-/** Explore: Feed, Search and Clubs. */
+/** Explore: Feed, Explore and Clubs. */
 @Composable
 private fun FooterExplore(links: WebFooterLinks, modifier: Modifier = Modifier) {
     FooterColumn(stringResource(Res.string.web_footer_explore), modifier) {
-        listOf(TopLevelDestination.Feed, TopLevelDestination.Search, TopLevelDestination.Clubs).forEach { destination ->
+        listOf(TopLevelDestination.Feed, TopLevelDestination.Explore, TopLevelDestination.Clubs).forEach { destination ->
             FooterLink(destination.title.string()) { links.select(destination) }
         }
     }

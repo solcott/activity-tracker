@@ -133,7 +133,7 @@ class HostSubRecordTest {
         bar.test.eventSink(TestSubEvent.Set(5))
         runCurrent()
 
-        host.select(TopLevelDestination.Search)
+        host.select(TopLevelDestination.Explore)
         runCurrent()
         assertEquals(emptyList(), subFakes.running)
 

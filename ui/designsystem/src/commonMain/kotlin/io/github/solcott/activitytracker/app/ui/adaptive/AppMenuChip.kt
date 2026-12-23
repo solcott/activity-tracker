@@ -15,6 +15,7 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * An [AppFilterChip] labelled [label] that opens an [AppMenu] of [items], with a downward chevron after the label and an optional leading
  * [icon]; filled while [selected] (a filter it sets narrows what's shown). Read as [contentDescription] when one is given, else its label.
+ * [floating] as the chip's.
  */
 @Composable
 fun AppMenuChip(
@@ -24,6 +25,7 @@ fun AppMenuChip(
     modifier: Modifier = Modifier,
     icon: AppIcon? = null,
     contentDescription: String? = null,
+    floating: Boolean = false,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier) {
@@ -34,6 +36,7 @@ fun AppMenuChip(
             label = { Text(label) },
             leadingIcon = icon?.let { { PlatformIcon(it, null, size = AppFilterChipIconSize) } },
             trailingIcon = { AppMenuChipChevron() },
+            floating = floating,
         )
         AppMenu(expanded = open, onDismiss = { open = false }, items = items)
     }

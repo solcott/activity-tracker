@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapSegmentRole
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.amenity.AmenityMark
+import io.github.solcott.activitytracker.app.browse.MapPlaceMark
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -33,6 +34,7 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 
 /**
  * [SegmentsMap]'s stand-in where MapLibre can't run (previews, tests and screenshot tools): every line scaled together to fit, runs in
@@ -51,6 +53,8 @@ internal fun SegmentsPreview(
     selectionHalo: Boolean = false,
     marks: ImmutableList<AmenityMark> = persistentListOf(),
     onMark: (String) -> Unit = {},
+    places: ImmutableList<MapPlaceMark> = persistentListOf(),
+    onSelect: (String?) -> Unit = {},
 ) {
     val map =
         remember(segments, selected, hovered, hoveredLines) {
@@ -89,7 +93,7 @@ internal fun SegmentsPreview(
                         }
                     }
                     MapSegmentRole.Selected -> stroke(highlight, 5.dp)
-                    MapSegmentRole.Run if !line.trail -> stroke(plain, LINE_WIDTH)
+                    MapSegmentRole.Run if !line.trail -> stroke(lift, OUTLINE_WIDTH)
                     MapSegmentRole.Run -> {
                         val level = line.rating?.ordinal
                         stroke(ratings.casing(level), LINE_WIDTH + CASING_EXTRA)
@@ -105,6 +109,14 @@ internal fun SegmentsPreview(
         LineArrows(segments, map, Modifier.matchParentSize())
         val allPoints = remember(map) { map.allPoints.toImmutableList() }
         PreviewAmenityMarks(marks, allPoints, PREVIEW_PAD, onMark, Modifier.matchParentSize())
+        PreviewPlaceMarks(
+            places,
+            setOfNotNull(selected, hovered).toImmutableSet(),
+            allPoints,
+            PREVIEW_PAD,
+            onSelect,
+            Modifier.matchParentSize(),
+        )
         if (legend) RatingLegend(map.legend, Modifier.align(Alignment.TopStart).padding(8.dp))
     }
 }

@@ -48,11 +48,9 @@ struct AmenitySnapshotTests {
     }
 
     @Test func browsePin() throws {
-        let state = try #require(Samples.segmentBrowse["browseAmenityPinned"])
+        let state = try #require(Samples.explore["amenityPinned"])
         assertAppSnapshot(
-            of: NavigationStack {
-                SegmentBrowseView(state: state, memory: SegmentsMapMemory()).navigationBarTitleDisplayMode(.inline)
-            }, named: "browsePin")
+            of: NavigationStack { ExploreView(state: state) }, named: "browsePin")
     }
 
     @Test func enlargedMapPin() throws {

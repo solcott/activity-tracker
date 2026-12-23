@@ -49,11 +49,10 @@ sealed interface BrowseMark {
 }
 
 /**
- * The card a map browse screen pins over its list while a row is selected (segments/segment-browse, sites/site-browse): its [mark] and
- * [name], a [line] saying what it is, up to three [figures] (value over label), and the filled action's [openLabel], which opens it as a
- * second tap on its row does. In its amenity form ([amenity], places/amenities) it pins an amenity tapped on the map: its row's lines and
- * source under the line and an outlined Directions ([openLabel]) opening [AmenityRow.directionsUrl], and no Open, since an amenity has no
- * page.
+ * The card of the place chosen on a map or in its list (places/explore, segments/path-page): its [mark] and [name], a [line] saying what it
+ * is, up to three [figures] (value over label), and the filled action's [openLabel], which opens it as a second tap on its row does. In its
+ * amenity form ([amenity], places/amenities) it pins an amenity tapped on the map: its row's lines and source under the line and an
+ * outlined Directions ([openLabel]) opening [AmenityRow.directionsUrl], and no Open, since an amenity has no page.
  */
 @Immutable
 data class BrowseSelection(

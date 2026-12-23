@@ -1,8 +1,5 @@
 package io.github.solcott.activitytracker.app.site
 
-import io.github.solcott.activitytracker.app.browse.BrowseList
-import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
-import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
@@ -233,26 +230,6 @@ class SiteTextNamesTest {
         assertTrue(entry.args.contains(AppText.written(formatWhole(1_204))), "${entry.args}")
         assertFalse(PlaceNameTexts.shows(0, 0, canPropose = false, PlaceNameFields()))
         assertTrue(PlaceNameTexts.shows(0, 0, canPropose = true, PlaceNameFields()))
-    }
-
-    @Test
-    fun everyNameBrowseChoosesHasItsString() {
-        val browse = SiteBrowseSamples
-        val texts =
-            BrowseList.entries.mapNotNull(SiteBrowseTexts::message) +
-                NameScope.entries.map(MapBrowseTexts::scope) +
-                listOf(
-                    SiteBrowseTexts.searchLabel,
-                    SiteBrowseTexts.capped,
-                    SiteBrowseTexts.noneHere,
-                    MapBrowseTexts.searchEverywhere,
-                    SiteBrowseTexts.noResults(browse.nothingHere),
-                    SiteBrowseTexts.noResults(
-                        browse.nothingHere.let { it.copy(browse = it.browse.copy(scope = NameScope.Everywhere)) },
-                    ),
-                )
-        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
-        assertTrue(missing.isEmpty(), "No string for $missing")
     }
 
     private fun names(text: AppText): List<String> =

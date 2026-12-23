@@ -16,8 +16,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * One row of segment browse (segments/segment-groups): the listed segments of a segment group, which follow one path in any sport group and
- * either direction. The row is drawn, selected and opened as its [shown] member, so the map and the selection key on that member's URI.
+ * One row of a list of trails (segments/segment-groups): the listed segments of a segment group, which follow one path in any sport group
+ * and either direction. The row is drawn, selected and opened as its [shown] member, so the map and the selection key on that member's URI.
  */
 @Immutable
 data class SegmentGroupRow(

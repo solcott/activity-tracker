@@ -160,6 +160,21 @@ fun StepBack(enabled: Boolean, onBack: () -> Unit) {
     )
 }
 
+/**
+ * Back within a page that draws no bar of its own (Explore's chosen card), on every platform: Android's system Back and, on desktop and
+ * web, Escape go to [onBack] while [enabled].
+ */
+@Composable
+fun BarlessBack(enabled: Boolean, onBack: () -> Unit) {
+    if (LocalNavigationEventDispatcherOwner.current == null) return
+    val latest by rememberUpdatedState(onBack)
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = enabled,
+        onBackCompleted = { latest() },
+    )
+}
+
 /** A screen's own bar, on each shell's terms: the web's sky, desktop's large title, Material's top app bar. */
 @Composable
 private fun ScreenTopBar(

@@ -3,8 +3,7 @@ import Testing
 
 @testable import ActivityTracker
 
-/// What the interactive maps say and how the browse map converts MapKit's geometry to Kotlin's (segments/segment-browse,
-/// segments/segment-map-viewer, dev/shared-display-text).
+/// What the interactive maps say and how a map of many segments converts MapKit's geometry to Kotlin's (segments/segment-map-viewer, dev/shared-display-text).
 @MainActor
 struct InteractiveMapsTextTests {
     @Test func aRegionIsReportedAsItsBoxAndCentre() {
@@ -23,26 +22,6 @@ struct InteractiveMapsTextTests {
         let a = CLLocationCoordinate2D(latitude: 44.475, longitude: -73.21)
         let b = CLLocationCoordinate2D(latitude: 44.475 + 0.0001, longitude: -73.21)
         #expect(abs(SegmentsMapGeometry.meters(from: a, to: b) - 11.1) < 0.2)
-    }
-
-    @Test func browseListsTheSamplesRowsWithTheirDetails() throws {
-        let state = try #require(Samples.segmentBrowse["loaded"])
-        #expect(state.browse.listShows() == .Area)
-        // Two segments on no path, the road Pine St, a third segment, then the trail Ann's (segments/segment-paths).
-        #expect(state.areaRows.count == 5)
-        let details = AppStrings.string(SegmentBrowseTexts.shared.details(run: state.areaRows[0], units: .Metric))
-        #expect(details.hasSuffix("away"))
-        #expect(details.contains(" · "))
-        let anns = AppStrings.string(SegmentBrowseTexts.shared.details(run: state.areaRows[4], units: .Metric))
-        #expect(anns.hasPrefix("Trail · "))
-        #expect(anns.contains("2 segments"))
-        #expect(state.areaRows[2].row is BrowseRow.Path)
-    }
-
-    @Test func aTapOnTheMapSelectsThroughKotlin() throws {
-        let state = try #require(Samples.segmentBrowse["selected"])
-        #expect(state.browse.segmentsMap.drawn.elements(as: MapSegment.self).last?.role == .Selected)
-        #expect(state.isSelected(row: state.areaRows[1].row))
     }
 
     @Test func theTrailPageListsItsGroupsAndSharesTheSelection() throws {
@@ -79,26 +58,6 @@ struct InteractiveMapsTextTests {
         let collapsed = try #require(Samples.path["sectionsCollapsed"])
         #expect(!collapsed.isExpanded(section: try #require(collapsed.sections.first)))
         #expect(AppStrings.string(PathTexts.shared.allSections(allExpanded: collapsed.allSectionsExpanded)) == "Expand all")
-    }
-
-    @Test func siteBrowseListsTheSamplesSites() throws {
-        let state = try #require(Samples.diveSiteBrowse["loaded"])
-        #expect(state.browse.listShows() == .Area)
-        #expect(state.areaSites.count == 3)
-    }
-
-    @Test func aTapOnTheSiteMapSelectsThroughKotlin() throws {
-        let state = try #require(Samples.diveSiteBrowse["selected"])
-        #expect(state.browse.segmentsMap.drawn.elements(as: MapSegment.self).last?.role == .Selected)
-        #expect(state.isSelected(site: state.areaSites[1].site))
-    }
-
-    @Test func aRowTapSelectsAndSaysWhatItDoes() throws {
-        let state = try #require(Samples.segmentBrowse["selected"])
-        let hogback = state.areaRows[1].row
-        #expect(state.tapRowEvent(row: hogback) is SegmentBrowseEvent.TapRow)
-        #expect(AppStrings.string(MapBrowseTexts.shared.rowAction(selected: false, touch: true)) == "Show on map")
-        #expect(AppStrings.string(MapBrowseTexts.shared.rowAction(selected: true, touch: true)) == "Open")
     }
 
     @Test func aBoxRequestIsFramedAtTheMapsSize() {

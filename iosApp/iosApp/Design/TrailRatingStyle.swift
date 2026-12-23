@@ -5,10 +5,11 @@ import SwiftUI
 /// green, blue, black and a double black line, each on a casing that stands out from it, and an unrated run grey. The catalog colours hold
 /// the same values for light and dark. The level is Kotlin's (`TrailRating.of`), never worked out here.
 enum TrailRatingStyle {
-    /// A run's line colour, or the unrated grey for nil; the accent colour for a line that isn't a trail (a dive site's outline). By
-    /// name: inside a map's content a catalog colour must be looked up so, and `Color.accentColor` is the system's blue there.
-    static func line(_ rating: TrailRating?, trail: Bool = true) -> Color {
-        guard trail else { return Color(.accent) }
+    /// A run's line colour, or the unrated grey for nil; for a line that isn't a trail (a dive site's outline) the accent colour while
+    /// `chosen`, else muted. By name: inside a map's content a catalog colour must be looked up so, and `Color.accentColor` is the
+    /// system's blue there.
+    static func line(_ rating: TrailRating?, trail: Bool = true, chosen: Bool = false) -> Color {
+        guard trail else { return chosen ? Color(.accent) : Color(.systemGray) }
         guard let rating else { return Color("TrailUnratedColor") }
         switch rating {
         case .EASIEST: return Color("TrailRating0Color")
@@ -28,16 +29,17 @@ enum TrailRatingStyle {
     static func isDouble(_ rating: TrailRating?) -> Bool { rating == .EXTREME }
 
     static let lineStroke = StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
+    static let outlineStroke = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
     static let casingStroke = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
     static let centre = StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round)
 
     /// Draws a run on a canvas (a swatch, a map's stand-in): its casing, its line and Extreme's white centre. A line that isn't a trail (a
-    /// dive site's outline) is the accent colour alone, with no casing (DESIGN.md "Map lines": trail runs sit on a casing).
-    static func stroke(_ path: Path, in context: GraphicsContext, rating: TrailRating?, trail: Bool = true) {
+    /// dive site's outline) has no casing, and is thin and muted until `chosen` (DESIGN.md "Map lines": trail runs sit on a casing).
+    static func stroke(_ path: Path, in context: GraphicsContext, rating: TrailRating?, trail: Bool = true, chosen: Bool = false) {
         if trail {
             context.stroke(path, with: .color(casing(rating)), style: casingStroke)
         }
-        context.stroke(path, with: .color(line(rating, trail: trail)), style: lineStroke)
+        context.stroke(path, with: .color(line(rating, trail: trail, chosen: chosen)), style: trail || chosen ? lineStroke : outlineStroke)
         if trail && isDouble(rating) {
             context.stroke(path, with: .color(.white), style: centre)
         }
@@ -45,11 +47,14 @@ enum TrailRatingStyle {
 
     /// The same run on MapKit's map, through `coordinates`.
     @MapContentBuilder
-    static func run(_ coordinates: [CLLocationCoordinate2D], rating: TrailRating?, trail: Bool) -> some MapContent {
+    static func run(
+        _ coordinates: [CLLocationCoordinate2D], rating: TrailRating?, trail: Bool, chosen: Bool = false
+    ) -> some MapContent {
         if trail {
             MapPolyline(coordinates: coordinates).stroke(casing(rating), style: casingStroke)
         }
-        MapPolyline(coordinates: coordinates).stroke(line(rating, trail: trail), style: lineStroke)
+        MapPolyline(coordinates: coordinates)
+            .stroke(line(rating, trail: trail, chosen: chosen), style: trail || chosen ? lineStroke : outlineStroke)
         if trail && isDouble(rating) {
             MapPolyline(coordinates: coordinates).stroke(.white, style: centre)
         }

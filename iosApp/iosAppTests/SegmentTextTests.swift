@@ -166,9 +166,9 @@ struct SegmentTextTests {
     }
 
     @Test func aWinterOnlyRowEndsWithTheSnowflake() throws {
-        let state = try #require(Samples.segmentBrowse["winterValley"])
-        let rows = state.areaRows.map { $0.row }
-        let ends = rows.map { SegmentBrowseTexts.shared.lineEnd(row: $0) }
+        let state = try #require(Samples.explore["winterValley"])
+        let places = state.areaPlaces.map { $0.place }
+        let ends = places.map { ExploreTexts.shared.lineEnd(place: $0) }
         #expect(ends.map { $0?.sfSymbol } == ["snowflake", nil, "snowflake"])
         #expect(read(ends.first??.text) == "Winter only")
     }

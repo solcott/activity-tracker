@@ -243,8 +243,8 @@ private fun PanelRow(
 
 /**
  * Desktop's unified toolbar (ui/app-shell, ui/desktop-window): the sidebar button, Back and Forward, the shown page's title once its large
- * title has scrolled away and its actions, the search field (⌘F; Return opens Search with the query) and Add activity. Its empty space is
- * the window's title bar on macOS ([DesktopWindow.titleBarArea]).
+ * title has scrolled away and its actions, the search field (⌘F; Return opens Find athletes with the query) and Add activity. Its empty
+ * space is the window's title bar on macOS ([DesktopWindow.titleBarArea]).
  */
 @Suppress("LongParameterList") // The shell's state and commands the toolbar shows, each passed in.
 @Composable
@@ -311,8 +311,8 @@ private fun RowScope.ToolbarButton(icon: AppIcon, name: String, shortcut: String
 }
 
 /**
- * The toolbar's search field: "Search athletes, clubs, segments" and its shortcut, a field of the shell's own; Return hands the query to
- * the Search tab ([onSearch]) and empties the field.
+ * The toolbar's search field: "Find athletes" and its shortcut, a field of the shell's own; Return opens Find athletes with the query
+ * ([onSearch]) and empties the field.
  */
 @Composable
 private fun ToolbarSearchField(window: DesktopWindow, onSearch: (String) -> Unit, modifier: Modifier = Modifier) {

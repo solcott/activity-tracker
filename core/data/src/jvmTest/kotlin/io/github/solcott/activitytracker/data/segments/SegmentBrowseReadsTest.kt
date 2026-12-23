@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
-/** The reads segment browse makes (segments/segment-browse): every page of an area, capped, and a page of name results. */
+/** The reads Explore makes of trails (segments/segment-browse): every page of an area, capped, and a page of name results. */
 class SegmentBrowseReadsTest {
     private val did = Did("did:plc:alice")
     private val box = SearchSegments.Params(minLat = 443_000_000, minLng = -728_000_000, maxLat = 444_000_000, maxLng = -727_000_000)

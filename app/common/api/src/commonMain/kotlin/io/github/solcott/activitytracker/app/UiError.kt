@@ -20,7 +20,7 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadStarredSegments,
 
         /** The segments in the browse map's area (segments/segment-browse). */
-        LoadAreaSegments,
+        LoadAreaPlaces,
         LoadPath,
         SearchSegments,
         LoadLeaderboard,
@@ -40,8 +40,6 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadRegulars,
 
         /** The dive sites in the browse map's area (sites/site-browse). */
-        LoadAreaDiveSites,
-        SearchDiveSites,
 
         /** A dive's own track couldn't be read, so its entry position, a new dive site's centre, isn't known. */
         LoadDivePosition,
@@ -403,6 +401,7 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
 
         /** This device's work couldn't be discarded after leaving on another device (auth/leaving). */
         DiscardLeftElsewhere,
+
     }
 
     /** Room for `UiError.of(kind, cause)`, which classifies a failure and so lives with the presenters (`:app-common-presenter`). */

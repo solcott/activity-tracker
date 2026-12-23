@@ -13548,7 +13548,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search…"
+            "value" : "Find athletes…"
           }
         }
       }
@@ -13702,7 +13702,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search athletes, clubs, segments"
+            "value" : "Find athletes"
           }
         }
       }
@@ -15665,39 +15665,6 @@
         }
       }
     },
-    "dive_site_browse_capped" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More dive sites here than shown. Zoom in to see them all."
-          }
-        }
-      }
-    },
-    "dive_site_browse_no_results" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No dive sites match “%1$@”."
-          }
-        }
-      }
-    },
-    "dive_site_browse_no_results_here" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No dive sites here match “%1$@”."
-          }
-        }
-      }
-    },
     "dive_site_browse_none_here" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15705,39 +15672,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No dive sites here yet"
-          }
-        }
-      }
-    },
-    "dive_site_browse_nowhere" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move the map to a place, or search dive sites by name."
-          }
-        }
-      }
-    },
-    "dive_site_browse_search_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dive site name"
-          }
-        }
-      }
-    },
-    "dive_site_browse_zoom_in" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoom in to see dive sites"
           }
         }
       }
@@ -17986,24 +17920,13 @@
         }
       }
     },
-    "error_load_area_dive_sites" : {
+    "error_load_area_places" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't load the dive sites here"
-          }
-        }
-      }
-    },
-    "error_load_area_segments" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load the trails and roads here"
+            "value" : "Couldn't load the places here"
           }
         }
       }
@@ -19350,17 +19273,6 @@
         }
       }
     },
-    "error_search_dive_sites" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't search dive sites"
-          }
-        }
-      }
-    },
     "error_search_places" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20017,6 +19929,193 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show the whole explanation"
+          }
+        }
+      }
+    },
+    "explore_kind_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "explore_kind_crags" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crags"
+          }
+        }
+      }
+    },
+    "explore_kind_dive_sites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dive sites"
+          }
+        }
+      }
+    },
+    "explore_kind_summits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summits"
+          }
+        }
+      }
+    },
+    "explore_kind_trails" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trails & roads"
+          }
+        }
+      }
+    },
+    "explore_kind_venues" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venues"
+          }
+        }
+      }
+    },
+    "explore_kind_water" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water"
+          }
+        }
+      }
+    },
+    "explore_no_results" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No place matches “%1$@”."
+          }
+        }
+      }
+    },
+    "explore_no_results_here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No place in this area matches “%1$@”."
+          }
+        }
+      }
+    },
+    "explore_none_crags" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No crags here yet"
+          }
+        }
+      }
+    },
+    "explore_none_here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No places here yet"
+          }
+        }
+      }
+    },
+    "explore_none_summits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No summits or passes here yet"
+          }
+        }
+      }
+    },
+    "explore_none_venues" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No venues here yet"
+          }
+        }
+      }
+    },
+    "explore_none_water" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No surf or swim spots here yet"
+          }
+        }
+      }
+    },
+    "explore_nowhere" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the map to a place, or search by name."
+          }
+        }
+      }
+    },
+    "explore_search_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trails, sites and places"
+          }
+        }
+      }
+    },
+    "explore_zoom_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom in to see places"
           }
         }
       }
@@ -32319,6 +32418,17 @@
         }
       }
     },
+    "map_browse_heading_area_unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In this area"
+          }
+        }
+      }
+    },
     "map_browse_heading_results" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32352,6 +32462,17 @@
         }
       }
     },
+    "map_browse_open_crag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open crag"
+          }
+        }
+      }
+    },
     "map_browse_open_dive_site" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32359,6 +32480,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open dive site"
+          }
+        }
+      }
+    },
+    "map_browse_open_pass" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open pass"
           }
         }
       }
@@ -32396,6 +32528,39 @@
         }
       }
     },
+    "map_browse_open_summit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open summit"
+          }
+        }
+      }
+    },
+    "map_browse_open_surf_spot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open surf spot"
+          }
+        }
+      }
+    },
+    "map_browse_open_swim_spot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open swim spot"
+          }
+        }
+      }
+    },
     "map_browse_open_trail" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32403,6 +32568,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open trail"
+          }
+        }
+      }
+    },
+    "map_browse_open_venue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open venue"
           }
         }
       }
@@ -33463,6 +33639,17 @@
         }
       }
     },
+    "nav_explore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore"
+          }
+        }
+      }
+    },
     "nav_feed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33481,17 +33668,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menu"
-          }
-        }
-      }
-    },
-    "nav_search" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search"
           }
         }
       }
@@ -41020,39 +41196,6 @@
         }
       }
     },
-    "search_mode_athletes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Athletes"
-          }
-        }
-      }
-    },
-    "search_mode_dive_sites" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dive sites"
-          }
-        }
-      }
-    },
-    "search_mode_segments" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trails & roads"
-          }
-        }
-      }
-    },
     "search_no_results" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41104,17 +41247,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove %1$@ from recent searches"
-          }
-        }
-      }
-    },
-    "search_tab_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search"
           }
         }
       }
@@ -41284,28 +41416,6 @@
         }
       }
     },
-    "segment_browse_no_results" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing matches “%1$@”."
-          }
-        }
-      }
-    },
-    "segment_browse_no_results_here" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing here matches “%1$@”."
-          }
-        }
-      }
-    },
     "segment_browse_none_here" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41313,17 +41423,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No trails or roads with segments here yet"
-          }
-        }
-      }
-    },
-    "segment_browse_nowhere" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move the map to a place, or search trails and roads by name."
           }
         }
       }
@@ -41368,17 +41467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search everywhere"
-          }
-        }
-      }
-    },
-    "segment_browse_search_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trail, road or segment name"
           }
         }
       }
@@ -41500,17 +41588,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unpaved"
-          }
-        }
-      }
-    },
-    "segment_browse_zoom_in" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoom in to see trails and roads"
           }
         }
       }

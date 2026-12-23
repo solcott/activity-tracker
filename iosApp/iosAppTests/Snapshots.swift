@@ -276,7 +276,7 @@ final class KeptSafeArea: UIViewController {
         // The library sizes the window to the snapshot at the top of the screen, so its bottom inset depends on the simulator's screen:
         // only the part of the home indicator's the window still covers (12 points at 852 tall on an iPhone 17, none on a Pro Max), and
         // none when the window runs past the screen's bottom. The bottom kept is the one the reference screen gives, so a layout that
-        // splits the height (segment browse's map over its list) is drawn the same on every simulator.
+        // splits the height (a map over its list) is drawn the same on every simulator.
         var kept = window.safeAreaInsets
         let height = window.bounds.height
         let screen = Snapshots.referenceScreenHeight

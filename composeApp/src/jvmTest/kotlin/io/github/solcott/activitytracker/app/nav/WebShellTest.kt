@@ -45,13 +45,13 @@ class WebShellTest {
             width < 600.dp -> {
                 onNodeWithContentDescription("Add activity").assertExists()
                 onNodeWithContentDescription("Menu").assertExists()
-                onNodeWithText("Search").assertDoesNotExist()
+                onNodeWithText("Explore").assertDoesNotExist()
                 onNodeWithText("framed page").assertExists()
             }
             else -> {
                 // The wide pill is named by its label alone, not a description repeating it.
                 onNodeWithText("Add activity").assertExists()
-                onNodeWithText("Search").assertExists()
+                onNodeWithText("Explore").assertExists()
                 onNodeWithText("Clubs").assertExists()
                 onNodeWithContentDescription("You").assertExists()
                 onNodeWithContentDescription("Menu").assertDoesNotExist()

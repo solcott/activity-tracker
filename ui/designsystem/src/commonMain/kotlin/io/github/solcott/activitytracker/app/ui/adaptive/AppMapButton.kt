@@ -37,4 +37,5 @@ fun AppMapButton(icon: AppIcon, contentDescription: String, onClick: () -> Unit,
     }
 }
 
-private val MAP_SHADOW = 2.dp
+/** The small shadow of what floats over a map. */
+internal val MAP_SHADOW = 2.dp

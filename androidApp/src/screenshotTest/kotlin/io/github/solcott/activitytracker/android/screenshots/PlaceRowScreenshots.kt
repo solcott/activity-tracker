@@ -11,6 +11,9 @@ import io.github.solcott.activitytracker.app.amenity.AmenitySamples
 import io.github.solcott.activitytracker.app.amenity.AmenityTexts
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.ValueParts
+import io.github.solcott.activitytracker.app.explore.ExplorePlace
+import io.github.solcott.activitytracker.app.explore.ExploreSamples
+import io.github.solcott.activitytracker.app.explore.ExploreTexts
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCrag
@@ -24,9 +27,6 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSurfWater
 import io.github.solcott.activitytracker.app.fixtures.fakeSwimSpot
 import io.github.solcott.activitytracker.app.fixtures.fakeVenue
 import io.github.solcott.activitytracker.app.fixtures.fakeVenueRecord
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseTexts
-import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
 import io.github.solcott.activitytracker.app.site.SiteBrowseTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.BrowseSelectionCard
@@ -57,27 +57,27 @@ private fun PlaceRows() {
     val units = UnitSystem.Metric
     ComponentPreview {
         Column {
-            val runs = SegmentBrowseSamples.runs.take(3)
-            runs.forEachIndexed { index, run ->
+            val runs = ExploreSamples.places.filter { it.place is ExplorePlace.Trail }
+            runs.forEachIndexed { index, (place, metersAway) ->
                 PlaceRow(
-                    SegmentBrowseTexts.name(run.row),
-                    SegmentBrowseTexts.line(run, units),
+                    ExploreTexts.name(place),
+                    ExploreTexts.line(place, units),
                     Modifier.lazyCardRow(first = index == 0, last = false)
                         .highlight(selected = index == 1, placement = HighlightPlacement.Fill)
                         .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = BrowseMark.Line(run.row.rating),
-                    value = SegmentBrowseTexts.awayParts(run.metersAway, units),
+                    mark = ExploreTexts.mark(place),
+                    value = ExploreTexts.value(place, metersAway, units),
                 )
             }
-            val site = SiteBrowseSamples.sites.first()
+            val (site, metersAway) = ExploreSamples.wreck
             PlaceRow(
-                AppText.written(site.site.currentName),
-                SiteBrowseTexts.line(site.site),
+                ExploreTexts.name(site),
+                ExploreTexts.line(site, units),
                 Modifier.lazyCardRow(first = false, last = true)
                     .highlight(selected = false, placement = HighlightPlacement.Fill)
                     .highlightInset(placement = HighlightPlacement.Fill),
                 mark = BrowseMark.Site(),
-                value = SiteBrowseTexts.awayParts(site.metersAway, units),
+                value = ExploreTexts.value(site, metersAway, units),
             )
         }
     }
@@ -252,7 +252,7 @@ private fun AmenitySelectionCard() {
 @PreviewComponentVariants
 @Composable
 private fun BrowseSelectionCards() {
-    ComponentPreview { BrowseSelectionCard(SegmentBrowseSamples.selectedTrail.selection(UnitSystem.Metric), onClear = {}, onOpen = {}) }
+    ComponentPreview { BrowseSelectionCard(ExploreSamples.selectedTrail.selection(UnitSystem.Metric), onClear = {}, onOpen = {}) }
 }
 
 /**
@@ -268,15 +268,15 @@ private fun WinterPlaceRows() {
     val units = UnitSystem.Metric
     ComponentPreview {
         Column {
-            val rows = SegmentBrowseSamples.winterValley.areaRows
-            rows.forEachIndexed { index, run ->
+            val rows = ExploreSamples.winterValley.areaPlaces
+            rows.forEachIndexed { index, (place, metersAway) ->
                 PlaceRow(
-                    SegmentBrowseTexts.name(run.row),
-                    SegmentBrowseTexts.line(run, units),
+                    ExploreTexts.name(place),
+                    ExploreTexts.line(place, units),
                     Modifier.lazyCardRow(first = index == 0, last = index == rows.lastIndex),
-                    mark = BrowseMark.Line(run.row.rating),
-                    value = SegmentBrowseTexts.awayParts(run.metersAway, units),
-                    lineEnd = SegmentBrowseTexts.lineEnd(run.row),
+                    mark = ExploreTexts.mark(place),
+                    value = ExploreTexts.value(place, metersAway, units),
+                    lineEnd = ExploreTexts.lineEnd(place),
                 )
             }
         }

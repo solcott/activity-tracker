@@ -106,10 +106,9 @@ struct ShellTabs<Content: View>: View {
     var body: some View {
         let recording = accessory.recording != nil
         TabView(selection: Binding(get: { ShellTab.destination(chosen) }, set: choose)) {
-            // In Kotlin's order; Search is the system's search tab, which it draws apart. No section: a section without a header
-            // shows an empty row with a collapse chevron in the sidebar.
+            // In Kotlin's order. No section: a section without a header shows an empty row with a collapse chevron in the sidebar.
             ForEach(destinations, id: \.self) { destination in
-                Tab(value: ShellTab.destination(destination), role: destination == .Search ? .search : nil) {
+                Tab(value: ShellTab.destination(destination)) {
                     content(destination)
                 } label: {
                     label(destination)
@@ -331,7 +330,7 @@ extension TopLevelDestination {
     var icon: AppIcon {
         switch self {
         case .Feed: .feed
-        case .Search: .search
+        case .Explore: .explore
         case .Clubs: .clubs
         case .You: .you
         }

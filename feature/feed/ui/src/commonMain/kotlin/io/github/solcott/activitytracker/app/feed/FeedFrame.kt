@@ -45,7 +45,10 @@ import io.github.solcott.activitytracker.composeApp.resources.feed_refresh
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-/** The feed's bar: its scope as the title's menu, the week in the web's sky, Refresh with a pointer and Add where the shell has none. */
+/**
+ * The feed's bar: its scope as the title's menu, the week in the web's sky, Find athletes, Refresh with a pointer and Add where the shell
+ * has none.
+ */
 @Composable
 internal fun FeedTopBar(state: FeedState, scrollBehavior: TopAppBarScrollBehavior, modifier: Modifier = Modifier) {
     val platform = LocalUiPlatform.current
@@ -63,6 +66,7 @@ internal fun FeedTopBar(state: FeedState, scrollBehavior: TopAppBarScrollBehavio
         // The web sky's ranges are the athlete's weeks (ui/web-shell).
         skyWeek = skyWeekOf(state.week),
         actions = {
+            AppIconButton(AppIcon.FindPeople, FeedSideTexts.findAthletes().string(), { state.eventSink(FeedEvent.OpenFind) })
             if (platform.hasPointer) {
                 AppIconButton(AppIcon.Refresh, stringResource(Res.string.feed_refresh), { state.eventSink(FeedEvent.Refresh) })
             }

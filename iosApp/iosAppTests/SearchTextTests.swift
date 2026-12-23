@@ -2,7 +2,7 @@ import Testing
 
 @testable import ActivityTracker
 
-/// What the Search tab and the choice after leaving on another device say, read from Swift over every sample (segments/segment-browse,
+/// What Find athletes and the choice after leaving on another device say, read from Swift over every sample (graph/people-lists,
 /// auth/leaving, dev/shared-display-text, dev/ios-swift-interop).
 @MainActor
 struct SearchTextTests {
@@ -10,19 +10,14 @@ struct SearchTextTests {
 
     @Test func everySearchSampleReads() {
         for state in Samples.athleteSearch.values.map({ $0 }) + Samples.athleteSearchVariants.values.map({ $0 }) {
-            _ = read(AthleteSearchTexts.shared.title(mode: state.mode))
             _ = read(AthleteSearchTexts.shared.prompt(state: state))
             _ = read(AthleteSearchTexts.shared.empty(state: state))
             _ = state.results.items.compactMap { $0 as? ProfileViewBasic }.map { AppPackage.getShownName($0) }
         }
     }
 
-    @Test func theModesAndTheirTitles() throws {
-        #expect(SearchMode.allCases.map { read(AthleteSearchTexts.shared.mode(mode: $0)) } == ["Athletes", "Trails & roads", "Dive sites"])
-        #expect(read(AthleteSearchTexts.shared.title(mode: .Athletes)) == "Find athletes")
-        #expect(read(AthleteSearchTexts.shared.title(mode: .Segments)) == "Search")
-        #expect(read(AthleteSearchTexts.shared.title(mode: .DiveSites)) == "Search")
-        #expect(try #require(Samples.athleteSearchVariants["segments"]).mode == .Segments)
+    @Test func thePageIsFindAthletes() {
+        #expect(read(AthleteSearchTexts.shared.title) == "Find athletes")
     }
 
     @Test func aBlankQueryPromptsAndNoMatchSaysSo() throws {

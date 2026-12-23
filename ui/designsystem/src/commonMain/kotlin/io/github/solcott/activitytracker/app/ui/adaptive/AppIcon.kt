@@ -48,6 +48,8 @@ enum class AppIcon(
 ) {
     Back(Icons.AutoMirrored.Filled.ArrowBack, "chevron.backward"),
     Search(Icons.Filled.Search, "magnifyingglass"),
+    /** The Explore tab: a compass, since its page is a map rather than a search. */
+    Explore(MaterialIcons.Explore, "safari", MaterialIcons.ExploreFilled, "safari.fill"),
     Add(Icons.Filled.Add, "plus"),
     Minus(MaterialIcons.Remove, "minus"),
     Record(Icons.Filled.PlayArrow, "record.circle"),
@@ -141,6 +143,10 @@ enum class AppIcon(
     Ride(MaterialIcons.DirectionsBike, "bicycle"),
     /** What riders chose together, such as a trail detail they agreed on, and a detail only followers may see. */
     People(MaterialIcons.People, "person.2.fill"),
+    /**
+     * Find athletes, in the feed's and the athlete's own profile's bar: a person and a plus, so it reads apart from a search of the page.
+     */
+    FindPeople(MaterialIcons.PersonAdd, "person.badge.plus"),
     /**
      * A detail only mutuals may see: two people trading arrows, drawn here; SF Symbols has no such glyph, so iOS links the two people
      * instead.

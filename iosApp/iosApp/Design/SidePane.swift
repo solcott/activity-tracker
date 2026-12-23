@@ -12,6 +12,14 @@ enum SidePane {
     static func fits(_ size: CGSize) -> Bool {
         AppPackage.sidePaneFits(width: Double(size.width), height: Double(size.height))
     }
+
+    /// Whether a page of this size, too short for a sheet, lists beside its map instead: a phone on its side.
+    static func listFits(_ size: CGSize) -> Bool {
+        AppPackage.sideListFits(width: Double(size.width), height: Double(size.height))
+    }
+
+    /// How wide that list is.
+    static func listWidth(_ size: CGSize) -> CGFloat { CGFloat(AppPackage.sideListWidth(width: Double(size.width))) }
 }
 
 /// Reads the size the page is given and lays its content out for it: `wide` once a side pane fits (`SidePane.fits`).

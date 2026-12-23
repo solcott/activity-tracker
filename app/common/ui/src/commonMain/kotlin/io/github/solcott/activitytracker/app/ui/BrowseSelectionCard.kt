@@ -44,35 +44,44 @@ fun BrowseSelectionCard(selection: BrowseSelection?, onClear: () -> Unit, onOpen
 
 @Composable
 private fun SelectionCard(selection: BrowseSelection, onClear: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    AppCard(modifier.testTag(TestTags.BROWSE_SELECTION)) {
-        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PlaceMark(selection.mark)
-                Text(selection.name.string(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                AppIconButton(AppIcon.Close, MapBrowseTexts.clearSelection.string(), onClear)
-            }
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    selection.line.string(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (selection.figures.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth()) {
-                        for (figure in selection.figures) {
-                            AppStat(figure.value.string(), figure.label.string(), Modifier.weight(1f))
-                        }
-                        // Thirds even with fewer figures, so a name result's two line up with an area row's three.
-                        repeat(MAX_FIGURES - selection.figures.size) { Spacer(Modifier.weight(1f)) }
+    AppCard(modifier) { BrowseSelectionContent(selection, onClear, onOpen) }
+}
+
+/**
+ * What a [BrowseSelectionCard] holds, for a surface that is the card itself: Explore's sheet, or its card over the map (places/explore).
+ */
+@Composable
+fun BrowseSelectionContent(selection: BrowseSelection, onClear: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.testTag(TestTags.BROWSE_SELECTION).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PlaceMark(selection.mark)
+            Text(selection.name.string(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            AppIconButton(AppIcon.Close, MapBrowseTexts.clearSelection.string(), onClear)
+        }
+        Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                selection.line.string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (selection.figures.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth()) {
+                    for (figure in selection.figures) {
+                        AppStat(figure.value.string(), figure.label.string(), Modifier.weight(1f))
                     }
+                    // Thirds even with fewer figures, so a name result's two line up with an area row's three.
+                    repeat(MAX_FIGURES - selection.figures.size) { Spacer(Modifier.weight(1f)) }
                 }
-                val amenity = selection.amenity
-                if (amenity != null) {
-                    // An amenity has no page (places/amenities): its open lines and Directions, and no Open.
-                    AmenityOpenLines(amenity)
-                } else {
-                    AppButton(onOpen, Modifier.fillMaxWidth()) { Text(selection.openLabel.string()) }
-                }
+            }
+            val amenity = selection.amenity
+            if (amenity != null) {
+                // An amenity has no page (places/amenities): its open lines and Directions, and no Open.
+                AmenityOpenLines(amenity)
+            } else {
+                AppButton(onOpen, Modifier.fillMaxWidth()) { Text(selection.openLabel.string()) }
             }
         }
     }

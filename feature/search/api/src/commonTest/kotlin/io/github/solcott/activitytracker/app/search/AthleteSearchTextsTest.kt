@@ -8,15 +8,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** What the Search tab says, which both UIs ask (dev/shared-display-text, "The Search tab reads the same in both UIs"). */
+/** What Find athletes says, which both UIs ask (dev/shared-display-text). */
 class AthleteSearchTextsTest {
     private fun state(typed: String) = AthleteSearchState(textFieldStateOf(typed), pagedStateOf<ProfileViewBasic, Unit>(), eventSink = {})
 
     @Test
-    fun theTitleFollowsTheMode() {
-        assertEquals(AppText.named("search_title"), AthleteSearchTexts.title(SearchMode.Athletes))
-        assertEquals(AppText.named("search_tab_title"), AthleteSearchTexts.title(SearchMode.Segments))
-        assertEquals(AppText.named("search_mode_segments"), AthleteSearchTexts.mode(SearchMode.Segments))
+    fun thePageIsCalledFindAthletes() {
+        assertEquals(AppText.named("search_title"), AthleteSearchTexts.title)
     }
 
     @Test
