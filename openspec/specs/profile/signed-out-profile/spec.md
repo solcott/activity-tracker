@@ -44,7 +44,7 @@ The signed-out profile SHALL offer the Activities and Posts tabs only, each list
 - **THEN** the Activities tab shows the same empty state a signed-in stranger sees
 
 ### Requirement: Follow on a signed-out profile asks to sign in
-The signed-out header SHALL offer Follow as its primary action. Follow, a count, an activity or post card, and every other link on the page SHALL ask to sign in by the signed-out pages' pattern; Follow's ask SHALL read "Sign in to follow {name}".
+The signed-out header SHALL offer Follow, outlined, since the card's Sign in is the page's one filled button. Follow, a count, an activity or post card, and every other link on the page SHALL ask to sign in by the signed-out pages' pattern; Follow's ask SHALL read "Sign in to follow {name}".
 
 #### Scenario: Follow
 - **WHEN** the visitor chooses Follow on alice's profile

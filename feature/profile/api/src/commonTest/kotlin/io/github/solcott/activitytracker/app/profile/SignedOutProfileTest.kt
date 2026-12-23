@@ -41,7 +41,7 @@ class SignedOutProfileTest {
     fun followIsThePrimaryActionWithNoOwnToolsOrWeek() {
         val shown = state()
         assertEquals(ProfileActions.Follow, shown.actions)
-        assertTrue(shown.followPrimary)
+        assertFalse(shown.followPrimary, "the card's Sign in is the page's one filled button")
         assertFalse(shown.showsInbox)
         assertFalse(shown.showsClimbing)
         assertEquals(null, shown.week)

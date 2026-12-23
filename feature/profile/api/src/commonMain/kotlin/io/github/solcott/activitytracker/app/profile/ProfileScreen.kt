@@ -210,9 +210,12 @@ data class ProfileState(
                 else -> FollowLabel.Follow
             }
 
-    /** The follow button is the filled one: the viewer has no follow record yet. Following (and a request on record) is secondary. */
+    /**
+     * The follow button is the filled one: the viewer has no follow record yet, and is signed in, since signed out the page's one filled
+     * button is its card's Sign in.
+     */
     val followPrimary: Boolean
-        get() = profile?.viewer?.following == null
+        get() = signedOut == null && profile?.viewer?.following == null
 
     /** The menu offers Block or Unblock: not for a block held only on Bluesky, which only Bluesky can remove. */
     val offersBlock: Boolean
