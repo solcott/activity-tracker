@@ -25,11 +25,11 @@ import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 
 /**
- * The Bluesky composer (feed/bluesky-cross-post, design D2): the text, seeded with the title, a blank line and the canonical link (an
- * untitled activity's link alone until its preview names it, unless the athlete has typed by then), counted in graphemes; the activity's
- * link card from its preview (design D3), or its title alone when the preview can't be read; and Post, which queues the post through the
- * outbox and closes. A session without the post scope shows the sign-in-again notice instead and keeps the text through signing in again
- * (design D6).
+ * The Bluesky composer (feed/bluesky-cross-post, design D2): the text, seeded with the title alone, since the card carries the link (an
+ * untitled activity's is blank until its preview names it, or takes the link without one, unless the athlete has typed by then), counted in
+ * graphemes; the activity's link card from its preview (design D3), or its title alone when the preview can't be read; and Post, which
+ * queues the post through the outbox and closes. A session without the post scope shows the sign-in-again notice instead and keeps the text
+ * through signing in again (design D6).
  */
 @SubCircuitInject(BlueskyComposeScreen::class, SessionScope::class)
 @Inject
@@ -44,13 +44,11 @@ class BlueskyComposePresenter(
         val link = rememberRetained {
             checkNotNull(shareLinks.of(ActivityDetailScreen(screen.activity))) { "An activity always has a link" }
         }
-        val text = rememberRetained { textFieldStateOf(seedOf(screen.title, link)) }
+        val text = rememberRetained { textFieldStateOf(screen.title) }
         val card by
             produceRetainedState<LinkCard?>(null, link) {
                 val preview = posting.card(link)
-                if (screen.title.isBlank() && preview != null && text.text.toString() == link) {
-                    text.setTextAndPlaceCursorAtEnd(seedOf(preview.title, link))
-                }
+                if (text.text.isBlank() && screen.title.isBlank()) text.setTextAndPlaceCursorAtEnd(preview?.title ?: link)
                 value = preview ?: LinkCard(uri = link, title = screen.title.ifBlank { hostOf(link) }, description = "", image = null)
             }
         val canPost by posting.canPostUpdates.collectAsRetainedState(posting.canPost)
@@ -88,9 +86,6 @@ class BlueskyComposePresenter(
         }
     }
 }
-
-/** The text the composer starts with: [title], a blank line and [link], or [link] alone without a title. */
-private fun seedOf(title: String, link: String): String = if (title.isBlank()) link else "$title\n\n$link"
 
 /** The host a card names under its title, as Bluesky draws it. */
 private fun hostOf(link: String): String = link.substringAfter("://").substringBefore('/').substringBefore('?')

@@ -8,8 +8,7 @@ import io.github.solcott.dataresult.DataError
 
 /** The Bluesky composer's states (feed/bluesky-cross-post): every one both sheets draw. */
 object BlueskyComposeSamples {
-    private const val LINK = "https://activitytracker.app/profile/did:plc:alice/activity/3lbq2xv7k2c2a"
-    private const val TEXT = "Sunrise loop\n\n$LINK"
+    private const val TEXT = "Sunrise loop"
 
     private val card =
         BlueskyCardPreview(
@@ -32,7 +31,7 @@ object BlueskyComposeSamples {
                 // The preview couldn't be read: the activity's title, no image.
                 "noImage" to state(card = card.copy(description = "", imageUrl = null)),
                 "cardLoading" to state(card = null),
-                "overLimit" to state(text = "Sunrise loop. " + "Long climb, cold descent. ".repeat(12) + LINK),
+                "overLimit" to state(text = "Sunrise loop. " + "Long climb, cold descent. ".repeat(12)),
                 "posting" to state().copy(posting = true),
                 "failed" to state().copy(error = UiError(UiError.Kind.PostToBluesky, DataError.Network)),
                 // A session signed in before the app asked to post (design D6).

@@ -26,8 +26,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 
 /**
- * The Bluesky composer (feed/bluesky-cross-post, design D2): the text seeded with the title and link, Post held back while it can't be
- * posted, one post for a double tap, and a session without the post scope asked to sign in again with its text kept (design D6).
+ * The Bluesky composer (feed/bluesky-cross-post, design D2): the text seeded with the title, Post held back while it can't be posted, one
+ * post for a double tap, and a session without the post scope asked to sign in again with its text kept (design D6).
  */
 class BlueskyComposePresenterTest : ActivityTestBase() {
     private val link by lazy { TEST_SHARE_LINKS.of(ActivityDetailScreen(activityUri)) }
@@ -51,11 +51,11 @@ class BlueskyComposePresenterTest : ActivityTestBase() {
     private suspend fun Repos.queuedPosts() = db.outbox().pending(alice.value).count { it.operation == "bluesky-post" }
 
     @Test
-    fun theTextStartsWithTheTitleAndTheLinkAndTheCardFallsBackToTheTitle() = runTest {
+    fun theTextStartsWithTheTitleAndTheCardFallsBackToIt() = runTest {
         val (presenter, _) = presenter()
         presenter.test {
             val state = awaitUntil { it.card != null }
-            assertEquals("Lunch ride\n\n$link", state.text.text.toString())
+            assertEquals("Lunch ride", state.text.text.toString())
             assertEquals("Lunch ride", state.card?.title, "the preview can't be read here, so the card is the title alone")
             assertEquals("appview.test", state.card?.host)
             assertTrue(state.canPost)
@@ -78,10 +78,10 @@ class BlueskyComposePresenterTest : ActivityTestBase() {
         val gate = CompletableDeferred<Unit>()
         val (presenter, _) = presenter(title = "", previews = previews(gate))
         presenter.test {
-            assertEquals(link, awaitItem().text.text.toString(), "no blank lines over the link")
+            assertEquals("", awaitItem().text.text.toString())
             gate.complete(Unit)
             val state = awaitUntil { it.card != null }
-            assertEquals("Track Run\n\n$link", state.text.text.toString())
+            assertEquals("Track Run", state.text.text.toString())
             assertEquals("Track Run", state.card?.title)
             cancelAndIgnoreRemainingEvents()
         }

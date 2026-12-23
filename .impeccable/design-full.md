@@ -722,7 +722,7 @@ People the athlete follows on Bluesky who use this app (graph/bluesky-suggestion
 
 ### Share menu and Bluesky composer
 Share is one icon button wherever there is only a link to share. On the owner's Public activity (feed/bluesky-cross-post) the same icon opens a menu: the share row first, then one Bluesky row, "Post to Bluesky", "Posting to Bluesky…" while it's on its way (does nothing), or "Posted to Bluesky", which opens the post (`ShareLinkAction` with `more`; iOS `ShareLinkMenu`).
-- **Composer** (`BlueskyComposeUi`, a bottom sheet; iOS `BlueskyComposeSheet`): Cancel and Post in the header, the text seeded with the title and link, the count under it ("12 / 300", the error colour once over, when Post is held back), the link card as Bluesky draws it, and one muted line, "Replies and likes stay on Bluesky." A session that can't post shows the sign-in-again Notice and keeps the text.
+- **Composer** (`BlueskyComposeUi`, a bottom sheet; iOS `BlueskyComposeSheet`): Cancel and Post in the header, the text seeded with the title alone (the card carries the link), the count under it ("12 / 300", the error colour once over, when Post is held back), the link card as Bluesky draws it, and one muted line, "Replies and likes stay on Bluesky." A session that can't post shows the sign-in-again Notice and keeps the text.
 - **Taking it down:** the narrowing question and the delete confirmation gain one more choice on a posted activity, last and destructive ("Change and delete post", "Delete with Bluesky post"); the plain choice keeps the post. A posted activity that's no longer Public shows its owner a Notice, "Still posted to Bluesky", with Delete post and Open, never in the error colour.
 
 ### Onboarding

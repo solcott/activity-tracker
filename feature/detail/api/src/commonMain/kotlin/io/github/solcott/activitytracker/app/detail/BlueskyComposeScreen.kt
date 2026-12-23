@@ -11,8 +11,8 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
 
 /**
  * The Bluesky composer (feed/bluesky-cross-post, design D2): a sheet over the athlete's own Public activity [activity] (an AT-URI string)
- * titled [title] (blank when it has none, and its link preview's title stands in), whose text starts as the title, a blank line and the
- * activity's canonical link. A sub-screen, so no link opens it.
+ * titled [title] (blank when it has none, and its link preview's title stands in), whose text starts as the title, the card under it
+ * carrying the activity's link. A sub-screen, so no link opens it.
  */
 @Immutable data class BlueskyComposeScreen(val activity: String, val title: String) : SubScreen<BlueskyComposeOuterEvent>
 
@@ -49,7 +49,7 @@ data class BlueskyCardPreview(val title: String, val description: String, val ho
 
 @Immutable
 data class BlueskyComposeState(
-    /** The post's text, seeded with the title, a blank line and the link. */
+    /** The post's text, seeded with the title; the card carries the link. */
     val text: TextFieldState,
     /**
      * The text's length in graphemes, as the presenter read it when it made this state, so typing publishes a new state (a native sheet's
