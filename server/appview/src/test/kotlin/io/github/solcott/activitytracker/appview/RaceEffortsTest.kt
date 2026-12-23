@@ -231,4 +231,31 @@ class RaceEffortsTest : SegmentTestBase() {
         match()
         assertEquals(shown, startsOf(erin), "shown again")
     }
+
+    @Test
+    fun effortsStoredAtAnotherStartAreRedatedOnStart() {
+        segment("3ks", did = carol)
+        effort(erin, "3kx", speed = 8.0, raced = true)
+        effort(dave, "3ky", speed = 7.0, raced = true)
+        matchActive()
+        val right = startsOf(erin)
+        val daves = startsOf(dave)
+        val fetches = fetched.size
+        runBlocking { matcher.redateEfforts() }
+        match()
+        assertEquals(fetches, fetched.size, "nothing to match again while every start is right")
+
+        // As left by a Start time hidden before that matched the activity again.
+        runBlocking {
+            db.tx {
+                SegmentEfforts.update({ SegmentEfforts.authorDid eq erin }) { it[startedAt] = 0L }
+                SegmentBoardEfforts.update({ SegmentBoardEfforts.authorDid eq erin }) { it[startedAt] = 0L }
+            }
+            matcher.redateEfforts()
+        }
+        match()
+        assertEquals(right, startsOf(erin))
+        assertEquals(daves, startsOf(dave))
+        assertEquals(fetches + 1, fetched.size, "only hers is matched again")
+    }
 }

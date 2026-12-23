@@ -176,6 +176,7 @@ class SegmentMatcher(
     suspend fun run(worker: WorkerHandle = WorkerHandle.None): Nothing = coroutineScope {
         val guard = RoundGuard(worker, log)
         guard("Backfilling segment tracks") { backfill() }
+        guard("Redating efforts") { redateEfforts() }
         guard("Activating the importer's segments") { activateImporterSegments() }
         guard("Activating the importer's dive sites") { activateImporterSites() }
         guard("Backfilling terrain elevation") { backfillTerrain() }
@@ -205,6 +206,15 @@ class SegmentMatcher(
             }
             withTimeoutOrNull(POLL_INTERVAL) { jobs.wakeups.receive() }
         }
+    }
+
+    /**
+     * The one-off backfill of effort starts: queues a match for each activity whose efforts are stored at another start than its record
+     * tells, those whose Start time was hidden or shown before that queued one (`activityChanged`). Later starts find none. Exposed for
+     * tests.
+     */
+    suspend fun redateEfforts() {
+        db.tx { jobs.enqueueMisdatedTracks(clock.now().toEpochMilliseconds()) }
     }
 
     /**

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Paths
+import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
@@ -14,12 +15,16 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.longLiteral
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.notExists
+import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.core.stringLiteral
+import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.batchUpsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -124,6 +129,24 @@ class SegmentJobs(
                 SegmentTracks.join(Activities, JoinType.INNER, SegmentTracks.activityUri, Activities.uri),
                 held and (Activities.sport eq sport),
             )
+    }
+
+    /**
+     * Match every held segment track whose activity has an effort stored at another start than the activity's record tells now, in one
+     * statement. Tracks already queued keep their place. Returns how many were queued.
+     */
+    fun enqueueMisdatedTracks(now: Long): Int {
+        val misdated =
+            SegmentEfforts.join(Activities, JoinType.INNER, SegmentEfforts.activityUri, Activities.uri).select(SegmentEfforts.id).where {
+                (SegmentEfforts.trackUri eq SegmentTracks.uri) and
+                    (SegmentEfforts.startedAt neq Activities.startedAt + SegmentEfforts.startOffsetS * longLiteral(MILLIS_PER_SECOND))
+            }
+        val tracks = unqueuedTracks(sport = null)
+        return insertJobs(
+            tracks.source
+                .select(stringLiteral(TRACK), SegmentTracks.uri, longLiteral(now), intLiteral(0))
+                .where(tracks.where and exists(misdated)),
+        )
     }
 
     /** Rows of [source] matching [where]. */
@@ -243,6 +266,7 @@ class SegmentJobs(
     }
 
     companion object {
+        private const val MILLIS_PER_SECOND = 1000L
         const val TRACK = "track"
         const val SEGMENT = "segment"
         const val CANDIDATE = "candidate"
