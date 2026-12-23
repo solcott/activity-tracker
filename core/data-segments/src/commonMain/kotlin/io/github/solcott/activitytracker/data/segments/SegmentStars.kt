@@ -158,6 +158,14 @@ class SegmentStars(
         outbox.drain()
     }
 
+    /** Forgets the star change written at [rkey] ([segmentStarRkey]), since that refused write was discarded. */
+    suspend fun discarded(rkey: String) {
+        mutex.withLock {
+            val forgotten = overrides.value.keys.filter { segmentStarRkey(AtUri(it)) == rkey }
+            overrides.update { it - forgotten.toSet() }
+        }
+    }
+
     /** [block] on the athlete's `self` space; null when it fails. */
     private suspend fun <T> read(block: suspend SpaceClient.(SpaceUri) -> SpaceRead<T>): SpaceRead<T>? = runSuspendCatching {
         clients.spaces.block(clients.selfSpace)

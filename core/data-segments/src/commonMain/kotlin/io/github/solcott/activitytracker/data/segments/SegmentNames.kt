@@ -49,6 +49,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -278,6 +279,14 @@ class SegmentNames(
             view.copy(nameProposals = proposals, viewer = view.viewer?.let { it.copy(canProposeName = canPropose ?: it.canProposeName) })
         } ?: view
 
+    /**
+     * Forgets what this session did through the athlete's record at [record], since its refused write was discarded: a proposal sent,
+     * renamed or deleted, or a vote.
+     */
+    suspend fun discarded(record: AtUri) {
+        mutex.withLock { changes.update { all -> all.mapValues { (_, change) -> change.without(record) } } }
+    }
+
     private suspend fun write(
         segment: AtUri,
         change: (SegmentNameChanges) -> SegmentNameChanges,
@@ -381,6 +390,20 @@ data class SegmentNameChanges(val sent: SegmentNameProposalView? = null, val pro
         }
         return copy(proposals = proposals + (uri.value to change(proposals[uri.value] ?: ProposalChange())))
     }
+
+    /** These changes less those written to [record], a proposal or a vote. A vote stays when only its proposal's change goes. */
+    fun without(record: AtUri): SegmentNameChanges =
+        SegmentNameChanges(
+            sent = sent?.takeIf { it.uri != record },
+            proposals =
+                proposals.mapValues { (uri, change) ->
+                    when (record) {
+                        change.vote?.uri -> change.copy(vote = null)
+                        AtUri(uri) -> ProposalChange(vote = change.vote)
+                        else -> change
+                    }
+                },
+        )
 }
 
 /** A change to one proposal: a new name and when it was given, its deletion, or the athlete's vote. */

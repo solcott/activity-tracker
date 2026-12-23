@@ -158,6 +158,24 @@ class TrailContributions(
         else writer.put(Nsid.FEED_TRAIL_DETAIL_VOTE, rkey, TrailDetailVoteRecord.serializer(), record(direction), space = interactions)
     }
 
+    /**
+     * Forgets what this session did through the athlete's record at [record], since its refused write was discarded: a suggestion, a vote
+     * or a confirmation.
+     */
+    suspend fun discarded(record: AtUri) {
+        mutex.withLock {
+            changes.update { all ->
+                all.mapValues { (_, change) ->
+                    TrailDetailChanges(
+                        sent = change.sent.filterNot { it.uri == record },
+                        votes = change.votes.filterValues { it.uri != record },
+                        confirmations = change.confirmations.filterValues { it.uri != record },
+                    )
+                }
+            }
+        }
+    }
+
     private suspend fun write(segment: AtUri, change: (TrailDetailChanges) -> TrailDetailChanges, queue: suspend () -> Unit) {
         mutex.withLock {
             val previous = changes.value
