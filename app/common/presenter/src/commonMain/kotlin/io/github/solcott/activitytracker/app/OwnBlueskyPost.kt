@@ -27,7 +27,7 @@ data class OwnBlueskyPost(val post: AtUri?, val canDelete: Boolean) {
  */
 @Composable
 fun rememberOwnBlueskyPost(activity: ActivityView?, loadKey: Any?, posting: BlueskyPosting): OwnBlueskyPost {
-    val changes by posting.changes.collectAsState()
+    val changes by posting.knownChanges.collectAsState(posting.changes.value)
     val canDelete by remember(posting) { posting.canDeleteUpdates }.collectAsState(posting.canDelete)
     val post = activity?.let { posting.postOf(it, changes) }
     LaunchedEffect(post, loadKey) { if (activity != null && post != null) runSuspendCatching { posting.checkStillPosted(activity) } }

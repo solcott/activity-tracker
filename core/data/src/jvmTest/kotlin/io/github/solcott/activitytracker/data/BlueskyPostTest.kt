@@ -36,6 +36,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 /** Posting a Public activity to Bluesky through the outbox, and deleting the post (feed/bluesky-cross-post), against the fake PDS. */
@@ -295,6 +296,40 @@ class BlueskyPostTest {
         posting.checkStillPosted(view)
 
         assertEquals(post, posting.postOf(view, posting.changes.value))
+    }
+
+    @Test
+    fun aPostLeftQueuedByAnEarlierRunIsKnownAndStaysKnownOnceSent() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(draft())
+        val served = view(uri, assertNotNull(activity(uri.rkey!!)))
+        val post = posting(s).post(uri, "Lunch ride $link", card)
+
+        // The app restarts: a new instance over the same outbox.
+        val restarted = posting(s)
+        assertEquals(post, restarted.postOf(served, restarted.knownChanges.first()))
+
+        s.outbox.drain()
+        assertEquals(post, restarted.postOf(served, restarted.changes.value), "the AppView's view is still from before the post")
+        assertEquals(1, postPuts())
+    }
+
+    @Test
+    fun aDeleteLeftQueuedByAnEarlierRunIsKnownUnlessPostedAgainSince() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(draft())
+        val first = posting(s)
+        val post = first.post(uri, "Lunch ride $link", card)
+        s.outbox.drain()
+        val served = view(uri, assertNotNull(activity(uri.rkey!!)))
+        first.delete(uri, post)
+
+        val restarted = posting(s)
+        assertNull(restarted.postOf(served, restarted.knownChanges.first()))
+
+        val again = restarted.post(uri, "Again $link", card)
+        val restartedAgain = posting(s)
+        assertEquals(again, restartedAgain.postOf(served, restartedAgain.knownChanges.first()))
     }
 
     @Test

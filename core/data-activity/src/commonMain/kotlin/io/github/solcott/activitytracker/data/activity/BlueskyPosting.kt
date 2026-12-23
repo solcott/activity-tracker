@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 
 /**
@@ -56,6 +58,24 @@ class BlueskyPosting(
      */
     val changes: StateFlow<Map<String, AtUri?>>
         field = MutableStateFlow(emptyMap())
+
+    /**
+     * [changes] for a page to follow, once what an earlier run of the app left queued is in it. Without that an activity whose post still
+     * waits looks never posted, and posting it again would write a second post.
+     */
+    val knownChanges: Flow<Map<String, AtUri?>> = flow {
+        recallQueued()
+        emitAll(changes)
+    }
+
+    /** Puts the queued posts and deletes this session hasn't changed since into [changes], where they stay once they're sent. */
+    private suspend fun recallQueued() {
+        val posted = posts.queued()
+        val deleted = deletes.queued()
+        // A delete clears its activity unless a newer post of it is queued.
+        val cleared = deleted.filter { (post, rkey) -> posted[rkey].let { it == null || it == post } }.values.associateWith { null }
+        if (posted.isNotEmpty() || cleared.isNotEmpty()) changes.update { posted + cleared + it }
+    }
 
     /** The card a post of the activity at [link] shows: its link preview's, or null when the preview can't be read (design D3). */
     suspend fun card(link: String): LinkCard? = cards.read(link)

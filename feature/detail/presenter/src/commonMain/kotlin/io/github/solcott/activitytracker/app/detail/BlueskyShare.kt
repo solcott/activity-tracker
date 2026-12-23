@@ -19,28 +19,30 @@ import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
  */
 @Stable internal class BlueskyShare(val row: BlueskyPostRow?, val composer: BlueskyComposeScreen?, val on: (ActivityDetailEvent) -> Unit)
 
-/** [activity]'s Bluesky row, offered only when [owns] it and it's Public, with what this session queued laid over what it names. */
+/**
+ * [activity]'s Bluesky row, only when the athlete [owns] it and it's Public, with what's queued laid over what it names. Posting is offered
+ * only once the queue has been read, so an activity whose post still waits is never offered again.
+ */
 @Composable
 internal fun rememberBlueskyShare(activity: ActivityView?, owns: Boolean, posting: BlueskyPosting): BlueskyShare {
-    val changes by posting.changes.collectAsState()
+    val known by posting.knownChanges.collectAsState(null)
     val pending by posting.pending.collectAsState(emptySet())
     var composer by rememberRetained { mutableStateOf<BlueskyComposeScreen?>(null) }
-    val row =
-        activity
-            ?.takeIf { owns && it.visibilityOrPublic == Visibility.PUBLIC }
-            ?.let { shown ->
-                val post = posting.postOf(shown, changes)
-                when {
-                    post == null -> BlueskyPostRow.Offer
-                    shown.uri.rkey in pending -> BlueskyPostRow.Pending
-                    else -> BlueskyPostRow.Posted(BlueskyPosts.webUrl(post))
-                }
-            }
-    return BlueskyShare(row, composer.takeIf { row != null }) { event ->
+    val shareable = activity?.takeIf { owns && it.visibilityOrPublic == Visibility.PUBLIC }
+    val row = shareable?.let { shown ->
+        val post = posting.postOf(shown, known ?: posting.changes.value)
+        when {
+            post != null && shown.uri.rkey in pending -> BlueskyPostRow.Pending
+            post != null -> BlueskyPostRow.Posted(BlueskyPosts.webUrl(post))
+            known == null -> null
+            else -> BlueskyPostRow.Offer
+        }
+    }
+    return BlueskyShare(row, composer.takeIf { shareable != null }) { event ->
         when (event) {
             ActivityDetailEvent.PostToBluesky ->
-                if (row == BlueskyPostRow.Offer) {
-                    composer = BlueskyComposeScreen(activity.uri.value, activity.record.title.orEmpty())
+                if (shareable != null && row == BlueskyPostRow.Offer) {
+                    composer = BlueskyComposeScreen(shareable.uri.value, shareable.record.title.orEmpty())
                 }
             is ActivityDetailEvent.Composer -> composer = null
             else -> Unit

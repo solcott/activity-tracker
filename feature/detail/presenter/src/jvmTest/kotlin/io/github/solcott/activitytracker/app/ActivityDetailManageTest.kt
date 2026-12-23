@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
 import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
+import io.github.solcott.activitytracker.data.activity.LinkCard
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.testFormy
@@ -97,6 +98,9 @@ class ActivityDetailManageTest {
     /** The session's grant. */
     private var scope = AppScopes.DEFAULT_SCOPE
     private lateinit var bluesky: BlueskyPosting
+
+    /** The same outbox as an earlier run of the app wrote to it. */
+    private lateinit var blueskyBeforeRestart: BlueskyPosting
 
     private fun record(recordingOf: String?) =
         """{"sport":"dive","startedAt":"2026-09-30T10:00:00Z","elapsedTime":1800,"createdAt":"2026-09-30T10:31:00Z"""" +
@@ -234,6 +238,7 @@ class ActivityDetailManageTest {
                 BlueskyPostOperation(db, clients, Clock.System),
             )
         bluesky = testBlueskyPosting(db, clients)
+        blueskyBeforeRestart = testBlueskyPosting(db, clients)
         return {
             ActivityDetailPresenter(
                 ActivityDetailScreen(uri),
@@ -398,6 +403,22 @@ class ActivityDetailManageTest {
         presenterTestOf(presenter(main)) {
             val page = awaitUntil { it.page()?.blueskyPost == BlueskyPostRow.Offer }.page()
             assertEquals(false, page?.manage?.blueskyPost, "nothing left to delete")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The app restarted with the post still waiting: a second post must not be offered. */
+    @Test
+    fun aPostLeftQueuedByAnEarlierRunShowsAsPending() = runTest {
+        recordings = emptyList()
+        val shown = presenter(main)
+        blueskyBeforeRestart.post(AtUri(main), "Lunch ride", LinkCard("https://example.test/x", "Lunch ride", "", image = null))
+        presenterTestOf(shown) {
+            var state = awaitItem()
+            while (state.page()?.blueskyPost != BlueskyPostRow.Pending) {
+                assertTrue(state.page()?.blueskyPost != BlueskyPostRow.Offer, "never offered while it waits")
+                state = awaitItem()
+            }
             cancelAndIgnoreRemainingEvents()
         }
     }

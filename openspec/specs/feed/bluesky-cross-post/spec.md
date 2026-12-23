@@ -61,6 +61,10 @@ Posting SHALL write one `app.bsky.feed.post` record to the athlete's own repo, t
 - **WHEN** alice presses Post while offline
 - **THEN** the composer closes, the page shows the post as on its way, and the outbox writes it once she is back online
 
+#### Scenario: App restarted while the post waits
+- **WHEN** alice restarts the app before the post is written and opens the run
+- **THEN** the page still shows the post as on its way, and doesn't offer Post to Bluesky again
+
 ### Requirement: The activity records its post
 Once its post is written, the activity record SHALL name it in a public field holding the post's AT-URI and CID. The field SHALL stay on the record when the athlete edits the activity, and SHALL move with the record if its visibility changes. Rebuilding a combined activity SHALL keep the post it names, and SHALL never take a member's. Only the athlete's own `app.bsky.feed.post` records SHALL be named.
 
