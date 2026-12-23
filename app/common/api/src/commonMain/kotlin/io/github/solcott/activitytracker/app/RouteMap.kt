@@ -50,6 +50,26 @@ data class MapBounds(val west: Double, val south: Double, val east: Double, val 
 }
 
 /**
+ * How much of a map's edges something drawn over it hides, in the map's units (dp, points): Explore's search and sheet on a phone, its
+ * panel on a wide window (places/explore). The map frames, centres and reports what is left.
+ */
+@Immutable
+data class MapInsets(val top: Double = 0.0, val bottom: Double = 0.0, val left: Double = 0.0, val right: Double = 0.0) {
+    /** These on a map [width] by [height], hiding at most three quarters of either side, so a box is never framed in a sliver. */
+    fun within(width: Double, height: Double): MapInsets {
+        val down = share(top + bottom, height)
+        val across = share(left + right, width)
+        return MapInsets(top * down, bottom * down, left * across, right * across)
+    }
+
+    private fun share(hidden: Double, side: Double): Double = if (hidden > side * MAX_HIDDEN) side * MAX_HIDDEN / hidden else 1.0
+
+    private companion object {
+        const val MAX_HIDDEN = 0.75
+    }
+}
+
+/**
  * A north-up camera: the map's centre at [latitude], [longitude] and its [zoom], where zoom 0 draws the Web Mercator world [WORLD] units
  * wide and each step doubles it (MapLibre's zoom, which the native map converts to its own).
  */
@@ -66,6 +86,28 @@ data class MapFrame(val latitude: Double, val longitude: Double, val zoom: Doubl
         return MapOffset(x, y)
     }
 
+    /**
+     * What a map [width] by [height] framed by this camera shows between [insets]: the box of its open part and that part's centre
+     * (places/explore), kept within the world, so a box is never west of itself.
+     */
+    fun viewport(width: Double, height: Double, insets: MapInsets = MapInsets()): MapViewport {
+        val open = insets.within(width, height)
+        val scale = WORLD * pow2(zoom)
+        // Eastwards from the camera's centre, which is brought into the world first, so a box near the antimeridian stops at it.
+        val x = mercatorX(longitude).mod(1.0)
+        val y = mercatorY(latitude)
+        fun lng(at: Double) = (x + (at - width / 2) / scale).coerceIn(0.0, 1.0) * FULL_TURN - HALF_TURN
+        fun lat(at: Double) = latitude((y + (at - height / 2) / scale).coerceIn(0.0, 1.0))
+        return MapViewport.ofDegrees(
+            south = lat(height - open.bottom),
+            west = lng(open.left),
+            north = lat(open.top),
+            east = lng(width - open.right),
+            centerLat = lat((open.top + height - open.bottom) / 2),
+            centerLng = lng((open.left + width - open.right) / 2),
+        )
+    }
+
     companion object {
         /** The world's width in a map's units (points, dp) at zoom 0. */
         const val WORLD = 512.0
@@ -75,6 +117,21 @@ data class MapFrame(val latitude: Double, val longitude: Double, val zoom: Doubl
 
         /** The closest a framed route is drawn: a few metres of route doesn't fill a card with one building. */
         const val MAX_ZOOM = 16.0
+
+        /** The camera at [zoom] that puts ([latitude], [longitude]) in the middle of what [insets] leave of the map. */
+        fun centring(latitude: Double, longitude: Double, zoom: Double, insets: MapInsets): MapFrame {
+            val scale = WORLD * pow2(zoom)
+            val x = mercatorX(longitude) - (insets.left - insets.right) / 2 / scale
+            val y = mercatorY(latitude) - (insets.top - insets.bottom) / 2 / scale
+            return MapFrame(latitude(y), (x * FULL_TURN).mod(FULL_TURN) - HALF_TURN, zoom)
+        }
+
+        /** The camera that frames [bounds] with [MARGIN] around it in what [insets] leave of a map [width] by [height]. */
+        fun fit(bounds: MapBounds, width: Double, height: Double, insets: MapInsets): MapFrame {
+            val open = insets.within(width, height)
+            val framed = fit(bounds, width - open.left - open.right, height - open.top - open.bottom)
+            return centring(framed.latitude, framed.longitude, framed.zoom, open)
+        }
 
         /**
          * The camera that frames [bounds] in a map [width] by [height] with [margin] on every side, [top] more along the top and [bottom]

@@ -43,12 +43,12 @@ class IosScreenRegistryTest {
                 """
                 registry.register(LoginScreen.self, LoginState.self) { state in LoginView(state: state) }
                 registry.register(
-                    SegmentBrowseScreen.self, SegmentBrowseState.self) { state in SegmentBrowseView(state: state) }
+                    ExploreScreen.self, ExploreState.self) { state in ExploreView(state: state) }
                 // registry.register(ModerationScreen.self, ModerationState.self) { state in ModerationView(state: state) }
                 """
                     .trimIndent(),
             )
 
-        assertEquals(setOf("LoginScreen", "SegmentBrowseScreen"), found)
+        assertEquals(setOf("LoginScreen", "ExploreScreen"), found)
     }
 }

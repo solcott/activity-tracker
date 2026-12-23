@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.rememberReporting
+import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
@@ -383,6 +384,10 @@ fun ProfilePresenter(
 
             ProfileEvent.OpenInbox -> {
                 if (isSelf) navigator.goTo(InboxScreen)
+            }
+
+            ProfileEvent.OpenFindAthletes -> {
+                navigator.goTo(AthleteSearchScreen)
             }
 
             ProfileEvent.OpenSettings -> {

@@ -184,10 +184,10 @@ sealed interface FeedEvent {
     /** Tries the side column's loads again, from Coming up's Retry. */
     data object RetrySide : FeedEvent
 
-    /** Find athletes' Return: opens the Search tab with [FeedSide.find]'s text, if it isn't blank. */
+    /** Find athletes' Return: opens Find athletes with [FeedSide.find]'s text, if it isn't blank. */
     data object Find : FeedEvent
 
-    /** The empty Following feed's Find athletes: opens the Search tab. */
+    /** The bar's and the empty Following feed's Find athletes: opens the page. */
     data object OpenFind : FeedEvent
 
     /** A Coming up row: the event's page. */

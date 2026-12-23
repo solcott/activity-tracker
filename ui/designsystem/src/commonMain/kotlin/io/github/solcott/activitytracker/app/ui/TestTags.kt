@@ -183,6 +183,15 @@ object TestTags {
     /** An amenity's disc on a map's preview stand-in, which a test taps; the live map draws a symbol layer, with no node. */
     const val AMENITY_MAP_MARK = "amenityMapMark"
 
+    /** A site's mark on a map's preview (places/explore). */
+    const val PLACE_MAP_MARK = "placeMapMark"
+
+    /** Explore's floating panel, in an expanded window. */
+    const val EXPLORE_PANEL = "explorePanel"
+
+    /** Explore's list down the side of a short, wide window, or the chosen place's card in its place. */
+    const val EXPLORE_SIDE = "exploreSide"
+
     /** The web sky's ranges when they draw the athlete's weeks (ui/web-shell). */
     const val SKY_WEEK = "skyWeek"
 

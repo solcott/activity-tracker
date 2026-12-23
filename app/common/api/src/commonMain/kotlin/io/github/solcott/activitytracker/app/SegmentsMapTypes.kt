@@ -88,6 +88,10 @@ data class MapCameraRequest(
     fun frame(width: Double, height: Double, bottom: Double = 0.0): MapFrame =
         bounds?.let { MapFrame.fit(it, width, height, bottom = bottom) } ?: MapFrame(latitude = lat, longitude = lng, zoom = zoom)
 
+    /** The camera this request asks for in what [insets] leave of a map [width] by [height]: its place in the middle, or its box framed. */
+    fun frame(width: Double, height: Double, insets: MapInsets): MapFrame =
+        bounds?.let { MapFrame.fit(it, width, height, insets) } ?: MapFrame.centring(lat, lng, zoom, insets.within(width, height))
+
     companion object {
         /** About 10 km across on a phone: a town and its trails. */
         const val DEFAULT_ZOOM = 12.0

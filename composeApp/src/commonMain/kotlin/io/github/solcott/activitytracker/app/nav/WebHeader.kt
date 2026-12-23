@@ -161,7 +161,7 @@ private fun RowScope.SignedInBar(mode: WebHeaderMode.SignedIn, chrome: WebChrome
     } else {
         Spacer(Modifier.size(28.dp))
         Row(Modifier.fillMaxHeight()) {
-            listOf(TopLevelDestination.Feed, TopLevelDestination.Search, TopLevelDestination.Clubs).forEach { destination ->
+            listOf(TopLevelDestination.Feed, TopLevelDestination.Explore, TopLevelDestination.Clubs).forEach { destination ->
                 HeaderLink(destination.title.string(), destination == current) { select(destination) }
             }
         }

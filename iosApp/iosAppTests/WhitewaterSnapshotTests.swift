@@ -46,11 +46,8 @@ struct WhitewaterSnapshotTests {
 
     @Test(arguments: browse)
     func browse(sample: String) throws {
-        let state = try #require(Samples.segmentBrowse[sample])
+        let state = try #require(Samples.explore[sample])
         assertAppSnapshot(
-            of: river(
-                NavigationStack {
-                    SegmentBrowseView(state: state, memory: SegmentsMapMemory()).navigationBarTitleDisplayMode(.inline)
-                }), named: sample)
+            of: river(NavigationStack { ExploreView(state: state) }), named: sample)
     }
 }

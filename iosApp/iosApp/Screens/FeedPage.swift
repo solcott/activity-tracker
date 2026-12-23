@@ -49,6 +49,7 @@ struct FeedPage: View {
             }
         }
         .pageTitle(Text(FeedTexts.shared.pageTitle)) {
+            AppIconButton(.findPeople, label: FeedSideTexts.shared.findAthletes()) { send(FeedEvent.OpenFind.shared) }
             if !pillShows {
                 addMenu
             }

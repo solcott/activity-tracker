@@ -199,7 +199,7 @@
             state.filter.isNarrowed ? FeedFilterPackage.FeedFilterSamples.shared.narrowed : feedFilterBar
         }
 
-        /// The Search tab (ios-native-search) in each state it shows, states beyond content loading apart; the left-elsewhere choice.
+        /// Find athletes (ios-native-search) in each state it shows, states beyond content loading apart; the left-elsewhere choice.
         static var athleteSearch: [String: AthleteSearchState] { SearchPackage.AthleteSearchSamples.shared.all }
         static var athleteSearchVariants: [String: AthleteSearchState] { SearchPackage.AthleteSearchSamples.shared.variants }
         static var blueskySuggestions: [String: BlueskySuggestionsState] { SearchPackage.BlueskySuggestionsSamples.shared.all }
@@ -231,12 +231,15 @@
             let samples = EditPackage.EditActivitySamples.shared
             return ["new": samples.tickSheetNew, "existing": samples.tickSheetExisting, "boulder": samples.tickSheetBoulder]
         }
-        /// The interactive maps (ios-native-interactive-maps): the enlarged segment map, segment browse and Accept invite, each in its
+        /// Explore (places/explore) in its shared samples and the states beyond content loading.
+        static var explore: [String: ExploreState] {
+            let samples = ExplorePackage.ExploreSamples.shared
+            return samples.variants.merging(samples.riverVariants) { sample, _ in sample }
+        }
+        /// The interactive maps (ios-native-interactive-maps): the enlarged segment map, the Trail page and Accept invite, each in its
         /// shared samples and the states beyond content loading.
         static var segmentMap: [String: SegmentMapState] { SegmentPackage.SegmentMapSamples.shared.variants }
-        static var segmentBrowse: [String: SegmentBrowseState] { SegmentPackage.SegmentBrowseSamples.shared.variants }
         static var path: [String: PathState] { SegmentPackage.PathSamples.shared.variants }
-        static var diveSiteBrowse: [String: SiteBrowseState] { SitePackage.SiteBrowseSamples.shared.variants }
         static var acceptInvite: [String: AcceptInviteState] { InvitesPackage.AcceptInviteSamples.shared.variants }
         /// The segment page (ios-native-charts) in each state it shows, states beyond content loading apart.
         static var segment: [String: SegmentState] { SegmentPackage.SegmentSamples.shared.all }

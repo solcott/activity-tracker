@@ -6,7 +6,9 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.MapInsets
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.maplibre.compose.map.MapState
@@ -44,17 +47,31 @@ private var attributionShown = false
 
 /**
  * [MapOverlay.AttributionOnly], except that the attribution collapses on its own: the library's button stays expanded until a gesture moves
- * the camera, and the static [ActivityMap] allows none. [action], given its placement, goes in the top-end corner, clear of both. Both sit
- * [bottom] above the map's bottom edge, over anything drawn across its lower part.
+ * the camera, and the static [ActivityMap] allows none. [action], given its placement, goes in the top-end corner, clear of both, and
+ * [aboveAttribution] stacks on the attribution, which must never be covered. All sit [bottom] above the map's bottom edge, and clear of
+ * what [insets] says is drawn over its edges.
  */
 @Composable
-internal fun MapOverlayScope.RouteMapOverlay(mapState: MapState, bottom: Dp = 0.dp, action: @Composable (Modifier) -> Unit = {}) {
-    Box(Modifier.fillMaxSize().padding(bottom = bottom).padding(MapOverlay.Spacing)) {
+internal fun MapOverlayScope.RouteMapOverlay(
+    mapState: MapState,
+    bottom: Dp = 0.dp,
+    insets: MapInsets = MapInsets(),
+    aboveAttribution: @Composable () -> Unit = {},
+    action: @Composable (Modifier) -> Unit = {},
+) {
+    Box(Modifier.fillMaxSize().padding(bottom = bottom).mapInsets(insets).padding(MapOverlay.Spacing)) {
         MaplibreLogo(Modifier.align(Alignment.BottomStart))
-        CollapsingAttribution(mapState, Modifier.align(Alignment.BottomEnd))
+        Column(Modifier.align(Alignment.BottomEnd), horizontalAlignment = Alignment.End) {
+            aboveAttribution()
+            CollapsingAttribution(mapState)
+        }
         action(Modifier.align(Alignment.TopEnd))
     }
 }
+
+/** Padding for what [insets] says is drawn over a map's edges, the left always its left. */
+internal fun Modifier.mapInsets(insets: MapInsets): Modifier =
+    absolutePadding(left = insets.left.dp, top = insets.top.dp, right = insets.right.dp, bottom = insets.bottom.dp)
 
 @Composable
 private fun CollapsingAttribution(mapState: MapState, modifier: Modifier = Modifier) {

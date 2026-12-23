@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -20,6 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,10 +38,13 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import io.github.solcott.activitytracker.app.MapCameraRequest
+import io.github.solcott.activitytracker.app.MapFrame
+import io.github.solcott.activitytracker.app.MapInsets
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.amenity.AmenityMark
+import io.github.solcott.activitytracker.app.browse.MapPlaceMark
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
@@ -51,12 +54,16 @@ import io.github.solcott.activitytracker.composeApp.resources.map_zoom_in
 import io.github.solcott.activitytracker.composeApp.resources.map_zoom_out
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath
+import io.github.solcott.activitytracker.location.pointE7
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
@@ -97,13 +104,15 @@ import org.maplibre.spatialk.geojson.Position
  * run with null. A mouse pointer over a run calls [onHover] with its URI, and with null once it leaves every run or the map. Each time the
  * camera stops, [onViewport] gets what the map shows. Each new [camera] request moves the map once, framing its box at the map's size when
  * it has one. [hoveredLines], a section of rows under the pointer, are highlighted as [hovered] is. [marker] puts a dot on the map at a
- * place, such as the spot a profile's readout marks along a trail (segments/path-profile), without moving the map. [coveredBottom] is how
- * much of the map's lower part something drawn over it hides (the Trail page's sheet): a box is framed in what's left, and the attribution
- * stays above it. [legend] draws the levels' legend in the top-start corner; browse leaves it out, its rows' swatches carrying the level.
+ * place, such as the spot a profile's readout marks along a trail (segments/path-profile), without moving the map. [covered] is how much of
+ * the map's edges something drawn over it hides (the Trail page's sheet, Explore's search and panel): a box is framed and a place centred
+ * in what's left, and the map's own controls stay clear of it. [onViewport] gets what [area] leaves open, [covered] unless given, again
+ * when it changes. [legend] draws the levels' legend in the top-start corner; browse leaves it out, its rows' swatches carrying the level.
  * With [selectionHalo] (browse) a selected or hovered run keeps its own colour on its casing over a wide violet halo, instead of the accent
  * colour. [onRecenter] puts Recenter on the map's trailing edge, labelled [recenterLabel]. [marks] are amenities' discs (places/amenities),
  * drawn from street zoom and the selected one always; a tap on one calls [onMark] with its id instead of selecting a run. Previews and
- * screenshot tests draw the lines on a plain canvas instead, with every mark.
+ * screenshot tests draw the lines on a plain canvas instead, with every mark. [places] are sites' marks (places/explore), each chosen,
+ * hovered and highlighted by its URI as a line is.
  */
 @Suppress("LambdaParameterEventTrailing") // onHover, optional, comes after the required lambdas and modifier.
 @Composable
@@ -118,30 +127,30 @@ fun SegmentsMap(
     onHover: (String?) -> Unit = {},
     hoveredLines: ImmutableSet<String> = persistentSetOf(),
     marker: GeoPoint? = null,
-    coveredBottom: Dp = 0.dp,
+    covered: MapInsets = MapInsets(),
     legend: Boolean = true,
     selectionHalo: Boolean = false,
     onRecenter: (() -> Unit)? = null,
     recenterLabel: String = "",
     marks: ImmutableList<AmenityMark> = persistentListOf(),
     onMark: (String) -> Unit = {},
+    places: ImmutableList<MapPlaceMark> = persistentListOf(),
+    area: MapInsets = covered,
 ) {
     // Previews, tests and screenshot tools draw the lines without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
         BoxWithConstraints(modifier) {
-            // A selected disc is framed above what covers the map's bottom (a phone's sheet), as the live map frames its focus request
-            // in what's left, the ground filling the part covered; with none the preview keeps fitting the whole box.
-            val covered =
-                if (marks.any { it.selected } && constraints.hasBoundedHeight) {
-                    coveredBottom.coerceIn(0.dp, maxHeight * MAX_COVERED.toFloat())
-                } else {
-                    0.dp
-                }
-            if (covered > 0.dp) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceContainer))
+            // What floats over the map's top or side is kept clear, as the live map frames in what's left. A sheet alone is only when a
+            // disc is selected, as the live map frames its focus request above it; otherwise the preview keeps fitting the whole box.
+            val framed = covered.top > 0 || covered.left > 0 || covered.right > 0 || marks.any { it.selected }
+            val insets =
+                if (framed && constraints.hasBoundedHeight) covered.within(maxWidth.value.toDouble(), maxHeight.value.toDouble())
+                else MapInsets()
+            if (insets != MapInsets()) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceContainer))
             SegmentsPreview(
                 segments,
                 selected,
-                Modifier.matchParentSize().padding(bottom = covered),
+                Modifier.matchParentSize().mapInsets(insets),
                 hovered,
                 hoveredLines,
                 marker,
@@ -149,8 +158,10 @@ fun SegmentsMap(
                 selectionHalo,
                 marks,
                 onMark,
+                places,
+                onSelect,
             )
-            RecenterButton(onRecenter, recenterLabel)
+            RecenterButton(onRecenter, recenterLabel, Modifier.align(Alignment.BottomEnd).mapInsets(covered).padding(MapOverlay.Spacing))
         }
         return
     }
@@ -167,22 +178,28 @@ fun SegmentsMap(
             onHover,
             hoveredLines,
             marker,
-            coveredBottom,
+            covered,
+            area,
             selectionHalo,
             marks,
             onMark,
+            places,
+            onRecenter,
+            recenterLabel,
             Modifier.matchParentSize(),
         )
         if (legend) RatingLegend(entries, Modifier.align(Alignment.TopStart).padding(MapOverlay.Spacing))
-        RecenterButton(onRecenter, recenterLabel)
     }
 }
 
-/** Recenter on the map's bottom trailing corner, clear of the zoom buttons at its top, or nothing without [onRecenter]. */
+/**
+ * Recenter, or nothing without [onRecenter]. It goes on the map's bottom trailing corner, clear of the zoom buttons at its top: on the live
+ * map stacked above the attribution's button, which it must not cover, and in the corner itself on the preview, which credits no one.
+ */
 @Composable
-private fun BoxScope.RecenterButton(onRecenter: (() -> Unit)?, label: String) {
+private fun RecenterButton(onRecenter: (() -> Unit)?, label: String, modifier: Modifier = Modifier) {
     if (onRecenter == null) return
-    AppMapButton(AppIcon.Recenter, label, onRecenter, Modifier.align(Alignment.BottomEnd).padding(MapOverlay.Spacing))
+    AppMapButton(AppIcon.Recenter, label, onRecenter, modifier)
 }
 
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // SegmentsMap's own parameters, and the layers in drawing order.
@@ -197,16 +214,20 @@ private fun SegmentsMapLibre(
     onHover: (String?) -> Unit,
     hoveredLines: ImmutableSet<String>,
     marker: GeoPoint?,
-    coveredBottom: Dp,
+    covered: MapInsets,
+    area: MapInsets,
     selectionHalo: Boolean,
     marks: ImmutableList<AmenityMark>,
     onMark: (String) -> Unit,
+    places: ImmutableList<MapPlaceMark>,
+    onRecenter: (() -> Unit)?,
+    recenterLabel: String,
     modifier: Modifier = Modifier,
 ) {
     val runsData = remember(segments) { featuresGeoJson(segments.filterNot { it.lift }) }
     val liftsData = remember(segments) { featuresGeoJson(segments.filter { it.lift }) }
     // The selected and hovered runs: one small source, so a hover rebuilds a layer of a line or two.
-    val highlighted = remember(selected, hovered, hoveredLines) { hoveredLines + listOfNotNull(selected, hovered) }
+    val highlighted = remember(selected, hovered, hoveredLines) { (hoveredLines + listOfNotNull(selected, hovered)).toImmutableSet() }
     val selectedData = remember(segments, highlighted) { featuresGeoJson(segments.filter { !it.lift && it.uri in highlighted }) }
     val downstreamData =
         remember(segments, selected, selectionHalo) {
@@ -234,7 +255,7 @@ private fun SegmentsMapLibre(
             }
             val runs = rememberGeoJsonSource(runsData)
             // Each run in its rating level's colour on that level's casing (segments/trail-ratings), by its feature's `level`; a line
-            // that isn't a trail (a dive site's outline) is the accent colour alone, with no casing (DESIGN.md "Map lines").
+            // that isn't a trail (a dive site's outline) is thin and muted, with no casing, until chosen (DESIGN.md "Map lines").
             LineLayer(id = "segments-runs-casing", source = runs) {
                 filter = isTrail
                 color = byLevel(plainColor = Color.White) { ratings.casing(it) }
@@ -243,8 +264,8 @@ private fun SegmentsMapLibre(
                 join = const(LineJoin.Round)
             }
             LineLayer(id = RUNS_LAYER, source = runs) {
-                color = byLevel(plainColor = plain) { ratings.line(it) }
-                width = const(LINE_WIDTH)
+                color = byLevel(plainColor = liftColor) { ratings.line(it) }
+                width = match(feature["level"], branch(PLAIN, const(OUTLINE_WIDTH)), fallback = const(LINE_WIDTH))
                 cap = const(LineCap.Round)
                 join = const(LineJoin.Round)
             }
@@ -301,6 +322,8 @@ private fun SegmentsMapLibre(
             }
             // Amenities' discs over everything (places/amenities).
             AmenityMarkLayers(marks, onMark)
+            // Sites' own marks on top, so an amenity gives way to the place it serves (places/explore).
+            if (places.isNotEmpty()) PlaceMarkLayers(places, highlighted) { currentOnSelect(it) }
         }
     // Where the map last stopped and the last request it took, kept while its screen is, so a map made again on coming back opens
     // where it was left rather than where it was first sent.
@@ -310,30 +333,28 @@ private fun SegmentsMapLibre(
     val density = LocalDensity.current
     var size by remember { mutableStateOf<DpSize?>(null) }
     val measured = size
-    // Each request moves the map once, however often it recomposes; one framing a box waits until the map is measured.
-    SideEffect(mapState, camera?.id) {
+    // Each request moves the map once, however often it recomposes, once the map is measured: what's drawn over it moves its middle.
+    SideEffect(mapState, camera?.id, measured != null) {
         val left = stopped
         when {
-            camera != null && camera.id != applied && (camera.bounds == null || measured != null) -> {
+            camera != null && camera.id != applied && measured != null -> {
                 applied = camera.id
-                val height = measured?.height?.value?.toDouble() ?: 0.0
-                // What's drawn over the map hides at most three quarters of it, so a box is never framed in a sliver.
-                val covered = coveredBottom.value.toDouble().coerceIn(0.0, height * MAX_COVERED)
-                val frame = camera.frame(measured?.width?.value?.toDouble() ?: 0.0, height, bottom = covered)
+                val frame = camera.frame(measured.width.value.toDouble(), measured.height.value.toDouble(), covered)
                 mapState.jumpTo(frame.toCameraUpdate())
             }
             left != null -> mapState.jumpTo(left.toCameraUpdate())
         }
     }
-    // What the map shows, once it has a viewport and then whenever the camera stops.
-    LaunchedEffect(mapState) {
+    // What the map shows, once it has a viewport, again when what covers it changes, and then whenever the camera stops.
+    LaunchedEffect(mapState, area) {
         if (mapState.isClosed) return@LaunchedEffect
         mapState.awaitViewport()
-        mapState.viewportNow()?.let(currentOnViewport)
+        val shown = snapshotFlow { size }.filterNotNull()
+        mapState.viewportNow(shown.first(), area)?.let(currentOnViewport)
         mapState.events.collect { event ->
             if (event is MapEvent.CameraMoveEnded) {
                 stopped = mapState.cameraPosition
-                mapState.viewportNow()?.let(currentOnViewport)
+                mapState.viewportNow(shown.first(), area)?.let(currentOnViewport)
             }
         }
     }
@@ -360,8 +381,9 @@ private fun SegmentsMapLibre(
         overlay = {
             closed.forEach { at -> ClosedMapLabel(Modifier.placedAt(Position(at.lng, at.lat))) }
             segments.forEach { line -> line.lineArrowAt?.let { LineArrowMapMark(Modifier.placedAt(Position(it.lng, it.lat))) } }
-            RouteMapOverlay(mapState, bottom = coveredBottom) { buttonModifier ->
-                Column(buttonModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { ZoomButtons(mapState) }
+            RouteMapOverlay(mapState, insets = covered, aboveAttribution = { RecenterButton(onRecenter, recenterLabel) }) { buttonModifier
+                ->
+                Column(buttonModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { ZoomButtons(mapState, size, covered) }
             }
         },
     )
@@ -394,38 +416,46 @@ private suspend fun PointerInputScope.watchMouse(pointer: Channel<DpOffset?>) {
 private suspend fun MapState.runAt(at: DpOffset, slop: Dp): String? {
     if (isClosed) return null
     val box = DpRect(at.x - slop, at.y - slop, at.x + slop, at.y + slop)
-    return queryRenderedFeatures(box, setOf(RUNS_LAYER)).firstNotNullOfOrNull { it.properties?.get("uri")?.jsonPrimitive?.content }
+    return queryRenderedFeatures(box, setOf(PLACES_CHOSEN_LAYER, PLACES_LAYER, RUNS_LAYER)).firstNotNullOfOrNull {
+        it.properties?.get("uri")?.jsonPrimitive?.content
+    }
 }
 
 /**
  * Zoom in and Zoom out, in a column of map buttons: zoom without gestures, for a mouse without a wheel, a simulator, or anyone who can't
- * pinch.
+ * pinch. They zoom about the middle of what [covered] leaves of a map of [size].
  */
 @Composable
-internal fun ZoomButtons(mapState: MapState) {
+internal fun ZoomButtons(mapState: MapState, size: DpSize? = null, covered: MapInsets = MapInsets()) {
     val scope = rememberCoroutineScope()
-    AppMapButton(AppIcon.ZoomIn, stringResource(Res.string.map_zoom_in), onClick = { scope.launch { mapState.zoomBy(1.0) } })
-    AppMapButton(AppIcon.ZoomOut, stringResource(Res.string.map_zoom_out), onClick = { scope.launch { mapState.zoomBy(-1.0) } })
-}
-
-/** Zooms the map by [steps] levels about its centre, animated. */
-internal suspend fun MapState.zoomBy(steps: Double) {
-    val now = cameraPosition
-    flyTo(CameraUpdate(center = now.center, zoom = (now.zoom + steps).coerceIn(MIN_ZOOM, MAX_ZOOM)))
-}
-
-/** The box the map shows and its centre, in 1e-7 degrees; null while it has no viewport. */
-private fun MapState.viewportNow(): MapViewport? {
-    val bounds = viewport?.visibleBounds() ?: return null
-    val target = cameraPosition.center
-    return MapViewport.ofDegrees(
-        south = bounds.southwest.latitude,
-        west = bounds.southwest.longitude,
-        north = bounds.northeast.latitude,
-        east = bounds.northeast.longitude,
-        centerLat = target.latitude,
-        centerLng = target.longitude,
+    AppMapButton(AppIcon.ZoomIn, stringResource(Res.string.map_zoom_in), onClick = { scope.launch { mapState.zoomBy(1.0, size, covered) } })
+    AppMapButton(
+        AppIcon.ZoomOut,
+        stringResource(Res.string.map_zoom_out),
+        onClick = { scope.launch { mapState.zoomBy(-1.0, size, covered) } },
     )
+}
+
+/** Zooms the map by [steps] levels, animated, about the middle of what [covered] leaves open of a map of [size], or its own centre. */
+internal suspend fun MapState.zoomBy(steps: Double, size: DpSize? = null, covered: MapInsets = MapInsets()) {
+    val now = cameraPosition
+    val zoom = (now.zoom + steps).coerceIn(MIN_ZOOM, MAX_ZOOM)
+    val open = size?.let { viewportNow(it, covered) }
+    if (open == null) {
+        flyTo(CameraUpdate(center = now.center, zoom = zoom))
+        return
+    }
+    val middle = pointE7(open.centerLat, open.centerLng)
+    val insets = covered.within(size.width.value.toDouble(), size.height.value.toDouble())
+    flyTo(MapFrame.centring(middle.lat, middle.lng, zoom, insets).toCameraUpdate())
+}
+
+/** The box a map of [size] shows between [covered] and that box's centre, in 1e-7 degrees; null while it has no viewport. */
+private fun MapState.viewportNow(size: DpSize, covered: MapInsets): MapViewport? {
+    if (viewport == null) return null
+    val target = cameraPosition
+    return MapFrame(target.center.latitude, target.center.longitude, target.zoom)
+        .viewport(size.width.value.toDouble(), size.height.value.toDouble(), covered)
 }
 
 /**
@@ -458,8 +488,6 @@ private val CameraSaver =
 
 private const val NO_REQUEST = -1
 
-/** The most of the map's height a box is framed around something drawn over it. */
-private const val MAX_COVERED = 0.75
 private const val MIN_ZOOM = 0.0
 private const val MAX_ZOOM = 20.0
 private const val LIFT_DASH = 3
@@ -475,6 +503,9 @@ private const val UNRATED = "UNRATED"
 
 /** A feature's `level` when it isn't a trail (a dive site's outline): drawn in the accent colour as before ratings. */
 private const val PLAIN = "PLAIN"
+
+/** How wide the outline of a place no one chose is drawn, thinner than a run. */
+internal val OUTLINE_WIDTH = 2.dp
 
 /** An Extreme run's centre line is this share of its line's width, as [RatingSwatch] draws it. */
 private const val EXTREME_CENTRE_SHARE = 3f

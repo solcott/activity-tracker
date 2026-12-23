@@ -1,9 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
-import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
-import io.github.solcott.activitytracker.app.browse.NameScope
-import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
@@ -20,12 +17,14 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 
-/** What segment browse lists and says, and a segment's credit (segments/segment-browse, dev/shared-display-text). */
+/** What a list of trails says of each, and a segment's credit (segments/segment-browse, dev/shared-display-text). */
 class SegmentBrowseTextsTest {
+    private val ridge = BrowseRow.Group(BrowseRowSamples.alone(BrowseRowSamples.ridge))
+    private val rows = listOf(ridge, BrowseRowSamples.pineRow, BrowseRowSamples.annsRow, BrowseRow.Path(BrowseRowSamples.rushTrail))
+
     @Test
     fun theSportChipNamesEachGroupOrAll() {
         assertEquals(SegmentBrowseTexts.allSports, SegmentBrowseTexts.sportChoice(null))
@@ -33,32 +32,8 @@ class SegmentBrowseTextsTest {
     }
 
     @Test
-    fun theListShowsWhatTheBrowseStateCallsFor() {
-        assertEquals(BrowseList.Area, SegmentBrowseSamples.loaded.browse.listShows())
-        assertEquals(BrowseList.Names, SegmentBrowseSamples.nameResults.browse.listShows())
-        assertEquals(BrowseList.Locating, SegmentBrowseSamples.locating.browse.listShows())
-        assertEquals(BrowseList.Nowhere, SegmentBrowseSamples.nowhere.browse.listShows())
-        assertEquals(BrowseList.TooWide, SegmentBrowseSamples.tooWide.browse.listShows())
-        assertNull(SegmentBrowseTexts.message(BrowseList.Area))
-        assertEquals(AppText.named("segment_browse_zoom_in"), SegmentBrowseTexts.message(BrowseList.TooWide))
-    }
-
-    @Test
-    fun noMatchHereOffersSearchingEverywhere() {
-        val here = SegmentBrowseSamples.nothingHere
-        assertTrue(here.browse.offersScope)
-        assertTrue(here.browse.offersSearchEverywhere)
-        assertEquals(AppText.named("segment_browse_no_results_here", AppText.written("hog")), SegmentBrowseTexts.noResults(here))
-        val everywhere = here.copy(browse = here.browse.copy(scope = NameScope.Everywhere))
-        assertFalse(everywhere.browse.offersSearchEverywhere)
-        assertEquals(AppText.named("segment_browse_no_results", AppText.written("hog")), SegmentBrowseTexts.noResults(everywhere))
-        assertFalse(SegmentBrowseSamples.loaded.browse.offersScope)
-    }
-
-    @Test
     fun aRunReadsItsLengthTypeAndHowFarAway() {
-        val run = SegmentBrowseSamples.runs.first()
-        val segment = (run.row as BrowseRow.Group).group.shown
+        val segment = ridge.group.shown
         val units = UnitSystem.Metric
         assertEquals(
             AppText.dotted(
@@ -66,9 +41,9 @@ class SegmentBrowseTextsTest {
                     StatText.distance(segment.distanceMeters.toDouble(), units),
                     SegmentTexts.type(segment.record.sport, segment.record.kind),
                 ),
-                AppText.named("segment_browse_away", StatText.distance(run.metersAway.toDouble(), units)),
+                AppText.named("segment_browse_away", StatText.distance(120.0, units)),
             ),
-            SegmentBrowseTexts.details(run, units),
+            SegmentBrowseTexts.details(ridge, 120, units),
         )
     }
 
@@ -89,7 +64,7 @@ class SegmentBrowseTextsTest {
 
     @Test
     fun aSegmentGroupsRowListsItsTypesAndBothWays() {
-        val ann = SegmentGroupRow.groupOf(SegmentBrowseSamples.annsWhole)
+        val ann = SegmentGroupRow.groupOf(BrowseRowSamples.annsWhole)
         assertEquals(AppText.written("Ann's"), SegmentBrowseTexts.groupName(ann))
         val units = UnitSystem.Metric
         assertEquals(
@@ -139,7 +114,7 @@ class SegmentBrowseTextsTest {
     @Test
     fun aOneWayClimbSaysUphillOnly() {
         val units = UnitSystem.Imperial
-        val clarks = SegmentGroupRow.groupOf(listOf(SegmentBrowseSamples.clarksRide))
+        val clarks = SegmentGroupRow.groupOf(listOf(BrowseRowSamples.clarksRide))
         assertEquals(AppText.written("Clarks"), SegmentBrowseTexts.groupName(clarks))
         assertEquals(
             AppText.dotted(
@@ -155,7 +130,7 @@ class SegmentBrowseTextsTest {
 
     @Test
     fun aOneWayLineThatNeitherClimbsNorDescendsSaysItsHeading() {
-        val flat = SegmentBrowseSamples.clarksRide.copy(elevationGain = null, elevationLoss = null)
+        val flat = BrowseRowSamples.clarksRide.copy(elevationGain = null, elevationLoss = null)
         val row = SegmentGroupRow.groupOf(listOf(flat))
         val heading = SegmentDirection.of(SegmentGeometry.decodePolyline(flat.record.line)!!, null, null, flat.distanceMeters)
         assertTrue(heading != SegmentDirection.Uphill && heading != SegmentDirection.Downhill, "named by compass")
@@ -165,7 +140,7 @@ class SegmentBrowseTextsTest {
     @Test
     fun aServedClimbWinsOverFlatElevation() {
         // A flat piece of a trail that descends overall: the importer serves its trail's climb.
-        val flat = SegmentBrowseSamples.clarksRide.copy(elevationGain = 4, elevationLoss = 9, climb = "downhill")
+        val flat = BrowseRowSamples.clarksRide.copy(elevationGain = 4, elevationLoss = 9, climb = "downhill")
         val text = names(SegmentBrowseTexts.details(SegmentGroupRow.groupOf(listOf(flat)), UnitSystem.Metric))
         assertTrue("segment_one_way_downhill" in text, "$text")
     }
@@ -173,7 +148,7 @@ class SegmentBrowseTextsTest {
     @Test
     fun aOneWayTrailsRowSaysWhichWayAfterItsSport() {
         val units = UnitSystem.Imperial
-        val row = BrowseRow.Path(SegmentBrowseSamples.rushTrail)
+        val row = BrowseRow.Path(BrowseRowSamples.rushTrail)
         val parts =
             listOf(
                 AppText.named("path_kind_trail"),
@@ -211,15 +186,15 @@ class SegmentBrowseTextsTest {
         val path = PathSamples.oneWay.content.data.path!!
         val text = names(PathTexts.summary(path, UnitSystem.Metric))
         assertTrue("path_kind_trail" in text && "segment_sports_one_way_uphill" in text, "$text")
-        val anns = names(PathTexts.summary(SegmentBrowseSamples.annsTrail, UnitSystem.Metric))
+        val anns = names(PathTexts.summary(BrowseRowSamples.annsTrail, UnitSystem.Metric))
         assertTrue(anns.none { it.startsWith("segment_one_way") || it.startsWith("segment_sports_one_way") }, "a two-way trail: $anns")
     }
 
     @Test
     fun aMixedGroupNamesEachSportGroupsWay() {
         val units = UnitSystem.Metric
-        val foot = SegmentBrowseSamples.clarksFoot
-        val mixed = SegmentGroupRow.groupOf(foot + SegmentBrowseSamples.clarksRide.copy(group = foot.first().uri))
+        val foot = BrowseRowSamples.clarksFoot
+        val mixed = SegmentGroupRow.groupOf(foot + BrowseRowSamples.clarksRide.copy(group = foot.first().uri))
         val sports = { list: List<String> -> AppText.joined(list.map(SegmentTexts::sportGroup))!! }
         assertEquals(
             AppText.dotted(
@@ -243,7 +218,7 @@ class SegmentBrowseTextsTest {
 
     @Test
     fun oneDirectionPublishedButNotOneWaySaysNothingOfDirection() {
-        val eastOnly = SegmentGroupRow.groupOf(listOf(SegmentBrowseSamples.clarksFoot.first()))
+        val eastOnly = SegmentGroupRow.groupOf(listOf(BrowseRowSamples.clarksFoot.first()))
         val text = names(SegmentBrowseTexts.details(eastOnly, UnitSystem.Metric))
         assertTrue(text.none { it.startsWith("segment_one_way") || it == "segment_browse_both_ways" }, "$text")
     }
@@ -263,8 +238,7 @@ class SegmentBrowseTextsTest {
 
     @Test
     fun aTrailsRowSaysWhatItIsAndHowManySegments() {
-        val trail = SegmentBrowseSamples.runs.last()
-        val row = trail.row as BrowseRow.Path
+        val row = BrowseRowSamples.annsRow
         assertEquals(AppText.written("Ann's"), SegmentBrowseTexts.name(row))
         val units = UnitSystem.Metric
         val parts =
@@ -273,58 +247,24 @@ class SegmentBrowseTextsTest {
                 StatText.distance(8_690.0, units),
                 AppText.joined(listOf("ride", "run", "hike").map(SegmentTexts::sportGroup))!!,
                 AppText.Plural("path_segment_count", 2, persistentListOf(AppText.written("2"))),
-                AppText.named("segment_browse_away", StatText.distance(trail.metersAway.toDouble(), units)),
+                AppText.named("segment_browse_away", StatText.distance(3_100.0, units)),
             )
         assertEquals(
             checkNotNull(AppText.dotted(parts)),
-            SegmentBrowseTexts.details(trail, units),
+            SegmentBrowseTexts.details(row, 3_100, units),
         )
-        val road = SegmentBrowseSamples.runs[2].row as BrowseRow.Path
-        assertEquals(AppText.named("path_kind_road"), SegmentBrowseTexts.kind(road))
-    }
-
-    @Test
-    fun theMapDrawsTheSelectedRunLast() {
-        val map = SegmentBrowseSamples.selected.browse.segmentsMap
-        assertEquals(SegmentBrowseSamples.selected.browse.selected?.value, map.drawn.last().uri)
-    }
-
-    @Test
-    fun aRowShowsItsLineFirstOnTouchAndOpensWithAPointer() {
-        assertEquals(AppText.named("segment_browse_show_on_map"), MapBrowseTexts.rowAction(selected = false, touch = true))
-        assertEquals(AppText.named("segment_browse_open"), MapBrowseTexts.rowAction(selected = true, touch = true))
-        assertEquals(AppText.named("segment_browse_open"), MapBrowseTexts.rowAction(selected = false, touch = false))
-    }
-
-    @Test
-    fun theHoveredRunIsDrawnHighlightedOnTop() {
-        val state = SegmentBrowseSamples.loaded
-        val hovered = state.areaRows.first().row.key.value
-        assertEquals(hovered, state.browse.segmentsMap(hovered).drawn.last().uri)
+        assertEquals(AppText.named("path_kind_road"), SegmentBrowseTexts.kind(BrowseRowSamples.pineRow))
     }
 
     @Test
     fun everyNameTheBrowseAndCreditTextsChooseHasItsString() {
-        val state = SegmentBrowseSamples.nothingHere
         val texts =
-            BrowseList.entries.mapNotNull(SegmentBrowseTexts::message) +
-                NameScope.entries.map(MapBrowseTexts::scope) +
-                state.sportChips.map { it.label } +
+            listOf(null, *BrowseSport.entries.toTypedArray()).map(SegmentBrowseTexts::sportChip) +
                 listOf(null, *SnowKind.entries.toTypedArray()).map(SegmentBrowseTexts::snowChoice) +
                 listOf(null, *SurfaceClass.entries.toTypedArray()).map(SegmentBrowseTexts::surfaceChoice) +
-                SegmentBrowseSamples.runs.map { SegmentBrowseTexts.details(it, UnitSystem.Imperial) } +
-                SegmentBrowseSamples.groupResults.results.items.map { SegmentBrowseTexts.details(it, UnitSystem.Imperial) } +
-                listOf(
-                    SegmentBrowseTexts.searchLabel,
-                    SegmentBrowseTexts.allSports,
-                    SegmentBrowseTexts.capped,
-                    SegmentBrowseTexts.noneHere,
-                    SegmentBrowseTexts.noResults(state),
-                    SegmentBrowseTexts.noResults(state.copy(browse = state.browse.copy(scope = NameScope.Everywhere))),
-                    MapBrowseTexts.searchEverywhere,
-                    MapBrowseTexts.rowAction(selected = false, touch = true),
-                    MapBrowseTexts.rowAction(selected = true, touch = true),
-                ) +
+                rows.map { SegmentBrowseTexts.details(it, UnitSystem.Imperial) } +
+                rows.map { SegmentBrowseTexts.details(it, 120, UnitSystem.Imperial) } +
+                SegmentBrowseTexts.allSports +
                 listOf(SegmentCredit.OpenStreetMap("ODbL"), SegmentCredit.Agency("PD", "USFS"), SegmentCredit.Agency("PD")).flatMap { credit
                     ->
                     SegmentCreditTexts.lines(credit).map { it.text }
@@ -339,16 +279,15 @@ class SegmentBrowseTextsTest {
 
     @Test
     fun ridgeTrailsCardReadsItsLengthSegmentsAndAway() {
-        val ridge = SegmentBrowseSamples.runs.first()
         val units = UnitSystem.Metric
-        val card = SegmentBrowseTexts.selection(ridge.row, ridge.metersAway, units)
-        assertEquals(SegmentBrowseTexts.name(ridge.row), card.name)
-        assertEquals(ridge.row.rating, card.rating)
+        val card = SegmentBrowseTexts.selection(ridge, 120, units)
+        assertEquals(SegmentBrowseTexts.name(ridge), card.name)
+        assertEquals(ridge.rating, card.rating)
         assertFalse(card.isSite)
         assertEquals(AppText.named("map_browse_open_segment"), card.openLabel)
         assertEquals(
             listOf(
-                MapBrowseTexts.lengthFigure((ridge.row as BrowseRow.Group).group.shown.distanceMeters.toDouble(), units),
+                MapBrowseTexts.lengthFigure(ridge.group.shown.distanceMeters.toDouble(), units),
                 LabeledText(AppText.Plural("map_browse_figure_segments", 1, persistentListOf()), AppText.whole(1)),
                 MapBrowseTexts.awayFigure(120, units),
             ),
@@ -358,8 +297,7 @@ class SegmentBrowseTextsTest {
 
     @Test
     fun aRoadsCardSaysRoadAndOpensTheRoad() {
-        val pine = SegmentBrowseSamples.runs[2]
-        val card = SegmentBrowseTexts.selection(pine.row, pine.metersAway, UnitSystem.Metric)
+        val card = SegmentBrowseTexts.selection(BrowseRowSamples.pineRow, 1_500, UnitSystem.Metric)
         assertEquals(AppText.written("Pine St"), card.name)
         assertEquals(AppText.named("map_browse_open_road"), card.openLabel)
         assertTrue("path_kind_road" in names(card.line))
@@ -368,86 +306,19 @@ class SegmentBrowseTextsTest {
 
     @Test
     fun rushsCardSaysDownhillOnlyAndCountsItsSegments() {
-        val card = SegmentBrowseTexts.selection(BrowseRow.Path(SegmentBrowseSamples.rushTrail), null, UnitSystem.Imperial)
+        val card = SegmentBrowseTexts.selection(BrowseRow.Path(BrowseRowSamples.rushTrail), null, UnitSystem.Imperial)
         assertEquals(AppText.named("map_browse_open_trail"), card.openLabel)
         assertTrue(names(card.line).any { it.contains("downhill") }, "${card.line}")
         assertEquals(AppText.whole(21), card.shownFigures[1].value)
     }
 
     @Test
-    fun aNameResultsCardLeavesOutAway() {
-        val names = SegmentBrowseSamples.nameResults
-        val state = names.copy(browse = names.browse.copy(selected = names.results.items.first().key))
-        val card = checkNotNull(state.selection(UnitSystem.Metric))
-        assertEquals(2, card.shownFigures.size)
-        assertNull(SegmentBrowseSamples.nameResults.selection(UnitSystem.Metric))
-    }
-
-    @Test
-    fun theSelectedAreaRowPinsItsCardAndTheHeadingCountsTheRows() {
-        val state = SegmentBrowseSamples.selected
-        val card = checkNotNull(state.selection(UnitSystem.Metric))
-        assertEquals(SegmentBrowseTexts.name(SegmentBrowseSamples.runs[1].row), card.name)
-        assertEquals(3, card.shownFigures.size)
-        assertEquals(AppText.named("map_browse_heading_area", AppText.whole(SegmentBrowseSamples.runs.size)), state.heading)
-        assertEquals(AppText.named("map_browse_heading_results"), SegmentBrowseSamples.nameResults.heading)
-        assertNull(SegmentBrowseSamples.tooWide.heading)
-        assertNull(SegmentBrowseSamples.loaded.selection(UnitSystem.Metric))
-    }
-
-    @Test
-    fun aRowsLineLeavesTheDistanceToTrailIt() {
-        val ridge = SegmentBrowseSamples.runs.first()
-        assertEquals(SegmentBrowseTexts.details(ridge.row, UnitSystem.Metric), SegmentBrowseTexts.line(ridge, UnitSystem.Metric))
-        assertEquals(
-            ValueParts(AppText.written("0.12"), AppText.named("map_browse_km_away")),
-            SegmentBrowseTexts.awayParts(120, UnitSystem.Metric),
-        )
-    }
-
-    @Test
-    fun eachChipNamesItsFilterAtTheFirstChoiceAndTheChoiceAfter() {
-        val all = SegmentBrowseSamples.loaded
-        assertEquals(AppText.named("segment_browse_chip_sport"), all.sportChipLabel)
-        assertEquals(AppText.named("segment_browse_chip_surface"), all.secondChipLabel)
-        assertFalse(all.sportChipNarrows)
-        assertEquals(
-            AppText.named("map_browse_chip_spoken", AppText.named("segment_browse_chip_sport"), SegmentBrowseTexts.allSports),
-            all.sportChipSpoken,
-        )
-        val paved = SegmentBrowseSamples.paved
-        assertEquals(AppText.named("segment_browse_surface_paved"), paved.secondChipLabel)
-        assertTrue(paved.secondRowNarrows)
-        val snow = SegmentBrowseSamples.skiAndSnowboard
-        assertEquals(SegmentBrowseTexts.sportChip(snow.sport), snow.sportChipLabel)
-        assertTrue(snow.sportChipNarrows)
-        assertEquals(AppText.named("segment_browse_chip_snow"), snow.secondChipLabel)
-        assertEquals(AppText.named("segment_browse_snow_all"), SegmentBrowseTexts.snowChoice(null))
-        assertEquals(AppText.named("segment_browse_snow_nordic"), snow.copy(snow = SnowKind.NORDIC).secondChipLabel)
-    }
-
-    @Test
-    fun everyNameTheSelectionAndChipsChooseHasItsString() {
+    fun everyNameTheSelectionChoosesHasItsString() {
         val units = UnitSystem.Imperial
-        val texts =
-            SegmentBrowseSamples.runs.flatMap { run ->
-                val card = SegmentBrowseTexts.selection(run.row, run.metersAway, units)
-                listOf(card.name, card.line, card.openLabel) + card.shownFigures.flatMap { listOf(it.label, it.value) }
-            } +
-                listOfNotNull(
-                    SegmentBrowseSamples.loaded.sportChipLabel,
-                    SegmentBrowseSamples.loaded.sportChipSpoken,
-                    SegmentBrowseSamples.loaded.secondChipLabel,
-                    SegmentBrowseSamples.loaded.secondChipSpoken,
-                    SegmentBrowseSamples.skiAndSnowboard.secondChipLabel,
-                    SegmentBrowseSamples.loaded.heading,
-                    SegmentBrowseSamples.nameResults.heading,
-                    MapBrowseTexts.clearSelection,
-                    MapBrowseTexts.recenter,
-                    SegmentBrowseTexts.snowChoice(null),
-                    SegmentBrowseTexts.awayParts(120, units).unit,
-                    SegmentBrowseTexts.awayParts(120, UnitSystem.Metric).unit,
-                )
+        val texts = rows.flatMap { row ->
+            val card = SegmentBrowseTexts.selection(row, 120, units)
+            listOf(card.name, card.line, card.openLabel) + card.shownFigures.flatMap { listOf(it.label, it.value) }
+        }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
         val plurals = texts.filterIsInstance<AppText.Plural>().map { it.name }.distinct().filterNot { it in Res.allPluralStringResources }

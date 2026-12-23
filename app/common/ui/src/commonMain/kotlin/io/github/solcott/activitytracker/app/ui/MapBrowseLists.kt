@@ -128,9 +128,9 @@ fun MapBrowseListPosition(browse: MapBrowseState, listState: LazyListState, firs
 }
 
 /**
- * The list a browse screen lays out in [MapBrowseLayout], with its glue: it asks for the location when [browse] wants it, loads the next
- * name page at the end ([onLoadMore], while [results] can), and scrolls to the selected row, found by [resultKey] among the name [results]
- * or by [areaKey] among the [area] rows under their heading lines ([areaCapped]).
+ * The list Explore shows in its sheet or panel, with its glue: it asks for the location when [browse] wants it, loads the next name page at
+ * the end ([onLoadMore], while [results] can), and scrolls to the selected row, found by [resultKey] among the name [results] or by
+ * [areaKey] among the [area] rows under their heading lines ([areaCapped]).
  */
 @Composable
 @Suppress("LongParameterList") // The browse, both lists with how a row is found in each, and the next page.

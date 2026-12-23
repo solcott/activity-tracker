@@ -18,34 +18,20 @@ enum PlaceMark {
     case rapid(String)
     case none
 
-    /// The mark a Kotlin selection names (`BrowseMark`): a rapid's numeral or an amenity's glyph, a place's swatch as a site in a list
-    /// shows it, its site ring, or its line's rating.
+    /// The mark a Kotlin selection names: a rapid's numeral or an amenity's glyph, else its place's (`BrowseMark`).
     init(_ selection: BrowseSelection) {
         if let numeral = selection.rapidNumeral {
             self = .rapid(numeral)
         } else if let glyph = selection.amenityGlyph {
             self = .amenity(glyph)
-        } else if selection.mark is BrowseMark.Summit || selection.mark is BrowseMark.Crag || selection.mark is BrowseMark.Water
-            || selection.mark is BrowseMark.Venue
-        {
-            self.init(site: selection.mark)
         } else {
-            self = selection.isSite ? .site(overhead: selection.isOverhead) : .rating(selection.rating)
+            self.init(selection.mark)
         }
     }
 
-    /// The mark Kotlin gives a segment browse row (`SegmentBrowseTexts.mark`): a section's sea-glass swatch holding the river glyph, else
-    /// its line's rating swatch.
-    init(line mark: BrowseMark) {
-        if let water = mark as? BrowseMark.Water {
-            self = .water(glyph: water.glyph.drawable)
-        } else {
-            self = .rating((mark as? BrowseMark.Line)?.rating)
-        }
-    }
-
-    /// The mark Kotlin gives a site in a list (`SiteBrowseTexts.mark`): a crag's swatch or a dive site's ring.
-    init(site mark: BrowseMark) {
+    /// The mark Kotlin gives a place (`ExploreTexts.mark`): a crag's, summit's, water spot's or venue's swatch (a whitewater section's
+    /// is sea glass holding the river glyph), a dive site's ring, or a line's rating swatch.
+    init(_ mark: BrowseMark) {
         if let crag = mark as? BrowseMark.Crag {
             self = .crag(boulder: crag.boulder)
         } else if let water = mark as? BrowseMark.Water {
@@ -54,14 +40,20 @@ enum PlaceMark {
             self = .venue(glyph: venue.glyph.drawable)
         } else if let summit = mark as? BrowseMark.Summit {
             self = .summit(pass: summit.pass)
+        } else if let site = mark as? BrowseMark.Site {
+            self = .site(overhead: site.overhead)
         } else {
-            self = .site(overhead: (mark as? BrowseMark.Site)?.overhead ?? false)
+            self = .rating((mark as? BrowseMark.Line)?.rating)
         }
     }
 
-    @ViewBuilder var view: some View {
+    var view: some View { view(showsUnrated: false) }
+
+    /// The mark; with [showsUnrated], a list of trails among sites', an unrated trail's is the grey line the map draws it in
+    /// (segments/trail-ratings) rather than nothing.
+    @ViewBuilder func view(showsUnrated: Bool) -> some View {
         switch self {
-        case .rating(let rating): RatingSwatch(rating: rating)
+        case .rating(let rating): RatingSwatch(rating: rating, showsUnrated: showsUnrated)
         // As wide as a summit's swatch, so a dive site's name lines up with a trail's.
         case .site(let overhead):
             Circle()
@@ -122,6 +114,7 @@ struct PlaceRow<Control: View>: View {
     private let value: ValueParts?
     private let opens: (() -> Void)?
     private let control: Control
+    private var showsUnrated = false
 
     init(
         mark: PlaceMark, name: Text, line: Text?, value: ValueParts?, opens: (() -> Void)?, @ViewBuilder control: () -> Control
@@ -136,11 +129,20 @@ struct PlaceRow<Control: View>: View {
 
     var body: some View {
         AppItemRow(name, lines: line.map { [$0] } ?? [], opens: opens) {
-            mark.view
+            // A line's swatch is narrower than a site's: among sites' it takes their width, so the names line up.
+            mark.view(showsUnrated: showsUnrated).frame(minWidth: showsUnrated ? 22 : nil)
         } trailing: {
             control
         }
         .figure(value.map { AppItemFigure(value: Text($0.value), caption: Text($0.unit)) })
+    }
+
+    /// This row in a list of trails among sites, where every row leads with a mark (Explore): an unrated trail's grey line shows, and
+    /// every mark takes a site's width.
+    func amongSites() -> Self {
+        var row = self
+        row.showsUnrated = true
+        return row
     }
 }
 

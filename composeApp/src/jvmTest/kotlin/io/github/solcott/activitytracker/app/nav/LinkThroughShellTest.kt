@@ -5,12 +5,12 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.navigation.NavStackList
 import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.explore.ExploreScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.links.AppLinks
 import io.github.solcott.activitytracker.app.links.LinkOpener
 import io.github.solcott.activitytracker.app.links.LinkRequest
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
-import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
@@ -43,14 +43,14 @@ class LinkThroughShellTest {
 
     @Test
     fun anOwnSettingsPageOpensOnYouAndTheTabBeforeKeepsItsPlace() = runTest {
-        selectTab(backStack, navigator, viewer, TopLevelDestination.Search, toRoot = true)
+        selectTab(backStack, navigator, viewer, TopLevelDestination.Explore, toRoot = true)
         navigator.goTo(SegmentScreen(segment))
 
         open("/settings/training-zones/history")
 
         assertEquals(listOf(ProfileScreen(viewer), SettingsScreen, TrainingZonesScreen, ThresholdHistoryScreen), screens)
-        selectTab(backStack, navigator, viewer, TopLevelDestination.Search, toRoot = true)
-        assertEquals(listOf(AthleteSearchScreen, SegmentScreen(segment)), screens, "Search kept its segment")
+        selectTab(backStack, navigator, viewer, TopLevelDestination.Explore, toRoot = true)
+        assertEquals(listOf(ExploreScreen, SegmentScreen(segment)), screens, "Explore kept its segment")
     }
 
     @Test

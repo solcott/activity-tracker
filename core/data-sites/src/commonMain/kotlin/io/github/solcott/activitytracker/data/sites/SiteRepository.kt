@@ -94,8 +94,9 @@ class SiteRepository(private val clients: SessionClients) {
     }
 
     /**
-     * The sites whose centre lies in [box] that the viewer may see, following `searchSites` cursors until there are none, or until [cap]
-     * sites or [maxRequests] requests, which marks the result [AreaSites.capped] (sites/site-browse).
+     * The sites of [box]'s kinds (every known kind when it names none) whose centre lies in it and that the viewer may see, following
+     * `searchSites` cursors until there are none, or until [cap] sites or [maxRequests] requests, which marks the result [AreaSites.capped]
+     * (places/explore).
      */
     suspend fun areaSites(box: SearchSites.Params, cap: Int = AREA_CAP, maxRequests: Int = AREA_MAX_REQUESTS): Outcome<AreaSites> =
         outcomeOf {
@@ -104,16 +105,16 @@ class SiteRepository(private val clients: SessionClients) {
                     val page =
                         clients.appView.query(
                             SearchSites.method,
-                            box.copy(kinds = box.kinds ?: SHOWN_KINDS, limit = Paging.MAX_LIMIT, cursor = cursor),
+                            box.copy(limit = Paging.MAX_LIMIT, cursor = cursor),
                         )
                     pageOf(page.sites, page.cursor)
                 }
             AreaSites(read.items.take(cap), read.capped)
         }
 
-    /** One page of sites whose current name contains [params]' query, best match first (sites/site-records). */
+    /** One page of sites of [params]' kinds whose current name contains its query, best match first (sites/site-records). */
     suspend fun namesPage(params: SearchSiteNames.Params): Outcome<Page<SiteView, Unit>> = outcomeOf {
-        val output = clients.appView.query(SearchSiteNames.method, params.copy(kinds = params.kinds ?: SHOWN_KINDS))
+        val output = clients.appView.query(SearchSiteNames.method, params)
         Page(output.sites, Unit, output.cursor)
     }
 
@@ -131,11 +132,6 @@ class SiteRepository(private val clients: SessionClients) {
      */
     suspend fun check(lat: Int, lng: Int, kind: String = SiteKind.DIVE): CheckSite.Output =
         clients.appView.procedure(CheckSite.method, CheckSite.Input(kind, lat = lat, lng = lng))
-
-    companion object {
-        /** The kinds browse and name search show by default; a screen that offers another kind asks for it (sites/site-kinds). */
-        val SHOWN_KINDS: List<String> = listOf(SiteKind.DIVE)
-    }
 }
 
 /** The sites in an area, and whether there were more than [SiteRepository.areaSites] read. */

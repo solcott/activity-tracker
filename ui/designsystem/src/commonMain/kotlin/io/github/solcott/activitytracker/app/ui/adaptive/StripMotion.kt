@@ -15,6 +15,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.github.solcott.activitytracker.app.ui.reducesMotion
 
@@ -29,11 +30,17 @@ import io.github.solcott.activitytracker.app.ui.reducesMotion
 object StripMotion {
     private val spring: FiniteAnimationSpec<IntSize> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    private val slideSpring: FiniteAnimationSpec<IntOffset> =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
     private val turnSpring: AnimationSpec<Float> = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 
     /** The body's size as it grows and folds. */
     val size: FiniteAnimationSpec<IntSize>
         @Composable @ReadOnlyComposable get() = if (reducesMotion()) snap() else spring
+
+    /** A card sliding in or out over a map (places/explore). */
+    val slide: FiniteAnimationSpec<IntOffset>
+        @Composable @ReadOnlyComposable get() = if (reducesMotion()) snap() else slideSpring
 
     /** The chevron's turn. */
     val turn: AnimationSpec<Float>

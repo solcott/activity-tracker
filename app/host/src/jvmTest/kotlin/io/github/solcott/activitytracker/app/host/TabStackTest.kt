@@ -53,7 +53,7 @@ class TabStackTest {
 
     @Test
     fun goingToAScreenPutsItOnTopOfThisStackOnly() {
-        val search = TabStack(TopLevelDestination.Search, TestScreen("search"), presenters, keys)
+        val search = TabStack(TopLevelDestination.Explore, TestScreen("search"), presenters, keys)
 
         assertTrue(stack.goTo(activity))
 

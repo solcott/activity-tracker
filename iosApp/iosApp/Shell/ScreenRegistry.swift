@@ -122,8 +122,11 @@ extension ScreenRegistry {
         // The feed (ios-native-feed), the Feed tab's root, with the native filter bar, activity, import and post cards.
         registry.register(FeedScreen.self, FeedState.self) { state in FeedPage(state: state) }
 
-        // Search (ios-native-search): the Search tab's root, with the shared segment browse embedded in Segments mode, and the choice
-        // after leaving on another device, shown in place of the app.
+        // Explore (places/explore), the Explore tab's root.
+        registry.register(ExploreScreen.self, ExploreState.self) { state in ExploreView(state: state) }
+
+        // Find athletes (ios-native-search), opened from Feed and You, and the choice after leaving on another device, shown in place of
+        // the app.
         registry.register(AthleteSearchScreen.self, AthleteSearchState.self) { state in AthleteSearchView(state: state) }
         registry.register(BlueskySuggestionsScreen.self, BlueskySuggestionsState.self) { state in BlueskySuggestionsView(state: state) }
         registry.register(OnboardingScreen.self, OnboardingState.self) { state in OnboardingView(state: state) }
@@ -136,17 +139,10 @@ extension ScreenRegistry {
         registry.register(CreateRouteScreen.self, CreateRouteState.self) { state in CreateRouteView(state: state) }
         registry.register(ClimbingPyramidScreen.self, ClimbingPyramidState.self) { state in ClimbingPyramidView(state: state) }
 
-        // The interactive maps (ios-native-interactive-maps): a segment's enlarged map, segment and dive site browse (which the Search tab
-        // embeds, and which draw natively too if anything pushes them), and accepting an invite.
+        // The interactive maps (ios-native-interactive-maps): a segment's enlarged map, the Trail page and accepting an invite.
         registry.register(SegmentMapScreen.self, SegmentMapState.self) { state in SegmentMapView(state: state) }
         registry.register(PathScreen.self, PathState.self) { state in PathPage(state: state) }
         registry.register(SharedPathScreen.self, PathState.self) { state in PathPage(state: state) }
-        registry.register(SegmentBrowseScreen.self, SegmentBrowseState.self) { state in
-            SegmentBrowseView(state: state, memory: SegmentsMapMemory())
-        }
-        registry.register(SiteBrowseScreen.self, SiteBrowseState.self) { state in
-            SiteBrowseView(state: state, memory: SegmentsMapMemory())
-        }
         registry.register(AcceptInviteScreen.self, AcceptInviteState.self) { state in AcceptInviteView(state: state) }
 
         // The segment page (ios-native-charts), with the native chart, map and names.

@@ -5,12 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
+import io.github.solcott.activitytracker.app.explore.ExploreSamples
+import io.github.solcott.activitytracker.app.explore.ExploreState
+import io.github.solcott.activitytracker.app.explore.ExploreUi
 import io.github.solcott.activitytracker.app.segment.PathSamples
 import io.github.solcott.activitytracker.app.segment.PathState
 import io.github.solcott.activitytracker.app.segment.PathUi
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseState
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseUi
 import io.github.solcott.activitytracker.app.segment.SegmentSamples
 import io.github.solcott.activitytracker.app.segment.SegmentUi
 import io.github.solcott.activitytracker.app.ui.PlaceSignView
@@ -18,7 +18,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 
 /*
  * Whitewater sections (segments/whitewater-sections), in US units as Westwater Canyon's samples are written: the section's page in each of
- * its flow states, a river segment's page and browse's section rows, rapid marks and pinned rapid, on a tall phone and an expanded window,
+ * its flow states, a river segment's page and Explore's section rows, rapid marks and chosen rapid, on a tall phone and an expanded window,
  * light and dark.
  */
 
@@ -41,28 +41,16 @@ private fun RiverSegment() {
 }
 
 /**
- * Browse under Paddle: the section's row and pinned card, then zoomed in on the canyon with Skull's "IV" and the portage, then Skull
- * pinned.
+ * Explore under Paddle: the section's row and its card, then zoomed in on the canyon with Skull's "IV" and the portage, then Skull chosen.
  */
 @PreviewTest
 @PreviewAmenityPageSizes
 @Composable
-private fun BrowseSections(@PreviewParameter(BrowseSectionStates::class) state: SegmentBrowseState) {
-    ScreenPreview(units = UnitSystem.Imperial) { SegmentBrowseUi(state) }
+private fun ExploreSections(@PreviewParameter(ExploreSectionStates::class) state: ExploreState) {
+    ScreenPreview(units = UnitSystem.Imperial) { ExploreUi(state) }
 }
 
-class BrowseSectionStates :
-    OtherSamples<SegmentBrowseState>(
-        SegmentBrowseSamples.variants.filterKeys {
-            it in
-                setOf(
-                    SegmentBrowseSamples.SECTIONS,
-                    SegmentBrowseSamples.SECTION_SELECTED,
-                    SegmentBrowseSamples.CANYON_ZOOMED,
-                    SegmentBrowseSamples.CANYON_RAPID_PINNED,
-                )
-        },
-    )
+class ExploreSectionStates : OtherSamples<ExploreState>(ExploreSamples.riverVariants)
 
 /** The water sign's river form: Westwater Canyon's class tile and figures, and the same section closed, light and dark. */
 @PreviewTest

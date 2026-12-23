@@ -2,10 +2,10 @@ package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
+import io.github.solcott.activitytracker.app.explore.ExploreSamples
+import io.github.solcott.activitytracker.app.explore.ExploreUi
 import io.github.solcott.activitytracker.app.segment.PathSamples
 import io.github.solcott.activitytracker.app.segment.PathUi
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseUi
 import io.github.solcott.activitytracker.app.segment.SegmentMapSamples
 import io.github.solcott.activitytracker.app.segment.SegmentMapUi
 import io.github.solcott.activitytracker.app.segment.SegmentSamples
@@ -16,7 +16,7 @@ import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 
 /*
  * Amenities beside places (places/amenities): each page's card at rest and with a row open, on a tall phone (its sheet tall enough to show
- * the card) and an expanded window, light and dark; the browse card pinned; the enlarged segment map's card.
+ * the card) and an expanded window, light and dark; Explore's card pinned; the enlarged segment map's card.
  */
 
 /** The Trail page's "Along the way · 8", folded to five with Show all 8. */
@@ -75,12 +75,12 @@ private fun CragNearby() {
     ScreenPreview { SiteLayout(SiteSamples.cragNearby, sheet = MapSheetDetent.Full) }
 }
 
-/** Trails & roads with the trailhead's car park pinned: its card with Directions and no Open, the area's discs on the map. */
+/** Explore with the trailhead's car park pinned: its card with Directions and no Open, the area's discs on the map. */
 @PreviewTest
 @PreviewAmenityPageSizes
 @Composable
-private fun BrowseAmenityPinned() {
-    ScreenPreview { SegmentBrowseUi(SegmentBrowseSamples.browseAmenityPinned) }
+private fun ExploreAmenityPinned() {
+    ScreenPreview { ExploreUi(ExploreSamples.amenityPinned) }
 }
 
 /** The enlarged segment map with the water tapped: its row, lines and Directions in the card in place of the figures. */

@@ -75,7 +75,7 @@ internal fun desktopCommands(
                 DesktopCommand.ToggleSidebar -> window.sidebarHidden = !window.sidebarHidden
                 DesktopCommand.FocusSearch -> window.searchFocus.requestFocus()
                 DesktopCommand.Feed,
-                DesktopCommand.Search,
+                DesktopCommand.Explore,
                 DesktopCommand.Clubs,
                 DesktopCommand.You -> Unit
             }

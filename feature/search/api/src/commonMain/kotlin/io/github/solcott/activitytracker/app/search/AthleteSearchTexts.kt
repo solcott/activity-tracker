@@ -4,27 +4,10 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 
-/** What the Search tab says that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text). */
+/** What Find athletes says that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text). */
 object AthleteSearchTexts {
-    /** The tab's title: finding athletes, or the tab's own name while it browses segments or dive sites. */
-    fun title(mode: SearchMode): AppText =
-        AppText.named(
-            when (mode) {
-                SearchMode.Athletes -> "search_title"
-                SearchMode.Segments,
-                SearchMode.DiveSites -> "search_tab_title"
-            },
-        )
-
-    /** A mode's name in the switch between them. */
-    fun mode(mode: SearchMode): AppText =
-        AppText.named(
-            when (mode) {
-                SearchMode.Athletes -> "search_mode_athletes"
-                SearchMode.Segments -> "search_mode_segments"
-                SearchMode.DiveSites -> "search_mode_dive_sites"
-            },
-        )
+    /** The page's title, and what every way to it is called: "Find athletes". */
+    val title: AppText = AppText.named("search_title")
 
     /** What to type, while nothing is typed and there are no recent searches; null once there is a query, or while Recent shows. */
     fun prompt(state: AthleteSearchState): AppText? = if (state.beforeTyping && !state.showsRecent) AppText.named("search_prompt") else null

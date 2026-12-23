@@ -12,9 +12,7 @@ import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 
-/**
- * Rating colours on the Trail page and browse (segments/trail-ratings): the map's legend, and each rated row's swatch read by its level.
- */
+/** Rating colours on the Trail page (segments/trail-ratings): the map's legend, and each rated row's swatch read by its level. */
 @OptIn(ExperimentalTestApi::class)
 class TrailRatingUiTest {
     @Test
@@ -26,15 +24,6 @@ class TrailRatingUiTest {
         onNode(hasAnyAncestor(hasTestTag(TestTags.TRAIL_RATING_LEGEND)) and hasText("Intermediate"), useUnmergedTree = true).assertExists()
         onNode(hasClickAction() and hasText("Ann's") and hasContentDescription("Easy")).assertExists()
         onNode(hasClickAction() and hasText("Ann's: Lupine Hiking → Potato Hill") and hasContentDescription("Intermediate")).assertExists()
-    }
-
-    @Test
-    fun browseRowsShowTheirLevelAndTheMapHasNoLegend() = runComposeUiTest {
-        setContent { AppPreview { SegmentBrowseUi(SegmentBrowseSamples.loaded) } }
-        onNode(hasClickAction() and hasText("Ridge Trail") and hasContentDescription("Intermediate")).assertExists()
-        onNode(hasClickAction() and hasText("Pine St") and hasContentDescription("Easiest")).assertExists()
-        // Each row's swatch carries the level, so browse's map has no legend (segments/segment-browse).
-        onNodeWithTag(TestTags.TRAIL_RATING_LEGEND, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

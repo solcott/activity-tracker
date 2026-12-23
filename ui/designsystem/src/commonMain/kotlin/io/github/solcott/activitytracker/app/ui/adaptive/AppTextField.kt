@@ -8,12 +8,14 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -27,7 +29,8 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
 /**
  * A text field over a [TextFieldState]. It is an outlined field with a floating [label]. A [placeholder] always shows in an empty field,
  * with the [label] floating above it. A [warning] (a reserved name) shows in [supportingText]'s place in the warning tone, muted text after
- * the warning glyph (DESIGN.md "The Semantic Colours Only Rule"), never the error colour, and an error's text wins over it.
+ * the warning glyph (DESIGN.md "The Semantic Colours Only Rule"), never the error colour, and an error's text wins over it. [borderless]
+ * leaves the outline to the surface it sits on, which then shows its focus.
  *
  * Tab and Shift+Tab always move focus on (ui/accessibility), even in a field of several lines, which would otherwise take Tab as a
  * character (a filtered field drops it, and focus never leaves).
@@ -49,6 +52,7 @@ fun AppTextField(
     onKeyboardAction: KeyboardActionHandler? = null,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
     inputTransformation: InputTransformation? = null,
+    borderless: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
@@ -85,5 +89,11 @@ fun AppTextField(
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
         inputTransformation = inputTransformation,
+        colors =
+            if (borderless) {
+                OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent)
+            } else {
+                OutlinedTextFieldDefaults.colors()
+            },
     )
 }

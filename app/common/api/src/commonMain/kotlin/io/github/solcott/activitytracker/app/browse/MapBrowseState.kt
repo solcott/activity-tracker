@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.amenity.AmenityMark
 import io.github.solcott.activitytracker.app.amenity.AmenityRow
 import io.github.solcott.activitytracker.app.amenity.AmenityTexts
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -51,9 +52,9 @@ enum class BrowseList {
 }
 
 /**
- * What a map browse screen (segments/segment-browse, sites/site-browse) shows of its map and name search, whatever it lists: the search
- * box, the name search's scope, the map's area and lines, where browsing started, the item tapped on the map and where the map should move.
- * A sub-state of the screen's state with its own sink, which the presenter's `MapBrowse` fills.
+ * What Explore (places/explore) shows of its map and name search, whatever it lists: the search box, the name search's scope, the map's
+ * area and lines, where browsing started, the item tapped on the map and where the map should move. A sub-state of the screen's state with
+ * its own sink, which the presenter's `MapBrowse` fills.
  */
 @Immutable
 data class MapBrowseState(
@@ -61,7 +62,7 @@ data class MapBrowseState(
     val query: TextFieldState,
     /** Where a name search looks; only offered while [hasArea]. */
     val scope: NameScope = NameScope.ThisArea,
-    /** Whether a map reported an area. Never on web, so there a name search always looks everywhere. */
+    /** Whether a map reported an area; until one has, a name search looks everywhere. */
     val hasArea: Boolean = false,
     /** The map shows more than is searched over, so nothing is listed until the athlete zooms in. */
     val tooWide: Boolean = false,
@@ -69,6 +70,8 @@ data class MapBrowseState(
     val start: BrowseStart = BrowseStart.Locating,
     /** The lines the map draws: the area's items, or the name results. */
     val mapLines: ImmutableList<MapSegmentLine> = persistentListOf(),
+    /** The marks the map draws at its places that have one, a site's kind on its swatch; the [selected] one always shows. */
+    val placeMarks: ImmutableList<MapPlaceMark> = persistentListOf(),
     /** The item tapped on the map, or its row on a touch screen, marked in the list. */
     val selected: AtUri? = null,
     /** Where the map should move (a place to open at, or a selected row's line to frame); a new [MapCameraRequest.id] moves it once. */
@@ -135,6 +138,10 @@ data class MapBrowseState(
     val shownAmenityMarks: List<AmenityMark>
         get() = amenityMarks.toList()
 
+    /** [placeMarks] as a list Swift reads. */
+    val shownPlaceMarks: List<MapPlaceMark>
+        get() = placeMarks.toList()
+
     /** The amenity pinned, or null with none. */
     val pinnedAmenity: AmenityRow?
         get() = selectedAmenity?.let { id -> amenities.firstOrNull { it.id == id } }
@@ -153,6 +160,9 @@ data class MapBrowseState(
     /** [segmentsMap] with [hovered], the line under the pointer in a row or on the map (a UI's own state), highlighted too. */
     fun segmentsMap(hovered: String?): SegmentsMap = SegmentsMap.of(mapLines, selected?.value, hovered)
 }
+
+/** A place's [mark] on the map at [point] (places/explore), chosen by its [uri] as its line is. */
+@Immutable data class MapPlaceMark(val uri: String, val point: GeoPoint, val mark: BrowseMark)
 
 /** What a map browse screen's map and search controls change, which `MapBrowse` handles alone. */
 sealed interface MapBrowseEvent {

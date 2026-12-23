@@ -308,12 +308,11 @@ fun FeedPresenter(
                 if (query.isNotEmpty()) {
                     searchHandoff.handOff(query)
                     side.state.find.clearText()
-                    // The Search tab, as the shell's tab switch opens it: its stack kept, the feed's saved.
-                    navigator.resetRoot(AthleteSearchScreen, Navigator.StateOptions(save = true, restore = true))
+                    navigator.goTo(AthleteSearchScreen)
                 }
             }
 
-            FeedEvent.OpenFind -> navigator.resetRoot(AthleteSearchScreen, Navigator.StateOptions(save = true, restore = true))
+            FeedEvent.OpenFind -> navigator.goTo(AthleteSearchScreen)
 
             is FeedEvent.OpenEvent -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
 

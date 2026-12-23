@@ -42,8 +42,8 @@ import io.github.solcott.activitytracker.composeApp.resources.desktop_zoom
 import io.github.solcott.activitytracker.composeApp.resources.desktop_zoom_in
 import io.github.solcott.activitytracker.composeApp.resources.desktop_zoom_out
 import io.github.solcott.activitytracker.composeApp.resources.nav_clubs
+import io.github.solcott.activitytracker.composeApp.resources.nav_explore
 import io.github.solcott.activitytracker.composeApp.resources.nav_feed
-import io.github.solcott.activitytracker.composeApp.resources.nav_search
 import io.github.solcott.activitytracker.composeApp.resources.nav_you
 import java.awt.Window as AwtWindow
 import java.awt.event.KeyEvent
@@ -97,7 +97,7 @@ fun FrameWindowScope.AppMenuBar(desktop: DesktopWindow, state: WindowState, zoom
         }
         Menu(stringResource(Res.string.desktop_menu_view)) {
             Command(Res.string.nav_feed, DesktopCommand.Feed, shortcut(Key.One, mac))
-            Command(Res.string.nav_search, DesktopCommand.Search, shortcut(Key.Two, mac))
+            Command(Res.string.nav_explore, DesktopCommand.Explore, shortcut(Key.Two, mac))
             Command(Res.string.nav_clubs, DesktopCommand.Clubs, shortcut(Key.Three, mac))
             Command(Res.string.nav_you, DesktopCommand.You, shortcut(Key.Four, mac))
             Separator()

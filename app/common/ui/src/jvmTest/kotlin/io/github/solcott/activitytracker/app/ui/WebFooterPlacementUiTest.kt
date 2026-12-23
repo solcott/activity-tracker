@@ -181,19 +181,6 @@ class WebFooterPlacementUiTest {
     }
 
     @Test
-    fun aFullWindowMapShowsNoFooter() = runComposeUiTest {
-        framed {
-            MapBrowseLayout(
-                header = {},
-                map = { Box(it) },
-                rows = { ReadableScrollColumn(PaddingValues(), it) { Text("A site") } },
-            )
-        }
-        onNodeWithText("A site").assertExists()
-        onNodeWithText(FOOTER).assertDoesNotExist()
-    }
-
-    @Test
     fun aMapSheetPageShowsNoFooter() = runComposeUiTest {
         framed { MapSheetLayout(map = {}, sheet = { ListScreen(title = "Nearby", onBack = {}) { item { Text("A site") } } }) }
         onNodeWithText("A site").assertExists()

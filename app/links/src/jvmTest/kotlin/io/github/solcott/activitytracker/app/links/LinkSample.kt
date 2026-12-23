@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
+import io.github.solcott.activitytracker.app.explore.ExploreScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.feed.ImportBatchScreen
 import io.github.solcott.activitytracker.app.gear.EditGearCollectionScreen
@@ -105,6 +106,7 @@ private const val DIVE_SITE = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3kold"
 val linkSamples: Map<String, LinkSample> =
     listOf(
             LinkSample(FeedScreen, "/"),
+            LinkSample(ExploreScreen, "/explore"),
             LinkSample(AthleteSearchScreen, "/search"),
             LinkSample(BlueskySuggestionsScreen, "/search/bluesky"),
             LinkSample(ClubsHomeScreen, "/clubs"),

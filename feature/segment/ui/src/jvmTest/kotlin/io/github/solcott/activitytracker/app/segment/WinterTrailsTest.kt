@@ -1,8 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.browse.PlaceLineEnd
@@ -47,31 +45,13 @@ class WinterTrailsTest {
     }
 
     @Test
-    fun theSnowChipsReadSnowAndSnowType() {
-        val snow = SegmentBrowseSamples.skiAndSnowboard
-        assertEquals(AppText.named("segment_browse_sport_snow"), snow.sportChipLabel)
-        assertTrue(snow.sportChipNarrows)
-        assertEquals(AppText.named("segment_browse_chip_snow"), snow.secondChipLabel)
-        assertFalse(snow.secondRowNarrows)
-        assertEquals(
-            AppText.named("map_browse_chip_spoken", AppText.named("segment_browse_chip_snow"), AppText.named("segment_browse_snow_all")),
-            snow.secondChipSpoken,
-        )
-        assertEquals(AppText.named("segment_browse_snow_sled"), snow.copy(snow = SnowKind.SLED).secondChipLabel)
-        assertEquals(SegmentTexts.sportGroup(SegmentSportGroup.SNOWMOBILE), SegmentBrowseSamples.snowmobile.sportChipLabel)
-        assertNull(SegmentBrowseSamples.snowmobile.secondChipLabel)
-    }
-
-    @Test
     fun onlyRowsOpenInWinterAloneSaySo() {
-        val rows = SegmentBrowseSamples.winterValley.area.data.rows.associate { SegmentBrowseTexts.name(it.row) to it.row }
-        val corridor = rows.getValue(AppText.written("Corridor 7"))
-        assertEquals(winter, SegmentBrowseTexts.lineEnd(corridor))
-        assertNull(SegmentBrowseTexts.lineEnd(rows.getValue(AppText.written("Beaver Creek Trail"))), "a summer trail isn't marked")
-        assertEquals(winter, SegmentBrowseTexts.lineEnd(rows.getValue(AppText.written("Moose Meadow"))))
-        val sled = SegmentBrowseSamples.skiAndSnowboard.area.data.rows.last().row
+        assertEquals(winter, SegmentBrowseTexts.lineEnd(BrowseRow.Path(BrowseRowSamples.corridor7)))
+        assertNull(SegmentBrowseTexts.lineEnd(BrowseRow.Path(BrowseRowSamples.beaverCreek)), "a summer trail isn't marked")
+        assertEquals(winter, SegmentBrowseTexts.lineEnd(BrowseRow.Path(BrowseRowSamples.mooseMeadow)))
+        val sled = BrowseRow.Group(BrowseRowSamples.alone(BrowseRowSamples.sledRun))
         assertEquals(winter, SegmentBrowseTexts.lineEnd(sled), "a segment group whose every member is winter-only")
-        assertTrue(SegmentBrowseSamples.loaded.area.data.rows.none { SegmentBrowseTexts.winterOnly(it.row) })
+        assertFalse(SegmentBrowseTexts.winterOnly(BrowseRowSamples.annsRow))
     }
 
     @Test
@@ -81,11 +61,11 @@ class WinterTrailsTest {
                 AppText.dotted(AppText.named("path_kind_trail"), SegmentTexts.sportGroup(SegmentSportGroup.HIKE)),
                 AppText.named("trail_use_snowshoe"),
             ),
-            PathTexts.signKicker(SegmentBrowseSamples.mooseMeadow),
+            PathTexts.signKicker(BrowseRowSamples.mooseMeadow),
         )
         assertEquals(
             AppText.dotted(AppText.named("path_kind_trail"), SegmentTexts.sportGroup(SegmentSportGroup.HIKE)),
-            PathTexts.signKicker(SegmentBrowseSamples.mooseMeadow.copy(trail = null)),
+            PathTexts.signKicker(BrowseRowSamples.mooseMeadow.copy(trail = null)),
         )
     }
 
@@ -146,14 +126,5 @@ class WinterTrailsTest {
         onNodeWithText("Your efforts").assertDoesNotExist()
         onNodeWithText("Your rides").assertDoesNotExist()
         onNodeWithText("Leaderboard").assertDoesNotExist()
-    }
-
-    @Test
-    fun aWinterOnlyRowEndsWithWinterOnly() = runComposeUiTest {
-        setContent { AppPreview { SegmentBrowseUi(SegmentBrowseSamples.winterValley) } }
-        // Read as a screen reader gets each row (merged): the line ends "❄ Winter only" once; the drawn end piece says nothing again.
-        onAllNodesWithText("Winter only", substring = true).assertCountEquals(2)
-        onAllNodesWithText("❄ Winter only", substring = true).assertCountEquals(2)
-        onNodeWithText("Beaver Creek Trail").assertExists()
     }
 }

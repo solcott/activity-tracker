@@ -44,6 +44,8 @@ import io.github.solcott.activitytracker.app.detail.CombinePickerSamples
 import io.github.solcott.activitytracker.app.detail.CombinePickerUi
 import io.github.solcott.activitytracker.app.edit.EditActivitySamples
 import io.github.solcott.activitytracker.app.edit.EditActivityUi
+import io.github.solcott.activitytracker.app.explore.ExploreSamples
+import io.github.solcott.activitytracker.app.explore.ExploreUi
 import io.github.solcott.activitytracker.app.feed.FeedSamples
 import io.github.solcott.activitytracker.app.feed.FeedUi
 import io.github.solcott.activitytracker.app.feed.ImportBatchSamples
@@ -108,8 +110,6 @@ import io.github.solcott.activitytracker.app.segment.CreateSegmentSamples
 import io.github.solcott.activitytracker.app.segment.CreateSegmentUi
 import io.github.solcott.activitytracker.app.segment.PathSamples
 import io.github.solcott.activitytracker.app.segment.PathUi
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseUi
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardSamples
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardUi
 import io.github.solcott.activitytracker.app.segment.SegmentMapSamples
@@ -149,8 +149,6 @@ import io.github.solcott.activitytracker.app.site.CreateSiteSamples
 import io.github.solcott.activitytracker.app.site.CreateSiteUi
 import io.github.solcott.activitytracker.app.site.RouteSamples
 import io.github.solcott.activitytracker.app.site.RouteUi
-import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
-import io.github.solcott.activitytracker.app.site.SiteBrowseUi
 import io.github.solcott.activitytracker.app.site.SiteRegularsSamples
 import io.github.solcott.activitytracker.app.site.SiteRegularsUi
 import io.github.solcott.activitytracker.app.site.SiteSamples
@@ -205,11 +203,10 @@ class ContentLoadingConformanceTest {
             entry({ SegmentLeaderboardSamples.all }, "Carol") { SegmentLeaderboardUi(it) },
             entry({ SegmentMayorsSamples.all }, "Bob") { SegmentMayorsUi(it) },
             entry({ StarredSegmentsSamples.all }, "Flagstaff Climb") { StarredSegmentsUi(it) },
-            entry({ SegmentBrowseSamples.all }, "Ridge Trail") { SegmentBrowseUi(it) },
+            entry({ ExploreSamples.all }, "Ridge Trail") { ExploreUi(it) },
             entry({ CreateSegmentSamples.all }, null) { CreateSegmentUi(it) },
             entry({ SiteSamples.all }, "Blue Hole") { SiteUi(it) },
             entry({ SiteRegularsSamples.all }, "Bob") { SiteRegularsUi(it) },
-            entry({ SiteBrowseSamples.all }, "SS Thistlegorm") { SiteBrowseUi(it) },
             entry({ CreateSiteSamples.all }, null) { CreateSiteUi(it) },
             entry({ RouteSamples.all }, "Return of Chris Snyder") { RouteUi(it) },
             entry({ CragRoutesSamples.all }, "Bathtub Mary") { CragRoutesUi(it) },

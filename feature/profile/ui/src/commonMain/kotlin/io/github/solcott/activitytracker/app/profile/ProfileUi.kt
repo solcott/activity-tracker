@@ -336,8 +336,8 @@ private fun LazyListScope.postsSection(state: ProfileState, motion: ProfileLayou
 }
 
 /**
- * The top bar's actions: Share on every profile (ui/share-link), then Settings on the athlete's own, the block and mute menu on anyone
- * else's, and nothing more on a profile shared with someone who isn't signed in.
+ * The top bar's actions: Share on every profile (ui/share-link), then Find athletes and Settings on the athlete's own, the block and mute
+ * menu on anyone else's, and nothing more on a profile shared with someone who isn't signed in.
  */
 @Composable
 private fun ProfileBarActions(state: ProfileState) {
@@ -345,6 +345,7 @@ private fun ProfileBarActions(state: ProfileState) {
     ShareLinkAction(state.shareLink)
     if (!state.offersMoreMenu) return
     if (state.isSelf) {
+        AppIconButton(AppIcon.FindPeople, ProfileTexts.findAthletes.string(), { state.eventSink(ProfileEvent.OpenFindAthletes) })
         AppIconButton(AppIcon.Settings, ProfileTexts.settings.string(), { state.eventSink(ProfileEvent.OpenSettings) })
     } else if (profile != null) {
         val name = ProfileTexts.name(profile).string()

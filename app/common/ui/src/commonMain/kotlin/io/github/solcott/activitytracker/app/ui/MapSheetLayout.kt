@@ -1,6 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -9,17 +9,17 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -51,6 +52,7 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShowsFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.map_sheet_handle
 import kotlin.math.roundToInt
@@ -113,6 +116,10 @@ fun rememberMapSheetState(initial: MapSheetDetent = MapSheetDetent.Middle): MapS
  * A live capture screen (DESIGN.md "Live capture") sets its own heights: [peekHeight] for the lowest and [middleHeight] for the middle
  * (else half the space), and [bottom], its controls, drawn over the sheet at the bottom of the space so they stay under the thumb at every
  * height.
+ *
+ * Explore (places/explore) keeps [top], its search and chips over the map, clear of the sheet even at full height, and has a [card], which
+ * takes the sheet in the list's place while it's shown: the sheet slides away and one as tall as the card rests at the bottom, pulled down
+ * to close it. The list's sheet comes back where it was.
  */
 @OptIn(ExperimentalMaterial3Api::class) // BottomSheetDefaults: the standard sheet's shape, colour and elevation.
 @Composable
@@ -126,7 +133,10 @@ fun MapSheetLayout(
     bottom: (@Composable () -> Unit)? = null,
     head: (@Composable () -> Unit)? = null,
     grabberColor: Color? = null,
+    top: Dp = 0.dp,
+    card: MapSheetCard = MapSheetCard.None,
 ) {
+    val cardShown = card.shown
     // A full-window map: no site footer under it (ui/web-shell).
     CompositionLocalProvider(LocalShowsFooter provides false) {
         val draggable = state.draggable
@@ -139,12 +149,14 @@ fun MapSheetLayout(
         BoxWithConstraints(modifier.fillMaxSize()) {
             val height = with(density) { maxHeight.toPx() }
             val peek = peekPx(peekHeight, headHeight.takeIf { head != null && it > 0 }, density).coerceAtMost(height)
+            val full = with(density) { top.toPx() }.coerceAtMost(height - peek)
             val middle =
                 middlePx(middleHeight, headHeight.takeIf { head != null && leadBottom > 0 }?.plus(leadBottom), height, peek, density)
+                    .coerceAtLeast(full)
             val anchors =
-                remember(height, peek, middle) {
+                remember(height, peek, middle, full) {
                     DraggableAnchors {
-                        MapSheetDetent.Full at 0f
+                        MapSheetDetent.Full at full
                         MapSheetDetent.Middle at middle
                         MapSheetDetent.Peek at height - peek
                     }
@@ -155,15 +167,16 @@ fun MapSheetLayout(
             map(with(density) { (height - restingTop).toDp() })
             val fling = AnchoredDraggableDefaults.flingBehavior(draggable)
             val connection = remember(draggable, fling) { SheetScrollConnection(draggable, fling) }
+            // How far the sheet has slid away for the card: none while the list shows, whole once the card has taken its place.
+            val away by animateFloatAsState(if (cardShown) 1f else 0f, StripMotion.turn)
             Surface(
-                Modifier.fillMaxSize()
+                Modifier.fillMaxWidth()
+                    .height(maxHeight - with(density) { full.toDp() })
                     .offset {
-                        IntOffset(
-                            0,
-                            draggable.offset.takeUnless { it.isNaN() }?.roundToInt()
-                                ?: anchors.positionOf(draggable.targetValue).roundToInt(),
-                        )
+                        val at = draggable.offset.takeUnless { it.isNaN() } ?: anchors.positionOf(draggable.targetValue)
+                        IntOffset(0, (at + (height - at) * away).roundToInt())
                     }
+                    .outOfReach(cardShown)
                     .nestedScroll(connection)
                     .anchoredDraggable(draggable, Orientation.Vertical, flingBehavior = fling),
                 shape = BottomSheetDefaults.ExpandedShape,
@@ -181,9 +194,9 @@ fun MapSheetLayout(
                     val onLead: (LayoutCoordinates) -> Unit = remember {
                         { lead ->
                             val within = body?.takeIf { it.isAttached && lead.isAttached }
-                            val top = within?.localPositionOf(lead, Offset.Zero)?.y
+                            val leadTop = within?.localPositionOf(lead, Offset.Zero)?.y
                             // A list scrolled away from its top moves the card; the middle keeps the height its top gave.
-                            if (top != null && top >= 0f) leadBottom = (top + lead.size.height).roundToInt()
+                            if (leadTop != null && leadTop >= 0f) leadBottom = (leadTop + lead.size.height).roundToInt()
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { body = it }) {
@@ -191,10 +204,15 @@ fun MapSheetLayout(
                     }
                 }
             }
+            CardSheet(card, Modifier.align(Alignment.BottomCenter))
             bottom?.let { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { it() } }
         }
     }
 }
+
+/** While [hidden], out of sight, this is out of a screen reader's and the keyboard's way too. */
+private fun Modifier.outOfReach(hidden: Boolean): Modifier =
+    if (hidden) focusProperties { canFocus = false }.clearAndSetSemantics {} else this
 
 /**
  * The sheet's top: the grabber alone, or [head] with the grabber in its top margin, telling [onHeadHeight] how tall the head is. A screen
@@ -215,19 +233,13 @@ private fun SheetTop(head: (@Composable () -> Unit)?, grabberColor: Color?, onHe
                     },
                 )
         }
-    val handleBar: @Composable () -> Unit = {
-        Box(
-            Modifier.size(GRABBER_WIDTH, GRABBER_HEIGHT)
-                .background(grabberColor ?: MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.shapes.extraLarge),
-        )
-    }
     if (head == null) {
-        Box(grabber.padding(vertical = GRABBER_PADDING), contentAlignment = Alignment.Center) { handleBar() }
+        Box(grabber.padding(vertical = GRABBER_PADDING), contentAlignment = Alignment.Center) { Grabber(grabberColor) }
     } else {
         // The head under the grabber, which sits in its top margin.
         Box(Modifier.fillMaxWidth().onSizeChanged { onHeadHeight(it.height) }) {
             head()
-            Box(grabber.padding(top = HEAD_GRABBER_TOP), contentAlignment = Alignment.Center) { handleBar() }
+            Box(grabber.padding(top = HEAD_GRABBER_TOP), contentAlignment = Alignment.Center) { Grabber(grabberColor) }
         }
     }
 }
@@ -357,10 +369,6 @@ private const val LIVE_MAP_SHARE = 0.45f
 /** How far down the map the sheet's middle height comes, as a share of the space: half, the map above and the list below. */
 private const val MIDDLE_SHARE = 0.5f
 
-// Material's bottom sheet drag handle (BottomSheetDefaults.DragHandle), drawn here so the handle keeps this sheet's own description and
-// action rather than Material's.
-private val GRABBER_WIDTH = 32.dp
-private val GRABBER_HEIGHT = 4.dp
 private val GRABBER_PADDING = 22.dp
 
 /** How far below the sheet's top edge the grabber sits over a [MapSheetLayout]'s head, in the top margin it leaves for it. */

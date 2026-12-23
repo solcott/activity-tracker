@@ -45,8 +45,8 @@ object PathSamples {
     /** Ann's two segment groups, its ride segments rated (segments/trail-ratings): the whole line Easy, the stretch Intermediate. */
     private val groups =
         persistentListOf(
-            SegmentGroupRow.groupOf(SegmentBrowseSamples.annsWhole.rated(imba = 1)),
-            SegmentGroupRow.groupOf(SegmentBrowseSamples.annsStretch.rated(imba = 2)),
+            SegmentGroupRow.groupOf(BrowseRowSamples.annsWhole.rated(imba = 1)),
+            SegmentGroupRow.groupOf(BrowseRowSamples.annsStretch.rated(imba = 2)),
         )
 
     private fun List<SegmentView>.rated(imba: Int) = map {
@@ -73,7 +73,7 @@ object PathSamples {
             ),
         )
 
-    private val content = PathContent(SegmentBrowseSamples.annsTrail, groups, SegmentCredit.OpenStreetMap("ODbL-1.0"), leaders = leaders)
+    private val content = PathContent(BrowseRowSamples.annsTrail, groups, SegmentCredit.OpenStreetMap("ODbL-1.0"), leaders = leaders)
 
     private fun page(
         content: io.github.solcott.uistate.ContentState<PathContent>,
@@ -183,7 +183,7 @@ object PathSamples {
     val media: PathState
         get() {
             val path =
-                SegmentBrowseSamples.annsTrail.copy(
+                BrowseRowSamples.annsTrail.copy(
                     description =
                         OfficialTextView(
                             "A rolling loop through scrub oak above the valley, with views of the Wasatch from its high point. " +
@@ -251,7 +251,7 @@ object PathSamples {
                                 GetPath.SegmentSpan(groups[1].shown.uri, piece = 0, startMeters = 3_100, endMeters = 5_200),
                             ),
                     ),
-                    SegmentBrowseSamples.annsTrail.lines,
+                    BrowseRowSamples.annsTrail.lines,
                 ),
             )
         }
@@ -289,8 +289,8 @@ object PathSamples {
                         groups =
                             persistentListOf(
                                 SegmentGroupRow.groupOf(
-                                    SegmentBrowseSamples.clarksFoot +
-                                        SegmentBrowseSamples.clarksRide.copy(group = SegmentBrowseSamples.clarksFoot.first().uri),
+                                    BrowseRowSamples.clarksFoot +
+                                        BrowseRowSamples.clarksRide.copy(group = BrowseRowSamples.clarksFoot.first().uri),
                                 ),
                             ),
                     ),
@@ -376,11 +376,11 @@ object PathSamples {
 
     /** Ann's with Trail details (segments/trail-attributes): every scale its data holds, the hiking grade too, under its credit. */
     val trail: PathState
-        get() = page(ContentStates.loaded(content.copy(path = SegmentBrowseSamples.annsTrail.copy(trail = fakeTrailAttributes()))))
+        get() = page(ContentStates.loaded(content.copy(path = BrowseRowSamples.annsTrail.copy(trail = fakeTrailAttributes()))))
 
     /** Moose Meadow, a snowshoe-only loop (segments/path-page): its kicker ends "Snowshoe route" and its folded details say Winter only. */
     val snowshoe: PathState
-        get() = page(ContentStates.loaded(content.copy(path = SegmentBrowseSamples.mooseMeadow)))
+        get() = page(ContentStates.loaded(content.copy(path = BrowseRowSamples.mooseMeadow)))
 
     /** [snowshoe] with its Trail details unfolded: the Access & season card reads "Snowshoe route" and "Winter only". */
     val snowshoeExpanded: PathState

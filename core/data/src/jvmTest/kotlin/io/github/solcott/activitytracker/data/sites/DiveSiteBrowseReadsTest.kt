@@ -27,7 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
-/** The reads dive site browse makes (sites/site-browse): every page of an area, capped, and a page of name results. */
+/** The reads Explore makes of sites (sites/site-browse): every page of an area, capped, and a page of name results. */
 class DiveSiteBrowseReadsTest {
     private val did = Did("did:plc:alice")
     private val box = SearchSites.Params(minLat = 275_000_000, minLng = 338_000_000, maxLat = 276_000_000, maxLng = 339_000_000)
@@ -105,7 +105,8 @@ class DiveSiteBrowseReadsTest {
     @Test
     fun aNamePageSendsItsParams() = runTest {
         val (_, _, clients) = signedInTestSession(http, did = did)
-        val page = SiteRepository(clients).namesPage(SearchSiteNames.Params(q = "thistle", nearLat = 275_500_000, nearLng = 338_500_000))
+        val params = SearchSiteNames.Params(q = "thistle", nearLat = 275_500_000, nearLng = 338_500_000, kinds = listOf(SiteKind.DIVE))
+        val page = SiteRepository(clients).namesPage(params)
 
         assertEquals(Outcome.Data(Page(listOf(view("9")), Unit, "30"), Origin.Network), page)
         assertEquals(

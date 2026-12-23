@@ -12,23 +12,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
-import com.slack.circuit.foundation.CircuitContent
-import com.slack.circuit.runtime.Navigator
-import com.slack.circuit.runtime.screen.PopResult
-import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.people.PeopleTexts
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
-import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
 import io.github.solcott.activitytracker.app.ui.BlueskyGlimpseCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalClock
@@ -41,7 +32,6 @@ import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -55,7 +45,6 @@ import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.search_label
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlinx.collections.immutable.toPersistentList
 import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(AthleteSearchScreen::class, SessionScope::class)
@@ -70,34 +59,17 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AppTopBar(
-                title = AthleteSearchTexts.title(state.mode).string(),
+                title = AthleteSearchTexts.title.string(),
                 onBack = { state.eventSink(AthleteSearchEvent.Back) },
                 scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            AppSegmentedControl(
-                SearchMode.entries.map { AthleteSearchTexts.mode(it).string() }.toPersistentList(),
-                selected = state.mode.ordinal,
-                onSelect = { state.eventSink(AthleteSearchEvent.ModeChanged(SearchMode.entries[it])) },
-                modifier = Modifier.readableWidth(inset = 16.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            when (state.mode) {
-                SearchMode.Athletes -> Unit
-                SearchMode.Segments -> {
-                    BrowseMode(state, SegmentBrowseScreen, Modifier.fillMaxSize())
-                    return@AppScaffold
-                }
-                SearchMode.DiveSites -> {
-                    BrowseMode(state, SiteBrowseScreen, Modifier.fillMaxSize())
-                    return@AppScaffold
-                }
-            }
             SearchField(
                 state.query,
                 stringResource(Res.string.search_label),
-                // Full width of the readable column, aligned with the mode buttons and the cards; a text field alone keeps its own width.
+                // Full width of the readable column, aligned with the cards; a text field alone keeps its own width.
                 Modifier.readableWidth(inset = 16.dp).padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
                 autoFocus = true,
             )
@@ -139,31 +111,6 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
             }
         }
     }
-}
-
-/**
- * A browse [screen] (segments or dive sites), in place of athlete search. What it opens goes on this tab's back stack, through this
- * screen's presenter, as if it were the tab's own screen.
- */
-@Composable
-private fun BrowseMode(state: AthleteSearchState, screen: Screen, modifier: Modifier = Modifier) {
-    // The sink is a new lambda on each of the tab presenter's recompositions; reading the latest keeps the navigator, and with it the
-    // browse presenter CircuitContent keys on it, the same.
-    val sink by rememberUpdatedState(state.eventSink)
-    val navigator = remember {
-        object : Navigator by Navigator.NoOp {
-            override fun goTo(screen: Screen): Boolean {
-                sink(AthleteSearchEvent.GoTo(screen))
-                return true
-            }
-
-            override fun pop(result: PopResult?): Screen? {
-                sink(AthleteSearchEvent.Back)
-                return null
-            }
-        }
-    }
-    CircuitContent(screen, modifier = modifier, navigator = navigator)
 }
 
 /**
