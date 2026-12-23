@@ -33705,6 +33705,17 @@
         }
       }
     },
+    "onboarding_audience_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change this for any activity, or later in Settings."
+          }
+        }
+      }
+    },
     "onboarding_continue" : {
       "extractionState" : "manual",
       "localizations" : {

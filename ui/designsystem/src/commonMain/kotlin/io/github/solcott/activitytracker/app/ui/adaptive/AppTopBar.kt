@@ -145,6 +145,21 @@ private fun BackOnEscape(back: (() -> Unit)?) {
     )
 }
 
+/**
+ * Android's system Back within a page of several steps: goes to [onBack] (the step before) while [enabled], where a pop of the stack would
+ * leave the page. Elsewhere the bar's own back hears Escape already ([BackOnEscape]).
+ */
+@Composable
+fun StepBack(enabled: Boolean, onBack: () -> Unit) {
+    if (LocalUiPlatform.current != UiPlatform.Android || LocalNavigationEventDispatcherOwner.current == null) return
+    val latest by rememberUpdatedState(onBack)
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = enabled,
+        onBackCompleted = { latest() },
+    )
+}
+
 /** A screen's own bar, on each shell's terms: the web's sky, desktop's large title, Material's top app bar. */
 @Composable
 private fun ScreenTopBar(

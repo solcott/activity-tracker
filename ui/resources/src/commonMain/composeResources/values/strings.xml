@@ -1392,6 +1392,7 @@
     <string name="bluesky_suggestions_empty">None of the people you follow on Bluesky use this app yet.</string>
     <string name="onboarding_notice_title">We started your profile from Bluesky</string>
     <string name="onboarding_notice_line">Change anything you like. Your Bluesky profile stays as it is.</string>
+    <string name="onboarding_audience_line">You can change this for any activity, or later in Settings.</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_profile_bar_title">Your profile here</string>

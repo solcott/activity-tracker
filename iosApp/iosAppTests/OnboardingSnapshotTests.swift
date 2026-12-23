@@ -11,7 +11,7 @@ struct OnboardingSnapshotTests {
     nonisolated private static let samples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let variants = ["welcome", "reading", "welcomeAlone", "bioTooLong", "continuing", "following"]
+    nonisolated private static let variants = ["welcome", "reading", "welcomeAlone", "bioTooLong", "publicOnly", "continuing", "following"]
 
     @Test(arguments: samples + variants)
     func onboarding(sample: String) throws {

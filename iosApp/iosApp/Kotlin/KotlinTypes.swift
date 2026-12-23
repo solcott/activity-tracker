@@ -761,6 +761,7 @@ typealias OnboardingPackage = ExportedKotlinPackages.io.github.solcott.activityt
 typealias OnboardingScreen = OnboardingPackage.OnboardingScreen
 typealias OnboardingState = OnboardingPackage.OnboardingState
 typealias OnboardingEvent = OnboardingPackage.OnboardingEvent
+typealias OnboardingTexts = OnboardingPackage.OnboardingTexts
 typealias BlueskyGlimpse = PeoplePackage.BlueskyGlimpse
 typealias BlueskyGlimpseEvent = PeoplePackage.BlueskyGlimpseEvent
 typealias LeftElsewhereScreen = SettingsPackage.LeftElsewhereScreen

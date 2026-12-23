@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.fixtures.People
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.people.RowFollows
 import io.github.solcott.activitytracker.app.profile.AvatarImage
+import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlinx.collections.immutable.ImmutableList
@@ -27,6 +28,7 @@ object OnboardingSamples {
                 displayName = textFieldStateOf("Alice Example"),
                 description = textFieldStateOf("Trail runner and weekend climber."),
                 avatar = AvatarImage.Saved("https://example.test/alice.jpg"),
+                audience = VisibilityFields(),
                 suggestions = PagedStates.end(suggestions, Unit),
                 follows = follows,
             )
@@ -42,7 +44,10 @@ object OnboardingSamples {
     val all: Map<String, OnboardingState>
         get() = pagedSamples(suggestions, Unit) { people.copy(suggestions = it) }
 
-    /** What [all] doesn't show: Welcome as it loads, alone, too long, saving, and People you know with a follow on the way. */
+    /**
+     * What [all] doesn't show: Welcome as it loads, alone, too long, saving, on a server without private data, and People you know with a
+     * follow on the way.
+     */
     val variants: Map<String, OnboardingState>
         get() =
             mapOf(
@@ -56,6 +61,7 @@ object OnboardingSamples {
                     ),
                 "welcomeAlone" to welcome.copy(suggestions = PagedStates.end(emptyList(), Unit), avatar = null),
                 "bioTooLong" to welcome.copy(description = textFieldStateOf("Trail runner. ".repeat(20))),
+                "publicOnly" to welcome.copy(audience = VisibilityFields(canChoose = false, spacesUnsupported = true)),
                 "continuing" to welcome.copy(continuing = true),
                 "following" to people.copy(follows = follows.copy(pending = persistentSetOf(People.stranger.did))),
             )

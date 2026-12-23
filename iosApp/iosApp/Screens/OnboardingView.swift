@@ -2,8 +2,8 @@ import PhotosUI
 import SwiftUI
 
 /// Onboarding (profile/onboarding), a full-screen flow over the feed: Welcome, the athlete's profile started from their Bluesky one (the
-/// photo, name and bio, under a notice saying so) with Continue and Skip, then People you know, their Bluesky follows who use the app,
-/// each with Follow, and Done. The step count, limits and when Continue is offered are Kotlin's (`OnboardingState`), as the Compose
+/// photo, name and bio, under a notice saying so) and who sees new activities, with Continue and Skip, then People you know, their Bluesky follows who use the app,
+/// each with Follow, and Done, and a back button to Welcome, which has none: Skip is its way out. The step count, limits and when Continue is offered are Kotlin's (`OnboardingState`), as the Compose
 /// screen's are.
 struct OnboardingView: View {
     let state: OnboardingState
@@ -28,6 +28,11 @@ struct OnboardingView: View {
         .navigationTitle(Text(state.onPeople ? .onboardingPeopleTitle : .onboardingWelcome))
         .navigationBarBackButtonHidden()
         .appToolbar {
+            if state.onPeople {
+                ToolbarItem(placement: .topBarLeading) {
+                    AppIconButton(.back, label: .actionBack) { send(OnboardingEvent.Back.shared) }
+                }
+            }
             if let step = state.stepText {
                 ToolbarItem(placement: .topBarTrailing) {
                     Text(step).font(.subheadline).foregroundStyle(.secondary)
@@ -64,6 +69,7 @@ struct OnboardingView: View {
             } header: {
                 SectionHeader(Text(.onboardingProfileBarTitle), help: Text(.onboardingProfileBarLine))
             }
+            if let audience = state.audience { audienceSection(audience) }
         }
         .disabled(!state.loaded || state.continuing)
         .photoPicked($photoItem, with: AvatarPick.avatar) { send(OnboardingEvent.AvatarPicked(jpeg: $0)) }
@@ -74,6 +80,27 @@ struct OnboardingView: View {
                 AppButton(.onboardingContinue) { send(OnboardingEvent.Continue.shared) }
                     .disabled(!state.canContinue)
             }
+        }
+    }
+
+    /// Who new activities start out shown to, all four audiences in view with who each is, so Public is a choice the athlete sees; or,
+    /// when it can't be chosen, why.
+    private func audienceSection(_ audience: VisibilityFields) -> some View {
+        let texts = OnboardingTexts.shared
+        let locked = texts.audienceLocked(audience: audience)
+        return Section {
+            if let locked {
+                Text(locked)
+            } else {
+                ChoiceList(
+                    Text(.settingsDefaultsActivity), options: texts.audienceOptions(audience: audience), selected: audience.activity,
+                    enabled: state.canChooseAudience
+                ) { audience.eventSink(VisibilityEvent.ActivityChanged(visibility: $0)) }
+            }
+        } header: {
+            SectionHeader(Text(.settingsDefaultsActivity))
+        } footer: {
+            if locked == nil { Explanation(texts.audienceExplanation(audience: audience)) }
         }
     }
 

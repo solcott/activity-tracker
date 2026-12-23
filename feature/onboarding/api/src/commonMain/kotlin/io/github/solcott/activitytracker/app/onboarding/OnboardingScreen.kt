@@ -10,6 +10,10 @@ import io.github.solcott.activitytracker.app.profile.AvatarImage
 import io.github.solcott.activitytracker.app.profile.EditProfileLimits
 import io.github.solcott.activitytracker.app.profile.ProfileFieldTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.ExplanationText
+import io.github.solcott.activitytracker.app.visibility.VisibilityFields
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -19,14 +23,14 @@ import io.github.solcott.uistate.pagedStateOf
 import kotlinx.io.bytestring.ByteString
 
 /**
- * A new athlete's first run (profile/onboarding), full screen over the feed: their profile started from their Bluesky one, then the people
- * they follow there who use the app. Opened by the feed, once per account on a device.
+ * A new athlete's first run (profile/onboarding), full screen over the feed: their profile started from their Bluesky one and who sees
+ * their new activities, then the people they follow there who use the app. Opened by the feed, once per account on a device.
  */
 @CircuitSerializable(SessionScope::class) data object OnboardingScreen : Screen
 
 /** Onboarding's two pages. */
 enum class OnboardingStep {
-    /** Welcome: the profile from Bluesky. */
+    /** Welcome: the profile from Bluesky, and who sees new activities. */
     Profile,
 
     /** People you know: Bluesky follows who use the app. */
@@ -42,13 +46,17 @@ data class OnboardingState(
     val description: TextFieldState,
     /** The photo: Bluesky's until the athlete picks or removes one. */
     val avatar: AvatarImage?,
+    /**
+     * Who new activities start out shown to, as chosen so far and sent to its own sink; saved by Continue. Null while the default is read.
+     */
+    val audience: VisibilityFields? = null,
     /** Whether Continue is saving and finding who's next. */
     val continuing: Boolean = false,
     /** Bluesky follows who use the app (graph/bluesky-suggestions), loading while the profile page shows. */
     val suggestions: PagedState<ProfileViewBasic, Unit> = pagedStateOf(),
     /** Each suggestion's Follow button. */
     val follows: RowFollows = RowFollows(),
-    /** Why the last follow failed; the next one clears it. */
+    /** Why the last save or follow failed; the next one clears it. */
     val actionError: UiError? = null,
     val eventSink: (OnboardingEvent) -> Unit = {},
 ) : CircuitUiState {
@@ -78,6 +86,10 @@ data class OnboardingState(
     val canContinue: Boolean
         get() = loaded && !continuing && !nameTooLong && !bioTooLong
 
+    /** Whether the audience can be chosen now: read, a session that can choose, and no save running. */
+    val canChooseAudience: Boolean
+        get() = audience?.canChoose == true && !continuing
+
     /** [description] under a name Swift export keeps: it leaves out a member named `description`. */
     val bio: TextFieldState
         get() = description
@@ -99,11 +111,16 @@ sealed interface OnboardingEvent {
 
     data object RemoveAvatar : OnboardingEvent
 
-    /** Saves the profile through the outbox, then shows People you know when anyone is in it, else ends onboarding. */
+    /**
+     * Saves the profile and a changed audience through the outbox, then shows People you know when anyone is in it, else ends onboarding.
+     */
     data object Continue : OnboardingEvent
 
     /** Ends onboarding from either page; on Welcome it writes nothing. */
     data object Skip : OnboardingEvent
+
+    /** From People you know, back to Welcome. */
+    data object Back : OnboardingEvent
 
     /** Ends onboarding from People you know. */
     data object Done : OnboardingEvent
@@ -120,4 +137,18 @@ sealed interface OnboardingEvent {
 object OnboardingTexts {
     /** "1 of 2". */
     fun step(number: Int, count: Int): AppText = AppText.named("onboarding_step", AppText.whole(number), AppText.whole(count))
+
+    /** The audiences new activities can start out shown to, each with who that is; Public, where the athlete starts, first. */
+    fun audienceOptions(audience: VisibilityFields): List<ChoiceOption> = VisibilityTexts.options(audience.approvesFollowers)
+
+    /**
+     * Under the audiences: that anyone can follow the athlete while Followers is chosen, else that one activity can still be shown to
+     * others and where to change this later.
+     */
+    fun audienceExplanation(audience: VisibilityFields): ExplanationText =
+        VisibilityTexts.followersExplanation(audience.activity, audience.approvesFollowers)
+            ?: ExplanationText(AppText.named("onboarding_audience_line"))
+
+    /** Why the audience can't be chosen, in place of the choices: sign in again, or a server without private data; null when it can. */
+    fun audienceLocked(audience: VisibilityFields): AppText? = if (audience.canChoose) null else VisibilityTexts.lockedNote(audience)
 }

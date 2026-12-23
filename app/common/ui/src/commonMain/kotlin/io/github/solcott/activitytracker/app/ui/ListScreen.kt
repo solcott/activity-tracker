@@ -42,17 +42,17 @@ import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.uistate.ContentState
 
 /**
- * A screen that is one list: an [AppTopBar] with [title], [subtitle], a back button ([onBack]) and [actions], which follows [listState]'s
- * list as it scrolls under it, over [items] in a [ReadableList] column padded [verticalPadding] above and below. [edgeToEdge] rows (people,
- * gear) reach the window's sides on a phone; others keep a 16dp margin. A [sidePane] (a month grid on a wide window) stands 400dp beside
- * the list. A [bottomBar], when given, stays fixed under the list, which leaves room for it, and covers the shell's floating Add; a
- * [header] (a board's choices) stays fixed under the bar, taking the bar's colour while the list is scrolled under them. A paged list asks
- * [onLoadMore] once its end is on screen while [canLoadMore] ([LoadMoreAtEnd]).
+ * A screen that is one list: an [AppTopBar] with [title], [subtitle], a back button ([onBack], none when null) and [actions], which follows
+ * [listState]'s list as it scrolls under it, over [items] in a [ReadableList] column padded [verticalPadding] above and below. [edgeToEdge]
+ * rows (people, gear) reach the window's sides on a phone; others keep a 16dp margin. A [sidePane] (a month grid on a wide window) stands
+ * 400dp beside the list. A [bottomBar], when given, stays fixed under the list, which leaves room for it, and covers the shell's floating
+ * Add; a [header] (a board's choices) stays fixed under the bar, taking the bar's colour while the list is scrolled under them. A paged
+ * list asks [onLoadMore] once its end is on screen while [canLoadMore] ([LoadMoreAtEnd]).
  */
 @Composable
 fun ListScreen(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     subtitle: String? = null,
@@ -95,7 +95,7 @@ private fun ListWithPane(
 @Composable
 fun <T> ListScreen(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     content: ContentState<T>,
     errorKind: UiError.Kind,
     onRetry: () -> Unit,
@@ -135,7 +135,7 @@ fun <T> ListScreen(
 @Composable
 private fun ListScaffold(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     subtitle: String?,
     actions: @Composable RowScope.() -> Unit,
     bottomBar: (@Composable () -> Unit)?,

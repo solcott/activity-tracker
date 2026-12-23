@@ -1,14 +1,24 @@
 package io.github.solcott.activitytracker.app.onboarding
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
+import io.github.solcott.activitytracker.app.visibility.VisibilityFields
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -49,5 +59,26 @@ class OnboardingUiTest {
         onNodeWithText("Fay").assertExists()
         onNode(hasText("Done") and hasClickAction()).performClick()
         assertEquals(listOf<OnboardingEvent>(OnboardingEvent.Done), events)
+    }
+
+    @Test
+    fun welcomeAsksWhoSeesNewActivitiesWithPublicChosen() = runComposeUiTest {
+        val events = mutableListOf<VisibilityEvent>()
+        val audience = VisibilityFields(eventSink = { events += it })
+        setContent { AppPreview { OnboardingUi(OnboardingSamples.welcome.copy(audience = audience)) } }
+        onNodeWithText("Public").performScrollTo().assertIsSelected()
+        onNodeWithText("Followers").performScrollTo().performClick()
+        assertEquals(listOf<VisibilityEvent>(VisibilityEvent.ActivityChanged(Visibility.FOLLOWERS)), events)
+    }
+
+    @Test
+    fun onlyTheSecondPageHasABackButtonWhichReturnsToTheFirst() = runComposeUiTest {
+        val events = mutableListOf<OnboardingEvent>()
+        var state by mutableStateOf(OnboardingSamples.welcome.copy(eventSink = { events += it }))
+        setContent { AppPreview { OnboardingUi(state) } }
+        onNodeWithTag(TestTags.BACK, useUnmergedTree = true).assertDoesNotExist()
+        state = OnboardingSamples.people.copy(eventSink = { events += it })
+        onNodeWithTag(TestTags.BACK, useUnmergedTree = true).performClick()
+        assertEquals(listOf<OnboardingEvent>(OnboardingEvent.Back), events)
     }
 }

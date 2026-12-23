@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.onboarding
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.Composable
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.SessionTestFixture
 import io.github.solcott.activitytracker.app.awaitUntil
@@ -8,8 +9,10 @@ import io.github.solcott.activitytracker.app.presenterTestOf
 import io.github.solcott.activitytracker.app.profile.AvatarImage
 import io.github.solcott.activitytracker.app.profile.EditProfileLimits
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,14 +45,16 @@ class OnboardingPresenterTest {
         return fixture.putRecords.filter { it["${'$'}type"]?.jsonPrimitive?.content == Nsid.ACTOR_PROFILE }
     }
 
+    @Composable
+    private fun present(repos: SessionTestFixture.Repos, navigator: FakeNavigator = FakeNavigator(OnboardingScreen)) =
+        OnboardingPresenter(navigator, repos.profiles, repos.bluesky, repos.blueskyFollows, repos.defaults, repos.onboarding)
+
     private fun bskyWrites() = fixture.putRecords.filter { it["${'$'}type"]?.jsonPrimitive?.content.orEmpty().startsWith("app.bsky.") }
 
     @Test
     fun startsFromTheBlueskyProfile() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({
-            OnboardingPresenter(FakeNavigator(OnboardingScreen), repos.profiles, repos.bluesky, repos.blueskyFollows, repos.onboarding)
-        }) {
+        presenterTestOf({ present(repos) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals("Alice", loaded.displayName.text.toString())
             assertEquals("Rides bikes", loaded.description.text.toString())
@@ -64,7 +69,7 @@ class OnboardingPresenterTest {
         someoneToFollow()
         val repos = fixture.repos()
         val navigator = FakeNavigator(OnboardingScreen)
-        presenterTestOf({ OnboardingPresenter(navigator, repos.profiles, repos.bluesky, repos.blueskyFollows, repos.onboarding) }) {
+        presenterTestOf({ present(repos, navigator) }) {
             val ready = awaitUntil { it.loaded && it.suggestions.items.isNotEmpty() }
             assertEquals(2, ready.stepCount)
             ready.displayName.setTextAndPlaceCursorAtEnd("Alice A.")
@@ -92,7 +97,7 @@ class OnboardingPresenterTest {
     fun withNoOneToFollowContinueEndsOnboardingAfterOnePage() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(OnboardingScreen)
-        presenterTestOf({ OnboardingPresenter(navigator, repos.profiles, repos.bluesky, repos.blueskyFollows, repos.onboarding) }) {
+        presenterTestOf({ present(repos, navigator) }) {
             val ready = awaitUntil { it.loaded && it.suggestions.hasLoaded }
             assertEquals(1, ready.stepCount)
             assertNull(ready.stepText, "no step count with one page")
@@ -109,7 +114,7 @@ class OnboardingPresenterTest {
     fun aPickedPhotoIsUploadedInPlaceOfBlueskys() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(OnboardingScreen)
-        presenterTestOf({ OnboardingPresenter(navigator, repos.profiles, repos.bluesky, repos.blueskyFollows, repos.onboarding) }) {
+        presenterTestOf({ present(repos, navigator) }) {
             awaitUntil { it.loaded }.eventSink(OnboardingEvent.AvatarPicked(ByteString(1, 2, 3)))
             awaitUntil { it.avatar is AvatarImage.Picked }.eventSink(OnboardingEvent.Continue)
             navigator.awaitPop()
@@ -124,7 +129,7 @@ class OnboardingPresenterTest {
         someoneToFollow()
         val repos = fixture.repos()
         val navigator = FakeNavigator(OnboardingScreen)
-        presenterTestOf({ OnboardingPresenter(navigator, repos.profiles, repos.bluesky, repos.blueskyFollows, repos.onboarding) }) {
+        presenterTestOf({ present(repos, navigator) }) {
             awaitUntil { it.loaded }.eventSink(OnboardingEvent.Skip)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -137,9 +142,7 @@ class OnboardingPresenterTest {
     @Test
     fun aBioOverTheLimitHoldsContinueBack() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({
-            OnboardingPresenter(FakeNavigator(OnboardingScreen), repos.profiles, repos.bluesky, repos.blueskyFollows, repos.onboarding)
-        }) {
+        presenterTestOf({ present(repos) }) {
             val loaded = awaitUntil { it.loaded }
             loaded.description.setTextAndPlaceCursorAtEnd("x".repeat(EditProfileLimits.DESCRIPTION_MAX_LENGTH + 1))
             // The state reads the fields live, so typing publishes no state to wait for.
@@ -148,5 +151,47 @@ class OnboardingPresenterTest {
             assertTrue(loaded.bioCounter != null)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun theChosenAudienceIsSavedOnContinue() = runTest {
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(OnboardingScreen)
+        presenterTestOf({ present(repos, navigator) }) {
+            val ready = awaitUntil { it.loaded && it.audience != null }
+            assertEquals(Visibility.PUBLIC, ready.audience?.activity, "new activities start out Public")
+            ready.audience?.eventSink?.invoke(VisibilityEvent.ActivityChanged(Visibility.FOLLOWERS))
+            awaitUntil { it.audience?.activity == Visibility.FOLLOWERS }.eventSink(OnboardingEvent.Continue)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(Visibility.FOLLOWERS, repos.defaults.current.value?.activity)
+    }
+
+    @Test
+    fun skipKeepsTheAudienceItStartedWith() = runTest {
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(OnboardingScreen)
+        presenterTestOf({ present(repos, navigator) }) {
+            awaitUntil { it.audience != null }.audience?.eventSink?.invoke(VisibilityEvent.ActivityChanged(Visibility.SELF))
+            awaitUntil { it.audience?.activity == Visibility.SELF }.eventSink(OnboardingEvent.Skip)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(Visibility.PUBLIC, repos.defaults.current.value?.activity)
+    }
+
+    @Test
+    fun backFromPeopleYouKnowReturnsToWelcome() = runTest {
+        someoneToFollow()
+        val repos = fixture.repos()
+        presenterTestOf({ present(repos) }) {
+            awaitUntil { it.loaded && it.suggestions.items.isNotEmpty() }.eventSink(OnboardingEvent.Continue)
+            awaitUntil { it.step == OnboardingStep.People }.eventSink(OnboardingEvent.Back)
+            val back = awaitUntil { it.step == OnboardingStep.Profile }
+            assertEquals("Alice", back.displayName.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, profilesWritten(repos).size, "the profile stays saved")
     }
 }

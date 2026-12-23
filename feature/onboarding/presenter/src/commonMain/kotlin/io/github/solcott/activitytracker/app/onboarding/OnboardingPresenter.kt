@@ -15,7 +15,12 @@ import io.github.solcott.activitytracker.app.profile.AvatarImage
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.rememberRowFollows
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.uiErrorOf
+import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
+import io.github.solcott.activitytracker.app.visibility.fieldsOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.ActivityDefaults
+import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.AvatarEdit
 import io.github.solcott.activitytracker.data.profile.BlueskyFollows
@@ -46,8 +51,9 @@ private sealed interface PhotoChoice {
 
 /**
  * Onboarding (profile/onboarding): the fields start from the athlete's Bluesky profile; Continue saves them through the outbox, reusing the
- * Bluesky avatar's blob while the photo is unchanged, then shows People you know when the suggestions (loading meanwhile) hold anyone, else
- * ends. Skip writes nothing. Ending, either way, records onboarding as done on this device.
+ * Bluesky avatar's blob while the photo is unchanged, and who sees new activities when that changed, then shows People you know when the
+ * suggestions (loading meanwhile) hold anyone, else ends. Skip writes nothing. Ending, either way, records onboarding as done on this
+ * device.
  */
 @CircuitInject(OnboardingScreen::class, SessionScope::class)
 @Composable
@@ -57,6 +63,7 @@ fun OnboardingPresenter(
     profiles: ProfileRepository,
     bluesky: BlueskyProfileReader,
     follows: BlueskyFollows,
+    defaults: ActivityDefaults,
     check: OnboardingCheck,
 ): OnboardingState {
     val displayName = rememberTextFieldState()
@@ -66,7 +73,17 @@ fun OnboardingPresenter(
     var photo by rememberRetained { mutableStateOf<PhotoChoice>(PhotoChoice.Bluesky) }
     var step by rememberRetained { mutableStateOf(OnboardingStep.Profile) }
     var actionError by rememberRetained { mutableStateOf<UiError?>(null) }
+    // Who new activities start out shown to: as stored, and as chosen here until Continue saves it.
+    var storedAudience by rememberRetained { mutableStateOf<VisibilityChoice?>(null) }
+    var audience by rememberRetained { mutableStateOf<VisibilityChoice?>(null) }
     val flights = rememberSingleFlight()
+
+    LaunchedEffect(defaults) {
+        if (storedAudience != null) return@LaunchedEffect
+        val read = defaults.load()
+        storedAudience = read
+        audience = read
+    }
 
     LaunchedEffect(Unit) {
         if (loaded) return@LaunchedEffect
@@ -105,6 +122,23 @@ fun OnboardingPresenter(
         displayName = displayName,
         description = description,
         avatar = avatar,
+        audience =
+            audience?.let { choice ->
+                fieldsOf(
+                        choice,
+                        defaults.canChoose,
+                        eventSink = { change ->
+                            if (
+                                change is VisibilityEvent.ActivityChanged &&
+                                    defaults.canChoose &&
+                                    !flights.isRunning(OnboardingEvent.Continue)
+                            ) {
+                                audience = choice.withActivity(change.visibility)
+                            }
+                        },
+                    )
+                    .copy(spacesUnsupported = defaults.spacesUnsupported)
+            },
         continuing = flights.isRunning(OnboardingEvent.Continue),
         suggestions = suggestions.state,
         follows = rowFollows,
@@ -139,10 +173,25 @@ fun OnboardingPresenter(
                             groups = emptySet(),
                         ),
                     )
+                    val chosen = audience
+                    if (chosen != null && chosen != storedAudience) {
+                        runSuspendCatching { defaults.save(chosen) }
+                            .onFailure {
+                                // Stay here: moving on would leave activities shown to more people than the athlete chose.
+                                actionError = uiErrorOf(UiError.Kind.SaveSettings, it)
+                                return@launchAction
+                            }
+                        storedAudience = chosen
+                    }
                     // The first page decides whether there's a second step; a failed read ends onboarding here.
                     val answered = snapshotFlow { suggestions.state }.first { it.hasLoaded || it.refresh is LoadStatus.Failed }
                     if (answered.items.isNotEmpty()) step = OnboardingStep.People else finish()
                 }
+            }
+
+            OnboardingEvent.Back -> {
+                actionError = null
+                step = OnboardingStep.Profile
             }
 
             OnboardingEvent.Skip,
