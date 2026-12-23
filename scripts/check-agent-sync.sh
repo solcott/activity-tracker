@@ -79,7 +79,11 @@ check_symlink ".claude/hooks" "../.agents/hooks"
 check_symlink ".gemini/skills" "../.agents/skills"
 check_symlink ".agents/mcp_config.json" "../.mcp.json"
 
-for skill in atproto-guidelines-review lexicon-change local-stack new-screen reuse-audit segment-import; do
+# Every skill of ours is linked, a new one included. gradle-runner and lexicon-auditor are subagents in Claude Code, impeccable installs
+# its own copy per tool, and the OpenSpec ones are checked below.
+own_skills="$(cd .agents/skills && find . -maxdepth 1 -mindepth 1 -type d ! -name 'openspec*' ! -name gradle-runner \
+  ! -name lexicon-auditor ! -name impeccable | sed 's#^\./##' | sort)"
+for skill in $own_skills; do
   check_symlink ".claude/skills/$skill" "../../.agents/skills/$skill"
 done
 
