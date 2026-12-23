@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.AppScope
@@ -18,6 +19,7 @@ import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.feed.AnonymousAppView
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.deviceRegion
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.uistate.ContentState
@@ -28,8 +30,8 @@ import kotlin.time.Clock
  * A trail for someone who isn't signed in (segments/signed-out-segment-pages): the same page [rememberPathPage] builds signed in, from the
  * AppView's answers without an account ([AnonymousAppView]): the trail and its served segments, its conditions from Public reports, and
  * what's along it. Rows keep their leaders with no "You:" line, and each opens its segment signed out; photos, clubs and work days ask the
- * viewer to sign in ([SignInAsks]). A trail not served signed out replaces the page with the front page. Units are metric, as on every
- * signed-out page.
+ * viewer to sign in ([SignInAsks]). A trail not served signed out replaces the page with the front page. Units are the device region's, as
+ * on every signed-out page.
  */
 @CircuitInject(SharedPathScreen::class, AppScope::class)
 @Composable
@@ -59,7 +61,7 @@ fun SharedPathPresenter(
     val links = rememberSignedOutLinks(navigator, asks)
     val name = loaded.data?.path?.name.orEmpty()
     return rememberPathPage(
-        PathSources(screen.uri, sport = null, loaded, rollUp, alongFound, UnitSystem.Metric, reload),
+        PathSources(screen.uri, sport = null, loaded, rollUp, alongFound, remember { UnitSystem.defaultFor(deviceRegion()) }, reload),
         clock = clock,
         navigator = navigator,
         shareLink = shareLinks.of(PathScreen(screen.uri)),

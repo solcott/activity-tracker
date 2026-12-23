@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.appLoopback
 import io.github.solcott.activitytracker.data.feed.AnonymousAppView
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -45,6 +46,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,6 +55,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 /** segments/signed-out-segment-pages: a segment and a trail shared with someone who isn't signed in. */
@@ -158,6 +161,17 @@ class SharedSegmentPresenterTest {
         awaitPop()
     }
 
+    /** Runs [test] on a device set to [locale]. */
+    private fun inRegion(locale: Locale, test: suspend TestScope.() -> Unit) {
+        val before = Locale.getDefault()
+        Locale.setDefault(locale)
+        try {
+            runTest { test() }
+        } finally {
+            Locale.setDefault(before)
+        }
+    }
+
     private val segmentScreen = SharedSegmentScreen(segmentUri.value)
     private val pathScreen = SharedPathScreen(pathUri.value)
 
@@ -225,26 +239,28 @@ class SharedSegmentPresenterTest {
     }
 
     @Test
-    fun theTrailListsItsSegmentsWithNoViewerAndRowsOpenThemSignedOut() = runTest {
-        val navigator = FakeNavigator(pathScreen)
-        presenterTestOf({
-            SharedPathPresenter(pathScreen, navigator, appView, asks, shareLinks = TEST_SHARE_LINKS, clock = Clock.System)
-        }) {
-            val state = awaitUntil { it.content.data.path != null }
-            assertEquals(SignedOutViewer("Ridge Loop"), state.signedOut)
-            assertFalse(state.showsOwnPlace)
-            assertEquals("https://appview.test/trail/did:plc:bob/3kpath1", state.shareLink)
-            state.eventSink(PathEvent.Open(segmentUri))
-            assertEquals(SharedSegmentScreen(segmentUri.value), navigator.awaitNextScreen())
-            navigator.pop()
-            navigator.awaitPop()
-            state.eventSink(PathEvent.OpenPhoto(0))
-            navigator.awaitAsked()
-            assertEquals(SignInAsk(SignInReason.Open), asks.ask)
-            cancelAndIgnoreRemainingEvents()
+    fun theTrailListsItsSegmentsWithNoViewerAndRowsOpenThemSignedOut() =
+        inRegion(Locale.US) {
+            val navigator = FakeNavigator(pathScreen)
+            presenterTestOf({
+                SharedPathPresenter(pathScreen, navigator, appView, asks, shareLinks = TEST_SHARE_LINKS, clock = Clock.System)
+            }) {
+                val state = awaitUntil { it.content.data.path != null }
+                assertEquals(SignedOutViewer("Ridge Loop"), state.signedOut)
+                assertEquals(UnitSystem.Imperial, state.units, "the device region's units")
+                assertFalse(state.showsOwnPlace)
+                assertEquals("https://appview.test/trail/did:plc:bob/3kpath1", state.shareLink)
+                state.eventSink(PathEvent.Open(segmentUri))
+                assertEquals(SharedSegmentScreen(segmentUri.value), navigator.awaitNextScreen())
+                navigator.pop()
+                navigator.awaitPop()
+                state.eventSink(PathEvent.OpenPhoto(0))
+                navigator.awaitAsked()
+                assertEquals(SignInAsk(SignInReason.Open), asks.ask)
+                cancelAndIgnoreRemainingEvents()
+            }
+            assertTrue(authorized.all { it == null }, "a request carried Authorization")
         }
-        assertTrue(authorized.all { it == null }, "a request carried Authorization")
-    }
 
     @Test
     fun aTrailNotServedSignedOutOpensTheFrontPage() = runTest {

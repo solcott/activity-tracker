@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.feed.AnonymousAppView
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.deviceRegion
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
@@ -42,7 +43,8 @@ import kotlinx.collections.immutable.toImmutableList
  * along it, and its leaderboard's leader from the board served signed out. Nothing of a viewer: no star, goal, efforts, names to propose,
  * Mayor (never asked for) or own place; its conditions card offers Report conditions alone. Its trails and the original of a duplicate open
  * signed out; the leaderboard and every other page ask the viewer to sign in, with why ([SignInAsks]). A segment not served signed out
- * replaces the page with the front page, which looks like any link waiting for sign-in. Units are metric, as on every signed-out page.
+ * replaces the page with the front page, which looks like any link waiting for sign-in. Units are the device region's, as on every
+ * signed-out page.
  */
 @CircuitInject(SharedSegmentScreen::class, AppScope::class)
 @Composable
@@ -70,7 +72,7 @@ fun SharedSegmentPresenter(
     }
     val read = ContentState(answer?.output, detail.origin, detail.status)
     val alongFound = rememberPlaceAmenities(appView, uri, reload.key)
-    val shape = rememberSegmentShape(read, alongFound, UnitSystem.Metric, clock)
+    val shape = rememberSegmentShape(read, alongFound, remember { UnitSystem.defaultFor(deviceRegion()) }, clock)
     val segment = shape.segment
     // The leaderboard's leader, from its first entry served signed out, which ranks Public efforts only; no place of the viewer's.
     val active = segment?.let { SegmentStatus.of(it.status) == SegmentStatus.ACTIVE && it.ranksEfforts } == true
