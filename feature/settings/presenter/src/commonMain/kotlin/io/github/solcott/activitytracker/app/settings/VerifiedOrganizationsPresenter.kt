@@ -10,16 +10,16 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubSignInNeed
+import io.github.solcott.activitytracker.app.club.launchAsClub
 import io.github.solcott.activitytracker.app.club.rememberClubSignInFlow
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSearchPaging
 import io.github.solcott.activitytracker.app.rememberSingleFlight
-import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubVouchScopeMissingException
-import io.github.solcott.activitytracker.data.clubs.GroupSessionRefusedException
 import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
@@ -104,18 +104,22 @@ fun VerifiedOrganizationsPresenter(
 
     // A write as the club its session doesn't cover closes the sheet over the page and offers the sign-in; any other failure says so.
     fun write(kind: UiError.Kind, block: suspend () -> Unit) {
-        flights.launch(WRITE) {
-            runSuspendCatching { block() }
-                .onSuccess { error = null }
-                .onFailure {
-                    if (it is GroupSessionRefusedException || it is ClubVouchScopeMissingException) {
-                        draft = null
-                        revoking = null
-                        error = null
-                        canWrite = false
-                        needsClubSignIn = true
-                    } else error = uiErrorOf(kind, it)
+        flights.launchAsClub(
+            WRITE,
+            kind,
+            ClubSignInNeed({ it is ClubVouchScopeMissingException }) {
+                if (it) {
+                    draft = null
+                    revoking = null
+                    error = null
+                    canWrite = false
                 }
+                needsClubSignIn = it
+            },
+            onError = { error = it },
+        ) {
+            block()
+            error = null
         }
     }
 

@@ -10,17 +10,17 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubSignInNeed
+import io.github.solcott.activitytracker.app.club.launchAsClub
 import io.github.solcott.activitytracker.app.club.rememberClubSignInFlow
 import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
-import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubGoalsScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
-import io.github.solcott.activitytracker.data.clubs.GroupSessionRefusedException
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.goals.ClubGoalDraft
 import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
@@ -153,25 +153,24 @@ fun NewClubGoalPresenter(
         }
         if (subject.ended) return
         error = null
-        flights.launch(NewClubGoalEvent.Save) {
-            runSuspendCatching {
-                if (uri == null) {
-                    clubGoals.create(subject.club.did, chosen, shownAs = subject.club)
-                } else {
-                    clubGoals.goal(uri).goal.let { clubGoals.edit(it, chosen) }
-                }
+        flights.launchAsClub(
+            NewClubGoalEvent.Save,
+            UiError.Kind.SaveGoal,
+            ClubSignInNeed({ it is ClubGoalsScopeMissingException }) {
+                needsClubSignIn = it
+                if (it) clubSignedIn = false
+            },
+            onError = { error = it },
+        ) {
+            if (uri == null) {
+                clubGoals.create(subject.club.did, chosen, shownAs = subject.club)
+            } else {
+                clubGoals.goal(uri).goal.let { clubGoals.edit(it, chosen) }
             }
-                .onSuccess {
-                    needsClubSignIn = false
-                    runSuspendCatching { clubGoals.dropHeldForm() }
-                    navigator.pop()
-                }
-                .onFailure {
-                    if (it is GroupSessionRefusedException || it is ClubGoalsScopeMissingException) {
-                        needsClubSignIn = true
-                        clubSignedIn = false
-                    } else error = uiErrorOf(UiError.Kind.SaveGoal, it)
-                }
+            // Before the held form is dropped, so it isn't held again.
+            needsClubSignIn = false
+            runSuspendCatching { clubGoals.dropHeldForm() }
+            navigator.pop()
         }
     }
 

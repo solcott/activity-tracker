@@ -1,7 +1,11 @@
 package io.github.solcott.activitytracker.app
 
+import io.github.solcott.activitytracker.app.club.ClubSignInNeed
+import io.github.solcott.activitytracker.app.club.launchAsClub
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.PendingWritesException
+import io.github.solcott.activitytracker.data.clubs.GroupSessionRefusedException
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,5 +126,28 @@ class SingleFlightTest {
         fails(IllegalStateException("refused"))
         assertEquals(1, signIns)
         assertEquals(listOf(UiError.Kind.SaveRaceChoice), errors.map { it.kind })
+    }
+
+    @Test
+    fun aWriteAsAClubAsksForSignInWithoutASessionOrItsScope() = runTest {
+        val flights = SingleFlight(this)
+        val errors = mutableListOf<UiError>()
+        var needs: Boolean? = null
+        val signIn = ClubSignInNeed({ it is NoSuchElementException }) { needs = it }
+        suspend fun write(e: Exception?) {
+            needs = null
+            flights.launchAsClub("save", UiError.Kind.SaveClubEvent, signIn, errors::add) { if (e != null) throw e }
+            testScheduler.advanceUntilIdle()
+        }
+        write(GroupSessionRefusedException(Did("did:plc:lonepeak")))
+        assertEquals(true, needs, "no session as the club on this device")
+        write(NoSuchElementException())
+        assertEquals(true, needs, "one without the scope")
+        assertTrue(errors.isEmpty())
+        write(null)
+        assertEquals(false, needs)
+        write(IllegalStateException("refused"))
+        assertNull(needs)
+        assertEquals(listOf(UiError.Kind.SaveClubEvent), errors.map { it.kind })
     }
 }
