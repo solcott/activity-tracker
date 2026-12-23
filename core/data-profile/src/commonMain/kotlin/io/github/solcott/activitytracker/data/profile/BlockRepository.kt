@@ -100,6 +100,16 @@ class BlockRepository(
         return uri
     }
 
+    /** Forgets this session's block or unblock of [subject], since that refused write was discarded. */
+    suspend fun discardedBlock(subject: Did) {
+        mutex.withLock { local.restoreBlock(subject, null) }
+    }
+
+    /** Forgets this session's mute or unmute of [subject], as [discardedBlock]. */
+    suspend fun discardedMute(subject: Did) {
+        mutex.withLock { local.restoreMute(subject, null) }
+    }
+
     /** [view] with the athlete's own blocks and mutes of its athlete as they left them ([LocalBlocks.applyTo]). */
     fun applyTo(view: ProfileView): ProfileView = local.applyTo(view)
 

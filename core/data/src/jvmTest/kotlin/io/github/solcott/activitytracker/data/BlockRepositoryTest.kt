@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.data
 
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds.Session
+import io.github.solcott.activitytracker.data.activity.RejectedChanges
+import io.github.solcott.activitytracker.data.profile.BlockDiscards
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -26,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -102,6 +105,34 @@ class BlockRepositoryTest {
         s.blocks.setBlocked(bob, blocked = true)
         s.blocks.setBlocked(bob, blocked = false)
         assertEquals(emptySet(), pds.placesOf(Nsid.GRAPH_BLOCK, bob.value))
+    }
+
+    @Test
+    fun aDiscardedBlockOrMuteIsForgotten() = runTest {
+        val s = pds.session()
+        val rejected = RejectedChanges(s.db, s.clients, s.outbox, setOf(BlockDiscards(s.blocks)))
+        suspend fun discardAll() {
+            val rows = s.db.outbox().pending(did.value)
+            assertTrue(rows.isNotEmpty())
+            rows.map { it.holdKey }.distinct().forEach { assertTrue(rejected.discard(it)) }
+        }
+        s.blocks.setBlocked(carol, blocked = true)
+        pds.failPutsOf = Nsid.GRAPH_BLOCK
+        s.blocks.setBlocked(bob, blocked = true)
+        assertEquals(true, s.feed.localBlocks.blocked(bob))
+        discardAll()
+        assertNull(s.feed.localBlocks.blocked(bob), "nobody is shown as blocked who isn't")
+        assertEquals(true, s.feed.localBlocks.blocked(carol), "a block that was sent stays")
+
+        pds.failPutsOf = Nsid.GRAPH_MUTE
+        s.blocks.setMuted(bob, muted = true)
+        discardAll()
+        assertNull(s.feed.localBlocks.muted(bob))
+
+        pds.offline = true
+        s.blocks.setBlocked(carol, blocked = false)
+        discardAll()
+        assertNull(s.feed.localBlocks.blocked(carol), "the AppView says whether they're blocked")
     }
 
     @Test
