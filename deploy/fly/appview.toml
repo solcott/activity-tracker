@@ -19,8 +19,9 @@ APPVIEW_PORT = "8081"
 JETSTREAM_URL = "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents"
 PLC_URL = "https://plc.directory"
 RATE_LIMIT_PER_MINUTE = "1200"
-# Fly's proxy appends the client's address to X-Forwarded-For; trust that one hop only (dev/rate-limits).
-RATE_LIMIT_FORWARDED_HOPS = "1"
+# Fly's proxy appends two entries to X-Forwarded-For, the client's address and then the app's own IP, so the client's is the second from
+# the right (dev/rate-limits; https://fly.io/docs/networking/request-headers/).
+RATE_LIMIT_FORWARDED_HOPS = "2"
 # Metrics on every interface of the machine, which Fly reaches only over the private network: port 9464 is in no service below.
 METRICS_HOST = "::"
 METRICS_PORT = "9464"

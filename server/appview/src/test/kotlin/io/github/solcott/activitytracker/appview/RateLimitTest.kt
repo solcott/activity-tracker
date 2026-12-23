@@ -91,6 +91,15 @@ class RateLimitTest {
         assertEquals(HttpStatusCode.OK, client.didDoc().status)
     }
 
+    @Test
+    fun behindFlyTheClientIsTheSecondAddressFromTheRight() = testApplication {
+        application { appView(config("RATE_LIMIT_PER_MINUTE" to "1", "RATE_LIMIT_FORWARDED_HOPS" to "2"), h2.db, verifier) }
+        // Fly appends the client's address, then the app's own.
+        assertEquals(HttpStatusCode.OK, client.didDoc("203.0.113.7, 66.241.124.1").status)
+        assertEquals(HttpStatusCode.OK, client.didDoc("198.51.100.9, 66.241.124.1").status)
+        assertEquals(HttpStatusCode.TooManyRequests, client.didDoc("192.0.2.1, 203.0.113.7, 66.241.124.1").status)
+    }
+
     // ---------------------------------------------------------------- Queries without a viewer (feed/signed-out-pages)
 
     private suspend fun HttpClient.profileQuery(signedIn: Boolean = false, origin: String? = null) =
