@@ -114,6 +114,26 @@ class RecordValidationTest {
     }
 
     @Test
+    fun anInvalidBlueskyProfileKeepsItsSignedOutOptOut() = testApplication {
+        application { appView(config, db, verifier) }
+        commit(bob, Nsid.FEED_ACTIVITY, "3kbob1", run())
+        suspend fun signedOut() = client.get("/xrpc/${GetActivity.method.nsid}?uri=${runUri.encodeURLParameter()}").status
+        fun bsky(name: String, label: String) =
+            """{"${'$'}type":"${Nsid.BSKY_ACTOR_PROFILE}","displayName":"$name","labels":{""" +
+                """"${'$'}type":"com.atproto.label.defs#selfLabels","values":[$label]}}"""
+        assertEquals(HttpStatusCode.OK, signedOut())
+
+        // Over the lexicon's limit on the name, which says nothing about the label.
+        val hidden = bsky("x".repeat(700), """{"val":"!no-unauthenticated"}""")
+        commit(bob, Nsid.BSKY_ACTOR_PROFILE, "self", hidden)
+        assertEquals(HttpStatusCode.BadRequest, signedOut(), "a first sight that breaks its lexicon")
+        commit(bob, Nsid.BSKY_ACTOR_PROFILE, "self", hidden, op = "update")
+        assertEquals(HttpStatusCode.BadRequest, signedOut(), "an update that does")
+        commit(bob, Nsid.BSKY_ACTOR_PROFILE, "self", bsky("Bob", ""), op = "update")
+        assertEquals(HttpStatusCode.OK, signedOut(), "the label removed")
+    }
+
+    @Test
     fun aReindexSkipsAnInvalidRecordAndIndexesTheNext() = testApplication {
         application { appView(config, db, verifier) }
         val watch = indexer.watch(Did(bob)).apply { snapshotRev = "3kzzzzzzzzz22" }

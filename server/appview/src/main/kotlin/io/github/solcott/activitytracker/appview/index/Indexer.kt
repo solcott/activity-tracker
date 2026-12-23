@@ -341,11 +341,18 @@ class Indexer(
             commit.operation == "delete" -> repoDelete(commit.collection, uri, guard)
             record == null || cid == null -> Unit
             // An invalid create has nothing indexed to drop; an invalid update drops the version before it, as a delete would.
-            validation?.admits(commit.collection, uri.value, record) == false ->
-                if (commit.operation != CREATE) repoDelete(commit.collection, uri, guard)
+            refuses(commit.collection, uri, record) -> if (commit.operation != CREATE) repoDelete(commit.collection, uri, guard)
             else -> repoWrite(author, commit.collection, uri, cid, record, guard)
         }
     }
+
+    /**
+     * Whether [record] breaks its lexicon and so isn't indexed (data/record-validation). A Bluesky profile never is refused, only counted:
+     * the one thing read from it is its signed-out label, leniently ([BskyProfileIndex]), and dropping the record over some other field
+     * would show an athlete who opted out.
+     */
+    private fun refuses(collection: String, uri: AtUri, record: JsonObject): Boolean =
+        validation?.admits(collection, uri.value, record) == false && collection != Nsid.BSKY_ACTOR_PROFILE
 
     /**
      * Puts a record of a [KEPT_BEFORE_ACTOR] collection, read before [ensureActor] and kept only for some authors: Bluesky blocks, trusted
@@ -439,7 +446,7 @@ class Indexer(
         val guard = { watch.snapshotWrite(uri.value) }
         return when {
             collection !in Nsid.indexedCollections -> RepoWriteResult.INVALID
-            validation?.admits(collection, uri.value, record) == false -> {
+            refuses(collection, uri, record) -> {
                 // Whatever an earlier, valid version left goes, as when the record is updated live.
                 repoDelete(collection, uri, guard)
                 RepoWriteResult.INVALID
@@ -455,7 +462,7 @@ class Indexer(
      */
     suspend fun reindexCheck(author: Did, collection: String, rkey: String, record: JsonObject, watch: ReindexWatch): Boolean {
         val uri = AtUri.of(author, collection, rkey)
-        val refused = collection in Nsid.indexedCollections && validation?.admits(collection, uri.value, record) == false
+        val refused = collection in Nsid.indexedCollections && refuses(collection, uri, record)
         return refused && repoDelete(collection, uri) { watch.snapshotWrite(uri.value) }
     }
 
