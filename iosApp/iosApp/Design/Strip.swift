@@ -1,5 +1,28 @@
 import SwiftUI
 
+/// How every `DisclosureGroup` in the app opens in place (DESIGN.md "Strips"), set once for the whole app (`iOSApp`): its label with the
+/// strip's chevron, down while closed and turned up while open, and its content as the rows under it. The system's own arrow points right
+/// while closed, which beside rows that open a page reads as a push.
+struct StripDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isExpanded.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+                StripChevron(open: configuration.isExpanded)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(LabelText.shared.expanded(expanded: configuration.isExpanded)))
+        if configuration.isExpanded {
+            // SwiftUI gives a group inside another group's content the system's style again.
+            configuration.content.disclosureGroupStyle(self)
+        }
+    }
+}
+
 /// A strip's label, for a `DisclosureGroup` folded to one row (settings strips, the zone pages, edit profile's details): its title in the
 /// body style over what it holds in brief, muted and at most two lines, and an optional mark at the end (who may see it).
 struct StripLabel<Mark: View>: View {

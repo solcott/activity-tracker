@@ -50,7 +50,8 @@ struct SportTypeGroupsList<Header: View, Row: View>: View {
             } else {
                 let open = searching || expanded.contains(sport.type.sport)
                 DisclosureGroup(isExpanded: searching ? .constant(true) : isExpanded(sport.type.sport)) {
-                    ForEach(nested, id: \.key) { row($0, []) }
+                    // In from their sport, as the shared picker's: the app's disclosure style lays its content out as plain rows.
+                    ForEach(nested, id: \.key) { row($0, []).padding(.leading, 24) }
                 } label: {
                     row(sport.type, open ? [] : nested)
                 }

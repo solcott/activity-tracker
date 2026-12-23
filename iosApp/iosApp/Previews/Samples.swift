@@ -364,6 +364,7 @@
                 }
             }
             .tabViewStyle(.page)
+            .disclosureGroupStyle(StripDisclosureStyle())
         }
     }
 #endif

@@ -23,6 +23,7 @@ struct iOSApp: App {  // swiftlint:disable:this type_name
     var body: some Scene {
         WindowGroup {
             RootView(host: host)
+                .disclosureGroupStyle(StripDisclosureStyle())
                 // The app's links (ui/deep-links): activitytracker:// URLs, and https ones on the AppView's host when the build has
                 // associated domains. Kotlin opens each once a session is open. Sign-in's callback never comes here:
                 // ASWebAuthenticationSession takes it.
