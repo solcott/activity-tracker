@@ -359,13 +359,8 @@ fun ClubEventEditPresenter(
                 ClubEventEditEvent.SignInAsClub -> signInFlow.start()
                 ClubEventEditEvent.Retry -> if (rkey != null && editing == null) reload.retry()
                 ClubEventEditEvent.DismissError -> error = null
-                is ClubEventEditEvent.RaceChanged -> {
-                    race = event.race && state.offersRace
-                    if (race && windowStart == null) {
-                        windowStart = eventStart
-                        windowEnd = eventEnd
-                    }
-                }
+                // The window stays unset, so it follows the event's times, until the organiser moves it.
+                is ClubEventEditEvent.RaceChanged -> race = event.race && state.offersRace
                 is ClubEventEditEvent.AddCourseSegment ->
                     if (state.canAddCourse) {
                         state.courseResults

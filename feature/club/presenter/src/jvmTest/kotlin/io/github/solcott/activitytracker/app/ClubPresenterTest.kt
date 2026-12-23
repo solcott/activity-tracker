@@ -2999,6 +2999,23 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun theRaceWindowFollowsTheEventsDateUntilMoved() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(kind = ClubKind.RACE_ORGANIZER)) }
+        val repository = clubs()
+        presenterTestOf({ eventEdit(repository) }) {
+            awaitUntil { it.loaded }.fill()
+            awaitUntil { it.offersRace }.eventSink(ClubEventEditEvent.RaceChanged(true))
+            val race = awaitUntil { it.raceOn }
+            val moved = race.date.plus(DatePeriod(days = 30))
+            race.eventSink(ClubEventEditEvent.DateChanged(moved))
+            assertEquals(moved, awaitUntil { it.date == moved }.windowStartDate)
+            race.eventSink(ClubEventEditEvent.WindowDateChanged(end = false, date = race.date))
+            assertEquals(race.date, awaitUntil { it.windowStartDate != moved }.windowStartDate, "moved by the organiser")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun thisIsARaceIsNotOfferedOutsideARaceOrganizersClub() = runTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
