@@ -54,7 +54,7 @@ A race, its course, its state and its board SHALL be served exactly to those who
 - **THEN** the AppView refuses them, as for any of its events
 
 ### Requirement: The race page shows the course and the state
-A race's event page SHALL keep the event page's order, draw the course on the map in order with its start and finish, and under the title show a band naming the state: "Starts in 3 days" with the window on the event's clock; "Live" with the time left and how many are listed; "Results" once closed. The band's words SHALL change as the window opens and closes without reloading.
+A race's event page SHALL keep the event page's order, draw the course on the map in order with its start and finish, and under the title show a band naming the state: "Starts in 3 days" with the window on the event's clock; "Live" with the time left and how many are listed; "Results" once closed. The band's words SHALL change as the window opens and closes without reloading. The page's own date line SHALL name the event's times as the meet-up ("Meet-up: Sat, May 16 · 6:30 AM – 3:00 PM MDT"), so they aren't read as the course's hours, and the line under it SHALL give the sport alone, the Race mark saying what it is.
 
 #### Scenario: Upcoming
 - **WHEN** a member opens Corner Canyon Classic three days before
@@ -76,7 +76,7 @@ A race's event page SHALL show a Course card listing the segments in order with 
 - **THEN** the band reads Results, and the Results card shows the first three and their 12th place
 
 ### Requirement: Marking an event a race
-Edit event SHALL offer organizers of a race organizer's club "This is a race", which opens a Race card with Course and Window rows. Course SHALL open a picker that adds ranked segments of the event's sport group in order, from search or from a segment group's members in a chosen direction, and lets them be reordered or removed. Window SHALL default to the event's start and end. The race SHALL be saved with the event from the save bar.
+Edit event SHALL offer organizers of a race organizer's club "This is a race", which opens a Race card with Course and Window rows. Course SHALL open a picker that adds ranked segments of the event's sport group in order, from search or from a segment group's members in a chosen direction, and lets them be reordered or removed. Window SHALL default to the event's start and end. While it is a race the form SHALL NOT offer the event's kind, which stays `workout`. The race SHALL be saved with the event from the save bar.
 
 #### Scenario: Picking a course
 - **WHEN** an organizer turns on This is a race, adds Ghost Falls, Clark's, Rush and Canyon Hollow, and saves

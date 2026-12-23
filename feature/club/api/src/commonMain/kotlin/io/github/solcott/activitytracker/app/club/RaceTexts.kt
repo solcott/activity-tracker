@@ -65,6 +65,9 @@ data class RaceCourseLine(val polyline: String, val gaps: ImmutableList<Int>) {
  */
 @Suppress("TooManyFunctions") // One per line a race's page, board or form shows, which both UIs ask by name.
 object RaceTexts {
+    /** A race page's own date line, [line] named as the meet-up: "Meet-up: Sat, May 16 · 6:30 AM – 3:00 PM MDT". */
+    fun meetUp(line: AppText): AppText = AppText.named("race_meet_up", line)
+
     /**
      * [event]'s band at [now], or null for an event that isn't a race: "Starts in 3 days" over when the course is open ([courseOpen]:
      * "Course open 7:00 AM – 2:00 PM MDT", the day left to the event's date line above it); "Live · 3 h 12 min left" over how many are

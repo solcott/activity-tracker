@@ -4904,6 +4904,8 @@
     <string name="race_course_remove">Remove %1$s</string>
     <string name="race_window_starts">Racing opens</string>
     <string name="race_window_ends">Racing closes</string>
+    <!-- A race's own start and end, under its band with the course's hours, so the two times aren't read as one (clubs/race-events). -->
+    <string name="race_meet_up">Meet-up: %1$s</string>
     <string name="race_held_course">Add the race's course</string>
     <string name="race_held_window">The race window must end after it opens</string>
     <string name="race_held_window_long">The race window can be at most 31 days</string>

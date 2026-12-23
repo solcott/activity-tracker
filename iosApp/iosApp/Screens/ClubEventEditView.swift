@@ -224,11 +224,13 @@ private struct ClubEventEditForm: View {
     private var what: some View {
         Section {
             AppTextField(label: .clubEventFieldTitle, model: title, state: state.title, layout: .row)
-            AppPickerRow(
-                String(localized: .clubEventFieldKind),
-                selection: Binding(get: { state.kind }, set: { send(ClubEventEditEvent.KindChanged(kind: $0)) }),
-                options: state.kindOptions.elements(as: String.self)
-            ) { AppStrings.string(ClubEventTexts.shared.kind(kind: $0)) }
+            if state.showsKind {
+                AppPickerRow(
+                    String(localized: .clubEventFieldKind),
+                    selection: Binding(get: { state.kind }, set: { send(ClubEventEditEvent.KindChanged(kind: $0)) }),
+                    options: state.kindOptions.elements(as: String.self)
+                ) { AppStrings.string(ClubEventTexts.shared.kind(kind: $0)) }
+            }
             AppPickerRow(
                 String(localized: .clubEventFieldSport),
                 selection: Binding(get: { state.sportGroup }, set: { send(ClubEventEditEvent.SportChanged(sport: $0)) }),

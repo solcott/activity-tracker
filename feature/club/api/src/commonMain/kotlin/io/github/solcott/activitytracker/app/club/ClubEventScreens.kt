@@ -248,15 +248,17 @@ data class ClubEventState(
     /** A pace group's pace, in [units], or null for none. */
     fun pace(group: PaceGroupView, units: UnitSystem): AppText? = ClubEventTexts.pace(group, event?.sportGroup, units)
 
-    /** The date line, "Sat, Dec 6 · 6:30 AM – 8:30 AM". */
+    /**
+     * The date line, "Sat, Dec 6 · 6:30 AM – 8:30 AM"; on a race "Meet-up: Sat, …", since its band gives the course's own hours beside it.
+     */
     val dateLine: AppText?
-        get() = event?.let(ClubEventTexts::dateLine)
+        get() = event?.let { shown -> ClubEventTexts.dateLine(shown).let { if (shown.race != null) RaceTexts.meetUp(it) else it } }
 
     /** The event's states (Cancelled, Time changed, Full), as status badges. */
     val badges: List<StatusMark>
         get() = event?.let(ClubEventTexts::badges).orEmpty()
 
-    /** The kind with its sport, "Workout · Ride". */
+    /** The kind with its sport, "Workout · Ride", or a race's sport alone: its Race mark says what it is. */
     val kindLine: AppText?
         get() = event?.let(ClubEventTexts::kindLine)
 
@@ -688,6 +690,10 @@ data class ClubEventEditState(
     val raceOn: Boolean
         get() = race && offersRace
 
+    /** Whether the form offers Kind: not while it's a race, whose kind is settled (clubs/race-events) and which reads as a race. */
+    val showsKind: Boolean
+        get() = !raceOn
+
     /** The window's opening, in [timeZone]. */
     val windowStart: Instant
         get() = at(windowStartDate, windowStartMinute)
@@ -925,12 +931,13 @@ data class ClubEventEditState(
             return AppText.named("club_event_zone", AppText.Zone(timeZone, at.epochSeconds, long = true))
         }
 
-    /** The Kind and sport strip's summary: "Workout · Ride", or the kind alone before a sport is chosen. */
+    /** The Kind and sport strip's summary: "Workout · Ride", the kind alone before a sport is chosen, or a race's sport alone. */
     val kindSummary: AppText
         get() {
             val kindText = ClubEventTexts.kind(kind)
             val sport = sportGroup ?: return kindText
-            return AppText.dotted(kindText, SegmentTexts.sportGroup(sport))
+            val sportText = SegmentTexts.sportGroup(sport)
+            return if (showsKind) AppText.dotted(kindText, sportText) else sportText
         }
 
     /** The When strip's summary: "Sat, Dec 6 · 6:30 AM · 2 h". */

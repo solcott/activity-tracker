@@ -48,7 +48,15 @@ class RaceTextNamesTest {
 
     private fun pageTexts(): List<AppText> =
         RaceSamples.page.values.flatMap { page ->
-            listOfNotNull(page.raceBand?.title, page.raceBand?.line, page.raceMark, page.resultsNote, page.resultsEmpty) +
+            listOfNotNull(
+                page.dateLine,
+                page.kindLine,
+                page.raceBand?.title,
+                page.raceBand?.line,
+                page.raceMark,
+                page.resultsNote,
+                page.resultsEmpty,
+            ) +
                 page.course.flatMap { segment -> UnitSystem.entries.map { RaceTexts.length(segment, it) } } +
                 page.topResults.flatMap { listOf(RaceTexts.time(it.finish), RaceTexts.day(it.finish)) }
         }

@@ -38424,6 +38424,17 @@
         }
       }
     },
+    "race_meet_up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meet-up: %1$@"
+          }
+        }
+      }
+    },
     "race_named_closed_per" : {
       "extractionState" : "manual",
       "localizations" : {

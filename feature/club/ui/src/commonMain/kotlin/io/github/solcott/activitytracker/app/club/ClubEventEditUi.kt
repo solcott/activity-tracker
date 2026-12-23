@@ -159,7 +159,7 @@ private fun EventStrips(state: ClubEventEditState, modifier: Modifier = Modifier
         }
         AppStripDivider()
         AppSummaryStrip(
-            stringResource(Res.string.club_event_field_kind_sport),
+            stringResource(if (state.showsKind) Res.string.club_event_field_kind_sport else Res.string.club_event_field_sport),
             state.kindSummary.string(),
             open == KIND,
             { toggle(KIND) },
@@ -228,17 +228,19 @@ private fun ColumnScope.TitleFields(state: ClubEventEditState) {
     )
 }
 
-/** The kind and the sport, each a row of chips. */
+/** The kind (none for a race) and the sport, each a row of chips. */
 @Composable
 private fun ColumnScope.KindFields(state: ClubEventEditState) {
     val send = state.eventSink
-    ChipGroup(stringResource(Res.string.club_event_field_kind)) {
-        state.kindOptions.forEach { kind ->
-            AppFilterChip(
-                selected = kind == state.kind,
-                onClick = { send(ClubEventEditEvent.KindChanged(kind)) },
-                label = { Text(ClubEventTexts.kind(kind).string()) },
-            )
+    if (state.showsKind) {
+        ChipGroup(stringResource(Res.string.club_event_field_kind)) {
+            state.kindOptions.forEach { kind ->
+                AppFilterChip(
+                    selected = kind == state.kind,
+                    onClick = { send(ClubEventEditEvent.KindChanged(kind)) },
+                    label = { Text(ClubEventTexts.kind(kind).string()) },
+                )
+            }
         }
     }
     ChipGroup(stringResource(Res.string.club_event_field_sport)) {

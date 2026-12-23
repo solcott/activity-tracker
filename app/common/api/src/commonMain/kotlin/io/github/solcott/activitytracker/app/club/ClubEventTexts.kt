@@ -216,11 +216,12 @@ object ClubEventTexts {
             else -> null
         }
 
-    /** An event's kind with its sport: "Workout · Ride", or the kind alone for an event with no sport. */
+    /** An event's kind with its sport: "Workout · Ride", the kind alone for an event with no sport, or a race's sport alone. */
     fun kindLine(event: ClubEventView): AppText {
         val kind = kind(event.kind)
         val sport = event.sportGroup ?: return kind
-        return AppText.dotted(kind, SegmentTexts.sportGroup(sport))
+        val sportText = SegmentTexts.sportGroup(sport)
+        return if (event.race != null) sportText else AppText.dotted(kind, sportText)
     }
 
     /** A pace group's pace in [units]: a speed for rides, a pace on foot; null for a group without one. */
