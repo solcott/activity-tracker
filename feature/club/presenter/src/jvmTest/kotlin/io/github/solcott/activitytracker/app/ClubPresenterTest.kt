@@ -4446,6 +4446,27 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun aNewerStatusFromTheAppViewReplacesTheOnePostedHere() = runTest {
+        club = stewardClub()
+        clubTrails = listOf(trail("Corner Canyon"))
+        val repository = clubs()
+        actAsClub(AppScopes.CLUB_SCOPE)
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            val listed = awaitUntil { it.trailGroups.open.isNotEmpty() }
+            listed.eventSink(ClubEvent.ChangeTrailStatus(listed.trailGroups.open.single().uri))
+            awaitUntil { it.statusSheet != null }.statusSheet!!.eventSink(TrailStatusEvent.SetClosed(true))
+            awaitUntil { it.statusSheet?.closed == true }.statusSheet!!.eventSink(TrailStatusEvent.Post)
+            val closed = awaitUntil { it.statusSheet == null && it.trailGroups.closed.isNotEmpty() }
+            // Opened again from the trail's own page.
+            clubTrails = clubTrails.map { it.copy(updatedAt = Clock.System.now() + 1.minutes) }
+            closed.eventSink(ClubEvent.RetryTrails)
+            assertTrue(awaitUntil { it.trailGroups.open.isNotEmpty() }.trailGroups.closed.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun postingANoticeToSeveralTrailsLeavesTheirStatus() = runTest {
         club = stewardClub()
         clubTrails = listOf(trail("Corner Canyon"), trail("Ghost Falls"))

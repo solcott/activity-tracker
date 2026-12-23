@@ -62,6 +62,10 @@ internal data class PostedUpdate(
     val startsAt: Instant? = null,
     val endsAt: Instant? = null,
 ) {
+    /** Whether [served] already counts this update, or one posted since: from then on what the AppView says of the trail stands. */
+    fun isIn(served: ClubTrailView): Boolean =
+        served.status?.update == update || served.notice?.update == update || served.updatedAt.let { it != null && it >= at }
+
     /** [trail] as this update leaves it, or unchanged when it isn't one of [subjects]. */
     fun applyTo(trail: ClubTrailView): ClubTrailView {
         if (trail.uri.value !in subjects) return trail
@@ -120,7 +124,10 @@ internal fun rememberClubTrails(
             readable?.let { trailsRepo.trails(it, noneWhenNotSteward = !steward) } ?: emptyFlow()
         }
     var posted by rememberRetained(did) { mutableStateOf<List<PostedUpdate>>(emptyList()) }
-    val trails = remember(loaded, posted) { loaded.data.map { trail -> posted.fold(trail) { t, update -> update.applyTo(t) } } }
+    val trails =
+        remember(loaded, posted) {
+            loaded.data.map { trail -> posted.filterNot { it.isIn(trail) }.fold(trail) { t, update -> update.applyTo(t) } }
+        }
     val content = remember(trails, loaded) { loaded.mapContent { ClubTrailGroups.of(trails, clock.now(), zone) } }
 
     // The sheet.
