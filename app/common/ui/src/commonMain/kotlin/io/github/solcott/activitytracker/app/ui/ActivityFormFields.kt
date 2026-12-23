@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -250,7 +250,10 @@ fun PhotoTilesRow(
     }
 }
 
-/** A photo a form will carry, drawn by [image], [size] square with a remove button ([removeLabel]) in its corner. */
+/**
+ * A photo a form will carry, drawn by [image], [size] square with a remove button ([removeLabel]) in its corner: a small disc, so it hides
+ * little of the photo, in a full-size target.
+ */
 @Composable
 fun RemovablePhotoTile(
     removeLabel: String,
@@ -269,7 +272,7 @@ fun RemovablePhotoTile(
             enabled = enabled,
             tint = Color.White,
             modifier =
-                Modifier.align(Alignment.TopEnd).padding(2.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)),
+                Modifier.align(Alignment.TopEnd).drawBehind { drawCircle(Color.Black.copy(alpha = 0.6f), radius = REMOVE_DISC.toPx() / 2) },
         )
     }
 }
@@ -326,6 +329,9 @@ private fun photoModel(media: EditMedia): Any =
 
 private val THUMBNAIL_SIZE = 28.dp
 private val THUMBNAIL_SHAPE = RoundedCornerShape(4.dp)
+
+/** The disc behind a photo's remove cross, inside the button's 48dp target. */
+private val REMOVE_DISC = 28.dp
 
 /** The side of a form's photo tiles. */
 val PHOTO_TILE_SIZE = 96.dp
