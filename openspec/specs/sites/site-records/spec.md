@@ -183,11 +183,11 @@ Under its leader cards the page SHALL show one card of summary strips, Names and
 - **THEN** Names is still open
 
 ### Requirement: About tells where the site comes from
-The About strip SHALL summarise who made the site and its data licence, or OpenStreetMap's credit for an imported site. Opened, it SHALL show how far the site reaches from its centre, the creator, the credit link and the licence. An imported site (source `osm` or `agency`) with access SHALL also show an Access line naming its fee, its permit and its operator, each only when present. An athlete's site SHALL show no Access line, even when its record carries access.
+The About strip SHALL summarise who made the site, or OpenStreetMap's credit for an imported site. Opened, it SHALL show how far the site reaches from its centre, the creator, the credit link and the licence. An imported site (source `osm` or `agency`) with access SHALL also show an Access line naming its fee, its permit and its operator, each only when present. An athlete's site SHALL show no Access line, even when its record carries access.
 
 #### Scenario: An athlete's site
 - **WHEN** a viewer reads About on Blue Hole, made by alice
-- **THEN** it reads "By @alice.test · Data licence: CC0-1.0", and opened, "Within 100 m of its centre"
+- **THEN** it reads "By @alice.test", and opened, "Within 100 m of its centre" and "Data licence: CC0-1.0"
 
 #### Scenario: A paid spring park
 - **WHEN** a viewer opens About on an imported spring whose access has a fee, a permit and the operator Ginnie Springs Outdoors

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -187,7 +188,9 @@ class SiteUiTest {
         onNode(hasText("Proposed") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
         expandSheet()
         onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Within 150 m of its centre"))
-        onNodeWithText("© OpenStreetMap contributors · Data licence: ODbL-1.0").assertExists()
+        // The strip credits OpenStreetMap; the licence is inside, with the credit's own line.
+        onAllNodesWithText("© OpenStreetMap contributors").assertCountEquals(2)
+        onNodeWithText("Data licence: ODbL-1.0").assertExists()
         onNodeWithText("Proposed sites become active", substring = true).assertExists()
         onNodeWithText("Top regular").assertDoesNotExist()
     }

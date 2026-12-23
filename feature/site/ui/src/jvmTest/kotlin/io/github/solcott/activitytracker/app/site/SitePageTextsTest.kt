@@ -57,7 +57,7 @@ class SitePageTextsTest {
             SitePageTexts.conditionsSummary(conditions, metric),
         )
         assertEquals(
-            AppText.dotted(SiteTexts.createdBy(site), checkNotNull(PlaceTexts.license("CC0-1.0"))),
+            SiteTexts.createdBy(site),
             SitePageTexts.aboutSummary(site),
         )
     }
@@ -70,7 +70,7 @@ class SitePageTextsTest {
             SitePageTexts.eyebrow(proposed),
         )
         assertEquals(
-            AppText.dotted(PlaceTexts.osmCredit, checkNotNull(PlaceTexts.license("ODbL-1.0"))),
+            PlaceTexts.osmCredit,
             SitePageTexts.aboutSummary(proposed),
         )
     }

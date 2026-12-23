@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.site
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
-import io.github.solcott.activitytracker.app.segment.SegmentCreditTexts
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
@@ -112,14 +111,11 @@ object SitePageTexts {
     val aboutTitle: AppText = AppText.named("dive_site_about")
 
     /**
-     * The About strip's summary: who made the site and its data licence ("By @alice.test · Data licence: CC0-1.0"), or OpenStreetMap's
-     * credit in place of the creator for an imported site.
+     * The About strip's summary: who made the site ("By @alice.test"), or OpenStreetMap's credit for an imported site. Its data licence is
+     * inside, with the credit.
      */
-    fun aboutSummary(site: SiteView): AppText {
-        val source = if (site.record.source == SegmentSource.OSM) PlaceTexts.osmCredit else SiteTexts.createdBy(site)
-        val license = PlaceTexts.license(SegmentCreditTexts.nameOf(site.record.license) ?: site.record.license)
-        return AppText.dotted(listOfNotNull(source, license)) ?: source
-    }
+    fun aboutSummary(site: SiteView): AppText =
+        if (site.record.source == SegmentSource.OSM) PlaceTexts.osmCredit else SiteTexts.createdBy(site)
 
     /** The Top regular card's title. */
     val topRegular: AppText = SiteTexts.regularsTitle
