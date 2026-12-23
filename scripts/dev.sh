@@ -924,7 +924,7 @@ case ${1:-up} in
   status) cmd_status ;;
   down) cmd_down ;;
   device-setup) cmd_device_setup ;;
-  -h | --help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h | --help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' ;;
   -*) cmd_up "$@" ;;
   *) die "unknown command: $1 (up, status, down, device-setup)" ;;
 esac
