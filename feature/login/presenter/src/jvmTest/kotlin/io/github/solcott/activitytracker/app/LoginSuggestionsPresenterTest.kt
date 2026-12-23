@@ -195,7 +195,8 @@ class LoginSuggestionsPresenterTest : LoginPresenterTestBase() {
             val signingIn = awaitUntil { it.status !is AuthStatus.Idle }
             assertEquals("alice.test", signingIn.handle.text.toString())
             assertFalse(signingIn.suggestions.shown)
-            awaitUntil { it.status is AuthStatus.Failed }
+            // The sign-in fails on another thread, so the first state after Idle may already be the failed one.
+            if (signingIn.status !is AuthStatus.Failed) awaitUntil { it.status is AuthStatus.Failed }
             assertEquals(listOf<String?>("alice.test"), resolvedHandles)
             testScheduler.advanceTimeBy(2.seconds)
             testScheduler.runCurrent()
