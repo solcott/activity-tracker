@@ -142,9 +142,10 @@ class OnboardingPresenterTest {
         }) {
             val loaded = awaitUntil { it.loaded }
             loaded.description.setTextAndPlaceCursorAtEnd("x".repeat(EditProfileLimits.DESCRIPTION_MAX_LENGTH + 1))
-            val long = awaitUntil { it.bioTooLong }
-            assertFalse(long.canContinue)
-            assertTrue(long.bioCounter != null)
+            // The state reads the fields live, so typing publishes no state to wait for.
+            assertTrue(loaded.bioTooLong)
+            assertFalse(loaded.canContinue)
+            assertTrue(loaded.bioCounter != null)
             cancelAndIgnoreRemainingEvents()
         }
     }
