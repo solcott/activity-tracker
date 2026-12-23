@@ -61,11 +61,12 @@ class YourWeekCardUiTest {
     }
 
     @Test
-    fun theSideColumnsCardShowsTheSameFiguresAsTheFullOne() = runComposeUiTest {
+    fun theSideColumnsCardShowsTheFiguresAndLeavesTheDaysToTheSky() = runComposeUiTest {
         setContent { AppPreview(units = UnitSystem.Imperial) { YourWeekCard(YourWeekSamples.full, compact = true) } }
         val inside = { text: String -> onNodeWithText(text, useUnmergedTree = true) }
         inside("6 h 12").assertExists()
         inside("31.4 mi").assertExists()
         inside("4").assertExists()
+        inside("M").assertDoesNotExist()
     }
 }

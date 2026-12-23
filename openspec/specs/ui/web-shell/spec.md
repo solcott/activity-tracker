@@ -182,7 +182,7 @@ From 840dp wide, every web page's content SHALL start at its heading's left edge
 - **THEN** the content is centred, as before
 
 ### Requirement: The web feed's side column
-From 840dp wide, the web's own feed SHALL show a side column beside its cards, as wide as the page leaves beside them: Your week (a compact dusk card with the week's time and mini bars, opening Goals), Your clubs (each club's logo and name, opening its page), Coming up and Find athletes (`feed/feed-cards`). It SHALL rise with the sky as the page scrolls, then stay in view under the header.
+From 840dp wide, the web's own feed SHALL show a side column beside its cards, as wide as the page leaves beside them: Your week (a compact dusk card with the week's time, distance and activities and no bars, since the sky draws its days, opening Goals), Your clubs (each club's logo and name, opening its page), Coming up and Find athletes (`feed/feed-cards`). It SHALL rise with the sky as the page scrolls, then stay in view under the header.
 
 #### Scenario: The web feed
 - **WHEN** alice opens the feed in a 1,280dp-wide window

@@ -58,7 +58,7 @@ import kotlinx.collections.immutable.toImmutableList
 fun YourWeekCard(
     week: WeekSummary,
     modifier: Modifier = Modifier,
-    /** The web feed's side column (ui/web-shell): the week's time beside small bars, in a card too narrow for the figures. */
+    /** The web feed's side column (ui/web-shell): the figures alone, since the sky over the page draws the week's days. */
     compact: Boolean = false,
     /** Opens what the card sums up (Goals, from the web's side column); null leaves the card inert. */
     onClick: (() -> Unit)? = null,
@@ -124,7 +124,7 @@ private fun Full(week: WeekSummary, spoken: String, wide: Boolean, colors: Shell
     }
 }
 
-/** The side column's card: the heading, the week's figures as the full card's, then the days' bars at half height. */
+/** The side column's card: the heading and the week's figures as the full card's. Its days are the sky's ranges, so no bars. */
 @Composable
 private fun Compact(week: WeekSummary, spoken: String, colors: ShellColors) {
     Column(
@@ -133,7 +133,6 @@ private fun Compact(week: WeekSummary, spoken: String, colors: ShellColors) {
     ) {
         Heading(week, colors)
         Figures(week, colors, valueStyle = MaterialTheme.typography.titleMedium)
-        DayBars(YourWeekTexts.bars(week).toImmutableList(), colors, Modifier.fillMaxWidth(), barMax = COMPACT_BAR_MAX)
     }
 }
 
@@ -181,12 +180,12 @@ private fun Kicker(colors: ShellColors, modifier: Modifier = Modifier) {
 
 /** The seven days' bars, Monday first, each over its initial: past days violet, today white and its initial bold, later days faint. */
 @Composable
-private fun DayBars(bars: ImmutableList<WeekBar>, colors: ShellColors, modifier: Modifier = Modifier, barMax: Dp = BAR_MAX) {
+private fun DayBars(bars: ImmutableList<WeekBar>, colors: ShellColors, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(BAR_GAP)) {
         bars.forEach { bar ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(barMax), contentAlignment = Alignment.BottomCenter) {
-                    val height = if (bar.active) barMax * bar.fraction.toFloat() else EMPTY_BAR
+                Box(Modifier.fillMaxWidth().height(BAR_MAX), contentAlignment = Alignment.BottomCenter) {
+                    val height = if (bar.active) BAR_MAX * bar.fraction.toFloat() else EMPTY_BAR
                     Box(
                         Modifier.fillMaxWidth().height(height.coerceAtLeast(EMPTY_BAR)).clip(BAR_SHAPE).background(barColor(bar, colors)),
                     )
@@ -217,7 +216,6 @@ const val YOUR_WEEK_TAG = "yourWeek"
 private val CARD_SHAPE = RoundedCornerShape(20.dp)
 private val FOLDED_HEIGHT = 56.dp
 private val BAR_MAX: Dp = 48.dp
-private val COMPACT_BAR_MAX: Dp = 28.dp
 private val EMPTY_BAR = 4.dp
 private val BAR_GAP = 6.dp
 private val BAR_SHAPE = RoundedCornerShape(4.dp)
