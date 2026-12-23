@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.clubs
 
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -18,7 +19,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -185,8 +188,71 @@ class ClubSettingsRepositoryTest : ClubRepositoryFixture() {
         val profile = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
         assertTrue("bafkreiclubphoto" in profile, "the new cover")
         assertTrue("\"run\"" in profile)
-        val about = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_ABOUT in it.third }.third
-        assertTrue("bafkreiavatar" in about, "the avatar kept")
+        assertEquals(listOf(Nsid.CLUB_PROFILE), puts("host.test").map { it.first }, "the about, avatar and all, is left as it was")
+    }
+
+    /** A club whose about and profile read back as written, and its records as Edit profile read them. */
+    private suspend fun edited(): Pair<ClubRepository, ClubProfileEdit> {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        clubRecords = emptyMap()
+        val read = repository.editableProfile(club)
+        calls.clear()
+        return repository to read
+    }
+
+    /** Saves a new name and new sports over [read]. */
+    private suspend fun ClubRepository.saveBoth(read: ClubProfileEdit) =
+        saveProfile(club, read.about.copy(displayName = "New name"), checkNotNull(read.profile).copy(sports = listOf("run")), null, null)
+
+    @Test
+    fun aRefusedProfileLeavesTheNameAlone() = runTest {
+        val (repository, read) = edited()
+        failingWith["com.atproto.space.putRecord" to Nsid.CLUB_PROFILE] = "InvalidRequest"
+        assertFailsWith<XrpcException> { repository.saveBoth(read) }
+        assertEquals(read, repository.editableProfile(club))
+        assertEquals(listOf(Nsid.CLUB_PROFILE), puts("host.test").map { it.first })
+    }
+
+    @Test
+    fun aRefusedNamePutsTheProfileBack() = runTest {
+        val (repository, read) = edited()
+        failingWith["com.atproto.space.putRecord" to Nsid.ATGRP_ABOUT] = "InvalidRequest"
+        assertFailsWith<XrpcException> { repository.saveBoth(read) }
+        assertEquals(read, repository.editableProfile(club), "no half of the edit stays")
+        failingWith.clear()
+        repository.saveBoth(read)
+        val saved = repository.editableProfile(club)
+        assertEquals("New name" to listOf("run"), saved.about.displayName to saved.profile?.sports, "saving again saves it all")
+    }
+
+    @Test
+    fun aRefusedNameTakesAFirstProfileAwayAgain() = runTest {
+        val (repository, read) = edited()
+        clubRecords = mapOf(Nsid.CLUB_PROFILE to null)
+        failingWith["com.atproto.space.putRecord" to Nsid.ATGRP_ABOUT] = "InvalidRequest"
+        assertFailsWith<XrpcException> { repository.saveBoth(read) }
+        assertEquals(null, repository.editableProfile(club).profile)
+    }
+
+    @Test
+    fun aSaveWhoseAnswerIsLostIsStillSaved() = runTest {
+        val (repository, read) = edited()
+        answersLost += Nsid.ATGRP_ABOUT
+        repository.saveBoth(read)
+        val saved = repository.editableProfile(club)
+        assertEquals("New name" to listOf("run"), saved.about.displayName to saved.profile?.sports)
+    }
+
+    @Test
+    fun leavingBetweenTheTwoWritesStillSavesBoth() = runTest {
+        val (repository, read) = edited()
+        val save = launch(start = CoroutineStart.LAZY) { repository.saveBoth(read) }
+        onPut = { if (it == Nsid.CLUB_PROFILE) save.cancel() }
+        save.join()
+        assertTrue(save.isCancelled)
+        val saved = repository.editableProfile(club)
+        assertEquals("New name" to listOf("run"), saved.about.displayName to saved.profile?.sports)
     }
 
     @Test

@@ -103,7 +103,7 @@ An admin SHALL be able to:
 - make and remove moderators and members
 - add, edit, reorder and delete rules
 
-A moderator SHALL see only join requests and members. Each change SHALL be saved to the club's host at once, and a failure SHALL leave the earlier value shown and say what failed.
+A moderator SHALL see only join requests and members. Each change SHALL be saved to the club's host at once, and a failure SHALL leave the earlier value shown and say what failed. An edited profile SHALL be saved whole or not at all wherever the host can be reached: its name, photo and description are kept in one record and the rest in another, so a write that fails SHALL be read back, and the other undone unless both were saved.
 
 #### Scenario: Moderator
 - **WHEN** a moderator opens Manage club
@@ -112,6 +112,14 @@ A moderator SHALL see only join requests and members. Each change SHALL be saved
 #### Scenario: Offline
 - **WHEN** an admin changes the join policy with no connection
 - **THEN** the app says it couldn't save, and the earlier policy stays shown
+
+#### Scenario: Half an edited profile is refused
+- **WHEN** an admin saves a new name and new sports and the host takes the sports but refuses the name
+- **THEN** the sports are put back, the app says it couldn't save, and the form keeps the edit
+
+#### Scenario: Leaving while a profile saves
+- **WHEN** an admin goes back while an edited profile is being written
+- **THEN** both the name and the rest are still saved
 
 ### Requirement: Owners also manage admins and owners
 An owner SHALL also be able to make and remove admins and owners, set the access choices (who can find the club, who can join, and for a Public or Unlisted club "Show members to anyone") and "Show this club in Activity Tracker", hand the club over, and delete the club. No one else SHALL be offered these.

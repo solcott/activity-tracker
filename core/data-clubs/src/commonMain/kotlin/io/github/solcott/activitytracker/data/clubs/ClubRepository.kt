@@ -94,7 +94,9 @@ import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -776,7 +778,7 @@ class ClubRepository(
      * it, since a view serves the avatar only as a URL, never its blob.
      */
     suspend fun saveAbout(club: Did, current: ClubView, name: String, description: String) {
-        val held = getAsClub(club, spaceOf(club, Nsid.ATGRP_META), Nsid.ATGRP_ABOUT, AboutRecord.serializer())
+        val held = heldAbout(club)
         val about =
             (held ?: AboutRecord(displayName = "", website = current.website)).copy(
                 displayName = name.trim(),
@@ -791,22 +793,53 @@ class ClubRepository(
      * place: what a view serves leaves out the photos' blobs and the exact home. A club with no profile record comes back without one.
      */
     suspend fun editableProfile(club: Did): ClubProfileEdit {
-        val about = getAsClub(club, spaceOf(club, Nsid.ATGRP_META), Nsid.ATGRP_ABOUT, AboutRecord.serializer())
-        val profile = getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
+        val about = heldAbout(club)
+        val profile = heldProfile(club)
         return ClubProfileEdit(about ?: AboutRecord(club.value), profile)
     }
 
     /**
      * Saves an edited [about] and [profile] (clubs/club-page "Managing a club"). A new [avatar] or [cover] (JPEG) is uploaded as the club
      * and replaces the one the record names; null keeps what [about] and [profile] already name.
+     *
+     * The two records are in spaces of their own, which no one call writes together, so a save is kept whole here: only a record that
+     * changed is written, a failed write is settled ([settle]), and leaving the page doesn't stop it between the two.
      */
     suspend fun saveProfile(club: Did, about: AboutRecord, profile: ClubProfileRecord, avatar: ByteArray?, cover: ByteArray?) {
         val avatarBlob = avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
         val coverBlob = cover?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
-        setAbout(club, if (avatarBlob != null) about.copy(avatar = avatarBlob) else about)
-        setProfile(club, if (coverBlob != null) profile.copy(cover = coverBlob) else profile)
-        notifyAppView(club)
+        val edit =
+            ClubProfileEdit(
+                if (avatarBlob != null) about.copy(avatar = avatarBlob) else about,
+                if (coverBlob != null) profile.copy(cover = coverBlob) else profile,
+            )
+        val heldAbout = heldAbout(club)
+        val heldProfile = heldProfile(club)
+        withContext(NonCancellable) {
+            runSuspendCatching {
+                // The profile first: it is the one a role may lack, and refused it leaves nothing to undo.
+                if (edit.profile != heldProfile) setProfile(club, checkNotNull(edit.profile))
+                if (edit.about != heldAbout) setAbout(club, edit.about)
+            }
+                .onFailure { if (!settle(club, edit, heldProfile)) throw it }
+            notifyAppView(club)
+        }
     }
+
+    /**
+     * After a write of [edit] failed: true when both records are at the host all the same (only an answer was lost), else false with the
+     * profile put back to [before] if it was written, so no half of the edit stays. With the host out of reach nothing can be read or put
+     * back; the form keeps the edit, and saving again finishes it.
+     */
+    private suspend fun settle(club: Did, edit: ClubProfileEdit, before: ClubProfileRecord?): Boolean = runSuspendCatching {
+        val profileWritten = heldProfile(club) == edit.profile
+        if (profileWritten && heldAbout(club) == edit.about) return@runSuspendCatching true
+        if (profileWritten && edit.profile != before) {
+            if (before != null) setProfile(club, before) else deleteAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, SELF)
+        }
+        false
+    }
+        .getOrDefault(false)
 
     /**
      * Takes [visibility] (a [ClubVisibility] value; design D7): Public and Unlisted have `meta` and the club space read by anyone, Private
@@ -815,7 +848,7 @@ class ClubRepository(
      */
     suspend fun saveVisibility(club: Did, visibility: String) {
         val public = visibility != ClubVisibility.PRIVATE
-        val profile = getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
+        val profile = heldProfile(club)
         // Unlisted is marked on the profile: without one the club would be public and listed, so nothing is changed (Settings offers it
         // only with a profile).
         require(profile != null || visibility != ClubVisibility.UNLISTED) { "$club has no profile to mark Unlisted" }
@@ -834,7 +867,7 @@ class ClubRepository(
      */
     suspend fun saveMembersShown(club: Did, shown: Boolean) {
         val profile =
-            checkNotNull(getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())) {
+            checkNotNull(heldProfile(club)) {
                 "$club has no profile to show members on"
             }
         setProfile(club, profile.copy(membersShown = shown.takeIf { it }))
@@ -1164,6 +1197,14 @@ class ClubRepository(
         val record = records.firstOrNull { it.repo == club && SpaceRecordUri(it.uri).rkey == SELF } ?: return null
         return AtJson.decodeFromJsonElement(serializer, record.value)
     }
+
+    /** [club]'s about as the club holds it, or null without one. */
+    private suspend fun heldAbout(club: Did): AboutRecord? =
+        getAsClub(club, spaceOf(club, Nsid.ATGRP_META), Nsid.ATGRP_ABOUT, AboutRecord.serializer())
+
+    /** [club]'s profile as the club holds it, or null without one. */
+    private suspend fun heldProfile(club: Did): ClubProfileRecord? =
+        getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
 
     /**
      * Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. The host refuses this for the members

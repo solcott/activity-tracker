@@ -58,6 +58,15 @@ open class ClubRepositoryFixture {
     /** Calls (method, collection; "" for any) the host refuses with the named error. */
     protected val failingWith = mutableMapOf<Pair<String, String>, String>()
 
+    /** While set, the club's about and profile read back as last written (null once deleted), as a real host's do. */
+    protected var clubRecords: Map<String, String?>? = null
+
+    /** Collections whose `putRecord` the host takes and then fails to answer. */
+    protected val answersLost = mutableSetOf<String>()
+
+    /** Called with the collection of each record put, before it is answered. */
+    protected var onPut: (String) -> Unit = {}
+
     /** Space types (such as [Nsid.SPACE_CLUB_DISCUSSION]) whose `createSpace` and `updateSpace` the host fails with a 500. */
     protected val failingSpaceTypes = mutableSetOf<String>()
 
@@ -168,6 +177,7 @@ open class ClubRepositoryFixture {
                 .orEmpty()
         val missingScope =
             body.takeIf { collection.isNotEmpty() }?.let { grantAt(host).missingFor(method, AtJson.parseToJsonElement(it).jsonObject) }
+        if (method == "com.atproto.space.putRecord") onPut(collection)
         when {
             missingScope != null ->
                 json("""{"error":"ScopeMissingError","message":"Missing required scope \"$missingScope\""}""", HttpStatusCode.Forbidden)
@@ -249,6 +259,10 @@ open class ClubRepositoryFixture {
                         """"grants":[{"role":"member","read":true}],"publicRead":$public}}""",
                 )
             }
+            method == Nsid.ATGRP_LIST_SPACE_RECORDS && request.url.parameters["collection"] in clubRecords.orEmpty() -> {
+                val asked = request.url.parameters["collection"].orEmpty()
+                clubRecords?.get(asked)?.let { spaceRecords(request, asked, it) } ?: json("""{"records":[]}""")
+            }
             method == Nsid.ATGRP_LIST_SPACE_RECORDS && request.url.parameters["collection"] == Nsid.CLUB_PROFILE ->
                 spaceRecords(
                     request,
@@ -266,6 +280,16 @@ open class ClubRepositoryFixture {
                 )
             method == "com.atproto.space.createSpace" -> json("""{"space":"at:space/${club.value}/${Nsid.SPACE_CLUB}/self"}""")
             method == "com.atproto.repo.putRecord" && answersRepoPuts -> json("""{"uri":"at://${club.value}/c/r","cid":"bafyxxxx"}""")
+            method == "com.atproto.space.deleteRecord" && clubRecords != null -> {
+                clubRecords = clubRecords.orEmpty() + (collection to null)
+                json("{}")
+            }
+            method == "com.atproto.space.putRecord" && clubRecords != null -> {
+                clubRecords =
+                    clubRecords.orEmpty() + (collection to AtJson.parseToJsonElement(body).jsonObject.getValue("record").toString())
+                if (collection in answersLost) json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)
+                else json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafyxxxx"}""")
+            }
             method == "com.atproto.space.putRecord" -> json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafyxxxx"}""")
             method == "com.atproto.repo.uploadBlob" ->
                 json("""{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiclubphoto"},"mimeType":"image/jpeg","size":3}}""")
