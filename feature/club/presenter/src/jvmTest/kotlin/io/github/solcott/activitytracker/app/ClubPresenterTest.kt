@@ -2914,6 +2914,24 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun aRaceBoardsTypeShowsAsChosenWhileItsBoardLoads() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(raceEvent(Instant.parse("2026-05-16T12:00:00Z"), 1.hours, 8.hours, RaceState.RESULTS))
+        raceBoard = GetRaceBoard.Output(listOf(racer(1, "did:plc:bob", 6_138)), board = Sport.RIDE, boards = listOf(Sport.RIDE, "eBike"))
+        val repository = clubs()
+        presenterTestOf({ raceBoardPage(repository) }) {
+            val loaded = awaitUntil { it.entries.items.isNotEmpty() && it.filters.boards.size == 2 }
+            raceBoard = raceBoard.copy(board = "eBike")
+            loaded.filters.eventSink(BoardFilterEvent.BoardChanged("eBike"))
+            val loading = awaitUntil { it.entries.items.isEmpty() }
+            assertEquals("eBike", loading.filters.board, "the type asked for, not the last one answered")
+            assertEquals(2, loading.filters.boards.size, "the types stay listed")
+            assertEquals("eBike", awaitUntil { it.entries.items.isNotEmpty() }.filters.board)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aShowMeThatFailsSaysSo() = runTest {
         club = fakeClubView(roles = null)
         upcomingEvents = listOf(raceEvent(Instant.parse("2026-05-16T12:00:00Z"), 1.hours, 8.hours, RaceState.RESULTS))

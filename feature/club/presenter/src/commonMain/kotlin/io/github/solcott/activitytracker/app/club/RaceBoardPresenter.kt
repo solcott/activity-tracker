@@ -62,10 +62,12 @@ fun RaceBoardPresenter(
             }
         }
     val entries = board.entries
-    // The type control keeps the last types answered while a new board loads, so it doesn't blink.
+    // While a new board loads, the type control shows the type asked for among the last types answered, so it neither blinks nor steps
+    // back.
     var lastTypes by rememberRetained { mutableStateOf<RaceBoardMeta?>(null) }
     SideEffect { entries.meta?.let { lastTypes = it } }
     val types = entries.meta ?: lastTypes
+    val shownType = entries.meta?.board ?: filters.requested ?: lastTypes?.board
     val choices by races.choices.collectAsState()
     val served = entries.meta?.viewer
     val choice = choices.let { races.shownOn(uri, served?.shownOnResults == true, served?.optIn) }
@@ -76,14 +78,14 @@ fun RaceBoardPresenter(
         name = rememberShownName(screen.name, uri) { events.event(uri).event.name },
         filters =
             RaceBoardFilterFields(
-                board = types?.board ?: filters.requested,
+                board = shownType,
                 boards = types?.boards ?: persistentListOf(),
                 scope = filters.scope,
                 ageGroup = filters.ageGroup,
                 weightClass = filters.weightClass,
                 gender = filters.gender,
             ) {
-                filters.onEvent(it, types?.board, types?.boards.orEmpty())
+                filters.onEvent(it, shownType, types?.boards.orEmpty())
             },
         entries = entries,
         viewerDid = clubs.athlete.value,
