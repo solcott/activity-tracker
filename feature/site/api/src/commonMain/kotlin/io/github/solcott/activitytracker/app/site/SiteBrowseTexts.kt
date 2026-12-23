@@ -44,16 +44,15 @@ object SiteBrowseTexts {
         )
 
     /**
-     * A site's line in its row or card, without the distance: a cave's or cavern's type ("Cave · Dive site", as its sign's kicker), else a
-     * summit's or pass's kind ("Summit", "Pass", as its sign's kicker), else its radius ("Within 150 m of its centre").
+     * A site's line in its row or card, without the distance: what it is, as its sign's kicker says it ("Dive site", "Cave · Dive site",
+     * "Summit"), with a crag's, spot's or venue's own details. How far it reaches is its page's About.
      */
-    fun line(site: SiteView, units: UnitSystem): AppText =
+    fun line(site: SiteView): AppText =
         when {
             site.kind == SiteKind.CRAG -> CragTexts.rowLine(site.record.climbing)
             SiteKind.isWater(site.kind) -> SpotTexts.rowLine(site.kind, site.record.water)
             site.kind == SiteKind.VENUE -> VenueTexts.rowLine(site.record.venue)
-            SiteTexts.isOverhead(site) || isSummit(site) -> SiteTexts.kicker(site)
-            else -> SiteTexts.radius(site, units)
+            else -> SiteTexts.kicker(site)
         }
 
     /**
@@ -80,13 +79,13 @@ object SiteBrowseTexts {
     fun awayParts(metersAway: Int, units: UnitSystem): ValueParts = MapBrowseTexts.awayParts(metersAway, units)
 
     /**
-     * The card pinned over the list while [site] is selected: its ring, name and radius, how far away an area site is, and Open dive site.
+     * The card pinned over the list while [site] is selected: its ring, name and kind, how far away an area site is, and Open dive site.
      */
     fun selection(site: SiteView, metersAway: Int?, units: UnitSystem): BrowseSelection =
         BrowseSelection(
             mark(site),
             AppText.written(site.currentName),
-            line(site, units),
+            line(site),
             listOfNotNull(metersAway?.let { MapBrowseTexts.awayFigure(it, units) }).toImmutableList(),
             AppText.named("map_browse_open_dive_site"),
         )

@@ -53,7 +53,7 @@ class CragPageTextsTest {
         assertEquals(AppText.named("crag_figure_problems"), sign.figures.first().label)
         val site = assertNotNull(SiteSamples.boulderField.content.data)
         assertEquals(BrowseMark.Crag(boulder = true), SiteBrowseTexts.mark(site))
-        assertEquals(AppText.named("crag_kind_bouldering"), SiteBrowseTexts.line(site, metric))
+        assertEquals(AppText.named("crag_kind_bouldering"), SiteBrowseTexts.line(site))
     }
 
     @Test
@@ -81,7 +81,7 @@ class CragPageTextsTest {
                     sign.figures.flatMap { listOfNotNull(it.value, it.label, it.detail) } +
                     card?.tags.orEmpty() +
                     listOfNotNull(
-                        SiteBrowseTexts.line(site, metric),
+                        SiteBrowseTexts.line(site),
                         SiteBrowseTexts.cragValue(site)?.value,
                         SiteBrowseTexts.cragValue(site)?.unit,
                     )

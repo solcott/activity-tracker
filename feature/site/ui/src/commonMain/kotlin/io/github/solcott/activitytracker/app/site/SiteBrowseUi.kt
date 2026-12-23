@@ -96,7 +96,7 @@ fun SiteBrowseUi(state: SiteBrowseState, modifier: Modifier = Modifier) {
 private fun SiteRow(state: SiteBrowseState, hover: MapBrowseHover, site: SiteView, away: ValueParts?) {
     PlaceRow(
         AppText.written(site.currentName),
-        SiteBrowseTexts.line(site, LocalUnitSystem.current),
+        SiteBrowseTexts.line(site),
         Modifier.selectablePlace(
             key = site.uri.value,
             selected = state.isSelected(site),

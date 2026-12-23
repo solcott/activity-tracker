@@ -72,7 +72,7 @@ private fun PlaceRows() {
             val site = SiteBrowseSamples.sites.first()
             PlaceRow(
                 AppText.written(site.site.currentName),
-                SiteBrowseTexts.line(site.site, units),
+                SiteBrowseTexts.line(site.site),
                 Modifier.lazyCardRow(first = false, last = true)
                     .highlight(selected = false, placement = HighlightPlacement.Fill)
                     .highlightInset(placement = HighlightPlacement.Fill),
@@ -94,7 +94,7 @@ private fun CavePlaceRows() {
             listOf(fakeCaveSite(), fakeCavernSite()).forEachIndexed { index, cave ->
                 PlaceRow(
                     AppText.written(cave.currentName),
-                    SiteBrowseTexts.line(cave, units),
+                    SiteBrowseTexts.line(cave),
                     Modifier.lazyCardRow(first = index == 0, last = index == 1)
                         .highlight(selected = false, placement = HighlightPlacement.Fill)
                         .highlightInset(placement = HighlightPlacement.Fill),
@@ -124,7 +124,7 @@ private fun CragPlaceRows() {
             listOf(fakeCrag(), boulders).forEachIndexed { index, crag ->
                 PlaceRow(
                     AppText.written(crag.currentName),
-                    SiteBrowseTexts.line(crag, UnitSystem.Metric),
+                    SiteBrowseTexts.line(crag),
                     Modifier.lazyCardRow(first = index == 0, last = index == 1)
                         .highlight(selected = false, placement = HighlightPlacement.Fill)
                         .highlightInset(placement = HighlightPlacement.Fill),
@@ -152,7 +152,7 @@ private fun SpotPlaceRows() {
             spots.forEachIndexed { index, spot ->
                 PlaceRow(
                     AppText.written(spot.currentName),
-                    SiteBrowseTexts.line(spot, UnitSystem.Metric),
+                    SiteBrowseTexts.line(spot),
                     Modifier.lazyCardRow(first = index == 0, last = index == spots.lastIndex)
                         .highlight(selected = false, placement = HighlightPlacement.Fill)
                         .highlightInset(placement = HighlightPlacement.Fill),
@@ -181,7 +181,7 @@ private fun VenuePlaceRows() {
             places.forEachIndexed { index, place ->
                 PlaceRow(
                     AppText.written(place.currentName),
-                    SiteBrowseTexts.line(place, UnitSystem.Imperial),
+                    SiteBrowseTexts.line(place),
                     Modifier.lazyCardRow(first = index == 0, last = index == places.lastIndex)
                         .highlight(selected = false, placement = HighlightPlacement.Fill)
                         .highlightInset(placement = HighlightPlacement.Fill),

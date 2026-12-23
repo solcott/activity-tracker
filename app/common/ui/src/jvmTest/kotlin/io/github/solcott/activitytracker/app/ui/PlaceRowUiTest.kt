@@ -59,7 +59,7 @@ class PlaceRowUiTest {
             AppPreview(width = null) {
                 Column {
                     PlaceRow(AppText.written("Devil's Eye"), AppText.written("Cave · Dive site"), mark = BrowseMark.Site(overhead = true))
-                    PlaceRow(AppText.written("Shag Rock"), AppText.written("Within 150 m"), mark = BrowseMark.Site())
+                    PlaceRow(AppText.written("Shag Rock"), AppText.written("Dive site"), mark = BrowseMark.Site())
                 }
             }
         }
@@ -179,7 +179,7 @@ class PlaceRowUiTest {
             BrowseSelection(
                 mark = BrowseMark.Site(),
                 name = AppText.written("Shag Rock"),
-                line = AppText.written("Within 150 m of its centre"),
+                line = AppText.written("Dive site"),
                 figures = persistentListOf(MapBrowseTexts.awayFigure(3100, UnitSystem.Metric)),
                 openLabel = AppText.named("map_browse_open_dive_site"),
             )

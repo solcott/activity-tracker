@@ -60,7 +60,7 @@ struct SiteBrowseView: View {
         return PlaceRow(
             mark: PlaceMark(site: SiteBrowseTexts.shared.mark(site: site)),
             name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
-            line: Text(SiteBrowseTexts.shared.line(site: site, units: stats.units)),
+            line: Text(SiteBrowseTexts.shared.line(site: site)),
             value: away ?? SiteBrowseTexts.shared.cragValue(site: site), opens: { send(state.tapRowEvent(site: site)) }
         )
         .mapBrowseRow(selected: selected)

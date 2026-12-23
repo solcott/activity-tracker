@@ -75,7 +75,7 @@ class VenuePageTextsTest {
     @Test
     fun aYardPoolsRowAndMarkReadItsFacility() {
         val pool = fakeVenue("3kpool", fakeVenueRecord("Steiner", SiteVenue(listOf(VenueFacility.POOL), poolLength = 2_286)))
-        assertEquals(AppText.named("venue_facility_pool"), SiteBrowseTexts.line(pool, metric))
+        assertEquals(AppText.named("venue_facility_pool"), SiteBrowseTexts.line(pool))
         assertEquals(BrowseMark.Venue(VenueGlyph.Pool), SiteBrowseTexts.mark(pool))
         assertEquals(
             listOf(SignChip(VenueGlyph.Pool, AppText.named("venue_chip_pool_yd", AppText.written("25")))),

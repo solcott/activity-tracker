@@ -22,14 +22,14 @@ class SiteBrowseTextsTest {
     private val units = UnitSystem.Metric
 
     @Test
-    fun aSelectedSitesCardReadsItsRadiusAndHowFarAway() {
+    fun aSelectedSitesCardReadsItsKindAndHowFarAway() {
         val state = SiteBrowseSamples.selected
         val shag = SiteBrowseSamples.sites[1]
         val card = checkNotNull(state.selection(units))
         assertTrue(card.isSite)
         assertNull(card.rating)
         assertEquals(AppText.written(shag.site.currentName), card.name)
-        assertEquals(SiteTexts.radius(shag.site, units), card.line)
+        assertEquals(AppText.named("dive_site_kind"), card.line)
         assertEquals(listOf(MapBrowseTexts.awayFigure(3_100, units)), card.shownFigures)
         assertEquals(AppText.named("map_browse_open_dive_site"), card.openLabel)
         assertNull(SiteBrowseSamples.loaded.selection(units))
@@ -45,7 +45,7 @@ class SiteBrowseTextsTest {
     @Test
     fun theRowTrailsItsDistanceAndTheHeadingCountsTheSites() {
         val site = SiteBrowseSamples.sites.first().site
-        assertEquals(SiteTexts.radius(site, units), SiteBrowseTexts.line(site, units))
+        assertEquals(AppText.named("dive_site_kind"), SiteBrowseTexts.line(site))
         assertEquals(ValueParts(AppText.written("0.12"), AppText.named("map_browse_km_away")), SiteBrowseTexts.awayParts(120, units))
         assertEquals(AppText.named("map_browse_heading_area", AppText.whole(3)), SiteBrowseSamples.loaded.heading)
         assertEquals(AppText.named("map_browse_heading_results"), SiteBrowseSamples.nameResults.heading)
@@ -55,17 +55,17 @@ class SiteBrowseTextsTest {
     @Test
     fun aSummitOrPassRowReadsItsKindUnderTheGraniteMark() {
         val summit = fakeSummit()
-        assertEquals(AppText.named("summit_site_kind"), SiteBrowseTexts.line(summit, units))
+        assertEquals(AppText.named("summit_site_kind"), SiteBrowseTexts.line(summit))
         assertEquals(BrowseMark.Summit(pass = false), SiteBrowseTexts.mark(summit))
         val pass = fakeSummit(record = fakeSummitRecord(name = "Guardsman Pass", kind = SiteKind.PASS))
-        assertEquals(AppText.named("pass_site_kind"), SiteBrowseTexts.line(pass, units))
+        assertEquals(AppText.named("pass_site_kind"), SiteBrowseTexts.line(pass))
         assertEquals(BrowseMark.Summit(pass = true), SiteBrowseTexts.mark(pass))
     }
 
     @Test
     fun aCaveRowReadsItsTypeAndItsRingHoldsTheLineArrow() {
         val cave = fakeCaveSite()
-        assertEquals(AppText.named("dive_site_kind_cave"), SiteBrowseTexts.line(cave, units))
+        assertEquals(AppText.named("dive_site_kind_cave"), SiteBrowseTexts.line(cave))
         assertEquals(BrowseMark.Site(overhead = true), SiteBrowseTexts.mark(cave))
         val ordinary = SiteBrowseSamples.sites.first().site
         assertEquals(BrowseMark.Site(overhead = false), SiteBrowseTexts.mark(ordinary))

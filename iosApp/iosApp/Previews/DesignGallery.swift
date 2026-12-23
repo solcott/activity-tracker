@@ -309,7 +309,7 @@
                     if let sites = Samples.diveSiteBrowse["loaded"], let site = sites.areaSites.first {
                         PlaceRow(
                             mark: .site(overhead: false), name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site.site)),
-                            line: Text(SiteBrowseTexts.shared.line(site: site.site, units: UnitSystem.Metric)),
+                            line: Text(SiteBrowseTexts.shared.line(site: site.site)),
                             value: SiteBrowseTexts.shared.awayParts(metersAway: site.metersAway, units: UnitSystem.Metric), opens: {})
                     }
                 }
@@ -326,7 +326,7 @@
                             PlaceRow(
                                 mark: PlaceMark(site: SiteBrowseTexts.shared.mark(site: site)),
                                 name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
-                                line: Text(SiteBrowseTexts.shared.line(site: site, units: UnitSystem.Metric)),
+                                line: Text(SiteBrowseTexts.shared.line(site: site)),
                                 value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
                         }
                     }
@@ -345,7 +345,7 @@
                             PlaceRow(
                                 mark: PlaceMark(site: SiteBrowseTexts.shared.mark(site: site)),
                                 name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
-                                line: Text(SiteBrowseTexts.shared.line(site: site, units: UnitSystem.Metric)),
+                                line: Text(SiteBrowseTexts.shared.line(site: site)),
                                 value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
                         }
                     }

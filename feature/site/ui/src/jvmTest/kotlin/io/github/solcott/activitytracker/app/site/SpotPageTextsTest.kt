@@ -122,7 +122,7 @@ class SpotPageTextsTest {
                     card?.tags.orEmpty() +
                     card?.cells.orEmpty().flatMap { listOf(it.label, it.shown(metric), it.spoken(metric)) } +
                     state.spotAbout +
-                    listOf(SiteBrowseTexts.line(site, metric), SiteTexts.visitsHeading(site.kind), SiteTexts.noVisits(site.kind))
+                    listOf(SiteBrowseTexts.line(site), SiteTexts.visitsHeading(site.kind), SiteTexts.noVisits(site.kind))
             } +
                 SpotPageTexts.question +
                 SpotPageTexts.notice +
