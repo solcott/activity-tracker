@@ -72,7 +72,7 @@ class RaceTextNamesTest {
                 form.copy(windowEndDate = form.windowStartDate.plusDays(1)).windowSummary,
                 form.windowStartText,
                 form.windowEndText,
-                form.courseSearchEmpty,
+                form.courseSearchNote,
                 form.copy(windowEndMinute = form.windowStartMinute).raceHeld,
                 form.copy(windowEndDate = form.windowStartDate.plusDays(40)).raceHeld,
             ) +

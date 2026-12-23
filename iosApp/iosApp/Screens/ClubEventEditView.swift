@@ -154,8 +154,8 @@ private struct ClubEventEditForm: View {
             if state.courseSearching {
                 AppProgress(small: true).frame(maxWidth: .infinity)
             }
-            if let none = state.courseSearchEmpty {
-                Text(none).font(.footnote).foregroundStyle(.secondary)
+            if let note = state.courseSearchNote {
+                Text(note).font(.footnote).foregroundStyle(.secondary)
             }
             ForEach(state.courseResults.elements(as: RaceCourseField.self), id: \.uri) { found in
                 Button {

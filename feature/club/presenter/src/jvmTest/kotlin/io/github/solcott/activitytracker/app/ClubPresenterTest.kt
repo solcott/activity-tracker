@@ -90,6 +90,7 @@ import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ErrorTexts
 import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
@@ -390,7 +391,10 @@ class ClubPresenterTest {
                         raceBoardAsked += request.url.encodedQuery
                         respond(AtJson.encodeToString(GetRaceBoard.Output.serializer(), raceBoard), HttpStatusCode.OK, json)
                     }
+                    path.endsWith(SearchSegmentNames.method.nsid) && failingSearch ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(SearchSegmentNames.method.nsid) -> {
+                        searchGate?.await()
                         val found =
                             courseSegments.joinToString(",") { (rkey, name) ->
                                 """{"uri":"${segmentUri(rkey)}","cid":"bafy$rkey",$carolJson,""" +
@@ -746,13 +750,15 @@ class ClubPresenterTest {
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(SearchPlaces.method.nsid) && !geocoder ->
                         respond("""{"error":"${SearchPlaces.PLACE_SEARCH_UNAVAILABLE}"}""", HttpStatusCode.ServiceUnavailable, json)
-                    path.endsWith(SearchPlaces.method.nsid) ->
+                    path.endsWith(SearchPlaces.method.nsid) -> {
+                        searchGate?.await()
                         respond(
                             """{"attribution":"© OpenStreetMap contributors",""" +
                                 """"places":[{"name":"Draper, Utah","lat":405246000,"lng":-1118638000}]}""",
                             HttpStatusCode.OK,
                             json,
                         )
+                    }
                     path.endsWith(Nsid.CLUB_GET_CLUB_GOALS) ->
                         respond(
                             AtJson.encodeToString(GetClubGoals.Output.serializer(), GetClubGoals.Output(servedGoals)),
@@ -910,6 +916,9 @@ class ClubPresenterTest {
     /** What `club.getRaceBoard` serves, and each query string it was asked with. */
     private var raceBoard = GetRaceBoard.Output(emptyList())
     private val raceBoardAsked = CopyOnWriteArrayList<String>()
+
+    /** While set, `searchSegmentNames` and `searchPlaces` wait for it. */
+    private var searchGate: CompletableDeferred<Unit>? = null
 
     /** The segments `searchSegmentNames` finds, by rkey and name; a rkey starting `run` is a run segment. */
     private var courseSegments = emptyList<Pair<String, String>>()
@@ -1395,6 +1404,20 @@ class ClubPresenterTest {
             assertEquals("© OpenStreetMap contributors", found.placeSearch.attribution)
             found.placeSearch.eventSink(PlaceSearchEvent.Choose(0))
             assertEquals("Draper, Utah", awaitUntil { it.home != null }.home?.name)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aPlaceSearchClearedMidRequestStopsSearching() = runTest {
+        searchGate = CompletableDeferred()
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitItem()
+            blank.placeSearch.query.setTextAndPlaceCursorAtEnd("draper")
+            awaitUntil { it.placeSearch.searching }
+            blank.placeSearch.query.setTextAndPlaceCursorAtEnd("d")
+            awaitUntil { !it.placeSearch.searching }
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -2948,6 +2971,29 @@ class ClubPresenterTest {
             assertEquals(UiError.Kind.SaveRaceChoice, failed.error?.kind)
             assertFalse(failed.refused, "signing in again wouldn't help")
             assertTrue(failed.showsNotice)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aCourseSearchSaysItFailedAndStopsSearchingWhenCleared() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(kind = ClubKind.RACE_ORGANIZER)) }
+        failingSearch = true
+        val repository = clubs()
+        presenterTestOf({ eventEdit(repository) }) {
+            awaitUntil { it.loaded }.fill()
+            awaitUntil { it.offersRace }.eventSink(ClubEventEditEvent.RaceChanged(true))
+            val race = awaitUntil { it.raceOn }
+            race.courseSearch.setTextAndPlaceCursorAtEnd("gh")
+            val failed = awaitUntil { it.courseSearchError != null && !it.courseSearching }
+            assertEquals(UiError.Kind.SearchSegments, failed.courseSearchError?.kind)
+            assertEquals(failed.courseSearchError?.let(ErrorTexts::of), failed.courseSearchNote, "not that nothing matches")
+            failingSearch = false
+            searchGate = CompletableDeferred()
+            race.courseSearch.setTextAndPlaceCursorAtEnd("gho")
+            awaitUntil { it.courseSearching && it.courseSearchError == null }
+            race.courseSearch.setTextAndPlaceCursorAtEnd("")
+            assertNull(awaitUntil { !it.courseSearching }.courseSearchNote)
             cancelAndIgnoreRemainingEvents()
         }
     }

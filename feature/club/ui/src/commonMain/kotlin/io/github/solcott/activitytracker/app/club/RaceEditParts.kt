@@ -235,7 +235,7 @@ private fun ColumnScope.CourseFields(state: ClubEventEditState) {
         lineLimits = TextFieldLineLimits.SingleLine,
         trailingIcon = { if (state.courseSearching) AppProgressIndicator(small = true) },
     )
-    state.courseSearchEmpty?.let { Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted) }
+    state.courseSearchNote?.let { Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted) }
     state.courseResults.forEach { found ->
         AppItemRow(
             title = { Text(found.name, style = MaterialTheme.typography.bodyLarge) },

@@ -302,6 +302,7 @@ fun ClubEventEditPresenter(
             courseSearch = courseSearch.query,
             courseResults = courseSearch.results.filter { found -> course.none { it.uri == found.uri } }.toImmutableList(),
             courseSearching = courseSearch.searching,
+            courseSearchError = courseSearch.error,
             windowStartDate = (windowStart ?: eventStart).date,
             windowStartMinute = (windowStart ?: eventStart).let { it.hour * MINUTES + it.minute },
             windowEndDate = (windowEnd ?: eventEnd).date,

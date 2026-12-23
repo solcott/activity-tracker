@@ -46,10 +46,12 @@ internal fun rememberPlaceSearch(
     LaunchedEffect(typed, enabled) {
         if (!enabled || unavailable || typed.length < SearchPlaces.MIN_QUERY_LENGTH) {
             places = emptyList()
+            // A search this cancelled never got to say it was over.
+            searching = false
             return@LaunchedEffect
         }
-        delay(SEARCH_DEBOUNCE)
         searching = true
+        delay(SEARCH_DEBOUNCE)
         runSuspendCatching { clubs.searchPlaces(typed) }
             .onSuccess {
                 places = it.places

@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.ErrorTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.ui.StatusMark
@@ -580,6 +581,8 @@ data class ClubEventEditState(
     /** What the search found, the segments already on the course left out. */
     val courseResults: ImmutableList<RaceCourseField> = persistentListOf(),
     val courseSearching: Boolean = false,
+    /** Why the last course search failed; null once one is asked again. */
+    val courseSearchError: UiError? = null,
     /** The window's opening and closing, as dates and minutes of the day in [timeZone]; they default to the event's start and end. */
     val windowStartDate: LocalDate = date,
     val windowStartMinute: Int = startMinute,
@@ -810,12 +813,13 @@ data class ClubEventEditState(
 
     fun canMoveDown(index: Int): Boolean = index in 0 until course.lastIndex
 
-    /** "No segments of this sport match", once a search finds nothing; null otherwise. */
-    val courseSearchEmpty: AppText?
+    /** Under the search: why it failed, or "No segments of this sport match" once it finds nothing; null otherwise. */
+    val courseSearchNote: AppText?
         get() =
-            RaceTexts.courseSearchNone.takeIf {
-                !courseSearching && courseResults.isEmpty() && courseSearch.text.trim().length >= MIN_COURSE_QUERY
-            }
+            courseSearchError?.let(ErrorTexts::of)
+                ?: RaceTexts.courseSearchNone.takeIf {
+                    !courseSearching && courseResults.isEmpty() && courseSearch.text.trim().length >= MIN_COURSE_QUERY
+                }
 
     /** The weekly toggle is offered only for a new event that isn't a race, which is held once. */
     val offersWeekly: Boolean
