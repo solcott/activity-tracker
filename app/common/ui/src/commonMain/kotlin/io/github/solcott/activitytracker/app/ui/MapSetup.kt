@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.toSize
 import io.github.solcott.activitytracker.app.MapFrame
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
+import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.style.BaseStyle
@@ -61,9 +63,22 @@ internal fun FrameCamera(
     val currentFrame by rememberUpdatedState(frame)
     val sizeKey: Any? = if (followSize) size else size != null
     DisposableEffect(mapState, key1, key2, sizeKey) {
-        size?.let(currentFrame)?.let { mapState.moveCamera(it.toCameraUpdate()) }
+        size?.let(currentFrame)?.let { mapState.jumpTo(it.toCameraUpdate()) }
         onDispose {}
     }
+}
+
+/**
+ * Sets the camera to [update] at once, or does nothing on a closed map. MapLibre closes a map it can't draw (a device with no GPU it can
+ * use) while its screen still shows, and every camera call on a closed map throws, so the app's maps move only through this and [flyTo].
+ */
+internal fun MapState.jumpTo(update: CameraUpdate) {
+    if (!isClosed) moveCamera(update)
+}
+
+/** Flies the camera to [update], or does nothing on a closed map, as [jumpTo]. */
+internal suspend fun MapState.flyTo(update: CameraUpdate) {
+    if (!isClosed) animateCamera(update, CameraAnimation.Fly.Standard)
 }
 
 /** Pan and zoom only: every map in the app stays north-up and flat. */

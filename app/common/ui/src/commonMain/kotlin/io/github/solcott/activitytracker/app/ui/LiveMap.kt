@@ -81,7 +81,7 @@ fun LiveMap(
     // Follows the athlete without animating every fix: the camera is set, not flown.
     DisposableEffect(mapState, following, position) {
         if (following && position != null) {
-            mapState.moveCamera(CameraUpdate(center = position.toPosition(), zoom = FOLLOW_ZOOM))
+            mapState.jumpTo(CameraUpdate(center = position.toPosition(), zoom = FOLLOW_ZOOM))
         }
         onDispose {}
     }

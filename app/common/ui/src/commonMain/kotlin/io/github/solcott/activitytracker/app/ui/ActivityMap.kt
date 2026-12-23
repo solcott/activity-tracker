@@ -36,7 +36,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.LineCap
 import org.maplibre.compose.expression.value.LineJoin
@@ -171,7 +170,7 @@ fun ActivityMap(
         val request = focus ?: return@SideEffect
         if (request.id != focused) {
             focused = request.id
-            scope.launch { mapState.animateCamera(request.frame(0.0, 0.0).toCameraUpdate(), CameraAnimation.Fly.Standard) }
+            scope.launch { mapState.flyTo(request.frame(0.0, 0.0).toCameraUpdate()) }
         }
     }
     val currentOnExpand by rememberUpdatedState(onExpand)
@@ -216,7 +215,7 @@ fun ActivityMap(
                                 stringResource(Res.string.map_recenter),
                                 onClick = {
                                     size?.let {
-                                        scope.launch { mapState.animateCamera(frame(it).toCameraUpdate(), CameraAnimation.Fly.Standard) }
+                                        scope.launch { mapState.flyTo(frame(it).toCameraUpdate()) }
                                     }
                                 },
                             )

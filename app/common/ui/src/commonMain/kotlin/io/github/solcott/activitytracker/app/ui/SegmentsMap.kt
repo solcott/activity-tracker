@@ -63,7 +63,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.stringResource
-import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.Expression
@@ -321,13 +320,14 @@ private fun SegmentsMapLibre(
                 // What's drawn over the map hides at most three quarters of it, so a box is never framed in a sliver.
                 val covered = coveredBottom.value.toDouble().coerceIn(0.0, height * MAX_COVERED)
                 val frame = camera.frame(measured?.width?.value?.toDouble() ?: 0.0, height, bottom = covered)
-                mapState.moveCamera(frame.toCameraUpdate())
+                mapState.jumpTo(frame.toCameraUpdate())
             }
-            left != null -> mapState.moveCamera(left.toCameraUpdate())
+            left != null -> mapState.jumpTo(left.toCameraUpdate())
         }
     }
     // What the map shows, once it has a viewport and then whenever the camera stops.
     LaunchedEffect(mapState) {
+        if (mapState.isClosed) return@LaunchedEffect
         mapState.awaitViewport()
         mapState.viewportNow()?.let(currentOnViewport)
         mapState.events.collect { event ->
@@ -388,12 +388,14 @@ private suspend fun PointerInputScope.watchMouse(pointer: Channel<DpOffset?>) {
 
 /**
  * The run whose line passes within [slop] of [at] on screen, or null. A box query, not a wide clear layer to catch taps: MapLibre leaves a
- * fully transparent layer out of its hit testing, and any opacity at all builds into a haze where many segments overlap.
+ * fully transparent layer out of its hit testing, and any opacity at all builds into a haze where many segments overlap. None on a closed
+ * map.
  */
-private suspend fun MapState.runAt(at: DpOffset, slop: Dp): String? =
-    queryRenderedFeatures(DpRect(at.x - slop, at.y - slop, at.x + slop, at.y + slop), setOf(RUNS_LAYER)).firstNotNullOfOrNull {
-        it.properties?.get("uri")?.jsonPrimitive?.content
-    }
+private suspend fun MapState.runAt(at: DpOffset, slop: Dp): String? {
+    if (isClosed) return null
+    val box = DpRect(at.x - slop, at.y - slop, at.x + slop, at.y + slop)
+    return queryRenderedFeatures(box, setOf(RUNS_LAYER)).firstNotNullOfOrNull { it.properties?.get("uri")?.jsonPrimitive?.content }
+}
 
 /**
  * Zoom in and Zoom out, in a column of map buttons: zoom without gestures, for a mouse without a wheel, a simulator, or anyone who can't
@@ -409,7 +411,7 @@ internal fun ZoomButtons(mapState: MapState) {
 /** Zooms the map by [steps] levels about its centre, animated. */
 internal suspend fun MapState.zoomBy(steps: Double) {
     val now = cameraPosition
-    animateCamera(CameraUpdate(center = now.center, zoom = (now.zoom + steps).coerceIn(MIN_ZOOM, MAX_ZOOM)), CameraAnimation.Fly.Standard)
+    flyTo(CameraUpdate(center = now.center, zoom = (now.zoom + steps).coerceIn(MIN_ZOOM, MAX_ZOOM)))
 }
 
 /** The box the map shows and its centre, in 1e-7 degrees; null while it has no viewport. */
