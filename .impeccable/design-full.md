@@ -359,7 +359,7 @@ An action that deletes or cuts someone off (Block, Leave, Discard, removing a sp
 
 ### Create actions
 Where adding or making something sits depends on how the page is used, never on the redesign that drew it:
-- **One floating button, for Record.** Feed's Record on Android is the app's only FAB. iOS keeps Record in Feed's add menu; desktop and web don't record.
+- **One floating button, for Add.** Android's Add (`ShellAddFab`, over the bar on every page; heading the rail on a tablet) is the app's only FAB, and its menu holds Record, Manual activity and Import a file, so a stray tap never starts a recording. iOS keeps the same choices in its shell's Add menu; desktop and web don't record.
 - **A page's own list:** a page listing things the athlete adds now and then (Feed, Gear, Clubs) offers adding as one add icon in its top bar, named for what it adds ("Add gear", "Create club"), in reach however long the list. Its empty state also offers it as an outlined button under the empty line.
 - **Making leads the page:** where making is the viewer's main act (a club's Events for organisers, Discussions for members), the action is the page's one filled button, leading the list.
 - **A list inside a card** that the athlete grows (a collection's items, a gear item's components, Gear's collections, Training zones' sports) ends with the add row (`AppAddRow`; iOS `AddRow`): the add icon and its label in violet as the card's last row, with an optional muted help line. Never a button floating after the card.
