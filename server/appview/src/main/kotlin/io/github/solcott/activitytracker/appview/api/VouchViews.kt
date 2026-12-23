@@ -203,13 +203,17 @@ class VouchViews(
             .map { it[Actors.did] }
     }
 
-    /** Organization clubs whose handle or searchable name matches [q]. A club's name is searchable only while its meta is public. */
+    /**
+     * Organization clubs, none taken down, whose handle or searchable name matches [q]. A club's name is searchable only while its meta is
+     * public.
+     */
     private fun JdbcTransaction.organizationClubsMatching(q: String, limit: Int): List<String> {
         val match = NameMatch(ClubSearchText.fold(q))
         return Clubs.select(Clubs.did)
             .where {
                 (Clubs.kind inList ClubKind.organizationKinds) and
                     (Clubs.handle neq Handle.INVALID.value) and
+                    clubNotTakenDown(Clubs.did) and
                     ((Clubs.handle like match.anywhere) or (Clubs.searchName like match.anywhere))
             }
             .orderBy(Clubs.handle to SortOrder.ASC)

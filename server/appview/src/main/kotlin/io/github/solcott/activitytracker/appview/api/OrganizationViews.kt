@@ -16,8 +16,8 @@ import org.jetbrains.exposed.v1.jdbc.select
 
 /**
  * Each of [dids] that is an organization (clubs/organization-accounts) as other views name it: an account by its profile's name and avatar,
- * and only while it's served ([accountServed]: none taken down or deactivated), a club as a signed-out reader sees it, each with its domain
- * and class while its domain verifies. Public, the same for everyone.
+ * and only while it's served ([accountServed]: none taken down or deactivated), a club as a signed-out reader sees it and only while it
+ * isn't taken down ([clubNotTakenDown]), each with its domain and class while its domain verifies. Public, the same for everyone.
  */
 internal fun JdbcTransaction.organizationViewsOf(
     dids: Collection<String>,
@@ -42,7 +42,7 @@ internal fun JdbcTransaction.organizationViewsOf(
     val shown = shownIdentities((accounts.values + clubs.values).map { it.identity })
     val vouched = vouchedCounts(identities.keys)
     return identities
-        .filterKeys { it !in accounts || it in served }
+        .filterKeys { if (it in accounts) it in served else it in clubs }
         .mapValues { (did, identity) ->
             val named = accounts[did] ?: clubs[did]
             val shownIdentity = shown[did]
@@ -83,12 +83,12 @@ private fun namedAccountsOf(dids: List<String>, avatars: AvatarUrls): Map<String
         }
         .toMap()
 
-/** Each of [dids] that is a club, as a signed-out reader sees it. */
+/** Each of [dids] that is a club not taken down, as a signed-out reader sees it. */
 private fun namedClubsOf(dids: List<String>, clubImages: ClubImageUrls): Map<String, Named> =
     dids
         .inChunks { chunk ->
             Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName, Clubs.avatarCid, Clubs.metaPublic)
-                .where { Clubs.did inList chunk }
+                .where { (Clubs.did inList chunk) and clubNotTakenDown(Clubs.did) }
                 .map {
                     it[Clubs.did] to
                         Named(

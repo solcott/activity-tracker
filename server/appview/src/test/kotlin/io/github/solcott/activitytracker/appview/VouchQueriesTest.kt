@@ -229,6 +229,21 @@ class VouchQueriesTest : VouchFixture() {
     }
 
     @Test
+    fun aTakenDownClubIsNamedNowhereAsAnOrganization() = testApplication {
+        start()
+        chain()
+        assertEquals(listOf(pcc), client.vouched(league).organizations.map { it.organization.did.value })
+        assertEquals(listOf(pcc), client.searchVouchable("park city").organizations.map { it.organization.did.value })
+        label(pcc, "!takedown")
+        assertEquals(emptyList(), client.vouched(league).organizations)
+        assertEquals(emptyList(), client.searchVouchable("park city").organizations)
+        assertEquals(
+            emptySet(),
+            runBlocking { db.tx { organizationViewsOf(listOf(pcc), ClubDomains.ANY, AvatarUrls(""), ClubImageUrls("")).keys } },
+        )
+    }
+
+    @Test
     fun anOrganizationThatMayVouchForNothingFindsNothing() = testApplication {
         start()
         chain()
