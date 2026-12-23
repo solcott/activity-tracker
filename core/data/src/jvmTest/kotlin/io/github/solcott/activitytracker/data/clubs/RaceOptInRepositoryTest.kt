@@ -93,4 +93,17 @@ class RaceOptInRepositoryTest : ClubRepositoryFixture() {
         assertEquals(0, outbox.drain())
         assertEquals(queued.rkey, spaceCalls("com.atproto.space.deleteRecord").single().str("rkey"))
     }
+
+    @Test
+    fun aDiscardedChoiceIsForgottenEitherWay() = runTest {
+        val (races, _) = optIns()
+        races.setShown(event, shown = true, current = null)
+        races.discarded(assertNotNull(races.shownOn(event, served = false).record))
+        assertFalse(races.shownOn(event, served = false).shown)
+
+        val stored = AtUri.of(test.clients.did, Nsid.FEED_RACE_RESULTS_OPT_IN, "3kstored")
+        races.setShown(event, shown = false, current = stored)
+        races.discarded(stored)
+        assertTrue(races.shownOn(event, served = true, servedRecord = stored).shown, "the refused delete left it")
+    }
 }

@@ -55,6 +55,9 @@ class RaceOptInRepository(private val clients: SessionClients, private val write
     val choices: StateFlow<Map<AtUri, RaceChoice>>
         field = MutableStateFlow<Map<AtUri, RaceChoice>>(emptyMap())
 
+    /** The records this session deleted to stop being shown, each with its event: what [discarded] finds a refused delete's choice by. */
+    private val removed = MutableStateFlow<Map<AtUri, AtUri>>(emptyMap())
+
     /** Whether this session may make the choice: its `space:` grant lists the record. Without, the switch asks to sign in again. */
     val canChoose: Boolean
         get() = clients.canWriteToSpaces(Nsid.FEED_RACE_RESULTS_OPT_IN)
@@ -88,8 +91,16 @@ class RaceOptInRepository(private val clients: SessionClients, private val write
         } else {
             val known = choices.value[event]?.record ?: current
             known?.rkey?.let { writer.delete(Nsid.FEED_RACE_RESULTS_OPT_IN, it, clients.selfSpace) }
+            if (known != null) removed.update { it + (known to event) }
             choices.update { it + (event to RaceChoice(false, null)) }
         }
+    }
+
+    /** Forgets the choice the opt-in at [record] was written or deleted for, since that refused write was discarded. */
+    fun discarded(record: AtUri) {
+        val hidden = removed.value[record]
+        removed.update { it - record }
+        choices.update { all -> all.filterNot { (event, choice) -> choice.record == record || (event == hidden && !choice.shown) } }
     }
 
     /** A page of [event]'s race board with [filters]. */
