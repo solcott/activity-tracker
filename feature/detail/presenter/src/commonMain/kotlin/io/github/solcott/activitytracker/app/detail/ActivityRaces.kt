@@ -10,8 +10,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
-import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.app.launchOrSignInAgain
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -67,12 +66,13 @@ internal fun rememberActivityRaces(
                 if (current != null) {
                     refused = false
                     error = null
-                    flights.launch(RaceChoosing(event.event)) {
-                        runSuspendCatching { races.setShown(current.first.event, event.shown, current.second.record) }
-                            .onFailure { failure ->
-                                val shownError = uiErrorOf(UiError.Kind.SaveRaceChoice, failure)
-                                if (shownError.kind == UiError.Kind.SignInAgain) refused = true else error = shownError
-                            }
+                    flights.launchOrSignInAgain(
+                        RaceChoosing(event.event),
+                        UiError.Kind.SaveRaceChoice,
+                        onSignInAgain = { refused = true },
+                        onError = { error = it },
+                    ) {
+                        races.setShown(current.first.event, event.shown, current.second.record)
                     }
                 }
             }

@@ -95,6 +95,8 @@ data class RaceBoardState(
     val choosing: Boolean = false,
     /** Whether the last choice was refused for the session's scope. */
     val refused: Boolean = false,
+    /** Why the last choice failed for any other reason; null once they choose again. */
+    val error: UiError? = null,
     /** Whether the session's scope covers the choice at all. */
     val canChoose: Boolean = true,
     val eventSink: (RaceBoardEvent) -> Unit = {},

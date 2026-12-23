@@ -63,6 +63,18 @@ fun SingleFlight.launchAction(
     block: suspend CoroutineScope.() -> Unit,
 ): Job? = launch(key) { runSuspendCatching { block() }.onFailure { onError(errorOf(it)) } }
 
+/**
+ * [launchAction] for a write a session may not cover: a refused scope goes to [onSignInAgain], so the page offers signing in again in its
+ * own words, and any other failure to [onError], so none goes unsaid.
+ */
+fun SingleFlight.launchOrSignInAgain(
+    key: Any,
+    kind: UiError.Kind,
+    onSignInAgain: () -> Unit,
+    onError: (UiError) -> Unit,
+    block: suspend CoroutineScope.() -> Unit,
+): Job? = launchAction(key, kind, { if (it.kind == UiError.Kind.SignInAgain) onSignInAgain() else onError(it) }, block)
+
 /** A [SingleFlight] whose work is cancelled when the presenter leaves the composition. */
 @Composable
 fun rememberSingleFlight(): SingleFlight {

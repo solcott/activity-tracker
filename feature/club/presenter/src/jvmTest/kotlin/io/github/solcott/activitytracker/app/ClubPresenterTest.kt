@@ -2914,6 +2914,27 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun aShowMeThatFailsSaysSo() = runTest {
+        club = fakeClubView(roles = null)
+        upcomingEvents = listOf(raceEvent(Instant.parse("2026-05-16T12:00:00Z"), 1.hours, 8.hours, RaceState.RESULTS))
+        val theirs = racer(2, "did:plc:alice", 7_110).finish
+        raceBoard =
+            GetRaceBoard.Output(listOf(racer(1, "did:plc:bob", 6_138)), viewer = RaceViewerState(shownOnResults = false, finish = theirs))
+        val repository = clubs()
+        presenterTestOf({ raceBoardPage(repository) }) {
+            val loaded = awaitUntil { it.entries.items.isNotEmpty() }
+            // The choice can't be queued.
+            database.close()
+            loaded.eventSink(RaceBoardEvent.ShowMe)
+            val failed = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.SaveRaceChoice, failed.error?.kind)
+            assertFalse(failed.refused, "signing in again wouldn't help")
+            assertTrue(failed.showsNotice)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun thisIsARaceIsNotOfferedOutsideARaceOrganizersClub() = runTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()

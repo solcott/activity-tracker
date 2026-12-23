@@ -55,6 +55,7 @@ struct RaceBoardView: View {
                     AppButton(RaceTexts.shared.showMeAction) { send(RaceBoardEvent.ShowMe.shared) }
                         .disabled(!state.canShowMe)
                 }
+                if let error = state.error { ErrorMessage(error, layout: .row) }
             }
         }
     }

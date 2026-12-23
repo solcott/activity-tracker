@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app
 
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.PendingWritesException
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -103,5 +105,22 @@ class SingleFlightTest {
         testScheduler.advanceUntilIdle()
         assertTrue(done)
         assertTrue(errors.isEmpty())
+    }
+
+    @Test
+    fun launchOrSignInAgainSaysEveryFailure() = runTest {
+        val flights = SingleFlight(this)
+        val errors = mutableListOf<UiError>()
+        var signIns = 0
+        suspend fun fails(e: Exception) {
+            flights.launchOrSignInAgain("choose", UiError.Kind.SaveRaceChoice, { signIns++ }, errors::add) { throw e }
+            testScheduler.advanceUntilIdle()
+        }
+        fails(XrpcException(403, SpaceErrors.SCOPE_MISSING, "Missing required scope \"space:x\""))
+        assertEquals(1, signIns)
+        assertTrue(errors.isEmpty())
+        fails(IllegalStateException("refused"))
+        assertEquals(1, signIns)
+        assertEquals(listOf(UiError.Kind.SaveRaceChoice), errors.map { it.kind })
     }
 }

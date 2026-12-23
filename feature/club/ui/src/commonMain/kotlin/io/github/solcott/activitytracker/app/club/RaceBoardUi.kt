@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
+import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.RaceEntry
@@ -61,6 +62,7 @@ fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
             state.noticeLine?.let { line ->
                 item(key = "not-shown") { NotShownNotice(state, line.string(), Modifier.padding(vertical = 6.dp)) }
             }
+            errorItem(state.error, key = "choice-error")
         },
         bottom = {
             item(key = "footnote") {

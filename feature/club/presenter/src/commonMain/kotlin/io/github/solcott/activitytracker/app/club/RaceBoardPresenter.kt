@@ -14,12 +14,11 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.launchOrSignInAgain
 import io.github.solcott.activitytracker.app.rememberRankBoard
 import io.github.solcott.activitytracker.app.rememberShownName
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
-import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
@@ -71,6 +70,7 @@ fun RaceBoardPresenter(
     val served = entries.meta?.viewer
     val choice = choices.let { races.shownOn(uri, served?.shownOnResults == true, served?.optIn) }
     var refused by rememberRetained { mutableStateOf(false) }
+    var error by rememberRetained { mutableStateOf<UiError?>(null) }
 
     return RaceBoardState(
         name = rememberShownName(screen.name, uri) { events.event(uri).event.name },
@@ -90,6 +90,7 @@ fun RaceBoardPresenter(
         shown = choice.shown,
         choosing = flights.isRunning(RaceBoardEvent.ShowMe),
         refused = refused,
+        error = error,
         canChoose = races.canChoose,
     ) { event ->
         when (event) {
@@ -99,9 +100,9 @@ fun RaceBoardPresenter(
             is RaceBoardEvent.OpenActivity -> navigator.goTo(ActivityDetailScreen(event.uri.value))
             RaceBoardEvent.ShowMe -> {
                 refused = false
-                flights.launch(RaceBoardEvent.ShowMe) {
-                    runSuspendCatching { races.setShown(uri, true, choice.record) }
-                        .onFailure { if (uiErrorOf(UiError.Kind.SaveRaceChoice, it).kind == UiError.Kind.SignInAgain) refused = true }
+                error = null
+                flights.launchOrSignInAgain(event, UiError.Kind.SaveRaceChoice, { refused = true }, { error = it }) {
+                    races.setShown(uri, true, choice.record)
                 }
             }
             RaceBoardEvent.SignInAgain -> flights.launch(RaceBoardEvent.SignInAgain) { auth.signInAgain() }

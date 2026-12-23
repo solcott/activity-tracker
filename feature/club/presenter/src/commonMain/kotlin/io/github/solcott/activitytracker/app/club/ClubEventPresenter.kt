@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEv
 import io.github.solcott.activitytracker.app.activitylist.showLocalLike
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.isNotFound
+import io.github.solcott.activitytracker.app.launchOrSignInAgain
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
@@ -227,12 +228,8 @@ fun ClubEventPresenter(
             is ClubEventEvent.ShowOnResults -> {
                 raceRefused = false
                 error = null
-                flights.launch(RaceChoosing) {
-                    runSuspendCatching { races.setShown(screen.uri, e.shown, choice?.record) }
-                        .onFailure { failure ->
-                            val shownError = uiErrorOf(UiError.Kind.SaveRaceChoice, failure)
-                            if (shownError.kind == UiError.Kind.SignInAgain) raceRefused = true else error = shownError
-                        }
+                flights.launchOrSignInAgain(RaceChoosing, UiError.Kind.SaveRaceChoice, { raceRefused = true }, { error = it }) {
+                    races.setShown(screen.uri, e.shown, choice?.record)
                 }
             }
             ClubEventEvent.OpenRaceBoard -> navigator.goTo(RaceBoardScreen(screen.club, screen.rkey, event?.name))
