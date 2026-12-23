@@ -36,6 +36,13 @@ enum AppIcon: CaseIterable {
     case dragHandle
     case location
     case place
+    case gpsSearching
+    case gpsFixed
+    case gpsLost
+    case signalBars
+    case heartRate
+    case heartRateLost
+    case connecting
     case lock
     case `public`
     case closed
@@ -113,6 +120,13 @@ enum AppIcon: CaseIterable {
         case .dragHandle: "line.3.horizontal"
         case .location: "location"
         case .place: "mappin.and.ellipse"
+        case .gpsSearching: "location"
+        case .gpsFixed: "location.fill"
+        case .gpsLost: "location.slash.fill"
+        case .signalBars: "cellularbars"
+        case .heartRate: "heart"
+        case .heartRateLost: "heart.slash"
+        case .connecting: "ellipsis"
         case .lock: "lock.fill"
         case .`public`: "globe"
         case .closed: "xmark.octagon.fill"
@@ -160,6 +174,7 @@ enum AppIcon: CaseIterable {
     var filledSymbol: String {
         switch self {
         case .location: "location.fill"
+        case .heartRate: "heart.fill"
         case .like: "hand.thumbsup.fill"
         case .dislike: "hand.thumbsdown.fill"
         case .filter: "line.3.horizontal.decrease.circle.fill"

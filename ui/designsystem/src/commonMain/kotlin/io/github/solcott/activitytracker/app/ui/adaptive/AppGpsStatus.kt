@@ -1,24 +1,17 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -34,35 +27,46 @@ import io.github.solcott.activitytracker.composeApp.resources.gps_status_weak
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The GPS status glyph (DESIGN.md "GPS status"): a target with three signal bars, drawn rather than an icon so the bars scale with it. Its
- * accessible name says the state ("GPS is good"), so a screen reader reads it wherever it sits. Ink for Good, ink muted for Weak, a dashed
- * outline for Searching and the error colour, slashed, for Lost; never violet or amber.
+ * The GPS status (DESIGN.md "GPS status"): the platform's own location icon with Material's signal bars after it. Its accessible name says
+ * the state ("GPS is good"), so a screen reader reads it wherever it sits. Ink for Good, ink muted for Weak, an empty target in ink muted
+ * for Searching and a crossed-out one in the error colour for Lost; never violet or amber.
  */
 @Composable
-fun AppGpsStatus(state: GpsGlyph, modifier: Modifier = Modifier, size: Dp = GLYPH_SIZE) {
+fun AppGpsStatus(state: GpsGlyph, modifier: Modifier = Modifier, size: Dp = STATUS_ICON_SIZE) {
     val name = stringResource(gpsStatusName(state))
-    val ink = MaterialTheme.colorScheme.onSurface
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val faint = MaterialTheme.colorScheme.outlineVariant
-    val error = MaterialTheme.colorScheme.error
-    Canvas(modifier.size(width = size * WIDTH_RATIO, height = size).semantics { contentDescription = name }) {
-        val colour =
-            when (state) {
-                GpsGlyph.Searching -> muted
-                GpsGlyph.Weak -> muted
-                GpsGlyph.Good -> ink
-                GpsGlyph.Lost -> error
-            }
-        drawTarget(colour, dashed = state == GpsGlyph.Searching)
-        val lit =
-            when (state) {
-                GpsGlyph.Searching,
-                GpsGlyph.Lost -> 0
-                GpsGlyph.Weak -> 1
-                GpsGlyph.Good -> BARS
-            }
-        drawBars(lit, colour, faint)
-        if (state == GpsGlyph.Lost) drawSlash(colour)
+    val colour =
+        when (state) {
+            GpsGlyph.Searching,
+            GpsGlyph.Weak -> MaterialTheme.colorScheme.onSurfaceVariant
+            GpsGlyph.Good -> MaterialTheme.colorScheme.onSurface
+            GpsGlyph.Lost -> MaterialTheme.colorScheme.error
+        }
+    val icon =
+        when (state) {
+            GpsGlyph.Searching -> AppIcon.GpsSearching
+            GpsGlyph.Weak,
+            GpsGlyph.Good -> AppIcon.GpsFixed
+            GpsGlyph.Lost -> AppIcon.GpsLost
+        }
+    val lit =
+        when (state) {
+            GpsGlyph.Searching,
+            GpsGlyph.Lost -> null
+            GpsGlyph.Weak -> MaterialIcons.SignalBarsWeak
+            GpsGlyph.Good -> AppIcon.SignalBars.material
+        }
+    Row(modifier.semantics { contentDescription = name }) {
+        Icon(icon.material, contentDescription = null, Modifier.size(size), tint = colour)
+        Box {
+            // Every bar, faint, under the lit ones.
+            Icon(
+                AppIcon.SignalBars.material,
+                contentDescription = null,
+                Modifier.size(size),
+                tint = MaterialTheme.colorScheme.outlineVariant,
+            )
+            if (lit != null) Icon(lit, contentDescription = null, Modifier.size(size), tint = colour)
+        }
     }
 }
 
@@ -113,46 +117,6 @@ fun gpsStatusName(state: GpsGlyph) =
         GpsGlyph.Lost -> Res.string.gps_status_lost
     }
 
-/** The target: a ring (dashed while searching) with a dot at its centre, in the glyph's square on the leading side. */
-private fun DrawScope.drawTarget(colour: Color, dashed: Boolean) {
-    val side = size.height
-    val stroke = side * STROKE_RATIO
-    val centre = Offset(side / 2, side / 2)
-    val radius = side / 2 - stroke
-    val effect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(side * DASH_RATIO, side * DASH_RATIO)) else null
-    drawCircle(colour, radius, centre, style = Stroke(stroke, pathEffect = effect))
-    if (!dashed) drawCircle(colour, side * DOT_RATIO, centre)
-}
-
-/** [BARS] rising bars after the target, [lit] of them in [colour] and the rest in [faint]. */
-private fun DrawScope.drawBars(lit: Int, colour: Color, faint: Color) {
-    val side = size.height
-    val barWidth = side * BAR_WIDTH_RATIO
-    val gap = side * BAR_GAP_RATIO
-    val left = side + gap * 2
-    repeat(BARS) { index ->
-        val height = side * (index + 1) / BARS
-        drawRoundRect(
-            if (index < lit) colour else faint,
-            topLeft = Offset(left + index * (barWidth + gap), side - height),
-            size = Size(barWidth, height),
-            cornerRadius = CornerRadius(barWidth / 2),
-        )
-    }
-}
-
-/** The slash across the whole glyph for Lost. */
-private fun DrawScope.drawSlash(colour: Color) {
-    val stroke = size.height * STROKE_RATIO
-    drawLine(colour, Offset(stroke, size.height - stroke), Offset(size.width - stroke, stroke), stroke, StrokeCap.Round)
-}
-
-private val GLYPH_SIZE = 18.dp
+/** How large [AppGpsStatus] and [AppHeartStatus] draw their icons in the status pill. */
+internal val STATUS_ICON_SIZE = 20.dp
 private val PILL_HEIGHT = 36.dp
-private const val BARS = 3
-private const val WIDTH_RATIO = 1.9f
-private const val STROKE_RATIO = 0.11f
-private const val DOT_RATIO = 0.14f
-private const val DASH_RATIO = 0.16f
-private const val BAR_WIDTH_RATIO = 0.16f
-private const val BAR_GAP_RATIO = 0.1f

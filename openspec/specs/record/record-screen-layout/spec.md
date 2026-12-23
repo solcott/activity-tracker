@@ -29,11 +29,11 @@ The recording screen SHALL hold its time, figures and controls on a sheet over t
 - **THEN** it shows only the time, distance and Pause, and the map takes the rest of the screen
 
 ### Requirement: GPS status is shown as an icon
-The recording screen SHALL show the GPS signal as one of four states, drawn as a glyph with signal bars: Searching (no fix yet), Weak, Good and Lost. Each state SHALL have an accessible name. A change to Weak or Lost SHALL also be said once in words in the sheet. Lost SHALL be the only state drawn in the error colour.
+The recording screen SHALL show the GPS signal as one of four states, each the platform's own location icon with signal bars after it: Searching (no fix yet), Weak, Good and Lost. Each state SHALL have an accessible name. A change to Weak or Lost SHALL also be said once in words in the sheet. Lost SHALL be the only state drawn in the error colour.
 
 #### Scenario: Losing the fix in a canyon
 - **WHEN** alice's phone loses its GPS fix during a ride
-- **THEN** the glyph shows Lost, the sheet says GPS is lost and that time is still recorded, and recording continues
+- **THEN** the icon shows Lost, the sheet says GPS is lost and that time is still recorded, and recording continues
 
 #### Scenario: Screen reader
 - **WHEN** a screen reader reaches the status during a ride with a good fix

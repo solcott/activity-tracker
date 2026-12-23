@@ -7,6 +7,10 @@ extension Image {
         self.init(systemName: filled ? icon.filledSymbol : icon.symbol)
     }
 
+    /// An icon whose symbol lights as much of itself as `value` says, from 0 to 1, such as `signalBars`.
+    init(_ icon: AppIcon, value: Double) {
+        self.init(systemName: icon.symbol, variableValue: value)
+    }
 }
 
 /// One of the shared UI's vendored drawables, by its name there (dev/ios-native-resources), fitted in a square `side` points wide: a

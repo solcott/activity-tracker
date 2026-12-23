@@ -13,6 +13,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -83,6 +85,20 @@ enum class AppIcon(
     Location(Icons.Filled.Place, "location", Icons.Filled.Place, "location.fill"),
     /** A named place, such as a dive's site on its card: a pin on every platform, where [Location]'s iOS symbol is an arrow. */
     Place(Icons.Filled.Place, "mappin.and.ellipse"),
+    /** Record's GPS signal ([AppGpsStatus]): looking for a fix. Each platform's own location icon, a target here and an arrow on iOS. */
+    GpsSearching(MaterialIcons.LocationSearching, "location"),
+    /** Record has a GPS fix. */
+    GpsFixed(MaterialIcons.MyLocation, "location.fill"),
+    /** Record lost its GPS fix. */
+    GpsLost(MaterialIcons.LocationDisabled, "location.slash.fill"),
+    /** How strong the GPS signal is, beside its icon: iOS lights the symbol's bars by its variable value. */
+    SignalBars(MaterialIcons.SignalBars, "cellularbars"),
+    /** A heart rate sensor ([AppHeartStatus]), filled while it is connected. */
+    HeartRate(Icons.Filled.FavoriteBorder, "heart", Icons.Filled.Favorite, "heart.fill"),
+    /** A heart rate sensor that stopped answering. */
+    HeartRateLost(MaterialIcons.FavoriteOff, "heart.slash"),
+    /** A sensor being connected to, after its icon. */
+    Connecting(MaterialIcons.MoreHoriz, "ellipsis"),
     Lock(Icons.Filled.Lock, "lock.fill"),
     Public(MaterialIcons.Public, "globe"),
     /** A trail or segment riders say is closed (segments/trail-reports), drawn in the error colour beside "Closed". */

@@ -553,20 +553,20 @@ A single place's page (a segment, a trail, a dive site) is a map with a sheet ov
 - **The sheet** looks and drags like the platform's own, never a hand-built panel: SwiftUI detents on iOS, and on Android, desktop and web the shared `MapSheetLayout` in Material's sheet look, since Material's bottom sheet has only two heights.
 
 ### GPS status
-A target glyph with three signal bars, drawn one way on every platform (`AppGpsStatus`; iOS `GpsStatus`):
-- **Searching:** dashed outline, no bars.
+The platform's own location icon with signal bars after it (`AppGpsStatus`, Material's target; iOS `GpsStatus`, SF Symbols' arrow), never a drawing of ours:
+- **Searching:** ink muted, an empty target or an outlined arrow, no bars lit.
 - **Weak:** ink muted, one bar.
-- **Good:** ink, three bars.
-- **Lost:** error, slashed.
+- **Good:** ink, every bar (Material has three, SF Symbols four).
+- **Lost:** error, the target or arrow crossed out, no bars lit. Its bars stay neutral.
 
 It sits in the status pill with any sensor beside it. A change to Weak or Lost is also said once in words in the sheet. See The Status Is Ink Rule.
 
 ### Heart rate status
-A heart beside the GPS glyph, in ink, drawn one way on every platform (`AppHeartStatus`; iOS `HeartStatus`):
+The platform's own heart icon beside the GPS status, in ink (`AppHeartStatus`; iOS `HeartStatus`):
 - **Not paired:** an outlined heart, the way into pairing.
 - **Connecting:** an outlined heart with three muted dots.
 - **Connected:** a filled heart and the rate in tabular figures, so the pill keeps its width.
-- **Lost:** an outlined heart slashed, ink muted, never the error colour: the recording goes on without it. The sheet says so once in words, beside the same glyph, never in an error banner.
+- **Lost:** an outlined heart crossed out (Material has none, so ours cuts its heart with its own "off" slash), ink muted, never the error colour: the recording goes on without it. The sheet says so once in words, beside the same glyph, never in an error banner.
 
 With the sheet up, a paired sensor adds Heart rate figures to the tiles' choices (a sport still on its default tiles shows Heart rate in Max speed's place while connected) and a Heart rate zones card under the tiles: its heading outside, the current zone and its time with a dot in the zone's palette colour, over the zone strip of time so far. Without zones it says why and links to Training zones.
 

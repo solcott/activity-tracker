@@ -77,7 +77,7 @@ The status pill on Record SHALL show, after the GPS status, a heart in one of fo
 
 #### Scenario: Connected
 - **WHEN** alice's strap reads 142 during a ride
-- **THEN** the pill shows the GPS glyph, a filled heart and 142, at every height of the sheet
+- **THEN** the pill shows the GPS status, a filled heart and 142, at every height of the sheet
 
 #### Scenario: Strap lost
 - **WHEN** alice's strap stops answering

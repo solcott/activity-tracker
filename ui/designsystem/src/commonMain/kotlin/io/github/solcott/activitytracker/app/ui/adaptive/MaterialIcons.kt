@@ -577,4 +577,118 @@ internal object MaterialIcons {
                 pathFillType = PathFillType.EvenOdd,
             )
         }
+
+    /** An empty target (Material's LocationSearching): no GPS fix yet. */
+    val LocationSearching: ImageVector =
+        materialIcon("Filled.LocationSearching") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M20.94,11c-0.46,-4.17 -3.77,-7.48 -7.94,-7.94V1h-2v2.06C6.83,3.52 3.52,6.83 3.06,11H1v2h2.06" +
+                            "c0.46,4.17 3.77,7.48 7.94,7.94V23h2v-2.06" +
+                            "c4.17,-0.46 7.48,-3.77 7.94,-7.94H23v-2h-2.06zM12,19c-3.87,0 -7,-3.13 -7,-7" +
+                            "s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A target with its centre (Material's MyLocation): a GPS fix. */
+    val MyLocation: ImageVector =
+        materialIcon("Filled.MyLocation") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M12,8c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4 -1.79,-4 -4,-4z" +
+                            "M20.94,11c-0.46,-4.17 -3.77,-7.48 -7.94,-7.94V1h-2v2.06C6.83,3.52 3.52,6.83 3.06,11H1v2h2.06" +
+                            "c0.46,4.17 3.77,7.48 7.94,7.94V23h2v-2.06" +
+                            "c4.17,-0.46 7.48,-3.77 7.94,-7.94H23v-2h-2.06zM12,19c-3.87,0 -7,-3.13 -7,-7" +
+                            "s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A target crossed out (Material's LocationDisabled): the GPS fix is lost. */
+    val LocationDisabled: ImageVector =
+        materialIcon("Filled.LocationDisabled") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M20.94,11c-0.46,-4.17 -3.77,-7.48 -7.94,-7.94V1h-2v2.06c-1.13,0.12 -2.19,0.46 -3.16,0.97l1.5,1.5" +
+                            "C10.16,5.19 11.06,5 12,5c3.87,0 7,3.13 7,7" +
+                            "c0,0.94 -0.19,1.84 -0.52,2.65l1.5,1.5c0.5,-0.96 0.84,-2.02 0.97,-3.15H23v-2h-2.06z" +
+                            "M3,4.27l2.04,2.04C3.97,7.62 3.25,9.23 3.06,11H1v2h2.06c0.46,4.17 3.77,7.48 7.94,7.94V23h2v-2.06" +
+                            "c1.77,-0.2 3.38,-0.91 4.69,-1.98" +
+                            "L19.73,21 21,19.73 4.27,3 3,4.27z" +
+                            "M16.27,17.54C15.09,18.45 13.61,19 12,19c-3.87,0 -7,-3.13 -7,-7 0,-1.61 0.55,-3.09 1.46,-4.27l9.81,9.81z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** Three rising bars (Material's SignalCellularAlt). */
+    val SignalBars: ImageVector =
+        materialIcon("Filled.SignalBars") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M17,4h3v16h-3zM5,14h3v6H5zM11,9h3v11h-3z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** The lowest of [SignalBars]' three (Material's SignalCellularAlt1Bar), drawn over them. */
+    val SignalBarsWeak: ImageVector =
+        materialIcon("Filled.SignalBarsWeak") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M5,14h3v6H5z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** Three dots in a row (Material's MoreHoriz). */
+    val MoreHoriz: ImageVector =
+        materialIcon("Filled.MoreHoriz") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M6,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" +
+                            "M18,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" +
+                            "M12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /**
+     * A heart crossed out. Material has none, so this is its FavoriteBorder cut by the slash its other "off" icons carry, as SF Symbols'
+     * heart.slash.
+     */
+    val FavoriteOff: ImageVector =
+        materialIcon("Filled.FavoriteOff") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M4.27,7.1C4.1,7.52 4,8 4,8.5C4,11.39 7.14,14.24 11.9,18.55L12,18.65L12.1,18.55" +
+                            "C12.77,17.95 13.4,17.37 13.99,16.82L15.41,18.24C14.79,18.81 14.14,19.41 13.45,20.03L12,21.35L10.55,20.04" +
+                            "C5.4,15.36 2,12.28 2,8.5C2,7.44 2.29,6.45 2.8,5.63zM22,8.5C22,10.91 20.62,13.03 18.29,15.46L16.87,14.04" +
+                            "C18.85,11.99 20,10.25 20,8.5C20,6.5 18.5,5 16.5,5C14.96,5 13.46,5.99 12.94,7.36L11.07,7.36" +
+                            "C10.58,6.09 9.26,5.15 7.85,5.02L6.03,3.2C6.49,3.07 6.99,3 7.5,3C9.24,3 10.91,3.81 12,5.09" +
+                            "C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.42 22,8.5zM2.81,2.81L1.39,4.22 19.78,22.61 21.19,21.19z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
 }
