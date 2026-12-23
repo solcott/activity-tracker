@@ -330,7 +330,9 @@ class GoalProgress(
     private fun period(start: LocalDate, end: LocalDate, every: String?): GoalPeriodView {
         val target = goal.targetFor(start) ?: 0
         val dates = generateSequence(start) { it.plus(DatePeriod(days = 1)) }.takeWhile { it <= end }.toList()
-        val countedDays = dates.filter { counted(it) != null && it <= today }
+        // Ending a goal stops it: nothing after that day counts (goals/goal-records).
+        val last = minOf(today, goal.endedOn ?: today)
+        val countedDays = dates.filter { counted(it) != null && it <= last }
         val value = countedDays.sumOf { counted(it)?.value ?: 0 }.clampToInt()
         val isCurrent = today in start..end
         val wholePaused = dates.all { goal.pausedOn(it) }

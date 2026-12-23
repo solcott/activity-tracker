@@ -242,4 +242,13 @@ class GoalProgressTest {
         assertNull(goalCrossing(listOf(GoalStep("mon", 15_000), GoalStep("wed", 12_000)), 40_000))
         assertNull(goalCrossing(emptyList(), 1))
     }
+
+    @Test
+    fun nothingAfterAGoalEndedCounts() {
+        val span = weekly().copy(every = null, end = "2026-12-13", endedAt = Instant.parse("2026-12-09T18:00:00Z"))
+        val current = GoalProgress(span, day("2026-12-10"), km("2026-12-08" to 30_000, "2026-12-10" to 12_000)).current!!
+        assertEquals(30_000, current.value)
+        assertEquals(GoalOutcome.MISSED, current.outcome)
+        assertEquals(listOf("2026-12-08"), current.countedDays)
+    }
 }
