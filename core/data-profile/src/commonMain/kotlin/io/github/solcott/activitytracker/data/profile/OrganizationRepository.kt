@@ -116,6 +116,11 @@ class OrganizationRepository(
         change(Pending.Undeclared) { writer.delete(Nsid.ACTOR_ORGANIZATION, RKEY) }
     }
 
+    /** Forgets this session's change, since its refused write was discarded: [own] reads the PDS again. */
+    suspend fun discarded() {
+        mutex.withLock { pending = null }
+    }
+
     private suspend fun change(next: Pending, queue: suspend () -> Unit) {
         mutex.withLock {
             val previous = pending

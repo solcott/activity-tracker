@@ -127,6 +127,17 @@ class AiPreferenceRepository(
         outbox.drain()
     }
 
+    /**
+     * Forgets this session's change, since a refused write of it was discarded: the repo's records answer again. [current] is read again
+     * now, or left unread when that fails.
+     */
+    suspend fun discarded() {
+        mutex.withLock {
+            pending = null
+            current.value = runSuspendCatching { read() }.getOrNull()
+        }
+    }
+
     /** The records at the app's keys as stored, to keep what other apps added to them; none when the read fails (offline). */
     private suspend fun runCatchingRead(): Map<String, AiPreferenceRecord> = runSuspendCatching {
         clients.listOwn(Nsid.AI_PREFERENCE, place = null).mapNotNull { (rkey, json) ->

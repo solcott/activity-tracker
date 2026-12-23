@@ -116,4 +116,15 @@ class AiPreferenceRepositoryTest {
         assertEquals(AiPreferenceCollections.all.size, ours().size)
         assertNull(s.aiPreferences.preferences().accountWide)
     }
+
+    @Test
+    fun aDiscardedChoiceShowsWhatTheRepoHolds() = runTest {
+        val s = pds.session()
+        pds.pdsUnreachable = true
+        s.aiPreferences.set(AiUses.every(false))
+        pds.pdsUnreachable = false
+        s.aiPreferences.discarded()
+        assertEquals(AiSummary.NO_PREFERENCE, s.aiPreferences.preferences().summary)
+        assertEquals(AiSummary.NO_PREFERENCE, s.aiPreferences.current.value?.summary)
+    }
 }
