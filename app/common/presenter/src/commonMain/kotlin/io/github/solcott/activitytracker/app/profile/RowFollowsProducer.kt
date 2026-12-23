@@ -25,11 +25,12 @@ private data class RowFollowKey(val did: Did)
 /**
  * The follow actions of a list's rows (graph/people-lists, Following from a row): a tap follows, unfollows or cancels the request through
  * [ProfileRepository.toggleFollow], the profile's writes, one at a time per row ([rememberSingleFlight]), and its result is laid over the
- * list's loaded state until the list loads again ([RowFollows.written]); a failure goes to [onError] as [UiError.Kind.UpdateFollow]. The
- * rows themselves stay where they were loaded, so nothing moves while the athlete looks. Retained with the screen.
+ * list's loaded state until the list loads again ([RowFollows.written]); a failure goes to [onError] as [UiError.Kind.UpdateFollow], and
+ * each tap sends it null first, clearing the last one. The rows themselves stay where they were loaded, so nothing moves while the athlete
+ * looks. Retained with the screen.
  */
 @Composable
-fun rememberRowFollows(profiles: ProfileRepository, onError: (UiError) -> Unit): RowFollows {
+fun rememberRowFollows(profiles: ProfileRepository, onError: (UiError?) -> Unit): RowFollows {
     var written by rememberRetained { mutableStateOf<PersistentMap<Did, ProfileViewerState>>(persistentMapOf()) }
     var tapped by rememberRetained { mutableStateOf<PersistentSet<Did>>(persistentSetOf()) }
     val flights = rememberSingleFlight()
@@ -42,6 +43,7 @@ fun rememberRowFollows(profiles: ProfileRepository, onError: (UiError) -> Unit):
             is RowFollowEvent.Toggle -> {
                 val account = event.account
                 tapped = tapped.add(account.did)
+                onError(null)
                 flights.launchAction(RowFollowKey(account.did), UiError.Kind.UpdateFollow, onError) {
                     written = written.put(account.did, profiles.toggleFollow(account))
                 }

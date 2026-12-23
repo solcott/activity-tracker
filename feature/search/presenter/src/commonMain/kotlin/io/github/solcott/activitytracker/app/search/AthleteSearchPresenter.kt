@@ -74,15 +74,7 @@ fun AthleteSearchPresenter(
 
     val recent by remember { recentSearches.recent }.collectAsState(emptyList())
     var actionError by rememberRetained { mutableStateOf<UiError?>(null) }
-    val loadedFollows = rememberRowFollows(profiles) { actionError = it }
-    // A follow from a row clears the last one's failure.
-    val follows =
-        loadedFollows.copy(
-            eventSink = { event ->
-                actionError = null
-                loadedFollows.eventSink(event)
-            },
-        )
+    val follows = rememberRowFollows(profiles) { actionError = it }
     val flights = rememberSingleFlight()
     val blueskyGlimpse =
         rememberBlueskyGlimpse(

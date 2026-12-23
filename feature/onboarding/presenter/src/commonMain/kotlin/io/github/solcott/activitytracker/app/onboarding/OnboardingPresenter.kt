@@ -107,13 +107,7 @@ fun OnboardingPresenter(
         avatar = avatar,
         continuing = flights.isRunning(OnboardingEvent.Continue),
         suggestions = suggestions.state,
-        follows =
-            rowFollows.copy(
-                eventSink = { event ->
-                    actionError = null
-                    rowFollows.eventSink(event)
-                },
-            ),
+        follows = rowFollows,
         actionError = actionError,
     ) { event ->
         when (event) {

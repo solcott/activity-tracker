@@ -106,6 +106,20 @@ class RowFollowsTest {
     }
 
     @Test
+    fun aTapClearsTheLastFailure() = runTest {
+        fixture.servedProfiles[bob.did.value] = """{"did":"${bob.did.value}","handle":"bob.test"}"""
+        val profiles = fixture.repos().profiles
+        val errors = mutableListOf<UiError?>(UiError(UiError.Kind.UpdateFollow))
+        presenterTestOf({ Rows(rememberRowFollows(profiles) { errors += it }, null) }) {
+            val first = awaitItem()
+            first.follows.eventSink(first.follows.toggle(bob))
+            awaitUntil { it.follows.follow(bob) == RowFollow.Following && !it.follows.isPending(bob) }
+            assertNull(errors.last())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun theViewersOwnRowOffersNoFollow() = runTest {
         follows { assertNull(awaitItem().follows.follow(ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")))) }
     }

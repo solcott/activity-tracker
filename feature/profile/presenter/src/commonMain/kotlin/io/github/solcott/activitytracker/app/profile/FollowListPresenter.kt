@@ -48,13 +48,7 @@ fun FollowListPresenter(
         canRemove = canRemove,
         removing = flights.runningAmong(accounts.state.items.map { it.did }),
         actionError = actionError,
-        follows =
-            follows.copy(
-                eventSink = { event ->
-                    actionError = null
-                    follows.eventSink(event)
-                },
-            ),
+        follows = follows,
     ) { event ->
         when (event) {
             FollowListEvent.Back -> {

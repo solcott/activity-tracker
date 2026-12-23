@@ -24,16 +24,10 @@ fun BlueskySuggestionsPresenter(navigator: Navigator, bluesky: BlueskyFollows, p
     val suggestions =
         rememberRetainedPaging(Unit, idOf = ProfileViewBasic::did) { cursor -> flow { emit(bluesky.suggestionsPage(cursor)) } }
     var actionError by rememberRetained { mutableStateOf<UiError?>(null) }
-    val loadedFollows = rememberRowFollows(profiles) { actionError = it }
+    val follows = rememberRowFollows(profiles) { actionError = it }
     return BlueskySuggestionsState(
         suggestions = suggestions.state,
-        follows =
-            loadedFollows.copy(
-                eventSink = { event ->
-                    actionError = null
-                    loadedFollows.eventSink(event)
-                },
-            ),
+        follows = follows,
         actionError = actionError,
     ) { event ->
         when (event) {
