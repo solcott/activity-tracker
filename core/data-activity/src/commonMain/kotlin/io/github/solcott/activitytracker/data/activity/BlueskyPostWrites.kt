@@ -71,8 +71,10 @@ class BlueskyPostOperation(private val db: AppDatabase, private val clients: Ses
         get() = payloads.pendingRkeys { it.activityRkey }
 
     /** The posts still queued, by their activity's rkey: the last one queued for each. */
-    suspend fun queued(): Map<String, AtUri> =
-        payloads.pending.first().associate { it.activityRkey to AtUri.of(clients.did, Nsid.BSKY_FEED_POST, it.postRkey) }
+    val queued: Flow<Map<String, AtUri>> =
+        payloads.pending.map { waiting ->
+            waiting.associate { it.activityRkey to AtUri.of(clients.did, Nsid.BSKY_FEED_POST, it.postRkey) }
+        }
 
     /**
      * Queues a post of the Public activity at [activityRkey]: [text] with [card] as its link card, the card's image (if any) stored beside
@@ -176,8 +178,10 @@ class BlueskyPostDelete(db: AppDatabase, private val clients: SessionClients, cl
         get() = payloads.pendingRkeys { it.activityRkey }
 
     /** The posts whose delete is still queued, each with its activity's rkey. */
-    suspend fun queued(): Map<AtUri, String> =
-        payloads.pending.first().associate { AtUri.of(clients.did, Nsid.BSKY_FEED_POST, it.postRkey) to it.activityRkey }
+    val queued: Flow<Map<AtUri, String>> =
+        payloads.pending.map { waiting ->
+            waiting.associate { AtUri.of(clients.did, Nsid.BSKY_FEED_POST, it.postRkey) to it.activityRkey }
+        }
 
     /** Queues deleting [post], the Bluesky post the activity at [activityRkey] names. */
     suspend fun queue(activityRkey: String, post: AtUri) {

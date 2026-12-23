@@ -64,14 +64,12 @@ class BlueskyPosting(
      * waits looks never posted, and posting it again would write a second post.
      */
     val knownChanges: Flow<Map<String, AtUri?>> = flow {
-        recallQueued()
+        recall(posts.queued.first(), deletes.queued.first())
         emitAll(changes)
     }
 
-    /** Puts the queued posts and deletes this session hasn't changed since into [changes], where they stay once they're sent. */
-    private suspend fun recallQueued() {
-        val posted = posts.queued()
-        val deleted = deletes.queued()
+    /** Puts what's queued, unless this session changed it since, into [changes], where it stays once it's sent. */
+    private fun recall(posted: Map<String, AtUri>, deleted: Map<AtUri, String>) {
         // A delete clears its activity unless a newer post of it is queued.
         val cleared = deleted.filter { (post, rkey) -> posted[rkey].let { it == null || it == post } }.values.associateWith { null }
         if (posted.isNotEmpty() || cleared.isNotEmpty()) changes.update { posted + cleared + it }
