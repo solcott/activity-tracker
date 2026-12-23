@@ -32,13 +32,19 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
  * What matching an activity depends on, read before a change to it and compared after: its type, its member claims and its exact start
- * (epoch ms, from every details tier held), which pairing reads, and its crag and venue picks.
+ * (epoch ms, from every details tier held), which pairing reads, the start its record tells, which its efforts are stored at, and its crag
+ * and venue picks.
  */
 internal data class MatchInputs(
     val sport: String,
     val subSport: String?,
     val claims: Set<String>,
     val start: Long,
+    /**
+     * The record's own start (epoch ms): the local day's midnight while Start time is narrower than the activity, so it changes when that's
+     * hidden or shown though [start] doesn't, and the efforts' stored starts must follow it.
+     */
+    val recordStart: Long,
     /** The athlete's crag pick (sites/crags), from the record or the Map tier's details record. */
     val crag: CragPick? = null,
     /** The athlete's venue pick (sites/venues), from the record or the Map tier's details record. */
@@ -61,6 +67,7 @@ internal fun JdbcTransaction.matchInputs(activity: String): MatchInputs? {
         row[Activities.subSport],
         claims.toSet(),
         exact.startedAt.toEpochMilliseconds(),
+        row[Activities.startedAt],
         exact.crag,
         exact.venue,
     )
@@ -69,7 +76,7 @@ internal fun JdbcTransaction.matchInputs(activity: String): MatchInputs? {
 /**
  * After [activity] or one of its details or streams records changed, given its [before] inputs: a deleted activity loses its efforts, its
  * track's candidate riders and its pairs at once; one with efforts, pairs or a held segment track is queued to be matched again when its
- * sport, sub-sport or exact start changed or it's new, and else to have its efforts and pairs re-tiered. Its invite pairs
+ * sport, sub-sport, exact start or record's start changed or it's new, and else to have its efforts and pairs re-tiered. Its invite pairs
  * (feed/activity-invites) are re-tiered at once, or dropped with it. Members it gained or lost as a combined activity are matched again, to
  * drop or regain theirs.
  */
@@ -85,7 +92,12 @@ internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInpu
     }
     Activities.selectAll().where { Activities.uri eq activity }.firstOrNull()?.let { retierInvitePairs(activityTiers(it)) }
     if (matchable(activity)) {
-        val moved = before == null || before.sport != after.sport || before.subSport != after.subSport || before.start != after.start
+        val moved =
+            before == null ||
+                before.sport != after.sport ||
+                before.subSport != after.subSport ||
+                before.start != after.start ||
+                before.recordStart != after.recordStart
         if (moved) jobs.enqueueTrack(trackOf(activity), now) else jobs.enqueueTiers(activity, now)
     } else if (hasVisits(activity)) {
         // A visit from a pick alone (sites/crags, sites/venues) has no track to match again, and a tier change can leave the merged pick

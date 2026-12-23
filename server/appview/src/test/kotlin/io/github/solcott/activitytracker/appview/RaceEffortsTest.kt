@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
+import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
@@ -191,5 +192,43 @@ class RaceEffortsTest : SegmentTestBase() {
         assertEquals(listOf(erin to 1, bob to 2), client.board(bob, hidden = true).entries.places, "and kept when hidden")
         assertEquals(listOf(erin), client.board(erin).entries.marked, "Erin knows her own")
         assertNull(client.board().entries.marked.firstOrNull(), "signed out, unmarked")
+    }
+
+    /** When [did]'s efforts are stored as started, on her segment efforts and on the board rows race boards read. */
+    private fun startsOf(did: String): Set<Instant> = runBlocking {
+        db.tx {
+            (SegmentEfforts.selectAll().where { SegmentEfforts.authorDid eq did }.map { it[SegmentEfforts.startedAt] } +
+                    SegmentBoardEfforts.selectAll()
+                        .where { SegmentBoardEfforts.authorDid eq did }
+                        .map { it[SegmentBoardEfforts.startedAt] })
+                .map(Instant::fromEpochMilliseconds)
+                .toSet()
+        }
+    }
+
+    @Test
+    fun anEffortsStartFollowsTheRecordsWhenStartTimeIsHiddenOrShownAgain() {
+        segment("3ks", did = carol)
+        effort(erin, "3kx", speed = 8.0, raced = true)
+        matchActive()
+        val shown = startsOf(erin)
+        assertTrue(shown.isNotEmpty() && shown.all { it >= windowStart && it < windowEnd }, "$shown in the window")
+
+        // Start time to Only me: the exact start moves to her self tier, and her record keeps the local day's midnight (UTC+2).
+        put(
+            erin,
+            Nsid.FEED_ACTIVITY_DETAILS,
+            "3kx",
+            """{"activity":"${activityUri("3kx", erin)}","startedAt":"${raceDay}T07:00:00Z","createdAt":"2026-10-05T08:00:00Z"}""",
+            Visibility.SELF,
+        )
+        activity("3kx", did = erin, startedAt = "${raceDay.minusDays(1)}T22:00:00Z")
+        match()
+        val hidden = startsOf(erin)
+        assertTrue(hidden.isNotEmpty() && hidden.all { it < windowStart }, "$hidden no longer tells when she started")
+
+        activity("3kx", did = erin, startedAt = "${raceDay}T07:00:00Z")
+        match()
+        assertEquals(shown, startsOf(erin), "shown again")
     }
 }
