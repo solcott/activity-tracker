@@ -912,6 +912,9 @@ class SegmentMatcher(
                 SiteVisits.update({ (SiteVisits.activityUri eq activity) and (SiteVisits.siteUri inList sites) }) { visits(it) }
             }
         retierPairs(tiers)
+        // A met mark counts only efforts at their activity's own tier (goals/goal-met-marks), which the indexer read before this moved
+        // them.
+        rederiveGoalMarks(row[Activities.authorDid], clock)
     }
 
     /** The narrowest of the activity's visibility and its Map and Pace/Speed categories', from the indexed rows. */

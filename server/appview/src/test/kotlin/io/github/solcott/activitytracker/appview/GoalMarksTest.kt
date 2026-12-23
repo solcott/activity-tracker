@@ -107,6 +107,18 @@ class GoalMarksTest : SegmentTestBase() {
     }
 
     @Test
+    fun aRideMovedToAnotherTierKeepsItsMark() = testApplication {
+        start()
+        twoTries(secondTier = Visibility.PUBLIC)
+        markGoal(segmentMark, target = 220)
+        assertEquals(setOf("3kb"), marks().keys)
+        // Only the activity moves: its effort follows in a `tiers` job, after the indexer derived the marks.
+        activity("3kb", tier = Visibility.FOLLOWERS, startedAt = "2026-10-06T07:00:00Z", utcOffset = 0)
+        match()
+        assertEquals(setOf("3kb"), marks().keys)
+    }
+
+    @Test
     fun aSlowerRematchTakesTheMarkAway() = testApplication {
         start()
         twoTries(secondTier = Visibility.PUBLIC)
