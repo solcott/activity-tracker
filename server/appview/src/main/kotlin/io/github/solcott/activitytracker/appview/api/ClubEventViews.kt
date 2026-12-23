@@ -413,7 +413,7 @@ class ClubEventViews(
         val club = rows.first()[ClubEvents.clubDid]
         val answers = answersOf(club, rows.map { it[ClubEvents.rkey] })
         val shown = shownGoing(club, answers, rows.associate { it[ClubEvents.rkey] to it[ClubEvents.cap] }, viewer)
-        val routes = routesOf(rows.mapNotNull { it[ClubEvents.routeUri] })
+        val routes = routesOf(rows.mapNotNull { it[ClubEvents.routeUri] }, viewer)
         val labels = clubEventLabels(rows.map { it[ClubEvents.uri] })
         val member = audience == EventAudience.MEMBERS
         val races = countedRaces(rows)
@@ -499,17 +499,18 @@ class ClubEventViews(
 
     /**
      * Each of [uris] as a route: a segment or a path, with its name and its line at precision 5 (a path's pieces joined) when it's indexed,
-     * for the event page's map. Both are public records.
+     * for the event page's map. Both are public records; one not served to [viewer] (taken down, or its account isn't served) keeps only
+     * its URI and kind, as one not indexed does.
      */
-    private fun JdbcTransaction.routesOf(uris: List<String>): Map<String, ClubEventRoute> {
+    private fun JdbcTransaction.routesOf(uris: List<String>, viewer: Did): Map<String, ClubEventRoute> {
         if (uris.isEmpty()) return emptyMap()
         val segments =
             Segments.select(Segments.uri, Segments.currentName, Segments.line)
-                .where { Segments.uri inList uris }
+                .where { (Segments.uri inList uris) and SegmentPlace.servedTo(viewer) }
                 .associate { it[Segments.uri] to (it[Segments.currentName] to routeLine(listOf(it[Segments.line]))) }
         val paths =
             Paths.select(Paths.uri, Paths.name, Paths.lines)
-                .where { Paths.uri inList uris }
+                .where { (Paths.uri inList uris) and pathServed() }
                 .associate { it[Paths.uri] to (it[Paths.name] to routeLine(it[Paths.lines].split('\n'))) }
         return uris
             .distinct()

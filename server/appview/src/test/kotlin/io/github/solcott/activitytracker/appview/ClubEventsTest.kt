@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.ClubCalendarTokens
 import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
+import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.index.deleteClubEvent
 import io.github.solcott.activitytracker.appview.index.deleteClubEventDetails
@@ -23,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.cancelled
 import io.github.solcott.activitytracker.lexicon.app.full
 import io.github.solcott.activitytracker.lexicon.app.rkey
@@ -57,6 +59,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
@@ -336,6 +339,47 @@ class ClubEventsTest : ClubFixture() {
         val route = assertNotNull(client.eventOk(bob, "3e1").event.route)
         assertEquals("Corner Canyon climb", route.name)
         assertEquals(TrackMath.encodePoints(points), route.line)
+
+        // A take-down withholds the segment everywhere it's named: the event keeps only which route it was.
+        label(segment, "!takedown")
+        val withheld = assertNotNull(client.eventOk(bob, "3e1").event.route)
+        assertEquals(AtUri(segment), withheld.uri)
+        assertNull(withheld.name)
+        assertNull(withheld.line)
+    }
+
+    @Test
+    fun anEventsPathRouteIsWithheldWhenTakenDown() = testApplication {
+        application { appView(config, db, verifier, clock = clock) }
+        riders()
+        val path = "at://$alice/${Nsid.FEED_PATH}/3path"
+        val line = SegmentGeometry.encodePolyline(listOf(GeoPoint(40.5, -111.9), GeoPoint(40.51, -111.89)))
+        transaction(db) {
+            Paths.insert {
+                it[uri] = path
+                it[cid] = "bafypath"
+                it[authorDid] = alice
+                it[kind] = PathKind.TRAIL
+                it[name] = "Rush Trail"
+                it[lines] = line
+                it[lengthM] = 1_400
+                it[minLatE7] = 0
+                it[maxLatE7] = 0
+                it[minLngE7] = 0
+                it[maxLngE7] = 0
+                it[dataSource] = "osm"
+                it[license] = "ODbL-1.0"
+                it[indexedAt] = now
+            }
+        }
+        event("3e1", hoursIn = 24)
+        details("3e1", route = path)
+        assertEquals("Rush Trail", client.eventOk(bob, "3e1").event.route?.name)
+
+        label(path, "!takedown")
+        val withheld = assertNotNull(client.eventOk(bob, "3e1").event.route)
+        assertNull(withheld.name)
+        assertNull(withheld.line)
     }
 
     @Test
