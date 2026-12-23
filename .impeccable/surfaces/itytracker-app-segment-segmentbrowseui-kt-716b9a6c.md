@@ -9,6 +9,8 @@ related_targets: ["feature/segment/ui/src/commonMain/kotlin/io/github/solcott/ac
 
 Mode: Operate. Audience: an athlete choosing where to go (a trail, a road, a ski run, a dive site), on a phone near the place or on a wide screen while planning; and any viewer who opens a segment's or an activity's map full screen. Job: see what's around a place on the map and in a list, narrow it by sport and surface, pick one and open its page; read a line full screen with its figures and credit; get back to starred segments. Constraints: Compose (Android, desktop, web, where web has no map) and SwiftUI each in their idiom; every behaviour in `segments/segment-browse`, `segments/segment-favorites`, `segments/segment-map-viewer`, `dive-sites/site-browse` and `feed/route-map-viewer` stays (tap a row to select, tap it again or click it to open, hover, name scope, the location start); the Trail page's menu chips (`segments/path-filters`) are the filter vocabulary; OpenSpec change `map-browse-redesign`.
 
+**Browse is superseded.** The Explore round at the end replaces this brief's browse page (its thesis, first viewport and signature interaction). What it says of the enlarged maps, Starred segments, winter lines and whitewater sections still stands.
+
 ## Direction contract
 
 THESIS: Selecting is a visible step: the map stays over the list, and a chosen line pins a card of what it is, its figures and one Open action above the rows; it refuses the category's bottom sheet and swipe carousel, where the selection hides under a gesture.
@@ -86,3 +88,32 @@ Mode: Operate, inside the locked Trailhead Board; no new component. The round br
 - **4B · Class and today's flow in the row's line.** A section's row reads "Section · 17.1 mi · Class III (IV) · Runnable now · 4 segments": "Section" in place of "Trail", the class as written (the hardest rapid's in parentheses when harder), then "Low now", "Runnable now" or "High now" only while its gauge reading is fresh (within 3 hours) and the section has a runnable range, then the segment count. No sport and no one-way wording: a section is a paddle line run downstream, so the row says neither. The pinned card's line reads the same. The flow word is plain muted text like the rest of the line, never coloured.
 - **5A on browse:** at street zoom browse draws a section's rapids as discs holding their class numeral and its put-ins, take-outs and portages as amenity discs, under Trails & roads with Paddle or All; a selected section's line carries the downstream chevrons. Tapping a disc pins the amenity card as nearby-amenities does (a rapid's card shows its class and name, no Directions, no Open).
 - **Sport chip:** sections browse under Paddle and All, as paddle trails do; no class filter in this change.
+
+## Explore round (explore-map, 2026-12-23)
+
+Mode: Operate, inside the locked Trailhead Board. Trails & roads and Dive sites become one place search, Explore, with the other kinds of site; people move to Find athletes. Primary targets: `feature/explore/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/explore/ExploreUi.kt` and `iosApp/iosApp/Screens/ExploreView.swift`. Chosen by the user from four sketches: **A, the sheet** (`.impeccable/mocks/decision/explore-options.html`).
+
+THESIS: The map is the page. Where a place is comes first and everything else floats over it, so one search answers "what's around here?" for every kind of place at once. The earlier round refused the bottom sheet because a selection hid under a gesture; here choosing a place swaps the sheet for that place's card, so the selection is the one thing on the bottom edge.
+
+FIRST VIEWPORT: Phone: the map edge to edge under the status bar; a pill search field and one row of kinds floating on top; a sheet at its middle rest with "In this area · 8" over a card of rows, each with its sign's mark, name, muted line and distance. Wide: the same content in a 400dp rounded panel over the map's leading side.
+
+SIGNATURE INTERACTION: tapping a line, a mark or a row puts the place's card where the sheet was, with one Open; closing it brings the sheet back as it was left. The area listed is always the part of the map that can be seen.
+
+REFUSED: segmented controls on Android, desktop and web; a mode switch between kinds; a map in a box; a swipe carousel of cards.
+
+FORM: the sheet, picked by the user. FINISH: the finish review, DESIGN.md and the captures on each platform.
+
+### Finish review (2026-12-23)
+
+Verdict: **fix, then pass.** The map as the page, the card swapping with the sheet and the open part as the area listed keep the contract.
+
+Fixed after the review, on both platforms:
+- Every site's outline was drawn in violet, so sites no one chose looked chosen. Outlines are thin and grey until chosen or pointed at.
+- A phone on its side kept the sheet and left the map a strip. Its list, and a chosen place's card, stand down the leading side instead.
+- The card on a phone shows the sheet's grabber, and Android's closes on a pull down as the iPhone's did.
+- The heading said "In this area · 0" before anything had loaded. It gives no number until it knows one.
+- The guide said the web shows no map. It does, and lays Explore out as every other platform.
+
+From the build's own look at the live maps:
+- OpenStreetMap's attribution was hidden under Recenter on Android, desktop and web; Recenter now stands on it.
+- Apple's Maps and Legal labels stay in the open part of the iPhone's map, clear of the sheet, the panel and the card.
