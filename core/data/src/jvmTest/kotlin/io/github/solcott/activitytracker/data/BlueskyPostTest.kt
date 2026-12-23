@@ -253,6 +253,22 @@ class BlueskyPostTest {
         assertTrue(s.db.outbox().pending(did.value).isEmpty())
     }
 
+    @Test
+    fun aRewriteAfterAQueuedDeleteDoesNotPostAgain() = runTest {
+        val s = pds.session()
+        val rkey = s.activities.publish(draft()).rkey!!
+        pds.pdsUnreachable = true
+        val post = s.blueskyPosts.queue(rkey, "Lunch ride $link", card, language = null)
+        s.blueskyDeletes.queue(rkey, post)
+        s.blueskyPosts.relinkAfterRewrite(rkey)
+        pds.pdsUnreachable = false
+        s.outbox.drain()
+
+        assertNull(post(post), "the athlete deleted it")
+        assertNull(activity(rkey)?.blueskyPost)
+        assertTrue(s.db.outbox().pending(did.value).isEmpty())
+    }
+
     private fun posting(s: FakeAthletePds.Session) =
         BlueskyPosting(
             s.clients,

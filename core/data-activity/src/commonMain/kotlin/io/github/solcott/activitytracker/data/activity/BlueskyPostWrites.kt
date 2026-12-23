@@ -65,6 +65,7 @@ class BlueskyPostOperation(private val db: AppDatabase, private val clients: Ses
     override val changeKind = RejectedChange.Kind.Activity
 
     private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, BlueskyPostPayload.serializer())
+    private val deletes = OutboxPayloads(db, clients.did.value, clock, BlueskyPostDelete.KIND, BlueskyPostDeletePayload.serializer())
 
     /** The rkeys of activities whose post is still queued. */
     val pending: Flow<List<String>>
@@ -104,12 +105,13 @@ class BlueskyPostOperation(private val db: AppDatabase, private val clients: Ses
     /**
      * Queues the post of the activity at [activityRkey] again behind a rewrite of its record just queued, while the post is still queued:
      * the rewrite was built from the record before the post, so without this it would drop the post's ref. Applied again, the post is found
-     * written and only the ref is put back.
+     * written and only the ref is put back. A post whose delete is queued too is left alone: applied after it, this would post it again.
      */
     suspend fun relinkAfterRewrite(activityRkey: String) {
+        val deleted = deletes.pending.first().map { it.postRkey }.toSet()
         payloads.pending
             .first()
-            .filter { it.activityRkey == activityRkey }
+            .filter { it.activityRkey == activityRkey && it.postRkey !in deleted }
             .distinctBy { it.postRkey }
             .forEach { payloads.queue(Nsid.FEED_ACTIVITY, activityRkey, it) }
     }
