@@ -105,19 +105,12 @@ object CragTexts {
     fun routes(climbing: SiteClimbing?, activeRoutes: Int?): Int? = (activeRoutes?.takeIf { it > 0 } ?: climbing?.routes)?.takeIf { it > 0 }
 
     /**
-     * Where [routes]'s count is from, under the routes figure: recorded routes lead, and OpenStreetMap's larger count is named beside them
-     * ("142 in OpenStreetMap"); with no recorded route the count is OpenStreetMap's alone ("From OpenStreetMap"). Null when they agree or
-     * nothing is known.
+     * About's line for OpenStreetMap's own count ("142 routes in OpenStreetMap"), where the crag's figure is that count or a smaller one of
+     * recorded routes; null when they agree or nothing is known.
      */
     fun routesSource(climbing: SiteClimbing?, activeRoutes: Int?): AppText? {
-        val osm = climbing?.routes?.takeIf { it > 0 }
-        val recorded = activeRoutes?.takeIf { it > 0 }
-        return when {
-            osm == null -> null
-            recorded == null -> AppText.named("crag_routes_from_osm")
-            osm > recorded -> AppText.named("crag_routes_in_osm", AppText.whole(osm))
-            else -> null
-        }
+        val more = (climbing?.routes ?: 0) > (activeRoutes ?: 0)
+        return routeCount(climbing)?.takeIf { more }?.let { AppText.named("crag_routes_in_osm", it) }
     }
 
     /** "64 routes", or "214 problems" at a boulder field, counted as [routes] does; null when unknown or none. */

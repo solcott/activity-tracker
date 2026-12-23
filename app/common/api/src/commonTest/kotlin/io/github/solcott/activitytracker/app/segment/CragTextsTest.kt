@@ -39,11 +39,17 @@ class CragTextsTest {
     @Test
     fun theRoutesFigureNamesWhereItsCountIsFrom() {
         // Recorded routes lead; OpenStreetMap's larger count is named beside it, so 64 and 142 aren't two unexplained numbers.
-        assertEquals(AppText.named("crag_routes_in_osm", AppText.whole(142)), CragTexts.routesSource(leftFlank, activeRoutes = 64))
+        assertEquals(
+            AppText.named("crag_routes_in_osm", AppText.count("crag_route_count", 142)),
+            CragTexts.routesSource(leftFlank, activeRoutes = 64),
+        )
         assertNull(CragTexts.routesSource(leftFlank.copy(routes = 64), activeRoutes = 64))
         assertNull(CragTexts.routesSource(leftFlank.copy(routes = 30), activeRoutes = 64))
         // With no recorded route the one count is OpenStreetMap's, and says so.
-        assertEquals(AppText.named("crag_routes_from_osm"), CragTexts.routesSource(leftFlank, activeRoutes = 0))
+        assertEquals(
+            AppText.named("crag_routes_in_osm", AppText.count("crag_route_count", 142)),
+            CragTexts.routesSource(leftFlank, activeRoutes = 0),
+        )
         assertNull(CragTexts.routesSource(leftFlank.copy(routes = null), activeRoutes = 0))
     }
 

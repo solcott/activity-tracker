@@ -516,9 +516,12 @@ private fun MonthRow(row: DiveSiteMonthRow, header: Boolean) {
 private fun About(state: SiteState, site: SiteView) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(SiteTexts.radius(site, LocalUnitSystem.current).string(), style = MaterialTheme.typography.bodyMedium)
-        // A crag's rock and styles (sites/crags).
+        // A crag's rock and styles, and OpenStreetMap's own count of its routes (sites/crags).
         CragTexts.rock(site.record.climbing)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
         CragTexts.styles(site.record.climbing)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+        CragTexts.routesSource(site.record.climbing, site.activeRoutes)?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodyMedium)
+        }
         // A spot's break or water, and its sports (sites/water-spots).
         state.spotAbout.forEach { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
         CreatedBy(site.creator.handle.value)

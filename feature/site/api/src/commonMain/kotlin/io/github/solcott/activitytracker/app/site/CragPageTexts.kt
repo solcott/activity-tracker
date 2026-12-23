@@ -51,7 +51,7 @@ object CragPageTexts {
         val climbing = site.record.climbing
         return listOfNotNull(
             CragTexts.routes(climbing, site.activeRoutes)?.let {
-                SignFigure(AppText.whole(it), CragTexts.routesLabel(climbing), CragTexts.routesSource(climbing, site.activeRoutes))
+                SignFigure(AppText.whole(it), CragTexts.routesLabel(climbing))
             },
             counts?.visits?.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), AppText.named("summit_figure_visits")) },
             counts?.athletes?.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), AppText.named("crag_figure_climbers")) },

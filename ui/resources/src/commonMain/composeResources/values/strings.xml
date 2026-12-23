@@ -3609,7 +3609,6 @@
     </plurals>
     <string name="crag_figure_routes">Routes</string>
     <string name="crag_routes_in_osm">%1$s in OpenStreetMap</string>
-    <string name="crag_routes_from_osm">From OpenStreetMap</string>
     <string name="crag_figure_problems">Problems</string>
     <string name="crag_figure_climbers">Climbers</string>
     <string name="crag_about_rock">Rock: %1$s</string>

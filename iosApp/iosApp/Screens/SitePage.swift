@@ -412,9 +412,10 @@ private struct SiteAbout: View {
         let texts = SiteTexts.shared
         VStack(alignment: .leading, spacing: 4) {
             Text(texts.radius(site: site, units: stats.units))
-            // A crag's rock and styles (sites/crags).
+            // A crag's rock and styles, and OpenStreetMap's own count of its routes (sites/crags).
             if let rock = CragTexts.shared.rock(climbing: site.record.climbing) { Text(rock) }
             if let styles = CragTexts.shared.styles(climbing: site.record.climbing) { Text(styles) }
+            if let source = CragTexts.shared.routesSource(climbing: site.record.climbing, activeRoutes: site.activeRoutes) { Text(source) }
             ForEach(Array(spotAbout.enumerated()), id: \.offset) { Text($0.element) }
             Text(texts.createdBy(site: site)).font(.subheadline).foregroundStyle(.secondary)
             if let access = texts.access(site: site) { Text(access) }
