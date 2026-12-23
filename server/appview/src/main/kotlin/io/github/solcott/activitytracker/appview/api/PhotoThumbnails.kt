@@ -124,15 +124,26 @@ class PhotoThumbnails(
 
     private suspend fun load(key: Key, source: suspend () -> ByteArray?): Resize? {
         val bytes = runSuspendCatching { source() }.getOrNull()
-        val started = bytes != null && withTimeoutOrNull(wait) { resizing.acquire() } != null
-        if (bytes == null || !started) {
-            failures(if (bytes == null) FETCH else BUSY)
+        if (bytes == null) {
+            failures(FETCH)
             return null
         }
+        // The wait can run out, or the caller be cancelled, just after the permit was taken, so what says it's held is this flag and not
+        // withTimeoutOrNull's answer.
+        var held = false
         return try {
-            runInterruptible(dispatcher) { resize(bytes, key.bucket) }.also { if (it is Resize.Refused) failures(it.reason) }
+            withTimeoutOrNull(wait) {
+                resizing.acquire()
+                held = true
+            }
+            if (held) {
+                runInterruptible(dispatcher) { resize(bytes, key.bucket) }.also { if (it is Resize.Refused) failures(it.reason) }
+            } else {
+                failures(BUSY)
+                null
+            }
         } finally {
-            resizing.release()
+            if (held) resizing.release()
         }
     }
 
