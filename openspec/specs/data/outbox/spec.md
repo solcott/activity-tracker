@@ -41,7 +41,7 @@ When the PDS refuses a queued write with a client error, other than an expired s
 - **THEN** the write is not rejected, and it is sent again once the athlete is signed in
 
 ### Requirement: A rejected write holds back only its own record's writes
-Writes queued after a rejected write SHALL still be applied, except those for the same record (its key), which SHALL wait behind it. An activity's details, streams, track, original file, devices, zones and segment track count as the same record as the activity.
+Writes queued after a rejected write SHALL still be applied, except those for the same record (its key), which SHALL wait behind it. An activity's details, streams, track, original file, devices, zones and segment track count as the same record as the activity. A post sharing a name proposal counts as the same record as the proposal while the proposal isn't published yet.
 
 #### Scenario: Unrelated write goes on
 - **WHEN** an activity is rejected and a like on another athlete's activity was queued after it
@@ -50,6 +50,10 @@ Writes queued after a rejected write SHALL still be applied, except those for th
 #### Scenario: Activity's details wait
 - **WHEN** an activity is rejected and its details and streams were queued after it
 - **THEN** its details and streams stay queued and are not sent
+
+#### Scenario: A new proposal's post waits
+- **WHEN** the PDS refuses a new name proposal the athlete shared to the feed
+- **THEN** the post stays queued and is not sent, and retrying or discarding the proposal sends or removes both
 
 ### Requirement: The athlete sees what couldn't be published
 The feed SHALL show how many changes couldn't be published, apart from what is still uploading, and SHALL open the upload queue, which lists them with its refused items. Each item SHALL name the change, by the activity's name for an activity and by its kind (a like, a comment, a block…) otherwise, and SHALL say the server refused it, or, for a change rejected because its record failed its lexicon, that the app couldn't publish it, without raw error text.

@@ -5,6 +5,7 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxBlobEntity
 import io.github.solcott.activitytracker.data.db.OutboxEntity
+import io.github.solcott.activitytracker.data.db.OutboxHold
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -17,7 +18,7 @@ import kotlinx.serialization.KSerializer
 
 /**
  * Queues writes in the outbox, to the repo or (with a [SpaceUri]) one of the athlete's tier spaces; [OutboxProcessor] applies them in
- * order.
+ * order. A write is held with its own record's unless a `holdKey` ties it to another's ([OutboxEntity.holdKey]).
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -30,9 +31,10 @@ class OutboxWriter(private val db: AppDatabase, private val clients: SessionClie
         record: T,
         blob: PendingBlob? = null,
         space: SpaceUri? = null,
+        holdKey: String = OutboxHold.of(collection, rkey),
     ) {
         val json = AtJson.encodeToString(serializer, record)
-        val row = entity(OutboxProcessor.OP_PUT, collection, rkey, json, space)
+        val row = entity(OutboxProcessor.OP_PUT, collection, rkey, json, space).copy(holdKey = holdKey)
         val key = blob?.key
         if (key != null) {
             db.outbox()
@@ -45,9 +47,17 @@ class OutboxWriter(private val db: AppDatabase, private val clients: SessionClie
         }
     }
 
-    suspend fun delete(collection: String, rkey: String, space: SpaceUri? = null) {
-        db.outbox().insert(entity(OutboxProcessor.OP_DELETE, collection, rkey, null, space))
+    suspend fun delete(
+        collection: String,
+        rkey: String,
+        space: SpaceUri? = null,
+        holdKey: String = OutboxHold.of(collection, rkey),
+    ) {
+        db.outbox().insert(entity(OutboxProcessor.OP_DELETE, collection, rkey, null, space).copy(holdKey = holdKey))
     }
+
+    /** The writes still queued with [holdKey], refused ones included, oldest first. */
+    suspend fun held(holdKey: String): List<OutboxEntity> = db.outbox().pendingHeld(clients.did.value, holdKey)
 
     private suspend fun entity(operation: String, collection: String, rkey: String, json: String?, space: SpaceUri?) =
         OutboxEntity(

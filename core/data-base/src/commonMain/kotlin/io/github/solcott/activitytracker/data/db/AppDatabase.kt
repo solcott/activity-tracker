@@ -480,7 +480,7 @@ data class OutboxEntity(
     /**
      * The record this write belongs to, for holding (data/outbox): a rejected write holds back the later writes with its hold key, and the
      * upload queue retries, discards and shows a change by it. An activity's rkey for its own records ([OutboxHold.ACTIVITY_RECORDS]), else
-     * the collection and rkey ([OutboxHold.of]).
+     * the collection and rkey ([OutboxHold.of]). A post sharing a name proposal the PDS doesn't hold yet has the proposal's.
      */
     @ColumnInfo(defaultValue = "''") val holdKey: String = OutboxHold.of(collection, rkey),
     /** What the change is called in the upload queue ("Visibility of Morning ride"), when its record doesn't say. */

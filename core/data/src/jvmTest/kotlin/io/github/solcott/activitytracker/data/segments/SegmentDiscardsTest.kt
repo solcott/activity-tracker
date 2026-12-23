@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.segments
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
+import io.github.solcott.activitytracker.data.db.OutboxHold
 import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -17,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionView
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +47,8 @@ class SegmentDiscardsTest {
                 s.outbox,
                 setOf(SegmentDiscards(stars, names, details), FeedDiscards(s.feed, LocalLikes(), s.db)),
             )
+
+        suspend fun queued() = s.db.outbox().pending(pds.did.value).map { it.collection }
 
         /** Discards every write still queued to [collection], and the ones held with it. */
         suspend fun discard(collection: String) {
@@ -84,13 +88,58 @@ class SegmentDiscardsTest {
         t.names.vote(segment.uri, proposal("3ksent"), SegmentNameVoteDirection.UP, current = null)
         pds.offline = true
         t.names.vote(segment.uri, proposal("3kheld"), SegmentNameVoteDirection.UP, current = null)
-        t.names.propose(segment.uri, "Rooty Ridge")
+        t.names.propose(segment.uri, "Rooty Ridge", PostShare(Visibility.PUBLIC, "why"))
         t.discard(Nsid.FEED_SEGMENT_NAME_VOTE)
         t.discard(Nsid.FEED_SEGMENT_NAME_PROPOSAL)
 
         val left = t.names.changes.value.getValue(segment.uri.value)
         assertNull(left.sent)
         assertEquals(setOf("3ksent"), left.proposals.filterValues { it.vote != null }.keys.map { AtUri(it).rkey }.toSet())
+        assertTrue(t.posts.changes.value.isEmpty(), "nor its post")
+        assertTrue(t.queued().isEmpty(), "which is never sent")
+    }
+
+    @Test
+    fun aRefusedProposalKeepsItsPostBackUntilRetried() = runTest {
+        val t = Subject(pds.session())
+        pds.failPutsOf = Nsid.FEED_SEGMENT_NAME_PROPOSAL
+        val uri = t.names.propose(segment.uri, "Rooty Ridge", PostShare(Visibility.PUBLIC, "why"))
+        assertEquals(listOf(Nsid.FEED_SEGMENT_NAME_PROPOSAL, Nsid.FEED_POST), t.queued())
+
+        // A change of audience meanwhile waits too, in its order.
+        val sent = t.names.changes.value.getValue(segment.uri.value).sent!!
+        t.names.setShare(segment.uri, sent, PostShare(Visibility.PUBLIC, "why"), PostShare(Visibility.FOLLOWERS, "why"))
+        assertTrue(pds.writes.none { Nsid.FEED_POST in it }, "no post of a proposal nobody has")
+
+        pds.failPutsOf = null
+        t.rejected.retry(OutboxHold.of(Nsid.FEED_SEGMENT_NAME_PROPOSAL, uri.rkey!!))
+        assertTrue(t.queued().isEmpty())
+        assertEquals(setOf(pds.repo), pds.placesOf(Nsid.FEED_SEGMENT_NAME_PROPOSAL, uri.rkey!!))
+        assertEquals(setOf(Visibility.FOLLOWERS), pds.placesOf(Nsid.FEED_POST, uri.rkey!!))
+    }
+
+    @Test
+    fun aRefusedProposalDeletedThenRetriedLeavesNoPost() = runTest {
+        val t = Subject(pds.session())
+        pds.failPutsOf = Nsid.FEED_SEGMENT_NAME_PROPOSAL
+        val uri = t.names.propose(segment.uri, "Rooty Ridge", PostShare(Visibility.PUBLIC))
+        t.names.delete(segment.uri, uri)
+        pds.failPutsOf = null
+        t.rejected.retry(OutboxHold.of(Nsid.FEED_SEGMENT_NAME_PROPOSAL, uri.rkey!!))
+        assertTrue(t.queued().isEmpty())
+        assertEquals(emptySet(), pds.placesOf(Nsid.FEED_POST, uri.rkey!!) + pds.placesOf(Nsid.FEED_SEGMENT_NAME_PROPOSAL, uri.rkey!!))
+    }
+
+    @Test
+    fun aRefusedRenameDoesntHoldBackANarrowerAudience() = runTest {
+        val t = Subject(pds.session())
+        val uri = t.names.propose(segment.uri, "Rooty Ridge", PostShare(Visibility.PUBLIC))
+        val sent = t.names.changes.value.getValue(segment.uri.value).sent!!
+        pds.failPutsOf = Nsid.FEED_SEGMENT_NAME_PROPOSAL
+        t.names.edit(segment.uri, uri, "Another name")
+        t.names.setShare(segment.uri, sent, PostShare(Visibility.PUBLIC), PostShare(Visibility.FOLLOWERS))
+        assertEquals(setOf(Visibility.FOLLOWERS), pds.placesOf(Nsid.FEED_POST, uri.rkey!!))
+        assertEquals(listOf(Nsid.FEED_SEGMENT_NAME_PROPOSAL), t.queued())
     }
 
     @Test

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.activity.readOwn
 import io.github.solcott.activitytracker.data.activity.requireInteractionsFor
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.activity.undoingOnFailure
+import io.github.solcott.activitytracker.data.db.OutboxHold
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
@@ -76,6 +77,9 @@ class SegmentNames(
     val changes: StateFlow<Map<String, SegmentNameChanges>>
         field = MutableStateFlow(emptyMap())
 
+    /** When each proposal sent this session was made, held under [mutex]: what [postHold] knows its first write by. */
+    private val proposedAt = mutableMapOf<AtUri, Instant>()
+
     /** The signed-in athlete, whose own proposals they may edit or delete but not vote on. */
     val self: Did
         get() = clients.did
@@ -132,6 +136,7 @@ class SegmentNames(
             )
         val post = share?.let { postView(uri, name, now, 0, 0, it.copy(createdAt = now), place) }
         write(segment, { it.copy(sent = sent) }, { post?.let(posts::put) }) {
+            proposedAt[uri] = now
             writer.put(
                 Nsid.FEED_SEGMENT_NAME_PROPOSAL,
                 rkey,
@@ -317,6 +322,7 @@ class SegmentNames(
     /** Queues the post sharing [proposal] at [share]'s place, then deletes of it from the other places it may be. */
     private suspend fun queueShare(rkey: String, proposal: AtUri, share: PostShare, before: PostShare?) {
         val place = clients.placeOf(share.visibility)
+        val holdKey = postHold(rkey)
         writer.put(
             Nsid.FEED_POST,
             rkey,
@@ -327,6 +333,7 @@ class SegmentNames(
                 text = share.text?.trim()?.ifEmpty { null },
             ),
             space = place,
+            holdKey = holdKey,
         )
         // A brand-new post is nowhere else yet.
         if (before != null) queueUnshare(rkey, except = place, includeRepo = share.visibility != Visibility.PUBLIC)
@@ -337,9 +344,32 @@ class SegmentNames(
      * followers and mutuals spaces, less [except]. One that isn't there is deleted already.
      */
     private suspend fun queueUnshare(rkey: String, except: SpaceUri? = null, includeRepo: Boolean = true) {
-        if (includeRepo) writer.delete(Nsid.FEED_POST, rkey)
+        val holdKey = postHold(rkey)
+        if (includeRepo) writer.delete(Nsid.FEED_POST, rkey, holdKey = holdKey)
         if (!clients.canWriteToSpaces(Nsid.FEED_POST)) return
-        SHARE_TIERS.map(clients.tiers::uri).filter { it != except }.forEach { writer.delete(Nsid.FEED_POST, rkey, it) }
+        SHARE_TIERS.map(clients.tiers::uri)
+            .filter { it != except }
+            .forEach {
+                writer.delete(Nsid.FEED_POST, rkey, it, holdKey)
+            }
+    }
+
+    /**
+     * What a write of the post at [rkey] is held with (data/outbox): its proposal while that was made this session and isn't published yet,
+     * so a refused proposal keeps its post back and is retried or discarded with it; so are later writes of a post still held there, which
+     * keep their order. Otherwise only the post's own writes, so a refused rename never holds back a narrower audience.
+     */
+    private suspend fun postHold(rkey: String): String {
+        val proposal = OutboxHold.of(Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey)
+        val made = proposedAt[AtUri.of(clients.did, Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey)]
+        val waits =
+            writer.held(proposal).any { row ->
+                row.collection == Nsid.FEED_POST ||
+                    // A rename has a later time, and means the proposal is published.
+                    (made != null &&
+                        row.recordJson?.let { AtJson.decodeOrNull(SegmentNameProposalRecord.serializer(), it) }?.createdAt == made)
+            }
+        return if (waits) proposal else OutboxHold.of(Nsid.FEED_POST, rkey)
     }
 
     /** The athlete's post sharing [proposal] as it'll show until the AppView lists it. */
