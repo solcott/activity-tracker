@@ -676,7 +676,7 @@ struct ReportPhotosSection<More: View, Footer: View>: View {
         RemovablePhotoTile(
             size: tile, cornerStyle: .continuous, inset: 2,
             label: Text(PhotoLabels.shared.of(alt: photo.alt, index: Int32(index), count: Int32(photos.count), subject: nil)),
-            removeLabel: Text(.trailReportRemovePicked)
+            removeLabel: removePhotoLabel(photos.count > 1 ? index + 1 : nil)
         ) {
             remove(photo.key)
         } picture: {

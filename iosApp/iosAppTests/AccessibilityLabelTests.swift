@@ -17,6 +17,24 @@ struct AccessibilityLabelTests {
         #expect(!unlabelled.isEmpty && !unlabelled.contains(AppStrings.string(ModerationTexts.shared.blur(reason: blur))))
     }
 
+    @Test func aReportsPhotosAreNumberedToRemoveAmongSeveral() async throws {
+        let several = try await labels(of: photos(["p1", "p2"]))
+        #expect(several.contains("Remove photo 1") && several.contains("Remove photo 2"), "\(several)")
+        let one = try await labels(of: photos(["p1"]))
+        #expect(one.contains("Remove photo"), "\(one)")
+    }
+
+    private func photos(_ keys: [String]) -> some View {
+        Form {
+            ReportPhotosSection(
+                photos: keys.map { ReportPhotoChoice(key: $0, url: nil, alt: nil, fromNonPublic: false, picked: nil) },
+                room: 0, canAdd: false, picked: .constant([]), preparing: false, addLabel: .trailPhotosTitle, remove: { _ in }
+            ) {
+                EmptyView()
+            }
+        }
+    }
+
     /// Every accessibility label in `view`, shown in a window of the app's scene until it has some.
     private func labels(of view: some View) async throws -> [String] {
         let was = try Self.setAutomation(true)
