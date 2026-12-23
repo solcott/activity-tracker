@@ -389,8 +389,7 @@ ensure_tunnel() {
   else
     if [[ -n $(tunnel_pids) ]]; then
       warn "tunnel ${host:-<unknown>} isn't reachable; restarting it"
-      pkill -f "cloudflared tunnel --url http://localhost:$APPVIEW_PORT" || true
-      sleep 1
+      stop_cloudflared "cloudflared tunnel --url http://localhost:$APPVIEW_PORT"
     fi
     mkdir -p "$STATE_DIR"
     nohup cloudflared tunnel --url "http://localhost:$APPVIEW_PORT" --metrics "127.0.0.1:${METRICS_PORTS[0]}" \
@@ -466,7 +465,7 @@ ensure_named_tunnel() {
   grep -q "hostname: $(sibling web "$host")\$" "$DEVICE_CONFIG" ||
     warn "no $(sibling web "$host") in $DEVICE_CONFIG, which opening the web app on another device needs; run: scripts/dev.sh device-setup"
   if [[ -n $(tunnel_pids) ]]; then
-    pkill -f "cloudflared tunnel --url http://localhost:$APPVIEW_PORT" || true
+    stop_cloudflared "cloudflared tunnel --url http://localhost:$APPVIEW_PORT"
     ok "stopped the quick tunnel (device mode doesn't use it)"
   fi
   if [[ -n $(named_tunnel_pids) ]] && tunnel_registered "$DEVICE_METRICS_PORT"; then
@@ -901,7 +900,7 @@ cmd_down() {
   if [[ -n $(appview_pid) ]]; then stop_appview; else ok "not running"; fi
   step "Tunnel"
   if [[ -n $(tunnel_pids) ]]; then
-    pkill -f "cloudflared tunnel --url http://localhost:$APPVIEW_PORT"
+    stop_cloudflared "cloudflared tunnel --url http://localhost:$APPVIEW_PORT"
     ok "stopped"
   elif [[ -z $(named_tunnel_pids) ]]; then
     ok "not running"
