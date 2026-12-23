@@ -32,7 +32,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -181,7 +181,8 @@ class GaugePoller(
     private suspend fun request(collection: String, query: HttpRequestBuilder.() -> Unit): JsonObject {
         if (sentOne) pause(REQUEST_PAUSE)
         sentOne = true
-        return withTimeout(FETCH_TIMEOUT) {
+        // Not withTimeout: its exception is a cancellation, which would end the poller instead of failing this read.
+        return withTimeoutOrNull(FETCH_TIMEOUT) {
             val response =
                 http.get("$baseUrl/collections/$collection/items") {
                     parameter("f", "json")
@@ -195,7 +196,7 @@ class GaugePoller(
             }
             check(response.status.isSuccess()) { "HTTP ${response.status.value}" }
             json.parseToJsonElement(response.bodyAsText()) as? JsonObject ?: error("not a JSON object")
-        }
+        } ?: error("timed out after $FETCH_TIMEOUT")
     }
 
     /** Stores [readings] for [batch] at [now] and schedules each gauge an interval on. */

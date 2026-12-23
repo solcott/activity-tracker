@@ -15,7 +15,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -140,7 +140,8 @@ internal class ArcGisQuery(val layerUrl: String, val key: String, val fields: Li
  * too. A page with no keyed feature says nothing either way.
  */
 internal suspend fun HttpClient.arcGisFeatures(query: ArcGisQuery, maxPages: Int, keyOf: (JsonObject?) -> String?): List<JsonObject?> =
-    withTimeout(ARCGIS_TIMEOUT) {
+    // Not withTimeout: its exception is a cancellation, which would end the poller instead of failing this read.
+    withTimeoutOrNull(ARCGIS_TIMEOUT) {
         val features = mutableListOf<JsonObject?>()
         val keys = mutableSetOf<String>()
         var offset = 0
@@ -164,12 +165,12 @@ internal suspend fun HttpClient.arcGisFeatures(query: ArcGisQuery, maxPages: Int
             val added = keyed.count(keys::add)
             features += page
             val more = (body["exceededTransferLimit"] as? JsonPrimitive)?.booleanOrNull == true
-            if (!more || page.isEmpty()) return@withTimeout features
+            if (!more || page.isEmpty()) return@withTimeoutOrNull features
             check(keyed.isEmpty() || added > 0) { "the layer served a page again: it may not support resultOffset paging" }
             offset += page.size
         }
         error("more than $maxPages pages")
-    }
+    } ?: error("timed out after $ARCGIS_TIMEOUT")
 
 /** A feature's attributes by lowercased name. */
 internal fun arcGisAttributes(feature: JsonObject?): Map<String, JsonElement> =

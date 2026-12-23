@@ -3,7 +3,9 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.appview.db.RiverGaugeReadings
 import io.github.solcott.activitytracker.appview.db.RiverGauges
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.segments.ArcGisQuery
 import io.github.solcott.activitytracker.appview.segments.GaugePoller
+import io.github.solcott.activitytracker.appview.segments.arcGisFeatures
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -15,6 +17,7 @@ import io.ktor.http.headersOf
 import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -24,7 +27,9 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
@@ -98,6 +103,21 @@ class GaugePollerTest : SegmentTestBase() {
     private fun lps(cfs: Int) = (cfs * GaugePoller.LITRES_PER_CUBIC_FOOT).roundToLong()
 
     private fun at(after: Duration) = (Instant.parse("2026-12-15T10:30:00Z") + after).toEpochMilliseconds()
+
+    @Test
+    fun aSlowServerFailsTheReadAndBacksOff() = runTest {
+        section("westwater", "USGS-09163500")
+        val slow = HttpClient(MockEngine { awaitCancellation() })
+        assertEquals(0, GaugePoller(db, slow, "https://usgs.example/ogcapi/v1/", null, clock) {}.pollDue(), "not a cancellation")
+        assertEquals(1, gauges().getValue("USGS-09163500").failures)
+    }
+
+    @Test
+    fun aSlowDatasetFailsTheReadRatherThanCancelling() = runTest {
+        val slow = HttpClient(MockEngine { awaitCancellation() })
+        val query = ArcGisQuery("https://arcgis.example/0", "id", listOf("id"), geometry = false)
+        assertFailsWith<IllegalStateException> { slow.arcGisFeatures(query, maxPages = 1) { null } }
+    }
 
     @Test
     fun newSection() = runBlocking {
