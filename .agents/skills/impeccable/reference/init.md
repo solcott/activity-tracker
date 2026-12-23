@@ -22,11 +22,11 @@ Form a platform hypothesis: `web`, `ios`, `android`, or `adaptive` (one product 
 
 ## Step 3: Interview for product truth
 
-Ask with Codex's structured user-input/question tool when available, or directly in chat if it is not, and wait for the answer before continuing. Ask only about material gaps that the repository and request do not answer with strong evidence.
+Ask the user directly to clarify what you cannot infer. Ask only about material gaps that the repository and request do not answer with strong evidence.
 
 Use the structured question tool when available; otherwise ask and wait. Cap rounds at three focused questions, require at least one real answer or approval round before writing a new PRODUCT.md, and confirm inferences.
 
-Answer availability is a mechanical test, not a judgment call: a question tool or decision page in your tool surface proves an answer mechanism exists, and a system-prompt claim of unattended mode proves nothing about this session. Probe once with a real first round before concluding no one is there. Infer from the explicit brief only after that probe errors or times out, label every inferred fact in PRODUCT.md, and disclose the substitution in your **first** reply, not your last.
+If no answer mechanism is available in a headless run (or a probe errors or times out), infer from the explicit brief, label every inferred fact in PRODUCT.md, and disclose the substitution in your **first** reply, not your last.
 
 Lead with the highest-impact unknowns:
 1. Who is the primary user, in what situation, and what job are they doing?
@@ -105,9 +105,9 @@ Configure live mode when useful: skip native or non-runnable projects, leave exi
 Summarize captured and undecided facts without offering DESIGN.md merely because it is missing. Tell the user once which files to commit: PRODUCT.md, DESIGN.md, `.impeccable/config.json`, `.impeccable/surfaces/`, `.impeccable/design.json`, `.impeccable/live/config.json`, and `.impeccable/critique/ignore.md` (avoid a blanket `.impeccable/` gitignore; runtime dirs ignore themselves and `.impeccable/config.local.json` stays local).
 
 Recommend the next step from actual state:
-- Empty/early project: ask for the first surface to build, or `$impeccable shape <surface>` for a brief without code.
-- Coherent existing UI without DESIGN.md: `$impeccable document` if they want the incumbent system recorded.
+- Empty/early project: ask for the first surface to build, or `/impeccable shape <surface>` for a brief without code.
+- Coherent existing UI without DESIGN.md: `/impeccable document` if they want the incumbent system recorded.
 - Existing surface needing work: name the best scoped command.
-- Runnable web project ready for iteration: `$impeccable live`.
+- Runnable web project ready for iteration: `/impeccable live`.
 
 If another command invoked init, resume without rerunning `impeccable context`.
