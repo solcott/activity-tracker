@@ -311,6 +311,17 @@ class ClubDiscussionRepository(
         if (!canPin(club)) throw ClubDiscussionScopeMissingException(club)
     }
 
+    /** Forgets that this session posted or deleted the athlete's [thread], since that refused write was discarded. */
+    suspend fun discarded(thread: AtUri) {
+        mutex.withLock {
+            changes.update { all ->
+                all.mapValues { (_, change) ->
+                    change.copy(posted = change.posted.filterNot { it.uri == thread }, deleted = change.deleted - thread.value)
+                }
+            }
+        }
+    }
+
     private suspend fun write(club: Did, change: (ClubDiscussionChanges) -> ClubDiscussionChanges, queue: suspend () -> Unit) {
         mutex.withLock {
             val previous = changes.value[club.value]

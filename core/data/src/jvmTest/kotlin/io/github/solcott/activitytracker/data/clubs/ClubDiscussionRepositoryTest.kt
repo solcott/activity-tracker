@@ -158,6 +158,20 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
+    fun aDiscardedPostOrDeleteShowsWhatTheClubHolds() = runTest {
+        repository()
+        val discussions = discussions()
+        val own = thread("3kmine", author = alice)
+        serve(own)
+        discussions.deleteThread(own)
+        val posted = discussions.postThread(club, "Kit order", null, emptyList(), null)
+        discussions.discarded(own.uri)
+        assertEquals(setOf(posted, own.uri), discussions.firstPage().map { it.uri }.toSet(), "the refused delete left it")
+        discussions.discarded(posted)
+        assertEquals(listOf(own.uri), discussions.firstPage().map { it.uri })
+    }
+
+    @Test
     fun aThreadNotIndexedYetOpensAsPosted() = runTest {
         repository()
         val discussions = discussions()
