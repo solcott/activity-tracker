@@ -10,7 +10,7 @@ import androidx.compose.runtime.ReadOnlyComposable
  * Whether the location prompt would show again, asked once it was refused: false when the system now answers for the athlete, so only its
  * Settings can allow location.
  */
-@Composable expect fun rememberCanAskForLocation(): () -> Boolean
+@Composable @ReadOnlyComposable expect fun rememberCanAskForLocation(): () -> Boolean
 
 /** Opens the app's page in the system's Settings, where its permissions are. */
 @Composable @ReadOnlyComposable expect fun rememberOpenAppSettings(): () -> Unit

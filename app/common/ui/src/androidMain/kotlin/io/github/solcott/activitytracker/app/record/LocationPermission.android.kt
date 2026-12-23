@@ -33,6 +33,7 @@ actual fun rememberLocationPermissionRequest(onResult: (granted: Boolean) -> Uni
 
 /** Android offers a rationale only between a first refusal and the one after which it stops asking. */
 @Composable
+@ReadOnlyComposable
 actual fun rememberCanAskForLocation(): () -> Boolean {
     val activity = LocalActivity.current
     return { activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) == true }
