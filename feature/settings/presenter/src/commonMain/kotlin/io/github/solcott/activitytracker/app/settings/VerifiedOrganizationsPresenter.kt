@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
 import io.github.solcott.activitytracker.lexicon.app.VouchScope
 import io.github.solcott.activitytracker.lexicon.app.VouchStatus
+import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import kotlin.time.Clock
@@ -148,6 +149,8 @@ fun VerifiedOrganizationsPresenter(
                     mayVouch = mayVouch.ifEmpty { null },
                 )
             list.update { items -> listOf(written) + items.filterNot { it.subject == written.subject } }
+            // Back to the list, where the organization now leads: the results wouldn't show that anything happened.
+            query.clearText()
         }
     }
 

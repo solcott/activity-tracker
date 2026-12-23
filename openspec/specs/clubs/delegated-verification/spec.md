@@ -167,7 +167,7 @@ An account or organization club that may vouch SHALL have Verified organizations
 - **THEN** it says only the club's owners can verify organizations for it, and doesn't ask again
 
 ### Requirement: Vouching confirms what is recorded
-Vouching SHALL open a confirmation showing the subject's name, handle and kind as they will be recorded, a relation defaulting from its kind, and, only for a root whose trust allows delegation, a choice of the kinds within its own that the subject may vouch for.
+Vouching SHALL open a confirmation showing the subject's name, handle and kind as they will be recorded, a relation defaulting from its kind, and, only for a root whose trust allows delegation, a choice of the kinds within its own that the subject may vouch for. Once it is written the search SHALL close, so the list shows the organization as verified.
 
 #### Scenario: Confirm
 - **WHEN** the Utah League picks Park City Composite

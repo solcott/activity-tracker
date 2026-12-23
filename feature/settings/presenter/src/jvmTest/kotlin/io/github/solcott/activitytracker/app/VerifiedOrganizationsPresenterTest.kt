@@ -106,6 +106,7 @@ class VerifiedOrganizationsPresenterTest {
             awaitUntil { it.draft != null }.eventSink(VerifiedOrganizationsEvent.Confirm)
             val saved = awaitUntil { it.draft == null && !it.saving }
             assertNull(saved.error)
+            assertFalse(saved.searching, "the search closes over the list, which shows it verified")
             assertEquals(listOf(pcc), saved.vouches.items.map { it.subject })
             cancelAndIgnoreRemainingEvents()
         }
@@ -148,6 +149,7 @@ class VerifiedOrganizationsPresenterTest {
             val refused = awaitUntil { it.needsClubSignIn && !it.saving }
             assertNull(refused.draft)
             assertNull(refused.error)
+            assertTrue(refused.searching, "the search is kept to try again after signing in")
             assertTrue(refused.vouches.items.isEmpty(), "nothing shows as verified")
             cancelAndIgnoreRemainingEvents()
         }
