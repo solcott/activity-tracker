@@ -356,7 +356,7 @@ struct ClubSettingsView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        ruleMenu(rule, index: index, count: rules.count)
+                        ClubRuleMenu(rule: rule, index: index, count: rules.count, send: send)
                     }
                     .disabled(busy)
                 }
@@ -369,32 +369,6 @@ struct ClubSettingsView: View {
             areaError(.Rules)
         } header: {
             SectionHeader(.clubSettingsRules)
-        }
-    }
-
-    private func ruleMenu(_ rule: ClubRuleView, index: Int, count: Int) -> some View {
-        Menu {
-            if index > 0 {
-                Button {
-                    send(ClubSettingsEvent.MoveRule(uri: rule.uri, up: true))
-                } label: {
-                    Text(.clubSettingsMoveUp)
-                }
-            }
-            if index < count - 1 {
-                Button {
-                    send(ClubSettingsEvent.MoveRule(uri: rule.uri, up: false))
-                } label: {
-                    Text(.clubSettingsMoveDown)
-                }
-            }
-            Button(role: .destructive) {
-                send(ClubSettingsEvent.DeleteRule(uri: rule.uri))
-            } label: {
-                Text(.clubSettingsDeleteRule)
-            }
-        } label: {
-            Image(.more)
         }
     }
 
@@ -497,6 +471,41 @@ struct ClubSettingsView: View {
 
     private func send(_ event: any ClubSettingsEvent) {
         state.eventSink(event)
+    }
+}
+
+/// A rule's "…" menu: move it up or down where it can go, or delete it. Named to VoiceOver by the rule ("Actions for 1. Be kind").
+struct ClubRuleMenu: View {
+    let rule: ClubRuleView
+    let index: Int
+    let count: Int
+    let send: (any ClubSettingsEvent) -> Void
+
+    var body: some View {
+        Menu {
+            if index > 0 {
+                Button {
+                    send(ClubSettingsEvent.MoveRule(uri: rule.uri, up: true))
+                } label: {
+                    Text(.clubSettingsMoveUp)
+                }
+            }
+            if index < count - 1 {
+                Button {
+                    send(ClubSettingsEvent.MoveRule(uri: rule.uri, up: false))
+                } label: {
+                    Text(.clubSettingsMoveDown)
+                }
+            }
+            Button(role: .destructive) {
+                send(ClubSettingsEvent.DeleteRule(uri: rule.uri))
+            } label: {
+                Text(.clubSettingsDeleteRule)
+            }
+        } label: {
+            AppIconLabel(.more)
+        }
+        .accessibilityLabel(Text(ClubSettingsTexts.shared.ruleActions(rule: rule, index: Int32(index))))
     }
 }
 

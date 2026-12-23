@@ -136,6 +136,18 @@ class ClubStewardUiTest {
         }
     }
 
+    /** Each rule's ⋯ menu says whose it is, so a screen reader tells one from the next. */
+    @Test
+    fun aRulesMenuIsNamedByItsRule() {
+        val state = ClubSettingsSamples.all.getValue(SampleKind.LOADED).copy(part = ClubSettingsPart.Club)
+        val rule = state.rules.first()
+        show({ ClubSettingsUi(state) }) {
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Shown when someone joins", substring = true))
+            onNodeWithText("Shown when someone joins", substring = true).performClick()
+            onNode(hasContentDescription("Actions for 1. ${rule.title}")).assertExists()
+        }
+    }
+
     /** A club linked to an organization opens it from Manage club's Organization row (clubs/organization-accounts). */
     @Test
     fun theOrganizationRowOpensTheOrganization() {

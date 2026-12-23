@@ -24,6 +24,12 @@ struct AccessibilityLabelTests {
         #expect(one.contains("Remove photo"), "\(one)")
     }
 
+    @Test func aClubRulesMenuIsNamedByItsRule() async throws {
+        let rule = try #require(Samples.clubSettings["loaded"]?.rules.elements(as: ClubRuleView.self).first)
+        let read = try await labels(of: ClubRuleMenu(rule: rule, index: 0, count: 2) { _ in })
+        #expect(read.contains("Actions for 1. \(rule.title)"), "\(read)")
+    }
+
     private func photos(_ keys: [String]) -> some View {
         Form {
             ReportPhotosSection(

@@ -541,6 +541,10 @@ object ClubSettingsTexts {
     /** The ⋯ menu's name on a member's row, for a screen reader: "Actions for Kim Marsh" (design D8). */
     fun memberActions(member: ClubMemberView): AppText = AppText.named("club_settings_member_actions", LabelText.name(member.actor))
 
+    /** What a rule's ⋯ menu says it is: "Actions for" its heading, the [index]th from 0. */
+    fun ruleActions(rule: ClubRuleView, index: Int): AppText =
+        AppText.named("club_settings_member_actions", ClubPageTexts.ruleHeading(index, rule.title))
+
     /** The page's title, naming the club once loaded: "Manage Lone Peak Riders" (design D1). */
     fun title(club: ClubView?): AppText =
         club?.let { AppText.named("club_manage_named", AppText.written(it.basic.displayName)) } ?: AppText.named("club_manage")

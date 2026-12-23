@@ -60,6 +60,7 @@ import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule_title
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -210,7 +211,7 @@ internal fun ColumnScope.RuleRows(state: ClubSettingsState) {
             },
             onClick = { state.eventSink(ClubSettingsEvent.EditRule(rule.uri)) }.takeIf { enabled },
             placement = HighlightPlacement.Bleed,
-            trailing = { RuleMenu(state, rule.uri, first = index == 0, last = index == state.rules.lastIndex) },
+            trailing = { RuleMenu(state, rule, index) },
         ) {
             Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -221,17 +222,17 @@ internal fun ColumnScope.RuleRows(state: ClubSettingsState) {
 }
 
 @Composable
-private fun RuleMenu(state: ClubSettingsState, uri: String, first: Boolean, last: Boolean) {
+private fun RuleMenu(state: ClubSettingsState, rule: ClubRuleView, index: Int) {
     val up = stringResource(Res.string.club_settings_move_up)
     val down = stringResource(Res.string.club_settings_move_down)
     val delete = stringResource(Res.string.club_settings_delete_rule)
     val items = buildList {
-        if (!first) add(AppMenuItem(up) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = true)) })
-        if (!last) add(AppMenuItem(down) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = false)) })
-        add(AppMenuItem(delete, destructive = true) { state.eventSink(ClubSettingsEvent.DeleteRule(uri)) })
+        if (index > 0) add(AppMenuItem(up) { state.eventSink(ClubSettingsEvent.MoveRule(rule.uri, up = true)) })
+        if (index < state.rules.lastIndex) add(AppMenuItem(down) { state.eventSink(ClubSettingsEvent.MoveRule(rule.uri, up = false)) })
+        add(AppMenuItem(delete, destructive = true) { state.eventSink(ClubSettingsEvent.DeleteRule(rule.uri)) })
     }
         .toImmutableList()
-    AppMoreMenu(null, items, enabled = state.canAct && !state.saving)
+    AppMoreMenu(ClubSettingsTexts.ruleActions(rule, index).string(), items, enabled = state.canAct && !state.saving)
 }
 
 /** The rule sheet: a rule's title and text, with Cancel and Save in its header (design D3). */
