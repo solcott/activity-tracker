@@ -61,13 +61,6 @@ struct RecordView: View {
                 live
             }
         }
-        .confirmationDialog(Text(RecordTexts.shared.discardConfirm), isPresented: $confirmingDiscard, titleVisibility: .visible) {
-            Button(role: .destructive) {
-                send(RecordEvent.Discard.shared)
-            } label: {
-                Text(RecordTexts.shared.label(action: .Discard, sport: state.type.selected.sport))
-            }
-        }
         .onChange(of: scenePhase) { _, phase in
             // Back from Settings, where the athlete may have allowed it.
             if phase == .active { send(RecordEvent.CheckAccess.shared) }
@@ -120,6 +113,11 @@ struct RecordView: View {
                     .presentationBackgroundInteraction(.enabled(upThrough: RecordSheetHeight.middle.detent(compact: compact)))
                     .presentationCornerRadius(28)
                     .interactiveDismissDisabled()
+                    // Asked from the sheet: asked from the page under it, the question closes the sheet and never shows.
+                    .confirmationDialog(
+                        Text(RecordTexts.shared.discardConfirm), isPresented: $confirmingDiscard, titleVisibility: .visible,
+                        actions: { discardButton }
+                    )
                     .sensorsSheet(state)
                     .sheet(isPresented: $takingPhoto) {
                         CameraPicker { data in
@@ -128,6 +126,14 @@ struct RecordView: View {
                         .ignoresSafeArea()
                     }
             }
+    }
+
+    private var discardButton: some View {
+        Button(role: .destructive) {
+            send(RecordEvent.Discard.shared)
+        } label: {
+            Text(RecordTexts.shared.label(action: .Discard, sport: state.type.selected.sport))
+        }
     }
 
     private var mapActionsBottom: CGFloat {
