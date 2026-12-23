@@ -373,7 +373,7 @@ private struct ClubEventEditForm: View {
 
 /// The Course closures sheet (segments/trail-updates, design 4A), Done in its bar: verify first while the organization isn't verified,
 /// else what a grant is with its state; the grant window with its 6-hour grace; who the course crosses; Contact and About while the race
-/// asks; and Ask for a course grant or Withdraw, saved with the event from the save bar. What it says is Kotlin's (`CourseGrantTexts`,
+/// asks; and Ask to close the course or Withdraw, saved with the event from the save bar. What it says is Kotlin's (`CourseGrantTexts`,
 /// `ClubEventEditState`'s grant getters).
 struct CourseGrantSheetView: View {
     let state: ClubEventEditState
@@ -396,7 +396,7 @@ struct CourseGrantSheetView: View {
                         NoticeCard(title: texts.verifyFirst, line: texts.verifyFirstLine, framed: false)
                     } else {
                         HStack(spacing: 8) {
-                            Text(texts.intro).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(texts.intro(state: state.grantState)).frame(maxWidth: .infinity, alignment: .leading)
                             StatusBadge(mark: state.grantBadge)
                         }
                     }

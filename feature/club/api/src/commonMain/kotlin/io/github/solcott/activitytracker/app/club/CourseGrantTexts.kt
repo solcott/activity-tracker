@@ -101,7 +101,20 @@ object CourseGrantTexts {
     private const val ROLE_LAND_MANAGER = "landManager"
 
     val title: AppText = AppText.named("course_grant_title")
-    val intro: AppText = AppText.named("course_grant_intro")
+
+    /** What asking gives and who decides while the race hasn't asked, else what [state] means and what comes next. */
+    fun intro(state: String): AppText =
+        AppText.named(
+            when (state) {
+                NOT_ASKED -> "course_grant_intro"
+                APPROVED -> "course_grant_intro_approved"
+                REJECTED -> "course_grant_intro_rejected"
+                REVOKED -> "course_grant_intro_revoked"
+                CHANGED -> "course_grant_intro_changed"
+                else -> "course_grant_intro_waiting"
+            },
+        )
+
     val verifyFirst: AppText = AppText.named("course_grant_verify_first")
     val verifyFirstLine: AppText = AppText.named("course_grant_verify_first_line")
     val crosses: AppText = AppText.named("course_grant_crosses")

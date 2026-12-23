@@ -4743,7 +4743,7 @@ class ClubPresenterTest {
             assertFalse(race.organizerVerified)
             assertTrue(race.grantNeedsVerifying)
             assertEquals(CourseGrantTexts.verifyFirst, race.grantRowLine)
-            assertFalse(race.offersAskGrant, "Ask for a course grant isn't offered")
+            assertFalse(race.offersAskGrant, "Ask to close the course isn't offered")
             race.eventSink(ClubEventEditEvent.CourseGrantAsked(true))
             race.eventSink(ClubEventEditEvent.RaceChanged(true))
             testScheduler.runCurrent()

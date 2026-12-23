@@ -597,7 +597,7 @@ data class ClubEventEditState(
     val organizerVerified: Boolean = false,
     /** The race's course grant as the AppView serves it to the club's organizers; null when it asks for none (or isn't saved yet). */
     val courseGrant: CourseGrantView? = null,
-    /** Whether the race asks for a course grant, as it will be saved: Ask for a course grant turns it on, Withdraw off. */
+    /** Whether the race asks for a course grant, as it will be saved: Ask to close the course turns it on, Withdraw off. */
     val grantAsked: Boolean = false,
     /** The request's contact and note on the land managers' permission, written for operators. */
     val grantContact: TextFieldState = textFieldStateOf(""),
@@ -735,7 +735,7 @@ data class ClubEventEditState(
     val grantBadge: StatusMark
         get() = CourseGrantTexts.badge(grantState)
 
-    /** Whether the sheet offers Ask for a course grant: the organization is verified and the race doesn't ask yet. */
+    /** Whether the sheet offers Ask to close the course: the organization is verified and the race doesn't ask yet. */
     val offersAskGrant: Boolean
         get() = organizerVerified && !grantAsked
 
@@ -1073,7 +1073,7 @@ sealed interface ClubEventEditEvent {
     /** Closes the sheet, keeping what it holds for the save. */
     data object CloseCourseGrant : ClubEventEditEvent
 
-    /** Ask for a course grant ([asked]) or Withdraw, saved with the event. */
+    /** Ask to close the course ([asked]) or Withdraw, saved with the event. */
     data class CourseGrantAsked(val asked: Boolean) : ClubEventEditEvent
 
     /** Loads who the course crosses again after it failed. */

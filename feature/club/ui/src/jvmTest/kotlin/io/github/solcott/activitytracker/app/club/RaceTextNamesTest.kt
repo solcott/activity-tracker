@@ -92,7 +92,7 @@ class RaceTextNamesTest {
 
     /** The Course closures row and sheet (segments/trail-updates): every state's badge, the samples' lines and the fixed words. */
     private fun grantTexts(): List<AppText> =
-        CourseGrantTexts.states.map { CourseGrantTexts.badge(it).text } +
+        CourseGrantTexts.states.flatMap { listOf(CourseGrantTexts.badge(it).text, CourseGrantTexts.intro(it)) } +
             listOf("landManager", "steward").map(CourseGrantTexts::role) +
             CourseGrantSamples.all.values.flatMap { form ->
                 listOfNotNull(
@@ -106,7 +106,6 @@ class RaceTextNamesTest {
             } +
             listOf(
                 CourseGrantTexts.title,
-                CourseGrantTexts.intro,
                 CourseGrantTexts.verifyFirst,
                 CourseGrantTexts.verifyFirstLine,
                 CourseGrantTexts.crosses,

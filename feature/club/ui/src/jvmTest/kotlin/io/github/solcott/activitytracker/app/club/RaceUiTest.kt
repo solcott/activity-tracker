@@ -213,7 +213,7 @@ class RaceUiTest {
     fun notVerifiedTheSheetSaysToVerifyFirstAndOffersNoAsk() {
         show({ ClubEventEditUi(CourseGrantSamples.all.getValue("grantNotVerified")) }) {
             onAllNodesWithText("Verify your organization first").onFirst().assertExists()
-            onNodeWithText("Ask for a course grant").assertDoesNotExist()
+            onNodeWithText("Ask to close the course").assertDoesNotExist()
         }
     }
 }

@@ -240,7 +240,7 @@ A course grant SHALL be asked for and SHALL count only while its organization is
 
 #### Scenario: Not verified
 - **WHEN** an admin of an unverified race organizer's club opens a race's Course closures row
-- **THEN** it says to verify the organization first, and Ask for a course grant isn't offered
+- **THEN** it says to verify the organization first, and Ask to close the course isn't offered
 
 #### Scenario: Domain stops verifying
 - **WHEN** wasatchtrails.org stops resolving back to @wasatchtrails.org during an approved grant's window

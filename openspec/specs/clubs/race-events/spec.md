@@ -119,7 +119,7 @@ A rewrite that changes a race's course or window after an operator decided its g
 - **THEN** its grant reads "Changed · waiting" and its closures don't apply until an operator decides again
 
 ### Requirement: The Race card's Course closures row
-The Race card in Edit event SHALL show a Course closures row with the grant's state (Not asked, Waiting, Approved, Declined, Revoked, Changed · waiting), opening a sheet that names the land managers and stewards whose grants cover the course's segments, shows the grant window with its 6-hour grace, and offers the contact and note with Ask for a course grant or Withdraw.
+The Race card in Edit event SHALL show a Course closures row with the grant's state (Not asked, Waiting, Approved, Declined, Revoked, Changed · waiting), opening a sheet that names the land managers and stewards whose grants cover the course's segments, says what the request gives or what its state means and what comes next, shows the closure window with its 6-hour grace, and offers the contact and note with Ask to close the course or Withdraw. Its words SHALL call it course closures throughout, never a grant, and name Activity Tracker, never operators.
 
 #### Scenario: Who the course crosses
 - **WHEN** an organizer opens Course closures for a course over Draper City and Draper Trail Alliance trails

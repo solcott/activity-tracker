@@ -10930,7 +10930,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ask for a course grant"
+            "value" : "Ask to close the course"
           }
         }
       }
@@ -10952,7 +10952,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Who an operator may contact about the course"
+            "value" : "Who Activity Tracker may contact about the course"
           }
         }
       }
@@ -10996,7 +10996,62 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ask operators to let your club close the course and post notices on it during the race. They check with the land managers and stewards first."
+            "value" : "Ask Activity Tracker to let your club close the course and post notices on it during the race. The land managers and stewards are checked with first."
+          }
+        }
+      }
+    },
+    "course_grant_intro_approved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your club can close the course and post notices on it from when racing opens until 6 hours after it closes."
+          }
+        }
+      }
+    },
+    "course_grant_intro_changed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You changed the course or the window, so this is checked again. Your club can't close the course until it's approved."
+          }
+        }
+      }
+    },
+    "course_grant_intro_rejected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity Tracker declined this, so your club can't close the course. Changing the course or the window asks again."
+          }
+        }
+      }
+    },
+    "course_grant_intro_revoked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity Tracker took back its approval, so your club can't close the course any more. Changing the course or the window asks again."
+          }
+        }
+      }
+    },
+    "course_grant_intro_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity Tracker is checking with the land managers and stewards. Your club can't close the course until this is approved."
           }
         }
       }
@@ -11128,7 +11183,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Course grants are for verified race organizers: a domain that verifies, an operator's class or an outside verification."
+            "value" : "Only a verified race organizer can close a course: verify your domain, or be verified by Activity Tracker or another organization."
           }
         }
       }
@@ -11139,7 +11194,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grant window"
+            "value" : "Closure window"
           }
         }
       }
@@ -38331,7 +38386,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add a contact for the course grant"
+            "value" : "Add a contact for the course closures"
           }
         }
       }
@@ -38342,7 +38397,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The course grant's contact or note is too long"
+            "value" : "The course closures contact or note is too long"
           }
         }
       }

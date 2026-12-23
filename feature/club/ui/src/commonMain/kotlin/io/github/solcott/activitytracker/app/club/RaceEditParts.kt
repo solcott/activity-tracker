@@ -104,9 +104,9 @@ internal fun RaceCard(state: ClubEventEditState, modifier: Modifier = Modifier) 
 }
 
 /**
- * The Course closures sheet (segments/trail-updates, design 4A): verify first while the organization isn't verified; else what a grant is,
- * the grant window with its 6-hour grace, who the course crosses, Contact and About while the race asks, and Ask for a course grant or
- * Withdraw, saved with the event from the save bar.
+ * The Course closures sheet (segments/trail-updates, design 4A): verify first while the organization isn't verified; else what the request
+ * gives or its state means, the grant window with its 6-hour grace, who the course crosses, Contact and About while the race asks, and Ask
+ * to close the course or Withdraw, saved with the event from the save bar.
  */
 @Composable
 private fun CourseGrantSheet(state: ClubEventEditState) {
@@ -128,7 +128,11 @@ private fun CourseGrantSheet(state: ClubEventEditState) {
                 AppNotice(CourseGrantTexts.verifyFirst.string(), CourseGrantTexts.verifyFirstLine.string())
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(CourseGrantTexts.intro.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        CourseGrantTexts.intro(state.grantState).string(),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                     StatusBadge(state.grantBadge)
                 }
             }
