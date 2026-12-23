@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "ctivitytracker-app-divesite-divesiteui-kt-41f2884f"
-primary_target: "feature/divesite/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/divesite/DiveSiteUi.kt"
-related_targets: ["feature/divesite/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/divesite/CreateDiveSiteUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/CreateSegmentUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/TrailReportsUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/TrailPhotosUi.kt","iosApp/iosApp/Screens/DiveSitePage.swift","iosApp/iosApp/Screens/CreateDiveSiteView.swift","iosApp/iosApp/Screens/CreateSegmentView.swift","iosApp/iosApp/Screens/TrailReportsView.swift","iosApp/iosApp/Screens/TrailReportsSection.swift","iosApp/iosApp/Screens/PathMediaViews.swift","iosApp/iosApp/Screens/PlaceNamesSection.swift"]
+primary_target: "feature/site/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/site/SiteUi.kt"
+related_targets: ["feature/site/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/site/CreateSiteUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/CreateSegmentUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/TrailReportsUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/TrailPhotosUi.kt","iosApp/iosApp/Screens/SitePage.swift","iosApp/iosApp/Screens/CreateSiteView.swift","iosApp/iosApp/Screens/CreateSegmentView.swift","iosApp/iosApp/Screens/TrailReportsView.swift","iosApp/iosApp/Screens/TrailReportsSection.swift","iosApp/iosApp/Screens/PathMediaViews.swift","iosApp/iosApp/Screens/PlaceNamesSection.swift"]
 ---
 
 # Places: the dive site page, creating a dive site or segment, trail reports and trail photos
