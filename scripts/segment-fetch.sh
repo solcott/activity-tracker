@@ -210,8 +210,9 @@ socrata_fetch() { # <mapping> <out>
   host=$(jq -r '.service.host' "$1")
   dataset=$(jq -r '.service.dataset' "$1")
   where=$(jq -r '.service.where // ""' "$1")
-  meta=$(curl -fsSL --retry 3 "https://$host/api/views/$dataset.json")
-  geometry=$(jq -r 'if .viewType == "tabular" then [.columns[]? | select(.dataTypeName == "line" or .dataTypeName == "multiline") | .fieldName][0] // "" else "" end' <<<"$meta")
+  # Called on the left of ||, where set -e is off, so each step says itself that it failed.
+  meta=$(curl -fsSL --retry 3 "https://$host/api/views/$dataset.json") || return 1
+  geometry=$(jq -r 'if .viewType == "tabular" then [.columns[]? | select(.dataTypeName == "line" or .dataTypeName == "multiline") | .fieldName][0] // "" else "" end' <<<"$meta") || return 1
   [[ -n "$geometry" ]] || {
     echo "$1: dataset $dataset on $host has no features (it is a $(jq -r '.viewType // "unknown"' <<<"$meta") asset with no line column)" >&2
     return 1
@@ -221,9 +222,9 @@ socrata_fetch() { # <mapping> <out>
   : >"$2"
   while :; do
     page=$(curl -fsSL --retry 3 -G "https://$host/resource/$dataset.geojson" --data-urlencode "\$where=$where" \
-      --data-urlencode "\$order=:id" --data-urlencode "\$limit=$size" --data-urlencode "\$offset=$offset")
-    rows=$(jq '.features | length' <<<"$page")
-    jq -c '.features[]' <<<"$page" >>"$2"
+      --data-urlencode "\$order=:id" --data-urlencode "\$limit=$size" --data-urlencode "\$offset=$offset") || return 1
+    rows=$(jq -e '.features | length' <<<"$page") || return 1
+    jq -c '.features[]' <<<"$page" >>"$2" || return 1
     [[ $rows -eq $size ]] || break
     offset=$((offset + size))
   done
