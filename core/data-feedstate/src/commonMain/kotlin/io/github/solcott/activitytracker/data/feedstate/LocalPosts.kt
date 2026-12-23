@@ -27,6 +27,9 @@ class LocalPosts {
 
     fun remove(uri: String) = changes.update { it + (uri to null) }
 
+    /** Forgets what was done to the post at [uri], whose refused write was discarded. */
+    fun forget(uri: String) = changes.update { it - uri }
+
     /** Puts the changes back as they were before a write that failed to queue. */
     fun restore(previous: Map<String, PostView?>) {
         changes.value = previous

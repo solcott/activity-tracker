@@ -47,6 +47,18 @@ class QuotePostsTest {
 
     private fun Session.quotes() = QuotePosts(clients, OutboxWriter(db, clients, Clock.System), outbox, Clock.System, feed)
 
+    @Test
+    fun aDiscardedQuoteLeavesTheTimelineAndTheCount() = runTest {
+        val s = pds.session()
+        val post = s.post(Visibility.PUBLIC)
+        pds.offline = true
+        s.quotes().quote(post, "Yes", Visibility.PUBLIC)
+        assertEquals(1, s.feed.localQuotes.applyTo(post).quoteCount)
+        assertTrue(s.rejected.discard(s.db.outbox().pending(did.value).single().holdKey))
+        assertTrue(s.feed.localPosts.changes.value.isEmpty())
+        assertEquals(0, s.feed.localQuotes.applyTo(post).quoteCount)
+    }
+
     /** Bob's post at [visibility], as Alice sees it, cached in her timeline. */
     private suspend fun Session.post(visibility: String): PostView {
         val view =

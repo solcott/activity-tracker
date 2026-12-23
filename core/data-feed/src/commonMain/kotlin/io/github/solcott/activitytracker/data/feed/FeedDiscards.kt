@@ -13,12 +13,13 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.LikeRecord
+import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 
 /**
- * What the feed forgets when a refused write is discarded: the activity rewrites and deletes, likes, reposts and comments it laid over the
- * AppView's reads ([FeedRepository]), so the screens show what the PDS holds again.
+ * What the feed forgets when a refused write is discarded: the activity rewrites and deletes, likes, reposts, posts and comments it laid
+ * over the AppView's reads ([FeedRepository]), so the screens show what the PDS holds again.
  */
 @SingleIn(SessionScope::class)
 @ContributesIntoSet(SessionScope::class)
@@ -42,6 +43,14 @@ class FeedDiscards(private val feed: FeedRepository, private val localLikes: Loc
             Nsid.FEED_COMMENT -> {
                 feed.localComments.restore(uri, null)
                 listOfNotNull(row.recordJson?.let { AtJson.decodeOrNull(CommentRecord.serializer(), it) }?.subject?.uri)
+            }
+            Nsid.FEED_POST -> {
+                // A quote still shown as sent was counted on the post it quotes; one deleted since was taken off again.
+                (feed.localPosts.changes.value[uri.value]?.embed as? PostEmbedView.Quote)?.quoted?.uriOrNull()?.let {
+                    feed.localQuotes.deleted(it.value)
+                }
+                feed.localPosts.forget(uri.value)
+                emptyList()
             }
             else -> emptyList()
         }
