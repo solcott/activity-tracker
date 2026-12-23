@@ -54,7 +54,7 @@ for id in "$@"; do
   out="$dir/$id.geojsonl"
   rm -f "$out.part"
   url=$(jq -r '.service.url' "$mapping")
-  where=$(jq -r '.service.where // "1=1"' "$mapping" | jq -sRr '@uri')
+  where=$(jq -r '.service.where // "1=1" | @uri' "$mapping")
   echo "==> $id ($(jq -r '.license' "$mapping"), $(jq -r '.attribution // "no credit"' "$mapping"))"
   # GDAL's ESRIJSON driver pages through the layer when it advertises pagination; curves are linearized and dates kept as text.
   ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 -nlt CONVERT_TO_LINEAR -mapFieldType "DateTime=String,Date=String,Time=String" \
