@@ -26,7 +26,7 @@ struct LoginTextTests {
         #expect(AppStrings.string(LoginTexts.shared.noticeTitle(notice: notice)) == "You've left Activity Tracker")
         #expect(
             AppStrings.string(LoginTexts.shared.noticeLine(notice: notice))
-                == "Your ATProto account alice.test and its other apps are unchanged.")
+                == "Your account alice.test and its other apps are unchanged.")
     }
 
     @Test func anExpiryWithARecordingSaysItStillRuns() {

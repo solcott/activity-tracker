@@ -3,7 +3,7 @@ import SwiftUI
 /// Sign-in (auth/sign-in, DESIGN.md "Sign-in"), drawn from the states `LoginPresenter` publishes: the app's first native screen
 /// (ui/ios-native-shell). The wordmark in ink and the headline, then one card, the three numbered promises or the one notice that says
 /// why the athlete is here (`LoginState.notice`); and pinned at the bottom, above the keyboard, the handle field, a failure under it,
-/// Sign in (or the waiting line with Cancel, or progress) and "New to ATProto? Create an account". The card scrolls above the bottom part,
+/// Sign in (or the waiting line with Cancel, or progress) and "No account yet? Create an account". The card scrolls above the bottom part,
 /// so a notice never moves the field. While the field has the keyboard, the accounts it suggests take the card's place, held down over
 /// the field (auth/handle-typeahead, `HandleSuggestionsCard`). Create an account opens as a sheet (`CreateAccountView`) while the state
 /// holds one.

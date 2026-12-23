@@ -55,7 +55,7 @@ The signed-out header SHALL offer Follow as its primary action. Follow, a count,
 - **THEN** the run's signed-out page opens, as its own link would
 
 ### Requirement: The profile's sign-in card
-The signed-out profile SHALL show one sign-in card after the header's counts, titled "See more from {name}", saying that signing in lets them follow {name} and see who they follow and that Activity Tracker keeps their training in their own ATProto account, with Sign in and Create an account as on the activity page's card.
+The signed-out profile SHALL show one sign-in card after the header's counts, titled "See more from {name}", saying that signing in lets them follow {name} and see who they follow and that Activity Tracker keeps their training in an account they own, with Sign in and Create an account as on the activity page's card.
 
 #### Scenario: Wide window
 - **WHEN** a visitor opens alice's profile in a 1440dp window

@@ -50,7 +50,7 @@ class WebSignedOutShellTest {
         onNodeWithTag(WebHeaderTags.CREATE_ACCOUNT).assertExists()
         onNodeWithText("Feed").assertDoesNotExist()
         onNodeWithText("Track every sport. Keep your data.").assertExists()
-        onNodeWithText("Your activities live in your own ATProto account", substring = true).assertExists()
+        onNodeWithText("Your activities live in an account you own", substring = true).assertExists()
         onNodeWithText("Leave any time").assertExists()
         onNodeWithTag(TestTags.WEB_FOOTER).assertExists()
         onNode(hasText("Signed in as", substring = true)).assertDoesNotExist()

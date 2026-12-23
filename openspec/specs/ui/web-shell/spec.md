@@ -215,7 +215,7 @@ Signed out on the web, sign-in SHALL be the site's front page, framed like a sig
 - **THEN** the sign-in screen shows with no website header or footer
 
 ### Requirement: The front page says what the app is
-The web's front page SHALL head its sky with sign-in's headline and one line saying that the athlete's activities live in their own ATProto account and that they choose who sees each part. Under the sky it SHALL show sign-in's three promises and the sign-in form: the handle field, Sign in, and Create an account. From 840dp wide the promises SHALL sit beside the form; narrower, the promises SHALL sit above it. The sky's ranges SHALL be the still default ranges, drawing no one's data.
+The web's front page SHALL head its sky with sign-in's headline and one line saying that the athlete's activities live in an account they own and that they choose who sees each part. Under the sky it SHALL show sign-in's three promises and the sign-in form: the handle field, Sign in, and Create an account. From 840dp wide the promises SHALL sit beside the form; narrower, the promises SHALL sit above it. The sky's ranges SHALL be the still default ranges, drawing no one's data.
 
 #### Scenario: Front page
 - **WHEN** someone opens the web app signed out with no notice to show

@@ -50,7 +50,7 @@ A signed-out page SHALL show the like, repost and comment counts served to a vie
 - **THEN** no list of likers opens; the sign-in prompt does
 
 ### Requirement: The sign-in card says what signing in adds
-A signed-out page SHALL show one card after the social counts naming the author ("See more from alice"), saying that signing in lets them like, comment and follow and that Activity Tracker keeps their training in their own ATProto account, with Sign in and Create an account. Under 600dp, Create an account SHALL be a link under Sign in.
+A signed-out page SHALL show one card after the social counts naming the author ("See more from alice"), saying that signing in lets them like, comment and follow and that Activity Tracker keeps their training in an account they own, with Sign in and Create an account. Under 600dp, Create an account SHALL be a link under Sign in.
 
 #### Scenario: Wide window
 - **WHEN** a visitor opens a shared ride in a 1440dp window

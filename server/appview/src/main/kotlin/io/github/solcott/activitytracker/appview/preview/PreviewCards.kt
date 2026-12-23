@@ -396,7 +396,7 @@ internal class PreviewCards(private val resources: (String) -> InputStream? = { 
         private const val SITE_TOP = 150
         private const val SITE_HEADLINE_SIZE = 72f
         private val SITE_HEADLINE = listOf("Track every sport.", "Keep your data.")
-        private const val SITE_LEDE = "Your activities live in your own ATProto account, and you choose who sees each part."
+        private const val SITE_LEDE = "Your activities live in an account you own, and you choose who sees each part."
         private const val SITE_LEDE_WIDTH = 820
         private const val SITE_LEDE_LINES = 2
 

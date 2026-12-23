@@ -69,7 +69,7 @@ The signed-out Trail page SHALL show its sign, path and map, official status, ph
 - **THEN** that row ends with 4:31 and Kate's handle, and no row has a "You:" line
 
 ### Requirement: Segment and trail pages' sign-in card
-The signed-out segment and Trail pages SHALL each show one sign-in card titled "Find your place on {name}", saying that signing in shows their own efforts and place and lets them report conditions, and that Activity Tracker keeps their training in their own ATProto account, with Sign in and Create an account as on the activity page's card. It SHALL follow the boards row on a segment and the conditions on a trail. Its buttons SHALL ask with the leaderboard's reason on a segment ("Sign in to see the leaderboard") and the general one on a trail ("Sign in to see more"), which has no board of its own.
+The signed-out segment and Trail pages SHALL each show one sign-in card titled "Find your place on {name}", saying that signing in shows their own efforts and place and lets them report conditions, and that Activity Tracker keeps their training in an account they own, with Sign in and Create an account as on the activity page's card. It SHALL follow the boards row on a segment and the conditions on a trail. Its buttons SHALL ask with the leaderboard's reason on a segment ("Sign in to see the leaderboard") and the general one on a trail ("Sign in to see more"), which has no board of its own.
 
 #### Scenario: Segment card
 - **WHEN** a visitor opens the "Lone Peak climb" segment in a 1440dp window

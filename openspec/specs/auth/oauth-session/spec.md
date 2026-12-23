@@ -115,7 +115,7 @@ When an OAuth redirect returns, the client SHALL refuse it if it carries an `iss
 - **THEN** the client treats it as not advertised and exchanges the code
 
 ### Requirement: The login screen states the app's promises
-With no notice to show, the login screen SHALL show, above the handle field, three numbered promises: that the athlete's activities live in their own ATProto account; that they choose who sees each part, where their server supports it; and that they can leave at any time, keeping their account and its other apps. The handle field, any failure, Sign in and Create an account SHALL sit at the bottom of the screen, above the keyboard.
+With no notice to show, the login screen SHALL show, above the handle field, three numbered promises: that the athlete's activities live in an account they own; that they choose who sees each part, where their server supports it; and that they can leave at any time, keeping their account and its other apps. The handle field, any failure, Sign in and Create an account SHALL sit at the bottom of the screen, above the keyboard.
 
 #### Scenario: First open
 - **WHEN** someone opens the app signed out with no notice

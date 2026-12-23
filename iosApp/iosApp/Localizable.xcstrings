@@ -11711,7 +11711,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your account is made at an ATProto host, not by Activity Tracker, and works with other ATProto apps too."
+            "value" : "Your account is made at a host, not by Activity Tracker, and works with other apps on ATProto, the open network Bluesky runs on."
           }
         }
       }
@@ -31643,7 +31643,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your activities live in your own ATProto account, and you choose who sees each part."
+            "value" : "Your activities live in an account you own, and you choose who sees each part."
           }
         }
       }
@@ -31654,7 +31654,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New to ATProto?"
+            "value" : "No account yet?"
           }
         }
       }
@@ -31698,7 +31698,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your ATProto account %1$@ and its other apps are unchanged."
+            "value" : "Your account %1$@ and its other apps are unchanged."
           }
         }
       }
@@ -31874,7 +31874,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your ATProto account and its other apps stay as they are."
+            "value" : "Your account and its other apps stay as they are."
           }
         }
       }
@@ -31896,7 +31896,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "They're stored in your own ATProto account, not kept by Activity Tracker."
+            "value" : "They're stored in an account you own, not kept by Activity Tracker."
           }
         }
       }
@@ -44909,7 +44909,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to like, comment, and follow. Activity Tracker keeps your training in your own ATProto account."
+            "value" : "Sign in to like, comment, and follow. Activity Tracker keeps your training in an account you own."
           }
         }
       }
@@ -44920,7 +44920,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to see your efforts and place, and to report conditions. Activity Tracker keeps your training in your own ATProto account."
+            "value" : "Sign in to see your efforts and place, and to report conditions. Activity Tracker keeps your training in an account you own."
           }
         }
       }
@@ -44942,7 +44942,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to follow %1$@ and see who they follow. Activity Tracker keeps your training in your own ATProto account."
+            "value" : "Sign in to follow %1$@ and see who they follow. Activity Tracker keeps your training in an account you own."
           }
         }
       }

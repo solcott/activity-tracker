@@ -545,12 +545,12 @@
     <!-- The web's page while sign-in finishes, after the account's server sends the athlete back. -->
     <string name="login_signing_in">Signing you in…</string>
     <string name="login_promise_own_title">Your activities live in your account</string>
-    <string name="login_promise_own">They're stored in your own ATProto account, not kept by Activity Tracker.</string>
+    <string name="login_promise_own">They're stored in an account you own, not kept by Activity Tracker.</string>
     <string name="login_promise_choose_title">You choose who sees each part</string>
     <string name="login_promise_choose">Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it.</string>
     <string name="login_promise_choose_more">Servers without private data keep everything public. You'll see which kind yours is before you choose.</string>
     <string name="login_promise_leave_title">Leave any time</string>
-    <string name="login_promise_leave">Your ATProto account and its other apps stay as they are.</string>
+    <string name="login_promise_leave">Your account and its other apps stay as they are.</string>
     <string name="login_notice_expired_title">Your session expired</string>
     <string name="login_notice_expired">Sign in again to carry on.</string>
     <string name="login_notice_shared_title_activity">Someone shared an activity with you</string>
@@ -588,15 +588,15 @@
     <string name="settings_search_bluesky_search_keywords">sign in, log in, handle, account, suggestions, typeahead, Bluesky, search</string>
     <string name="settings_search_signed_out_keywords">signed out, logged out, public, link, share, visitors, anonymous, account</string>
     <string name="signed_out_card_title">See more from %1$s</string>
-    <string name="signed_out_card_line">Sign in to like, comment, and follow. Activity Tracker keeps your training in your own ATProto account.</string>
-    <string name="signed_out_card_profile_line">Sign in to follow %1$s and see who they follow. Activity Tracker keeps your training in your own ATProto account.</string>
+    <string name="signed_out_card_line">Sign in to like, comment, and follow. Activity Tracker keeps your training in an account you own.</string>
+    <string name="signed_out_card_profile_line">Sign in to follow %1$s and see who they follow. Activity Tracker keeps your training in an account you own.</string>
     <string name="signed_out_card_place_title">Find your place on %1$s</string>
-    <string name="signed_out_card_place_line">Sign in to see your efforts and place, and to report conditions. Activity Tracker keeps your training in your own ATProto account.</string>
-    <string name="login_lede">Your activities live in your own ATProto account, and you choose who sees each part.</string>
+    <string name="signed_out_card_place_line">Sign in to see your efforts and place, and to report conditions. Activity Tracker keeps your training in an account you own.</string>
+    <string name="login_lede">Your activities live in an account you own, and you choose who sees each part.</string>
     <string name="login_notice_expired_recording">Sign in again to carry on. Your recording is still running.</string>
     <string name="login_notice_left_title">You've left Activity Tracker</string>
-    <string name="login_notice_left">Your ATProto account %1$s and its other apps are unchanged.</string>
-    <string name="login_new_to_atproto">New to ATProto?</string>
+    <string name="login_notice_left">Your account %1$s and its other apps are unchanged.</string>
+    <string name="login_new_to_atproto">No account yet?</string>
     <string name="login_create_account">Create an account</string>
     <!-- Sign-in suggestions under the handle field (auth/handle-typeahead). -->
     <string name="login_suggestions_device">On this device</string>
@@ -613,7 +613,7 @@
     <string name="login_suggestions_unavailable">Suggestions aren't available right now</string>
     <string name="login_suggestions_none">No accounts match</string>
     <string name="create_account_title">Create an account</string>
-    <string name="create_account_intro">Your account is made at an ATProto host, not by Activity Tracker, and works with other ATProto apps too.</string>
+    <string name="create_account_intro">Your account is made at a host, not by Activity Tracker, and works with other apps on ATProto, the open network Bluesky runs on.</string>
     <string name="create_account_hosts">Hosts</string>
     <string name="create_account_another_host">Another host</string>
     <string name="create_account_address">Host address (e.g. pds.example.com)</string>
