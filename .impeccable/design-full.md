@@ -269,7 +269,7 @@ The web shell's own colours (`WebChromeColors`: `WebChromeLight`, `WebChromeDark
 **The Zone Palette Rule.** Zones are drawn in the training-zone palette on every page, settings included. Never as a ramp of the brand colour, so the same zone looks the same wherever it appears.
 
 #### The Semantic Colours Only Rule
-**The Semantic Colours Only Rule.** Screens take colour from the theme's roles and the named palettes, never from literals. On iOS that means no `.orange`, `.red` or RGB values in `Screens/`: a failure is `.error` (`iosApp/iosApp/Design/AppColors.swift`), a warning is muted text with an icon, and a palette (`ZoneColors`, `RouteColors`) lives in `Design/`. Photos are the exception: a full-screen photo viewer sits on black, and a mark over a photo keeps a small shadow so it reads on any picture.
+**The Semantic Colours Only Rule.** Screens take colour from the theme's roles and the named palettes, never from literals. On iOS that means no `.orange`, `.red` or RGB values in `Screens/`: a failure is `.error` (`iosApp/iosApp/Design/AppColors.swift`: our error red in light, since the system's is too pale for small text on white, and the system's in dark), a warning is muted text with an icon, and a palette (`ZoneColors`, `RouteColors`) lives in `Design/`. Photos are the exception: a full-screen photo viewer sits on black, and a mark over a photo keeps a small shadow so it reads on any picture.
 
 #### The No Orange Primary Rule
 **The No Orange Primary Rule.** The brand primary is never orange, in this palette or any future one. Orange may appear only inside semantic palettes (zones, grades, route breaks), where it carries data.

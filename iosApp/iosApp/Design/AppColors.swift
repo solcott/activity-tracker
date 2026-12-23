@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The error colour (DESIGN.md "The Semantic Colours Only Rule"): the system's red, which follows dark mode and Increase Contrast. A failed
-/// action, a closed trail or a full list says so in it; a screen never names `.red` itself.
+/// The error colour (DESIGN.md "The Semantic Colours Only Rule"): the shared theme's red in light mode, since the system's is only 3.2:1 as
+/// text on a grouped page, and the system's in dark mode, where it reads (`AppColorsContrastTests`). A failed action, a closed trail or a
+/// full list says so in it; a screen never names `.red` itself.
 extension ShapeStyle where Self == Color {
-    static var error: Color { .red }
+    static var error: Color { Color(.error) }
 
     /// What reads on the error colour (the theme's `onError`): a label filling a red capsule.
-    static var onError: Color { .white }
+    static var onError: Color { Color(.onError) }
 
     /// Dusk Slate Container (the theme's `secondaryContainer`, from `Color.kt`): a decision banner, and the days between a range's ends.
     static var secondaryContainer: Color { Color(.secondaryContainer) }

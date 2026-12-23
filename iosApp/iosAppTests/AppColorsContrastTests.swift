@@ -55,6 +55,18 @@ struct AppColorsContrastTests {
     }
 
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func theErrorColourAndItsLabelRead(style: UIUserInterfaceStyle) {
+        let error = named("ErrorColor", style)
+        let row = ("secondarySystemGroupedBackground", system(.secondarySystemGroupedBackground, style))
+        for (name, background) in backgrounds(style) + [row] {
+            let ratio = contrast(error, background)
+            #expect(ratio >= 4.5, "ErrorColor on \(name): \(ratio)")
+        }
+        let label = contrast(named("OnErrorColor", style), error)
+        #expect(label >= 4.5, "OnErrorColor on ErrorColor: \(label)")
+    }
+
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
     func labelsReadOnTheSecondaryContainer(style: UIUserInterfaceStyle) {
         let ratio = contrast(system(.label, style), named("SecondaryContainerColor", style))
         #expect(ratio >= 4.5, "label on SecondaryContainerColor: \(ratio)")
