@@ -111,6 +111,7 @@ fun ClubEventUi(state: ClubEventState, modifier: Modifier = Modifier) {
         onRetry = retry,
         modifier = modifier,
         listState = listState,
+        edgeToEdge = true,
         verticalPadding = 12.dp,
         notFound = if (state.notFound) state.unavailable.string() else null,
         actions = { EventMenu(state) },
@@ -118,7 +119,7 @@ fun ClubEventUi(state: ClubEventState, modifier: Modifier = Modifier) {
         canLoadMore = state.showsWhoWent && state.activities.canLoadMore,
         onLoadMore = { state.eventSink(ClubEventEvent.LoadMoreActivities) },
     ) { page ->
-        item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubEvent, retry) }
+        item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubEvent, retry, Modifier.padding(horizontal = 16.dp)) }
         eventPage(state, page)
     }
     state.choosingGroupFor?.let { GroupSheet(state) }

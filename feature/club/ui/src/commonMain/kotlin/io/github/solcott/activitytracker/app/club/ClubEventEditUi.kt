@@ -114,13 +114,13 @@ fun ClubEventEditUi(state: ClubEventEditState, modifier: Modifier = Modifier) {
                 }
             },
     ) {
-        val card = Modifier.padding(horizontal = 16.dp)
+        // The scaffold insets the form, so nothing here adds sides of its own.
         if (state.needsClubSignIn) {
             ClubSignInNote(state.saving, { send(ClubEventEditEvent.SignInAsClub) }, contentPadding = PaddingValues(0.dp))
         }
-        state.error?.let { ErrorText(it, card) }
-        EventStrips(state, card)
-        if (state.offersRace) RaceCard(state, card)
+        state.error?.let { ErrorText(it) }
+        EventStrips(state)
+        if (state.offersRace) RaceCard(state)
     }
     if (state.askingScope) {
         AppAlertDialog(

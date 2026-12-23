@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -43,7 +44,7 @@ fun <A> MapBrowseAreaList(
 ) {
     ContentStateLayout(area, errorKind, onRetry, modifier) { loaded ->
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
-            item(key = "refresh") { RefreshStatus(area, errorKind, onRetry) }
+            item(key = "refresh") { RefreshStatus(area, errorKind, onRetry, Modifier.padding(horizontal = 16.dp)) }
             rows(loaded)
         }
     }

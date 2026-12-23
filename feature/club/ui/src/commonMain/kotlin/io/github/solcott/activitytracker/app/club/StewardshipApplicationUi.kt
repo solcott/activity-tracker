@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
@@ -120,7 +121,8 @@ private fun TrailsPart(state: StewardshipApplicationState) {
 private fun TrailCard(trails: ImmutableList<ApplicationTrail>, state: StewardshipApplicationState) {
     if (trails.isEmpty()) return
     AppCard {
-        Column {
+        // The card's side padding, which a Fill row's highlight reaches past.
+        Column(Modifier.padding(horizontal = 16.dp)) {
             trails.forEach { trail ->
                 AppListRow(
                     title = trail.name,

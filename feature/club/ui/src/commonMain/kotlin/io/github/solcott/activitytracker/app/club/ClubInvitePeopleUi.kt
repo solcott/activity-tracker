@@ -40,6 +40,7 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
         title = ClubInvitePeopleTexts.title(state.clubName).string(),
         onBack = { state.eventSink(ClubInvitePeopleEvent.Back) },
         modifier = modifier,
+        edgeToEdge = true,
         canLoadMore = state.canInvite && state.results.canLoadMore,
         onLoadMore = { state.eventSink(ClubInvitePeopleEvent.LoadMore) },
     ) {
