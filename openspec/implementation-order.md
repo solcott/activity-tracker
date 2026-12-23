@@ -2,7 +2,7 @@
 
 A suggested order for the open changes in `openspec/changes/`. Update it when a change is archived, added or reordered.
 
-The changes fall into four tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
+The changes fall into five tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
 **In progress:** `ios-shell-dock` and `desktop-shell-dock` (track A, A3). `athlete-week-summary`, `app-shell-foundation`, `android-shell-bar`, `cave-dive-sites`, `noaa-wrecks`, `club-goals` and `peaks-and-passes` are archived. Planned in full and queued after A3: `feed-side-column`, `settings-split-heading`, `web-live-ranges`, `web-footer-everywhere`, then `web-signed-out-site`, then `web-shared-pages-signed-out`.
 
@@ -60,6 +60,17 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 | D4 | `add-brand-accounts` | archived | Brands are the most impersonated accounts, so name reservations come first: approving a brand reserves its name. Planned in full: a reviewed organization kind with a posts-only page; gear models left to a later change. It touches the organization header and Organization settings like D3, so run it before or after D3, not beside it. |
 | D5 | `add-race-organizers` | D1, D3 | Races are club events, and D1 is editing club pages now. Planned in full (Dec 13, 2026): races, the race page, the race board and the per-race opt-in; the NICA question is answered by the opt-in being off for everyone. |
 | D6 | `add-race-course-grants` | D5 | Split from D5 in its design round (Dec 13, 2026): course grants per race, closures in the window plus 6 hours, windowed trail updates, race efforts off everyday boards, the admin review. Proposal only; its surfaces were chosen in D5's round. |
+
+## Track E: mentions
+
+@ mentions of people, trails, segments and sites, and an Inbox that tells people about them. Explored and split on Dec 23, 2026. E1 is planned in full, its design round held; the other three are proposals only, and each gets its own Impeccable design round when it is proposed in full, before its specs are written.
+
+| # | Change | Needs | Why here |
+|---|---|---|---|
+| E1 | `mentions-in-comments` | none | The picker, the saved form, the linked text and the "who can mention me" setting, in the smallest place to prove them. Spike the iOS text field's cursor first. |
+| E2 | `inbox-mentions-and-replies` | E1 | So every later place reaches people the day it ships. Until it lands, a mention is a link that tells nobody. Adds a private record, so everyone signs in again once. |
+| E3 | `mentions-in-posts-and-reports` | E2 | Descriptions, posts, bios and reports. Mostly wiring, over the most forms. |
+| E4 | `mentions-in-clubs` | E2 | Adds the clubmates rule and keeps membership hidden from non-members. It edits the shared mention rule and Inbox like E3, so run it before or after E3, not beside it. |
 
 ## Suggested next starts
 
