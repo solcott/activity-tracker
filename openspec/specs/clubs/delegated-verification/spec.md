@@ -140,7 +140,7 @@ An organization whose counted vouches cover at least one organization SHALL have
 - **THEN** its page has no such tab
 
 ### Requirement: A verifier manages its vouches
-An account or organization club that may vouch SHALL have Verified organizations, from Organization settings or, for a club's owners, Manage club, showing what it may vouch for, a search of organizations that dims those it may not vouch for with the reason, and its vouches with Revoke. Other accounts, and a club's admins and moderators, SHALL NOT be offered it, since a club's host lets only its owners write the club's public repo. Where this device's session as the club doesn't cover its vouches, the page SHALL offer Sign in as the club in place of the search, and SHALL say that only owners can verify when that sign-in still isn't given them.
+An account or organization club that may vouch SHALL have Verified organizations, from Organization settings or, for a club's owners, Manage club, showing what it may vouch for, a search of organizations that dims those it may not vouch for with the reason, and its vouches with Revoke. Other accounts, and a club's admins and moderators, SHALL NOT be offered it, since a club's host lets only its owners write the club's public repo. Where this device's session as the club doesn't cover its vouches, the page SHALL offer Sign in as the club in place of the search, and SHALL say that only owners can verify when that sign-in still isn't given them. An empty list SHALL point at the search only while the search is shown.
 
 #### Scenario: Scope line
 - **WHEN** the Utah League opens Verified organizations
@@ -165,6 +165,7 @@ An account or organization club that may vouch SHALL have Verified organizations
 #### Scenario: An admin opens the page by its link
 - **WHEN** an admin signs in as the club from the page
 - **THEN** it says only the club's owners can verify organizations for it, and doesn't ask again
+- **AND** the empty list reads "No verified organizations yet", with no mention of a search
 
 ### Requirement: Vouching confirms what is recorded
 Vouching SHALL open a confirmation showing the subject's name, handle and kind as they will be recorded, a relation defaulting from its kind, and, only for a root whose trust allows delegation, a choice of the kinds within its own that the subject may vouch for. Once it is written the search SHALL close, so the list shows the organization as verified.

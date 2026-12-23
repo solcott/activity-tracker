@@ -150,6 +150,10 @@ data class VerifiedOrganizationsState(
     val offersSearch: Boolean
         get() = scope != null && canWrite
 
+    /** What the list says while it is empty. */
+    val listEmpty: AppText
+        get() = VouchTexts.listEmpty(offersSearch)
+
     /** Whether a vouch's Verify again and Revoke can be used. */
     val canAct: Boolean
         get() = canWrite && !saving

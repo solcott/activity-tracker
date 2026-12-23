@@ -151,7 +151,7 @@ private fun LazyListScope.vouches(state: VerifiedOrganizationsState) {
         Box(Modifier.lazyCardRow(first = index == 0, last = index == vouches.lastIndex, side = 0.dp)) { VouchRow(vouch, state) }
     }
     pagedFooter(state.vouches, UiError.Kind.LoadVouches, retry) {
-        Text(VouchTexts.listEmpty.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(state.listEmpty.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

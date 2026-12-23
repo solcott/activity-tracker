@@ -5703,6 +5703,7 @@
     <string name="vouch_reason_other">Can’t verify</string>
     <string name="vouch_list_title">You verify</string>
     <string name="vouch_list_empty">You haven’t verified any organizations yet. Search for one above.</string>
+    <string name="vouch_list_empty_no_search">No verified organizations yet</string>
     <string name="vouch_status_renamed">Renamed from %1$s</string>
     <string name="vouch_status_handleChanged">Handle changed from @%1$s</string>
     <string name="vouch_status_kindChanged">Kind changed from %1$s</string>

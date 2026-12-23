@@ -94,7 +94,9 @@ object VouchTexts {
 
     /** "You verify": the list's heading. */
     val listTitle: AppText = AppText.named("vouch_list_title")
-    val listEmpty: AppText = AppText.named("vouch_list_empty")
+
+    /** What an empty list says: it points at the search above only where the page [offersSearch]. */
+    fun listEmpty(offersSearch: Boolean): AppText = AppText.named(if (offersSearch) "vouch_list_empty" else "vouch_list_empty_no_search")
 
     /** "@pcmtb.org · Team": a row's line, its handle and kind now. */
     fun rowLine(vouch: OwnVouch): AppText = under(vouch.handle, VerificationTexts.relation(vouch.relation))

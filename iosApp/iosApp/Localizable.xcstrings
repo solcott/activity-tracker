@@ -58125,6 +58125,17 @@
         }
       }
     },
+    "vouch_list_empty_no_search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No verified organizations yet"
+          }
+        }
+      }
+    },
     "vouch_list_title" : {
       "extractionState" : "manual",
       "localizations" : {

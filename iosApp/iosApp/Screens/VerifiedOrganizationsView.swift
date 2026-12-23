@@ -98,7 +98,7 @@ struct VerifiedOrganizationsView: View {
         } row: { vouch in
             row(vouch)
         } empty: {
-            EmptyMessage(VouchTexts.shared.listEmpty)
+            EmptyMessage(state.listEmpty)
         }
     }
 
