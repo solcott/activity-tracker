@@ -30,8 +30,8 @@ internal fun clubGoalUri(club: Did, rkey: String): String = AtUri.of(club, Nsid.
  * positive, or that counts distance or climbing for "other" (which has neither) isn't indexed, and any earlier version goes with it, so a
  * rule it now breaks can't keep it served.
  *
- * Once the stored span has passed everywhere, the target it had then is frozen in [ClubGoals.targetAtEnd], and its days and early end are
- * kept as they were, so a later rewrite can't turn a miss into a met.
+ * Once the stored span has passed everywhere, the target it had then is frozen in [ClubGoals.targetAtEnd], and its measure, sport, days and
+ * early end are kept as they were, so a later rewrite can't turn a miss into a met.
  */
 @Suppress("LongParameterList") // The record and where it came from.
 internal fun JdbcTransaction.upsertClubGoal(club: Did, rkey: String, cid: String, json: JsonObject, now: Long) {
@@ -45,11 +45,19 @@ internal fun JdbcTransaction.upsertClubGoal(club: Did, rkey: String, cid: String
     val recordEnd = goalDate(goal.end)?.toEpochDays()
     if (recordStart == null || recordEnd == null) return // requireValid refused it already; this is only for the compiler.
     val stored =
-        ClubGoals.select(ClubGoals.startDay, ClubGoals.endDay, ClubGoals.endedAt, ClubGoals.target, ClubGoals.targetAtEnd)
+        ClubGoals.select(
+                ClubGoals.startDay,
+                ClubGoals.endDay,
+                ClubGoals.endedAt,
+                ClubGoals.measure,
+                ClubGoals.sport,
+                ClubGoals.target,
+                ClubGoals.targetAtEnd,
+            )
             .where { ClubGoals.uri eq uri }
             .singleOrNull()
-    // Once the stored span has passed, its target, its days and when it ended stay as they were: moving the end, the start or an
-    // early end would count other days against the frozen target.
+    // Once the stored span has passed, what it counts, its target, its days and when it ended stay as they were: another
+    // measure, sport or span would count something else against the frozen target.
     val passed = stored?.takeIf { row -> row[ClubGoals.targetAtEnd] != null || row[ClubGoals.endDay] < lastEndedDay(now) }
     val frozen = passed?.let { row -> row[ClubGoals.targetAtEnd] ?: row[ClubGoals.target] }
     val startDay = passed?.get(ClubGoals.startDay) ?: recordStart
@@ -61,8 +69,8 @@ internal fun JdbcTransaction.upsertClubGoal(club: Did, rkey: String, cid: String
         it[ClubGoals.rkey] = rkey
         it[ClubGoals.cid] = cid
         it[name] = goal.name
-        it[measure] = goal.measure
-        it[sport] = goal.sport
+        it[measure] = if (passed != null) passed[ClubGoals.measure] else goal.measure
+        it[sport] = if (passed != null) passed[ClubGoals.sport] else goal.sport
         it[target] = goal.target.toLong()
         it[targetAtEnd] = frozen
         it[ClubGoals.startDay] = startDay

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.LabelValues
+import io.github.solcott.activitytracker.appview.db.ClubGoals
 import io.github.solcott.activitytracker.appview.index.deleteClubGoal
 import io.github.solcott.activitytracker.appview.index.upsertClubGoal
 import io.github.solcott.activitytracker.lexicon.Did
@@ -24,6 +25,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /**
@@ -186,6 +189,23 @@ class ClubGoalsTest : ClubFixture() {
         assertEquals("2026-09-30", goal.period.end)
         assertEquals(100_000, goal.period.target)
         assertEquals(40_000, goal.period.value)
+    }
+
+    @Test
+    fun aPassedSpanKeepsItsMeasureAndSportThroughARewrite() = testApplication {
+        startGoals()
+        listOf(alice, bob).forEach(::profile)
+        ridersClub(sports = listOf("run", "ride"))
+        clubGoal(rkey = "3kgsep1", start = "2026-09-01", end = "2026-09-30", target = 100_000)
+        run(alice, "3ka1", day = 20, km = 40, month = 9)
+        clubGoal(rkey = "3kgsep1", start = "2026-09-01", end = "2026-09-30", target = 100_000, measure = "movingTime", sport = null)
+
+        val stored =
+            transaction(db) {
+                ClubGoals.selectAll().where { ClubGoals.rkey eq "3kgsep1" }.single().let { it[ClubGoals.measure] to it[ClubGoals.sport] }
+            }
+        assertEquals("distance" to "run", stored)
+        assertEquals(40_000, client.goals(alice).goals.single { it.uri.rkey == "3kgsep1" }.period.value)
     }
 
     @Test
