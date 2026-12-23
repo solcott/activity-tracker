@@ -40,6 +40,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -146,6 +147,17 @@ class SiteReports(
                 view.copy(cragConditions = applySiteReportChanges(view.cragConditions, it, clock.now()))
             }
         } ?: view
+
+    /** Forgets what this session did to the athlete's report at [report], since its refused write was discarded. */
+    suspend fun discarded(report: AtUri) {
+        mutex.withLock {
+            changes.update { all ->
+                all.mapValues { (_, change) ->
+                    change.copy(posted = change.posted.filterNot { it.uri == report }, deleted = change.deleted - report.value)
+                }
+            }
+        }
+    }
 
     private suspend fun write(site: AtUri, change: (SiteReportChanges) -> SiteReportChanges, queue: suspend () -> Unit) {
         mutex.withLock {

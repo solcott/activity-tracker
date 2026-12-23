@@ -51,6 +51,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -73,6 +74,9 @@ class TrailReports(
 ) {
     private val held: HeldPhotos = feed.heldPhotos
     private val mutex = Mutex()
+
+    /** The photo URLs removed this session, by report, held under [mutex]: what [discarded] puts back. */
+    private val photosRemoved = mutableMapOf<AtUri, Set<String>>()
 
     /** What the athlete changed this session, by segment URI. */
     val changes: StateFlow<Map<String, TrailReportChanges>>
@@ -139,7 +143,7 @@ class TrailReports(
         val record = recordOf(photo.report)
         val kept = record.images.filterIndexed { index, _ -> index != photo.position - 1 }
         if (kept.isEmpty() && TrailCondition.known(record.conditions).isEmpty()) return delete(photo.report, photo.segment)
-        write(photo.segment, { it.copy(removedPhotos = it.removedPhotos + photo.image.fullsize) }) {
+        writeWithoutPhoto(photo.segment, photo.report, photo.image.fullsize) {
             writer.put(
                 Nsid.FEED_TRAIL_REPORT,
                 requireNotNull(photo.report.rkey),
@@ -158,7 +162,7 @@ class TrailReports(
         if (kept.isEmpty() && TrailCondition.known(record.conditions).isEmpty()) return delete(report)
         val rkey = requireNotNull(report.uri.rkey)
         val removed = report.images.getOrNull(position - 1)?.fullsize
-        write(report.segment, { it.copy(removedPhotos = it.removedPhotos + listOfNotNull(removed)) }) {
+        writeWithoutPhoto(report.segment, report.uri, removed) {
             writer.put(Nsid.FEED_TRAIL_REPORT, rkey, TrailReportRecord.serializer(), record.copy(images = kept))
         }
     }
@@ -239,6 +243,30 @@ class TrailReports(
     }
 
     private suspend fun uploadPhoto(photo: ReportPhoto): ActivityMedia.Image = clients.uploadReportPhoto(photo, held)
+
+    /** Forgets what this session did to the athlete's report at [report], since its refused write was discarded. */
+    suspend fun discarded(report: AtUri) {
+        mutex.withLock {
+            val photos = photosRemoved.remove(report).orEmpty()
+            changes.update { all ->
+                all.mapValues { (_, change) ->
+                    change.copy(
+                        posted = change.posted.filterNot { it.uri == report },
+                        deleted = change.deleted - report.value,
+                        removedPhotos = change.removedPhotos - photos,
+                    )
+                }
+            }
+        }
+    }
+
+    /** Lays the photo at [url] of [report] on [segment] over as removed, and [queue]s the rewrite. */
+    private suspend fun writeWithoutPhoto(segment: AtUri, report: AtUri, url: String?, queue: suspend () -> Unit) {
+        write(segment, { it.copy(removedPhotos = it.removedPhotos + listOfNotNull(url)) }) {
+            queue()
+            if (url != null) photosRemoved[report] = photosRemoved[report].orEmpty() + url
+        }
+    }
 
     private suspend fun write(segment: AtUri, change: (TrailReportChanges) -> TrailReportChanges, queue: suspend () -> Unit) {
         mutex.withLock {

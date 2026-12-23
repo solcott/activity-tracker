@@ -233,4 +233,15 @@ class TrailReportsTest {
         assertEquals(emptyMap(), stored())
         assertEquals(emptyList(), trail.applyTo(segment.uri, listOf(report)))
     }
+
+    @Test
+    fun aDiscardedReportStopsShowing() = runTest {
+        val trail = reports()
+        val uri = trail.post(segment, listOf(TrailCondition.DRY), null, emptyList())
+        trail.discarded(uri)
+        assertNull(trail.applyTo(view).conditions)
+        trail.delete(uri, segment.uri)
+        trail.discarded(uri)
+        assertTrue(trail.changes.value.values.all { it.deleted.isEmpty() }, "a refused delete leaves the report")
+    }
 }
