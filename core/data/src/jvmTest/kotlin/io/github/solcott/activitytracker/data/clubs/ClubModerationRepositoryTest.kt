@@ -99,7 +99,7 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
 
     @Test
     fun aSessionFromBeforeModerationLabelsNothingAndResolvesNothing() = runTest {
-        provisionScope = AppScopes.CLUB_SCOPE.replace("&collection=${Nsid.LABEL_RECORD}", "")
+        provisionScope = AppScopes.CLUB_SCOPE.split(' ').filterNot { Nsid.LABEL_RECORD in it }.joinToString(" ")
         val moderation = moderation()
         assertFailsWith<ClubModerationScopeMissingException> { moderation.answer(club, thread, dave, ReviewAnswer.TAKE_DOWN) }
         assertEquals(emptyList(), labelPuts())
@@ -150,7 +150,7 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
     @Test
     fun reverseFromASessionBeforeModerationDeletesNothingAndResolvesNothing() = runTest {
         hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY] = """{"events":[${labelEvent(1, "3ktake", LabelValue.TAKEDOWN)}]}"""
-        provisionScope = AppScopes.CLUB_SCOPE.replace("&collection=${Nsid.LABEL_RECORD}", "")
+        provisionScope = AppScopes.CLUB_SCOPE.split(' ').filterNot { Nsid.LABEL_RECORD in it }.joinToString(" ")
         val moderation = moderation()
         assertFailsWith<ClubModerationScopeMissingException> { moderation.answer(club, thread, dave, ReviewAnswer.REVERSE) }
         assertEquals(emptyList(), bodies("com.atproto.space.deleteRecord"))

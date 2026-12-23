@@ -29,13 +29,22 @@ class ScopeBreadthTest {
             "repo:app.bsky.feed.post?action=create&action=delete" to null,
         )
 
+    private val clubEventsHost =
+        mapOf(
+            "space:community.lexicon.calendar.collection?collection=community.lexicon.calendar.event" +
+                "&collection=app.activitytracker.club.eventDetails$EVERY_WRITE" to
+                "The club creates, edits and deletes its events; the space is the community calendar's.",
+            "space:community.lexicon.calendar.collection?collection=com.atproto.label.record$EVERY_WRITE" to
+                "The club labels what is reported in its events, changes a label and takes it back.",
+            "space:community.lexicon.calendar.collection$MANAGE" to null,
+        )
+
     private val club =
         mapOf(
             "atproto" to null,
             "include:org.atgrp.authManageAdmin" to null,
             "include:app.activitytracker.authClub" to null,
-            CLUB_EVENTS_HOST to CLUB_EVENTS_HOST_REASON,
-        )
+        ) + clubEventsHost
 
     private val athleteFallback =
         mapOf(
@@ -55,17 +64,19 @@ class ScopeBreadthTest {
         mapOf(
             "atproto" to null,
             "include:org.atgrp.authManageAdmin" to null,
-            "space:app.activitytracker.space.club?collection=app.activitytracker.club.profile" +
-                "&collection=app.activitytracker.club.stewardshipApplication&collection=app.activitytracker.club.goal$EVERY_WRITE$MANAGE" to
-                null,
-            "space:app.activitytracker.space.clubDiscussion?collection=app.activitytracker.club.pin" +
-                "&collection=com.atproto.label.record$EVERY_WRITE$MANAGE" to
+            "space:app.activitytracker.space.club?collection=app.activitytracker.club.profile$EVERY_WRITE" to null,
+            "space:app.activitytracker.space.club?collection=app.activitytracker.club.stewardshipApplication$EVERY_WRITE" to null,
+            "space:app.activitytracker.space.club?collection=app.activitytracker.club.goal$EVERY_WRITE" to null,
+            "space:app.activitytracker.space.club$MANAGE" to null,
+            "space:app.activitytracker.space.clubDiscussion?collection=app.activitytracker.club.pin$EVERY_WRITE" to null,
+            "space:app.activitytracker.space.clubDiscussion?collection=com.atproto.label.record$EVERY_WRITE" to
                 "The club labels what is reported in its discussions, changes a label and takes it back.",
-            CLUB_EVENTS_HOST to CLUB_EVENTS_HOST_REASON,
-            "space:app.activitytracker.space.clubTrails?collection=app.activitytracker.club.trailUpdate$EVERY_WRITE$MANAGE" to null,
+            "space:app.activitytracker.space.clubDiscussion$MANAGE" to null,
+            "space:app.activitytracker.space.clubTrails?collection=app.activitytracker.club.trailUpdate$EVERY_WRITE" to null,
+            "space:app.activitytracker.space.clubTrails$MANAGE" to null,
             "repo:app.activitytracker.actor.vouch?action=create&action=update&action=delete" to null,
             "rpc:app.activitytracker.club.notifyClub?aud=*" to "The AppView's DID differs per deployment.",
-        )
+        ) + clubEventsHost
 
     @Test
     fun `each sign-in asks for the listed scopes and no other`() {
@@ -125,14 +136,9 @@ class ScopeBreadthTest {
 
     private companion object {
         const val EVERY_WRITE = "&action=read&action=create&action=update&action=delete"
-        const val MANAGE = "&manage=create&manage=update"
+        const val MANAGE = "?action=read&manage=create&manage=update"
         const val CLUB_EVENTS =
             "space:community.lexicon.calendar.collection?authority=*&collection=community.lexicon.calendar.rsvp" +
                 "&collection=app.activitytracker.club.rsvpDetails$EVERY_WRITE"
-        const val CLUB_EVENTS_HOST =
-            "space:community.lexicon.calendar.collection?collection=community.lexicon.calendar.event" +
-                "&collection=app.activitytracker.club.eventDetails&collection=com.atproto.label.record$EVERY_WRITE$MANAGE"
-        const val CLUB_EVENTS_HOST_REASON =
-            "The club creates, edits and deletes its events, and labels what is reported there; the space is the community calendar's."
     }
 }

@@ -111,11 +111,15 @@ Only creating the club and turning access on SHALL make the AppView ask to join 
 - **THEN** the AppView doesn't ask the club's host to join, so an open club doesn't admit it again
 
 ### Requirement: Admins act as the club through a group session
-Writes made as the club, such as roles, memberships, rules, `about`, `config` and the club profile, SHALL use a session for the club's account. They SHALL NOT use the admin's own session or the AppView. The creator SHALL get that session at creation. Any other owner, admin or moderator SHALL get it by signing in to the club's account through its host, which checks their roles.
+Writes made as the club, such as roles, memberships, rules, `about`, `config` and the club profile, SHALL use a session for the club's account. They SHALL NOT use the admin's own session or the AppView. The creator SHALL get that session at creation. Any other owner, admin or moderator SHALL get it by signing in to the club's account through its host, which checks their roles. The app SHALL ask the host for each kind of record the club writes apart from the others and from creating or changing the space, since the host drops a scope whole when the member's roles don't cover all of it: signing in SHALL give each of them every write their role has.
 
 #### Scenario: Second admin
 - **WHEN** Bob is made admin of Alice's club and opens Manage club
-- **THEN** he signs in to the club's account through its host and can then edit the club
+- **THEN** he signs in to the club's account through its host and can then edit the club: its name and profile, its goals, events, pins and trail updates
+
+#### Scenario: Moderator hides a reported thread
+- **WHEN** a moderator signs in to the club's account and hides a reported thread
+- **THEN** the host accepts the club's label in the discussion space, and still refuses them a pin there
 
 ### Requirement: Group sessions are dropped when they stop working
 The app SHALL keep each club's session in secure storage, tied to the signed-in account. It SHALL drop the session on sign-out and when the host refuses it.

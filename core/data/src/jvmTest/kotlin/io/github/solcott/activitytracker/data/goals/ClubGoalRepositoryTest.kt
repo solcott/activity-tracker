@@ -122,7 +122,7 @@ class ClubGoalRepositoryTest : ClubRepositoryFixture() {
 
     @Test
     fun aSessionGrantedBeforeGoalsIsRefusedBeforeWriting() = runTest {
-        provisionScope = AppScopes.CLUB_SCOPE.replace("&collection=${Nsid.CLUB_GOAL}", "")
+        provisionScope = AppScopes.CLUB_SCOPE.split(' ').filterNot { Nsid.CLUB_GOAL in it }.joinToString(" ")
         repository().create("https://host.test", draft)
         val goals = goals()
         assertFalse(goals.canManage(club))

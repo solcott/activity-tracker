@@ -44,13 +44,19 @@ object AppScopes {
             "space:${Nsid.SPACE_ATHLETE}?authority=*&action=read&action=read_self&action=create" +
             "&action=update&action=delete&manage=create&manage=update&manage=delete"
 
+    private const val EVERY_WRITE = "&action=read&action=create&action=update&action=delete"
+
+    /** Creating a space and changing its policy, asked for apart from writing in it ([CLUB_SCOPE]). */
+    private const val MANAGE = "?action=read&manage=create&manage=update"
+
     /**
-     * The club's own grant in its events space (clubs/club-events): creating it and writing events, their details and the club's labels
-     * there. Its space type is the community calendar's, so no set of ours can hold it (auth/permission-sets).
+     * The club's own grants in its events space (clubs/club-events): writing events and their details, writing the club's labels there, and
+     * creating the space. Its space type is the community calendar's, so no set of ours can hold them (auth/permission-sets).
      */
     const val CLUB_EVENTS_HOST_SCOPE =
-        "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
-            "&collection=${Nsid.LABEL_RECORD}&action=read&action=create&action=update&action=delete&manage=create&manage=update"
+        "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}$EVERY_WRITE " +
+            "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.LABEL_RECORD}$EVERY_WRITE " +
+            "space:${Nsid.SPACE_CLUB_EVENTS}$MANAGE"
 
     /** The club's vouches in its public repo (clubs/delegated-verification): made, made again when the subject changes, and revoked. */
     const val CLUB_VOUCH_SCOPE = "repo:${Nsid.ACTOR_VOUCH}?action=create&action=update&action=delete"
@@ -69,16 +75,23 @@ object AppScopes {
      * `steward` role may do too (clubs/trail-stewards). Owners and admins also set the club's goals in its club space (goals/club-goals).
      * An organization club that may vouch writes its vouches into its own public repo, and nothing else there
      * (clubs/delegated-verification; [CLUB_VOUCH_SCOPE]).
+     *
+     * Each scope asks for one thing, since the host keeps or drops a scope whole: one that also manages the space is dropped for everyone
+     * who can't, which is all but owners, and one naming two collections for anyone whose role writes only one of them (moderators write a
+     * discussion space's labels, not its pins).
      */
     const val CLUB_SCOPE =
-        "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}" +
-            "&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}&collection=${Nsid.CLUB_GOAL}&action=read&action=create" +
-            "&action=update&action=delete&manage=create&manage=update " +
-            "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}" +
-            "&action=read&action=create&action=update&action=delete&manage=create&manage=update " +
+        "atproto ${AtgrpScopes.MANAGE_ADMIN} " +
+            "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}$EVERY_WRITE " +
+            "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}$EVERY_WRITE " +
+            "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_GOAL}$EVERY_WRITE " +
+            "space:${Nsid.SPACE_CLUB}$MANAGE " +
+            "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}$EVERY_WRITE " +
+            "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.LABEL_RECORD}$EVERY_WRITE " +
+            "space:${Nsid.SPACE_CLUB_DISCUSSION}$MANAGE " +
             "$CLUB_EVENTS_HOST_SCOPE " +
-            "space:${Nsid.SPACE_CLUB_TRAILS}?collection=${Nsid.CLUB_TRAIL_UPDATE}" +
-            "&action=read&action=create&action=update&action=delete&manage=create&manage=update $CLUB_VOUCH_SCOPE " +
+            "space:${Nsid.SPACE_CLUB_TRAILS}?collection=${Nsid.CLUB_TRAIL_UPDATE}$EVERY_WRITE " +
+            "space:${Nsid.SPACE_CLUB_TRAILS}$MANAGE $CLUB_VOUCH_SCOPE " +
             "rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
 
     /** The AppView's service in its DID document, which service auth for it names (`<did>#activity_appview`; auth/permission-sets). */

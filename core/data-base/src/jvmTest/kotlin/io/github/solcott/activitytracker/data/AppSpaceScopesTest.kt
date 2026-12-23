@@ -63,9 +63,8 @@ class AppSpaceScopesTest {
         val before =
             club
                 .split(' ')
-                .filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_TRAILS}") }
+                .filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_TRAILS}") || Nsid.CLUB_STEWARDSHIP_APPLICATION in it }
                 .joinToString(" ")
-                .replace("&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}", "")
         assertFalse(AppSpaceScopes.canCreate(before, Nsid.SPACE_CLUB_TRAILS))
         assertFalse(AppSpaceScopes.canWrite(before, Nsid.SPACE_CLUB, Nsid.CLUB_STEWARDSHIP_APPLICATION))
         assertTrue(AppSpaceScopes.canWrite(before, Nsid.SPACE_CLUB, Nsid.CLUB_PROFILE))

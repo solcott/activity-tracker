@@ -26,8 +26,36 @@
           "spaceType": "app.activitytracker.space.club",
           "authority": "self",
           "collection": [
-            "app.activitytracker.club.profile",
-            "app.activitytracker.club.stewardshipApplication",
+            "app.activitytracker.club.profile"
+          ],
+          "action": [
+            "read",
+            "create",
+            "update",
+            "delete"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.club",
+          "authority": "self",
+          "collection": [
+            "app.activitytracker.club.stewardshipApplication"
+          ],
+          "action": [
+            "read",
+            "create",
+            "update",
+            "delete"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.club",
+          "authority": "self",
+          "collection": [
             "app.activitytracker.club.goal"
           ],
           "action": [
@@ -35,6 +63,15 @@
             "create",
             "update",
             "delete"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.club",
+          "authority": "self",
+          "action": [
+            "read"
           ],
           "manage": [
             "create",
@@ -47,7 +84,21 @@
           "spaceType": "app.activitytracker.space.clubDiscussion",
           "authority": "self",
           "collection": [
-            "app.activitytracker.club.pin",
+            "app.activitytracker.club.pin"
+          ],
+          "action": [
+            "read",
+            "create",
+            "update",
+            "delete"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.clubDiscussion",
+          "authority": "self",
+          "collection": [
             "com.atproto.label.record"
           ],
           "action": [
@@ -55,6 +106,15 @@
             "create",
             "update",
             "delete"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.clubDiscussion",
+          "authority": "self",
+          "action": [
+            "read"
           ],
           "manage": [
             "create",
@@ -74,6 +134,15 @@
             "create",
             "update",
             "delete"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "app.activitytracker.space.clubTrails",
+          "authority": "self",
+          "action": [
+            "read"
           ],
           "manage": [
             "create",

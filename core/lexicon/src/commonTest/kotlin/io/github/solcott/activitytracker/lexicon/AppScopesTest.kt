@@ -93,57 +93,33 @@ class AppScopesTest {
         )
     }
 
+    private fun written(space: String, vararg collections: String) =
+        listOf(space) + collections.map { "collection=$it" } + listOf("action=read", "action=create", "action=update", "action=delete")
+
+    private fun managed(space: String) = listOf(space, "action=read", "manage=create", "manage=update")
+
     @Test
     fun clubScopeIsUnchanged() {
         assertEquals(
             listOf(
                 listOf("atproto"),
                 listOf("include:org.atgrp.authManageAdmin"),
-                listOf(
-                    "space:app.activitytracker.space.club",
-                    "collection=app.activitytracker.club.profile",
-                    "collection=app.activitytracker.club.stewardshipApplication",
-                    "collection=app.activitytracker.club.goal",
-                    "action=read",
-                    "action=create",
-                    "action=update",
-                    "action=delete",
-                    "manage=create",
-                    "manage=update",
-                ),
-                listOf(
-                    "space:app.activitytracker.space.clubDiscussion",
-                    "collection=app.activitytracker.club.pin",
-                    "collection=com.atproto.label.record",
-                    "action=read",
-                    "action=create",
-                    "action=update",
-                    "action=delete",
-                    "manage=create",
-                    "manage=update",
-                ),
-                listOf(
+                written("space:app.activitytracker.space.club", "app.activitytracker.club.profile"),
+                written("space:app.activitytracker.space.club", "app.activitytracker.club.stewardshipApplication"),
+                written("space:app.activitytracker.space.club", "app.activitytracker.club.goal"),
+                managed("space:app.activitytracker.space.club"),
+                written("space:app.activitytracker.space.clubDiscussion", "app.activitytracker.club.pin"),
+                written("space:app.activitytracker.space.clubDiscussion", "com.atproto.label.record"),
+                managed("space:app.activitytracker.space.clubDiscussion"),
+                written(
                     "space:community.lexicon.calendar.collection",
-                    "collection=community.lexicon.calendar.event",
-                    "collection=app.activitytracker.club.eventDetails",
-                    "collection=com.atproto.label.record",
-                    "action=read",
-                    "action=create",
-                    "action=update",
-                    "action=delete",
-                    "manage=create",
-                    "manage=update",
+                    "community.lexicon.calendar.event",
+                    "app.activitytracker.club.eventDetails",
                 ),
-                listOf(
-                    "space:app.activitytracker.space.clubTrails",
-                    "collection=app.activitytracker.club.trailUpdate",
-                    "action=read",
-                    "action=create",
-                    "action=update",
-                    "action=delete",
-                    "manage=create",
-                    "manage=update",
-                ),
+                written("space:community.lexicon.calendar.collection", "com.atproto.label.record"),
+                managed("space:community.lexicon.calendar.collection"),
+                written("space:app.activitytracker.space.clubTrails", "app.activitytracker.club.trailUpdate"),
+                managed("space:app.activitytracker.space.clubTrails"),
                 listOf("repo:app.activitytracker.actor.vouch", "action=create", "action=update", "action=delete"),
                 listOf(
                     "rpc:app.activitytracker.club.notifyClub",

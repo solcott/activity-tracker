@@ -95,9 +95,13 @@ class PermissionSetCoverageTest {
         val permissions = permissions(Nsid.AUTH_CLUB)
 
         for (type in listOf(Nsid.SPACE_CLUB, Nsid.SPACE_CLUB_DISCUSSION, Nsid.SPACE_CLUB_TRAILS)) {
-            val space = permissions.space(type)
-            assertEquals(spelledOutCollections(AppScopes.CLUB_SCOPE, type).sorted(), space.strings("collection").sorted(), type)
-            assertEquals("self", space["authority"]!!.jsonPrimitive.content, "a club writes only its own spaces")
+            val spaces = permissions.ofResource("space").filter { it["spaceType"]!!.jsonPrimitive.content == type }
+            val scopes = spaces.map { space ->
+                val params = listOf("collection", "action", "manage").flatMap { name -> space.strings(name).map { "$name=$it" } }
+                "space:$type?" + params.joinToString("&")
+            }
+            assertEquals(AppScopes.CLUB_SCOPE.split(' ').filter { it.startsWith("space:$type?") }, scopes, type)
+            for (space in spaces) assertEquals("self", space["authority"]!!.jsonPrimitive.content, "a club writes only its own spaces")
         }
         val repo = permissions.ofResource("repo").single()
         assertEquals(listOf(Nsid.ACTOR_VOUCH), repo.strings("collection"), "a club's repo holds its vouches and nothing else of ours")
