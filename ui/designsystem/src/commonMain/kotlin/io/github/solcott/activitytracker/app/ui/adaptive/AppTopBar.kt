@@ -28,6 +28,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
@@ -173,6 +178,16 @@ fun BarlessBack(enabled: Boolean, onBack: () -> Unit) {
         isBackEnabled = enabled,
         onBackCompleted = { latest() },
     )
+}
+
+/**
+ * Escape goes to [onBack] while [enabled], ahead of whatever inside has the keyboard: a clicked map takes the first Escape for itself, to
+ * stop panning by the arrow keys, before [BarlessBack] could hear it.
+ */
+fun Modifier.escapeFirst(enabled: Boolean, onBack: () -> Unit): Modifier = onPreviewKeyEvent { event ->
+    val escape = enabled && event.key == Key.Escape && event.type == KeyEventType.KeyDown
+    if (escape) onBack()
+    escape
 }
 
 /** A screen's own bar, on each shell's terms: the web's sky, desktop's large title, Material's top app bar. */

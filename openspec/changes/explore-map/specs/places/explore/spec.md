@@ -83,7 +83,7 @@ Tapping a line or a mark, or on a touch screen a row, SHALL choose the place: it
 - **THEN** its swatch is ringed on the map and its card shows, with Open crag
 
 ### Requirement: The card takes the list's place until it closes
-On a phone the card SHALL take the list's place, in the sheet or at the side, and in the sheet a pull down SHALL close it; in an expanded window it SHALL float over the map's trailing bottom corner with the list still shown and the row marked. Closing it, back, or a tap away from every place SHALL bring the list back as it was. The card SHALL stay while the map moves. With a pointer, clicking a row SHALL open the place.
+On a phone the card SHALL take the list's place, in the sheet or at the side, and in the sheet a pull down SHALL close it; in an expanded window it SHALL float over the map's trailing bottom corner with the list still shown and the row marked. Closing it, back (Escape on desktop and web, whatever has the keyboard), or a tap away from every place SHALL bring the list back as it was. The card SHALL stay while the map moves. With a pointer, clicking a row SHALL open the place.
 
 #### Scenario: On a phone
 - **WHEN** an athlete taps Ghost Falls' line
@@ -96,6 +96,10 @@ On a phone the card SHALL take the list's place, in the sheet or at the side, an
 #### Scenario: Closing
 - **WHEN** the athlete closes the card
 - **THEN** the sheet shows the list again where it was scrolled
+
+#### Scenario: Escape after clicking the map
+- **WHEN** an athlete on the web clicks a trail's line and presses Escape
+- **THEN** its card closes
 
 ### Requirement: Places are found by name together
 A non-blank query SHALL list the paths, loose segment groups and sites whose names match, of the chosen kind, in one list: the best match first (the whole name, its start, a word's start, anywhere in it), then the nearest, a page at a time. The map SHALL draw them. Clearing the query SHALL return to the area.
