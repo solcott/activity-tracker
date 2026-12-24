@@ -72,12 +72,14 @@ private const val NOT_AT_END = -1
 /**
  * Opens a new search's results at their best match. While a new query loads, the last results stay under a refresh row; the list anchors on
  * the row that was first, so when the new results replace it the list keeps that row's offset and hides the first match above the fold.
- * [first] is the first result's id, null while nothing is searched. Coming back to the same results keeps where the list was.
+ * [first] is the first result's id, null while nothing is searched. Coming back to the same results keeps where the list was, and so does
+ * anything that comes while it is [held].
  */
 @Composable
-fun OpenNewResultsAtTop(listState: LazyListState, first: String?) {
+fun OpenNewResultsAtTop(listState: LazyListState, first: String?, held: Boolean = false) {
     var shown by rememberSaveable { mutableStateOf(first) }
-    LaunchedEffect(first) {
+    LaunchedEffect(first, held) {
+        if (held) return@LaunchedEffect
         if (first != null && first != shown) listState.scrollToItem(0)
         shown = first
     }

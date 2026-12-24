@@ -68,6 +68,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /** Explore (places/explore): the map under its search, chips and places, on a phone's sheet and a wide window's panel. */
 @OptIn(ExperimentalTestApi::class)
@@ -342,6 +343,22 @@ class ExploreUiTest {
         waitForIdle()
         results = PagedStates.end(new, Unit)
         onNodeWithText("Hogback Climb").assertIsDisplayed()
+    }
+
+    /** The list anchors on the row that was first, which would leave a new area's nearer places, and the cap notice, above the fold. */
+    @Test
+    fun aNewAreaOpensAtItsNearestPlace() = runComposeUiTest {
+        fun places(numbers: IntRange) = numbers.map { number ->
+            val run = fakeSegment("3karea$number", record = fakeSegmentRecord("Ridge $number"))
+            FoundPlace(ExplorePlace.Trail(BrowseRow.Group(SegmentGroupRow.groupOf(listOf(run)))), metersAway = number * 100)
+        }
+        var area by mutableStateOf(ExploreArea(places(21..50).toImmutableList()))
+        setContent { AppPreview { ExploreUi(ExploreSamples.loaded.copy(area = ContentStates.loaded(area))) } }
+        onNodeWithText("Ridge 21").assertIsDisplayed()
+
+        area = ExploreArea(places(1..50).toImmutableList(), capped = true)
+        onNodeWithText("Ridge 1").assertIsDisplayed()
+        onNodeWithText("More here than shown. Zoom in to see it all.").assertIsDisplayed()
     }
 
     @Test

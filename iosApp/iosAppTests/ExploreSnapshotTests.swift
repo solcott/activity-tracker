@@ -9,8 +9,8 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ExploreSnapshotTests {
     nonisolated private static let samples = [
-        "loading", "failed", "loaded", "refreshFailed", "selectedTrail", "selectedSite", "trails", "rideOnPaved", "winterValley",
-        "diveSites", "caves", "noCrags", "tooWide", "nameResults", "mixedResults", "nothingHere", "nowhere", "locating",
+        "loading", "failed", "loaded", "capped", "refreshing", "refreshFailed", "selectedTrail", "selectedSite", "trails", "rideOnPaved",
+        "winterValley", "diveSites", "caves", "noCrags", "tooWide", "nameResults", "mixedResults", "nothingHere", "nowhere", "locating",
     ]
     /// Explore in its floating panel, with a place's card in the corner, and with a name searched.
     nonisolated private static let wide = ["loaded", "selectedSite", "mixedResults"]

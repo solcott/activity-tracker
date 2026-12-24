@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.MapSegmentLine
+import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseState
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
@@ -21,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.hasLoaded
+import io.github.solcott.uistate.isLoading
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -118,6 +120,13 @@ data class ExploreState(
      */
     val heading: AppText?
         get() = MapBrowseTexts.heading(browse.listShows(), area.data.places.size.takeIf { area.hasLoaded })
+
+    /**
+     * Whether the listed area is loading again, which every move of the map does. It shows beside the heading, not over the rows, so they
+     * stay where they are.
+     */
+    val areaRefreshing: Boolean
+        get() = browse.listShows() == BrowseList.Area && area.hasLoaded && area.isLoading
 
     /** The card of the chosen place or amenity; null with none. */
     fun selection(units: UnitSystem): BrowseSelection? =

@@ -256,7 +256,7 @@ private fun ExploreState.closeCard(selection: BrowseSelection?) {
 /** The list's heading ("In this area · 12", "Results") with, under Trails & roads, the Sport chip and the one its sport adds. */
 @Composable
 internal fun ExploreHeading(state: ExploreState) {
-    MapBrowseHeading(state.heading) { state.filterMenus.forEach { FilterMenu(state, it) } }
+    MapBrowseHeading(state.heading, refreshing = state.areaRefreshing) { state.filterMenus.forEach { FilterMenu(state, it) } }
 }
 
 /** What the list shows: the area's places, those named like the query, or why there are none. */

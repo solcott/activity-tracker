@@ -172,7 +172,7 @@ struct ExploreView: View {
     /// The list's heading, its filters or a name search's scope, and what it lists.
     private var places: some View {
         VStack(spacing: 0) {
-            MapBrowseHeading(heading: state.heading) {
+            MapBrowseHeading(heading: state.heading, refreshing: state.areaRefreshing) {
                 ForEach(Array(state.filterMenus.enumerated()), id: \.offset) { _, menu in filterMenu(menu) }
             }
             if state.browse.offersScope {
