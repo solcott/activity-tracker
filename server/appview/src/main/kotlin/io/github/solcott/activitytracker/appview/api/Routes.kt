@@ -341,7 +341,7 @@ fun Route.inboxRoutes(inbox: Inbox, verifier: ServiceAuthVerifier) {
     xrpcViewerQuery(GetUnreadCount.method, verifier) { params, viewer -> inbox.count(viewer, params) }
 }
 
-/** What an @ suggests in a comment (feed/mentions); signed-in only. */
+/** What an @ suggests in a text (feed/mentions); signed-in only. */
 fun Route.mentionRoutes(mentions: MentionSuggestions, verifier: ServiceAuthVerifier) {
     xrpcViewerQuery(GetMentionSuggestions.method, verifier) { params, viewer -> mentions.suggest(viewer, params) }
 }

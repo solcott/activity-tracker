@@ -4,13 +4,18 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "Who and what the viewer may want to mention in a comment on an activity or a post (feed/mentions), by what they've typed after an @. With no q, the subject's author, the people whose comments the viewer is shown, and the places the activity covered that the viewer may see there. With one character, people whose handle or name starts with it, and the activity's places so named; from two, places anywhere too. Better matches of the name come first, then the conversation's people and the activity's places, then the people the viewer has a follow with and the nearest places. Never the viewer, nor anyone in a block with them. Requires auth.",
+      "description": "Who and what the viewer may want to mention in a text (feed/mentions), by what they've typed after an @. With a subject and no q, the subject's author, the people on the viewer's own activity with them, the people whose comments the viewer is shown, and the places the activity covered that the viewer may see there. With one character, people whose handle or name starts with it, and the activity's places so named; from two, places anywhere too. Better matches of the name come first, then the conversation's people and the activity's places, then the people the viewer has a follow with and the nearest places. With no subject, for a text that isn't about an activity the AppView holds, there is no conversation and nothing is measured: matches of q alone, and nothing without it. With mentioned, those accounts and nothing else. Never the viewer, nor anyone in a block with them. Requires auth.",
       "parameters": {
         "type": "params",
-        "required": ["subject"],
         "properties": {
-          "subject": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.feed.activity or app.activitytracker.feed.post commented on." },
-          "q": { "type": "string", "maxLength": 100, "description": "What stands between the @ and the cursor, case-insensitive. Absent or blank asks for the conversation's own." }
+          "subject": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.feed.activity whose description is written or that is commented on, or the app.activitytracker.feed.post commented on. Absent for any other text, and for an activity that isn't saved yet." },
+          "q": { "type": "string", "maxLength": 100, "description": "What stands between the @ and the cursor, case-insensitive. Absent or blank asks for the conversation's own." },
+          "mentioned": {
+            "type": "array",
+            "maxLength": 20,
+            "items": { "type": "string", "format": "did" },
+            "description": "Accounts a saved text already mentions: the answer is those of them the viewer is shown, with their within, whatever q says. An account that is left out can't be told of."
+          }
         }
       },
       "output": {
@@ -21,9 +26,9 @@
           "properties": {
             "people": {
               "type": "array",
-              "maxLength": 6,
+              "maxLength": 20,
               "items": { "type": "ref", "ref": "#person" },
-              "description": "In the order to show them: at most 4 the viewer may mention, then at most 2 they may not, each of those with refusedBy."
+              "description": "In the order to show them: at most 4 the viewer may mention, then at most 2 they may not, each of those with refusedBy. Asked with mentioned, those accounts, in the order asked."
             },
             "places": {
               "type": "array",
@@ -42,9 +47,9 @@
       "required": ["account"],
       "properties": {
         "account": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
-        "role": { "type": "string", "knownValues": ["author", "commenter"], "description": "Their part in the conversation: the subject's author, or one of the latest to comment on it, of those the viewer is shown. Absent for anyone else." },
+        "role": { "type": "string", "knownValues": ["author", "partner", "commenter"], "description": "Their part in the conversation, the first that holds: the subject's author; on the viewer's own activity, someone whose own activity it was done together with (feed/group-activities); one of the latest to comment on it, of those the viewer is shown. Absent for anyone else." },
         "refusedBy": { "type": "ref", "ref": "app.activitytracker.actor.defs#mentionPolicy", "description": "The account's mention policy, when it doesn't admit the viewer. Absent when the viewer may mention them." },
-        "within": { "type": "ref", "ref": "app.activitytracker.actor.defs#visibility", "description": "The narrowest audience of the subject's author that includes this account: public, followers, mutuals, or self for the author. A comment for a narrower one isn't shown to them. It goes by follows and approvals alone, so it doesn't show whether the two are in a block. A client treats an absent one as nothing to warn about." }
+        "within": { "type": "ref", "ref": "app.activitytracker.actor.defs#visibility", "description": "The narrowest audience of the subject's author, or of the viewer when there is no subject, that includes this account: public, followers, mutuals, or self for that author. A text for a narrower one isn't shown to them. It goes by follows and approvals alone, so it doesn't show whether the two are in a block. A client treats an absent one as nothing to warn about." }
       }
     },
     "place": {

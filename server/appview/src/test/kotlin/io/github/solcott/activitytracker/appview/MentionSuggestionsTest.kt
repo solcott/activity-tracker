@@ -2,14 +2,21 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.identity.IdentityOperations
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
+import io.github.solcott.activitytracker.lexicon.app.GroupMode
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.encodeURLParameter
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlin.test.AfterTest
@@ -323,6 +330,156 @@ class MentionSuggestionsTest : MentionTestBase() {
         trail(rkey, name, line)
         segment("3kon$rkey", path = line, did = carol, name = "Climb $rkey")
         setStatus(segmentUri("3kon$rkey", carol), SegmentStatus.ACTIVE)
+    }
+
+    // ---------------------------------------------------------------- Her own activity
+
+    /** [did]'s ride [rkey] along the same 10 km as everyone else's here, who all group with anyone. */
+    private fun rideTogether(rkey: String, did: String, tier: String = Visibility.PUBLIC) {
+        spaceWrite(self(did), Nsid.ACTOR_GROUP_PREFS, "self", """{"mode":"${GroupMode.ANYONE}","updatedAt":"2026-11-01T12:00:00Z"}""")
+        activity(rkey, tier = tier, sport = "ride", did = did)
+        track(rkey, listOf(listOf(0.0 to -100.0, 0.0 to 10_000.0)), did = did)
+    }
+
+    @Test
+    fun onHerOwnRideWhomSheRodeWithComesFirst() = testApplication {
+        start()
+        rideTogether("3kown", alice)
+        rideTogether("3kbob", bob)
+        rideTogether("3kdave", dave)
+        match()
+        comment("3kc1", "hi", null, author = erin, subject = activityUri("3kown"), minute = 1)
+        comment("3kc2", "hi", null, author = bob, subject = activityUri("3kown"), minute = 2)
+        val people = client.suggest(subject = activityUri("3kown")).people
+        assertEquals(mapOf(bob to "partner", dave to "partner", erin to "commenter"), people.associate { it.account.did.value to it.role })
+        assertEquals(erin, people.last().account.did.value, "those who only commented come after")
+        assertEquals("partner", client.suggest("dav", subject = activityUri("3kown")).people.single().role)
+
+        profile(dave, policy = MentionPolicy.MUTUALS)
+        assertEquals(listOf(bob, erin), client.suggest(subject = activityUri("3kown")).who(), "dave admits only mutuals")
+
+        val asBob = client.suggest(viewer = bob, subject = activityUri("3kown")).people
+        assertEquals(alice to "author", asBob.first().let { it.account.did.value to it.role })
+        assertEquals(emptyList(), asBob.filter { it.role == "partner" }, "nobody is, on someone else's ride")
+    }
+
+    @Test
+    fun anAcceptedInviteMakesAPartnerToo() = testApplication {
+        start()
+        follow(alice, bob)
+        follow(bob, alice)
+        activity("3kown", sport = "ride", did = alice)
+        spaceWrite(
+            self(alice),
+            Nsid.FEED_ACTIVITY_INVITE,
+            "3kown:$bob",
+            """{"subject":"${activityUri("3kown")}","invitee":"$bob","createdAt":"2026-10-05T09:00:00Z"}""",
+        )
+        activity("3kcopy", sport = "ride", did = bob, extra = """"copyOf":"${activityUri("3kown")}",""")
+        assertEquals(
+            listOf(bob to "partner"),
+            client.suggest(subject = activityUri("3kown")).people.map { it.account.did.value to it.role },
+        )
+    }
+
+    // ---------------------------------------------------------------- With no conversation
+
+    private suspend fun HttpClient.anywhere(q: String? = null, viewer: String = alice): GetMentionSuggestions.Output =
+        xrpcOk(GetMentionSuggestions.method, listOfNotNull(q?.let { "q" to it }).toMap(), viewer)
+
+    @Test
+    fun withoutASubjectOnlyWhatIsTypedIsFound() = testApplication {
+        start()
+        riddenTrail("wiggly", "Wiggly Woods", 0.0)
+        follow(bob, alice)
+        assertEquals(emptyList(), client.anywhere().people)
+        assertEquals(emptyList(), client.anywhere().places)
+        assertEquals(emptyList(), client.anywhere("  ").people, "blank is nothing typed")
+        val people = client.anywhere("b").people
+        assertEquals(listOf(Triple(bob, null, Visibility.FOLLOWERS)), people.map { Triple(it.account.did.value, it.role, it.within) })
+        val place = client.anywhere("wigg").places.single()
+        assertEquals("Wiggly Woods", place.path?.name)
+        assertNull(place.onSubject)
+        assertNull(place.distanceMeters)
+        assertEquals(emptyList(), client.anywhere("w").places, "one character searches only an activity's own")
+        assertEquals(HttpStatusCode.Unauthorized, client.xrpc(GetMentionSuggestions.method, mapOf("q" to "bob")).status)
+    }
+
+    @Test
+    fun withinWithoutASubjectIsHerOwnNarrowestAudience() = testApplication {
+        start()
+        suspend fun within() = client.anywhere("bob").people.single().within
+        assertEquals(Visibility.PUBLIC, within())
+        follow(alice, bob)
+        assertEquals(Visibility.PUBLIC, within(), "she follows him, which doesn't show him hers")
+        follow(bob, alice)
+        assertEquals(Visibility.MUTUALS, within())
+        unfollow(alice, bob)
+        assertEquals(Visibility.FOLLOWERS, within())
+    }
+
+    // ---------------------------------------------------------------- Those a text already mentions
+
+    /** What the accounts [of] a text already mentions are told of, as each one's last letters and `within`. */
+    private suspend fun HttpClient.already(vararg of: String, subject: String? = null): List<Pair<String, String?>> {
+        val query = of.joinToString("&") { "mentioned=$it" } + subject?.let { "&subject=${it.encodeURLParameter()}" }.orEmpty()
+        val response =
+            get("/xrpc/${GetMentionSuggestions.method.nsid}?$query") {
+                header(
+                    HttpHeaders.Authorization,
+                    "Bearer ${keys.getValue(alice).serviceJwt(alice, service, GetMentionSuggestions.method.nsid)}",
+                )
+            }
+        assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+        val output = AtJson.decodeFromString(GetMentionSuggestions.method.output, response.bodyAsText())
+        assertEquals(emptyList(), output.places)
+        assertEquals(emptyList(), output.people.mapNotNull { it.role })
+        return output.people.map { it.account.did.value.substringAfterLast(':') to it.within }
+    }
+
+    @Test
+    fun thoseAlreadyMentionedComeAloneWithWhoSeesThem() = testApplication {
+        start()
+        follow(bob, alice)
+        follow(dave, alice)
+        follow(alice, dave)
+        comment("3kc1", "hi", null, author = erin)
+        assertEquals(
+            listOf("dave" to Visibility.MUTUALS, "bob" to Visibility.FOLLOWERS, "carol" to Visibility.PUBLIC),
+            client.already(dave, bob, carol, bob, alice),
+            "in the order asked, each once, never herself",
+        )
+        assertEquals(
+            listOf("carol" to Visibility.SELF, "bob" to Visibility.PUBLIC),
+            client.already(carol, bob, subject = ride),
+            "on a subject, against its author",
+        )
+        profile(bob, policy = MentionPolicy.MUTUALS)
+        assertEquals(listOf("bob" to Visibility.FOLLOWERS), client.already(bob), "also one who doesn't admit her now")
+    }
+
+    @Test
+    fun oneSheIsNotShownIsLeftOutWhateverTheReason() = testApplication {
+        start()
+        block(bob, alice)
+        block(alice, dave)
+        account(erin, active = false, status = "deactivated")
+        assertEquals(listOf("carol" to Visibility.PUBLIC), client.already(bob, dave, erin, "did:plc:nobody", carol))
+    }
+
+    @Test
+    fun moreThanATextMayMentionIsRefused() = testApplication {
+        start()
+        val query = (0..GetMentionSuggestions.MAX_MENTIONED).joinToString("&") { "mentioned=did:plc:p$it" }
+        val response =
+            client.get("/xrpc/${GetMentionSuggestions.method.nsid}?$query") {
+                header(
+                    HttpHeaders.Authorization,
+                    "Bearer ${keys.getValue(alice).serviceJwt(alice, service, GetMentionSuggestions.method.nsid)}",
+                )
+            }
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertEquals(20, GetMentionSuggestions.MAX_MENTIONED)
     }
 
     // ---------------------------------------------------------------- Subjects

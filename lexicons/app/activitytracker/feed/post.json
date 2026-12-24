@@ -11,6 +11,12 @@
         "required": ["embed", "createdAt"],
         "properties": {
           "text": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "The author's own words, such as why they propose the name. Required, and not blank, on a quote." },
+          "facets": {
+            "type": "array",
+            "maxLength": 20,
+            "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+            "description": "Who and what text mentions, by UTF-8 byte range (feed/mentions): a person as app.bsky.richtext.facet#mention, a place as app.activitytracker.richtext.facet#place. text reads complete without them. Absent when it mentions nothing."
+          },
           "embed": {
             "type": "union",
             "refs": ["#proposal", "#quote"],

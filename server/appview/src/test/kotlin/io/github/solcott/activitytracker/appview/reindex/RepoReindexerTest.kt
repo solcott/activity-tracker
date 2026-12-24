@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
+import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.RepoReindexes
 import io.github.solcott.activitytracker.appview.db.tx
@@ -250,6 +251,32 @@ class RepoReindexerTest {
                 assertTrue("did:plc:bob" in assertNotNull(Comments.selectAll().single()[Comments.facets]))
             }
         }
+    }
+
+    @Test
+    fun `a description's mentions come back with a reindex, in the places they had`() {
+        seed()
+        fun ride(rkey: String, day: Int): Pair<String, String> {
+            val json =
+                """{"${'$'}type":"${Nsid.FEED_ACTIVITY}","sport":"ride","startedAt":"2026-10-0${day}T07:00:00Z","elapsedTime":3600,""" +
+                    """"description":"@bob.test","descriptionFacets":[{"index":{"byteStart":0,"byteEnd":9},"features":[""" +
+                    """{"${'$'}type":"${Nsid.BSKY_RICHTEXT_FACET}#mention","did":"did:plc:bob"}]}],"createdAt":"2026-10-0${day}T08:00:00Z"}"""
+            return "${Nsid.FEED_ACTIVITY}/$rkey" to json
+        }
+        fun places() = runBlocking {
+            db.tx { InboxItems.selectAll().associate { it[InboxItems.uri].substringAfterLast('/') to it[InboxItems.sortAt] } }
+        }
+        val listed = ride("3kd1", day = 2)
+        live(Nsid.FEED_ACTIVITY, "3kd1", listed.second, "3a5")
+        val before = places()
+        assertEquals(setOf("3kd1"), before.keys)
+        car = repo.repo(listOf(listed, ride("3kd2", day = 3)).associate { (path, json) -> path to record(json) }, rev = "3b0")
+        assertEquals(ReindexState.SUCCEEDED, reindex().state)
+        val after = places()
+        assertEquals(setOf("3kd1", "3kd2"), after.keys)
+        assertEquals(before["3kd1"], after["3kd1"], "it keeps its place")
+        val written = Instant.parse("2026-10-03T08:00:00Z").toEpochMilliseconds()
+        assertEquals(written, after["3kd2"], "one it never held stands where it was written, long before")
     }
 
     @Test

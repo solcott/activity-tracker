@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.QuotedPost
 import io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Alias
@@ -101,11 +102,15 @@ internal fun JdbcTransaction.quotedFor(rows: List<ResultRow>, viewer: Did?): Map
         .associateBy { it[quote] }
 }
 
-/** The quoted post [row] as a quote shows it: its proposal, or a link when it's itself a quote; unavailable when its author has no view. */
+/**
+ * The quoted post [row] as a quote shows it, with the mentions served in its text ([facets]): its proposal, or a link when it's itself a
+ * quote; unavailable when its author has no view.
+ */
 internal fun quotedView(
     row: ResultRow,
     authors: Map<String, ProfileViewBasic>,
     proposals: (ResultRow) -> PostEmbedView.Proposal?,
+    facets: List<RichTextFacet>?,
 ): QuotedPost {
     val author = authors[row[Posts.authorDid]]
     val embed = row[Posts.quotedUri]?.let { QuotedPostEmbed.Link(AtUri(it)) } ?: proposals(row)
@@ -118,6 +123,7 @@ internal fun quotedView(
             author = author,
             createdAt = Instant.fromEpochMilliseconds(row[Posts.sortAt]),
             text = row[Posts.text],
+            facets = facets,
             visibility = row[Posts.visibility].takeIf { it != Visibility.PUBLIC },
             embed = embed,
         )

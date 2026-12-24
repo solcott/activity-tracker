@@ -11,6 +11,12 @@
         "properties": {
           "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
           "description": { "type": "string", "maxLength": 2560, "maxGraphemes": 256 },
+          "descriptionFacets": {
+            "type": "array",
+            "maxLength": 20,
+            "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+            "description": "Who and what description mentions, by UTF-8 byte range (feed/mentions): a person as app.bsky.richtext.facet#mention, a place as app.activitytracker.richtext.facet#place. description reads complete without them. Absent when it mentions nothing. Written together with description, since the ranges are only true of the text they were made for."
+          },
           "avatar": {
             "type": "blob",
             "accept": ["image/png", "image/jpeg"],

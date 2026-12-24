@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.narrowestByOrNull
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.app.takesTicks
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlinx.serialization.json.JsonObject
@@ -191,6 +192,7 @@ private fun JdbcTransaction.upsertActivity(
             ?.value
             ?.takeIf { of -> of.length <= MAX_URI_LENGTH }
     val firstIndexed = !activityIndexed(uri.value)
+    val description = publishedText(record.description, record.descriptionFacets, ActivityRecord.MAX_DESCRIPTION_GRAPHEMES)
     Activities.upsert {
         it[Activities.uri] = uri.value
         it[Activities.cid] = cid
@@ -200,7 +202,8 @@ private fun JdbcTransaction.upsertActivity(
                 ActivityRecord.serializer(),
                 record.copy(
                     title = record.title?.let { t -> ActivityRecord.clampText(t, ActivityRecord.MAX_TITLE_GRAPHEMES) },
-                    description = record.description?.let { d -> ActivityRecord.clampText(d, ActivityRecord.MAX_DESCRIPTION_GRAPHEMES) },
+                    description = description?.text,
+                    descriptionFacets = description?.facets,
                     sensors = boundedSensors(record.sensors),
                     dive = boundedDive(record.dive),
                     media = photos,

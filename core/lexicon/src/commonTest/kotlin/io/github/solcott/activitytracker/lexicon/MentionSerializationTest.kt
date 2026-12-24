@@ -1,10 +1,17 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.FacetFeature
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
+import io.github.solcott.activitytracker.lexicon.app.PostEmbed
+import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
+import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
+import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.placeMention
 import io.github.solcott.activitytracker.lexicon.app.placeOrNull
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -15,6 +22,8 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
@@ -65,6 +74,48 @@ class MentionSerializationTest {
     @Test
     fun `a comment that mentions nothing has no facets`() {
         assertFalse("facets" in AtJson.encodeToJsonElement(CommentRecord.serializer(), comment(null)).jsonObject)
+    }
+
+    /** Each other record whose text takes mentions, with [facets] and what they are called there. */
+    private inline fun <reified T> assertHoldsMentions(field: String, record: (List<RichTextFacet>?) -> T) {
+        val facets =
+            listOf(
+                RichTextFacet(RichTextFacet.ByteSlice(0, 9), listOf(FacetFeature.Mention(bob))),
+                RichTextFacet(RichTextFacet.ByteSlice(14, 26), listOf(placeMention(trail))),
+            )
+        val json = AtJson.encodeToJsonElement(record(facets)).jsonObject
+        assertEquals(2, json.getValue(field).jsonArray.size, "$field of ${json[$$"$type"]}")
+        assertEquals(record(facets), AtJson.decodeFromJsonElement<T>(json))
+        assertFalse(field in AtJson.encodeToJsonElement(record(null)).jsonObject)
+    }
+
+    @Test
+    fun `every text that takes mentions keeps them beside it`() {
+        val text = "@bob.test try Wiggly Woods"
+        val at = Instant.parse("2026-12-23T12:00:00Z")
+        val place = StrongRef(AtUri("at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kabc"), Cid("bafyreiaaa"))
+        assertHoldsMentions("descriptionFacets") {
+            ActivityRecord(
+                sport = Sport.RIDE,
+                startedAt = at,
+                elapsedTime = 60,
+                createdAt = at,
+                description = text,
+                descriptionFacets = it,
+            )
+        }
+        assertHoldsMentions("descriptionFacets") { ProfileRecord(description = text, descriptionFacets = it) }
+        assertHoldsMentions("facets") { PostRecord(text = text, facets = it, embed = PostEmbed.Quote(place), createdAt = at) }
+        assertHoldsMentions("noteFacets") { TrailReportRecord(segment = place, note = text, noteFacets = it, createdAt = at) }
+        assertHoldsMentions("noteFacets") { SiteReportRecord(site = place, note = text, noteFacets = it, createdAt = at) }
+    }
+
+    @Test
+    fun `a request for suggestions as clients before this sent it reads the same`() {
+        val subject = "at://did:plc:carol/${Nsid.FEED_ACTIVITY}/3kabc"
+        val params = AtJson.decodeFromString(GetMentionSuggestions.Params.serializer(), """{"subject":"$subject","q":"bo"}""")
+        assertEquals(GetMentionSuggestions.Params(subject = AtUri(subject), q = "bo"), params)
+        assertEquals("""{"subject":"$subject","q":"bo"}""", AtJson.encodeToString(GetMentionSuggestions.Params.serializer(), params))
     }
 
     @Test

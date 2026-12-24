@@ -202,7 +202,7 @@ class SiteViews(
         val served = (Sites.uri eq site) and SitePlace.servedTo(viewer) and knownKinds() and (Sites.kind inList REPORTED_KINDS)
         if (Sites.select(Sites.uri).where { served }.empty()) throw notFound()
         val page = siteReportPage(site, viewer, Paging.clamp(params.limit), params.cursor)
-        GetSiteReports.Output(siteReportViews(page.rows, clock.now().toEpochMilliseconds(), avatars, media), cursor = page.cursor)
+        GetSiteReports.Output(siteReportViews(page.rows, viewer, clock.now().toEpochMilliseconds(), avatars, media), cursor = page.cursor)
     }
 
     /**

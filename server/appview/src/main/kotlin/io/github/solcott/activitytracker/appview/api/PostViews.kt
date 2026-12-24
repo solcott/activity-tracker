@@ -61,11 +61,18 @@ internal fun JdbcTransaction.postViews(rows: List<ResultRow>, viewer: Did?, avat
     val authors = basicProfiles((rows + quoted.values).map { it[Posts.authorDid] }, avatars)
     val labels = labelViews(rows.associate { it[Posts.uri] to it[Posts.cid] })
     val counts = postCounts(rows.map { it[Posts.uri] }, viewer)
+    val mentions =
+        servedMentions(
+            (rows + quoted.values).associate {
+                it[Posts.uri] to WrittenText(it[Posts.authorDid], it[Posts.text].orEmpty(), it[Posts.facets])
+            },
+            viewer,
+        )
     return rows.mapNotNull { row ->
         val quotes = row[Posts.quotedUri]
         val embed =
             if (quotes != null) {
-                val shown = quoted[row[Posts.uri]]?.let { quotedView(it, authors, proposals) }
+                val shown = quoted[row[Posts.uri]]?.let { quotedView(it, authors, proposals, mentions[it[Posts.uri]]) }
                 PostEmbedView.Quote(shown ?: QuotedPost.Unavailable(AtUri(quotes)))
             } else {
                 proposals(row) ?: return@mapNotNull null
@@ -79,6 +86,7 @@ internal fun JdbcTransaction.postViews(rows: List<ResultRow>, viewer: Did?, avat
             createdAt = Instant.fromEpochMilliseconds(row[Posts.sortAt]),
             indexedAt = Instant.fromEpochMilliseconds(row[Posts.indexedAt]),
             text = row[Posts.text],
+            facets = mentions[row[Posts.uri]],
             visibility = row[Posts.visibility].takeIf { it != Visibility.PUBLIC },
             labels = labels[row[Posts.uri]],
             likeCount = counts.likes(row[Posts.uri]),

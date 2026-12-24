@@ -80,7 +80,7 @@ internal fun JdbcTransaction.upsertClubThread(space: SpaceUri, author: Did, rkey
         it[ClubThreads.rkey] = rkey
         it[title] = thread.title
         it[text] = thread.text?.ifEmpty { null }
-        it[facets] = thread.facets?.take(MAX_FACETS)?.ifEmpty { null }?.let { f -> AtJson.encodeToString(FACETS, f) }
+        it[facets] = storedFacets(thread.facets?.take(MAX_FACETS))
         it[images] = photos?.let { p -> AtJson.encodeToString(IMAGES, p) }
         it[embedKind] = embed?.let(::embedKindOf)
         it[embedUri] = embedUriOf(embed)?.take(MAX_URI_LENGTH)
@@ -226,6 +226,10 @@ internal const val EMBED_SITE = "site"
 internal const val EMBED_UNKNOWN = "unknown"
 
 internal val FACETS = ListSerializer(RichTextFacet.serializer())
+
+/** [facets] as a column of them holds them; null for none. */
+internal fun storedFacets(facets: List<RichTextFacet>?): String? = facets?.ifEmpty { null }?.let { AtJson.encodeToString(FACETS, it) }
+
 internal val IMAGES = ListSerializer(ActivityMedia.Image.serializer())
 
 private const val MAX_FACETS = 100

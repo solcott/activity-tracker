@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.api.mentionedIn
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.InboxSeen
+import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -21,9 +22,10 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.upsert
 
-// Whom each comment is for (graph/inbox-updates), written with the comment from its record alone, and how far an athlete has read them.
-// Nothing here decides who may read a comment or which reason holds: `api/Inbox.kt` does, on every read, so a follow accepted later, a
-// policy changed or a reply indexed before its parent needs nothing rewritten.
+// Whom each comment is for (graph/inbox-updates), written with it from its record alone, and how far an athlete has read them; the other
+// texts that mention someone are in `TextInboxIndex.kt`. Nothing here decides who may read one or which reason holds: `api/Inbox.kt` does,
+// on every read, so a follow
+// accepted later, a policy changed or a reply indexed before its parent needs nothing rewritten.
 
 /** Why a comment is for an account, as its record says it: at least one is true. */
 internal data class InboxReasons(val mentions: Boolean, val replies: Boolean, val own: Boolean)
@@ -87,6 +89,12 @@ internal fun JdbcTransaction.indexInboxItems(uri: String) {
         this[InboxItems.replies] = why.replies
         this[InboxItems.own] = why.own
     }
+}
+
+/** Deletes the posts [rows] picks and the Inbox rows their texts left. */
+internal fun JdbcTransaction.deletePosts(rows: Op<Boolean>) {
+    InboxItems.deleteWhere { InboxItems.uri inSubQuery Posts.select(Posts.uri).where { rows } }
+    Posts.deleteWhere { rows }
 }
 
 /** Deletes the comments [rows] picks and the Inbox rows they left: every place that deletes comments goes through it. */

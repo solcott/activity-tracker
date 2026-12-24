@@ -22,6 +22,12 @@
           },
           "waterTemp": { "type": "integer", "minimum": -20, "maximum": 400, "description": "The water temperature in tenths of a degree Celsius, on a surf or swim spot (sites/water-spots). The AppView ignores it on a crag or outside its range." },
           "note": { "type": "string", "maxLength": 3000, "maxGraphemes": 300 },
+          "noteFacets": {
+            "type": "array",
+            "maxLength": 20,
+            "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+            "description": "Who and what note mentions, by UTF-8 byte range (feed/mentions): a person as app.bsky.richtext.facet#mention, a place as app.activitytracker.richtext.facet#place. note reads complete without them. Absent when it mentions nothing."
+          },
           "images": {
             "type": "array",
             "maxLength": 4,

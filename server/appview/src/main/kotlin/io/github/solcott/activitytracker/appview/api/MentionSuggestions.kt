@@ -46,10 +46,12 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
- * What a comment's @ suggests ([GetMentionSuggestions], feed/mentions): people by [mentionRule], and places, on an activity or a post the
- * viewer may see. Nothing it answers speaks of a block between others ([audienceWithin]), or of a location kept from the viewer: a place is
- * on the activity, and distances are measured from it, only as its segments and visits are shown to them ([Place.usesVisibleTo]).
+ * What an @ suggests ([GetMentionSuggestions], feed/mentions): people by [mentionRule], and places, on an activity or a post the viewer may
+ * see, or with neither for a text that is about none. Nothing it answers speaks of a block between others ([audienceWithin]), or of a
+ * location kept from the viewer: a place is on the activity, and distances are measured from it, only as its segments and visits are shown
+ * to them ([Place.usesVisibleTo]).
  */
+@Suppress("TooManyFunctions") // The people, the places and what is said of each, one statement to a function.
 class MentionSuggestions(
     private val db: Database,
     private val avatars: AvatarUrls,
@@ -57,27 +59,51 @@ class MentionSuggestions(
     private val sites: SiteViews,
 ) {
     suspend fun suggest(viewer: Did, params: GetMentionSuggestions.Params): GetMentionSuggestions.Output {
-        val q = params.q.orEmpty().trim().take(GetMentionSuggestions.MAX_Q_LENGTH).lowercase()
+        val subject = params.subject
         // Clubs don't take mentions yet, so a thread is no subject here (feed/comments).
-        if (Subject.of(params.subject).let { it == null || it == Subject.THREAD }) throw notFound("Nothing to comment on")
+        if (subject != null && Subject.of(subject).let { it == null || it == Subject.THREAD }) throw notFound("Nothing to comment on")
+        val mentioned = params.mentioned.orEmpty()
+        if (mentioned.size > GetMentionSuggestions.MAX_MENTIONED) invalidRequest("At most ${GetMentionSuggestions.MAX_MENTIONED} accounts")
+        val q = params.q.orEmpty().trim().take(GetMentionSuggestions.MAX_Q_LENGTH).lowercase()
+        return when {
+            mentioned.isNotEmpty() -> {
+                val people = db.tx { mentionedAlready(subject?.let { requireInteractable(it, viewer) }, viewer, mentioned) }
+                GetMentionSuggestions.Output(people = people, places = emptyList())
+            }
+            // With no conversation and nothing typed there is nothing to go by.
+            subject == null && q.isEmpty() -> GetMentionSuggestions.Output(people = emptyList(), places = emptyList())
+            else -> found(q, subject, viewer)
+        }
+    }
+
+    /** Whom and what [q] finds, on [subject] or on nothing (null). */
+    private suspend fun found(q: String, subject: AtUri?, viewer: Did): GetMentionSuggestions.Output {
         val (people, covered) =
             db.tx {
-                val on = requireInteractable(params.subject, viewer)
-                people(on, viewer, q) to covered(on, viewer)
+                val on = subject?.let { requireInteractable(it, viewer) }
+                val partners = subject?.takeIf { on?.author == viewer.value }?.let { partnersOf(it, viewer) }.orEmpty()
+                people(on, partners, viewer, q) to (on?.let { covered(it, viewer) } ?: Covered(emptyList(), emptyList()))
             }
-        val found = if (q.length < PLACES_MIN_Q) emptyList() else search(q, viewer, covered.points)
-        return GetMentionSuggestions.Output(people = people, places = places(q, viewer, covered, found))
+        val byName = if (q.length < PLACES_MIN_Q) emptyList() else search(q, viewer, covered.points)
+        return GetMentionSuggestions.Output(people = people, places = places(q, viewer, covered, byName))
     }
 
     // ---------------------------------------------------------------- People
 
     /**
-     * Those to offer on [on]: with no [q], the conversation's who admit [viewer]'s mention; else the accounts it finds by prefix
-     * ([ActorPrefixMatch]), those who admit them first, then those who don't. Never the viewer, an account not shown to them
-     * ([accountShownTo], which a block either way decides too), or one whose handle can't be verified.
+     * Those to offer on [on], done together with [partners], or anywhere (null), when only what [q] finds is: with no [q], the
+     * conversation's who admit [viewer]'s mention; else the accounts it finds by prefix ([ActorPrefixMatch]), those who admit them first,
+     * then those who don't. Never the viewer, an account not shown to them ([accountShownTo], which a block either way decides too), or one
+     * whose handle can't be verified.
      */
-    private fun JdbcTransaction.people(on: Interactable, viewer: Did, q: String): List<GetMentionSuggestions.Person> {
-        val conversation = (listOf(on.author) + commenters(on, viewer)).filter { it != viewer.value }.distinct()
+    private fun JdbcTransaction.people(
+        on: Interactable?,
+        partners: List<String>,
+        viewer: Did,
+        q: String,
+    ): List<GetMentionSuggestions.Person> {
+        val conversation =
+            on?.let { listOf(it.author) + partners + commenters(it, viewer) }.orEmpty().filter { it != viewer.value }.distinct()
         val shown = accountShownTo(viewer, Actors.did) and (Actors.did neq viewer.value) and (Actors.handle neq Handle.INVALID.value)
         val dids =
             if (q.isEmpty()) {
@@ -90,23 +116,53 @@ class MentionSuggestions(
                 matching(q, shown and mentionableBy(viewer.value), viewer, conversation, MAX_ADMITTED) +
                     matching(q, shown and not(mentionableBy(viewer.value)), viewer, conversation, MAX_REFUSED)
             }
+        return persons(dids, on, viewer) { did ->
+            when (did) {
+                on?.author -> ROLE_AUTHOR
+                in partners -> ROLE_PARTNER
+                in conversation -> ROLE_COMMENTER
+                else -> null
+            }
+        }
+    }
+
+    /** [dids] as the list holds them, each with its [role] and what the policies and audiences on [on] say of it. */
+    private fun JdbcTransaction.persons(
+        dids: List<String>,
+        on: Interactable?,
+        viewer: Did,
+        role: (String) -> String? = { null },
+    ): List<GetMentionSuggestions.Person> {
         val profiles = basicProfiles(dids, avatars)
         val rule = mentionRule(writers = listOf(viewer.value), accounts = dids)
-        val withAuthor = acceptedBetween(listOf(on.author), dids)
+        val author = on?.author ?: viewer.value
+        val withAuthor = acceptedBetween(listOf(author), dids)
         return dids.mapNotNull { did ->
             GetMentionSuggestions.Person(
                 account = profiles[did] ?: return@mapNotNull null,
-                role =
-                    when (did) {
-                        on.author -> ROLE_AUTHOR
-                        in conversation -> ROLE_COMMENTER
-                        else -> null
-                    },
+                role = role(did),
                 refusedBy = rule.refusal(viewer.value, did),
-                within = audienceWithin(on.author, did, withAuthor),
+                within = audienceWithin(author, did, withAuthor),
             )
         }
     }
+
+    /**
+     * Those of [accounts], which a text on [on] (or on nothing) already mentions, that [viewer] is shown, in the order asked, with whose
+     * audience includes them. One who isn't shown is left out, whatever the reason, so the answer never tells of a block.
+     */
+    private fun JdbcTransaction.mentionedAlready(on: Interactable?, viewer: Did, accounts: List<Did>): List<GetMentionSuggestions.Person> {
+        val asked = accounts.map { it.value }.distinct()
+        val shown =
+            Actors.select(Actors.did)
+                .where { (Actors.did inList asked) and accountShownTo(viewer, Actors.did) and (Actors.did neq viewer.value) }
+                .mapTo(mutableSetOf()) { it[Actors.did] }
+        return persons(asked.filter { it in shown }, on, viewer)
+    }
+
+    /** Whom [viewer]'s own [activity] shows them it was done together with (feed/group-activities), the latest matched first. */
+    private fun JdbcTransaction.partnersOf(activity: AtUri, viewer: Did): List<String> =
+        partnersOf(listOf(activity.value), viewer, avatars)[activity.value].orEmpty().map { it.author.did.value }
 
     /** Whose comments on [on] [viewer] is listed ([commentsListedFor]), the latest to comment first. */
     private fun JdbcTransaction.commenters(on: Interactable, viewer: Did): List<String> {
@@ -335,6 +391,7 @@ class MentionSuggestions(
 
     private companion object {
         const val ROLE_AUTHOR = "author"
+        const val ROLE_PARTNER = "partner"
         const val ROLE_COMMENTER = "commenter"
 
         /** The most of each a list holds (the lexicon's 6 people and 4 places). */

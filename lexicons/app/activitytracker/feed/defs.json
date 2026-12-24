@@ -10,6 +10,12 @@
         "cid": { "type": "string", "format": "cid" },
         "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
         "record": { "type": "ref", "ref": "app.activitytracker.feed.activity" },
+        "descriptionFacets": {
+          "type": "array",
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+          "description": "The mentions in the record's description that are links for the viewer (feed/mentions), in order and apart from each other. Absent when there are none. A client draws these: inside record, descriptionFacets is served as stored to the activity's author alone and left out for anyone else."
+        },
         "visibility": {
           "type": "ref",
           "ref": "app.activitytracker.actor.defs#visibility",
@@ -764,6 +770,12 @@
         "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
         "conditions": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "Its known tags, in the order of feed.trailReport#conditions." },
         "note": { "type": "string" },
+        "noteFacets": {
+          "type": "array",
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+          "description": "The mentions in note that are links for the viewer (feed/mentions), in order and apart from each other. Absent when there are none."
+        },
         "images": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" } },
         "indexedAt": { "type": "string", "format": "datetime", "description": "When the AppView first indexed it, which dates it." },
         "current": { "type": "boolean", "description": "Indexed in the last 14 days." },
@@ -1295,6 +1307,12 @@
         "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
         "conditions": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "Its known tags, in the order of #siteCondition." },
         "note": { "type": "string" },
+        "noteFacets": {
+          "type": "array",
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+          "description": "The mentions in note that are links for the viewer (feed/mentions), in order and apart from each other. Absent when there are none."
+        },
         "images": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" } },
         "waterTemp": {
           "type": "integer",
@@ -1453,6 +1471,12 @@
         "cid": { "type": "string", "format": "cid" },
         "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
         "text": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000 },
+        "facets": {
+          "type": "array",
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+          "description": "The mentions in text that are links for the viewer (feed/mentions), in order and apart from each other. Absent when there are none."
+        },
         "visibility": {
           "type": "string",
           "knownValues": ["public", "followers", "mutuals"],
@@ -1562,6 +1586,12 @@
         "cid": { "type": "string", "format": "cid" },
         "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
         "text": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000 },
+        "facets": {
+          "type": "array",
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+          "description": "The mentions in text that are links for the viewer (feed/mentions), in order and apart from each other. Absent when there are none."
+        },
         "visibility": {
           "type": "string",
           "knownValues": ["public", "followers", "mutuals"],

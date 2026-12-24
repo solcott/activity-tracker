@@ -252,6 +252,7 @@ object DetailCategory {
             "subSport",
             "title",
             "description",
+            "descriptionFacets",
             "elapsedTime",
             "movingTime",
             "distance",

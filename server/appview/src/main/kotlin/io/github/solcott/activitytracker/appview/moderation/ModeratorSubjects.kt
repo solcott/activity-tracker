@@ -135,6 +135,7 @@ class ModeratorSubjects(
 
 /**
  * This view less what depends only on who's looking without being private: their own like, and the counts, which take in likes and comments
- * only some viewers may see without showing any of them.
+ * only some viewers may see without showing any of them; and which names in its description, whose words everyone reads, are links for them
+ * (feed/mentions).
  */
-private fun ActivityView.sansViewer() = copy(viewer = null, likeCount = 0, commentCount = 0)
+private fun ActivityView.sansViewer() = copy(viewer = null, likeCount = 0, commentCount = 0, descriptionFacets = null)

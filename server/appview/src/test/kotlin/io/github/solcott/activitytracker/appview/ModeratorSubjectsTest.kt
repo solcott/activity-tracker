@@ -255,6 +255,24 @@ class ModeratorSubjectsTest : ModerationTestBase() {
     }
 
     @Test
+    fun aMentionInAPublicDescriptionNeedsNoReportAndIsntServedAsWritten() = testApplication {
+        startModerated()
+        // Only signed-out readers are kept from the link, so the views differ by it alone.
+        commit(bob, Nsid.ACTOR_PROFILE, "self", """{"displayName":"b","hideWhenSignedOut":true}""")
+        val mention = """{"${'$'}type":"app.bsky.richtext.facet#mention","did":"$bob"}"""
+        commit(
+            bob,
+            Nsid.FEED_ACTIVITY,
+            "3kp",
+            """{"sport":"run","startedAt":"2026-10-02T07:00:00Z","elapsedTime":1800,"createdAt":"2026-10-02T07:31:00Z",""" +
+                """"description":"@bob.test ran","descriptionFacets":[{"index":{"byteStart":0,"byteEnd":9},"features":[$mention]}]}""",
+        )
+        val output = AtJson.decodeFromString(GetSubject.method.output, client.subject(activityUri(bob, "3kp")).bodyAsText())
+        assertEquals(1, output.activity!!.descriptionFacets?.size)
+        assertEquals(null, output.activity!!.record.descriptionFacets, "the moderator isn't its author")
+    }
+
+    @Test
     fun aPublicActivityWithOnlyMeDetailsNeedsAReport() = testApplication {
         startModerated()
         profile(bob)

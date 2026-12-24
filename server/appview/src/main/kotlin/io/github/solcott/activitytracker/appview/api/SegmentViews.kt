@@ -426,7 +426,7 @@ class SegmentViews(
                 .limit(limit)
                 .toList()
         GetTrailReports.Output(
-            trailReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media, stewards),
+            trailReportViews(rows, viewer, clock.now().toEpochMilliseconds(), avatars, media, stewards),
             cursor = nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri]) },
         )
     }
