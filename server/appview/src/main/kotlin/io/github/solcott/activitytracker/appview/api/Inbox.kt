@@ -7,10 +7,12 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.InboxSeen
+import io.github.solcott.activitytracker.appview.db.InboxSource
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
@@ -20,10 +22,12 @@ import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.Paging
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -38,6 +42,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringLiteral
@@ -49,18 +54,20 @@ import org.jetbrains.exposed.v1.jdbc.select
 
 /**
  * The comments, replies and mentions an athlete's Inbox lists, and how many are new (graph/inbox-updates). [InboxItems] says whom a comment
- * is for; whether they may read it, and why it's theirs, is [Listing]'s to say on every read, in SQL, so the list, its pages and the count
- * can't disagree, and nothing left out leaves a gap. Only ever about the athlete who asks.
+ * or another text is for; whether they may read it, and why it's theirs, is [Listing]'s to say on every read, so the list, its pages and
+ * the count can't disagree, and nothing left out leaves a gap. Texts other than comments are listed and counted only for a client whose
+ * features say it can show them ([ClientFeatures.TEXT_MENTIONS]). Only ever about the athlete who asks.
  */
 class Inbox(private val db: Database, private val avatars: AvatarUrls, private val clock: Clock = Clock.System) {
     /**
      * Newest first, a keyset on (sort_at, uri). A page may come back short with a cursor, but only past the most [LOOKED_AT] items in a row
      * that could be the viewer's, most of which they may not read.
      */
-    suspend fun list(viewer: Did, params: ListNotifications.Params): ListNotifications.Output = db.tx {
+    suspend fun list(viewer: Did, params: ListNotifications.Params, features: Set<String>): ListNotifications.Output = db.tx {
         val pageSize = Paging.clamp(params.limit)
-        val found = Listing(this, viewer).newest(keysetBefore(InboxItems.sortAt, InboxItems.uri, params.cursor), pageSize)
-        val rows = found.items.map { it.row }
+        val listing = Listing(this, viewer, withTexts = ClientFeatures.TEXT_MENTIONS in features)
+        val found = listing.newest(keysetBefore(InboxItems.sortAt, InboxItems.uri, params.cursor), pageSize)
+        val rows = found.items.filterIsInstance<Listed.Comment>().map { it.row }
         val seen = seenBy(viewer, params.seenAt)
         val comments =
             rows
@@ -69,18 +76,34 @@ class Inbox(private val db: Database, private val avatars: AvatarUrls, private v
                 .flatMap { (subject, held) -> commentViews(held, subject, viewer, athlete = null, avatars) }
                 .associateBy { it.uri.value }
         val subjects = subjects(rows, viewer)
+        val texts = listedTexts(found.items.filterIsInstance<Listed.Text>().map { it.held }, viewer, avatars)
         ListNotifications.Output(
             items =
                 found.items.map { item ->
-                    NotificationItem(
-                        reason = item.reason,
-                        comment = comments.getValue(item.row[Comments.uri]),
-                        subject = subjects.getValue(item.row[Comments.subjectUri]),
-                        at = Instant.fromEpochMilliseconds(item.sortAt),
-                        isNew = true.takeIf { item.sortAt > seen },
-                    )
+                    val at = Instant.fromEpochMilliseconds(item.sortAt)
+                    val isNew = true.takeIf { item.sortAt > seen }
+                    when (item) {
+                        is Listed.Comment ->
+                            NotificationItem(
+                                reason = item.reason,
+                                comment = comments.getValue(item.uri),
+                                subject = subjects.getValue(item.row[Comments.subjectUri]),
+                                at = at,
+                                isNew = isNew,
+                            )
+                        is Listed.Text -> {
+                            val text = texts.getValue(item.uri)
+                            NotificationItem(
+                                reason = NotificationReason.MENTION,
+                                text = text.text,
+                                subject = text.subject,
+                                at = at,
+                                isNew = isNew,
+                            )
+                        }
+                    }
                 },
-            cursor = nextCursor(found.items, pageSize) { cursorOf(it.sortAt, it.row[Comments.uri]) } ?: found.lookedTo,
+            cursor = nextCursor(found.items, pageSize) { cursorOf(it.sortAt, it.uri) } ?: found.lookedTo,
             seenAt = Instant.fromEpochMilliseconds(seen),
         )
     }
@@ -89,8 +112,8 @@ class Inbox(private val db: Database, private val avatars: AvatarUrls, private v
      * How many of [list]'s items are new, counted no further than it takes to say there are more than the most served, and among no more
      * than the most [LOOKED_AT] of the newest that could be the viewer's.
      */
-    suspend fun count(viewer: Did, params: GetUnreadCount.Params): GetUnreadCount.Output = db.tx {
-        val listing = Listing(this, viewer)
+    suspend fun count(viewer: Did, params: GetUnreadCount.Params, features: Set<String>): GetUnreadCount.Output = db.tx {
+        val listing = Listing(this, viewer, withTexts = ClientFeatures.TEXT_MENTIONS in features)
         val new = listing.newest(InboxItems.sortAt greater seenBy(viewer, params.seenAt), limit = MOST_COUNTED + 1).items.size
         GetUnreadCount.Output(
             count = new.coerceAtMost(MOST_COUNTED),
@@ -114,9 +137,7 @@ class Inbox(private val db: Database, private val avatars: AvatarUrls, private v
         val activities =
             uris[Subject.ACTIVITY]
                 ?.let { on ->
-                    Activities.select(Activities.uri, Activities.authorDid, Activities.sport, Activities.subSport, Activities.record)
-                        .where { Activities.uri inList on }
-                        .toList()
+                    Activities.select(ActivityNamed + Activities.uri).where { Activities.uri inList on }.toList()
                 }
                 .orEmpty()
         val posts =
@@ -124,14 +145,7 @@ class Inbox(private val db: Database, private val avatars: AvatarUrls, private v
         val authors = basicProfiles(activities.map { it[Activities.authorDid] } + posts.map { it[Posts.authorDid] }, avatars)
         fun author(did: String) = authors[did] ?: unknownProfile(did)
         return activities.associate { row ->
-            row[Activities.uri] to
-                NotificationSubject.Activity(
-                    uri = AtUri(row[Activities.uri]),
-                    author = author(row[Activities.authorDid]),
-                    sport = row[Activities.sport],
-                    title = AtJson.decodeFromString(ActivityRecord.serializer(), row[Activities.record]).title?.ifBlank { null },
-                    subSport = row[Activities.subSport],
-                )
+            row[Activities.uri] to activitySubject(row, author(row[Activities.authorDid]))
         } +
             posts.associate {
                 it[Posts.uri] to NotificationSubject.Post(uri = AtUri(it[Posts.uri]), author = author(it[Posts.authorDid]))
@@ -170,6 +184,19 @@ class Inbox(private val db: Database, private val avatars: AvatarUrls, private v
     }
 }
 
+/** What [activitySubject] reads of an activity, besides its URI. */
+internal val ActivityNamed: List<Column<*>> = listOf(Activities.authorDid, Activities.sport, Activities.subSport, Activities.record)
+
+/** The activity [row] ([ActivityNamed]) by [author], naming no more than an Inbox row shows. */
+internal fun activitySubject(row: ResultRow, author: ProfileViewBasic) =
+    NotificationSubject.Activity(
+        uri = AtUri(row[Activities.uri]),
+        author = author,
+        sport = row[Activities.sport],
+        title = AtJson.decodeFromString(ActivityRecord.serializer(), row[Activities.record]).title?.ifBlank { null },
+        subSport = row[Activities.subSport],
+    )
+
 /** Which kind of subject a row of [Listing] is on. */
 private fun kindOf(row: ResultRow): Subject =
     when {
@@ -188,22 +215,43 @@ private val Parents = Comments.alias("parents")
  */
 private val LOOKED_AT = listOf(300, 2_000)
 
-/** A listed item: its comment's [row] with its subject's, its place, and why it's listed ([NotificationReason]). */
-private class Listed(val row: ResultRow, val sortAt: Long, val reason: String)
+/** A listed item: the record it's about and its place. */
+private sealed interface Listed {
+    val uri: String
+    val sortAt: Long
+
+    /** A comment's [row] with its subject's, and why it's listed ([NotificationReason]). */
+    class Comment(val row: ResultRow, override val sortAt: Long, val reason: String) : Listed {
+        override val uri: String = row[Comments.uri]
+    }
+
+    /** Another text that mentions the viewer. */
+    class Text(val held: HeldText, override val sortAt: Long) : Listed {
+        override val uri: String
+            get() = held.uri
+    }
+
+    companion object {
+        /** The Inbox's order: newest first, then by address as the keyset breaks ties. */
+        val order: Comparator<Listed> = compareByDescending<Listed> { it.sortAt }.thenByDescending { it.uri }
+    }
+}
 
 /** The items found, newest first, and the cursor of the last candidate judged when there are too few and more are left to judge. */
 private class Found(val items: List<Listed>, val lookedTo: String?)
 
 /**
- * What [viewer]'s Inbox lists of the rows that are theirs: a comment they are shown where it was written, by the rules its own page uses
+ * What [viewer]'s Inbox lists of the rows that are theirs. A text other than a comment, only [withTexts], while they may read it on its own
+ * page ([readableTexts]) and their policy admits its mention. A comment they are shown where it was written, by the rules its own page uses
  * ([commentsVisibleTo] on a subject they may see), that its subject's athlete hasn't hidden ([hiddenByAthlete], for anyone), and for a
  * reason that holds now. The first that does is the one served: a mention their policy admits, an answer to a comment of theirs, a comment
  * on an activity or a post of theirs.
  *
  * The candidates come first, by what [InboxItems] alone says, so that a mention the policy refuses costs an index entry and no joins.
  */
-private class Listing(private val transaction: JdbcTransaction, private val viewer: Did) {
+private class Listing(private val transaction: JdbcTransaction, private val viewer: Did, private val withTexts: Boolean) {
     private val admittedMention = (InboxItems.mentions eq true) and transaction.admitsMentionBy(viewer)
+    private val kinds = if (withTexts) Op.TRUE else InboxItems.textKind eq InboxSource.COMMENT.token
 
     private val mentions = Case().When(admittedMention, booleanLiteral(true)).Else(booleanLiteral(false)).alias("mentions_now")
 
@@ -239,7 +287,9 @@ private class Listing(private val transaction: JdbcTransaction, private val view
         var items = emptyList<Listed>()
         var last: ResultRow? = null
         for (most in LOOKED_AT) {
-            items = judged(within, most, limit)
+            val comments = judged(within, most, limit)
+            val texts = if (withTexts) judgedTexts(within, most, until = comments.getOrNull(limit - 1)) else emptyList()
+            items = if (texts.isEmpty()) comments else (comments + texts).sortedWith(Listed.order).take(limit)
             last = if (items.size < limit) lastOf(within, most) else null
             if (last == null) break
         }
@@ -248,10 +298,11 @@ private class Listing(private val transaction: JdbcTransaction, private val view
 
     /** The [most] newest rows of the viewer's that [within] picks and that could be listed. */
     private fun candidates(within: Op<Boolean>, most: Int): Query =
-        InboxItems.select(InboxItems.uri, InboxItems.sortAt, InboxItems.replies, InboxItems.own, mentions)
+        InboxItems.select(InboxItems.uri, InboxItems.sortAt, InboxItems.textKind, InboxItems.replies, InboxItems.own, mentions)
             .where {
                 (InboxItems.did eq viewer.value) and
                     within and
+                    kinds and
                     ((InboxItems.replies eq true) or (InboxItems.own eq true) or admittedMention)
             }
             .orderBy(InboxItems.sortAt to SortOrder.DESC, InboxItems.uri to SortOrder.DESC)
@@ -261,9 +312,27 @@ private class Listing(private val transaction: JdbcTransaction, private val view
     private fun lastOf(within: Op<Boolean>, most: Int): ResultRow? = candidates(within, most).offset(most - 1L).firstOrNull()
 
     /**
-     * The newest [limit] of [most] candidates that are listed, each with its comment, its subject of whichever kind and its thread's root.
+     * The texts other than comments that are listed among the same [most] candidates [judged] reads, down to [until], past which none can
+     * be on the page. Nothing more is asked when there are none, as in most Inboxes.
      */
-    private fun judged(within: Op<Boolean>, most: Int, limit: Int): List<Listed> {
+    private fun judgedTexts(within: Op<Boolean>, most: Int, until: Listed?): List<Listed.Text> {
+        val from = candidates(within, most).alias("candidates")
+        val texts =
+            from
+                .select(from[InboxItems.uri], from[InboxItems.textKind], from[InboxItems.sortAt])
+                .where { from[InboxItems.textKind] neq InboxSource.COMMENT.token }
+                .mapNotNull { row ->
+                    InboxSource.entries
+                        .firstOrNull { it.token == row[from[InboxItems.textKind]] }
+                        ?.let { Listed.Text(HeldText(row[from[InboxItems.uri]], it), row[from[InboxItems.sortAt]]) }
+                }
+                .filter { until == null || Listed.order.compare(it, until) < 0 }
+        val readable = transaction.readableTexts(texts.map { it.held }, viewer)
+        return texts.filter { it.uri in readable }
+    }
+
+    /** The newest [limit] of [most] candidates that are listed comments, each with its subject of whichever kind and its thread's root. */
+    private fun judged(within: Op<Boolean>, most: Int, limit: Int): List<Listed.Comment> {
         val from = candidates(within, most).alias("candidates")
         val mentioned = from[mentions]
         val offClubs = ClubThreads.uri.isNull()
@@ -297,12 +366,12 @@ private class Listing(private val transaction: JdbcTransaction, private val view
                         row[answers] -> NotificationReason.REPLY
                         else -> NotificationReason.COMMENT
                     }
-                Listed(row, row[from[InboxItems.sortAt]], reason)
+                Listed.Comment(row, row[from[InboxItems.sortAt]], reason)
             }
     }
 }
 
-/** Comments whose writer [viewer]'s mention policy admits: [MentionRule] for one account, over [InboxItems]' writers, blocks left out. */
+/** Texts whose writer [viewer]'s mention policy admits: [MentionRule] for one account, over [InboxItems]' writers, blocks left out. */
 private fun JdbcTransaction.admitsMentionBy(viewer: Did): Op<Boolean> {
     val follows = InboxItems.writerDid inSubQuery effectiveFollowersOf(viewer.value)
     return when (mentionPolicyOf(viewer.value)) {

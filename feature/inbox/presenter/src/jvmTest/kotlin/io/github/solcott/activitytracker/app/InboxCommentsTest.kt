@@ -7,19 +7,26 @@ import androidx.compose.runtime.withCompositionLocals
 import app.cash.turbine.ReceiveTurbine
 import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
+import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
+import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.inbox.InboxEvent
 import io.github.solcott.activitytracker.app.inbox.InboxPresenter
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.inbox.InboxState
+import io.github.solcott.activitytracker.app.post.PostPageScreen
+import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.segment.SiteReportsScreen
+import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CommentView
+import io.github.solcott.activitytracker.lexicon.app.MentioningText
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
@@ -85,7 +92,7 @@ class InboxCommentsTest {
         it.comments.items.size == size && it.comments.refresh is LoadStatus.Idle && it.requests.hasLoaded && !it.requests.isLoading
     }
 
-    private fun InboxState.newOnes() = comments.items.filter { it.isNew == true }.map { it.comment.text }
+    private fun InboxState.newOnes() = comments.items.filter { it.isNew == true }.map { it.comment?.text }
 
     /** How far the record in Alice's `self` space says she has read, once what's queued is sent. */
     private suspend fun recorded(): List<String?> {
@@ -236,9 +243,46 @@ class InboxCommentsTest {
         inbox {
             val listed = awaitListed()
             listed.eventSink(InboxEvent.OpenComment(listed.comments.items[0]))
-            assertEquals(CommentsScreen(ride.value, comment = item(0).comment.uri.value), navigator.awaitNextScreen())
+            assertEquals(CommentsScreen(ride.value, comment = item(0).comment?.uri?.value), navigator.awaitNextScreen())
             listed.eventSink(InboxEvent.OpenComment(listed.comments.items[1]))
-            assertEquals(ClubThreadScreen("did:plc:club", thread.value, comment = item(1).comment.uri.value), navigator.awaitNextScreen())
+            assertEquals(ClubThreadScreen("did:plc:club", thread.value, comment = item(1).comment?.uri?.value), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aTextOpensThePageItIsOn() = runTest {
+        val post = AtUri("at://did:plc:carol/${Nsid.FEED_POST}/3kp")
+        val report = AtUri("at://did:plc:carol/${Nsid.FEED_TRAIL_REPORT}/3kr")
+        val woods = AtUri("at://did:plc:importer/${Nsid.FEED_SEGMENT}/woods")
+        val crag = AtUri("at://did:plc:importer/${Nsid.FEED_SITE}/flank")
+        val leads =
+            listOf(
+                NotificationSubject.Activity(ride, author = carol, sport = Sport.RIDE) to ActivityDetailScreen(ride.value),
+                NotificationSubject.Post(post, author = carol) to PostPageScreen(post.value),
+                NotificationSubject.Profile(carol) to ProfileScreen("did:plc:carol"),
+                NotificationSubject.Report(report, place = woods, placeName = "Wiggly Woods") to
+                    TrailReportsScreen(woods.value, "Wiggly Woods", report = report.value),
+                NotificationSubject.Report(
+                    AtUri("at://did:plc:carol/${Nsid.FEED_SITE_REPORT}/3ks"),
+                    place = crag,
+                    placeName = "Left Flank",
+                ) to SiteReportsScreen(crag.value, "Left Flank", report = "at://did:plc:carol/${Nsid.FEED_SITE_REPORT}/3ks"),
+            )
+        fixture.inboxServed = leads.mapIndexed { n, (subject, _) ->
+            NotificationItem(
+                NotificationReason.MENTION,
+                subject = subject,
+                at = noon - n.minutes,
+                text = MentioningText(carol, text = "Out with @alice.test"),
+            )
+        }
+        inbox {
+            val listed = awaitListed()
+            leads.forEachIndexed { n, (_, page) ->
+                listed.eventSink(InboxEvent.OpenComment(listed.comments.items[n]))
+                assertEquals<Screen>(page, navigator.awaitNextScreen())
+            }
             cancelAndIgnoreRemainingEvents()
         }
     }

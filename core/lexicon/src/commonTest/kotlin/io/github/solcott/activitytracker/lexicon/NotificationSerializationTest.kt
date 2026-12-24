@@ -1,14 +1,18 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
+import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.SeenRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -47,6 +51,40 @@ class NotificationSerializationTest {
         val discussion =
             item("reply", """{"${'$'}type":"$defs#discussionSubject","uri":"at://did:plc:dan/t/1","club":"did:plc:c","clubName":"LPR"}""")
         assertEquals("LPR", assertIs<NotificationSubject.Discussion>(discussion.subject).clubName)
+    }
+
+    @Test
+    fun readsATextThatMentions() {
+        val defs = Nsid.NOTIFICATION_LIST_NOTIFICATIONS
+        val erin = """{"did":"did:plc:erin","handle":"erin.test"}"""
+        fun item(subject: String) =
+            AtJson.decodeFromString(
+                NotificationItem.serializer(),
+                """{"reason":"mention","at":"2026-12-23T09:20:00Z","subject":$subject,"text":{"author":$erin,"text":"@alice.test hi"}}""",
+            )
+        val report =
+            item("""{"${'$'}type":"$defs#reportSubject","uri":"at://did:plc:erin/r/1","place":"at://did:plc:x/s/1","placeName":"Wiggly"}""")
+        assertNull(report.comment)
+        assertEquals("@alice.test hi", report.text?.text)
+        assertEquals("Wiggly", assertIs<NotificationSubject.Report>(report.subject).placeName)
+        val bio = item("""{"${'$'}type":"$defs#profileSubject","account":$erin}""")
+        assertEquals("erin.test", assertIs<NotificationSubject.Profile>(bio.subject).account.handle.value)
+    }
+
+    /** `listNotifications#item` as clients released before texts were listed read it: a comment on every one. */
+    @Serializable
+    private data class ItemBeforeTexts(val reason: String, val comment: CommentView, val subject: NotificationSubject, val at: Instant)
+
+    @Test
+    fun aPageOfCommentsReadsAsItDidBeforeTextsWereListed() {
+        val author = """"author":{"did":"did:plc:dan","handle":"dan.test"}"""
+        val type = "${Nsid.NOTIFICATION_LIST_NOTIFICATIONS}#postSubject"
+        val item = item("mention", """{"${'$'}type":"$type","uri":"at://did:plc:dan/p/1",$author}""")
+        val served = AtJson.encodeToString(NotificationItem.serializer(), item)
+        val read = AtJson.decodeFromString(ItemBeforeTexts.serializer(), served)
+        assertEquals(item.comment, read.comment)
+        assertEquals(item.subject, read.subject)
+        assertFalse("\"text\":{" in served)
     }
 
     @Test

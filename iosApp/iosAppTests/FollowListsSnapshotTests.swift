@@ -15,7 +15,7 @@ struct FollowListsSnapshotTests {
     nonisolated private static let inboxSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let inboxVariants = [
         "invitesOnly", "nothingWaiting", "invitesFailed", "needsSignIn", "clubNeedsSignIn", "answering", "clubAnswerFailed",
-        "clubReportsFailed", "onlyNew", "folded", "commentsFailed", "olderSession",
+        "clubReportsFailed", "onlyNew", "folded", "commentsFailed", "olderSession", "texts",
     ]
 
     @Test(arguments: listSamples + listVariants)

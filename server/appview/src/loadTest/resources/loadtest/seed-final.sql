@@ -18,6 +18,24 @@ SELECT '{{INBOX_UNREADABLE}}', c.uri, c.author_did, c.indexed_at, TRUE
 FROM comments c JOIN activities a ON a.uri = c.subject_uri
 WHERE a.visibility <> 'public' AND c.author_did <> '{{INBOX_UNREADABLE}}' ORDER BY random() LIMIT 50000
 ON CONFLICT DO NOTHING;
+-- Comments and other texts in one Inbox, each half of it: descriptions at every tier that name the athlete, and every post.
+UPDATE actors SET mention_policy = 'public' WHERE did = '{{INBOX_TEXTS}}';
+INSERT INTO inbox_items (did, uri, writer_did, sort_at, mentions)
+SELECT '{{INBOX_TEXTS}}', uri, author_did, indexed_at, TRUE FROM comments WHERE author_did <> '{{INBOX_TEXTS}}' ORDER BY random() LIMIT 25000
+ON CONFLICT DO NOTHING;
+INSERT INTO inbox_items (did, uri, text_kind, writer_did, sort_at, mentions)
+SELECT '{{INBOX_TEXTS}}', uri, 'post', author_did, indexed_at, TRUE FROM posts WHERE author_did <> '{{INBOX_TEXTS}}' LIMIT 5000
+ON CONFLICT DO NOTHING;
+INSERT INTO inbox_items (did, uri, text_kind, writer_did, sort_at, mentions)
+SELECT '{{INBOX_TEXTS}}', uri, 'activity', author_did, indexed_at, TRUE
+FROM activities WHERE author_did <> '{{INBOX_TEXTS}}' ORDER BY random() LIMIT 25000 - (
+    SELECT count(*) FROM inbox_items WHERE did = '{{INBOX_TEXTS}}' AND text_kind = 'post')
+ON CONFLICT DO NOTHING;
+UPDATE activities a
+SET record = (a.record::jsonb || jsonb_build_object('description', '@someone came along', 'descriptionFacets', jsonb_build_array(
+    jsonb_build_object('index', jsonb_build_object('byteStart', 0, 'byteEnd', 8), 'features', jsonb_build_array(
+        jsonb_build_object('$type', 'app.bsky.richtext.facet#mention', 'did', '{{INBOX_TEXTS}}'))))))::text
+FROM inbox_items i WHERE i.did = '{{INBOX_TEXTS}}' AND i.text_kind = 'activity' AND i.uri = a.uri;
 
 -- step: cleanup
 DROP TABLE IF EXISTS lt_f, lt_fr, lt_fc, lt_share, lt_roots, lt_seg, lt_segn, lt_eff_act, lt_eff, lt_act;

@@ -44,12 +44,24 @@ struct InviteListsTextTests {
         #expect(state.listedComments.map { $0.isNew == true } == [true, true, false, false])
         let first = try #require(state.listedComments.first)
         #expect(InboxTexts.shared.opens(item: first))
-        let words = MentionedText.attributed(InboxTexts.shared.words(item: first), links: false)
+        let words = MentionedText.attributed(InboxTexts.shared.words(item: first, viewer: state.viewer), links: false)
         #expect(words.runs.contains { $0.foregroundColor == .accentColor })
         let onlyNew = try #require(Samples.inboxVariants["onlyNew"])
         #expect(read(onlyNew.lead.spoken) == "100+ new")
         let older = try #require(Samples.inboxVariants["olderSession"])
         #expect(!older.listsComments && older.notice != nil)
+    }
+
+    /// Where each text naming the viewer is, under its words (graph/inbox-updates).
+    @Test func aMentionInATextSaysWhereItIs() throws {
+        let state = try #require(Samples.inboxVariants["texts"])
+        let lines = state.listedComments.map {
+            read(InboxTexts.shared.line(item: $0, viewer: state.viewer, now: Samples.clock.now, zone: Samples.clock.kotlinZone))
+        }
+        for place in ["In Carol's Tuesday lap", "In Dave's post", "In a report on Wiggly Woods"] {
+            #expect(lines.contains { $0?.hasPrefix(place) == true }, "\(place) in \(lines)")
+        }
+        #expect(state.listedComments.allSatisfy { InboxTexts.shared.opens(item: $0) })
     }
 
     @Test func aLongSectionFoldsToThree() {

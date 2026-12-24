@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.CommentView
+import io.github.solcott.activitytracker.lexicon.app.MentioningText
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
@@ -28,6 +29,8 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -121,6 +124,56 @@ object InboxSamples {
             ),
             said(NotificationReason.COMMENT, fakeComment("3ki3", fakeProfileBasic(Fixed.CAROL), "Brutal climb up the ridge."), mine),
             said(NotificationReason.REPLY, fakeComment("3ki4", fakeProfileBasic(Fixed.BOB), "Eight works for me."), discussion),
+        )
+    }
+
+    /** [text], which names Alice, by [author], placed [ago]. */
+    private fun mentioned(author: Did, text: String, on: NotificationSubject, ago: Duration, isNew: Boolean = false): NotificationItem {
+        val start = text.indexOf(MENTION)
+        val written = MentionText(text).withMention(start, start + MENTION.length, MENTION, target = Fixed.ALICE.value)
+        return NotificationItem(
+            NotificationReason.MENTION,
+            subject = on,
+            at = Fixed.NOW - ago,
+            isNew = true.takeIf { isNew },
+            text = MentioningText(fakeProfileBasic(author), text = text, facets = written.facets()),
+        )
+    }
+
+    /**
+     * The texts besides comments that name Alice: the description of Carol's lap, new; Dave's post; Bob's report on Wiggly Woods, whose
+     * words start before her name; and Carol's bio.
+     */
+    val texts: ImmutableList<NotificationItem> = run {
+        val lap =
+            NotificationSubject.Activity(
+                Fixed.uri(Fixed.CAROL, Nsid.FEED_ACTIVITY, "3klap"),
+                author = fakeProfileBasic(Fixed.CAROL),
+                sport = Sport.RIDE,
+                title = "Tuesday lap",
+            )
+        val post = NotificationSubject.Post(Fixed.uri(People.DAVE, Nsid.FEED_POST, "3kpost"), author = fakeProfileBasic(People.DAVE))
+        val report =
+            NotificationSubject.Report(
+                Fixed.uri(Fixed.BOB, Nsid.FEED_TRAIL_REPORT, "3kreport"),
+                place = Fixed.uri(Fixed.CAROL, Nsid.FEED_SEGMENT, "3kwiggly"),
+                placeName = "Wiggly Woods",
+            )
+        persistentListOf(
+            mentioned(Fixed.CAROL, "Three laps with $MENTION before the storm rolled in.", lap, 40.minutes, isNew = true),
+            mentioned(People.DAVE, "$MENTION is why I own a gravel bike now.", post, 5.hours),
+            mentioned(
+                Fixed.BOB,
+                "Big tree down just past the second bridge, easy to walk round. Thanks $MENTION for clearing the other one last week.",
+                report,
+                26.hours,
+            ),
+            mentioned(
+                Fixed.CAROL,
+                "Rides with $MENTION, mostly uphill.",
+                NotificationSubject.Profile(fakeProfileBasic(Fixed.CAROL)),
+                9.days,
+            ),
         )
     }
 
@@ -241,6 +294,15 @@ object InboxSamples {
                             comments = PagedStates.loadingMore(comments, seenAt),
                         )
                         .copy(new = 100, moreNew = true, viewer = Fixed.ALICE),
+                // Named in a description, a post, a report and a bio, as well as in a comment.
+                "texts" to
+                    sections(
+                            ContentStates.loaded(InboxRequests()),
+                            ContentStates.loaded(InboxInvites()),
+                            ContentStates.loaded(InboxClubInvites()),
+                            comments = PagedStates.end(texts + comments.take(1), seenAt),
+                        )
+                        .copy(new = 2, viewer = Fixed.ALICE),
                 "folded" to loaded.copy(requests = ContentStates.loaded(manyRequests)),
                 "commentsFailed" to loaded.copy(comments = PagedStates.failed(), new = 0),
                 // Signed in before the Inbox listed comments: the rest as ever, and why there's no more once at the top.

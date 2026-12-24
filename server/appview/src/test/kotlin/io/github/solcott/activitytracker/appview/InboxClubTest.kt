@@ -57,7 +57,7 @@ class InboxClubTest : ClubDiscussionFixture() {
         application { appView(config, db, verifier, clock = clock) }
         val item = client.inbox(bob).single()
         assertEquals("reply", item.reason)
-        assertEquals(DAVE, item.comment.author.did.value)
+        assertEquals(DAVE, item.comment!!.author.did.value)
         val on = assertIs<NotificationSubject.Discussion>(item.subject)
         assertEquals(listOf(t1, CLUB, "Lone Peak Riders", "Thread 3t1"), listOf(on.uri.value, on.club.value, on.clubName, on.title))
         assertEquals(emptyList(), client.inbox(alice), "the club's own count covers comments on a discussion they started")

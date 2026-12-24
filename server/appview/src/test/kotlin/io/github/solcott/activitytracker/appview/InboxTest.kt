@@ -91,11 +91,11 @@ class InboxTest : InboxTestBase() {
                     writers.filter { r.admits(it, alice) }
                 }
             }
-            assertEquals(rule.toSet(), inbox(alice).items.map { it.comment.author.did.value }.toSet(), "$policy")
+            assertEquals(rule.toSet(), inbox(alice).items.map { it.comment!!.author.did.value }.toSet(), "$policy")
         }
         profile(alice)
         organization(alice)
-        assertEquals(writers.toSet(), inbox(alice).items.map { it.comment.author.did.value }.toSet(), "an organization admits everyone")
+        assertEquals(writers.toSet(), inbox(alice).items.map { it.comment!!.author.did.value }.toSet(), "an organization admits everyone")
     }
 
     @Test
@@ -205,7 +205,7 @@ class InboxTest : InboxTestBase() {
         hide(alice, AtUri(comments.keys.first { bob in it }))
         var listed = 0
         for (viewer in people) {
-            val items = inbox(viewer, "limit" to "100").items.map { it.comment.uri.value }.toSet()
+            val items = inbox(viewer, "limit" to "100").items.map { it.comment!!.uri.value }.toSet()
             assertEquals(items.size, unread(viewer).count, viewer)
             listed += items.size
             for ((uri, ride) in comments) {
@@ -233,12 +233,12 @@ class InboxTest : InboxTestBase() {
         val named = assertIs<NotificationSubject.Activity>(ride.subject)
         assertEquals(listOf("Ridge loop", "ride", "Carol Clay"), listOf(named.title, named.sport, named.author.displayName))
         assertEquals(carolsRide, named.uri.value)
-        assertEquals("Nice one", own.comment.text)
+        assertEquals("Nice one", own.comment!!.text)
         assertNull(assertIs<NotificationSubject.Activity>(own.subject).title)
         assertEquals("run", (own.subject as NotificationSubject.Activity).sport)
         assertEquals(alice, assertIs<NotificationSubject.Post>(post.subject).author.did.value)
         assertEquals(NotificationReason.COMMENT, post.reason)
-        assertEquals(1, ride.comment.facets?.size)
+        assertEquals(1, ride.comment!!.facets?.size)
     }
 
     // ---------------------------------------------------------------- Pages, and what's new
@@ -251,12 +251,12 @@ class InboxTest : InboxTestBase() {
         var cursor: String? = null
         do {
             val page = inbox(alice, *listOfNotNull("limit" to "5", cursor?.let { "cursor" to it }).toTypedArray())
-            pages += page.items.map { it.comment.uri.value }
+            pages += page.items.map { it.comment!!.uri.value }
             cursor = page.cursor
         } while (cursor != null)
         assertEquals(listOf(5, 5, 5, 1), pages.map { it.size })
         val all = inbox(alice, "limit" to "100")
-        assertEquals(all.items.map { it.comment.uri.value }, pages.flatten())
+        assertEquals(all.items.map { it.comment!!.uri.value }, pages.flatten())
         assertEquals(16, pages.flatten().toSet().size)
         assertNull(all.cursor)
         assertEquals(all.items.size, inbox(alice, "cursor" to "nonsense").items.size, "a cursor it can't read is none")
@@ -293,9 +293,9 @@ class InboxTest : InboxTestBase() {
         val item = inbox(alice).items.single()
         assertEquals(
             listOf(bob, carol),
-            listOf(item.comment.author, (item.subject as NotificationSubject.Activity).author).map { it.did.value },
+            listOf(item.comment!!.author, (item.subject as NotificationSubject.Activity).author).map { it.did.value },
         )
-        assertEquals("handle.invalid", item.comment.author.handle.value)
+        assertEquals("handle.invalid", item.comment!!.author.handle.value)
     }
 
     @Test

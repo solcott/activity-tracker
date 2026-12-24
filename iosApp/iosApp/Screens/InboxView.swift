@@ -324,7 +324,8 @@ struct InboxView: View {
             ErrorMessage(error, layout: .row, retry: retry).listStatusRow()
         }
         PagedRows(
-            state.comments, items: state.listedComments, errorKind: .LoadInboxComments, id: { $0.comment.uri.value }, retry: retry,
+            state.comments, items: state.listedComments, errorKind: .LoadInboxComments, id: { InboxTexts.shared.id(item: $0) },
+            retry: retry,
             loadMore: { send(InboxEvent.LoadMoreComments.shared) }, rows: true, showsRefresh: false
         ) {
             SectionHeader(Text(InboxTexts.shared.comments))
@@ -355,8 +356,8 @@ private struct InboxCommentRow: View {
         Button(action: open) {
             HStack(alignment: .top, spacing: 12) {
                 Avatar(
-                    url: item.comment.author.avatar, name: AppStrings.string(texts.writer(item: item)), size: 40,
-                    blurred: ModerationTexts.shared.avatarBlurred(account: item.comment.author))
+                    url: texts.author(item: item).avatar, name: AppStrings.string(texts.writer(item: item)), size: 40,
+                    blurred: ModerationTexts.shared.avatarBlurred(account: texts.author(item: item)))
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         if item.isNew == true { UnreadDot() }
@@ -365,8 +366,9 @@ private struct InboxCommentRow: View {
                     ForEach(Array(texts.notices(item: item).elements(as: NoticeText.self).enumerated()), id: \.offset) { _, notice in
                         NoticeChip(notice: notice)
                     }
-                    if !item.comment.text.isEmpty {
-                        MentionedText(text: texts.words(item: item), font: .subheadline).lineLimit(2)
+                    let words = texts.words(item: item, viewer: viewer)
+                    if !words.text.isEmpty {
+                        MentionedText(text: words, font: .subheadline).lineLimit(2)
                     }
                     Text(verbatim: clock.string(texts.line(item: item, viewer: viewer, now: clock.now, zone: clock.kotlinZone)))
                         .font(.footnote)

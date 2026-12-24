@@ -43,6 +43,14 @@
       "kotlin": "NotificationSubject.Post",
       "reason": "A member of the item's subject union, nested in it."
     },
+    "app.activitytracker.notification.listNotifications#reportSubject": {
+      "kotlin": "NotificationSubject.Report",
+      "reason": "A member of the item's subject union, nested in it."
+    },
+    "app.activitytracker.notification.listNotifications#profileSubject": {
+      "kotlin": "NotificationSubject.Profile",
+      "reason": "A member of the item's subject union, nested in it."
+    },
     "app.activitytracker.notification.listNotifications#discussionSubject": {
       "kotlin": "NotificationSubject.Discussion",
       "reason": "A member of the item's subject union, nested in it."

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "The comments the requesting athlete's Inbox lists (graph/inbox-updates), newest first: those that mention them on an activity or a post, those that answer a comment of theirs, and those on an activity or a post of theirs. Only what they may read now is listed, each comment once. Nothing says what was left out: a page may be short, or empty, with a cursor when it met many comments in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
+      "description": "What the requesting athlete's Inbox lists (graph/inbox-updates), newest first: comments that mention them on an activity or a post, answer a comment of theirs, or are on an activity or a post of theirs; and other texts that mention them, an activity's description, a post, a bio or a report's note. Only what they may read now is listed, each comment and each text once. The other texts are listed only for a client that sends the feature text-mentions. Nothing says what was left out: a page may be short, or empty, with a cursor when it met many in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
       "parameters": {
         "type": "params",
         "properties": {
@@ -36,8 +36,8 @@
     },
     "item": {
       "type": "object",
-      "description": "A comment listed for the athlete.",
-      "required": ["reason", "comment", "subject", "at"],
+      "description": "A comment, or another text that mentions the athlete, listed for them: exactly one of comment and text.",
+      "required": ["reason", "subject", "at"],
       "properties": {
         "reason": {
           "type": "string",
@@ -45,17 +45,38 @@
           "description": "Why it is listed, the first that holds: it mentions the athlete, who admits its writer's mentions; it answers a comment of theirs; it is on an activity or a post of theirs. A client shows one it doesn't know as a comment."
         },
         "comment": { "type": "ref", "ref": "app.activitytracker.feed.defs#commentView" },
+        "text": { "type": "ref", "ref": "#mentioningText" },
         "subject": {
           "type": "union",
-          "refs": ["#activitySubject", "#postSubject", "#discussionSubject"],
-          "description": "What the comment is on. Open: a client shows a kind it doesn't know without naming it."
+          "refs": ["#activitySubject", "#postSubject", "#discussionSubject", "#reportSubject", "#profileSubject"],
+          "description": "What the comment is on, or where the text is. Open: a client shows a kind it doesn't know without naming it."
         },
         "at": {
           "type": "string",
           "format": "datetime",
-          "description": "Its place in the list: when the AppView first held the comment, or when it was written if that is more than 7 days earlier. It doesn't change when the comment does."
+          "description": "Its place in the list: when the AppView first held the comment, or the mention in the text, or when that was written if it is more than 7 days earlier. It doesn't change when the rest does."
         },
         "isNew": { "type": "boolean", "description": "True when the athlete hasn't seen it: it is later than what they've seen, or, having seen nothing yet, from the last 30 days." }
+      }
+    },
+    "mentioningText": {
+      "type": "object",
+      "description": "A text that isn't a comment, by the athlete who wrote it.",
+      "required": ["author", "text"],
+      "properties": {
+        "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "text": { "type": "string", "description": "The whole of it; a client shows the part around the reader's own name." },
+        "facets": {
+          "type": "array",
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+          "description": "The mentions in text that are links for the athlete (feed/mentions), their own among them."
+        },
+        "labels": {
+          "type": "array",
+          "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" },
+          "description": "Labels on the record the text is in; the writer's account labels are on author. Absent when there are none."
+        }
       }
     },
     "activitySubject": {
@@ -77,6 +98,24 @@
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
         "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" }
+      }
+    },
+    "reportSubject": {
+      "type": "object",
+      "description": "A trail, crag or water spot report, as far as a list row names it.",
+      "required": ["uri", "place"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.feed.trailReport or app.activitytracker.feed.siteReport." },
+        "place": { "type": "string", "format": "at-uri", "description": "The segment or site it is on, whose page lists it." },
+        "placeName": { "type": "string", "description": "As that page names it. Absent when it has no name." }
+      }
+    },
+    "profileSubject": {
+      "type": "object",
+      "description": "A profile, whose bio the text is.",
+      "required": ["account"],
+      "properties": {
+        "account": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" }
       }
     },
     "discussionSubject": {

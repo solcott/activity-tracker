@@ -6,11 +6,13 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.atproto.hashedRkey
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.ktor.client.HttpClient
 import io.ktor.server.testing.ApplicationTestBuilder
@@ -129,15 +131,26 @@ open class InboxTestBase(protected val clock: MutableClock = MutableClock(START)
     }
 
     protected suspend fun HttpClient.inbox(viewer: String, vararg query: Pair<String, String>): ListNotifications.Output =
-        xrpcOk(ListNotifications.method, query.toMap(), viewer)
+        xrpcOk(ListNotifications.method, query.toMap(), viewer, ClientFeatures.TEXT_MENTIONS)
 
     protected suspend fun HttpClient.unread(viewer: String, vararg query: Pair<String, String>): GetUnreadCount.Output =
-        xrpcOk(GetUnreadCount.method, query.toMap(), viewer)
+        xrpcOk(GetUnreadCount.method, query.toMap(), viewer, ClientFeatures.TEXT_MENTIONS)
 
-    /** Each item as its writer's last letters, its reason and its rkey: `bob reply 3k1`. */
+    /** Each item as its writer's last letters, its reason and its rkey, or where its text is: `bob reply 3k1`. */
     protected fun List<NotificationItem>.told(): List<String> = map {
-        "${it.comment.author.did.value.substringAfterLast(':')} ${it.reason} ${it.comment.uri.rkey}"
+        val writer = (it.comment?.author ?: it.text!!.author).did.value.substringAfterLast(':')
+        "$writer ${it.reason} ${it.comment?.uri?.rkey ?: it.subject.told()}"
     }
+
+    /** Where a text is: its record's rkey, or whose bio it is. */
+    private fun NotificationSubject.told(): String? =
+        when (this) {
+            is NotificationSubject.Activity -> uri.rkey
+            is NotificationSubject.Post -> uri.rkey
+            is NotificationSubject.Report -> uri.rkey
+            is NotificationSubject.Profile -> "bio"
+            else -> "?"
+        }
 
     protected companion object {
         val START: Instant = Instant.parse("2026-10-15T10:00:00Z")

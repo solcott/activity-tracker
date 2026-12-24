@@ -103,6 +103,7 @@ class Seeder(
                 "LABELER" to LABELER,
                 "INBOX_REFUSED" to INBOX_REFUSED,
                 "INBOX_UNREADABLE" to INBOX_UNREADABLE,
+                "INBOX_TEXTS" to INBOX_TEXTS,
             )
         val filled = values.entries.fold(text) { sql, (key, value) -> sql.replace("{{$key}}", value) }
         for (part in filled.split(STEP_MARKER).drop(1)) {
@@ -213,13 +214,16 @@ class Seeder(
         /** The segment importer's account, whose segments start active. */
         const val IMPORTER = "did:plc:ltimporter"
 
-        /** The labeler the harness trusts, as production trusts its configured one. */
         /** An athlete with 50,000 mentions their policy refuses, since they and most writers aren't mutuals. */
         val INBOX_REFUSED = didOf(4_001)
 
         /** An athlete who takes mentions from everyone, with as many as there are on activities that aren't public. */
         val INBOX_UNREADABLE = didOf(4_002)
 
+        /** An athlete who takes mentions from everyone, with 50,000: half in comments, half in descriptions and posts. */
+        val INBOX_TEXTS = didOf(4_003)
+
+        /** The labeler the harness trusts, as production trusts its configured one. */
         const val LABELER = "did:plc:ltlabeler"
 
         /** Where the segments are: the city cluster's centre. */

@@ -10,8 +10,11 @@ object ClientFeatures {
     /** Shared activities: other apps' `space.for-my.activity` records, as an `activityView` with `sharedFrom` (feed/formy-activities). */
     const val SHARED_ACTIVITIES = "shared-activities"
 
+    /** Mentions in texts that aren't comments: Inbox items with a `text` and no `comment` (graph/inbox-updates). */
+    const val TEXT_MENTIONS = "text-mentions"
+
     /** Every feature this build of the client can show. */
-    val supported: List<String> = listOf(SHARED_ACTIVITIES)
+    val supported: List<String> = listOf(SHARED_ACTIVITIES, TEXT_MENTIONS)
 
     /** The tokens in a [HEADER] value; a missing header names none. */
     fun parse(header: String?): Set<String> =

@@ -1,12 +1,14 @@
 package io.github.solcott.activitytracker.app.inbox
 
 import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
@@ -24,6 +26,8 @@ class InboxTextsTest {
     private val mention = InboxSamples.comments[0]
     private val onMine = InboxSamples.comments[2]
     private val inDiscussion = InboxSamples.comments[3]
+    private val inReport = InboxSamples.texts[2]
+    private val inBio = InboxSamples.texts[3]
 
     private fun NotificationItem.on(subject: NotificationSubject) = copy(subject = subject)
 
@@ -31,7 +35,7 @@ class InboxTextsTest {
 
     @Test
     fun whyItsListedNamesItsWriter() {
-        val carol = LabelText.shownName(mention.comment.author)
+        val carol = LabelText.shownName(InboxTexts.author(mention))
         assertEquals(AppText.named("inbox_mentioned", carol), InboxTexts.why(mention))
         assertEquals(AppText.named("inbox_replied", carol), InboxTexts.why(mention.copy(reason = NotificationReason.REPLY)))
         assertEquals(AppText.named("inbox_commented", carol), InboxTexts.why(mention.copy(reason = NotificationReason.COMMENT)))
@@ -63,6 +67,42 @@ class InboxTextsTest {
             InboxTexts.place(inDiscussion.on(untitled.copy(clubName = "handle.invalid")), Fixed.ALICE),
             "a club with no name whose handle doesn't check out",
         )
+    }
+
+    @Test
+    fun aTextSaysWhereItIsAndWhenItWasPlaced() {
+        fun place(subject: NotificationSubject) = InboxTexts.place(inBio.on(subject), Fixed.ALICE)
+        val writer = LabelText.shownName(InboxTexts.author(inBio))
+        val lap = ride.copy(author = InboxTexts.author(inBio), title = "Tuesday lap")
+        assertEquals(AppText.named("inbox_in_theirs", writer, AppText.written("Tuesday lap")), place(lap))
+        assertEquals(AppText.named("inbox_in_their_post", writer), place(NotificationSubject.Post(ride.uri, author = lap.author)))
+        assertEquals(AppText.named("inbox_in_their_bio", writer), place(inBio.subject))
+        assertEquals(AppText.named("inbox_in_report", AppText.written("Wiggly Woods")), place(inReport.subject))
+        assertEquals(
+            AppText.named("inbox_in_unnamed_report"),
+            place((inReport.subject as NotificationSubject.Report).copy(placeName = null)),
+        )
+        assertEquals(
+            AppText.dotted(AppText.named("inbox_in_their_bio", writer), CommentsTexts.posted(inBio.at, Fixed.NOW, TimeZone.UTC)),
+            InboxTexts.line(inBio, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
+        )
+    }
+
+    @Test
+    fun aTextIsShownFromShortlyBeforeTheAthletesOwnName() {
+        val words = InboxTexts.words(inReport, Fixed.ALICE)
+        assertTrue(words.text.startsWith("…"), words.text)
+        val own = words.links.single { it.target == Fixed.ALICE.value }
+        assertEquals("@Alice", words.text.substring(own.start, own.end))
+        assertTrue(own.start <= 41, "at ${own.start}")
+    }
+
+    @Test
+    fun aLabelOnTheTextsOwnRecordIsNoticedAsOnAComment() {
+        val labels = listOf(LabelView(Fixed.ALICE, value = "spam"))
+        val onComment = InboxTexts.notices(mention.copy(comment = mention.comment?.copy(labels = labels)))
+        assertTrue(onComment.isNotEmpty())
+        assertEquals(onComment, InboxTexts.notices(inBio.copy(text = inBio.text?.copy(labels = labels))))
     }
 
     @Test
@@ -112,9 +152,17 @@ class InboxTextsTest {
                 }
             }
         }
+        val placed =
+            (InboxSamples.texts + inReport.on((inReport.subject as NotificationSubject.Report).copy(placeName = null))).flatMap {
+                listOf(
+                    InboxTexts.spoken(it, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
+                    InboxTexts.line(it, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
+                )
+            }
         val leads = listOf(0 to 0, 3 to 2).map { (waiting, new) -> InboxTexts.lead(waiting, new, moreNew = false) }
         val texts =
             rows +
+                placed +
                 leads.flatMap { lead -> lead.figures.map { it.label } + lead.spoken } +
                 listOf(InboxTexts.title, InboxTexts.comments, InboxTexts.noComments, InboxTexts.showAll(8), InboxTexts.number(100, true))
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }

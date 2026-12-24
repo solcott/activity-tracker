@@ -337,8 +337,13 @@ fun Route.siteRoutes(sites: SiteViews, verifier: ServiceAuthVerifier) {
 
 /** The requesting athlete's own Inbox (graph/inbox-updates). `seenAt` is read and dropped: the call log keeps paths alone. */
 fun Route.inboxRoutes(inbox: Inbox, verifier: ServiceAuthVerifier) {
-    xrpcViewerQuery(ListNotifications.method, verifier) { params, viewer -> inbox.list(viewer, params) }
-    xrpcViewerQuery(GetUnreadCount.method, verifier) { params, viewer -> inbox.count(viewer, params) }
+    // Both by the same features, so the count never tells of an item the client's list leaves out.
+    xrpcFeatureQuery(ListNotifications.method, verifier) { params, viewer, features ->
+        inbox.list(requireViewer(viewer), params, features)
+    }
+    xrpcFeatureQuery(GetUnreadCount.method, verifier) { params, viewer, features ->
+        inbox.count(requireViewer(viewer), params, features)
+    }
 }
 
 /** What an @ suggests in a text (feed/mentions); signed-in only. */

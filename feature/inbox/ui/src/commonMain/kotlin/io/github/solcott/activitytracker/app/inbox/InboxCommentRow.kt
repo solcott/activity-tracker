@@ -21,9 +21,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.mentions.mentionString
+import io.github.solcott.activitytracker.app.mentions.MentionedText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
@@ -38,13 +37,13 @@ import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 
 /**
  * A comment, reply or mention that reached the athlete (graph/inbox-updates; DESIGN.md, Inbox): who wrote it and why it's here, a dot
- * before that while it's new, up to two lines of its words, then where it was written and when. The whole row opens the comment there.
+ * before that while it's new, up to two lines of its words, then where it was written and when. The whole row opens it there.
  */
 @Composable
 internal fun InboxCommentRow(state: InboxState, item: NotificationItem) {
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
-    val author = item.comment.author
+    val author = InboxTexts.author(item)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val spoken = InboxTexts.spoken(item, state.viewer, now, zone).string()
     val open = { state.eventSink(InboxEvent.OpenComment(item)) }
@@ -81,14 +80,10 @@ internal fun InboxCommentRow(state: InboxState, item: NotificationItem) {
                 }
                 Text(whyString(item), style = style)
             }
-            ModerationNotice(ModerationDecision.of(item.comment.labels, author.labels, isOwn = false), isOwn = false)
-            if (item.comment.text.isNotBlank()) {
-                Text(
-                    mentionString(InboxTexts.words(item)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            ModerationNotice(InboxTexts.moderation(item), isOwn = false)
+            val words = InboxTexts.words(item, state.viewer)
+            if (words.text.isNotBlank()) {
+                MentionedText(words, maxLines = 2)
             }
             Text(InboxTexts.line(item, state.viewer, now, zone).string(), style = MaterialTheme.typography.bodySmall, color = muted)
         }

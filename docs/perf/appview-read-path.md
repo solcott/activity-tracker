@@ -934,6 +934,22 @@ everyone and has 28,183 mentions, most on activities it may not see. PostgreSQL 
 - **The number of statements doesn't grow with the page.** The two more are `SET LOCAL` and its reset, twice when 300 rows weren't enough.
 - **The backfill** (V140) of 130,000 comments took 5.1 s.
 
+**With the texts that mention someone** (descriptions, posts, reports and bios beside the comments, `text_kind`), measured again on the
+same reduced seed plus a `texts` Inbox where every other item is one of them. "Comments alone" is the same request from a session that
+doesn't ask for `text-mentions`:
+
+| Read | Statements | p50 ms (refused / unreadable / average / popular / texts) | Comments alone |
+|---|---:|---:|---:|
+| `listNotifications` | 8 to 23 | 70 / 39 / 23 / 37 / 45 | 53 / 35 / 23 / 37 / 44 |
+| `listNotifications`, 100 at a time | 8 to 23 | 68 / 112 / 24 / 38 / 40 | 55 / 123 / 23 / not measured / 46 |
+| `getUnreadCount` since they last looked | 7 to 13 | 64 / 14 / 47 / not measured / 40 | 50 / 16 / 37 / not measured / 33 |
+| `getUnreadCount` of everything | 7 to 13 | 56 / 109 / not measured / not measured / 36 | 48 / 107 / not measured / not measured / 38 |
+
+- **An Inbox of comments alone costs what it did**, and the texts add at most 17 ms, on the Inbox made to be bad.
+- **Warm up long enough.** The plan is kept per connection after five runs, and the pool has ten: with the default warm-up the medians were
+  160 to 430 ms, nearly all of it planning. These used `LOADTEST_WARMUP=90`, which runs into the rate limit near the end; those are the reads
+  marked not measured.
+
 ## Tools
 
 The `EXPLAIN` statements and plans are in the harness output, under `server/appview/build/loadtest/` by default. The rewrite
