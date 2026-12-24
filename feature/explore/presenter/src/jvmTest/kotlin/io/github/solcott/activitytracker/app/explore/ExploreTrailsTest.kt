@@ -694,6 +694,23 @@ class ExploreTrailsTest {
         }
     }
 
+    /** The area reads only some of a long trail's segments, so its nearest point can lie on one it didn't read. */
+    @Test
+    fun aTrailIsAsFarAwayInItsRowAsOnItsCard() = runTest {
+        val long = loop.copy(lines = listOf(far.record.line, near.record.line))
+        trails = listOf(long)
+        area = listOf(far.copy(paths = listOf(long.uri)))
+        test {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            val loaded = awaitUntil { it.areaLoaded }
+            val away = assertNotNull(loaded.rows.single().metersAway)
+            assertTrue(away < 1000, "by its nearest line, not the 3 km to the segment read: $away m")
+            loaded.eventSink(loaded.tapRowEvent(loaded.rows.single().row))
+            assertEquals(away, awaitUntil { it.chosen != null }.chosen?.metersAway)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun aTrailFoundByNameOpensWithTheChosenSport() = runTest {
         trails = listOf(loop)
