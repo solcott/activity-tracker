@@ -159,7 +159,7 @@ The AppView SHALL treat a `notifySpaceUpdate` whose update is `#spaceDeleted`, a
 - **THEN** the AppView joins it as a new space and indexes only what the new space holds
 
 ### Requirement: Only activity data is indexed from spaces
-From tier spaces (`followers`, `mutuals`, `self`), the AppView SHALL index only `feed.activity`, `feed.activityDetails`, `feed.activityStreams` and `feed.activityZones` records. From the `followers` and `mutuals` spaces it SHALL also index `feed.post` records. From the `self` space it SHALL also index `feed.segmentTrack`, `actor.segmentPrefs`, `actor.groupPrefs`, `actor.clubPrefs`, `actor.leaderboardBrackets` and `feed.activityInvite` records.
+From tier spaces (`followers`, `mutuals`, `self`), the AppView SHALL index only `feed.activity`, `feed.activityDetails`, `feed.activityStreams` and `feed.activityZones` records. From the `followers` and `mutuals` spaces it SHALL also index `feed.post` records. From the `self` space it SHALL also index `feed.segmentTrack`, `actor.segmentPrefs`, `actor.groupPrefs`, `actor.clubPrefs`, `actor.leaderboardBrackets`, `feed.activityInvite` and `notification.seen` records.
 
 #### Scenario: Zones indexed from a tier space
 - **WHEN** a synced `mutuals` space's ops include a `feed.activityZones` write
@@ -208,6 +208,14 @@ From tier spaces (`followers`, `mutuals`, `self`), the AppView SHALL index only 
 #### Scenario: Club preferences indexed from self
 - **WHEN** a synced `self` space's ops include an `actor.clubPrefs` write
 - **THEN** the AppView indexes that athlete's club feed and club stats choices, which it uses only to serve club feeds and club stats and never serves to anyone else
+
+#### Scenario: Seen record indexed from self
+- **WHEN** a synced `self` space's ops include a `notification.seen` write
+- **THEN** the AppView indexes how far that athlete has seen their Inbox, which it uses only to answer that athlete's own requests and never serves to anyone else
+
+#### Scenario: Seen record outside self ignored
+- **WHEN** a synced `followers` or `interactions` space's ops, or a repo, include a `notification.seen` write
+- **THEN** the AppView indexes nothing from it
 
 ### Requirement: Only interactions are indexed from interactions spaces
 From `interactions` spaces the AppView SHALL index only `feed.like`, `feed.comment`, `feed.commentHide`, `feed.repost`, `graph.block` and `graph.mute` records.

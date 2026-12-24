@@ -22,7 +22,7 @@ While the Inbox entry's count (`graph/people-inbox`) is above zero, You SHALL ca
 - **THEN** nothing is marked
 
 ### Requirement: How the mark looks on each platform
-On Android, on the web and in desktop's narrow panel the mark SHALL be a small dot at the picture's top corner, near-white in a ring of the bar's own colour. Desktop's wide panel SHALL show the count at the row's trailing end instead, as it does for clubs. On iOS it SHALL be the system's own badge with the count, on the tab bar and in the iPad's sidebar. Where new items number more than 100, the count SHALL read 100+.
+On Android, on the web and in desktop's narrow panel the mark SHALL be a small dot at the picture's top corner, near-white in a ring of the bar's own colour. Where a narrow web window keeps You in its menu, the menu's button SHALL carry the dot. Desktop's wide panel SHALL show the count at the row's trailing end instead, as it does for clubs. On iOS it SHALL be the system's own badge with the count, on the tab bar and in the iPad's sidebar. Where new items number more than 100, the count SHALL read 100+.
 
 #### Scenario: An Android phone
 - **WHEN** the Inbox holds something on an Android phone
