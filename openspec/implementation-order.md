@@ -70,7 +70,7 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 | E1 | `mentions-in-comments` | archived | The picker, the saved form, the linked text and the "who can mention me" setting, in the smallest place to prove them. |
 | E2 | `inbox-mentions-and-replies` | E1 | So every later place reaches people the day it ships. Until it lands, a mention is a link that tells nobody. Planned in full (Dec 23, 2026); comments on the athlete's own activities and posts were added in its design round. Adds a private record, so everyone signs in again once. |
 | E3 | `mentions-in-posts-and-reports` | E2 | Descriptions, posts, bios and reports. Mostly wiring, over the most forms. Design round held (Dec 23, 2026); its specs wait for E2 to be archived. |
-| E4 | `mentions-in-clubs` | E2 | Adds the clubmates rule and keeps membership hidden from non-members. It edits the shared mention rule and Inbox like E3, so run it before or after E3, not beside it. |
+| E4 | `mentions-in-clubs` | E2 | Adds the clubmates rule and keeps membership hidden from non-members. It edits the shared mention rule and Inbox like E3, so run it before or after E3, not beside it. Design round held (Dec 23, 2026); its specs wait for E2 to be archived. |
 
 ## Suggested next starts
 

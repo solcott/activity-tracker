@@ -8,20 +8,18 @@ Depends on `mentions-in-comments` and `inbox-mentions-and-replies`.
 
 ## What Changes
 
-- **Mentions in club threads, their comments and the club's description**, with the picker, links and Inbox items of the earlier changes. In a club, the picker offers its members first.
+- **Mentions in club threads, their comments and the club's description**, with the picker, links and Inbox items of the earlier changes. In a thread the picker offers the club's members first, then says of anyone else that they aren't in the club; they can't be picked, since they could never read it.
 - **Clubmates can mention each other inside their club** (decided Dec 23, 2026). A confirmed member may be mentioned by another confirmed member in that club's threads and comments, and by the club in its description, whatever they chose for who can mention them. Outside the club their choice applies as usual. Blocks and mutes apply everywhere. When either leaves or is banned, the athlete's own choice decides again.
 - **A description never reveals a member.** A club's description may be read by people who can't see who its members are. For a viewer who isn't a confirmed member, a person mentioned there is a link only if they allow mentions from Public, or if the club shows its members and they chose to be listed. Otherwise it is plain text, with nothing to tell the two apart.
+- **A manager isn't told either.** Whether a member lets non-members see them is private (`clubs/club-membership`), so what a manager reads while writing the description is the same for every member: that anyone can read the names in it.
 - **Only members hear.** A mention in a thread or its comments reaches the Inbox only while the person mentioned may read that club's discussions.
-- **The club speaks for itself.** A mention in the description comes from the club, not from the manager who wrote it.
+- **The club speaks for itself.** A mention in the description comes from the club, not from the manager who wrote it. Besides its members, a club may mention accounts that let everyone mention them, such as a trail organization it works with.
 
 ## Design round
 
-A small one, due when this change is proposed in full, before its specs are written (Impeccable). It settles:
+Held Dec 23, 2026. All recommended options were chosen: in a thread, people outside the club are listed last, dimmed and with why (1A), right after @ in a new thread the people who run the club are suggested (2A), one line under the club's description says anyone can read the names in it (3A), the Inbox names the thread and the club (4A), and the list of threads colours names without linking them (5A). A club's description may mention its members and accounts that let everyone mention them. The brief is `.impeccable/surfaces/vitytracker-app-club-clubdiscussionsui-kt-fb5a5604.md`.
 
-- the picker's order in a club, and how it says someone isn't a member
-- the Inbox row for a mention made by a club, and for one in a thread
-- mentions in the club header's shortened description
-- what a manager is told, when mentioning a member in a description others can read
+The specs, design and tasks are written once `inbox-mentions-and-replies` is archived, and after `mentions-in-posts-and-reports` if that is built first, since they edit the same specs.
 
 ## Capabilities
 
@@ -33,7 +31,7 @@ None.
 - `feed/mentions`: club threads, their comments and club descriptions may hold mentions.
 - `graph/mention-policy`: confirmed clubmates, and the club itself, may mention a member inside that club.
 - `clubs/club-discussions`: threads and their comments carry mentions, in the compose sheet, the list and the thread page.
-- `clubs/club-page`: the description's mentions, in the header and in the club's settings.
+- `clubs/club-page`: the description's mentions on the page, where it shows whole, and in Create club and Edit club.
 - `clubs/club-records`: where a description's mentions are kept.
 - `graph/inbox-updates`: mentions in a club are listed, only to those who may read them.
 
@@ -41,7 +39,7 @@ None.
 
 - **Lexicons:** `club.thread` already has facets, which no client writes or draws yet; its description names links and tags only. The club's description is in `org.atgrp.about`, to which the app may add no field (`clubs/club-records`), so its mentions go in our `club.profile` beside it. If another app then changes the description, a mention that no longer matches its words reads as plain text.
 - **Two records, one save:** a club's settings already save the description and the rest in separate records; the design says what shows when only one is written.
-- **Public data:** a Public club's profile can be read by anyone, so a member's DID in a description's mention can be too, as their name in the text would be. Hiding the link governs this app only; the design round decides what the manager is told.
+- **Public data:** a Public club's profile can be read by anyone, so a member's DID in a description's mention can be too, as their name in the text would be. Hiding the link governs this app only, which is why the line under the description is there.
 - **AppView:** the clubmates rule read from `club_members` when served, and the description's mentions filtered per viewer; `privacy-model.md`.
 - **Clients:** the thread compose sheet, thread and comment text, and the club's page and settings, in Compose and SwiftUI.
 
