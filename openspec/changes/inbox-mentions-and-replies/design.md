@@ -27,13 +27,13 @@ See proposal.md for why, and the Inbox surface brief (`.impeccable/surfaces/cott
 
 ### D1. A row for each athlete a comment is for, written when it is indexed
 
-`inbox_items`: `did` (who it is for), `uri` (the comment), `sort_at`, and three flags, `mentions`, `replies` and `own`. The key is (`did`, `uri`), with an index on (`did`, `sort_at`, `uri`). It is written with the comment, from the record alone:
+`inbox_items`: `did` (who it is for), `uri` (the comment), `writer_did` (who wrote it), `sort_at`, and three flags, `mentions`, `replies` and `own`. The key is (`did`, `uri`), with an index on (`did`, `sort_at`, `uri`). It is written with the comment, from the record alone:
 
 - `mentions`: each account its facets name, at most 20.
 - `replies`: the account in its parent's URI.
 - `own`: the account in its subject's URI, for an activity or a post and not a club thread.
 
-The writer is left out. Nothing here is a decision about who may read it: a row is a candidate, and D2 decides. So a reply indexed before its parent, a forged parent, and a follow accepted next week all need no rewrite.
+The writer's own row is left out. Nothing here is a decision about who may read it: a row is a candidate, and D2 decides. So a reply indexed before its parent, a forged parent, and a follow accepted next week all need no rewrite.
 
 `sort_at` is when the AppView first held the comment, or when it was written if that is more than 7 days earlier. It is set once and kept when the comment is written again. It belongs to the row rather than to the comment, so `mentions-in-posts-and-reports` can give a mention added by an edit its own time.
 
@@ -49,11 +49,13 @@ Rows go with the comment (every place that deletes from `comments` goes through 
 - a reply, while its parent is indexed, on the same subject, and by the viewer
 - the viewer's own activity or post
 
-A discussion's club is judged by `readsDiscussion` first, for the clubs the viewer's candidate rows name, and the readable ones go into the condition. So everything is decided in SQL before the limit: no page comes back short, and nothing is dropped afterwards that would show a gap. The reason served is the first that holds.
+A discussion's club is judged by `readsDiscussion` first, for the clubs the viewer's candidate rows name, and the readable ones go into the condition. So everything is decided in SQL before the limit, and nothing is dropped afterwards that would show a gap. The reason served is the first that holds.
+
+The candidates are bounded, since the planner takes these rules to pass one row and joined every candidate one by one: 14 s for 69,000 (docs/perf/appview-read-path.md). A read takes the newest 300 rows that `inbox_items` alone doesn't rule out (the mention policy is judged on `writer_did`), judges those, and goes on to 2,000 when a page is still short. Past 2,000 in a row that the viewer mostly may not read, the page comes back short with a cursor, which the client follows, and the count counts no further.
 
 ### D3. Two queries, in a namespace of their own
 
-- `app.activitytracker.notification.listNotifications` (`limit`, `cursor`, `seenAt`) returns `items`, each with `uri`, `reason` (open: `mention`, `reply`, `comment`), the comment's own view, what it is on (an open union: activity, post, discussion, each with only the names a row needs), `at` (its `sort_at`) and `isNew`.
+- `app.activitytracker.notification.listNotifications` (`limit`, `cursor`, `seenAt`) returns `items`, each with `reason` (open: `mention`, `reply`, `comment`), the comment's own view, what it is on (an open union: activity, post, discussion, each with only the names a row needs), `at` (its `sort_at`) and `isNew`, and `seenAt`, the time `isNew` was decided by, so what is new stays the same from page to page while the Inbox is open.
 - `app.activitytracker.notification.getUnreadCount` (`seenAt`) returns `count`, at most 100, `more` when there are more, and `any`, whether anything is listed at all.
 
 Both answer only for the caller. Both join the athlete permission set and `ATHLETE_APPVIEW_METHODS`. The names follow Bluesky's, whose own notification lexicons don't fit: theirs can't name an audience, a club or a private subject, and their seen time is a call to a server where ours is the athlete's record. That goes in the "Reuse:" note.
@@ -66,7 +68,7 @@ With neither, items of the last 30 days are new.
 
 `app.activitytracker.notification.seen`, rkey `self`, holds `seenAt` and `updatedAt`. `seenAt` is always the `at` of the newest item listed, which the AppView gave, so no device's clock is involved. A comment that lands later has a later `at`, unless it was written over 7 days before, when it isn't new anyway.
 
-The record only moves forward. The queue merges fields by last writer, which would let a tablet offline since Monday undo Wednesday, so this record gets a merge of its own: keep the later `seenAt`, and send nothing when the stored one is already as late. Two devices at once meet the write's compare-and-swap and try again, as every queued setting does. The write isn't shown in Uploads and its failure isn't reported, since there is nothing for the athlete to do about it.
+The record only moves forward. The queue merges fields by last writer, which would let a tablet offline since Monday undo Wednesday, so this record gets a merge of its own: keep the later `seenAt`, and send nothing when the stored one is already as late. A write reads the stored record first. Spaces have no compare-and-swap, so two devices writing in the same moment may leave the earlier time; the next visit on either puts it right. The write isn't shown in Uploads and its failure isn't reported, since there is nothing for the athlete to do about it.
 
 It is written only when something was new. The AppView indexes it through one more `SELF_PREFS` entry and uses it for that athlete's own two queries.
 
@@ -107,7 +109,7 @@ The state carries the comment to land on once. The UI scrolls, highlights, moves
 
 ### D9. The mark on You
 
-`YouAvatar` takes a count. The dot and its ring are drawn there, for the Android bar and rail, the web's header and footer and desktop's narrow panel, and the wide panel reuses the clubs' chip. On iOS the tab takes `.badge`, which the sidebar shows too. The words are Kotlin's, in `ShellTexts` or its like.
+`YouAvatar` takes a count. The dot and its ring are drawn there, for the Android bar and rail and desktop's narrow panel, and the web header's You button draws the same one. In a web window too narrow for that button You is in the menu, so the menu's button carries the dot. The web's footer links to You in words and has no picture to mark; the header is pinned over every page. The wide panel reuses the clubs' chip. On iOS the tab takes `.badge`, which the sidebar shows too. The words are Kotlin's (`TopLevelDestination.spoken`).
 
 ### D10. Existing comments
 

@@ -54,7 +54,7 @@ A comment SHALL be listed once, with the first reason that holds: a mention, the
 - **THEN** it is listed, as "Gus replied to you"
 
 ### Requirement: Only what the athlete may read is listed
-A comment SHALL be listed only while the athlete may read it where it was written, judged each time the list or the count is read: its audience and its thread's, the activity, post or discussion it is on, blocks and mutes, labels and take-downs. One the subject's athlete has hidden SHALL NOT be listed for anyone. Nothing in the list, its paging or the count SHALL show that something was left out.
+A comment SHALL be listed only while the athlete may read it where it was written, judged each time the list or the count is read: its audience and its thread's, the activity, post or discussion it is on, blocks and mutes, labels and take-downs. One the subject's athlete has hidden SHALL NOT be listed for anyone. Neither the list nor the count SHALL say that something was left out. A page MAY come back short, with more to follow, when it met many comments in a row that the athlete may not read; the app SHALL then read on, and the count SHALL count no further than the list looks in one page.
 
 #### Scenario: Can't see the ride
 - **WHEN** carol mentions alice on a Followers ride of Dan's, and alice doesn't follow Dan

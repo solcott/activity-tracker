@@ -72,3 +72,16 @@ The Comments page opens scrolled to that comment, its thread open if it is a rep
 Signature interaction: the tapped row's comment is already lit when its thread appears. Motion grammar: the platform's own push, then the highlight fading; nothing decorative.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/inbox-mentions-and-replies-options.html`.
+
+## Finish review (Dec 23, 2026)
+
+Verdict: **fix first**, six small fixes, none structural; the list, the counts and the landing match the contract. All six were made:
+
+1. An empty Follow requests was a tall block over the news: now one quiet line.
+2. The comments' empty line was centred in full ink on Android, desktop and web: now muted and leading, as on iOS.
+3. iOS hairlines started under the avatar's initial: now at the avatar's edge.
+4. The new dot sat between the lines of a sentence that wraps: now by its first line, with a large-text picture of the rows on each UI.
+5. With everything failed the page blamed follow requests: now "Couldn't load your Inbox".
+6. On the web the cards sat 8px inside the page's edge: now on it.
+
+Found in the running iPhone app in the same round: opening a comment far down a long thread showed the top of the list first, and its light went out without fading. Both fixed. Not judged by eye: the desktop sidebar's number chip and dot, and an iPad in a running app (pictures only).
