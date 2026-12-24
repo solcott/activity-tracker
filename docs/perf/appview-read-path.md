@@ -816,8 +816,99 @@ boxed or not, is what gave the boxed columns above.
   (0.51 to 0.66 s), since it now drives from the box's cells. Narrowing these needs an index over pairs of letters: `pg_bigm` isn't
   in the image, and a GIN index over an array of pairs would need a PostgreSQL-only function and predicate.
 - A pair that starts a word in most names (`ro`: 58,000 of them) sorts them all, as `roa` does.
-- `feed.searchSegmentNames` (the race course picker) and `feed.searchSiteNames` match anywhere the same way and aren't changed. The local
-  database has 12 sites, so theirs wasn't measured.
+- `feed.searchSegmentNames` and `feed.searchSiteNames` match the same way: see the next section.
+
+## Short segment and site name searches (`feed.searchSegmentNames`, `feed.searchSiteNames`)
+
+The race course picker (segment names) and map browse and the @ list (site names) match as trail names did. Measured on 2026-12-24
+on a throwaway PostgreSQL 17 (JIT off) holding a copy of the local stack's `public` schema (202,737 segments). The local database has
+12 sites, so sites were seeded into the copy, named after its segments: 20,000 and, in a second copy, 200,000. `SiteViews.searchNames`
+was called with its default page and `SegmentViews.searchNames` for rides, 20 a page, as a signed-in viewer, 6 warm-up calls and then
+the median of 11, the old and new builds taking turns query by query. The machine was running other builds, so compare within a row.
+
+**What the time was.** As for trail names, a two-letter pattern gave the trigram index nothing to narrow by. The segment statement read
+all 202,737 entries of `segments_current_name_trgm_idx` before narrowing by anything else. Sites showed the same: `da` near a point
+took 276 ms in SQL, and 125 ms with the index kept out. At 20,000 sites every two-letter site query took under 60 ms. At 200,000 they
+took 0.25 to 0.5 s without a box.
+
+**The change.** Sites are read in two tiers, as trails are (`nameTiers` and `RankedRows`). Their pages are read by offset, so a page
+past the word starts first counts them (`RankedRows`' `count`), one more query on those pages only. Segments stay one statement, which
+under three characters matches the name joined with nothing (`nameHolds`), so the trigram index isn't used: a box's cells drive the
+query, or the status index does. Two tiers don't suit segments, whose groups are ranked by their best member and ordered by the
+nearest of all their matching members. Tried in SQL (near a point, no box, `EXPLAIN ANALYZE`), a tier of the groups holding a word
+start took `da` from 340 to 14 ms and `oa` from 370 to 3 ms, but `ro` from 362 to 460 ms and `d` from 321 to 356 ms, since finding
+those groups costs more than one pass when most names match.
+
+All 192 responses compared (16 queries, each without a location, with one, and in two boxes, on the three data sets) were
+byte-identical.
+
+Sites, 200,000:
+
+| Query | No location | Near | 0.2° box | 0.9° × 1° box |
+|---|---:|---:|---:|---:|
+| `da` | 274 → 14 | 268 → 13 | 108 → 13 | 163 → 92 |
+| `wi` | 276 → 30 | 258 → 24 | 107 → 13 | 163 → 91 |
+| `se` | 279 → 24 | 268 → 22 | 107 → 14 | 168 → 94 |
+| `oa` | 357 → 7 | 334 → 6 | 107 → 22 | 170 → 89 |
+| `st` | 341 → 29 | 346 → 28 | 107 → 15 | 181 → 87 |
+| `tr` | 270 → 45 | 274 → 41 | 107 → 15 | 164 → 94 |
+| `ro` | 360 → 190 | 343 → 175 | 110 → 18 | 178 → 102 |
+| `zz` | 245 → 128 | 268 → 141 | 111 → 20 | 175 → 161 |
+| `ng` | 304 → 174 | 287 → 182 | 126 → 27 | 167 → 183 |
+| `d` | 506 → 107 | 494 → 110 | 124 → 21 | 222 → 145 |
+
+At 20,000 sites the two-letter queries went from 56 ms or less to 31 ms or less, a few boxed ones up to 10 ms slower.
+
+Segments:
+
+| Query | No location | Near | 0.2° box | 0.9° × 1° box |
+|---|---:|---:|---:|---:|
+| `da` | 539 → 242 | 587 → 288 | 498 → 66 | 571 → 359 |
+| `wi` | 596 → 266 | 558 → 265 | 505 → 109 | 576 → 342 |
+| `se` | 568 → 284 | 500 → 234 | 509 → 152 | 667 → 388 |
+| `oa` | 644 → 357 | 586 → 344 | 456 → 101 | 747 → 514 |
+| `st` | 571 → 293 | 470 → 302 | 411 → 135 | 805 → 577 |
+| `tr` | 532 → 215 | 445 → 211 | 432 → 69 | 594 → 313 |
+| `ro` | 578 → 350 | 559 → 348 | 437 → 96 | 823 → 706 |
+| `zz` | 485 → 233 | 507 → 201 | 483 → 52 | 567 → 197 |
+| `ng` | 611 → 260 | 598 → 274 | 464 → 84 | 578 → 337 |
+| `d` | 842 → 549 | 838 → 485 | 569 → 127 | 1,953 → 1,494 |
+
+Milliseconds, before → after. Queries of three letters or more are matched as before. For scale, their segment timings ran from 7 to
+560 ms (`dai` to `roa`), and the same statement's two medians differed by up to twice on small ones, which is the machine's noise.
+
+**An index for the segment statement** (`V141__segment_name_search_index.sql`). A pair of letters still read every segment of the
+sport: in a plan with a point and no box, about 280 of 375 ms read 55,700 rides from 35,000 table pages, to group and rank them on a
+few narrow columns. `segments_name_search_idx` is on `(sport, status)` and carries the other columns the statement reads, so
+PostgreSQL answers from 2,900 of its pages (an index-only scan). It takes 84 MB next to the table's 486 MB. `nameHolds` is still
+needed: given the plain name, the planner still took the trigram index for `da` and `zz`. Timed as above on two copies of the data,
+with the index and without it (PostgreSQL only, so H2 has none); all 64 responses were identical. `feed.searchPathNames`, which reads
+the same table, also gave identical responses, and the index changed neither its plan nor its time.
+
+| Query | No location | Near | 0.2° box | 0.9° × 1° box |
+|---|---:|---:|---:|---:|
+| `da` | 234 → 62 | 211 → 59 | 64 → 66 | 266 → 126 |
+| `wi` | 311 → 64 | 196 → 67 | 63 → 65 | 273 → 131 |
+| `se` | 251 → 76 | 212 → 76 | 66 → 65 | 336 → 194 |
+| `oa` | 280 → 152 | 276 → 143 | 66 → 65 | 466 → 313 |
+| `st` | 274 → 139 | 268 → 135 | 70 → 70 | 583 → 413 |
+| `tr` | 215 → 71 | 207 → 72 | 64 → 68 | 310 → 176 |
+| `ro` | 295 → 160 | 297 → 154 | 64 → 68 | 597 → 441 |
+| `zz` | 185 → 49 | 180 → 53 | 61 → 52 | 182 → 50 |
+| `ng` | 218 → 79 | 222 → 72 | 83 → 63 | 324 → 144 |
+| `d` | 420 → 283 | 452 → 266 | 77 → 58 | 1,310 → 1,113 |
+
+Milliseconds, without → with. The machine was quieter than for the table above, so the starting numbers are lower. Queries of three
+letters or more take the same time either way (`dai` to `roa`, 3 to 330 ms). A small box is unchanged, since its cells drive it.
+
+**What's left.**
+
+- Pairs most names hold (`oa`, `st`, `ro`) still take 0.14 to 0.15 s near a point, spent grouping and sorting what they match. The
+  race course picker, the only client, sends at least two letters, a point and a sport, and no box, so one letter (0.27 s near a
+  point, 1.1 s in a box a degree wide) is reachable only by calling the API directly.
+- A column the statement comes to read has to join the index, or the search reads the table again. An index-only scan also reads
+  the table for pages changed since the last vacuum, so right after a large import it gains less until autovacuum has run.
+- A rare pair (`zz`, `ng`) still scans the sites once, as it does the trail segments.
 
 ## Tools
 
