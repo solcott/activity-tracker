@@ -22,5 +22,5 @@
 
 - [x] 4.1 Delete the old browse screens and `HostRecord.embed`; update DESIGN.md "Map browse", the surface brief and the area rules.
 - [x] 4.2 Screenshots and snapshots re-recorded and checked by eye; the live maps checked with sample places on desktop, iPhone and iPad.
-- [ ] 4.2a Explore used signed in, with real places, on Android, desktop, web and iOS.
+- [x] 4.2a Explore used signed in, with real places, on Android, desktop, web and iOS.
 - [x] 4.3 `./gradlew check` and the iOS tests.
