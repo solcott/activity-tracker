@@ -767,6 +767,58 @@ also running builds, so read them as upper bounds:
 - **An N+1 this found, fixed.** `searchPathNames` built the views of each segment group in its own round of about a dozen statements, 144
   in all for `se` (124 to 358 ms). It now builds every group's members in one round.
 
+## Short trail name searches (`feed.searchPathNames`)
+
+Two letters took 0.5 to 1.2 s without a box, where three mostly took 0.1 s or less, on the Search tab and in the @ list, which waits
+on this search. Measured on 2026-12-23 on the local stack's database (PostgreSQL 17, JIT off: 202,736 segments, 16,671 paths) by
+calling `SegmentViews.searchPathNames` with a limit of 8 as a signed-in viewer, 6 warm-up calls and then the median of 11, the old
+and new builds taking turns query by query. The machine was running other builds, so compare within a row.
+
+**What the time was.**
+
+- A two-letter pattern in the middle of a name, `%da%`, holds no whole trigram, so V52's index narrows nothing: its bitmap scan returned
+  all 204,445 entries (400 ms), and the recheck then read 53,040 heap pages to keep 6,328 rows. The planner expects 8,146 rows from the
+  index, so it picks that over a sequential scan, which takes 0.2 to 0.36 s for the same rows.
+- A location doubled it for some queries (`da`, `se`, `oa`, `tr`, `ro`) because the statement ran twice. Nearest first, the first 100
+  segments lay on too few trails to fill a page, so `bestHits` read a second batch, which scans everything again.
+
+**The change** (`nameTiers` and `RankedRows`, `api/NameMatch.kt`). Under three characters, the segments are read in two tiers.
+First, names with a word starting with the query (ranks whole, prefix and word), which the index does narrow by, a word's start
+having trigrams of its own. Then, only if those don't fill the page, the mid-word matches, which all rank after them, matched
+against the name joined with nothing so that no index applies. Their exclusion of word starts is over the joined name too:
+PostgreSQL tries the cheaper condition first, and over the plain name that was the exclusion, run on every row, which took about
+twice as long for `zz` and `ng`. The two are complements, and batches keep their sizes and offsets, so the rows and their order are
+unchanged: all 60 responses compared (15 queries, each without a location, with one, and in two boxes) were byte-identical.
+
+| Query | No location | Near | 0.2° box | 0.9° × 1° box |
+|---|---:|---:|---:|---:|
+| `da` | 538 → 44 | 1,028 → 61 | 1,084 → 140 | 1,409 → 168 |
+| `wi` | 535 → 52 | 538 → 60 | 543 → 68 | 908 → 280 |
+| `se` | 574 → 50 | 1,034 → 72 | 531 → 78 | 1,913 → 374 |
+| `oa` | 598 → 39 | 1,187 → 54 | 760 → 304 | 2,663 → 820 |
+| `st` | 608 → 60 | 655 → 65 | 786 → 197 | 1,799 → 214 |
+| `tr` | 581 → 75 | 1,062 → 133 | 621 → 199 | 2,053 → 752 |
+| `ro` | 647 → 340 | 1,222 → 647 | 553 → 283 | 3,252 → 2,410 |
+| `zz` | 505 → 188 | 500 → 194 | 499 → 37 | 514 → 656 |
+| `ng` | 599 → 247 | 721 → 253 | 630 → 110 | 1,096 → 819 |
+| `d` | 1,569 → 538 | 923 → 329 | 1,077 → 397 | 4,359 → 1,054 |
+
+Milliseconds, before → after; the `zz` and `ng` afters come from a later run, with the exclusion over the joined name. For scale,
+unchanged in both builds: `dai` 19 to 35, `win` 39 to 99, `bear` 21 to 250, `tra` 72 to 670 and `roa` 300 to 1,250.
+
+**Measure with bound parameters.** `EXPLAIN` with the values written in picked the cells-first plan for a boxed two-letter query, while
+the AppView's prepared statement picked the full index scan (470 to 500 ms for a 0.2° box). Joining the name with nothing in every case,
+boxed or not, is what gave the boxed columns above.
+
+**What's left.**
+
+- A pair that starts few words (`zz`, `ng`) still reads every segment once, 0.19 to 0.25 s. In a box a degree wide, `zz` got slower
+  (0.51 to 0.66 s), since it now drives from the box's cells. Narrowing these needs an index over pairs of letters: `pg_bigm` isn't
+  in the image, and a GIN index over an array of pairs would need a PostgreSQL-only function and predicate.
+- A pair that starts a word in most names (`ro`: 58,000 of them) sorts them all, as `roa` does.
+- `feed.searchSegmentNames` (the race course picker) and `feed.searchSiteNames` match anywhere the same way and aren't changed. The local
+  database has 12 sites, so theirs wasn't measured.
+
 ## Tools
 
 The `EXPLAIN` statements and plans are in the harness output, under `server/appview/build/loadtest/` by default. The rewrite
