@@ -582,18 +582,6 @@ An import card's months, count, sports and distance, and which routes it draws, 
 - **WHEN** both UIs show Bob's import of 312 activities from June 2019 to May 2026
 - **THEN** each reads "Imported 312 activities" and "Jun 2019 – May 2026", with at most four routes
 
-### Requirement: The Search tab reads the same in both UIs
-The Search tab's title for each mode, the modes' names, the prompt shown while the query is blank and the message when nothing matched
-(naming the trimmed query) SHALL be chosen once in shared code and resolved by each UI.
-
-#### Scenario: A blank query
-- **WHEN** the Search tab is in Athletes mode with nothing typed
-- **THEN** both UIs show the prompt and no empty message
-
-#### Scenario: No match
-- **WHEN** the query is "  zzz " and nothing matched
-- **THEN** both UIs read No athletes match “zzz”.
-
 ### Requirement: The left-elsewhere choice reads the same in both UIs
 What the screen after leaving on another device says SHALL be chosen once in shared code and resolved by each UI: the intro naming the
 handle, and a line for each kind of work this device holds (the changes counted, an import saving, an export not saved, a recording),
@@ -976,3 +964,14 @@ carry that wall clock, not text.
 #### Scenario: Another zone picked
 - **WHEN** the athlete picks another zone for the file
 - **THEN** the quoted start stays the same
+
+### Requirement: Find athletes and Explore read the same in both UIs
+Find athletes' title, prompt and no-match message (naming the trimmed query), and Explore's kinds, filters, heading, rows, card and messages SHALL be chosen once in shared code and resolved by each UI.
+
+#### Scenario: A blank query
+- **WHEN** Find athletes is open with nothing typed
+- **THEN** both UIs show the prompt and no empty message
+
+#### Scenario: No match
+- **WHEN** the query is "  zzz " and nothing matched
+- **THEN** both UIs read No athletes match “zzz”.

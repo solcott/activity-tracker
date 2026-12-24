@@ -29,7 +29,7 @@ The window SHALL have a menu bar: File (New activity, Import a file, Export your
 - **THEN** Go › Back is disabled
 
 ### Requirement: Keyboard shortcuts
-The window SHALL answer these shortcuts, written with ⌘ on macOS and Ctrl elsewhere: ⌘N New activity, ⌘O Import a file, ⌘F focus the toolbar's search field, ⌘1 to ⌘4 Feed, Search, Clubs and You, ⌘[ and ⌘] Back and Forward, ⌘, Settings, ⌘W Close window, and ⌃⌘S (Ctrl+Alt+S elsewhere) hide or show the sidebar. Each menu item SHALL show its shortcut, and each toolbar button's tooltip SHALL name it. A shortcut SHALL NOT fire while a text field holds the keys it uses, other than ⌘ combinations the field doesn't handle.
+The window SHALL answer these shortcuts, written with ⌘ on macOS and Ctrl elsewhere: ⌘N New activity, ⌘O Import a file, ⌘F focus the toolbar's search field, ⌘1 to ⌘4 Feed, Explore, Clubs and You, ⌘[ and ⌘] Back and Forward, ⌘, Settings, ⌘W Close window, and ⌃⌘S (Ctrl+Alt+S elsewhere) hide or show the sidebar. Each menu item SHALL show its shortcut, and each toolbar button's tooltip SHALL name it. A shortcut SHALL NOT fire while a text field holds the keys it uses, other than ⌘ combinations the field doesn't handle.
 
 #### Scenario: Switching tabs
 - **WHEN** the athlete presses ⌘3

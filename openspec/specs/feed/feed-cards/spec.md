@@ -238,11 +238,11 @@ The Coming up card SHALL list the next events across the athlete's clubs, up to 
 - **THEN** the column shows only Find athletes
 
 ### Requirement: Find athletes
-The Find athletes card SHALL hold a search field reading "Search by name or handle" and the line "Follow athletes to see their activities here." Submitting a non-blank query SHALL open the Search tab showing results for it.
+The Find athletes card SHALL hold a search field reading "Search by name or handle" and the line "Follow athletes to see their activities here." Submitting a non-blank query SHALL open the Find athletes page over the feed showing results for it.
 
 #### Scenario: Searching from the column
 - **WHEN** the athlete types "sam" in Find athletes and presses Return
-- **THEN** the Search tab shows results for "sam"
+- **THEN** Find athletes opens over the feed showing results for "sam"
 
 ### Requirement: A climb's card shows its hardest send
 An activity card for a climb whose ticks the viewer may see, with at least one send, SHALL show the hardest send's grade as its first figure, labelled "Hardest", in place of distance, and the tick count as "Routes" when the sport's figures leave room. A climb with ticks but no send, or whose ticks the viewer may not see, SHALL show the sport's usual figures.

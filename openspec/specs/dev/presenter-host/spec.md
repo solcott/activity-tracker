@@ -196,20 +196,6 @@ The host SHALL run the report sheet as the sub-screen of the screen carrying it,
 - **WHEN** a UI opens the report sheet from a carrier's `Reporting`, picks harassment, sends, and takes the Block offer
 - **THEN** one report is sent, the sheet's state says it was sent, the carrier's sheet closes and its Block confirmation names the author
 
-### Requirement: A screen can embed another screen
-A UI SHALL be able to ask a host record for a screen its page shows inside itself (the Search tab's segment browse), which the host runs
-inside that record's presenter while it runs and whose navigation goes to the record's stack, as a screen the shared UI places with
-`CircuitContent`. Asking again for an equal screen SHALL give the same embedded record, and its state SHALL be kept and dropped with its
-record's.
-
-#### Scenario: Opening from an embedded screen
-- **WHEN** the Search tab's root embeds segment browse and alice opens a segment from it
-- **THEN** the segment's page goes on the Search tab's stack, and back returns to the root with browse as it was
-
-#### Scenario: Asking again
-- **WHEN** a UI asks the Search record for segment browse twice
-- **THEN** both get the same embedded record with the same state
-
 ### Requirement: The host opens links on its stacks
 The host SHALL open a link while its session is open. It SHALL choose the link's tab without returning that tab to its first screen. It SHALL keep that tab's stack up to the first screen of the link's chain when that screen is already in the stack, and push the rest of the chain. A link that arrives before the session is open SHALL wait until it opens. The Compose shell SHALL apply links by the same rule.
 

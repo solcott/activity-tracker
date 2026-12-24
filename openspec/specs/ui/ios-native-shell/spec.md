@@ -6,7 +6,7 @@ How the iOS app's navigation behaves now that the system's own tabs, stacks and 
 ## Requirements
 
 ### Requirement: The system's tabs and stacks hold the screens
-On iOS the signed-in app SHALL show its tabs, Feed, Clubs and You, with the system's tab control, and Search as the system's search tab, drawn apart from the others where the system places it. You SHALL show the athlete's avatar (`ui/app-shell`). The app SHALL open and close screens with the system's navigation transitions. A screen closed by the app itself, such as after a save, SHALL leave the same way a screen closed by the athlete does. The tab bar SHALL NOT minimize on scroll, and nothing SHALL draw behind the tab bar or the navigation bars.
+On iOS the signed-in app SHALL show its tabs, Feed, Explore, Clubs and You, with the system's tab control. You SHALL show the athlete's avatar (`ui/app-shell`). The app SHALL open and close screens with the system's navigation transitions. A screen closed by the app itself, such as after a save, SHALL leave the same way a screen closed by the athlete does. The tab bar SHALL NOT minimize on scroll, and nothing SHALL draw behind the tab bar or the navigation bars but Explore's map and sheet (`places/explore`).
 
 #### Scenario: Opening an activity
 - **WHEN** an athlete taps an activity in the feed
@@ -18,7 +18,7 @@ On iOS the signed-in app SHALL show its tabs, Feed, Clubs and You, with the syst
 
 #### Scenario: Search tab
 - **WHEN** the app runs on an iPhone with iOS 26
-- **THEN** Feed, Clubs and You share the tab bar and Search is a round button beside it
+- **THEN** Feed, Explore, Clubs and You share the tab bar, with no Search button beside it
 
 #### Scenario: Scrolling the feed
 - **WHEN** the athlete scrolls the feed down on iOS 26

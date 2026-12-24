@@ -113,7 +113,7 @@ Choosing another destination SHALL move the selection with Material 3's navigati
 - **THEN** Feed's pill fades while Clubs' grows in place, and Clubs' first page shows
 
 ### Requirement: Add floats above the phone's bar
-On an Android phone the shell's Add SHALL be the violet Add (Material 3 Expressive's toggle FAB, read aloud as Add activity) above the bar at the right, on every page that shows the bar, opening Add's choices as the FAB menu (`app-shell-foundation`). It SHALL hide while the page scrolls down and come back on any scroll up or when the page can't scroll further. Pages SHALL leave room at the end of their content so their last item can scroll clear of Add. A page with a bottom bar of its own (a Save bar, a comment field) SHALL hold the window's foot, and Add SHALL step aside while it shows.
+On an Android phone the shell's Add SHALL be the violet Add (Material 3 Expressive's toggle FAB, read aloud as Add activity) above the bar at the right, on every page that shows the bar, opening Add's choices as the FAB menu (`app-shell-foundation`). It SHALL hide while the page scrolls down and come back on any scroll up or when the page can't scroll further. Pages SHALL leave room at the end of their content so their last item can scroll clear of Add. A page with a bottom bar of its own (a Save bar, a comment field) SHALL hold the window's foot, and Add SHALL step aside while it shows, as it SHALL on Explore, whose sheet holds the foot of the page.
 
 #### Scenario: Reading the feed
 - **WHEN** the athlete scrolls down the feed
@@ -180,7 +180,7 @@ On iOS 26.1 and later, while a recording runs, every tab SHALL show the accessor
 - **THEN** it reads "Recording run, 24 minutes 31 seconds, 3.2 miles" and then the Pause button
 
 ### Requirement: Desktop navigates from an inset dusk panel
-On desktop the shell SHALL show a dusk sidebar panel, rounded and inset 10dp from the window's edges: Feed, Search, Clubs and You in 32dp rows with the selected one a violet pill, then a Your clubs section listing the athlete's clubs with their logos and names, each opening the club's page on the Clubs tab. A club whose discussions have threads that moved since the athlete last opened its Discussions on this computer SHALL show their number as a badge. Rows SHALL show a hover state. With no clubs the section SHALL NOT show.
+On desktop the shell SHALL show a dusk sidebar panel, rounded and inset 10dp from the window's edges: Feed, Explore, Clubs and You in 32dp rows with the selected one a violet pill, then a Your clubs section listing the athlete's clubs with their logos and names, each opening the club's page on the Clubs tab. A club whose discussions have threads that moved since the athlete last opened its Discussions on this computer SHALL show their number as a badge. Rows SHALL show a hover state. With no clubs the section SHALL NOT show.
 
 #### Scenario: Opening a club
 - **WHEN** the athlete clicks Bonneville Cycling in the panel
@@ -198,15 +198,15 @@ Under 840dp wide the panel SHALL collapse to a 64dp column of icons, the destina
 - **THEN** the panel shows icons only, and hovering the second club's logo shows "Bonneville Cycling"
 
 ### Requirement: The desktop toolbar
-Across the content's top the desktop shell SHALL show one toolbar: the sidebar button, Back and Forward, the shown page's title once its large title has scrolled away, a search field reading "Search athletes, clubs, segments" with its shortcut, and Add activity as the foundation's split button. Return in the search field SHALL open the Search tab with that query. Pages SHALL NOT draw a second bar of their own above their large title; their actions SHALL sit in the toolbar after the title.
+Across the content's top the desktop shell SHALL show one toolbar: the sidebar button, Back and Forward, the shown page's title once its large title has scrolled away, a search field reading "Find athletes" with its shortcut, and Add activity as the foundation's split button. Return in the search field SHALL open Find athletes with that query on the tab shown, or search again where it is already open. Pages SHALL NOT draw a second bar of their own above their large title; their actions SHALL sit in the toolbar after the title.
 
 #### Scenario: Scrolling an activity
 - **WHEN** the athlete scrolls an activity's page until its title passes under the toolbar
 - **THEN** the toolbar shows the activity's title
 
 #### Scenario: Searching from Clubs
-- **WHEN** the athlete, on Clubs, types "wasatch" in the toolbar's field and presses Return
-- **THEN** the Search tab shows results for "wasatch"
+- **WHEN** the athlete, on Clubs, types "sam" in the toolbar's field and presses Return
+- **THEN** Find athletes opens on Clubs showing results for "sam"
 
 #### Scenario: Forward
 - **WHEN** the athlete goes back from an activity to the feed
