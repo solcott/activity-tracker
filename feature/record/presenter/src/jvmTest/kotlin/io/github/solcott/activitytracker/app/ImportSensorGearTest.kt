@@ -2,7 +2,13 @@ package io.github.solcott.activitytracker.app
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import app.cash.turbine.ReceiveTurbine
+import com.slack.circuit.retained.rememberRetainedStateHolder
+import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.ActivityFileReader
 import io.github.solcott.activitytracker.activityfile.DecodedActivity
@@ -411,6 +417,47 @@ class ImportSensorGearTest {
         }
     }
 
+    /** A turned phone's next activity has another navigator; the offer, retained, must leave through that one. */
+    @Test
+    fun anOfferKeptThroughATurnLeavesWithTheNewActivitysNavigator() = runTest {
+        val fixture = SessionTestFixture()
+        val test = ImportSensorGearTestWith(fixture)
+        test.storeEarlierRides(3)
+        val repos = fixture.repos()
+        val first = FakeNavigator(ImportActivityScreen())
+        val second = FakeNavigator(ImportActivityScreen())
+        val pages = mapOf(first to test.presenter(repos, first), second to test.presenter(repos, second))
+        // Null between the two activities.
+        var current by mutableStateOf<FakeNavigator?>(first)
+        presenterTestOf({
+            val retained = rememberRetainedStateHolder()
+            val shown = remember { mutableStateOf(Page(null, null)) }
+            val navigator = current
+            if (navigator == null) shown.value = Page(null, null)
+            else retained.RetainedStateProvider("import") { shown.value = Page(pages.getValue(navigator)(), navigator) }
+            shown.value
+        }) {
+            awaitUntil { it.state != null }.state!!.eventSink(ImportActivityEvent.FilePicked("ride.fit", bytes))
+            val read = awaitUntil { it.state?.preview != null && it.state.newDevices.cards.size == 3 }.state!!
+            val meter = read.newDevices.cards.single { it.model == "1052" }
+            read.newDevices.eventSink(NewDeviceEvent.Decide(meter.id, NewDeviceDecision.Add))
+            awaitUntil { s -> s.state!!.newDevices.cards.single { it.id == meter.id }.decision == NewDeviceDecision.Add }
+                .state!!
+                .eventSink(ImportActivityEvent.Save(null))
+            awaitUntil { it.state?.afterImport?.pastImports != null }
+
+            current = null
+            awaitUntil { it.state == null }
+            current = second
+            val after = awaitUntil { it.navigator === second && it.state?.afterImport?.pastImports != null }.state!!
+            after.eventSink(ImportActivityEvent.After.Done)
+
+            assertTrue(second.awaitNextScreen() is ActivityDetailScreen)
+            first.expectNoGoToEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun anOlderSessionStillMatchesButOffersNothing() = runTest {
         storeBikes()
@@ -479,6 +526,9 @@ class ImportSensorGearTest {
     private fun ride(profile: String? = null): DecodedActivity = edgeRide(start, profile)
 
     /** The same ride and helpers over another fixture. */
+    /** The import page on a phone, or nothing between one activity and the next. */
+    private data class Page(val state: ImportActivityState?, val navigator: FakeNavigator?) : CircuitUiState
+
     private class ImportSensorGearTestWith(val fixture: SessionTestFixture) {
         private val created = Instant.parse("2026-01-01T00:00:00Z")
         private val start = Instant.parse("2026-09-20T07:00:00Z")
