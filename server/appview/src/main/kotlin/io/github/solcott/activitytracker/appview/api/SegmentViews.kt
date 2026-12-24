@@ -390,7 +390,7 @@ class SegmentViews(
                 } ?: CustomFunction("MIN", VarCharColumnType(), name)
             val groups =
                 Segments.select(groupKey, bestRank, within)
-                    .where { listed and (name like match.anywhere) }
+                    .where { listed and nameHolds(name, q, match) }
                     .groupBy(groupKey)
                     .orderBy(bestRank to SortOrder.ASC, within to SortOrder.ASC, groupKey to SortOrder.ASC)
                     .limit(limit)

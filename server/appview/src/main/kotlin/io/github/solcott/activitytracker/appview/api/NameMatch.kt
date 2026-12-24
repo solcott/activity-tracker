@@ -29,6 +29,17 @@ internal class NameMatch(q: String) {
 /** The shortest query a trigram index can narrow a match anywhere in a name by. */
 private const val TRIGRAM_LENGTH = 3
 
+/** A name's text as no trigram index matches it: joined with nothing. */
+private fun unindexed(name: ExpressionWithColumnType<String>): ExpressionWithColumnType<String> = concat(name, stringLiteral(""))
+
+/**
+ * Whether a lower-cased [name] holds [q] anywhere, for a search that ranks all its matches in one statement. Under three characters its
+ * trigram index can't narrow them, and PostgreSQL, not knowing that, reads the whole index and then the whole table, so the name is
+ * matched as the index can't.
+ */
+internal fun nameHolds(name: ExpressionWithColumnType<String>, q: String, match: NameMatch): Op<Boolean> =
+    (if (q.length < TRIGRAM_LENGTH) unindexed(name) else name) like match.anywhere
+
 /**
  * The conditions a ranked name search on a lower-cased [name] reads its matches under, every match of one ranking before all of the next
  * ([RankedRows]): one, anywhere in the name, for a [q] the name's trigram index narrows by. A shorter one it can't, and PostgreSQL, not
@@ -40,9 +51,9 @@ private const val TRIGRAM_LENGTH = 3
 internal fun nameTiers(name: ExpressionWithColumnType<String>, q: String, match: NameMatch): List<Op<Boolean>> {
     if (q.length >= TRIGRAM_LENGTH) return listOf(name like match.anywhere)
     val wordStart = (name like match.prefix) or (name like match.wordPrefix)
-    val unindexed = concat(name, stringLiteral(""))
-    val midWord = not((unindexed like match.prefix) or (unindexed like match.wordPrefix))
-    return listOf(wordStart, (unindexed like match.anywhere) and midWord)
+    val joined = unindexed(name)
+    val midWord = not((joined like match.prefix) or (joined like match.wordPrefix))
+    return listOf(wordStart, (joined like match.anywhere) and midWord)
 }
 
 /**
