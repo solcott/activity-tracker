@@ -711,34 +711,37 @@ class SegmentViews(
             val match = NameMatch(q)
             val listed = nameListed(viewer, sportsOf(params.sport, params.sports), box)
             val need = offset + limit + 1
+            val segmentRows =
+                RankedRows(nameTiers(Segments.currentName.lowerCase(), q, match)) { named, size, skip ->
+                    Segments.select(
+                            Segments.uri,
+                            groupKey,
+                            Segments.currentName,
+                            Segments.minLatE7,
+                            Segments.maxLatE7,
+                            Segments.minLngE7,
+                            Segments.maxLngE7,
+                        )
+                        .where { listed and named }
+                        // Best first, so the cap keeps the matches a page shows, in an order every page reads alike.
+                        .orderByBestMatches(
+                            Segments.currentName,
+                            q,
+                            match,
+                            near,
+                            Segments.minLatE7,
+                            Segments.maxLatE7,
+                            Segments.minLngE7,
+                            Segments.maxLngE7,
+                            Segments.uri,
+                        )
+                        .limit(size)
+                        .offset(skip)
+                        .toList()
+                }
             val segmentHits =
                 bestHits(need) { size, skip ->
-                    val segments =
-                        Segments.select(
-                                Segments.uri,
-                                groupKey,
-                                Segments.currentName,
-                                Segments.minLatE7,
-                                Segments.maxLatE7,
-                                Segments.minLngE7,
-                                Segments.maxLngE7,
-                            )
-                            .where { listed and (Segments.currentName.lowerCase() like match.anywhere) }
-                            // Best first, so the cap keeps the matches a page shows, in an order every page reads alike.
-                            .orderByBestMatches(
-                                Segments.currentName,
-                                q,
-                                match,
-                                near,
-                                Segments.minLatE7,
-                                Segments.maxLatE7,
-                                Segments.minLngE7,
-                                Segments.maxLngE7,
-                                Segments.uri,
-                            )
-                            .limit(size)
-                            .offset(skip)
-                            .toList()
+                    val segments = segmentRows.read(size, skip)
                     val onPaths = servedPathsOf(segments.map { it[Segments.uri] })
                     segments
                         .flatMap { row ->
