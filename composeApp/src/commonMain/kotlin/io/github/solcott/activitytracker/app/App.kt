@@ -192,14 +192,18 @@ private fun SessionContent(
     // back (AppTopBar) is added later and so heard first; this pops a page that has none.
     val navigator = rememberCircuitNavigator(backStack = backStack, onRootPop = { onRootPop() }, enableBackHandler = true)
     // An unfinished recording of this account's, from before the app stopped, is offered back first, and one
-    // still going since its session expired is shown as it is (record/gps-recording).
+    // still going since its session expired is shown as it is (record/gps-recording). Once a session: a turn mid-recording leaves the
+    // athlete on the page they're on.
+    var recordingOffered by retain { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        if (recordingOffered) return@LaunchedEffect
         graph.activityRecorder.recover(did.value)
         // After the first frame: navigating while the root screen is still being placed crashes Compose's insets on
         // iOS.
         withFrameNanos {}
         val recording = graph.activityRecorder.state.value
         if (recording.recovered || recording.inProgressFor(did.value)) navigator.goTo(RecordScreen)
+        recordingOffered = true
     }
     // A link, or a notification's request (Record, Account), waiting since before the session opened or arriving now
     // (ui/deep-links). A newer one replaces one still being read.
