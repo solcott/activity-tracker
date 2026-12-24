@@ -145,11 +145,14 @@ private struct MentionRowStyle: ButtonStyle {
 /// with whom or what it mentions; without, they are only coloured, for text in something that opens as a whole.
 struct MentionedText: View {
     let text: MentionText
+    /// The font around it, which a mention takes in semibold.
+    var font = Font.body
     var open: ((String) -> Void)?
 
     var body: some View {
         let targets = text.links.elements(as: MentionLink.self).map(\.target)
-        Text(Self.attributed(text, links: open != nil))
+        Text(Self.attributed(text, links: open != nil, font: font))
+            .font(font)
             .environment(
                 \.openURL,
                 OpenURLAction { url in
@@ -161,12 +164,12 @@ struct MentionedText: View {
 
     /// The text as SwiftUI draws it. A mention's link names it by its place in the text's mentions (`mention:1`), which `index(of:)`
     /// reads back.
-    static func attributed(_ text: MentionText, links: Bool) -> AttributedString {
+    static func attributed(_ text: MentionText, links: Bool, font: Font = .body) -> AttributedString {
         var drawn = AttributedString(text.text)
         for (index, link) in text.links.elements(as: MentionLink.self).enumerated() {
             let units = NSRange(location: Int(link.start), length: Int(link.end - link.start))
             guard let range = Range(units, in: text.text), let words = Range(range, in: drawn) else { continue }
-            drawn[words].font = .body.weight(.semibold)
+            drawn[words].font = font.weight(.semibold)
             drawn[words].foregroundColor = .accentColor
             if links { drawn[words].link = URL(string: "\(scheme):\(index)") }
         }

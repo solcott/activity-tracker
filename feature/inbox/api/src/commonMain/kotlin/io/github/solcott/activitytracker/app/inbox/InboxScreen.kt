@@ -5,11 +5,16 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.ContentShown
+import io.github.solcott.activitytracker.app.PagedShown
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.club.ClubInvitesTexts
 import io.github.solcott.activitytracker.app.club.ClubModerationTexts
+import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.invites.ActivityInvitesTexts
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.moderation.ModerationTexts
+import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.Relationship
 import io.github.solcott.activitytracker.app.text.AppText
@@ -17,23 +22,35 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.InviteView
+import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationReason
+import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
+import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.errorOrNull
+import io.github.solcott.uistate.hasAnswer
 import io.github.solcott.uistate.hasLoaded
+import io.github.solcott.uistate.isLoading
+import io.github.solcott.uistate.pagedStateOf
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
-// The Inbox (graph/people-inbox): everything someone asks of the athlete, follow requests, activity invites and club invites, in one place
-// reached from one entry on their own profile (and, for club invites, from the Clubs tab), answered as decision cards. It replaces the
-// separate Follow requests, Activity invites and club Invites pages.
+// The Inbox (graph/people-inbox, graph/inbox-updates): everything someone asks of the athlete, follow requests, activity invites and club
+// invites, answered as decision cards, then what was said to them: comments, replies and mentions, as rows that open where they were
+// written. Reached from one entry on their own profile (and, for club invites, from the Clubs tab).
 
 /** The signed-in athlete's Inbox. */
 @CircuitSerializable(SessionScope::class) data object InboxScreen : Screen
@@ -74,6 +91,19 @@ data class InboxState(
     val clubInvites: ContentState<InboxClubInvites> = ContentState(InboxClubInvites()),
     /** The clubs the athlete moderates with open reports (clubs/club-moderation), one card each, loaded on their own. */
     val clubReports: ContentState<ImmutableList<ClubReportsWaiting>> = ContentState(persistentListOf()),
+    /**
+     * The comments, replies and mentions that reached the athlete, newest first, a page at a time. An item's `isNew` is as the page opened,
+     * and stays so until they leave it.
+     */
+    val comments: PagedState<NotificationItem, Instant?> = pagedStateOf(),
+    /** Whether this session may read [comments]: one signed in before they existed shows no section for them. */
+    val listsComments: Boolean = true,
+    /** How many of [comments] are new, those not yet loaded included. */
+    val new: Int = 0,
+    /** There are more new ones than [new]. */
+    val moreNew: Boolean = false,
+    /** Signing in again would let this session list [comments], or keep what was seen for the athlete's other devices. */
+    val commentsNeedSignIn: Boolean = false,
     /** Whether the athlete approves followers, so Follow requests shows even with none waiting. */
     val approvesFollowers: Boolean = false,
     /** The session can't read or write declines, so everything shows as pending and nothing can be declined until signing in again. */
@@ -117,6 +147,14 @@ data class InboxState(
     val waitingClubReports: ImmutableList<ClubReportsWaiting>
         get() = clubReports.data
 
+    /** The comments, replies and mentions loaded so far. */
+    val listedComments: List<NotificationItem>
+        get() = comments.items.toList()
+
+    /** What the page leads with: how many wait and how many are new, each left out at zero, or that nothing waits when both are. */
+    val lead: InboxLead
+        get() = InboxTexts.lead(waiting, new, moreNew)
+
     /** How many requests and invites wait for an answer, and reports for review, among those loaded. */
     val waiting: Int
         get() = pendingRequests.size + pendingInvites.size + pendingClubInvites.size + waitingClubReports.sumOf { it.open }
@@ -155,11 +193,12 @@ data class InboxState(
 
     /**
      * Why an answer failed, or that the session must sign in again, once over the sections; null for neither. Signing in again for the
-     * account's declines comes first; for clubs alone it says why clubs need it (DESIGN.md, Notices: the most specific wins).
+     * account's declines or its comments comes first; for clubs alone it says why clubs need it (DESIGN.md, Notices: the most specific
+     * wins).
      */
     val notice: SignInAgainNotice?
         get() =
-            if (needsSignIn || !clubNeedsSignIn) SignInAgainNotice.of(error, needsSignIn)
+            if (needsSignIn || commentsNeedSignIn || !clubNeedsSignIn) SignInAgainNotice.of(error, needsSignIn || commentsNeedSignIn)
             else SignInAgainNotice.of(error, needsSignIn = true, kind = UiError.Kind.ClubSignInAgain)
 
     /** What the requests section shows (ui/content-loading), on its own. */
@@ -178,19 +217,40 @@ data class InboxState(
     val clubReportsShown: ContentShown
         get() = ContentShown.of(clubReports, UiError.Kind.LoadClubReports)
 
+    /** What shows around the comments, replies and mentions, on their own. */
+    val commentsShown: PagedShown
+        get() = PagedShown.of(comments, UiError.Kind.LoadInboxComments)
+
     private val sectionsShown: List<ContentShown>
-        get() = listOf(requestsShown, invitesShown, clubInvitesShown, clubReportsShown)
+        get() = listOf(requestsShown, invitesShown, clubInvitesShown, clubReportsShown) + listOfNotNull(commentsAsSection)
+
+    /** The comments as a section among the others; null while this session has none. */
+    private val commentsAsSection: ContentShown?
+        get() {
+            val shown = commentsShown
+            val first = shown.below.takeIf { shown.firstPage }
+            return when {
+                !listsComments -> null
+                first is PagedShown.Status.Failure -> ContentShown.Failure(first.error)
+                first != null -> ContentShown.Progress
+                else ->
+                    ContentShown.Content(
+                        refreshError = (shown.above as? PagedShown.Status.Failure)?.error,
+                        refreshing = shown.above is PagedShown.Status.Progress,
+                    )
+            }
+        }
 
     /**
-     * What the whole page shows in place of its banner and sections while no section has answered (progress) or all failed to load (the
-     * requests' failure, whose Try again retries them all); null once any has loaded, when each section shows its own.
+     * What the whole page shows in place of its banner and sections while no section has answered (progress) or all failed to load (one
+     * failure for the page, whose Try again retries them all); null once any has loaded, when each section shows its own.
      */
     val pageShown: ContentShown?
         get() {
             val shown = sectionsShown
             return when {
                 shown.all { it is ContentShown.Progress } -> ContentShown.Progress
-                shown.all { it is ContentShown.Failure } -> shown.first()
+                shown.all { it is ContentShown.Failure } -> ContentShown.Failure(ofPage((shown.first() as ContentShown.Failure).error))
                 else -> null
             }
         }
@@ -199,12 +259,25 @@ data class InboxState(
     val pageRefreshError: UiError?
         get() {
             val errors = sectionsShown.map { (it as? ContentShown.Content)?.refreshError }
-            return errors.first().takeIf { errors.all { error -> error != null } }
+            return errors.first()?.takeIf { errors.all { error -> error != null } }?.let(::ofPage)
         }
+
+    /** A section's [error] as the page's own, since it names no one section when all of them failed. */
+    private fun ofPage(error: UiError) = error.copy(kind = UiError.Kind.LoadInbox)
 
     /** [shown]'s refresh failure, when it's that section's alone. */
     fun sectionRefreshError(shown: ContentShown): UiError? =
         (shown as? ContentShown.Content)?.refreshError.takeIf { pageRefreshError == null }
+
+    /** The comments' refresh failure, when it's theirs alone. */
+    val commentsRefreshError: UiError?
+        get() = commentsAsSection?.let(::sectionRefreshError)
+
+    /** Whether a refresh is under way over what's listed. */
+    val isRefreshing: Boolean
+        get() =
+            pageShown == null &&
+                (requests.isReloading || invites.isReloading || clubInvites.isReloading || clubReports.isReloading || comments.isRefreshing)
 
     /** [account]'s relationship badge on its card (the Inbox isn't sectioned by relationship), from the served viewer state. */
     fun badge(account: ProfileViewBasic): AppText? = PeopleTexts.badge(Relationship.of(account, viewer))
@@ -219,26 +292,136 @@ data class InboxState(
     fun canAnswer(invite: ClubInvite): Boolean = invite.uri !in answeringClubInvites
 }
 
+/** Whether a section that has loaded is loading again. */
+private val ContentState<*>.isReloading: Boolean
+    get() = hasLoaded && isLoading
+
+/** Whether what's listed is loading again. */
+private val PagedState<*, *>.isRefreshing: Boolean
+    get() = hasAnswer && refresh is LoadStatus.Loading
+
+/** What the Inbox leads with (DESIGN.md, Decisions lead): its [figures] side by side, read aloud as one phrase, [spoken]. */
+@Immutable data class InboxLead(val figures: ImmutableList<InboxFigure>, val spoken: AppText)
+
+/** One of the lead's figures: [number], set larger than its [label]; the label alone, "Nothing waiting", with no number. */
+@Immutable data class InboxFigure(val number: AppText?, val label: AppText)
+
+/** How a long section of cards folds (graph/people-inbox), so the comments under them stay within reach. */
+object InboxFold {
+    /** How many cards a folded section shows. */
+    const val SHOWN: Int = 3
+
+    /** How many of a section's [count] cards show, [open] once the athlete asked for them all. */
+    fun shown(count: Int, open: Boolean): Int = if (open) count else count.coerceAtMost(SHOWN)
+
+    /** Whether a section of [count] cards offers to show them all. */
+    fun offersAll(count: Int, open: Boolean): Boolean = !open && count > SHOWN
+}
+
 /** Whether a section has loaded, or is still loading for the first time, rather than failed with nothing loaded (which it shows). */
 private val ContentState<*>.isLoadedOrLoading: Boolean
     get() = hasLoaded || errorOrNull == null
 
 /** What the Inbox says, chosen here for the shared and the native UI (dev/shared-display-text). */
+@Suppress("TooManyFunctions") // One per thing the page says, so both UIs ask the same.
 object InboxTexts {
     val title: AppText = AppText.named("inbox_title")
 
-    /** The line under the title. */
-    val subtitle: AppText = AppText.named("inbox_subtitle")
+    /** The lead: "3 waiting" and "2 new", each left out at zero, or "Nothing waiting" with neither. */
+    fun lead(waiting: Int, new: Int, moreNew: Boolean): InboxLead {
+        val figures = buildList {
+            if (waiting > 0) add(InboxFigure(AppText.whole(waiting), AppText.Plural("inbox_waiting_label", waiting)))
+            if (new > 0) add(InboxFigure(number(new, moreNew), AppText.Plural("inbox_new_label", new)))
+        }
+        val spoken =
+            AppText.joined(
+                listOfNotNull(
+                    AppText.countOrNull("inbox_waiting", waiting),
+                    AppText.Plural("inbox_new", new, persistentListOf(number(new, moreNew))).takeIf { new > 0 },
+                ),
+            )
+        val nothing = AppText.named("inbox_nothing_waiting")
+        return InboxLead(figures.ifEmpty { listOf(InboxFigure(null, nothing)) }.toImmutableList(), spoken ?: nothing)
+    }
 
-    /** The count banner: "3 waiting", or "Nothing waiting" with nothing to answer. */
-    fun waiting(count: Int): AppText = if (count == 0) AppText.named("inbox_nothing_waiting") else AppText.count("inbox_waiting", count)
+    /** "3", or "100+" when there are [more] than that. */
+    fun number(count: Int, more: Boolean): AppText =
+        if (more) AppText.named("inbox_more_than", AppText.whole(count)) else AppText.whole(count)
 
-    /** The banner's lead numeral ("3"), set larger than its label; null with nothing waiting. The banner reads as [waiting] aloud. */
-    fun waitingNumber(count: Int): AppText? = if (count == 0) null else AppText.whole(count)
+    /** Shows all of a folded section's cards: "Show all 8". */
+    fun showAll(count: Int): AppText = AppText.named("inbox_show_all", AppText.whole(count))
 
-    /** What follows the numeral: "waiting", or "Nothing waiting" alone with nothing to answer. */
-    fun waitingLabel(count: Int): AppText =
-        if (count == 0) AppText.named("inbox_nothing_waiting") else AppText.Plural("inbox_waiting_label", count)
+    /** The section of what was said to the athlete, last on the page. */
+    val comments: AppText = AppText.named("inbox_comments")
+
+    /** What that section says while nothing has reached the athlete. */
+    val noComments: AppText = AppText.named("inbox_comments_none")
+
+    /** Who wrote it, as [why] names them, which a row sets in semibold. */
+    fun writer(item: NotificationItem): AppText = LabelText.shownName(item.comment.author)
+
+    /**
+     * Why [item] is listed: "Carol mentioned you", "Carol replied to you" or "Carol commented"; a reason of a newer app reads as the last.
+     */
+    fun why(item: NotificationItem): AppText =
+        AppText.named(
+            when (item.reason) {
+                NotificationReason.MENTION -> "inbox_mentioned"
+                NotificationReason.REPLY -> "inbox_replied"
+                else -> "inbox_commented"
+            },
+            writer(item),
+        )
+
+    /** [item]'s words with its mentions, coloured and never links: the whole row opens the comment. */
+    fun words(item: NotificationItem): MentionText = MentionText.of(item.comment.text, item.comment.facets)
+
+    /** What [item]'s labels and its writer's call for, said over its words as on the Comments screen. */
+    fun notices(item: NotificationItem): ImmutableList<NoticeText> =
+        ModerationTexts.notices(ModerationDecision.of(item.comment.labels, item.comment.author.labels, isOwn = false), isOwn = false)
+            .toImmutableList()
+
+    /**
+     * Where [item] was written: "On your Ridge loop", "On Dan's post", "In Saturday's route, Lone Peak Riders"; null for a place of a newer
+     * app.
+     */
+    fun place(item: NotificationItem, viewer: Did): AppText? =
+        when (val on = item.subject) {
+            is NotificationSubject.Activity -> {
+                val title = on.title?.let(AppText::written) ?: LabelText.activityType(ActivityType(on.sport, on.subSport))
+                if (on.author.did == viewer) AppText.named("inbox_on_yours", title)
+                else AppText.named("inbox_on_theirs", LabelText.shownName(on.author), title)
+            }
+            is NotificationSubject.Post ->
+                if (on.author.did == viewer) AppText.named("inbox_on_your_post")
+                else AppText.named("inbox_on_their_post", LabelText.shownName(on.author))
+            is NotificationSubject.Discussion ->
+                on.title?.let { AppText.named("inbox_in_discussion", AppText.written(it), LabelText.name(on.clubName)) }
+                    ?: AppText.named("inbox_in_club", LabelText.name(on.clubName))
+            is NotificationSubject.Unknown -> null
+        }
+
+    /** The muted line under the words: "On your Ridge loop · 5 minutes ago". */
+    fun line(item: NotificationItem, viewer: Did, now: Instant, zone: TimeZone): AppText {
+        val posted = CommentsTexts.posted(item.comment.createdAt, now, zone)
+        return place(item, viewer)?.let { AppText.dotted(it, posted) } ?: posted
+    }
+
+    /** What the whole row reads as: "New. Carol mentioned you, See you there, On Dan's Ridge loop, 20 minutes ago". */
+    fun spoken(item: NotificationItem, viewer: Did, now: Instant, zone: TimeZone): AppText {
+        val why = why(item).let { if (item.isNew == true) AppText.named("inbox_new_row", it) else it }
+        val rest =
+            notices(item).map { it.text } +
+                listOfNotNull(
+                    item.comment.text.takeIf { it.isNotBlank() }?.let(AppText::written),
+                    place(item, viewer),
+                    CommentsTexts.posted(item.comment.createdAt, now, zone),
+                )
+        return AppText.joined(listOf(why) + rest) ?: why
+    }
+
+    /** Whether [item]'s row opens anything: not when it's on something this app doesn't know. */
+    fun opens(item: NotificationItem): Boolean = item.subject !is NotificationSubject.Unknown
 
     val requests: AppText = AppText.named("inbox_follow_requests")
 
@@ -335,7 +518,16 @@ sealed interface InboxEvent {
     /** Loads the club invites again after they failed. */
     data object RetryClubInvites : InboxEvent
 
-    /** Loads every section again after all failed. */
+    /** Opens the comment of [item] where it was written, scrolled to it. */
+    data class OpenComment(val item: NotificationItem) : InboxEvent
+
+    /** Loads the next page of comments. */
+    data object LoadMoreComments : InboxEvent
+
+    /** Loads the comments, or their next page, again after they failed. */
+    data object RetryComments : InboxEvent
+
+    /** Loads every section again, asked for or after all failed. */
     data object Retry : InboxEvent
 
     /** Loads the requests again after they failed. */
@@ -344,6 +536,6 @@ sealed interface InboxEvent {
     /** Loads the invites again after they failed. */
     data object RetryInvites : InboxEvent
 
-    /** Signs out, so the athlete can sign in again with access to the declines in their space ([InboxState.needsSignIn]). */
+    /** Signs out, so the athlete can sign in again with what this session lacks ([InboxState.notice]). */
     data object SignInAgain : InboxEvent
 }

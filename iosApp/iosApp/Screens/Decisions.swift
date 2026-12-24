@@ -4,19 +4,38 @@ import SwiftUI
 /// wait for, read aloud as one phrase. The Inbox and Manage club's People both lead with it, as the shared `WaitingBanner` does. `action`
 /// puts a button at its trailing end (the reports banner's Review), reachable on its own.
 struct WaitingBannerRow: View {
-    let number: (any AppText)?
-    let label: any AppText
+    /// A count of the banner: the number at title size, then its label; the label alone with no number.
+    struct Figure {
+        let number: (any AppText)?
+        let label: any AppText
+    }
+
+    /// The counts, side by side while they fit ("3 waiting", "2 new"), read aloud as the one phrase `spoken`.
+    let figures: [Figure]
     let spoken: any AppText
     var action: (any AppText)?
     var onAction: () -> Void = {}
 
+    init(figures: [Figure], spoken: any AppText) {
+        self.figures = figures
+        self.spoken = spoken
+    }
+
+    init(
+        number: (any AppText)?, label: any AppText, spoken: any AppText, action: (any AppText)? = nil,
+        onAction: @escaping () -> Void = {}
+    ) {
+        figures = [Figure(number: number, label: label)]
+        self.spoken = spoken
+        self.action = action
+        self.onAction = onAction
+    }
+
     var body: some View {
         HStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if let number {
-                    Text(number).font(.title2.weight(.semibold))
-                }
-                Text(label).font(.body)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 24) { counts }
+                VStack(alignment: .leading, spacing: 4) { counts }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(spoken))
@@ -26,6 +45,17 @@ struct WaitingBannerRow: View {
             }
         }
         .listRowBackground(Color.accentColor.opacity(0.12))
+    }
+
+    private var counts: some View {
+        ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let number = figure.number {
+                    Text(number).font(.title2.weight(.semibold))
+                }
+                Text(figure.label).font(.body)
+            }
+        }
     }
 }
 

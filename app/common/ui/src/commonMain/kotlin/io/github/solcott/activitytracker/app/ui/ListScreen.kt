@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,21 +34,30 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppPullToRefresh
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
+import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.feed_refresh
 import io.github.solcott.uistate.ContentState
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A screen that is one list: an [AppTopBar] with [title], [subtitle], a back button ([onBack], none when null) and [actions], which follows
  * [listState]'s list as it scrolls under it, over [items] in a [ReadableList] column padded [verticalPadding] above and below. [edgeToEdge]
- * rows (people, gear) reach the window's sides on a phone; others keep a 16dp margin. A [sidePane] (a month grid on a wide window) stands
- * 400dp beside the list. A [bottomBar], when given, stays fixed under the list, which leaves room for it, and covers the shell's floating
- * Add; a [header] (a board's choices) stays fixed under the bar, taking the bar's colour while the list is scrolled under them. A paged
- * list asks [onLoadMore] once its end is on screen while [canLoadMore] ([LoadMoreAtEnd]).
+ * rows (people, gear) reach the window's sides on a phone; others keep a 16dp margin. Items that pad their own cards in say by how much
+ * ([inset]), so a capped column's cards line up with the page's edge. A [sidePane] (a month grid on a wide window) stands 400dp beside the
+ * list. A [bottomBar], when given, stays fixed under the list, which leaves room for it, and covers the shell's floating Add; a [header] (a
+ * board's choices) stays fixed under the bar, taking the bar's colour while the list is scrolled under them. A paged list asks [onLoadMore]
+ * once its end is on screen while [canLoadMore] ([LoadMoreAtEnd]). With a [refresh] the list pulls to refresh on a phone or tablet, and has
+ * a Refresh button after its [actions] where there's a pointer.
  */
 @Composable
 fun ListScreen(
@@ -57,6 +67,7 @@ fun ListScreen(
     listState: LazyListState = rememberLazyListState(),
     subtitle: String? = null,
     edgeToEdge: Boolean = false,
+    inset: Dp = 0.dp,
     verticalPadding: Dp = 8.dp,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: (@Composable () -> Unit)? = null,
@@ -64,13 +75,30 @@ fun ListScreen(
     sidePane: (@Composable () -> Unit)? = null,
     canLoadMore: Boolean = false,
     onLoadMore: () -> Unit = {},
+    refresh: ListRefresh? = null,
     items: LazyListScope.() -> Unit,
 ) {
     LoadMoreAtEnd(listState, canLoadMore, onLoadMore)
-    ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier) { padding ->
-        ListWithPane(listState, padding, edgeToEdge, verticalPadding, sidePane, items)
+    val platform = LocalUiPlatform.current
+    val barActions: @Composable RowScope.() -> Unit = {
+        actions()
+        if (refresh != null && platform.hasPointer) {
+            AppIconButton(AppIcon.Refresh, stringResource(Res.string.feed_refresh), refresh.onRefresh)
+        }
+    }
+    ListScaffold(title, onBack, subtitle, barActions, bottomBar, header, modifier) { padding ->
+        if (refresh != null && platform.isMobile) {
+            AppPullToRefresh(refresh.isRefreshing, refresh.onRefresh, Modifier.fillMaxSize(), padding) {
+                ListWithPane(listState, padding, edgeToEdge, inset, verticalPadding, sidePane, items)
+            }
+        } else {
+            ListWithPane(listState, padding, edgeToEdge, inset, verticalPadding, sidePane, items)
+        }
     }
 }
+
+/** How a [ListScreen] loads again when asked: whether it is doing so, and what asks. */
+@Immutable class ListRefresh(val isRefreshing: Boolean, val onRefresh: () -> Unit)
 
 /** The list, with a wide window's [sidePane] (DESIGN.md "Wide windows") beside it ([WithSidePane]). */
 @Composable
@@ -78,11 +106,12 @@ private fun ListWithPane(
     listState: LazyListState,
     padding: PaddingValues,
     edgeToEdge: Boolean,
+    inset: Dp,
     verticalPadding: Dp,
     sidePane: (@Composable () -> Unit)?,
     items: LazyListScope.() -> Unit,
 ) {
-    WithSidePane(padding, sidePane?.let { pane -> { pane() } }) { ListBody(listState, padding, edgeToEdge, verticalPadding, items) }
+    WithSidePane(padding, sidePane?.let { pane -> { pane() } }) { ListBody(listState, padding, edgeToEdge, inset, verticalPadding, items) }
 }
 
 /**
@@ -125,7 +154,7 @@ fun <T> ListScreen(
             ContentStateLayout(content, errorKind, onRetry, contentPadding = padding) { loaded ->
                 if (loaded != null) {
                     val pane: (@Composable () -> Unit)? = if (sidePane != null) ({ sidePane(loaded) }) else null
-                    ListWithPane(listState, padding, edgeToEdge, verticalPadding, pane) { items(loaded) }
+                    ListWithPane(listState, padding, edgeToEdge, 0.dp, verticalPadding, pane) { items(loaded) }
                 }
             }
         }
@@ -173,11 +202,13 @@ private fun ListBody(
     listState: LazyListState,
     padding: PaddingValues,
     edgeToEdge: Boolean,
+    inset: Dp,
     verticalPadding: Dp,
     items: LazyListScope.() -> Unit,
 ) {
     val footer = showsWebFooter()
-    ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = if (edgeToEdge) 0.dp else 16.dp) { listPadding ->
+    ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = if (edgeToEdge) 0.dp else 16.dp, inset = inset) { listPadding
+        ->
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,

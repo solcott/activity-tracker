@@ -2,20 +2,23 @@ import SwiftUI
 
 /// The Inbox (graph/people-inbox; DESIGN.md "Inbox" and "Decisions lead"), drawn from the states `InboxPresenter` publishes, in the
 /// system's grouped list (or, before any section answers or once all failed, only that progress or failure): the sign-in-again notice
-/// once when the session can't decline (or, for clubs alone, can't accept a club invite), the count of what waits, then Follow requests,
+/// once when the session can't decline (or, for clubs alone, can't accept a club invite), the counts of what waits and what's new, then Follow requests,
 /// Activity invites and Club invites (clubs/club-invites), each its own section loading and failing on its own, every request and invite a
 /// decision card (the person's or club's row, what they ask, Decline bordered and Approve, View or Accept the card's one prominent button),
 /// then Club reports (clubs/club-moderation), one card per club the athlete moderates with Review as its one action,
-/// and Declined folded in a disclosure group with its count. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
+/// a long section folded to its first few cards, Declined folded in a disclosure group with its count, and last Comments and mentions
+/// (graph/inbox-updates), the comments that reached the athlete, a page at a time. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
 /// `InboxTexts`), shared with the Compose page. It is pushed over the athlete's own profile.
 struct InboxView: View {
     let state: InboxState
     @State private var declinedOpen = false
+    /// The sections showing every card, by `InboxKind.id`.
+    @State private var unfolded: Set<String> = []
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
 
     var body: some View {
-        page.pageTitle(Text(InboxTexts.shared.title), subtitle: Text(InboxTexts.shared.subtitle))
+        page.pageTitle(Text(InboxTexts.shared.title))
     }
 
     /// Progress while neither section has answered, or the one failure (whose Try again retries both) when both failed, in place of the
@@ -41,9 +44,8 @@ struct InboxView: View {
             Section {
                 // The numeral leads at title size (DESIGN.md, Decisions lead), read aloud as one phrase.
                 WaitingBannerRow(
-                    number: InboxTexts.shared.waitingNumber(count: state.waiting),
-                    label: InboxTexts.shared.waitingLabel(count: state.waiting),
-                    spoken: InboxTexts.shared.waiting(count: state.waiting))
+                    figures: state.lead.figures.elements(as: InboxFigure.self).map { .init(number: $0.number, label: $0.label) },
+                    spoken: state.lead.spoken)
             }
             if state.showsRequests {
                 requests
@@ -60,16 +62,20 @@ struct InboxView: View {
             if state.showsDeclined {
                 declined
             }
+            if state.listsComments {
+                comments
+            }
         }
         .listStyle(.insetGrouped)
+        .pullToRefresh(refreshing: state.isRefreshing) { send(InboxEvent.Retry.shared) }
     }
 
     @ViewBuilder private var requests: some View {
         let accounts = state.pendingRequests.elements(as: ProfileViewBasic.self)
         section(
             InboxKind(
-                title: InboxTexts.shared.requests, shown: state.requestsShown, retry: { send(InboxEvent.RetryRequests.shared) },
-                count: accounts.count)
+                id: "requests", title: InboxTexts.shared.requests, shown: state.requestsShown,
+                retry: { send(InboxEvent.RetryRequests.shared) }, count: accounts.count)
         ) { index in
             requestCard(accounts[index])
         } empty: {
@@ -85,7 +91,7 @@ struct InboxView: View {
         let invites = state.pendingInvites.elements(as: InviteView.self)
         section(
             InboxKind(
-                title: InboxTexts.shared.invites, shown: state.invitesShown, retry: { send(InboxEvent.RetryInvites.shared) },
+                id: "invites", title: InboxTexts.shared.invites, shown: state.invitesShown, retry: { send(InboxEvent.RetryInvites.shared) },
                 count: invites.count)
         ) { index in
             inviteCard(invites[index])
@@ -100,7 +106,7 @@ struct InboxView: View {
         let invites = state.pendingClubInvites.elements(as: ClubInvite.self)
         section(
             InboxKind(
-                title: InboxTexts.shared.clubInvitesTitle, shown: state.clubInvitesShown,
+                id: "clubInvites", title: InboxTexts.shared.clubInvitesTitle, shown: state.clubInvitesShown,
                 retry: { send(InboxEvent.RetryClubInvites.shared) }, count: invites.count)
         ) { index in
             clubInviteCard(invites[index])
@@ -117,7 +123,7 @@ struct InboxView: View {
         let waiting = state.waitingClubReports.elements(as: ClubReportsWaiting.self)
         section(
             InboxKind(
-                title: InboxTexts.shared.clubReportsTitle, shown: state.clubReportsShown,
+                id: "clubReports", title: InboxTexts.shared.clubReportsTitle, shown: state.clubReportsShown,
                 retry: { send(InboxEvent.RetryClubReports.shared) }, count: waiting.count)
         ) { index in
             clubReportsCard(waiting[index])
@@ -178,15 +184,22 @@ struct InboxView: View {
                     footer
                 }
             } else {
-                ForEach(0..<count, id: \.self) { index in
+                let open = unfolded.contains(kind.id)
+                let cards = Int(InboxFold.shared.shown(count: Int32(count), open: open))
+                ForEach(0..<cards, id: \.self) { index in
                     Section {
                         if index == 0 { refresh }
                         card(index)
                     } header: {
                         if index == 0 { header }
                     } footer: {
-                        if index == count - 1 { footer }
+                        if index == cards - 1 { footer }
                     }
+                }
+                if InboxFold.shared.offersAll(count: Int32(count), open: open) {
+                    AppTextButton(InboxTexts.shared.showAll(count: Int32(count))) { unfolded.insert(kind.id) }
+                        .frame(maxWidth: .infinity)
+                        .listStatusRow()
                 }
             }
         }
@@ -304,13 +317,90 @@ struct InboxView: View {
         }
     }
 
+    /// What was said to the athlete, newest first: a page at a time as rows of one section, or that nothing has been yet.
+    @ViewBuilder private var comments: some View {
+        let retry = { send(InboxEvent.RetryComments.shared) }
+        if let error = state.commentsRefreshError {
+            ErrorMessage(error, layout: .row, retry: retry).listStatusRow()
+        }
+        PagedRows(
+            state.comments, items: state.listedComments, errorKind: .LoadInboxComments, id: { $0.comment.uri.value }, retry: retry,
+            loadMore: { send(InboxEvent.LoadMoreComments.shared) }, rows: true, showsRefresh: false
+        ) {
+            SectionHeader(Text(InboxTexts.shared.comments))
+        } row: { item in
+            InboxCommentRow(item: item, viewer: state.viewer) { send(InboxEvent.OpenComment(item: item)) }
+        } empty: {
+            Text(InboxTexts.shared.noComments).foregroundStyle(.secondary)
+        }
+    }
+
     private func send(_ event: any InboxEvent) {
         state.eventSink(event)
     }
 }
 
+/// A comment, reply or mention that reached the athlete (graph/inbox-updates; DESIGN.md "Inbox"), as the shared `InboxCommentRow`: who
+/// wrote it and why it's here, a dot before that while it's new, up to two lines of its words, then where it was written and when. The
+/// whole row opens the comment there, and reads as one element (Kotlin's `InboxTexts.spoken`).
+private struct InboxCommentRow: View {
+    let item: NotificationItem
+    let viewer: Did
+    let open: () -> Void
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        let texts = InboxTexts.shared
+        let opens = texts.opens(item: item)
+        Button(action: open) {
+            HStack(alignment: .top, spacing: 12) {
+                Avatar(
+                    url: item.comment.author.avatar, name: AppStrings.string(texts.writer(item: item)), size: 40,
+                    blurred: ModerationTexts.shared.avatarBlurred(account: item.comment.author))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if item.isNew == true { UnreadDot() }
+                        Text(why)
+                    }
+                    ForEach(Array(texts.notices(item: item).elements(as: NoticeText.self).enumerated()), id: \.offset) { _, notice in
+                        NoticeChip(notice: notice)
+                    }
+                    if !item.comment.text.isEmpty {
+                        MentionedText(text: texts.words(item: item), font: .subheadline).lineLimit(2)
+                    }
+                    Text(verbatim: clock.string(texts.line(item: item, viewer: viewer, now: clock.now, zone: clock.kotlinZone)))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(opens)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            Text(verbatim: clock.string(texts.spoken(item: item, viewer: viewer, now: clock.now, zone: clock.kotlinZone)))
+        )
+        .accessibilityAddTraits(opens ? .isButton : [])
+        .accessibilityAction { if opens { open() } }
+        // From the avatar's edge, where the system would start it at the initial inside it.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+    }
+
+    /// Why it's listed ("Carol mentioned you"), its writer's name set apart wherever the language puts it.
+    private var why: AttributedString {
+        var why = AttributedString(AppStrings.string(InboxTexts.shared.why(item: item)))
+        if let name = why.range(of: AppStrings.string(InboxTexts.shared.writer(item: item))) {
+            why[name].font = .body.weight(.semibold)
+        }
+        return why
+    }
+}
+
 /// One kind of what the Inbox holds, as a section shows it: its heading, how its load stands, its retry and how many cards it has.
 private struct InboxKind {
+    let id: String
     let title: any AppText
     let shown: ContentShown
     let retry: () -> Void

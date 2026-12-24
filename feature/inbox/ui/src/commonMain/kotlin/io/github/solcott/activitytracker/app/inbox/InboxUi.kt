@@ -27,15 +27,16 @@ import io.github.solcott.activitytracker.app.club.ClubRowKind
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ClubRow
 import io.github.solcott.activitytracker.app.ui.DecisionCard
-import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.ListRefresh
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.WaitingBanner
+import io.github.solcott.activitytracker.app.ui.WaitingFigure
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -45,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -54,11 +56,13 @@ import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Inbox (graph/people-inbox; DESIGN.md, Inbox and Decisions lead): a banner with how many wait, then Follow requests, Activity invites
- * and Club invites (clubs/club-invites) as decision cards, each section loading and failing on its own, and one Declined fold at the end.
+ * The Inbox (graph/people-inbox; DESIGN.md, Inbox and Decisions lead): a banner with how many wait and how many are new, then Follow
+ * requests, Activity invites, Club invites (clubs/club-invites) and Club reports as decision cards, a long section folded, then one
+ * Declined fold, and last Comments and mentions (graph/inbox-updates), each section loading and failing on its own.
  */
 @CircuitInject(InboxScreen::class, SessionScope::class)
 @Composable
@@ -68,14 +72,18 @@ fun InboxUi(state: InboxState, modifier: Modifier = Modifier) {
         title = InboxTexts.title.string(),
         onBack = { state.eventSink(InboxEvent.Back) },
         modifier = modifier,
-        subtitle = InboxTexts.subtitle.string(),
         edgeToEdge = true,
+        inset = 16.dp,
+        canLoadMore = state.listsComments && state.comments.canLoadMore,
+        onLoadMore = { state.eventSink(InboxEvent.LoadMoreComments) },
+        refresh = ListRefresh(state.isRefreshing) { state.eventSink(InboxEvent.Retry) },
     ) {
         // The account's own sign-in comes first; clubs alone say why clubs need it ([InboxState.notice]).
-        val clubsOnly = state.clubNeedsSignIn && !state.needsSignIn
+        val accountNeedsSignIn = state.needsSignIn || state.commentsNeedSignIn
+        val clubsOnly = state.clubNeedsSignIn && !accountNeedsSignIn
         signInAgainItem(
             state.error,
-            state.needsSignIn || state.clubNeedsSignIn,
+            accountNeedsSignIn || state.clubNeedsSignIn,
             kind = if (clubsOnly) UiError.Kind.ClubSignInAgain else UiError.Kind.SignInAgain,
         ) {
             state.eventSink(InboxEvent.SignInAgain)
@@ -99,6 +107,7 @@ fun InboxUi(state: InboxState, modifier: Modifier = Modifier) {
         if (state.showsDeclined) {
             item(key = "declined") { Declined(state, declinedOpen, onToggle = { declinedOpen = !declinedOpen }) }
         }
+        if (state.listsComments) comments(state)
     }
 }
 
@@ -113,9 +122,9 @@ private fun LazyListScope.kinds(state: InboxState) {
             onRetry = { state.eventSink(InboxEvent.RetryRequests) },
         ) {
             if (state.pendingRequests.isEmpty()) {
-                EmptyListText(InboxTexts.noRequests.string())
+                NothingHere(InboxTexts.noRequests)
             } else {
-                state.pendingRequests.forEach { account -> RequestCard(state, account) }
+                FoldedCards(state.pendingRequests.size) { RequestCard(state, state.pendingRequests[it]) }
             }
             if (state.requests.data.truncated) Note(InboxTexts.truncated)
         }
@@ -128,7 +137,7 @@ private fun LazyListScope.kinds(state: InboxState) {
             refreshError = state.sectionRefreshError(state.invitesShown),
             onRetry = { state.eventSink(InboxEvent.RetryInvites) },
         ) {
-            state.pendingInvites.forEach { invite -> InviteCard(state, invite) }
+            FoldedCards(state.pendingInvites.size) { InviteCard(state, state.pendingInvites[it]) }
         }
     }
     if (state.showsClubInvites) {
@@ -139,7 +148,7 @@ private fun LazyListScope.kinds(state: InboxState) {
             refreshError = state.sectionRefreshError(state.clubInvitesShown),
             onRetry = { state.eventSink(InboxEvent.RetryClubInvites) },
         ) {
-            state.pendingClubInvites.forEach { invite -> ClubInviteCard(state, invite) }
+            FoldedCards(state.pendingClubInvites.size) { ClubInviteCard(state, state.pendingClubInvites[it]) }
         }
     }
     if (state.showsClubReports) {
@@ -150,18 +159,51 @@ private fun LazyListScope.kinds(state: InboxState) {
             refreshError = state.sectionRefreshError(state.clubReportsShown),
             onRetry = { state.eventSink(InboxEvent.RetryClubReports) },
         ) {
-            state.waitingClubReports.forEach { waiting -> ClubReportsCard(state, waiting) }
+            FoldedCards(state.waitingClubReports.size) { ClubReportsCard(state, state.waitingClubReports[it]) }
         }
     }
 }
 
-/** The count of what's waiting, leading the page (DESIGN.md, Decisions lead), read aloud as one phrase. */
+/** How many wait and how many are new, leading the page (DESIGN.md, Decisions lead), read aloud as one phrase. */
 @Composable
 private fun WaitingBanner(state: InboxState) {
-    WaitingBanner(
-        number = InboxTexts.waitingNumber(state.waiting)?.string(),
-        label = InboxTexts.waitingLabel(state.waiting).string(),
-        spoken = InboxTexts.waiting(state.waiting).string(),
+    val lead = state.lead
+    WaitingBanner(lead.figures.map { WaitingFigure(it.number?.string(), it.label.string()) }.toImmutableList(), lead.spoken.string())
+}
+
+/** A section's cards, the first few until the athlete asks for all of them, so the comments under them stay within reach. */
+@Composable
+private fun FoldedCards(count: Int, card: @Composable (Int) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    repeat(InboxFold.shown(count, open)) { card(it) }
+    if (InboxFold.offersAll(count, open)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            AppTextButton(onClick = { open = true }) { Text(InboxTexts.showAll(count).string()) }
+        }
+    }
+}
+
+/** What was said to the athlete, last on the page: one card of rows split by hairlines, a page at a time, or that nothing has been yet. */
+private fun LazyListScope.comments(state: InboxState) {
+    val retry = { state.eventSink(InboxEvent.RetryComments) }
+    item(key = "comments-heading") {
+        AppSectionHeader(InboxTexts.comments.string(), Modifier.padding(horizontal = 16.dp).padding(top = 16.dp))
+    }
+    state.commentsRefreshError?.let { error ->
+        item(key = "comments-refresh") {
+            ErrorRetryRow(error, retry, Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(TestTags.REFRESH_ERROR))
+        }
+    }
+    if (state.comments.items.isNotEmpty()) {
+        item(key = "comments", contentType = "comments") {
+            AppStripCard(state.comments.items, Modifier.padding(horizontal = 16.dp)) { _, item -> InboxCommentRow(state, item) }
+        }
+    }
+    pagedFooter(
+        state.comments,
+        UiError.Kind.LoadInboxComments,
+        retry,
+        empty = { NothingHere(InboxTexts.noComments, Modifier.padding(horizontal = 16.dp)) },
     )
 }
 
@@ -396,6 +438,17 @@ private fun Declined(state: InboxState, open: Boolean, onToggle: () -> Unit) {
             }
         }
     }
+}
+
+/** That a section holds nothing: one quiet line in line with the cards' text, so what comes after it stays near. */
+@Composable
+private fun NothingHere(text: AppText, modifier: Modifier = Modifier) {
+    Text(
+        text.string(),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

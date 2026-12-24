@@ -15,7 +15,7 @@ struct FollowListsSnapshotTests {
     nonisolated private static let inboxSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let inboxVariants = [
         "invitesOnly", "nothingWaiting", "invitesFailed", "needsSignIn", "clubNeedsSignIn", "answering", "clubAnswerFailed",
-        "clubReportsFailed",
+        "clubReportsFailed", "onlyNew", "folded", "commentsFailed", "olderSession",
     ]
 
     @Test(arguments: listSamples + listVariants)
@@ -27,9 +27,17 @@ struct FollowListsSnapshotTests {
     @Test(arguments: inboxSamples + inboxVariants)
     func inbox(sample: String) throws {
         let state = try #require(Samples.inbox[sample] ?? Samples.inboxVariants[sample])
-        // Drawn tall enough to reach the Declined fold under the cards.
+        // Drawn tall enough to reach the comments under the cards and the Declined fold.
         assertAppSnapshot(
-            of: NavigationStack { InboxView(state: state) }, size: CGSize(width: Snapshots.screen.width, height: 1_650), named: sample)
+            of: NavigationStack { InboxView(state: state) }, size: CGSize(width: Snapshots.screen.width, height: 2_500), named: sample)
+    }
+
+    /// A row's sentence wraps here, its dot staying by the first line.
+    @Test func inboxCommentsInLargeText() throws {
+        let state = try #require(Samples.inboxVariants["onlyNew"])
+        assertAppSnapshot(
+            of: NavigationStack { InboxView(state: state) }.environment(\.dynamicTypeSize, .accessibility2),
+            size: CGSize(width: Snapshots.screen.width, height: 1_400), named: "onlyNew")
     }
 
     @Test func everySampleHasASnapshot() {

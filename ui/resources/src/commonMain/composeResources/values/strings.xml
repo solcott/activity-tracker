@@ -130,6 +130,8 @@
     <string name="detail_leave_copy_group">Leave group</string>
     <string name="error_load_follow_requests">Couldn't load follow requests</string>
     <string name="error_answer_follow_request">Couldn't answer the follow request</string>
+    <string name="error_load_inbox">Couldn't load your Inbox</string>
+    <string name="error_load_inbox_comments">Couldn't load comments and mentions</string>
     <string name="error_load_activity_invites">Couldn't load activity invites</string>
     <string name="error_load_clubs">Couldn't load your clubs</string>
     <string name="error_load_club">Couldn't load this club</string>
@@ -1468,7 +1470,6 @@
     <string name="people_ago">%1$s ago</string>
     <string name="follow_list_remove_account">Remove %1$s from your followers</string>
     <string name="inbox_title">Inbox</string>
-    <string name="inbox_subtitle">Requests and invites</string>
     <plurals name="inbox_waiting">
         <item quantity="one">%1$d waiting</item>
         <item quantity="other">%1$d waiting</item>
@@ -1477,6 +1478,28 @@
         <item quantity="one">waiting</item>
         <item quantity="other">waiting</item>
     </plurals>
+    <plurals name="inbox_new">
+        <item quantity="one">%1$s new</item>
+        <item quantity="other">%1$s new</item>
+    </plurals>
+    <plurals name="inbox_new_label">
+        <item quantity="one">new</item>
+        <item quantity="other">new</item>
+    </plurals>
+    <string name="inbox_more_than">%1$s+</string>
+    <string name="inbox_show_all">Show all %1$s</string>
+    <string name="inbox_comments">Comments and mentions</string>
+    <string name="inbox_comments_none">Comments on your activities, replies to you and mentions of you show here.</string>
+    <string name="inbox_mentioned">%1$s mentioned you</string>
+    <string name="inbox_replied">%1$s replied to you</string>
+    <string name="inbox_commented">%1$s commented</string>
+    <string name="inbox_on_yours">On your %1$s</string>
+    <string name="inbox_on_theirs">On %1$s's %2$s</string>
+    <string name="inbox_on_your_post">On your post</string>
+    <string name="inbox_on_their_post">On %1$s's post</string>
+    <string name="inbox_in_discussion">In %1$s, %2$s</string>
+    <string name="inbox_in_club">In a discussion of %1$s</string>
+    <string name="inbox_new_row">New. %1$s</string>
     <string name="inbox_nothing_waiting">Nothing waiting</string>
     <string name="inbox_follow_requests">Follow requests</string>
     <string name="inbox_activity_invites">Activity invites</string>
