@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
@@ -121,7 +122,8 @@ internal fun rememberOrganizationClubLinks(
     onError: (UiError) -> Unit,
 ): OrganizationClubLinks {
     val owed = rememberRetained { mutableStateOf(emptyList<Owed>()) }
-    val links = rememberRetained(org) { OrganizationClubLinks(org, clubs, flights, owed) }
+    // Only what's owed is retained: [flights] end with this composition, so links kept past it could never retry.
+    val links = remember(org, flights) { OrganizationClubLinks(org, clubs, flights, owed) }
     links.signInFlow =
         rememberClubSignInFlow(links.signInFor, signIn, flights, onSignedIn = { links.signInFor?.let(links::retry) }, onError)
     return links
