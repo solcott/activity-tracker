@@ -13,6 +13,7 @@ Depends on `mentions-in-comments` and `inbox-mentions-and-replies`.
 - **Trail, crag and water spot reports are public**, so their mentions are too. A note alone still isn't a report: it needs a tag or a photo as today.
 - **Links where text is whole, colour where it is cut.** A mention is a link on an activity's page, in a post, a bio and an open report. In a feed card's two lines it is only coloured, so the card stays one target, and one cut in half reads as plain text.
 - **They reach the Inbox** as mentions in comments do, showing the words around the athlete's name rather than the start of a long text. A mention added by an edit counts from when it was added, and editing the rest of a text doesn't announce anyone twice.
+- **A crag's or water spot's reports get their list**, opened from the Conditions card, a link and the Inbox, with their photos full screen. `sites/crags` promised it and no page showed it (added Dec 24, 2026).
 - **Older and other apps' text is untouched.** Text imported from a file or another service is never searched for names to link.
 
 Crag and water spot reports are included with trail reports (decided Dec 23, 2026), since they share the same note.
