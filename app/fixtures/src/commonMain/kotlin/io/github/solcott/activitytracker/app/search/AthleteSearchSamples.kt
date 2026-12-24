@@ -28,10 +28,7 @@ object AthleteSearchSamples {
     val recent: AthleteSearchState
         get() = blank.copy(recent = persistentListOf(People.asRecent(People.mutual), People.asRecent(People.stranger)))
 
-    /**
-     * Beyond ui/content-loading's states: nothing typed with and without recent searches, a query nothing matched, and Segments mode, which
-     * the native page draws with the shared browse screen embedded.
-     */
+    /** Beyond ui/content-loading's states: nothing typed with and without recent searches, and a query nothing matched. */
     val variants: Map<String, AthleteSearchState>
         get() =
             mapOf(
@@ -40,6 +37,5 @@ object AthleteSearchSamples {
                 // People Alice follows on Bluesky after her recent searches (graph/bluesky-suggestions).
                 "bluesky" to recent.copy(bluesky = BlueskySuggestionsSamples.glimpse),
                 "noMatch" to blank.copy(query = textFieldStateOf("zzz")),
-                "segments" to all.getValue(SampleKind.LOADED).copy(mode = SearchMode.Segments),
             )
 }

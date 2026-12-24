@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 
 /** Material icons the app needs from material-icons-extended, copied here rather than pulling in the whole set. */
+@Suppress("LargeClass") // A table of path data.
 internal object MaterialIcons {
     val StarBorder: ImageVector =
         materialIcon("Filled.StarBorder") {
@@ -235,6 +236,54 @@ internal object MaterialIcons {
                         "M12,8c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4 -1.79,-4 -4,-4z" +
                             "M5,15L3,15v4c0,1.1 0.9,2 2,2h4v-2L5,19v-4zM5,5h4L9,3L5,3c-1.1,0 -2,0.9 -2,2v4h2L5,5z" +
                             "M19,3h-4v2h4v4h2L21,5c0,-1.1 -0.9,-2 -2,-2zM19,19h-4v2h4c1.1,0 2,-0.9 2,-2v-4h-2v4z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A compass in outline (Material's outlined Explore), for the Explore tab. */
+    val Explore: ImageVector =
+        materialIcon("Outlined.Explore") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2z" +
+                            "M12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8z" +
+                            "M6.5,17.5l7.51,-3.49L17.5,6.5 9.99,9.99 6.5,17.5z" +
+                            "M12,10.9c0.61,0 1.1,0.49 1.1,1.1s-0.49,1.1 -1.1,1.1 -1.1,-0.49 -1.1,-1.1 0.49,-1.1 1.1,-1.1z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+                pathFillType = PathFillType.EvenOdd,
+            )
+        }
+
+    /** A filled compass (Material's Explore), for the chosen Explore tab. */
+    val ExploreFilled: ImageVector =
+        materialIcon("Filled.Explore") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M12,10.9c-0.61,0 -1.1,0.49 -1.1,1.1s0.49,1.1 1.1,1.1c0.61,0 1.1,-0.49 1.1,-1.1s-0.49,-1.1 -1.1,-1.1z" +
+                            "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2z" +
+                            "M14.19,14.19L6,18l3.81,-8.19L18,6l-3.81,8.19z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+                pathFillType = PathFillType.EvenOdd,
+            )
+        }
+
+    /** A person and a plus (Material's PersonAdd), for finding athletes to follow. */
+    val PersonAdd: ImageVector =
+        materialIcon("Filled.PersonAdd") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M15,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4z" +
+                            "M6,10L6,7L4,7v3L1,10v2h3v3h2v-3h3v-2L6,10z" +
+                            "M15,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z",
                     )
                     .toNodes(),
                 fill = SolidColor(Color.Black),

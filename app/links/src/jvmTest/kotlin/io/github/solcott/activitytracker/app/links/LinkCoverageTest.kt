@@ -1,10 +1,8 @@
 package io.github.solcott.activitytracker.app.links
 
 import io.github.solcott.activitytracker.app.login.LoginScreen
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
-import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,8 +44,6 @@ class LinkCoverageTest {
         assertEquals(null, AppLinkRoutes.linkOf(LoginScreen))
         assertEquals(null, AppLinkRoutes.linkOf(LeaveScreen(resume = true)))
         assertEquals(null, AppLinkRoutes.linkOf(LeftElsewhereScreen))
-        assertEquals(null, AppLinkRoutes.linkOf(SegmentBrowseScreen))
-        assertEquals(null, AppLinkRoutes.linkOf(SiteBrowseScreen))
     }
 
     private companion object {

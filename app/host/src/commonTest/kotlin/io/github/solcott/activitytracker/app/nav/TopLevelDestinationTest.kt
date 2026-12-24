@@ -1,12 +1,12 @@
 package io.github.solcott.activitytracker.app.nav
 
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.explore.ExploreScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
-import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
@@ -25,13 +25,13 @@ class TopLevelDestinationTest {
     fun eachTabIsFoundFromItsRoot() {
         TopLevelDestination.entries.forEach { assertEquals(it, TopLevelDestination.of(it.screen(viewer), viewer)) }
         assertEquals(TopLevelDestination.Feed, TopLevelDestination.of(FeedScreen, viewer))
-        assertEquals(TopLevelDestination.Search, TopLevelDestination.of(AthleteSearchScreen, viewer))
+        assertEquals(TopLevelDestination.Explore, TopLevelDestination.of(ExploreScreen, viewer))
     }
 
     @Test
     fun eachTabIsNamedOnceForBothShells() {
         assertEquals(
-            listOf(AppText.named("nav_feed"), AppText.named("nav_search"), AppText.named("nav_clubs"), AppText.named("nav_you")),
+            listOf(AppText.named("nav_feed"), AppText.named("nav_explore"), AppText.named("nav_clubs"), AppText.named("nav_you")),
             TopLevelDestination.entries.map { it.title },
         )
     }

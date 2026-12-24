@@ -14,7 +14,7 @@ struct FeatureLabelTextTests {
     }
 
     @Test func eachTabIsNamedByKotlin() {
-        #expect([TopLevelDestination.Feed, .Search, .You].map { read($0.title) } == ["Feed", "Search", "You"])
+        #expect([TopLevelDestination.Feed, .Explore, .You].map { read($0.title) } == ["Feed", "Explore", "You"])
     }
 
     @Test func aSectionIsHeadedByItsTypeOrRetired() {
@@ -60,7 +60,6 @@ struct FeatureLabelTextTests {
     }
 
     @Test func aPickersNullChoiceIsNamed() {
-        #expect(read(SegmentBrowseTexts.shared.sportChoice(sport: nil)) == "All")
         #expect(read(ImportActivityTexts.shared.deviceKindChoice(type: "bike", kind: nil)) == "None")
         #expect(read(ZoneTexts.shared.modelChoice(token: "someoneElses")) == "someoneElses")
     }

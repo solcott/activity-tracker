@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.nav
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
+import io.github.solcott.activitytracker.app.explore.ExploreScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
@@ -12,7 +13,6 @@ import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
-import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.text.AppText
@@ -24,7 +24,7 @@ import io.github.solcott.activitytracker.app.trim.TrimScreen
  */
 enum class TopLevelDestination {
     Feed,
-    Search,
+    Explore,
     Clubs,
     You;
 
@@ -34,7 +34,7 @@ enum class TopLevelDestination {
             AppText.named(
                 when (this) {
                     Feed -> "nav_feed"
-                    Search -> "nav_search"
+                    Explore -> "nav_explore"
                     Clubs -> "nav_clubs"
                     You -> "nav_you"
                 },
@@ -44,7 +44,7 @@ enum class TopLevelDestination {
     fun screen(viewerDid: String): Screen =
         when (this) {
             Feed -> FeedScreen
-            Search -> AthleteSearchScreen
+            Explore -> ExploreScreen
             Clubs -> ClubsHomeScreen
             You -> ProfileScreen(viewerDid)
         }

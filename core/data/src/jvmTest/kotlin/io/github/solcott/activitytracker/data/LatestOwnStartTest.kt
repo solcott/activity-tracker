@@ -29,7 +29,7 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
-/** Where segment browse opens without a location (segments/segment-browse): the latest own activity with a line. */
+/** Where Explore opens without a location (places/explore): the latest own activity with a line. */
 class LatestOwnStartTest {
     private val did = Did("did:plc:alice")
 

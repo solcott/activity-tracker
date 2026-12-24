@@ -293,30 +293,29 @@
             }
         }
 
-        /// Places as every list of them shows them (DESIGN.md "Place row"): browse's area rows with their swatch and distance, a dive site
-        /// with its ring, and a starred segment with its length and star.
+        /// Places as every list of them shows them (DESIGN.md "Place row"): Explore's rows with their marks and distances, trails and roads
+        /// among a dive site, a gym, a beach, a crag and a hill.
         static var placeRows: some View {
             List {
                 Section {
-                    if let browse = Samples.segmentBrowse["loaded"] {
-                        ForEach(browse.areaRows.prefix(3), id: \.row.key.value) { run in
+                    if let explore = Samples.explore["loaded"] {
+                        ForEach(explore.areaPlaces, id: \.place.key.value) { found in
                             PlaceRow(
-                                mark: .rating(run.row.rating), name: Text(SegmentBrowseTexts.shared.name(row: run.row)),
-                                line: Text(SegmentBrowseTexts.shared.line(run: run, units: UnitSystem.Metric)),
-                                value: SegmentBrowseTexts.shared.awayParts(metersAway: run.metersAway, units: UnitSystem.Metric), opens: {})
+                                mark: PlaceMark(ExploreTexts.shared.mark(place: found.place)),
+                                name: Text(ExploreTexts.shared.name(place: found.place)),
+                                line: Text(ExploreTexts.shared.line(place: found.place, units: UnitSystem.Metric)),
+                                value: ExploreTexts.shared.value(
+                                    place: found.place, metersAway: found.metersAway, units: UnitSystem.Metric),
+                                opens: {}
+                            )
+                            .amongSites()
                         }
-                    }
-                    if let sites = Samples.diveSiteBrowse["loaded"], let site = sites.areaSites.first {
-                        PlaceRow(
-                            mark: .site(overhead: false), name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site.site)),
-                            line: Text(SiteBrowseTexts.shared.line(site: site.site)),
-                            value: SiteBrowseTexts.shared.awayParts(metersAway: site.metersAway, units: UnitSystem.Metric), opens: {})
                     }
                 }
             }
         }
 
-        /// Crags as site browse lists them (sites/crags): a crag's sandstone swatch with its grades and routes trailing, and a boulder
+        /// Crags as Explore lists them (sites/crags): a crag's sandstone swatch with its grades and routes trailing, and a boulder
         /// field's boulder with its problems.
         static var cragRows: some View {
             List {
@@ -324,7 +323,7 @@
                     ForEach(["crag", "boulderField"], id: \.self) { key in
                         if let site = Samples.diveSiteVariants[key]?.site {
                             PlaceRow(
-                                mark: PlaceMark(site: SiteBrowseTexts.shared.mark(site: site)),
+                                mark: PlaceMark(SiteBrowseTexts.shared.mark(site: site)),
                                 name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
                                 line: Text(SiteBrowseTexts.shared.line(site: site)),
                                 value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
@@ -334,7 +333,7 @@
             }
         }
 
-        /// Indoor venues among other sites as site browse lists them (sites/venues): a gym's and a rec centre's steel swatches holding
+        /// Indoor venues among other sites as Explore lists them (sites/venues): a gym's and a rec centre's steel swatches holding
         /// their lead facility's glyph over their facilities, beside a summit's granite, a dive site's ring and a crag's sandstone, so the
         /// marks can be told apart.
         static var venueRows: some View {
@@ -343,7 +342,7 @@
                     ForEach(["venueGym", "venueRecCentre", "summit", "crag", "renamed"], id: \.self) { key in
                         if let site = Samples.diveSiteVariants[key]?.site {
                             PlaceRow(
-                                mark: PlaceMark(site: SiteBrowseTexts.shared.mark(site: site)),
+                                mark: PlaceMark(SiteBrowseTexts.shared.mark(site: site)),
                                 name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
                                 line: Text(SiteBrowseTexts.shared.line(site: site)),
                                 value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
@@ -390,13 +389,13 @@
             }
         }
 
-        /// A map browse selection's pinned card (DESIGN.md "Map browse"): a trail's, with Length, Segments and Away, and a dive site's.
+        /// A chosen place's card (DESIGN.md "Map browse"): a trail's, with Length, Segments and Away, and a dive site's.
         static var selectionCards: some View {
             List {
-                if let trail = Samples.segmentBrowse["selectedTrail"]?.selection(units: UnitSystem.Metric) {
+                if let trail = Samples.explore["selectedTrail"]?.selection(units: UnitSystem.Metric) {
                     Section { BrowseSelectionCard(selection: trail, clear: {}, open: {}) }
                 }
-                if let site = Samples.diveSiteBrowse["selected"]?.selection(units: UnitSystem.Metric) {
+                if let site = Samples.explore["selectedSite"]?.selection(units: UnitSystem.Metric) {
                     Section { BrowseSelectionCard(selection: site, clear: {}, open: {}) }
                 }
             }
@@ -537,7 +536,7 @@
         /// it's drawn on its own (`weekPill`, `recordingPill`).
         static func shellTabs(chosen: TopLevelDestination = .Feed, sidebar: Bool, clubs: [SidebarClub] = sidebarClubs) -> some View {
             ShellTabs(
-                destinations: [.Feed, .Search, .Clubs, .You], chosen: chosen, photo: YouTabImages(samplePhoto, scale: 3), sidebar: sidebar,
+                destinations: [.Feed, .Explore, .Clubs, .You], chosen: chosen, photo: YouTabImages(samplePhoto, scale: 3), sidebar: sidebar,
                 clubs: clubs,
                 accessory: FeedAccessory(
                     week: Samples.yourWeek["full"], recording: nil, add: { _ in }, openRecording: {}, pause: {}, resume: {}),
@@ -554,7 +553,7 @@
         /// for both, as Kotlin's `settingsSplitFits` decides from the stack's size, and one column where it hasn't.
         static func settingsBesideSidebar() -> some View {
             ShellTabs(
-                destinations: [.Feed, .Search, .Clubs, .You], chosen: .You, photo: YouTabImages(samplePhoto, scale: 3), sidebar: true,
+                destinations: [.Feed, .Explore, .Clubs, .You], chosen: .You, photo: YouTabImages(samplePhoto, scale: 3), sidebar: true,
                 clubs: sidebarClubs,
                 accessory: FeedAccessory(week: nil, recording: nil, add: { _ in }, openRecording: {}, pause: {}, resume: {}),
                 choose: { _ in }, add: { _ in }
@@ -812,14 +811,14 @@
         }
 
         /// Trail ratings (segments/trail-ratings): each level's swatch, an unrated one, and the legend of a sample map, every level (the
-        /// Trail page's; browse's map has none).
+        /// Trail page's; Explore's map has none).
         static var ratings: some View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 16) {
                     ForEach([TrailRating.EASIEST, .EASY, .INTERMEDIATE, .DIFFICULT, .EXTREME], id: \.self) { RatingSwatch(rating: $0) }
                     RatingSwatch(rating: nil, showsUnrated: true)
                 }
-                if let browse = Samples.segmentBrowse["selected"] {
+                if let browse = Samples.explore["selectedTrail"] {
                     RatingLegendView(map: browse.browse.segmentsMap)
                 }
             }

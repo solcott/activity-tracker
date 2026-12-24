@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.MapInsets
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
@@ -184,7 +185,7 @@ private fun PathMap(state: PathState, hover: MapBrowseHover, marker: GeoPoint?, 
         onHover = { hover.uri = it },
         hoveredLines = state.sections.find { it.key == hover.uri }?.lineUris?.toImmutableSet() ?: persistentSetOf(),
         marker = marker,
-        coveredBottom = coveredBottom,
+        covered = MapInsets(bottom = coveredBottom.value.toDouble()),
         // What's along the trail (places/amenities): a tap on a disc opens its row.
         marks = state.amenityMarks,
         onMark = state::selectMark,

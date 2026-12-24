@@ -537,7 +537,7 @@ class FeedRepository(
     /**
      * Where the signed-in athlete's latest activity with a map started, as the AppView serves its line (privacy zones already cut out), in
      * degrees: from the cached feeds, else the first page of their activities from the AppView. Null when none has a line or neither can be
-     * read. Segment browse opens there when it has no location (segments/segment-browse).
+     * read. Explore opens there when it has no location (places/explore).
      */
     suspend fun latestOwnStart(): GeoPoint? {
         val did = clients.did

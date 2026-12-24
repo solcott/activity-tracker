@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.detail.DataSection
 import io.github.solcott.activitytracker.app.detail.SharedActivityScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
+import io.github.solcott.activitytracker.app.explore.ExploreScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.feed.ImportBatchScreen
 import io.github.solcott.activitytracker.app.gear.EditGearCollectionScreen
@@ -62,7 +63,6 @@ import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.search.BlueskySuggestionsScreen
 import io.github.solcott.activitytracker.app.segment.CreateSegmentScreen
 import io.github.solcott.activitytracker.app.segment.PathScreen
-import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMayorsScreen
@@ -92,7 +92,6 @@ import io.github.solcott.activitytracker.app.site.CragRoutesScreen
 import io.github.solcott.activitytracker.app.site.CreateRouteScreen
 import io.github.solcott.activitytracker.app.site.CreateSiteScreen
 import io.github.solcott.activitytracker.app.site.RouteScreen
-import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
 import io.github.solcott.activitytracker.app.site.SiteRegularsScreen
 import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.trim.TrimScreen
@@ -120,6 +119,7 @@ object AppLinkRoutes {
             SITE,
             DIVE_SITE,
             ROUTE,
+            EXPLORE,
             SEARCH,
             CLUBS,
             CLUB,
@@ -134,10 +134,7 @@ object AppLinkRoutes {
             SETTINGS,
         )
 
-    /**
-     * Screens that are never on a tab's stack, so no link opens them: sign-in, leaving and the choice after leaving elsewhere, and the
-     * browse lists Search shows inside itself, which `/search` covers.
-     */
+    /** Screens that are never on a tab's stack, so no link opens them: sign-in, leaving and the choice after leaving elsewhere. */
     val excluded: Set<KClass<out Screen>> =
         setOf(
             LoginScreen::class,
@@ -153,8 +150,6 @@ object AppLinkRoutes {
             OnboardingScreen::class,
             LeaveScreen::class,
             LeftElsewhereScreen::class,
-            SegmentBrowseScreen::class,
-            SiteBrowseScreen::class,
             // An editor over an unsaved draft (feed/activity-trim) or opened from the activity's menu, never a page to land on.
             TrimScreen::class,
             // An organiser's form, opened from the Events tab or the event's menu (clubs/club-events).
@@ -173,11 +168,13 @@ object AppLinkRoutes {
         val rest = segments.drop(1)
         return when (segments.firstOrNull()) {
             null -> LinkPlan(LinkTab.Feed, emptyList())
+            EXPLORE -> LinkPlan(LinkTab.Explore, emptyList()).takeIf { rest.isEmpty() }
+            // Find athletes is a page over whichever tab is shown (places/explore).
             SEARCH ->
                 when (rest.singleOrNull()) {
-                    null -> LinkPlan(LinkTab.Search, emptyList()).takeIf { rest.isEmpty() }
+                    null -> here(AthleteSearchScreen).takeIf { rest.isEmpty() }
                     // Everyone the athlete follows on Bluesky who uses the app (graph/bluesky-suggestions).
-                    SEARCH_BLUESKY -> LinkPlan(LinkTab.Search, listOf(BlueskySuggestionsScreen))
+                    SEARCH_BLUESKY -> LinkPlan(LinkTab.Current, listOf(AthleteSearchScreen, BlueskySuggestionsScreen))
                     else -> null
                 }
             CLUBS -> clubs(rest)
@@ -293,6 +290,7 @@ object AppLinkRoutes {
     fun linkOf(screen: Screen): AppLink? =
         when (screen) {
             FeedScreen -> AppLink.of()
+            ExploreScreen -> AppLink.of(EXPLORE)
             AthleteSearchScreen -> AppLink.of(SEARCH)
             BlueskySuggestionsScreen -> AppLink.of(SEARCH, SEARCH_BLUESKY)
             ClubsHomeScreen -> AppLink.of(CLUBS)
@@ -677,6 +675,7 @@ object AppLinkRoutes {
     private const val DIVE_SITE = "dive-site"
     private const val ROUTE = "route"
     private const val ROUTES = "routes"
+    private const val EXPLORE = "explore"
     private const val SEARCH = "search"
     private const val SEARCH_BLUESKY = "bluesky"
     private const val CLUBS = "clubs"

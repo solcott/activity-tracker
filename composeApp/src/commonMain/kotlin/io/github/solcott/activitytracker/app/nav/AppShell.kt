@@ -54,6 +54,7 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.BuildInfo
 import io.github.solcott.activitytracker.app.NetworkConfigs
+import io.github.solcott.activitytracker.app.explore.ExploreScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
@@ -70,6 +71,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellFabInset
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddFabSlot
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddRailFab
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddScrim
@@ -99,7 +101,7 @@ import kotlinx.collections.immutable.persistentListOf
  * phone's bar and Add.
  *
  * On desktop the shell keeps the window's menu bar commands ([DesktopWindow.commands]) and each tab's Forward ([ForwardHistory]), lists the
- * athlete's [clubs] in the panel, and hands a query typed in the toolbar to Search ([onSearch]) before selecting it.
+ * athlete's [clubs] in the panel, and hands a query typed in the toolbar to Find athletes ([onSearch]) before opening it.
  *
  * Add's choices ([ShellAddChoices]: Record where the device records ([canRecord]), Manual activity, Import a file) open on the current
  * tab's stack. While the shell offers Add it provides [LocalShellAdd], so the feed drops its own.
@@ -125,7 +127,10 @@ fun AppShell(
     imeVisible: Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0,
     /** The athlete's clubs, which desktop's panel lists under Your clubs. */
     clubs: ImmutableList<SidebarClub> = persistentListOf(),
-    /** Hands a query typed in desktop's toolbar to the Search tab ([io.github.solcott.activitytracker.app.search.SearchHandoff]). */
+    /**
+     * Hands a query typed in desktop's toolbar to Find athletes, which the shell opens on the tab shown
+     * ([io.github.solcott.activitytracker.app.search.SearchHandoff]).
+     */
     onSearch: (String) -> Unit = {},
     content: @Composable (Modifier) -> Unit,
 ) {
@@ -133,6 +138,8 @@ fun AppShell(
     val root = backStack.rootRecord?.screen
     val current = root?.let { TopLevelDestination.of(it, viewerDid) }
     val showNavigation = showsNavigation(backStack)
+    // The map fills Explore to the bar and its sheet comes down over it, so a phone has no floating Add there (ui/app-shell).
+    val mapFills = backStack.topRecord?.screen == ExploreScreen
     val select: (TopLevelDestination) -> Unit = { destination -> selectTab(backStack, navigator, viewerDid, destination, toRoot = true) }
 
     // Moves (rather than recreates) the screens when a resize swaps the layout.
@@ -180,7 +187,7 @@ fun AppShell(
         }
     val search: (String) -> Unit = { query ->
         onSearch(query)
-        select(TopLevelDestination.Search)
+        showFindAthletes(backStack, navigator)
     }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val style = NavigationStyle.of(platform, maxWidth, showNavigation)
@@ -191,7 +198,8 @@ fun AppShell(
             NavigationStyle.Bar -> {
                 // The keyboard takes the bar's place, so a page's field sits just above it.
                 val showBar = !imeVisible
-                val showAdd = showBar && !shellAdd.covered && !hideAdd.hidden
+                val addRoom = showBar && !mapFills
+                val showAdd = addRoom && hideAdd.shows(shellAdd)
                 // Add folds its choices away when it leaves.
                 SideEffect(showAdd) { if (!showAdd) shellAdd.expanded = false }
                 var barHeight by remember { mutableStateOf(0.dp) }
@@ -202,7 +210,7 @@ fun AppShell(
                         val density = LocalDensity.current
                         CompositionLocalProvider(
                             LocalShellAdd provides shellAdd,
-                            LocalShellFabInset provides if (showBar) SHELL_FAB_INSET else 0.dp,
+                            LocalShellFabInset provides if (addRoom) SHELL_FAB_INSET else 0.dp,
                         ) {
                             screens(
                                 Modifier.weight(1f)
@@ -400,6 +408,9 @@ private class AddScrollHider(private val threshold: Float) : NestedScrollConnect
 
     /** Whether the last scroll down met the content's end, where Add stays shown until the page scrolls back up. */
     private var atEnd = false
+
+    /** Whether [add] floats: nothing covers it and the page hasn't been scrolled down past it. */
+    fun shows(add: ShellAdd): Boolean = !add.covered && !hidden
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         when {

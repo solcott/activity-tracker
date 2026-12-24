@@ -18,6 +18,8 @@ import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
+import io.github.solcott.activitytracker.app.search.BlueskySuggestionsScreen
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMayorsScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
@@ -87,7 +89,14 @@ class LinkPlanTest {
     fun tabRootsReturnToTheirTab() = runTest {
         assertEquals(LinkPlan(LinkTab.Feed, emptyList()), open("/"))
         assertEquals(LinkPlan(LinkTab.Feed, emptyList()), open("https://appview.example.com"))
-        assertEquals(LinkPlan(LinkTab.Search, emptyList()), open("/search"))
+        assertEquals(LinkPlan(LinkTab.Explore, emptyList()), open("/explore"))
+        assertNull(open("/explore/more"))
+    }
+
+    @Test
+    fun findAthletesOpensOverTheTabShown() = runTest {
+        assertEquals(LinkPlan(LinkTab.Current, listOf(AthleteSearchScreen)), open("/search"))
+        assertEquals(LinkPlan(LinkTab.Current, listOf(AthleteSearchScreen, BlueskySuggestionsScreen)), open("/search/bluesky"))
     }
 
     @Test

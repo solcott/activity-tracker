@@ -4,10 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
@@ -59,15 +57,11 @@ fun AthleteSearchPresenter(
             athletes.searchPage(trimmed, cursor)
         }
 
-    // Saveable like both search boxes, so a restored Segments search isn't hidden under Athletes.
-    var modeIndex by rememberSaveable { mutableIntStateOf(SearchMode.Athletes.ordinal) }
-    val mode = SearchMode.entries[modeIndex]
-    // A query typed in desktop's toolbar field searches athletes here (ui/app-shell).
+    // A query typed in desktop's toolbar field, or the feed's Find athletes, is searched here (ui/app-shell).
     val handed = handoff.pending
     SideEffect(handed) {
         if (handed != null) {
             query.setTextAndPlaceCursorAtEnd(handed)
-            modeIndex = SearchMode.Athletes.ordinal
             handoff.taken(handed)
         }
     }
@@ -83,13 +77,12 @@ fun AthleteSearchPresenter(
             blueskyDismissal,
             follows,
             limit = BlueskyGlimpse.IN_SEARCH,
-            enabled = trimmed.isEmpty() && mode == SearchMode.Athletes,
+            enabled = trimmed.isEmpty(),
         )
 
     return AthleteSearchState(
         query = query,
         results = results.state,
-        mode = mode,
         recent = recent.toImmutableList(),
         follows = follows,
         actionError = actionError,
@@ -121,14 +114,6 @@ fun AthleteSearchPresenter(
 
             AthleteSearchEvent.ClearRecent -> {
                 flights.launch(AthleteSearchEvent.ClearRecent) { runSuspendCatching { recentSearches.clear() } }
-            }
-
-            is AthleteSearchEvent.ModeChanged -> {
-                modeIndex = event.mode.ordinal
-            }
-
-            is AthleteSearchEvent.GoTo -> {
-                navigator.goTo(event.screen)
             }
         }
     }

@@ -352,12 +352,15 @@ extension View {
     /// any other to `otherwise` with where it fell. Ahead of the map's own gestures: a plain or simultaneous tap gesture on a `Map` never
     /// fires (seen on iOS 26), and a tap doesn't compete with its pan and pinch, which still work.
     func amenityTaps(
-        _ drawn: [AmenityMark], proxy: MapProxy, including mask: GestureMask = .all, onMark: ((AmenityMark) -> Void)?,
+        _ drawn: [AmenityMark], proxy: MapProxy, inset: CGPoint = .zero, including mask: GestureMask = .all,
+        onMark: ((AmenityMark) -> Void)?,
         otherwise: @escaping (CGPoint) -> Void
     ) -> some View {
         highPriorityGesture(
             SpatialTapGesture().onEnded { tapped in
-                if let onMark, let mark = AmenityMarks.hit(drawn, at: tapped.location, place: { proxy.convert($0, to: .local) }) {
+                if let onMark,
+                    let mark = AmenityMarks.hit(drawn, at: tapped.location, place: { proxy.convert($0, to: .local)?.offset(by: inset) })
+                {
                     onMark(mark)
                 } else {
                     otherwise(tapped.location)

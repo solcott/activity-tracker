@@ -8,8 +8,8 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 
 /**
- * What every map browse screen says alike (segments/segment-browse, sites/site-browse, dev/shared-display-text), for the shared and the
- * native UI. What each lists and its messages are the feature's own (`SegmentBrowseTexts`, `SiteBrowseTexts`).
+ * What browsing a map says whatever it lists (places/explore, dev/shared-display-text), for the shared and the native UI. How a place reads
+ * is its feature's own (`SegmentBrowseTexts`, `SiteBrowseTexts`), and Explore's messages are `ExploreTexts`.
  */
 object MapBrowseTexts {
     /** Where a name search looks: "This area" or "Everywhere". */
@@ -35,16 +35,18 @@ object MapBrowseTexts {
         AppText.named(if (touch && !selected) "segment_browse_show_on_map" else "segment_browse_open")
 
     /** The list's heading: "In this area · 12" over an area's [count] rows, "Results" while a name is searched, or none otherwise. */
-    fun heading(list: BrowseList, count: Int): AppText? =
+    fun heading(list: BrowseList, count: Int?): AppText? =
         when (list) {
-            BrowseList.Area -> AppText.named("map_browse_heading_area", AppText.whole(count))
+            BrowseList.Area ->
+                if (count == null) AppText.named("map_browse_heading_area_unknown")
+                else AppText.named("map_browse_heading_area", AppText.whole(count))
             BrowseList.Names -> AppText.named("map_browse_heading_results")
             BrowseList.Locating,
             BrowseList.Nowhere,
             BrowseList.TooWide -> null
         }
 
-    /** The pinned card's button that clears the selection, as a screen reader names it. */
+    /** The card's button that clears the selection, as a screen reader names it. */
     val clearSelection: AppText = AppText.named("map_browse_clear_selection")
 
     /** The map's Recenter button: back to where the athlete is now. */
@@ -64,11 +66,11 @@ object MapBrowseTexts {
             AppText.named(if (units == UnitSystem.Metric) "unit_symbol_km" else "unit_symbol_mi"),
         )
 
-    /** The pinned card's Length figure. */
+    /** The card's Length figure. */
     fun lengthFigure(meters: Double, units: UnitSystem): LabeledText =
         LabeledText(AppText.named("map_browse_figure_length"), StatText.distance(meters, units))
 
-    /** The pinned card's Away figure: how far the place comes to the map's centre. */
+    /** The card's Away figure: how far the place comes to the map's centre. */
     fun awayFigure(meters: Int, units: UnitSystem): LabeledText =
         LabeledText(AppText.named("map_browse_figure_away"), StatText.distance(meters.toDouble(), units))
 

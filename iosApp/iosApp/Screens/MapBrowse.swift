@@ -1,74 +1,23 @@
 import AppCommonApi
 import SwiftUI
 
-/// What the browse pages that list things beside a map share (segment browse and dive site browse), so they lay out and behave alike: the
-/// layout, and, following Kotlin's `MapBrowseState`, the header, the map, the list's states and the row marks.
-
-/// How the map pages lay out, as the shared pages do (DESIGN.md "Map browse"): side by side once a side pane fits (`SidePane`), the list
-/// pane 400 wide; on a phone the map takes two fifths of the height under the header.
-enum SegmentBrowseLayout {
-    static let listWidth: CGFloat = SidePane.width
-    static let mapShare: CGFloat = 0.4
-}
-
-/// A map page's layout: on a phone the header, then the map over the heading, the pinned selection and the list; on a wider window the
-/// header, heading, selection and list in a pane beside the map. The selection sits outside the list's scroll, so it stays while the rows
-/// scroll.
-struct MapBrowseLayout<Header: View, Heading: View, Selection: View, Map: View, ListContent: View>: View {
-    @ViewBuilder let header: Header
-    @ViewBuilder let heading: Heading
-    @ViewBuilder let selection: Selection
-    @ViewBuilder let map: Map
-    @ViewBuilder let list: ListContent
-    @State private var wide = false
-
-    var body: some View {
-        Group {
-            if wide {
-                HStack(spacing: 0) {
-                    VStack(spacing: 0) {
-                        header
-                        heading
-                        selection
-                        list
-                    }
-                    .frame(width: SegmentBrowseLayout.listWidth)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    Divider()
-                    map.frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            } else {
-                VStack(spacing: 0) {
-                    header
-                    GeometryReader { geometry in
-                        VStack(spacing: 0) {
-                            map.frame(height: geometry.size.height * SegmentBrowseLayout.mapShare)
-                            heading
-                            selection
-                            list
-                        }
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onGeometryChange(for: Bool.self) {
-            SidePane.fits($0.size)
-        } action: {
-            wide = $0
-        }
-    }
-}
+/// The parts of Explore (places/explore) that follow Kotlin's `MapBrowseState`: the list's heading, the name search's scope, the map and
+/// the list's states and row marks.
 
 /// A browse list's heading ("In this area · 12", "Results") with the page's filter chips trailing, wrapping under it when they don't fit.
 struct MapBrowseHeading<Chips: View>: View {
     let heading: (any AppText)?
+    /// Whether what it heads is loading again: a spinner follows its words, where it moves nothing.
+    var refreshing = false
     @ViewBuilder let chips: Chips
 
     var body: some View {
         FlowRow(spacing: 8, lineSpacing: 6) {
             if let heading {
-                Text(heading).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                HStack(spacing: 8) {
+                    Text(heading).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                    if refreshing { AppProgress(small: true) }
+                }
             }
             chips
         }
@@ -86,79 +35,44 @@ extension MapBrowseHeading where Chips == EmptyView {
     }
 }
 
-/// A browse page's pinned selection: the card of the selected place, entering and leaving with the strip spring, or nothing.
-struct MapBrowseSelection: View {
-    let selection: BrowseSelection?
-    let clear: () -> Void
-    let open: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if let selection {
-                AppCard { BrowseSelectionCard(selection: selection, clear: clear, open: open) }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 4)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .clipped()
-        .background(Color(uiColor: .systemGroupedBackground))
-        .stripMotion(selection.map { AppStrings.string($0.name) })
-    }
-}
-
-/// A browse page's header: the name search, This area and Everywhere while a name is searched over the map's area, then the page's own
-/// choices (`extra`, segment browse's sport).
-struct MapBrowseHeader<Extra: View>: View {
+/// Whether a name search covers This area or Everywhere, offered while a name is searched over the map's area (places/explore).
+struct NameScopePicker: View {
     let browse: MapBrowseState
-    let query: TextFieldModel
-    let searchLabel: any AppText
-    @ViewBuilder let extra: Extra
+    let label: any AppText
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            AppTextField(
-                label: searchLabel, model: query, state: browse.query,
-                // A name is searched as typed, as the athlete search's field: no capitals or corrections put in.
-                options: TextFieldOptions(capitalization: .never, autocorrection: false, submitLabel: .search))
-            if browse.offersScope {
-                Picker(selection: Binding(get: { browse.scope }, set: { browse.eventSink(MapBrowseEvent.ScopeChanged(scope: $0)) })) {
-                    ForEach(NameScope.allCases, id: \.self) { scope in
-                        Text(MapBrowseTexts.shared.scope(scope: scope)).tag(scope)
-                    }
-                } label: {
-                    Text(searchLabel)
-                }
-                .pickerStyle(.segmented)
+        Picker(selection: Binding(get: { browse.scope }, set: { browse.eventSink(MapBrowseEvent.ScopeChanged(scope: $0)) })) {
+            ForEach(NameScope.allCases, id: \.self) { scope in
+                Text(MapBrowseTexts.shared.scope(scope: scope)).tag(scope)
             }
-            extra
+        } label: {
+            Text(label)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .pickerStyle(.segmented)
     }
 }
 
-extension MapBrowseHeader where Extra == EmptyView {
-    init(browse: MapBrowseState, query: TextFieldModel, searchLabel: any AppText) {
-        self.init(browse: browse, query: query, searchLabel: searchLabel) { EmptyView() }
-    }
-}
-
-/// A browse page's map: the lines Kotlin chose on the native map, the viewport and taps sent back to it, with no legend: each row's
-/// swatch carries the level. The area's amenities show as discs at street level, a tap on one pinning the card's amenity form.
+/// Explore's map: the lines and place marks Kotlin chose on the native map, the viewport and taps sent back to it, with no legend: each
+/// row's swatch carries the level. The area's amenities show as discs at street level, a tap on one showing the card's amenity form.
+/// `browsed` is what hides its edges from the list's area, `covered` from what it frames, the two apart while a card is shown, and `placed`
+/// whether they are measured yet.
 struct MapBrowseMap: View {
     let browse: MapBrowseState
     let memory: SegmentsMapMemory
+    let browsed: MapEdges
+    let covered: MapEdges
+    let placed: Bool
 
     var body: some View {
         SegmentsMapView(
             map: browse.segmentsMap, camera: browse.camera, memory: memory,
             onViewport: { browse.eventSink(MapBrowseEvent.ViewportChanged(viewport: $0)) },
-            onSelect: { browse.eventSink(browse.selectEvent(uri: $0)) }, legend: false, selectionHalo: true,
+            onSelect: { browse.eventSink(browse.selectEvent(uri: $0)) }, coveredTop: covered.top, coveredBottom: covered.bottom,
+            coveredLeading: covered.leading, coveredTrailing: covered.trailing, legend: false, selectionHalo: true,
             onRecenter: browse.offersRecenter ? { browse.eventSink(MapBrowseEvent.Recenter.shared) } : nil,
             recenterLabel: MapBrowseTexts.shared.recenter, amenityMarks: browse.shownAmenityMarks,
-            onAmenity: { browse.eventSink(browse.selectAmenityEvent(id: $0)) })
+            onAmenity: { browse.eventSink(browse.selectAmenityEvent(id: $0)) }, placeMarks: browse.shownPlaceMarks,
+            chosenPlace: browse.selected?.value, browsed: browsed, placed: placed)
     }
 }
 
@@ -205,7 +119,8 @@ struct MapBrowseList<Names: View, Area: View>: View {
     }
 }
 
-/// A browse page's area list: its refresh status, why it lists only some (`capped`), the rows nearest first, or why it lists none.
+/// A browse page's area list: why its last refresh failed, why it lists only some (`capped`), the rows nearest first, or why it lists
+/// none. A refresh's progress is the heading's, so the rows don't move each time the map does.
 struct MapBrowseAreaList<Item, ID: Hashable, Row: View>: View {
     let area: KotlinContentState
     let errorKind: UiError.Kind
@@ -220,15 +135,19 @@ struct MapBrowseAreaList<Item, ID: Hashable, Row: View>: View {
     var body: some View {
         ContentStateView(area, errorKind: errorKind, retry: retry) {
             List {
-                RefreshStatusView(state: area, errorKind: errorKind, retry: retry).listStatusRow()
-                if let capped {
-                    EmptyMessage(capped).listStatusRow()
-                }
+                RefreshStatusView(state: area, errorKind: errorKind, showsProgress: false, retry: retry).listStatusRow()
                 if !items.isEmpty {
                     // One card of rows (Card rows), on the browse ground.
                     Section {
                         ForEach(items, id: id) { item in
                             row(item)
+                        }
+                    } header: {
+                        // Close over the card, at the page's margin as its heading is.
+                        if let capped {
+                            Text(capped).font(.footnote).foregroundStyle(Color(.secondaryLabel)).textCase(nil)
+                                .accessibilityRemoveTraits(.isHeader)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                         }
                     }
                 } else {

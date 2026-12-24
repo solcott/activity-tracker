@@ -22,11 +22,9 @@
     <string name="error_check_segment">Couldn't check the segment against existing ones, so it wasn't published</string>
     <string name="error_publish_segment">Couldn't publish the segment</string>
     <string name="error_load_starred_segments">Couldn't load your starred segments</string>
-    <string name="error_load_area_segments">Couldn't load the trails and roads here</string>
+    <string name="error_load_area_places">Couldn't load the places here</string>
     <string name="error_load_path">Couldn't load this trail</string>
     <string name="error_search_segments">Couldn't search segments</string>
-    <string name="error_load_area_dive_sites">Couldn't load the dive sites here</string>
-    <string name="error_search_dive_sites">Couldn't search dive sites</string>
     <string name="error_load_leaderboard">Couldn't load the leaderboard</string>
     <string name="error_load_course_crossings">Couldn't load who the course crosses</string>
     <string name="error_load_dive_site">Couldn't load the dive site</string>
@@ -635,7 +633,7 @@
 
     <!-- Top-level navigation (tabs, rail, sidebar) -->
     <string name="nav_feed">Feed</string>
-    <string name="nav_search">Search</string>
+    <string name="nav_explore">Explore</string>
     <string name="nav_clubs">Clubs</string>
     <string name="nav_you">You</string>
     <string name="nav_menu">Menu</string>
@@ -1506,11 +1504,6 @@
     <string name="search_recent_remove">Remove %1$s from recent searches</string>
     <string name="search_prompt">Find athletes who use this app by name, @handle or DID.</string>
     <string name="search_no_results">No athletes match “%1$s”.</string>
-    <string name="search_mode_athletes">Athletes</string>
-    <string name="search_mode_segments">Trails &amp; roads</string>
-    <string name="search_mode_dive_sites">Dive sites</string>
-    <string name="search_tab_title">Search</string>
-    <string name="segment_browse_search_label">Trail, road or segment name</string>
     <string name="segment_browse_all_sports">All</string>
     <string name="segment_browse_scope_area">This area</string>
     <string name="segment_browse_scope_everywhere">Everywhere</string>
@@ -1520,6 +1513,7 @@
     <string name="segment_browse_chip_surface">Surface</string>
     <string name="segment_browse_chip_snow">Snow type</string>
     <string name="map_browse_heading_area">In this area · %1$s</string>
+    <string name="map_browse_heading_area_unknown">In this area</string>
     <string name="map_browse_heading_results">Results</string>
     <string name="map_browse_clear_selection">Clear selection</string>
     <string name="map_browse_recenter">Recenter on your location</string>
@@ -1536,6 +1530,29 @@
     <string name="map_browse_open_section">Open section</string>
     <string name="map_browse_open_segment">Open segment</string>
     <string name="map_browse_open_dive_site">Open dive site</string>
+    <string name="map_browse_open_crag">Open crag</string>
+    <string name="map_browse_open_summit">Open summit</string>
+    <string name="map_browse_open_pass">Open pass</string>
+    <string name="map_browse_open_surf_spot">Open surf spot</string>
+    <string name="map_browse_open_swim_spot">Open swim spot</string>
+    <string name="map_browse_open_venue">Open venue</string>
+    <string name="explore_search_label">Trails, sites and places</string>
+    <string name="explore_kind_all">All</string>
+    <string name="explore_kind_trails">Trails &amp; roads</string>
+    <string name="explore_kind_dive_sites">Dive sites</string>
+    <string name="explore_kind_crags">Crags</string>
+    <string name="explore_kind_summits">Summits</string>
+    <string name="explore_kind_water">Water</string>
+    <string name="explore_kind_venues">Venues</string>
+    <string name="explore_nowhere">Move the map to a place, or search by name.</string>
+    <string name="explore_zoom_in">Zoom in to see places</string>
+    <string name="explore_none_here">No places here yet</string>
+    <string name="explore_none_crags">No crags here yet</string>
+    <string name="explore_none_summits">No summits or passes here yet</string>
+    <string name="explore_none_water">No surf or swim spots here yet</string>
+    <string name="explore_none_venues">No venues here yet</string>
+    <string name="explore_no_results">No place matches “%1$s”.</string>
+    <string name="explore_no_results_here">No place in this area matches “%1$s”.</string>
     <string name="map_browse_chip_spoken">%1$s: %2$s</string>
     <string name="segment_browse_snow_resort">Resort</string>
     <string name="segment_browse_snow_backcountry">Backcountry</string>
@@ -1546,12 +1563,8 @@
     <string name="segment_browse_surface_mixed">Mixed</string>
     <string name="segment_browse_surface_unpaved">Unpaved</string>
     <string name="segment_browse_locating">Finding where you are…</string>
-    <string name="segment_browse_nowhere">Move the map to a place, or search trails and roads by name.</string>
-    <string name="segment_browse_zoom_in">Zoom in to see trails and roads</string>
     <string name="segment_browse_none_here">No trails or roads with segments here yet</string>
     <string name="segment_browse_capped">More here than shown. Zoom in to see it all.</string>
-    <string name="segment_browse_no_results">Nothing matches “%1$s”.</string>
-    <string name="segment_browse_no_results_here">Nothing here matches “%1$s”.</string>
     <string name="segment_browse_search_everywhere">Search everywhere</string>
     <string name="segment_browse_away">%1$s away</string>
     <string name="segment_browse_both_ways">Both ways</string>
@@ -2065,13 +2078,7 @@
     <string name="trail_season_only_winter">Winter only</string>
     <string name="trail_season_only_dry_season">Dry season only</string>
     <string name="trail_season_only_wet_season">Wet season only</string>
-    <string name="dive_site_browse_search_label">Dive site name</string>
-    <string name="dive_site_browse_nowhere">Move the map to a place, or search dive sites by name.</string>
-    <string name="dive_site_browse_zoom_in">Zoom in to see dive sites</string>
     <string name="dive_site_browse_none_here">No dive sites here yet</string>
-    <string name="dive_site_browse_capped">More dive sites here than shown. Zoom in to see them all.</string>
-    <string name="dive_site_browse_no_results">No dive sites match “%1$s”.</string>
-    <string name="dive_site_browse_no_results_here">No dive sites here match “%1$s”.</string>
 
     <!-- Record / manual entry -->
     <string name="gps_status_searching">Searching for GPS</string>
@@ -5693,7 +5700,7 @@
         <item quantity="one">%1$s, %2$d thread moved</item>
         <item quantity="other">%1$s, %2$d threads moved</item>
     </plurals>
-    <string name="desktop_search_hint">Search athletes, clubs, segments</string>
+    <string name="desktop_search_hint">Find athletes</string>
     <string name="desktop_hide_sidebar">Hide sidebar</string>
     <string name="desktop_show_sidebar">Show sidebar</string>
     <string name="desktop_forward">Forward</string>
@@ -5715,7 +5722,7 @@
     <string name="desktop_copy">Copy</string>
     <string name="desktop_paste">Paste</string>
     <string name="desktop_select_all">Select all</string>
-    <string name="desktop_find">Search…</string>
+    <string name="desktop_find">Find athletes…</string>
     <string name="desktop_minimize">Minimize</string>
     <string name="desktop_zoom">Zoom</string>
     <string name="desktop_zoom_in">Zoom In</string>

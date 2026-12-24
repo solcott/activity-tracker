@@ -66,7 +66,7 @@ enum class DesktopCommand {
     ExportData,
     Settings,
     Feed,
-    Search,
+    Explore,
     Clubs,
     You,
     Back,
@@ -113,7 +113,7 @@ internal val DesktopCommand.destination: TopLevelDestination?
     get() =
         when (this) {
             DesktopCommand.Feed -> TopLevelDestination.Feed
-            DesktopCommand.Search -> TopLevelDestination.Search
+            DesktopCommand.Explore -> TopLevelDestination.Explore
             DesktopCommand.Clubs -> TopLevelDestination.Clubs
             DesktopCommand.You -> TopLevelDestination.You
             else -> null

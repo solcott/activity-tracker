@@ -66,7 +66,8 @@ import org.jetbrains.compose.resources.vectorResource
 /**
  * A place in a list (DESIGN.md "Place row"): its [mark] (a trail's rating swatch or a dive site's ring), its [name], the muted [line] of
  * what it is (none for a place that's gone), how far away it is or its length trailing as [value] over unit, then any trailing [control].
- * It fills its card (Card rows): give the click, selection and hover modifiers through [modifier] ([selectablePlace]).
+ * It fills its card (Card rows): give the click, selection and hover modifiers through [modifier] ([selectablePlace]). [showUnrated] gives
+ * an unrated trail the map's grey line, where its row stands among other places' marks (places/explore).
  */
 @Composable
 fun PlaceRow(
@@ -76,6 +77,7 @@ fun PlaceRow(
     mark: BrowseMark? = null,
     value: ValueParts? = null,
     lineEnd: PlaceLineEnd? = null,
+    showUnrated: Boolean = false,
     control: (@Composable () -> Unit)? = null,
 ) {
     val nameStyle = MaterialTheme.typography.bodyLarge
@@ -85,7 +87,7 @@ fun PlaceRow(
         placement = null,
         lineSpacing = 0.dp,
         leading =
-            if (mark != null && mark.draws) {
+            if (mark != null && (showUnrated || mark.draws)) {
                 {
                     // Centred on the name's first line, so a wrapped name and the line under it start under the name; as wide as a
                     // swatch, so a ring's or an unrated row's name lines up with a trail's. An amenity's tile is larger, and its rows
@@ -98,7 +100,7 @@ fun PlaceRow(
                             .height(if (amenity) maxOf(nameLine, AMENITY_TILE) else nameLine),
                         contentAlignment = Alignment.Center,
                     ) {
-                        PlaceMark(mark)
+                        PlaceMark(mark, showUnrated = showUnrated)
                     }
                 }
             } else null,
@@ -188,15 +190,14 @@ private const val LINE_LIMIT = 3
 /** The space between the end's glyph and its words, as a share of the line's font size (a no-break space's width). */
 private const val GLYPH_GAP_EM = 0.28f
 
-/** Whether this mark draws anything: an unrated line has no swatch, so its row leaves no room for one. */
+/** Whether this mark draws anything: an unrated line has no swatch, so its row leaves no room for one unless asked. */
 private val BrowseMark.draws: Boolean
     get() = this !is BrowseMark.Line || rating != null
 
 /**
- * A place's mark: a trail's rating swatch (nothing when unrated, unless [showUnrated] asks for the map's grey line), a dive site's violet
- * ring, holding cave diving's line arrow at a cave or cavern (cave-dive-sites; decorative, since the row's line names the type), a summit's
- * or pass's granite swatch, or an amenity's neutral tile holding its glyph (places/amenities), or a graded rapid's class numeral in its
- * place.
+ * A place's mark: a trail's rating swatch (nothing when unrated, unless [showUnrated]), a dive site's violet ring, holding cave diving's
+ * line arrow at a cave or cavern (cave-dive-sites; decorative, since the row's line names the type), a summit's or pass's granite swatch,
+ * or an amenity's neutral tile holding its glyph (places/amenities), or a graded rapid's class numeral in its place.
  */
 @Composable
 fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier, showUnrated: Boolean = false) {

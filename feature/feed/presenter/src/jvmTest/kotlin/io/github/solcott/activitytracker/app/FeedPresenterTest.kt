@@ -599,7 +599,7 @@ class FeedPresenterTest {
     }
 
     @Test
-    fun findOpensSearchWithTheQueryAndABlankOneDoesNothing() = runTest {
+    fun findOpensFindAthletesWithTheQueryAndABlankOneDoesNothing() = runTest {
         val navigator = FakeNavigator(FeedScreen)
         filterTest(navigator = navigator) {
             val state = awaitUntil { !it.content.isLoading }
@@ -610,18 +610,18 @@ class FeedPresenterTest {
             state.side.find.setTextAndPlaceCursorAtEnd(" sam ")
             state.eventSink(FeedEvent.Find)
             assertEquals("sam", handoff.pending)
-            assertEquals(AthleteSearchScreen, navigator.awaitResetRoot().newRoot)
+            assertEquals(AthleteSearchScreen, navigator.awaitNextScreen())
             assertEquals("", state.side.find.text.toString())
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun theEmptyFeedsFindAthletesOpensSearch() = runTest {
+    fun theEmptyFeedsFindAthletesOpensIt() = runTest {
         val navigator = FakeNavigator(FeedScreen)
         filterTest(navigator = navigator) {
             awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.OpenFind)
-            assertEquals(AthleteSearchScreen, navigator.awaitResetRoot().newRoot)
+            assertEquals(AthleteSearchScreen, navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

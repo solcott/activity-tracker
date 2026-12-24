@@ -104,7 +104,7 @@ class AppShellTest {
     fun aPhonesBarListsTheFourDestinationsWithFeedSelected() = runComposeUiTest {
         showShell()
         onNodeWithTag(SHELL_BAR_TAG).assertExists()
-        listOf("Feed", "Search", "Clubs", "You").forEach { onNodeWithText(it).assertExists() }
+        listOf("Feed", "Explore", "Clubs", "You").forEach { onNodeWithText(it).assertExists() }
         onNodeWithText("Feed").assertIsSelected()
     }
 

@@ -21,7 +21,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.amenity.AmenityEvent
 import io.github.solcott.activitytracker.app.amenity.AmenitySamples
-import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.preview.RecordingUriHandler
@@ -29,7 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Amenities beside the trail, the segment, its enlarged map and Trails & roads browse (places/amenities). */
+/** Amenities beside the trail, the segment and its enlarged map (places/amenities). */
 @OptIn(ExperimentalTestApi::class)
 class AmenitiesUiTest {
     @Test
@@ -108,26 +107,6 @@ class AmenitiesUiTest {
         setContent { AppPreview() { SegmentMapUi(state.copy(amenities = list)) } }
         onAllNodesWithTag(TestTags.AMENITY_MAP_MARK, useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf<AmenityEvent>(AmenityEvent.Select("n2003:viewpoint")), events)
-    }
-
-    @Test
-    fun browsePinsAnAmenitysCardWithDirectionsAndNoOpen() = runComposeUiTest {
-        val events = mutableListOf<MapBrowseEvent>()
-        val state = SegmentBrowseSamples.browseAmenityPinned
-        setContent {
-            AppPreview() {
-                SegmentBrowseUi(state.copy(browse = state.browse.copy(eventSink = { events += it })))
-            }
-        }
-        val inCard = hasAnyAncestor(hasTestTag(TestTags.BROWSE_SELECTION))
-        onNode(inCard and hasText("Rim Trailhead parking"), useUnmergedTree = true).assertExists()
-        onNode(inCard and hasText("Directions"), useUnmergedTree = true).assertExists()
-        onNode(inCard and hasText("Open"), useUnmergedTree = true).assertDoesNotExist()
-        onNode(inCard and hasText("Open trail"), useUnmergedTree = true).assertDoesNotExist()
-        // Discs, never rows: the list keeps its own rows alone.
-        onNode(hasTestTag(TestTags.AMENITY_ROW)).assertDoesNotExist()
-        onNode(inCard and SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Clear selection"))).performClick()
-        assertEquals(listOf<MapBrowseEvent>(MapBrowseEvent.SelectAmenity(null)), events.filterIsInstance<MapBrowseEvent.SelectAmenity>())
     }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteractionsProvider.list() = onAllNodes(hasScrollAction()).onFirst()

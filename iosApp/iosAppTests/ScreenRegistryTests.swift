@@ -67,14 +67,14 @@ struct ScreenRegistryTests {
         for screen in ["PostPageScreen", "PostQuotesScreen"] {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
-        // The Search tab's root and the choice after leaving on another device (ios-native-search), and the dive site page, with
-        // the native route map (ios-native-map).
-        for screen in ["AthleteSearchScreen", "LeftElsewhereScreen", "SiteScreen"] {
+        // Explore, the Explore tab's root (places/explore), Find athletes and the choice after leaving on another device
+        // (ios-native-search), and the dive site page, with the native route map (ios-native-map).
+        for screen in ["ExploreScreen", "AthleteSearchScreen", "LeftElsewhereScreen", "SiteScreen"] {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
-        // A segment's page with the native chart (ios-native-charts), its enlarged map, segment browse and accepting an invite
+        // A segment's page with the native chart (ios-native-charts), its enlarged map and accepting an invite
         // (ios-native-interactive-maps).
-        for screen in ["SegmentScreen", "SegmentMapScreen", "SegmentBrowseScreen", "SiteBrowseScreen", "AcceptInviteScreen"] {
+        for screen in ["SegmentScreen", "SegmentMapScreen", "AcceptInviteScreen"] {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
         // The activity page, with the native map, charts and comments (ios-native-activity-page).
@@ -124,8 +124,7 @@ struct ScreenRegistryTests {
         #expect(String(describing: ActivityTracker.AthleteSearchScreen.self) == "AthleteSearchScreen")
         #expect(String(describing: ActivityTracker.LeftElsewhereScreen.self) == "LeftElsewhereScreen")
         #expect(String(describing: ActivityTracker.SegmentMapScreen.self) == "SegmentMapScreen")
-        #expect(String(describing: ActivityTracker.SegmentBrowseScreen.self) == "SegmentBrowseScreen")
-        #expect(String(describing: ActivityTracker.SiteBrowseScreen.self) == "SiteBrowseScreen")
+        #expect(String(describing: ActivityTracker.ExploreScreen.self) == "ExploreScreen")
         #expect(String(describing: ActivityTracker.AcceptInviteScreen.self) == "AcceptInviteScreen")
         #expect(String(describing: ActivityTracker.EditGearScreen.self) == "EditGearScreen")
         #expect(String(describing: ActivityTracker.EditGearCollectionScreen.self) == "EditGearCollectionScreen")

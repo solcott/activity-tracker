@@ -8,6 +8,7 @@ import CoreTextfield
 import FeatureCommentsApi
 import FeatureDetailApi
 import FeatureEditApi
+import FeatureExploreApi
 import FeatureFeedApi
 import FeatureFeedfilterApi
 import FeatureGearApi
@@ -751,13 +752,12 @@ typealias ShownClubs = HostPackage.ShownClubs
 typealias ShellAccessory = ExportedKotlinPackages.io.github.solcott.activitytracker.app.nav.ShellAccessory
 typealias SidebarClub = ExportedKotlinPackages.io.github.solcott.activitytracker.data.clubs.SidebarClub
 
-// Search (ios-native-search): the Search tab's contract and what it says; the left-elsewhere choice and what it says.
+// Find athletes (ios-native-search): its contract and what it says; the left-elsewhere choice and what it says.
 typealias SearchPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.search
 typealias AthleteSearchScreen = SearchPackage.AthleteSearchScreen
 typealias AthleteSearchState = SearchPackage.AthleteSearchState
 typealias AthleteSearchEvent = SearchPackage.AthleteSearchEvent
 typealias AthleteSearchTexts = SearchPackage.AthleteSearchTexts
-typealias SearchMode = SearchPackage.SearchMode
 typealias BlueskySuggestionsScreen = SearchPackage.BlueskySuggestionsScreen
 typealias BlueskySuggestionsState = SearchPackage.BlueskySuggestionsState
 typealias BlueskySuggestionsEvent = SearchPackage.BlueskySuggestionsEvent
@@ -780,6 +780,7 @@ typealias MapLine = AppPackage.MapLine
 typealias MapBreak = AppPackage.MapBreak
 typealias MapBounds = AppPackage.MapBounds
 typealias MapFrame = AppPackage.MapFrame
+typealias MapInsets = AppPackage.MapInsets
 typealias KotlinMapCircle = AppPackage.MapCircle
 typealias RouteEnds = AppPackage.RouteEnds
 typealias ShownRoute = AppPackage.ShownRoute
@@ -796,19 +797,14 @@ typealias VenuePageTexts = SitePackage.VenuePageTexts
 typealias VenueSportRow = SitePackage.VenueSportRow
 typealias SiteStrip = SitePackage.SiteStrip
 typealias DiveSiteMonthRow = SitePackage.DiveSiteMonthRow
-typealias SiteBrowseScreen = SitePackage.SiteBrowseScreen
-typealias SiteBrowseState = SitePackage.SiteBrowseState
-typealias SiteBrowseEvent = SitePackage.SiteBrowseEvent
 typealias SiteBrowseTexts = SitePackage.SiteBrowseTexts
-typealias BrowsedSite = SitePackage.BrowsedSite
 typealias RegularsSummary = SitePackage.RegularsSummary
 typealias SitePhoto = SitePackage.SitePhoto
 typealias SiteView = LexiconAppPackage.SiteView
 typealias DiveSiteConditions = LexiconAppPackage.DiveSiteConditions
 typealias SegmentNameProposalView = LexiconAppPackage.SegmentNameProposalView
 typealias SegmentNameAdoption = LexiconAppPackage.SegmentNameAdoption
-// The interactive maps (ios-native-interactive-maps): the enlarged segment map, segment browse and its many-segment map, Accept invite,
-// and the screen a record embeds.
+// The interactive maps (ios-native-interactive-maps): the enlarged segment map, the many-segment map and Accept invite.
 typealias SegmentMapScreen = SegmentPackage.SegmentMapScreen
 typealias SegmentMapState = SegmentPackage.SegmentMapState
 typealias SegmentMapEvent = SegmentPackage.SegmentMapEvent
@@ -817,12 +813,7 @@ typealias SegmentCredit = SegmentPackage.SegmentCredit
 typealias SegmentCreditTexts = SegmentPackage.SegmentCreditTexts
 typealias CreditLine = SegmentPackage.CreditLine
 typealias PathMediaTexts = SegmentPackage.PathMediaTexts
-typealias SegmentBrowseScreen = SegmentPackage.SegmentBrowseScreen
-typealias SegmentBrowseState = SegmentPackage.SegmentBrowseState
-typealias SegmentBrowseEvent = SegmentPackage.SegmentBrowseEvent
 typealias SegmentBrowseTexts = SegmentPackage.SegmentBrowseTexts
-typealias BrowseChip = SegmentPackage.BrowseChip
-typealias BrowsedRow = SegmentPackage.BrowsedRow
 typealias BrowseRow = SegmentPackage.BrowseRow
 typealias PathScreen = SegmentPackage.PathScreen
 typealias SharedPathScreen = SegmentPackage.SharedPathScreen
@@ -848,7 +839,19 @@ typealias SegmentGroupRow = SegmentPackage.SegmentGroupRow
 typealias GroupSwitcher = SegmentPackage.GroupSwitcher
 typealias GroupDirection = SegmentPackage.GroupDirection
 typealias GroupSwitcherTexts = SegmentPackage.GroupSwitcherTexts
-// What segment and dive site browse share (`:app-common-api`, `app.browse`): the map and search sub-state, its events and texts.
+// Explore (places/explore): the tab's contract, its places and what it says.
+typealias ExplorePackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.explore
+typealias ExploreScreen = ExplorePackage.ExploreScreen
+typealias ExploreState = ExplorePackage.ExploreState
+typealias ExploreEvent = ExplorePackage.ExploreEvent
+typealias ExploreTexts = ExplorePackage.ExploreTexts
+typealias ExploreKind = ExplorePackage.ExploreKind
+typealias ExploreChip = ExplorePackage.ExploreChip
+typealias ExploreMenu = ExplorePackage.ExploreMenu
+typealias ExplorePlace = ExplorePackage.ExplorePlace
+typealias FoundPlace = ExplorePackage.FoundPlace
+typealias MapPlaceMark = AppPackage.browse.MapPlaceMark
+// Explore's map and search sub-state (`:app-common-api`, `app.browse`), its events and texts.
 typealias BrowseList = AppPackage.browse.BrowseList
 typealias NameScope = AppPackage.browse.NameScope
 typealias MapBrowseState = AppPackage.browse.MapBrowseState

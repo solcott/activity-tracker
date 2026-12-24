@@ -36,7 +36,7 @@ class LinkOpener(private val viewer: String, private val handles: HandleResoluti
             when {
                 request.onShownTab -> null
                 plan.tab == LinkTab.Feed -> TopLevelDestination.Feed
-                plan.tab == LinkTab.Search -> TopLevelDestination.Search
+                plan.tab == LinkTab.Explore -> TopLevelDestination.Explore
                 plan.tab == LinkTab.Clubs -> TopLevelDestination.Clubs
                 plan.tab == LinkTab.You -> TopLevelDestination.You
                 else -> null

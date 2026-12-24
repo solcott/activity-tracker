@@ -2,10 +2,6 @@ package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
-import io.github.solcott.activitytracker.location.SegmentGeometry
-
-/** A segment's precision-6 [line] at precision 5, for the maps; null when it doesn't decode. */
-internal fun mapLine(line: String): String? = SegmentGeometry.decodePolyline(line)?.let(SegmentGeometry::toPrecision5)
 
 /**
  * Credit for [record]'s data by its source: none for an athlete's, and only a non-blank licence for a source we don't know. Its attribution

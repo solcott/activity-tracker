@@ -2,7 +2,7 @@ import MapKit
 import SwiftUI
 
 /// A route on the system's map (ui/ios-design-system), for any native page that shows one: the activity page, a segment's or dive
-/// site's page, segment browse, an invite's route preview. What it draws is Kotlin's (`RouteMap`, which the shared map asks too): each
+/// site's page, an invite's route preview. What it draws is Kotlin's (`RouteMap`, which the shared map asks too): each
 /// piece of the line smoothed, as a thin line in the accent colour with no casing, a dashed connector across each break with its stop and resume
 /// markers, the start and end markers where the viewer's map shows them, and a highlighted stretch over the route when the map has one
 /// (`RouteMap.highlight`: a new segment's), wider, in the colour the segments map's selected run takes. It frames the whole route north-up as Kotlin frames it
@@ -275,15 +275,20 @@ enum MapCamera {
         return MKMapRect(x: centre.x - width / 2, y: centre.y - height / 2, width: width, height: height)
     }
 
-    /// The rect a camera request frames on a map `size` points across, its place in the part `top` and `bottom` leave open, at the same
+    /// The rect a camera request frames on a map `size` points across, its place in the part the covered edges leave open, at the same
     /// scale over the covered parts.
-    static func rect(_ request: MapCameraRequest, size: CGSize, top: CGFloat, bottom: CGFloat) -> MKMapRect {
-        let open = CGSize(width: size.width, height: max(size.height - top - bottom, size.height / 4))
-        var rect = MapCamera.rect(request.frame(width: Double(open.width), height: Double(open.height), bottom: 0), size: open)
-        let perPoint = rect.size.height / open.height
-        rect.origin.y -= top * perPoint
-        rect.size.height = size.height * perPoint
-        return rect
+    static func rect(_ request: MapCameraRequest, size: CGSize, top: CGFloat, bottom: CGFloat, left: CGFloat = 0, right: CGFloat = 0)
+        -> MKMapRect
+    {
+        let insets = MapInsets(top: Double(top), bottom: Double(bottom), left: Double(left), right: Double(right))
+        return rect(request.frame(width: Double(size.width), height: Double(size.height), insets: insets), size: size)
+    }
+
+    /// Kotlin's camera for the rect a map `size` points across shows, `rect(_:size:)` the other way round.
+    static func frame(_ rect: MKMapRect, size: CGSize) -> MapFrame {
+        let centre = MKMapPoint(x: rect.midX, y: rect.midY).coordinate
+        let zoom = log2(MKMapSize.world.width * size.width / (rect.width * MapFrame.Companion.shared.WORLD))
+        return MapFrame(latitude: centre.latitude, longitude: centre.longitude, zoom: zoom)
     }
 }
 

@@ -2,12 +2,15 @@ package io.github.solcott.activitytracker.app.browse
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.slack.circuit.retained.rememberRetained
@@ -22,8 +25,6 @@ import io.github.solcott.activitytracker.data.amenities.AmenityBox
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
-import io.github.solcott.activitytracker.lexicon.app.AmenityKind
-import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -59,10 +60,10 @@ val LATE_LOCATION_LIMIT = 30.seconds
 private const val ARRIVED_DEGREES = 0.001
 
 /**
- * What a map browse screen keeps between compositions (segments/segment-browse, sites/site-browse): the map's area and where it was sent
- * and the item tapped on the map ([MapSelection]), how browsing started, the name search's scope, and the area's retry key. Moving the map
- * doesn't restart a name search, which read its area when it began ([nameViewport]). A presenter holds one in `rememberRetained`, starts it
- * with [locate], and publishes it as its state's [MapBrowseState] ([state]), whose [MapBrowseEvent]s it handles alone ([onEvent]).
+ * What Explore keeps of its map between compositions (places/explore): the map's area and where it was sent and the item tapped on the map
+ * ([MapSelection]), how browsing started, the name search's scope, and the area's retry key. Moving the map doesn't restart a name search,
+ * which read its area when it began ([nameViewport]). A presenter holds one in `rememberRetained`, starts it with [locate], and publishes
+ * it as its state's [MapBrowseState] ([state]), whose [MapBrowseEvent]s it handles alone ([onEvent]).
  */
 @Stable
 class MapBrowse(permission: Boolean?) : MapSelection() {
@@ -98,11 +99,15 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
     /** The map's own first view while browsing is still locating, so a later view centred elsewhere is the athlete moving it. */
     private var locatingView: MapViewport? = null
 
-    /** What the screen's state shows of the map and search: [query] and the [mapLines] the presenter derived, and this holder's own. */
+    /**
+     * What the screen's state shows of the map and search: [query], the [mapLines] and [placeMarks] the presenter derived, and this
+     * holder's own.
+     */
     fun state(
         query: TextFieldState,
         mapLines: ImmutableList<MapSegmentLine>,
         amenities: ImmutableList<AmenityRow> = persistentListOf(),
+        placeMarks: ImmutableList<MapPlaceMark> = persistentListOf(),
     ): MapBrowseState =
         MapBrowseState(
             query = query,
@@ -111,6 +116,7 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
             tooWide = viewport?.tooWide == true,
             start = start,
             mapLines = mapLines,
+            placeMarks = placeMarks,
             selected = selected,
             camera = camera,
             askLocation = permission == null,
@@ -136,6 +142,12 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
             MapBrowseEvent.SearchEverywhere -> scope = NameScope.Everywhere
             MapBrowseEvent.Recenter -> if (permission == true) recenterRequests++
         }
+    }
+
+    /** Nothing chosen, in the list or on the map: what's listed is about to be something else. */
+    fun clearSelection() {
+        selected = null
+        selectedAmenity = null
     }
 
     /**
@@ -260,34 +272,36 @@ fun MapBrowse.areaRequest(searching: Boolean): MapViewport? = viewport?.takeIf {
 /** The box a name search in [MapBrowse.scope] covers: the map's in This area when it's close enough to search, else everywhere (null). */
 fun MapBrowse.nameBox(viewport: MapViewport?): MapViewport? = viewport?.takeIf { scope == NameScope.ThisArea && !it.tooWide }
 
+/** What a [MapBrowse] starts with when the app itself starts over, as Android does it when a phone turns: the scope and the chosen item. */
+private data class KeptChoices(val scope: NameScope = NameScope.ThisArea, val selected: AtUri? = null) {
+    companion object {
+        val Saver =
+            listSaver<KeptChoices, String>(
+                save = { listOfNotNull(it.scope.name, it.selected?.value) },
+                restore = { kept -> KeptChoices(NameScope.valueOf(kept.first()), kept.getOrNull(1)?.let(::AtUri)) },
+            )
+    }
+}
+
 /**
  * A browse screen's [MapBrowse], retained: it opens where the athlete is, else at [fallback] (where their latest activity with a map
  * started), else nowhere, and recentres on the athlete when asked.
  */
 @Composable
 fun rememberMapBrowse(locator: PlaceLocator, fallback: suspend () -> GeoPoint?): MapBrowse {
-    val browse = rememberRetained { MapBrowse(locator.permission()) }
+    var kept by rememberSaveable(stateSaver = KeptChoices.Saver) { mutableStateOf(KeptChoices()) }
+    val browse = rememberRetained {
+        MapBrowse(locator.permission()).apply {
+            scope = kept.scope
+            selected = kept.selected
+        }
+    }
+    val choices = KeptChoices(browse.scope, browse.selected)
+    SideEffect(choices) { kept = choices }
     val latestFallback by rememberUpdatedState(fallback)
     LaunchedEffect(browse.permission) { browse.locate(locator) { latestFallback() } }
     LaunchedEffect(browse.recenterRequests) { browse.recenter(locator) }
     return browse
-}
-
-/** The amenity kinds each browse screen draws at street zoom (places/amenities). */
-object BrowseAmenityKinds {
-    /** Trails & roads: every kind but dive centres and slipways (segments/segment-browse). */
-    val trailsAndRoads: ImmutableList<String> = (AmenityKind.all - setOf(AmenityKind.DIVE_CENTRE, AmenityKind.SLIPWAY)).toImmutableList()
-
-    /** The river's kinds: put-ins, take-outs, shared ones, portages and rapids (segments/whitewater-sections). */
-    val river: Set<String> =
-        setOf(AmenityKind.PUT_IN, AmenityKind.EGRESS, AmenityKind.PUT_IN_EGRESS, AmenityKind.PORTAGE, AmenityKind.RAPID)
-
-    /** Trails & roads browsing [groups] (null for All): [trailsAndRoads], the river's kinds only with All or Paddle. */
-    fun trailsAndRoads(groups: List<String>?): ImmutableList<String> =
-        if (groups == null || SegmentSportGroup.PADDLE in groups) trailsAndRoads else (trailsAndRoads - river).toImmutableList()
-
-    /** Dive sites: dive centres and slipways (sites/site-browse). */
-    val diveSites: ImmutableList<String> = persistentListOf(AmenityKind.DIVE_CENTRE, AmenityKind.SLIPWAY)
 }
 
 /**

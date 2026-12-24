@@ -5,6 +5,7 @@
 enum AppIcon: CaseIterable {
     case back
     case search
+    case explore
     case add
     case minus
     case record
@@ -68,6 +69,7 @@ enum AppIcon: CaseIterable {
     case photos
     case ride
     case people
+    case findPeople
     case mutuals
     case filter
     case crown
@@ -89,6 +91,7 @@ enum AppIcon: CaseIterable {
         switch self {
         case .back: "chevron.backward"
         case .search: "magnifyingglass"
+        case .explore: "safari"
         case .add: "plus"
         case .minus: "minus"
         case .record: "record.circle"
@@ -152,6 +155,7 @@ enum AppIcon: CaseIterable {
         case .photos: "photo.on.rectangle"
         case .ride: "bicycle"
         case .people: "person.2.fill"
+        case .findPeople: "person.badge.plus"
         case .mutuals: "person.line.dotted.person.fill"
         case .filter: "line.3.horizontal.decrease.circle"
         case .crown: "crown.fill"
@@ -173,6 +177,7 @@ enum AppIcon: CaseIterable {
     /// The symbol of the icon's selected or active form, which is the plain one where it has no other.
     var filledSymbol: String {
         switch self {
+        case .explore: "safari.fill"
         case .location: "location.fill"
         case .heartRate: "heart.fill"
         case .like: "hand.thumbsup.fill"

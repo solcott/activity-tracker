@@ -3,8 +3,8 @@ package io.github.solcott.activitytracker.app.nav
 import io.github.solcott.activitytracker.app.nav.HistoryOp.Back
 import io.github.solcott.activitytracker.app.nav.HistoryOp.Push
 import io.github.solcott.activitytracker.app.nav.HistoryOp.Replace
+import io.github.solcott.activitytracker.app.nav.TopLevelDestination.Explore
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination.Feed
-import io.github.solcott.activitytracker.app.nav.TopLevelDestination.Search
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination.You
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,9 +63,9 @@ class HistoryMirrorTest {
     fun aTabSwitchIsAnEntryAndBackReturnsToTheTabBefore() {
         mirror.start(listOf(feed))
         mirror.show(listOf(feed, activity))
-        val search = entry("search", Search)
+        val explore = entry("explore", Explore)
 
-        assertEquals(listOf(Push(2, search)), mirror.show(listOf(search)))
+        assertEquals(listOf(Push(2, explore)), mirror.show(listOf(explore)))
         assertEquals(activity, mirror.landed(1), "Back lands on the Feed tab's activity")
         assertEquals(emptyList(), mirror.show(listOf(feed, activity)))
     }

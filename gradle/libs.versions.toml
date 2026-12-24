@@ -79,7 +79,8 @@ kable = "0.46.1"
 kotlinCsv = "2.1.1"
 # Kotlin source emitter for the lexicon generator (tools/lexicon).
 kotlinpoet = "2.4.0"
-# androidx artifact that Compose Multiplatform's runtime already resolves to; @Immutable/@Stable for modules without Compose.
+# androidx artifacts that Compose Multiplatform's runtime already resolves to: @Immutable/@Stable for modules without Compose, and `retain`
+# (runtime-retain), which Compose Multiplatform doesn't publish under its own group.
 composeRuntimeAnnotation = "1.13.1"
 # Compose composition and recomposition tracing in system traces (debug builds of :androidApp only, scripts/compose-trace.sh). Android-only
 # androidx artifact, so its own line; 1.13.0+ adds recomposition tracing (state reads and writes) through androidx.tracing:tracing-wire.
@@ -215,6 +216,7 @@ coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.r
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-runtime-annotation = { module = "androidx.compose.runtime:runtime-annotation", version.ref = "composeRuntimeAnnotation" }
 compose-runtime-tracing = { module = "androidx.compose.runtime:runtime-tracing", version.ref = "composeRuntimeTracing" }
+compose-runtime-retain = { module = "androidx.compose.runtime:runtime-retain", version.ref = "composeRuntimeAnnotation" }
 compose-runtime-saveable = { module = "org.jetbrains.compose.runtime:runtime-saveable", version.ref = "composeMultiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }

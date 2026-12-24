@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.segment
 
-import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
@@ -20,11 +19,12 @@ import io.github.solcott.activitytracker.location.SegmentDirection
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-/** What segment browse says (segments/segment-browse, dev/shared-display-text), chosen here for the shared and the native UI. */
-@Suppress("TooManyFunctions") // Every line browse shows: its choices, its rows' names and details, and its messages.
+/**
+ * What a trail, road or segment group reads in a list or on its card, and what the Trails & roads filters are called
+ * (segments/segment-browse, dev/shared-display-text), chosen here for the shared and the native UI. Explore's own words are `ExploreTexts`.
+ */
+@Suppress("TooManyFunctions") // Every line browse shows: its choices, and its rows' names and details.
 object SegmentBrowseTexts {
-    val searchLabel: AppText = AppText.named("segment_browse_search_label")
-
     /** The chip for every sport group. */
     val allSports: AppText = AppText.named("segment_browse_all_sports")
 
@@ -77,11 +77,8 @@ object SegmentBrowseTexts {
      */
     fun details(row: BrowseRow, units: UnitSystem): AppText = joined(row, null, units)
 
-    /** An area row's line under its name: as [details], then how far its line comes to the map's centre ("… · 0.1 mi away"). */
-    fun details(run: BrowsedRow, units: UnitSystem): AppText = joined(run.row, run.metersAway, units)
-
-    /** A place row's muted line: an area row's details without the distance, which trails it ([awayParts]). */
-    fun line(run: BrowsedRow, units: UnitSystem): AppText = details(run.row, units)
+    /** A row's line when it lies [metersAway] from the map's centre: as [details], then how far ("… · 0.1 mi away"). */
+    fun details(row: BrowseRow, metersAway: Int, units: UnitSystem): AppText = joined(row, metersAway, units)
 
     /**
      * What ends a row's line (segments/segment-browse): the snowflake and "Winter only" when its served trail attributes give winter as
@@ -159,29 +156,6 @@ object SegmentBrowseTexts {
      */
     fun groupName(group: SegmentGroupRow): AppText = AppText.written(SegmentGroupRow.displayName(group.shown.currentName, group.bothWays))
 
-    /** What the list says in place of runs or results ([BrowseList.Names] and [BrowseList.Area] show those); null for those two. */
-    fun message(list: BrowseList): AppText? =
-        when (list) {
-            BrowseList.Locating -> MapBrowseTexts.locating
-            BrowseList.Nowhere -> AppText.named("segment_browse_nowhere")
-            BrowseList.TooWide -> AppText.named("segment_browse_zoom_in")
-            BrowseList.Names,
-            BrowseList.Area -> null
-        }
-
-    /** Over the area's runs when it holds more than were read. */
-    val capped: AppText = AppText.named("segment_browse_capped")
-
-    /** The area has no runs. */
-    val noneHere: AppText = AppText.named("segment_browse_none_here")
-
-    /** No segment matches the searched name: here, when This area was searched, or anywhere. */
-    fun noResults(state: SegmentBrowseState): AppText =
-        AppText.named(
-            if (state.browse.offersSearchEverywhere) "segment_browse_no_results_here" else "segment_browse_no_results",
-            AppText.written(state.browse.nameQuery),
-        )
-
     /** The Sport chip's label: "Sport" while every group is browsed, else the chosen sport ("Ride", "Snow"). */
     fun sportChipLabel(sport: BrowseSport?): AppText = sport?.let(::sportChip) ?: AppText.named("segment_browse_chip_sport")
 
@@ -208,8 +182,8 @@ object SegmentBrowseTexts {
         }
 
     /**
-     * The card pinned over the list while [row] is selected (segments/segment-browse): what it is ("Trail · Ride", a segment group's sports
-     * and ways), Length, Segments and, for an area row ([metersAway]), Away, and the Open label for its kind.
+     * The card of [row] while it is chosen (segments/segment-browse): what it is ("Trail · Ride", a segment group's sports and ways),
+     * Length, Segments and, for an area row ([metersAway]), Away, and the Open label for its kind.
      */
     fun selection(row: BrowseRow, metersAway: Int?, units: UnitSystem): BrowseSelection {
         val (line, length, count, open) =

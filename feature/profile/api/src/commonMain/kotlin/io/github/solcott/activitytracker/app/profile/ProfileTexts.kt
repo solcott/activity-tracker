@@ -334,6 +334,10 @@ object ProfileTexts {
     val more: AppText
         get() = AppText.named("profile_more")
 
+    /** The bar's Find athletes on the athlete's own profile, as the page it opens is called. */
+    val findAthletes: AppText
+        get() = AppText.named("search_title")
+
     /** The bar's Settings on the athlete's own profile. */
     val settings: AppText
         get() = AppText.named("profile_settings")

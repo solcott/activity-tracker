@@ -180,7 +180,7 @@ class DesktopShellTest {
         var stack: SaveableBackStack? = null
         shell(1280.dp, DesktopWindow(), onSearch = { searched += it }, onNavigator = { _, s -> stack = s })
         assertEquals(listOf("wasatch"), searched)
-        assertEquals(AthleteSearchScreen, stack?.rootRecord?.screen)
+        assertEquals(listOf(AthleteSearchScreen, FeedScreen), stack?.map { it.screen }, "Find athletes over the page shown")
     }
 
     @Test fun a760dpWindowShowsTheIconPanel() = shell(760.dp, DesktopWindow())
@@ -238,7 +238,7 @@ class DesktopShellTest {
         onNodeWithContentDescription("Back").assertIsNotEnabled()
         assertFalse(checkNotNull(window.commands).isEnabled(DesktopCommand.Back))
 
-        // Return in the toolbar's field hands the query to Search and selects it.
+        // Return in the toolbar's field hands the query to Find athletes and opens it.
         onNodeWithTag(SEARCH_FIELD_TAG).performTextInput("wasatch")
         onNodeWithTag(SEARCH_FIELD_TAG).performImeAction()
         waitForIdle()

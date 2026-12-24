@@ -18,6 +18,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -76,7 +77,8 @@ fun App(
     /** Keeps the web's address bar and history in step with the signed-in stack (ui/web-history); nothing elsewhere. */
     backStackSync: BackStackSync = BackStackSync.None,
 ) {
-    var restored by remember { mutableStateOf(false) }
+    // Retained: after an Android phone turns, the pages must be in the new activity's first frame, or what they retained is dropped.
+    var restored by retain { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         graph.authRepository.restore()
         restored = true
@@ -95,21 +97,15 @@ fun App(
             CircuitCompositionLocals(graph.circuits.appCircuit.circuit) { SignedOutContent(graph, backStackSync, onRootPop) }
         } else {
             key(current.did) {
-                val sessionGraph = remember { graph.createSessionGraph(current) }
-                // Dropped with this account's composition (a sign-out, or another account): its work stops with it.
-                DisposableEffect(sessionGraph) { onDispose { sessionGraph.close() } }
+                // Ends with this account's composition (a sign-out, or another account), and its work with it.
+                val sessionGraph = retainSessionGraph { graph.createSessionGraph(current) }
                 // The image loader is app-wide; the photos it shows from this device's uploads are the signed-in session's.
                 DisposableEffect(sessionGraph) {
                     val held = sessionGraph.feedRepository.heldPhotos
                     HeldPhotoFetcher.Factory.session.value = held
                     onDispose { HeldPhotoFetcher.Factory.session.compareAndSet(held, null) }
                 }
-                // What the session shows, and when its background work runs, are decided by the runner both shells share
-                // (dev/presenter-host): a leave recorded on this device, and one on another device, each take the app over
-                // (auth/leaving).
-                val runner = sessionGraph.sessionRunner
-                LaunchedEffect(runner) { runner.run() }
-                val mode by runner.mode.collectAsState()
+                val mode by sessionGraph.sessionRunner.mode.collectAsState()
                 val units by sessionGraph.unitsRepository.units.collectAsState()
                 CompositionLocalProvider(LocalUnitSystem provides units, LocalSubCircuit provides sessionGraph.circuits.subCircuit) {
                     CircuitCompositionLocals(sessionGraph.circuits.sessionCircuit.circuit) {
@@ -196,14 +192,18 @@ private fun SessionContent(
     // back (AppTopBar) is added later and so heard first; this pops a page that has none.
     val navigator = rememberCircuitNavigator(backStack = backStack, onRootPop = { onRootPop() }, enableBackHandler = true)
     // An unfinished recording of this account's, from before the app stopped, is offered back first, and one
-    // still going since its session expired is shown as it is (record/gps-recording).
+    // still going since its session expired is shown as it is (record/gps-recording). Once a session: a turn mid-recording leaves the
+    // athlete on the page they're on.
+    var recordingOffered by retain { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        if (recordingOffered) return@LaunchedEffect
         graph.activityRecorder.recover(did.value)
         // After the first frame: navigating while the root screen is still being placed crashes Compose's insets on
         // iOS.
         withFrameNanos {}
         val recording = graph.activityRecorder.state.value
         if (recording.recovered || recording.inProgressFor(did.value)) navigator.goTo(RecordScreen)
+        recordingOffered = true
     }
     // A link, or a notification's request (Record, Account), waiting since before the session opened or arriving now
     // (ui/deep-links). A newer one replaces one still being read.

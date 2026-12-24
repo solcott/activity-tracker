@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.host
 
 import io.github.solcott.activitytracker.app.SessionMode
 import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.explore.ExploreScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.links.AppLink
 import io.github.solcott.activitytracker.app.links.AppLinks
@@ -12,7 +13,6 @@ import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.record.RecordingPill
-import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
@@ -66,7 +66,7 @@ class SessionHostTest {
             clubs = clubs,
         )
     private val feed = host.stack(TopLevelDestination.Feed)
-    private val search = host.stack(TopLevelDestination.Search)
+    private val explore = host.stack(TopLevelDestination.Explore)
     private val you = host.stack(TopLevelDestination.You)
     private val activity = TestScreen("activity")
     private val segment = "at://did:plc:carol/app.activitytracker.feed.segment/3kseg"
@@ -163,7 +163,7 @@ class SessionHostTest {
         runCurrent()
 
         assertEquals(listOf(FeedScreen, activity), feed.screens)
-        assertEquals(listOf<Any>(AthleteSearchScreen), search.screens)
+        assertEquals(listOf<Any>(ExploreScreen), explore.screens)
         assertEquals(activity, feed.top.test.screen)
 
         feed.top.test.eventSink(TestEvent.Pop)
@@ -174,18 +174,18 @@ class SessionHostTest {
     @Test
     fun resettingToAnotherTabsRootShowsThatTab() = runTest {
         start()
-        host.select(TopLevelDestination.Search)
+        host.select(TopLevelDestination.Explore)
         runCurrent()
-        search.top.test.eventSink(TestEvent.GoTo(activity))
+        explore.top.test.eventSink(TestEvent.GoTo(activity))
         host.select(TopLevelDestination.Feed)
         runCurrent()
 
-        // The feed's Find athletes (feed/feed-cards): Search shows, with its stack kept, and the feed's stays as it was.
-        feed.top.test.eventSink(TestEvent.ResetRoot(AthleteSearchScreen))
+        // Another tab's root: that tab shows, with its stack kept, and the feed's stays as it was.
+        feed.top.test.eventSink(TestEvent.ResetRoot(ExploreScreen))
         runCurrent()
 
-        assertEquals(TopLevelDestination.Search, host.selected.value)
-        assertEquals(listOf(AthleteSearchScreen, activity), search.screens)
+        assertEquals(TopLevelDestination.Explore, host.selected.value)
+        assertEquals(listOf(ExploreScreen, activity), explore.screens)
         assertEquals(listOf<Any>(FeedScreen), feed.screens)
     }
 
@@ -340,10 +340,10 @@ class SessionHostTest {
         feed.goTo(activity)
         runCurrent()
 
-        host.select(TopLevelDestination.Search)
+        host.select(TopLevelDestination.Explore)
         runCurrent()
-        assertEquals(TopLevelDestination.Search, host.selected.value)
-        assertEquals(listOf<Any>(AthleteSearchScreen), fakes.running)
+        assertEquals(TopLevelDestination.Explore, host.selected.value)
+        assertEquals(listOf<Any>(ExploreScreen), fakes.running)
 
         host.select(TopLevelDestination.Feed)
         runCurrent()
@@ -382,13 +382,13 @@ class SessionHostTest {
     @Test
     fun aRecordRequestOpensRecordOnTheTabOnScreenAndIsMarkedHandled() = runTest {
         start()
-        host.select(TopLevelDestination.Search)
+        host.select(TopLevelDestination.Explore)
         runCurrent()
 
         links.openRecord()
         runCurrent()
 
-        assertEquals(listOf(AthleteSearchScreen, RecordScreen), search.screens)
+        assertEquals(listOf(ExploreScreen, RecordScreen), explore.screens)
         assertEquals(listOf<Any>(FeedScreen), feed.screens)
         assertNull(links.pending.value, "a new session doesn't replay it")
     }
@@ -426,7 +426,7 @@ class SessionHostTest {
     @Test
     fun aLinkToAnOwnSettingsPageOpensOnYouWithItsParents() = runTest {
         start()
-        host.select(TopLevelDestination.Search)
+        host.select(TopLevelDestination.Explore)
         runCurrent()
 
         assertTrue(links.request("activitytracker://settings/training-zones/history"))
@@ -437,7 +437,7 @@ class SessionHostTest {
             listOf(ProfileScreen("did:plc:alice"), SettingsScreen, TrainingZonesScreen, ThresholdHistoryScreen),
             you.screens,
         )
-        assertEquals(listOf<Any>(AthleteSearchScreen), search.screens, "the tab shown before is as it was")
+        assertEquals(listOf<Any>(ExploreScreen), explore.screens, "the tab shown before is as it was")
         assertNull(links.pending.value)
     }
 
@@ -597,8 +597,8 @@ class SessionHostTest {
     @Test
     fun leavingElsewhereShowsTheChoiceAndComingBackStartsFromTheFeed() = runTest {
         start()
-        host.select(TopLevelDestination.Search)
-        search.goTo(activity)
+        host.select(TopLevelDestination.Explore)
+        explore.goTo(activity)
         runCurrent()
 
         steps.left.value = true
@@ -609,7 +609,7 @@ class SessionHostTest {
         steps.left.value = false
         runCurrent()
         assertEquals(TopLevelDestination.Feed, host.selected.value)
-        assertEquals(listOf<Any>(AthleteSearchScreen), search.screens)
+        assertEquals(listOf<Any>(ExploreScreen), explore.screens)
         assertEquals(listOf<Any>(FeedScreen), fakes.running)
     }
 }

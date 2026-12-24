@@ -17,6 +17,7 @@ class MapBrowseTextsTest {
     fun theHeadingCountsAnAreaAndNamesResults() {
         assertEquals(AppText.named("map_browse_heading_area", AppText.whole(12)), MapBrowseTexts.heading(BrowseList.Area, 12))
         assertEquals(AppText.named("map_browse_heading_results"), MapBrowseTexts.heading(BrowseList.Names, 3))
+        assertEquals(AppText.named("map_browse_heading_area_unknown"), MapBrowseTexts.heading(BrowseList.Area, null), "still loading")
         assertNull(MapBrowseTexts.heading(BrowseList.Locating, 0))
         assertNull(MapBrowseTexts.heading(BrowseList.Nowhere, 0))
         assertNull(MapBrowseTexts.heading(BrowseList.TooWide, 0))

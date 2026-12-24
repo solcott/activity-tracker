@@ -18,17 +18,10 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * The Search tab: find other athletes of this app by display name, handle or DID, or, in [SearchMode.Segments], browse and search segments
- * (segments/segment-browse), or, in [SearchMode.DiveSites], dive sites (sites/site-browse).
+ * Find athletes: other athletes of this app by display name, handle or DID, a page opened over the feed, the athlete's own profile or
+ * desktop's toolbar. Trails and places are Explore's (places/explore).
  */
 @CircuitSerializable(SessionScope::class) data object AthleteSearchScreen : Screen
-
-/** What the Search tab finds. */
-enum class SearchMode {
-    Athletes,
-    Segments,
-    DiveSites,
-}
 
 @Immutable
 data class AthleteSearchState(
@@ -39,9 +32,7 @@ data class AthleteSearchState(
      * answers (ui/content-loading). Nothing loaded and nothing loading while the query is blank.
      */
     val results: PagedState<ProfileViewBasic, Unit>,
-    /** Athletes, segments or dive sites, the latter two shown as their browse screens. Kept while the athlete visits other tabs. */
-    val mode: SearchMode = SearchMode.Athletes,
-    /** Accounts the athlete opened from Search lately, newest first, kept on this device (graph/recent-searches). */
+    /** Accounts the athlete opened from Find athletes lately, newest first, kept on this device (graph/recent-searches). */
     val recent: ImmutableList<ProfileViewBasic> = persistentListOf(),
     /** Each result's follow action (graph/people-lists, Following from a row). */
     val follows: RowFollows = RowFollows(),
@@ -51,7 +42,7 @@ data class AthleteSearchState(
     val bluesky: BlueskyGlimpse = BlueskyGlimpse(),
     val eventSink: (AthleteSearchEvent) -> Unit,
 ) : CircuitUiState {
-    /** Whether the query is blank, so Search shows [recent] (or its prompt) instead of results. */
+    /** Whether the query is blank, so the page shows [recent] (or its prompt) instead of results. */
     val beforeTyping: Boolean
         get() = query.text.isBlank()
 
@@ -81,9 +72,4 @@ sealed interface AthleteSearchEvent {
 
     /** Clears every recent search. */
     data object ClearRecent : AthleteSearchEvent
-
-    data class ModeChanged(val mode: SearchMode) : AthleteSearchEvent
-
-    /** The browse screen shown in Segments or Dive sites mode opens [screen] in the tab, as it would on its own. */
-    data class GoTo(val screen: Screen) : AthleteSearchEvent
 }

@@ -12,7 +12,6 @@ import io.github.solcott.activitytracker.app.search.AthleteSearchEvent
 import io.github.solcott.activitytracker.app.search.AthleteSearchPresenter
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchState
-import io.github.solcott.activitytracker.app.search.SearchMode
 import io.github.solcott.activitytracker.app.search.SessionSearchHandoff
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -182,16 +181,13 @@ class AthleteSearchPresenterTest {
     }
 
     @Test
-    fun aQueryHandedFromTheToolbarFillsTheFieldAndSearchesAthletes() = runTest {
+    fun aQueryHandedFromTheToolbarFillsTheFieldAndSearches() = runTest {
         val repo = athletes()
         presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
-            val blank = awaitItem()
-            blank.eventSink(AthleteSearchEvent.ModeChanged(SearchMode.Segments))
-            awaitUntil { it.mode == SearchMode.Segments }
+            awaitItem()
             handoff.handOff("c")
             val searched = awaitUntil { it.searched && it.handles.isNotEmpty() }
             assertEquals("c", searched.query.text.toString())
-            assertEquals(SearchMode.Athletes, searched.mode, "a handed query searches athletes")
             assertEquals(listOf("carol.test"), searched.handles)
             assertEquals(null, handoff.pending, "taken once")
             cancelAndIgnoreRemainingEvents()
@@ -296,22 +292,6 @@ class AthleteSearchPresenterTest {
             assertEquals(listOf("carol.test", "dave.test"), awaitUntil { it.handles.size == 2 }.handles)
             assertEquals(listOf("c", "c@1", "c@1"), queries, "only the failed page is asked for again")
             cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun segmentsModeOpensWhatSegmentBrowseOpensOnTheTab() = runTest {
-        val navigator = FakeNavigator(AthleteSearchScreen)
-        val repo = athletes()
-        presenterTestOf({ present(navigator, repo) }) {
-            val athletes = awaitUntil { it.results.refresh is LoadStatus.Idle }
-            assertEquals(SearchMode.Athletes, athletes.mode, "athletes first")
-
-            athletes.eventSink(AthleteSearchEvent.ModeChanged(SearchMode.Segments))
-            val segments = awaitUntil { it.mode == SearchMode.Segments }
-            segments.eventSink(AthleteSearchEvent.GoTo(ProfileScreen("did:plc:carol")))
-            assertEquals(ProfileScreen("did:plc:carol"), navigator.awaitNextScreen())
-            assertEquals(emptyList(), queries, "no athlete search was made")
         }
     }
 

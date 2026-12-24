@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.popUntil
 import io.github.solcott.activitytracker.app.links.OpenedLink
 import io.github.solcott.activitytracker.app.links.StackEdit
+import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 
 /**
  * Shows [destination]'s back stack, saving the one shown so it keeps its place. Choosing the tab already shown returns it to its first
@@ -17,6 +18,11 @@ fun selectTab(backStack: SaveableBackStack, navigator: Navigator, viewerDid: Str
     } else {
         navigator.resetRoot(destination.screen(viewerDid), Navigator.StateOptions(save = true, restore = true))
     }
+}
+
+/** Opens Find athletes on the tab shown; already on top, it takes the new query where it is. */
+fun showFindAthletes(backStack: SaveableBackStack, navigator: Navigator) {
+    if (backStack.topRecord?.screen != AthleteSearchScreen) navigator.goTo(AthleteSearchScreen)
 }
 
 /**

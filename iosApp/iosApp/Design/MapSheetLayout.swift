@@ -67,6 +67,15 @@ enum MapSheetStyle {
     static let shadowRadius: CGFloat = 2
 }
 
+/// The bar that says a sheet can be dragged, in the system's size.
+struct SheetGrabber: View {
+    var color: Color?
+
+    var body: some View {
+        Capsule().fill(color ?? Color(.tertiaryLabel)).frame(width: 36, height: 5)
+    }
+}
+
 /// A phone map page laid out as Apple Maps' is: the map filling the page and the list in a sheet over it, which drags between its
 /// detents (`MapSheetDetent`) by its grabber or its content. Below the top detent a drag on the list moves the sheet and the list stays
 /// put; at the top the list scrolls, and a pull down from the list's top brings the sheet down. The map and the sheet run on under the
@@ -77,12 +86,21 @@ enum MapSheetStyle {
 /// margin (in [grabberColor] when given), staying put while the list scrolls under it, and setting the lowest detent to its own height, so
 /// the sign alone shows there. Its first card, marked `mapSheetLead()`, sizes the middle detent to the sign and that card. Its sheet takes
 /// the grouped background, so its list's cards read as cards.
+///
+/// Explore's (places/explore) asks for three things more: what floats over the map's top, which a full sheet stops under
+/// ([floatingTop]); the grouped background with no head ([grouped]); and the map told where the sheet rests now, not only where it
+/// opened, a full one counting as a middle one ([followsRest]). While something takes its place it slides away ([away]), keeping its
+/// list where it was.
 struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
     @Binding var detent: MapSheetDetent
     let map: (_ coveredTop: CGFloat, _ coveredBottom: CGFloat) -> Map
     let sheet: Sheet
     let head: Head?
     var grabberColor: Color?
+    var floatingTop: CGFloat = 0
+    var grouped = false
+    var followsRest = false
+    var away = false
 
     /// The head's height once measured, which the lowest detent shows.
     @State private var headHeight: CGFloat = 0
@@ -105,7 +123,7 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
                 let safeFrame = safe.frame(in: .global)
                 let screen = geometry.frame(in: .global)
                 let height = geometry.size.height
-                let top = max(safeFrame.minY - screen.minY, 0)
+                let top = max(safeFrame.minY - screen.minY, 0) + floatingTop
                 let bottom = max(screen.maxY - safeFrame.maxY, 0)
                 let peek = head != nil && headHeight > 0 ? headHeight : MapSheetStyle.peek
                 let lead = head != nil && leadBottom > 0 ? headHeight + leadBottom : nil
@@ -114,7 +132,7 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
                 }
                 let shown = min(max(detentHeight(detent) - dragged, detentHeight(.peek)), detentHeight(.full))
                 ZStack(alignment: .bottom) {
-                    map(top, detentHeight(.middle))
+                    map(top, detentHeight(followsRest && detent == .peek ? .peek : .middle))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     VStack(spacing: 0) {
                         if let head {
@@ -152,16 +170,19 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
                                 listAtTop = atTop
                             }
                     }
-                    .frame(height: shown, alignment: .top)
+                    .frame(height: max(shown, 0), alignment: .top)
                     .frame(maxWidth: .infinity)
                     // The content clipped to the rounded top, the background left whole to run on under the tab bar.
                     .clipShape(MapSheetStyle.shape)
                     .background {
                         MapSheetStyle.shape
-                            .fill(head == nil ? MapSheetStyle.background : MapSheetStyle.groupedBackground)
+                            .fill(head == nil && !grouped ? MapSheetStyle.background : MapSheetStyle.groupedBackground)
                             .shadow(color: MapSheetStyle.shadow, radius: MapSheetStyle.shadowRadius)
                             .ignoresSafeArea(edges: .bottom)
                     }
+                    .offset(y: away ? shown + bottom : 0)
+                    .stripMotion(away)
+                    .accessibilityHidden(away)
                     .simultaneousGesture(drag(detentHeight))
                 }
             }
@@ -171,9 +192,7 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
     }
 
     private var grabber: some View {
-        Capsule()
-            .fill(grabberColor ?? Color(.tertiaryLabel))
-            .frame(width: 36, height: 5)
+        SheetGrabber(color: grabberColor)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -230,6 +249,16 @@ extension MapSheetLayout {
 }
 
 extension MapSheetLayout where Head == EmptyView {
+    /// Explore's sheet: under what floats over the map's top, on the grouped background, the map following where it rests.
+    init(
+        detent: Binding<MapSheetDetent>, under floatingTop: CGFloat, away: Bool,
+        @ViewBuilder map: @escaping (_ coveredTop: CGFloat, _ coveredBottom: CGFloat) -> Map, @ViewBuilder sheet: () -> Sheet
+    ) {
+        self.init(
+            detent: detent, map: map, sheet: sheet(), head: nil, grabberColor: nil, floatingTop: floatingTop, grouped: true,
+            followsRest: true, away: away)
+    }
+
     /// A sheet with no head (a list over the map).
     init(
         detent: Binding<MapSheetDetent>, @ViewBuilder map: @escaping (_ coveredTop: CGFloat, _ coveredBottom: CGFloat) -> Map,

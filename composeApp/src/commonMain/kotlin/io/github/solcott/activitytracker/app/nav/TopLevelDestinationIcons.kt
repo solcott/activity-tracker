@@ -7,7 +7,7 @@ val TopLevelDestination.icon: AppIcon
     get() =
         when (this) {
             TopLevelDestination.Feed -> AppIcon.Feed
-            TopLevelDestination.Search -> AppIcon.Search
+            TopLevelDestination.Explore -> AppIcon.Explore
             TopLevelDestination.Clubs -> AppIcon.Clubs
             TopLevelDestination.You -> AppIcon.You
         }

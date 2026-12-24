@@ -152,9 +152,10 @@ fun ImportActivityPresenter(
     val type = typeChoice.selected
     val openedType = typeChoices.produce(ActivityType(Sport.OTHER))
     val openedTitle = rememberTextFieldState()
-    // The import is saved: what's left to say before leaving, and how it leaves.
+    // The import is saved: what's left to say before leaving, and how it leaves. That is told the navigator, not keeping one: a turned
+    // phone's next activity has another.
     var afterImport by rememberRetained { mutableStateOf<AfterImport?>(null) }
-    var leave by rememberRetained { mutableStateOf<(suspend () -> Unit)?>(null) }
+    var leave by rememberRetained { mutableStateOf<(suspend (Navigator) -> Unit)?>(null) }
     val title = rememberTextFieldState()
     val details = rememberDetailsForm()
     val reminder = rememberPhotoReminder(photoReminder)
@@ -402,7 +403,7 @@ fun ImportActivityPresenter(
         flights.launch(ImportActivityEvent.Saved::class) {
             val (saved, skipped) = saveStore.importCounts(id) ?: ImportCounts(0, 0)
             val small = saved <= MAX_SUGGESTED
-            val next: suspend () -> Unit = {
+            val next: suspend (Navigator) -> Unit = { _ ->
                 // A small batch is sent before it's summed up, as a single save is; a large one is the session's pacer's to send, waiting
                 // out the PDS's limits whatever screen is open (data/outbox).
                 if (small) runSuspendCatching { activities.sync() }
@@ -411,7 +412,7 @@ fun ImportActivityPresenter(
                 if (small) savedSuggestions = savedSuggestionsFor(saveStore.savedRecords(id), suggestions).takeIf { it.isNotEmpty() }
             }
             val after = devices?.let { newDevices.afterSave(it, saveStore.savedUris(id).toSet()) }
-            if (after == null) next()
+            if (after == null) next(navigator)
             else {
                 leave = next
                 afterImport = after
@@ -690,23 +691,30 @@ fun ImportActivityPresenter(
 
             is ImportActivityEvent.Saved -> navigator.leave(event)
 
-            ImportActivityEvent.After.Done -> flights.launch(ImportActivityEvent.After.Done) { leave?.invoke() ?: navigator.pop() }
+            ImportActivityEvent.After.Done -> flights.launch(ImportActivityEvent.After.Done) { leave?.invoke(navigator) ?: navigator.pop() }
 
             ImportActivityEvent.After.ApplyToPast ->
-                flights.launch(ImportActivityEvent.After.ApplyToPast) {
-                    val offer = afterImport?.pastImports ?: return@launch
-                    afterImport = afterImport?.copy(pastImports = offer.copy(applying = true, done = 0, failed = false))
-                    runSuspendCatching {
-                        newDevices.applyToPast { done ->
-                            afterImport = afterImport?.copy(pastImports = offer.copy(applying = true, done = done))
+                flights
+                    .launch(ImportActivityEvent.After.ApplyToPast) {
+                        val offer = afterImport?.pastImports ?: return@launch
+                        afterImport = afterImport?.copy(pastImports = offer.copy(applying = true, done = 0, failed = false))
+                        runSuspendCatching {
+                            newDevices.applyToPast { done ->
+                                afterImport = afterImport?.copy(pastImports = offer.copy(applying = true, done = done))
+                            }
+                        }
+                            .onSuccess { leave?.invoke(navigator) ?: navigator.pop() }
+                            .onFailure { e ->
+                                afterImport = afterImport?.copy(pastImports = offer.copy(failed = true))
+                                error = uiErrorOf(UiError.Kind.ApplyGearToPast, e)
+                            }
+                    }
+                    // A screen that leaves mid-way (a rotation) cancels it: the offer, retained, comes back ready to ask again.
+                    ?.invokeOnCompletion { cancelled ->
+                        if (cancelled != null) {
+                            afterImport = afterImport?.let { it.copy(pastImports = it.pastImports?.copy(applying = false)) }
                         }
                     }
-                        .onSuccess { leave?.invoke() ?: navigator.pop() }
-                        .onFailure { e ->
-                            afterImport = afterImport?.copy(pastImports = offer.copy(failed = true))
-                            error = uiErrorOf(UiError.Kind.ApplyGearToPast, e)
-                        }
-                }
 
             is ImportActivityEvent.ItemToggled -> selection = selection.toggled(event.index, matches.getOrNull(event.index))
 
@@ -811,7 +819,7 @@ fun ImportActivityPresenter(
                         val after = newDevices.afterSave(linked, setOf(saved.uri))
                         if (after == null) navigator.openSaved(saved, adding)
                         else {
-                            leave = { navigator.openSaved(saved, adding) }
+                            leave = { it.openSaved(saved, adding) }
                             afterImport = after
                         }
                     }

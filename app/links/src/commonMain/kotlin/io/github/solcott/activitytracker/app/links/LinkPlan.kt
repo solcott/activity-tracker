@@ -2,10 +2,10 @@ package io.github.solcott.activitytracker.app.links
 
 import com.slack.circuit.runtime.screen.Screen
 
-/** The tab a link opens on (ui/deep-links): one of the app's three, or whichever is shown ([Current], Feed while the app starts). */
+/** The tab a link opens on (ui/deep-links): one of the app's four, or whichever is shown ([Current], Feed while the app starts). */
 enum class LinkTab {
     Feed,
-    Search,
+    Explore,
     Clubs,
     You,
     Current,
