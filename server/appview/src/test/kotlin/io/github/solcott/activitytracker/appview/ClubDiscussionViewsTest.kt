@@ -4,9 +4,7 @@ import io.github.solcott.activitytracker.appview.api.PrivateMediaTokens
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.Comments
-import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.index.upsertClubPin
-import io.github.solcott.activitytracker.appview.index.upsertClubThread
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcBytes
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -17,7 +15,6 @@ import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -37,71 +34,11 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /** Club discussions served per viewer (clubs/club-discussions): who reads them, their order, counts, embeds and photos. */
-class ClubDiscussionViewsTest : ClubFixture() {
-    private val discussion = SpaceUri.of(Did(CLUB), Nsid.SPACE_CLUB_DISCUSSION, "self")
-
-    /** Lone Peak Riders: alice owns it, bob and dave are members, carol only when [carolJoins]; its discussion space is synced. */
-    private fun riders(membersShown: Boolean = false, carolJoins: Boolean = false) {
-        listOf(alice, bob, carol, DAVE).forEach(::profile)
-        club(
-            CLUB,
-            "Lone Peak Riders",
-            membersShown = membersShown,
-            memberships =
-                mapOf(alice to listOf("owner", "member"), bob to listOf("member"), DAVE to listOf("member")) +
-                    if (carolJoins) mapOf(carol to listOf("member")) else emptyMap(),
-        )
-        transaction(db) {
-            SpaceSync.insert {
-                it[space] = discussion.value
-                it[authorityDid] = CLUB
-                it[nextAttemptAt] = now
-                it[createdAt] = now
-            }
-        }
-    }
-
-    private fun threadUri(author: String, rkey: String) = "at://$author/${Nsid.CLUB_THREAD}/$rkey"
-
-    /** [author]'s thread [rkey], indexed [minutesIn] minutes after the fixture's start. */
-    private fun thread(author: String, rkey: String, minutesIn: Int = 0, text: String = "Meet at the trailhead", extra: String = "") =
-        transaction(db) {
-            upsertClubThread(
-                discussion,
-                Did(author),
-                rkey,
-                "bafy$rkey",
-                json(
-                    """{"${'$'}type":"${Nsid.CLUB_THREAD}","title":"Thread $rkey","text":"$text",""" +
-                        """"createdAt":"2026-10-14T07:00:00Z"$extra}""",
-                ),
-                now + minutesIn * 60_000L,
-            )
-        }
-
-    /** [author]'s comment [rkey] on the thread, indexed [minutesIn] minutes after the fixture's start. */
-    private fun threadComment(author: String, rkey: String, thread: String, minutesIn: Int, extra: String = "") {
-        clock.now = Instant.fromEpochMilliseconds(now) + minutesIn.minutes
-        runBlocking {
-            indexer.discussionWrite(
-                discussion,
-                Did(author),
-                Nsid.FEED_COMMENT,
-                rkey,
-                "bafy$rkey",
-                json(
-                    """{"${'$'}type":"${Nsid.FEED_COMMENT}","subject":{"uri":"$thread","cid":"bafythread"},"text":"I'm in",""" +
-                        """"createdAt":"2026-10-14T08:00:00Z"$extra}""",
-                ),
-            )
-        }
-    }
-
+class ClubDiscussionViewsTest : ClubDiscussionFixture() {
     private fun threadLike(author: String, rkey: String, subject: String) = runBlocking {
         indexer.discussionWrite(
             discussion,

@@ -309,6 +309,17 @@
         }
       }
     },
+    "account_feature_inbox" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you've seen in your Inbox"
+          }
+        }
+      }
+    },
     "account_feature_leaving" : {
       "extractionState" : "manual",
       "localizations" : {

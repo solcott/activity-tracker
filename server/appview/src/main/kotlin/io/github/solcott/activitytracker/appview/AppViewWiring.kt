@@ -1,11 +1,13 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
+import io.github.solcott.activitytracker.appview.api.Inbox
 import io.github.solcott.activitytracker.appview.api.MediaUrls
 import io.github.solcott.activitytracker.appview.api.MentionSuggestions
 import io.github.solcott.activitytracker.appview.api.SegmentViews
 import io.github.solcott.activitytracker.appview.api.SiteViews
 import io.github.solcott.activitytracker.appview.api.TrailStewardViews
+import io.github.solcott.activitytracker.appview.api.inboxRoutes
 import io.github.solcott.activitytracker.appview.api.mentionRoutes
 import io.github.solcott.activitytracker.appview.api.siteRoutes
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
@@ -19,6 +21,7 @@ import io.github.solcott.activitytracker.traildatasets.StatusDatasets
 import io.ktor.client.HttpClient
 import io.ktor.server.routing.Route
 import java.io.File
+import kotlin.time.Clock
 import org.jetbrains.exposed.v1.jdbc.Database
 
 /**
@@ -59,14 +62,17 @@ internal fun siteViewsOf(db: Database, avatars: AvatarUrls, config: AppViewConfi
         stewards = stewards,
     )
 
-/** The sites, and what an @ suggests, which are people and the places of both kinds of views. */
+/** The sites, what an @ suggests, which are people and the places of both kinds of views, and the Inbox that mentions reach. */
+@Suppress("LongParameterList") // The views the suggestions are made of, and what the Inbox reads with.
 internal fun Route.siteAndMentionRoutes(
     sites: SiteViews,
     segments: SegmentViews,
     db: Database,
     avatars: AvatarUrls,
+    clock: Clock,
     verifier: ServiceAuthVerifier,
 ) {
     siteRoutes(sites, verifier)
     mentionRoutes(MentionSuggestions(db, avatars, segments, sites), verifier)
+    inboxRoutes(Inbox(db, avatars, clock), verifier)
 }

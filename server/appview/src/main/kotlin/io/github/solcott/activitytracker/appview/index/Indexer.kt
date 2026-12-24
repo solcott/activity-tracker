@@ -57,6 +57,7 @@ import io.github.solcott.activitytracker.appview.db.GearMountRows
 import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
 import io.github.solcott.activitytracker.appview.db.Goals
+import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.ListedTierRow
@@ -548,7 +549,7 @@ class Indexer(
             spaceRkeys(space, collection).forEach { delete(collection, AtUri.of(space.authority, collection, it), placement) }
         }
         RecordShadows.deleteWhere { origin eq placement.origin }
-        for (held in HELD_ROWS) held.origin?.let { column -> held.table.deleteWhere { column eq placement.origin } }
+        for (held in HELD_ROWS) held.origin?.let { column -> held.delete(this, column eq placement.origin) }
         if (space.skey == AthleteSpace.SELF) {
             dropSegmentTracks(space.authority)
             dropInvitesOf(space.authority)
@@ -818,7 +819,7 @@ class Indexer(
         if (held != null) {
             val record = requireNotNull(held.uri)
             val origin = held.origin
-            held.table.deleteWhere { (record eq uri.value) and (if (origin == null) Op.TRUE else origin eq placement.origin) }
+            held.delete(this, (record eq uri.value) and (if (origin == null) Op.TRUE else origin eq placement.origin))
             return
         }
         when (collection) {
@@ -1016,7 +1017,7 @@ class Indexer(
         val streamBlobs = streamBlobs { ActivityStreams.authorDid eq did.value }
         for (rows in ACCOUNT_ROWS) rows.table.deleteWhere { rows.account eq did.value }
         dropOrphanedStreamData(streamBlobs)
-        for (held in HELD_ROWS) held.table.deleteWhere { held.author eq did.value }
+        for (held in HELD_ROWS) held.delete(this, held.author eq did.value)
         // Each of these drops more than the account's own rows (ACCOUNT_ROWS_DELETED_BY).
         dropQuoteChainsBy(did)
         dropSegmentTracks(did)
@@ -1076,7 +1077,7 @@ class Indexer(
         internal val HELD_ROWS =
             listOf(
                 HeldRows(Likes, Likes.authorDid, Likes.origin, Nsid.FEED_LIKE, Likes.uri),
-                HeldRows(Comments, Comments.authorDid, Comments.origin, Nsid.FEED_COMMENT, Comments.uri),
+                HeldRows(Comments, Comments.authorDid, Comments.origin, Nsid.FEED_COMMENT, Comments.uri, delete = { deleteComments(it) }),
                 HeldRows(Reposts, Reposts.authorDid, Reposts.origin, Nsid.FEED_REPOST, Reposts.uri),
                 HeldRows(CommentHides, CommentHides.authorDid, CommentHides.origin, Nsid.FEED_COMMENT_HIDE, CommentHides.uri),
                 HeldRows(Follows, Follows.authorDid, origin = null, Nsid.GRAPH_FOLLOW, Follows.uri),
@@ -1139,8 +1140,10 @@ class Indexer(
                 AccountRows(AthleteStatTotalsBuilt, AthleteStatTotalsBuilt.did),
                 // Jetstream events about the account that indexing skipped (admin/ingest-health).
                 AccountRows(IngestFailures, IngestFailures.did),
+                // The comments that are for the athlete (graph/inbox-updates); a comment of theirs takes its own with it ([HELD_ROWS]).
+                AccountRows(InboxItems, InboxItems.did),
             ) +
-                // The choices in `self` (segment matching, grouping, leaderboard brackets, club feeds).
+                // The choices in `self` (segment matching, grouping, leaderboard brackets, club feeds), and how far the Inbox is read.
                 SELF_PREFS.flatMap { it.accountRows } +
                 listOf(
                     AccountRows(SegmentCreations, SegmentCreations.authorDid),
@@ -1234,8 +1237,8 @@ class Indexer(
             )
 
         /**
-         * Segment tracks and the choices in [SELF_PREFS] (segment matching, grouping, leaderboard brackets, club feeds), indexed only from
-         * `self`.
+         * Segment tracks and the choices in [SELF_PREFS] (segment matching, grouping, leaderboard brackets, club feeds, how far the Inbox
+         * was read), indexed only from `self`.
          */
         private val SEGMENT_COLLECTIONS = setOf(Nsid.FEED_SEGMENT_TRACK) + SELF_PREFS.map { it.collection }
         private val SELF_COLLECTIONS =
@@ -1247,11 +1250,12 @@ class Indexer(
          * unknown key is a tier only the athlete sees), plus posts from the other tiers (`upsertPost` ignores one at an unknown key), plus
          * from `self` the segment matching setting, the grouping choice and segment tracks (zone-trimmed copies of tracks, used for each
          * purpose only while it's on and never served), the leaderboard brackets (used only to filter leaderboards, never served), the club
-         * feed choices (used only to leave activities out of club feeds, never served) and activity invites (served only to the inviter and
-         * the invitee). Private details, follow declines, invite declines (`feed.activityInviteDecline`), defaults, full tracks, imported
-         * files and their devices (`feed.activityTrack`, `feed.activitySource`, `feed.activityDevices`, in `self`), privacy zones and their
-         * trim marker (`actor.privacyZones`, `actor.routeTrim`, in `self`), stars on segments (`feed.segmentStar`, in `self`) and gear
-         * collections (`gear.collection`, in `self`) are never stored.
+         * feed choices (used only to leave activities out of club feeds, never served), how far they have read their Inbox (used only to
+         * answer their own Inbox queries, and told to no one else) and activity invites (served only to the inviter and the invitee).
+         * Private details, follow declines, invite declines (`feed.activityInviteDecline`), defaults, full tracks, imported files and their
+         * devices (`feed.activityTrack`, `feed.activitySource`, `feed.activityDevices`, in `self`), privacy zones and their trim marker
+         * (`actor.privacyZones`, `actor.routeTrim`, in `self`), stars on segments (`feed.segmentStar`, in `self`) and gear collections
+         * (`gear.collection`, in `self`) are never stored.
          */
         fun spaceCollections(skey: String): Set<String> =
             when (skey) {
@@ -1281,7 +1285,7 @@ private suspend fun requireHideKey(uri: AtUri, json: JsonObject) {
 private fun JdbcTransaction.upsertComment(record: CommentRecord, author: Did, uri: AtUri, cid: String, placement: Placement, now: Long) {
     val reply = record.reply
     if (reply != null && !namesOnlyComments(reply)) {
-        Comments.deleteWhere { (Comments.uri eq uri.value) and (origin eq placement.origin) }
+        deleteComments((Comments.uri eq uri.value) and (Comments.origin eq placement.origin))
         return
     }
     Comments.upsert(onUpdateExclude = listOf(Comments.indexedAt)) {
@@ -1302,6 +1306,7 @@ private fun JdbcTransaction.upsertComment(record: CommentRecord, author: Did, ur
         it[parentCid] = reply?.parent?.cid?.value
         it[facets] = record.facets?.take(CommentRecord.MAX_FACETS)?.ifEmpty { null }?.let { f -> AtJson.encodeToString(FACETS, f) }
     }
+    indexInboxItems(uri.value)
 }
 
 /** A reply's root and parent must both be comments: a reply "to" a like or an activity is malformed. */
@@ -1431,6 +1436,8 @@ internal class HeldRows(
     val origin: Column<String>?,
     val collection: String? = null,
     val uri: Column<String>? = null,
+    /** Deletes the rows a condition picks, with what goes with them. */
+    val delete: JdbcTransaction.(Op<Boolean>) -> Unit = { rows -> table.deleteWhere { rows } },
 )
 
 /** A table of [Indexer.ACCOUNT_ROWS]: its rows whose [account] column is the account's DID go with it. */

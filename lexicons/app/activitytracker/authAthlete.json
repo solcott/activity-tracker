@@ -60,7 +60,8 @@
             "app.activitytracker.graph.follow",
             "app.activitytracker.graph.followApproval",
             "app.activitytracker.graph.followDecline",
-            "app.activitytracker.graph.mute"
+            "app.activitytracker.graph.mute",
+            "app.activitytracker.notification.seen"
           ]
         },
         {
@@ -104,7 +105,8 @@
             "app.activitytracker.feed.post",
             "app.activitytracker.feed.repost",
             "app.activitytracker.goal.goal",
-            "app.activitytracker.goal.pauseNote"
+            "app.activitytracker.goal.pauseNote",
+            "app.activitytracker.notification.seen"
           ],
           "action": [
             "read",
@@ -236,6 +238,8 @@
             "app.activitytracker.graph.getFollows",
             "app.activitytracker.graph.getMutes",
             "app.activitytracker.moderation.getSubject",
+            "app.activitytracker.notification.getUnreadCount",
+            "app.activitytracker.notification.listNotifications",
             "app.activitytracker.place.searchPlaces",
             "app.activitytracker.space.notifySpace"
           ]

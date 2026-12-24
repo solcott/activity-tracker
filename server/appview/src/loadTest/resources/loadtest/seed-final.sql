@@ -8,6 +8,17 @@ FROM (SELECT uri, cid, created_at, 1 + floor(random() * {{ATHLETES}})::int AS r
       FROM posts WHERE visibility = 'public' ORDER BY random() LIMIT {{POSTS}} * 2 / 3) p
 ON CONFLICT DO NOTHING;
 
+-- step: inbox
+UPDATE actors SET mention_policy = 'public' WHERE did = '{{INBOX_UNREADABLE}}';
+INSERT INTO inbox_items (did, uri, writer_did, sort_at, mentions)
+SELECT '{{INBOX_REFUSED}}', uri, author_did, indexed_at, TRUE FROM comments WHERE author_did <> '{{INBOX_REFUSED}}' ORDER BY random() LIMIT 50000
+ON CONFLICT DO NOTHING;
+INSERT INTO inbox_items (did, uri, writer_did, sort_at, mentions)
+SELECT '{{INBOX_UNREADABLE}}', c.uri, c.author_did, c.indexed_at, TRUE
+FROM comments c JOIN activities a ON a.uri = c.subject_uri
+WHERE a.visibility <> 'public' AND c.author_did <> '{{INBOX_UNREADABLE}}' ORDER BY random() LIMIT 50000
+ON CONFLICT DO NOTHING;
+
 -- step: cleanup
 DROP TABLE IF EXISTS lt_f, lt_fr, lt_fc, lt_share, lt_roots, lt_seg, lt_segn, lt_eff_act, lt_eff, lt_act;
 DELETE FROM segment_match_jobs;

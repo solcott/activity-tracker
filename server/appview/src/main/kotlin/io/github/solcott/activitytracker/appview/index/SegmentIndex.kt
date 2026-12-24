@@ -35,8 +35,9 @@ private const val MAX_REVISION_LENGTH = 32
 
 /**
  * A put of a segment track or one of the [SELF_PREFS] (the segment matching setting, the grouping choice, the leaderboard brackets, the
- * club feed choices), from [author]'s `self` space. A track and the first two queue the tracks they make matchable; the matcher itself
- * checks the settings ([usableSegmentTracks][io.github.solcott.activitytracker.appview.db.usableSegmentTracks],
+ * club feed choices, how far the Inbox was read), from [author]'s `self` space. A track and the first two queue the tracks they make
+ * matchable; the matcher itself checks the settings
+ * ([usableSegmentTracks][io.github.solcott.activitytracker.appview.db.usableSegmentTracks],
  * [groupableTracks][io.github.solcott.activitytracker.appview.db.groupableTracks]).
  */
 @Suppress("LongParameterList") // The record, where it's from, and the queue.

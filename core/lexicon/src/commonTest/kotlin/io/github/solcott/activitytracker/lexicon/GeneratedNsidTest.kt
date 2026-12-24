@@ -103,10 +103,12 @@ import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.LikeRecord
+import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
@@ -130,6 +132,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSites
+import io.github.solcott.activitytracker.lexicon.app.SeenRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
@@ -217,6 +220,9 @@ class GeneratedNsidTest {
         assertEquals(Nsid.IMPORTER_GET_SEGMENT_LINES, GetSegmentLines.method.nsid)
         assertEquals(Nsid.MODERATION_GET_SUBJECT, GetSubject.method.nsid)
         assertEquals(Nsid.MODERATION_GET_ROLE, GetModerationRole.method.nsid)
+        assertEquals(Nsid.NOTIFICATION_SEEN, SeenRecord.TYPE)
+        assertEquals(Nsid.NOTIFICATION_LIST_NOTIFICATIONS, ListNotifications.method.nsid)
+        assertEquals(Nsid.NOTIFICATION_GET_UNREAD_COUNT, GetUnreadCount.method.nsid)
         assertEquals(Nsid.PLACE_SEARCH_PLACES, SearchPlaces.method.nsid)
         val byNamespace =
             mapOf(
@@ -241,6 +247,7 @@ class GeneratedNsidTest {
                         Nsid.IMPORTER_GET_SEGMENT_LINES,
                     ),
                 "moderation" to listOf(Nsid.MODERATION_GET_SUBJECT, Nsid.MODERATION_GET_ROLE),
+                "notification" to listOf(Nsid.NOTIFICATION_SEEN, Nsid.NOTIFICATION_LIST_NOTIFICATIONS, Nsid.NOTIFICATION_GET_UNREAD_COUNT),
                 "place" to listOf(Nsid.PLACE_SEARCH_PLACES),
             )
         byNamespace.forEach { (namespace, names) ->

@@ -631,7 +631,7 @@ private fun Route.publicRoutes(
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
     val amenityCache = PlaceAmenityCache(clock)
     amenityRoutes(AmenityStore(db, config.segmentImporter, amenityCache, clock), AmenityViews(db, amenityCache), verifier)
-    siteAndMentionRoutes(siteViewsOf(db, avatars, config, stewards), segmentViews, db, avatars, verifier)
+    siteAndMentionRoutes(siteViewsOf(db, avatars, config, stewards), segmentViews, db, avatars, clock, verifier)
     routeRoutes(RouteViews(db, avatars, clock, config.segmentImporter), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)

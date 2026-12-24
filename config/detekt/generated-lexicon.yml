@@ -253,6 +253,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetTimeline
       - io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
       - io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+      - io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
       - io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
       - io.github.solcott.activitytracker.lexicon.app.GetVouched
       - io.github.solcott.activitytracker.lexicon.app.GoalAttempt
@@ -298,6 +299,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.Leg
       - io.github.solcott.activitytracker.lexicon.app.Length
       - io.github.solcott.activitytracker.lexicon.app.LikeRecord
+      - io.github.solcott.activitytracker.lexicon.app.ListNotifications
       - io.github.solcott.activitytracker.lexicon.app.Location
       - io.github.solcott.activitytracker.lexicon.app.MarkSubject
       - io.github.solcott.activitytracker.lexicon.app.MayorEntry
@@ -306,6 +308,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.MentionPolicy
       - io.github.solcott.activitytracker.lexicon.app.MuteRecord
       - io.github.solcott.activitytracker.lexicon.app.NotRanked
+      - io.github.solcott.activitytracker.lexicon.app.NotificationItem
+      - io.github.solcott.activitytracker.lexicon.app.NotificationReason
+      - io.github.solcott.activitytracker.lexicon.app.NotificationSubject
       - io.github.solcott.activitytracker.lexicon.app.NotifyClub
       - io.github.solcott.activitytracker.lexicon.app.NotifyInbox
       - io.github.solcott.activitytracker.lexicon.app.NotifySpace
@@ -399,6 +404,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
       - io.github.solcott.activitytracker.lexicon.app.SearchSites
       - io.github.solcott.activitytracker.lexicon.app.SearchVouchable
+      - io.github.solcott.activitytracker.lexicon.app.SeenRecord
       - io.github.solcott.activitytracker.lexicon.app.SegmentBoard
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck

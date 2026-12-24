@@ -37,6 +37,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import java.io.File
+import java.time.LocalDate
 import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.cos
@@ -44,20 +45,22 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
  * Shared setup for the segment tests (segments/segment-records, segments/segment-efforts): an H2 index, a matcher over fake `self`-space
  * blobs, and helpers that lay out segments and tracks in meters east and north of a point. With [terrainDir], segments are given terrain
- * elevation from the tiles there (segments/segment-elevation).
+ * elevation from the tiles there (segments/segment-elevation). [clock] is what the indexer dates rows by.
  */
-open class SegmentTestBase(terrainDir: File? = null) {
+open class SegmentTestBase(terrainDir: File? = null, clock: Clock = Clock.System) {
     protected val service = "did:web:localhost%3A8081"
     protected val alice = "did:plc:alice"
     protected val bob = "did:plc:bob"
@@ -85,7 +88,13 @@ open class SegmentTestBase(terrainDir: File? = null) {
     }
 
     protected val indexer =
-        Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" }, segmentImporter = Did(importer), terrain = terrainDir != null)
+        Indexer(
+                db,
+                { did -> did.value.substringAfterLast(':') + ".test" },
+                clock,
+                segmentImporter = Did(importer),
+                terrain = terrainDir != null,
+            )
             .checkingNewHandles()
     protected val config = AppViewConfig.fromEnv(emptyMap())
     protected val verifier = ServiceAuthVerifier(service, keys = { keys[it.value]?.multibase })
@@ -258,6 +267,29 @@ open class SegmentTestBase(terrainDir: File? = null) {
                 """"createdAt":"2026-10-15T12:00:00Z"}""",
         )
     }
+
+    private var effortIds = 0
+
+    /** [days] efforts by [did] on [segment] on distinct dates (or all on one date), at [visibility], within the speed cap. */
+    protected fun efforts(did: String, days: Int, segment: String, sameDay: Boolean = false, visibility: String = Visibility.SELF) =
+        runBlocking {
+            db.tx {
+                SegmentEfforts.batchInsert(0 until days) { i ->
+                    val date = LocalDate.of(2026, 9, 1).plusDays(if (sameDay) 0 else i.toLong())
+                    this[SegmentEfforts.id] = "effort-${effortIds++}"
+                    this[SegmentEfforts.segmentUri] = segment
+                    this[SegmentEfforts.activityUri] = activityUri("3k$i", did)
+                    this[SegmentEfforts.trackUri] = trackUri("3k$i", did)
+                    this[SegmentEfforts.authorDid] = did
+                    this[SegmentEfforts.sport] = "ride"
+                    this[SegmentEfforts.eBike] = false
+                    this[SegmentEfforts.startOffsetS] = i * 10L
+                    this[SegmentEfforts.elapsedS] = 600
+                    this[SegmentEfforts.visibility] = visibility
+                    this[SegmentEfforts.startedOn] = date.toString()
+                }
+            }
+        }
 
     protected fun follow(author: String, subject: String) =
         commit(

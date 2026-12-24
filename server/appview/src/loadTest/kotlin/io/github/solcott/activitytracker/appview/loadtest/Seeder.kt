@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.loadtest
 
 import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
+import io.github.solcott.activitytracker.appview.db.InboxItemsBackfill
 import io.github.solcott.activitytracker.appview.index.HandleLookup
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
@@ -34,6 +35,9 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import org.flywaydb.core.Flyway
+import org.flywaydb.core.api.configuration.Configuration
+import org.flywaydb.core.api.migration.Context
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
@@ -67,10 +71,21 @@ class Seeder(
                 LabelSources.trusted = listOf(LABELER)
                 transaction(db) { rebuildBoardEfforts() }
             }
+            step("inbox items (backfill)") { backfillInbox(connection) }
             runSql(connection, "seed-final.sql")
         }
         println("Seeded in %.1f s".format(Locale.ROOT, (System.nanoTime() - started) / NANOS_PER_SECOND))
     }
+
+    /** The rows of every comment above, as V140 writes them over an index from before the table; its time is what a deploy waits for. */
+    private fun backfillInbox(connection: Connection) =
+        InboxItemsBackfill.migrate(
+            object : Context {
+                override fun getConfiguration(): Configuration = Flyway.configure()
+
+                override fun getConnection(): Connection = connection
+            },
+        )
 
     private fun runSql(connection: Connection, resource: String) {
         val text = requireNotNull(javaClass.getResource("/loadtest/$resource")) { "no $resource" }.readText()
@@ -86,6 +101,8 @@ class Seeder(
                 "BLOCKS" to config.blocks.toString(),
                 "MUTES" to config.mutes.toString(),
                 "LABELER" to LABELER,
+                "INBOX_REFUSED" to INBOX_REFUSED,
+                "INBOX_UNREADABLE" to INBOX_UNREADABLE,
             )
         val filled = values.entries.fold(text) { sql, (key, value) -> sql.replace("{{$key}}", value) }
         for (part in filled.split(STEP_MARKER).drop(1)) {
@@ -197,6 +214,12 @@ class Seeder(
         const val IMPORTER = "did:plc:ltimporter"
 
         /** The labeler the harness trusts, as production trusts its configured one. */
+        /** An athlete with 50,000 mentions their policy refuses, since they and most writers aren't mutuals. */
+        val INBOX_REFUSED = didOf(4_001)
+
+        /** An athlete who takes mentions from everyone, with as many as there are on activities that aren't public. */
+        val INBOX_UNREADABLE = didOf(4_002)
+
         const val LABELER = "did:plc:ltlabeler"
 
         /** Where the segments are: the city cluster's centre. */

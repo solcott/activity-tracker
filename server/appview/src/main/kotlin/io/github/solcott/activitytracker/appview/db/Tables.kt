@@ -1203,6 +1203,42 @@ object Comments : Table("comments") {
 }
 
 /**
+ * That a comment is for [did] (graph/inbox-updates): one row per account a comment mentions, answers or is on the activity or post of,
+ * except its writer, written with the comment (`index/InboxIndex.kt`) and deleted with it. A row is only a candidate: whether [did] may
+ * read the comment, and which of its reasons holds, is judged each time it's read (`api/Inbox.kt`).
+ */
+object InboxItems : Table("inbox_items") {
+    val did = varchar("did", 255)
+
+    /** The comment ([Comments.uri]). */
+    val uri = varchar("uri", 512)
+
+    /** The comment's writer, held here so an Inbox full of mentions its athlete's policy refuses is read without their comments. */
+    val writerDid = varchar("writer_did", 255)
+
+    /** Its place in the list: when the comment was first held, or when it was written if that is long before. Set once. */
+    val sortAt = long("sort_at")
+
+    /** One of the comment's facets names [did]. */
+    val mentions = bool("mentions").default(false)
+
+    /** The comment answers one of [did]'s, by the URI of its parent. */
+    val replies = bool("replies").default(false)
+
+    /** The comment is on an activity or a post of [did]'s, by the URI of its subject. */
+    val own = bool("own").default(false)
+    override val primaryKey = PrimaryKey(did, uri)
+}
+
+/** How far [did] has read their Inbox (`notification.seen`), from their `self` space. Never served; read only for their own queries. */
+object InboxSeen : Table("inbox_seen") {
+    val did = varchar("did", 255)
+    val seenAt = long("seen_at")
+    val updatedAt = long("updated_at")
+    override val primaryKey = PrimaryKey(did)
+}
+
+/**
  * An athlete's hide of [commentUri] (`feed.commentHide`). It counts only when [authorDid] is the athlete whose activity the comment is on,
  * which serving checks, so a stranger's hide is an inert row.
  */

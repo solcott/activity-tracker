@@ -122,8 +122,10 @@ import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
+import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
@@ -333,14 +335,21 @@ fun Route.siteRoutes(sites: SiteViews, verifier: ServiceAuthVerifier) {
     xrpcProcedure(CheckDiveSites.method, verifier) { input, caller -> sites.checkImportedDive(caller, input) }
 }
 
-/**
- * Climbing routes and what's derived from the ticks a viewer may see ([RouteViews]; climbing/route-records, climbing/route-ticks).
- * `checkRoute` (signed-in only) and the importer's `checkRoutes` write nothing.
- */
+/** The requesting athlete's own Inbox (graph/inbox-updates). `seenAt` is read and dropped: the call log keeps paths alone. */
+fun Route.inboxRoutes(inbox: Inbox, verifier: ServiceAuthVerifier) {
+    xrpcViewerQuery(ListNotifications.method, verifier) { params, viewer -> inbox.list(viewer, params) }
+    xrpcViewerQuery(GetUnreadCount.method, verifier) { params, viewer -> inbox.count(viewer, params) }
+}
+
+/** What an @ suggests in a comment (feed/mentions); signed-in only. */
 fun Route.mentionRoutes(mentions: MentionSuggestions, verifier: ServiceAuthVerifier) {
     xrpcViewerQuery(GetMentionSuggestions.method, verifier) { params, viewer -> mentions.suggest(viewer, params) }
 }
 
+/**
+ * Climbing routes and what's derived from the ticks a viewer may see ([RouteViews]; climbing/route-records, climbing/route-ticks).
+ * `checkRoute` (signed-in only) and the importer's `checkRoutes` write nothing.
+ */
 fun Route.routeRoutes(routes: RouteViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(GetRoute.method, verifier) { params, viewer -> routes.route(viewer, params) }
     xrpcQuery(GetCragRoutes.method, verifier) { params, viewer -> routes.cragRoutes(viewer, params) }

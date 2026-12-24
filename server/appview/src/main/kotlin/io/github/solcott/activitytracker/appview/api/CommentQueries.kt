@@ -127,13 +127,14 @@ internal fun commentsListedFor(viewer: Did?, subject: Subject): Op<Boolean> {
 /**
  * Views of comment [rows] on an activity of [athlete]'s, in order. An author with no profile row shows as `handle.invalid` rather than the
  * comment being left out, so what's listed always matches what [commentsVisibleTo] counts. Only the athlete and each commenter are listed
- * hidden comments ([commentsListedFor]), so any listed one that's hidden is theirs to see marked.
+ * hidden comments ([commentsListedFor]), so any listed one that's hidden is theirs to see marked. With no [athlete] the rows may be on
+ * several athletes' subjects, and none of them hidden.
  */
 internal fun JdbcTransaction.commentViews(
     rows: List<ResultRow>,
     subject: Subject,
     viewer: Did?,
-    athlete: String,
+    athlete: String?,
     avatars: AvatarUrls,
 ): List<CommentView> {
     if (rows.isEmpty()) return emptyList()
@@ -142,7 +143,7 @@ internal fun JdbcTransaction.commentViews(
     val viewerLikes = viewer?.let { viewerLikes(it, uris) }
     val authors = basicProfiles(rows.map { it[Comments.authorDid] }, avatars)
     val hidden =
-        if (subject == Subject.THREAD) emptySet()
+        if (subject == Subject.THREAD || athlete == null) emptySet()
         else
             CommentHides.select(CommentHides.commentUri)
                 .where { (CommentHides.commentUri inList rows.map { it[Comments.uri] }) and (CommentHides.authorDid eq athlete) }

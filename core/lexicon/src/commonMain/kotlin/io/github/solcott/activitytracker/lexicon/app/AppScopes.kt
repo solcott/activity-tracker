@@ -225,6 +225,8 @@ object AppScopes {
             "$NS.graph.getFollows",
             "$NS.graph.getMutes",
             "$NS.moderation.getSubject",
+            "$NS.notification.getUnreadCount",
+            "$NS.notification.listNotifications",
             "$NS.place.searchPlaces",
             "$NS.space.notifySpace",
         )
