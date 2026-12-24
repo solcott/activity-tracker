@@ -21,6 +21,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
+import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
+import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace
@@ -202,6 +204,20 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
                     ),
                 )
                 add(Read("getMentionSuggestions 'se'", kind, mentions, mapOf("subject" to s.effortActivity, "q" to "se"), did))
+            }
+            // An Inbox of 50,000 rows, nearly all left out by the policy or by the activity they're on, and an ordinary one.
+            for ((kind, did) in
+                listOf(
+                    "refused" to Seeder.INBOX_REFUSED,
+                    "unreadable" to Seeder.INBOX_UNREADABLE,
+                    "average" to s.average,
+                    "popular" to p,
+                )) {
+                add(Read("listNotifications", kind, ListNotifications.method.nsid, emptyMap(), did))
+                add(Read("listNotifications (100)", kind, ListNotifications.method.nsid, mapOf("limit" to "100"), did))
+                add(Read("getUnreadCount", kind, GetUnreadCount.method.nsid, emptyMap(), did))
+                // Seen long ago, so every row is a candidate for the count.
+                add(Read("getUnreadCount (all)", kind, GetUnreadCount.method.nsid, mapOf("seenAt" to "2020-01-01T00:00:00Z"), did))
             }
             add(Read("searchActors 'athlete12'", "average", SearchActors.method.nsid, mapOf("q" to "athlete12"), s.average))
             add(Read("searchActors 'Athlete 77'", "average", SearchActors.method.nsid, mapOf("q" to "Athlete 77"), s.average))

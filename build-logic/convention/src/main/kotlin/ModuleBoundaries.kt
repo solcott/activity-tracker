@@ -44,6 +44,7 @@ internal const val CORE_DATA_EXPORT = ":core-data-export"
 internal const val CORE_DATA_GEAR = ":core-data-gear"
 internal const val CORE_DATA_GOALS = ":core-data-goals"
 internal const val CORE_DATA_IMPORTSAVE = ":core-data-importsave"
+internal const val CORE_DATA_INBOX = ":core-data-inbox"
 internal const val CORE_DATA_INVITES = ":core-data-invites"
 internal const val CORE_DATA_SEGMENTS = ":core-data-segments"
 internal const val CORE_DATA_SPORT = ":core-data-sport"
@@ -53,9 +54,9 @@ internal const val CORE_LEXICON_ATPROTO = ":core-lexicon-atproto"
 
 /**
  * The data layer's modules by layer, from the bottom (dev/module-boundaries): the shared plumbing, the bottom layer of the domains, one
- * domain per module above it (`units` beneath the nine independent domains, `goals` above them), and `:core-data`, which holds no domain
- * and exposes them all, on top. A data module depends only on modules of a lower layer, so none of them names its siblings or anything
- * above it.
+ * domain per module above it (`units` beneath the nine independent domains, `goals` and `inbox` above them), and `:core-data`, which holds
+ * no domain and exposes them all, on top. A data module depends only on modules of a lower layer, so none of them names its siblings or
+ * anything above it.
  */
 internal val DATA_MODULE_LAYERS: Map<String, Int> =
     mapOf(
@@ -78,6 +79,7 @@ internal val DATA_MODULE_LAYERS: Map<String, Int> =
         CORE_DATA_SEGMENTS to 7,
         CORE_DATA_SPORT to 7,
         CORE_DATA_GOALS to 8,
+        CORE_DATA_INBOX to 8,
         CORE_DATA to Int.MAX_VALUE,
     )
 

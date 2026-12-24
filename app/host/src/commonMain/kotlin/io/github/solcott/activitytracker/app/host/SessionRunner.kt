@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.importsave.ImportSaveRunner
 import io.github.solcott.activitytracker.data.importsave.ImportSaveStore
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
+import io.github.solcott.activitytracker.data.inbox.InboxCount
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSetup
 import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsRepository
@@ -76,6 +78,20 @@ class SessionRunner(private val steps: SessionSteps) {
     val ownAvatar: StateFlow<String?>
         get() = steps.ownAvatar
 
+    /** What waits in the athlete's Inbox and what's new there (graph/inbox-updates), which every shell marks You with. */
+    val inbox: StateFlow<InboxCounts>
+        get() = steps.inbox
+
+    private val foreground = MutableStateFlow(true)
+
+    /**
+     * The shell says whether the app is in front of the athlete: the Inbox is counted when it comes back and while it stays, never behind
+     * other apps. True until a shell says otherwise.
+     */
+    fun inForeground(shown: Boolean) {
+        foreground.value = shown
+    }
+
     /**
      * Runs the session until cancelled. Asking whether the PDS hosts spaces, reading the athlete's units and avatar and keeping their week
      * built start at once, whatever the mode: the week and the avatar only read, so it shows offline and before the leave checks answer.
@@ -104,7 +120,14 @@ class SessionRunner(private val steps: SessionSteps) {
         launch {
             combine(mode, checked) { mode, checked -> mode == SessionMode.Open && checked }
                 .distinctUntilChanged()
-                .collectLatest { open -> if (open) steps.runWork() }
+                .collectLatest { open ->
+                    if (open) {
+                        coroutineScope {
+                            launch { steps.runWork() }
+                            launch { steps.runInbox(foreground) }
+                        }
+                    }
+                }
         }
     }
 }
@@ -136,6 +159,12 @@ interface SessionSteps {
 
     /** Reads [ownAvatar] now and again each time a profile save has been sent. Runs until cancelled. */
     suspend fun runAvatar()
+
+    /** What waits in the athlete's Inbox and what's new there, as [runInbox] last read it. */
+    val inbox: StateFlow<InboxCounts>
+
+    /** Keeps [inbox] read while the app is in the [foreground] (`InboxCount.run`). Runs until cancelled. */
+    suspend fun runInbox(foreground: Flow<Boolean>)
 
     /** Asks, before anything is sent for the account, whether the athlete left on another device; the answer shows in [left]. */
     suspend fun checkStillHere()
@@ -171,6 +200,7 @@ class RepositorySessionSteps(
     private val athleteWeek: AthleteWeek,
     private val profiles: ProfileRepository,
     private val knownAccounts: KnownAccounts,
+    private val inboxCount: InboxCount,
 ) : SessionSteps {
     override val leaving: Flow<Boolean>
         get() = accountMarks.observeLeaving(session.did).map { it != null }
@@ -207,6 +237,11 @@ class RepositorySessionSteps(
                 runSuspendCatching { knownAccounts.refresh(session.did, session.handle, own.displayName, own.avatarUrl) }
             }
     }
+
+    override val inbox: StateFlow<InboxCounts>
+        get() = inboxCount.counts
+
+    override suspend fun runInbox(foreground: Flow<Boolean>) = inboxCount.run(foreground)
 
     override suspend fun checkStillHere() {
         sessionClients.checkStillHere()

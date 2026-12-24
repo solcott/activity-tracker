@@ -37,9 +37,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Asks for the next page ([onLoadMore]) once [listState]'s last row is on screen, while [canLoadMore]. Only a new layout asks: the rows a
- * page just brought are judged once the list has laid them out, never against the layout from before they came (a loading row alone, which
- * was the last row), so a first page that fills the screen doesn't fetch the second at once.
+ * Asks for the next page ([onLoadMore]) once [listState]'s last row is on screen, while [canLoadMore]. A last row taller than the screen (a
+ * [pagedCard]'s one card of rows) counts only once its end is within a screen of showing. Only a new layout asks: the rows a page just
+ * brought are judged once the list has laid them out, never against the layout from before they came (a loading row alone, which was the
+ * last row), so a first page that fills the screen doesn't fetch the second at once.
  */
 @Composable
 fun LoadMoreAtEnd(listState: LazyListState, canLoadMore: Boolean, onLoadMore: () -> Unit) {
@@ -52,7 +53,9 @@ fun LoadMoreAtEnd(listState: LazyListState, canLoadMore: Boolean, onLoadMore: ()
     LaunchedEffect(listState) {
         snapshotFlow {
             val info = listState.layoutInfo
-            val atEnd = info.totalItemsCount > 0 && (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 1
+            val last = info.visibleItemsInfo.lastOrNull()
+            val screen = info.viewportEndOffset - info.viewportStartOffset
+            val atEnd = last != null && last.index >= info.totalItemsCount - 1 && last.offset + last.size <= info.viewportEndOffset + screen
             // The row count at the end, so each list length asks once however often it scrolls there.
             if (atEnd) info.totalItemsCount else NOT_AT_END
         }

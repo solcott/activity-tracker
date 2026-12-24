@@ -49,6 +49,7 @@ class CommentActions(
         when (event) {
             CommentEvent.LoadMore -> comments.loadMore()
             CommentEvent.Retry -> comments.retry()
+            CommentEvent.Landed -> comments.opening.landed()
             CommentEvent.Send -> send(subject)
             // Only a listed comment can be answered: it has a CID, which a sent one doesn't. Nor a hidden one.
             is CommentEvent.ReplyTo -> comments.listed(event.uri)?.takeIf { it.hidden != true }?.let { replyingTo.value = it }

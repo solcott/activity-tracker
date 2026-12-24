@@ -1,0 +1,130 @@
+package io.github.solcott.activitytracker.app.inbox
+
+import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
+import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationReason
+import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
+import io.github.solcott.activitytracker.lexicon.app.Sport
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
+
+/** What the Inbox says of its comments, replies and mentions (graph/inbox-updates), and that every string it names exists. */
+class InboxTextsTest {
+    private val mention = InboxSamples.comments[0]
+    private val onMine = InboxSamples.comments[2]
+    private val inDiscussion = InboxSamples.comments[3]
+
+    private fun NotificationItem.on(subject: NotificationSubject) = copy(subject = subject)
+
+    private val ride = onMine.subject as NotificationSubject.Activity
+
+    @Test
+    fun whyItsListedNamesItsWriter() {
+        val carol = LabelText.shownName(mention.comment.author)
+        assertEquals(AppText.named("inbox_mentioned", carol), InboxTexts.why(mention))
+        assertEquals(AppText.named("inbox_replied", carol), InboxTexts.why(mention.copy(reason = NotificationReason.REPLY)))
+        assertEquals(AppText.named("inbox_commented", carol), InboxTexts.why(mention.copy(reason = NotificationReason.COMMENT)))
+        assertEquals(AppText.named("inbox_commented", carol), InboxTexts.why(mention.copy(reason = "reaction")), "a newer app's reason")
+    }
+
+    @Test
+    fun whereItWasWrittenSaysWhoseAndWhat() {
+        val ridge = AppText.written("Ridge loop")
+        assertEquals(AppText.named("inbox_on_yours", ridge), InboxTexts.place(onMine, Fixed.ALICE))
+        assertEquals(AppText.named("inbox_on_theirs", LabelText.shownName(ride.author), ridge), InboxTexts.place(onMine, Fixed.BOB))
+        assertEquals(
+            AppText.named("inbox_on_yours", LabelText.activityType(ActivityType(Sport.RIDE, null))),
+            InboxTexts.place(onMine.on(ride.copy(title = null)), Fixed.ALICE),
+            "an activity with no title is named by its type",
+        )
+        val post = onMine.on(NotificationSubject.Post(ride.uri, author = ride.author))
+        assertEquals(AppText.named("inbox_on_your_post"), InboxTexts.place(post, Fixed.ALICE))
+        assertEquals(AppText.named("inbox_on_their_post", LabelText.shownName(ride.author)), InboxTexts.place(post, Fixed.BOB))
+        val club = AppText.written("Lone Peak Riders")
+        assertEquals(
+            AppText.named("inbox_in_discussion", AppText.written("Saturday's route"), club),
+            InboxTexts.place(inDiscussion, Fixed.ALICE),
+        )
+        val untitled = (inDiscussion.subject as NotificationSubject.Discussion).copy(title = null)
+        assertEquals(AppText.named("inbox_in_club", club), InboxTexts.place(inDiscussion.on(untitled), Fixed.ALICE))
+        assertEquals(
+            AppText.named("inbox_in_club", LabelText.unknownAccount),
+            InboxTexts.place(inDiscussion.on(untitled.copy(clubName = "handle.invalid")), Fixed.ALICE),
+            "a club with no name whose handle doesn't check out",
+        )
+    }
+
+    @Test
+    fun aPlaceOfANewerAppIsNotNamedAndOpensNothing() {
+        val newer = mention.on(NotificationSubject.Unknown(JsonObject(emptyMap())))
+        assertNull(InboxTexts.place(newer, Fixed.ALICE))
+        assertFalse(InboxTexts.opens(newer))
+        assertTrue(InboxTexts.opens(mention))
+    }
+
+    @Test
+    fun theLeadCountsWhatWaitsAndWhatsNew() {
+        fun labels(waiting: Int, new: Int, more: Boolean = false) =
+            InboxTexts.lead(waiting, new, more).figures.map { it.number to it.label }
+        val three = AppText.whole(3) to AppText.Plural("inbox_waiting_label", 3)
+        val two = AppText.whole(2) to AppText.Plural("inbox_new_label", 2)
+        assertEquals(listOf(three, two), labels(3, 2))
+        assertEquals(listOf(three), labels(3, 0))
+        assertEquals(listOf(two), labels(0, 2))
+        assertEquals(listOf(null to AppText.named("inbox_nothing_waiting")), labels(0, 0))
+        assertEquals(AppText.named("inbox_more_than", AppText.whole(100)), labels(0, 100, more = true).single().first)
+    }
+
+    @Test
+    fun aSectionOfMoreThanThreeFolds() {
+        assertEquals(listOf(2, 3, 3), listOf(2, 3, 8).map { InboxFold.shown(it, open = false) })
+        assertEquals(listOf(false, false, true), listOf(2, 3, 8).map { InboxFold.offersAll(it, open = false) })
+        assertEquals(8, InboxFold.shown(8, open = true))
+        assertFalse(InboxFold.offersAll(8, open = true))
+    }
+
+    @Test
+    fun everyNameTheInboxChoosesHasItsString() {
+        val subjects =
+            listOf(
+                mention.subject,
+                ride,
+                NotificationSubject.Post(ride.uri, author = ride.author),
+                inDiscussion.subject,
+                (inDiscussion.subject as NotificationSubject.Discussion).copy(title = null),
+            )
+        val rows = subjects.flatMap { subject ->
+            NotificationReason.all.flatMap { reason ->
+                val item = mention.copy(reason = reason, subject = subject)
+                listOf(Fixed.ALICE, Fixed.BOB).flatMap {
+                    listOf(InboxTexts.spoken(item, it, Fixed.NOW, TimeZone.UTC), InboxTexts.line(item, it, Fixed.NOW, TimeZone.UTC))
+                }
+            }
+        }
+        val leads = listOf(0 to 0, 3 to 2).map { (waiting, new) -> InboxTexts.lead(waiting, new, moreNew = false) }
+        val texts =
+            rows +
+                leads.flatMap { lead -> lead.figures.map { it.label } + lead.spoken } +
+                listOf(InboxTexts.title, InboxTexts.comments, InboxTexts.noComments, InboxTexts.showAll(8), InboxTexts.number(100, true))
+        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
+        assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    private fun names(text: AppText): List<String> =
+        when (text) {
+            is AppText.Named -> listOf(text.name) + text.args.flatMap(::names)
+            is AppText.Plural -> listOf(text.name) + text.args.flatMap(::names)
+            else -> emptyList()
+        }
+}

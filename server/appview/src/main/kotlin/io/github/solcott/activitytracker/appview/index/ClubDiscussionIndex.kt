@@ -137,7 +137,7 @@ internal fun JdbcTransaction.deleteClubThreads(uris: Collection<String>) {
         val comments =
             Comments.select(Comments.uri).where { (Comments.subjectUri eq uri) and (Comments.origin eq origin) }.map { it[Comments.uri] }
         Likes.deleteWhere { ((subjectUri eq uri) or (subjectUri inList comments)) and (Likes.origin eq origin) }
-        Comments.deleteWhere { (subjectUri eq uri) and (Comments.origin eq origin) }
+        deleteComments((Comments.subjectUri eq uri) and (Comments.origin eq origin))
     }
     ClubThreads.deleteWhere { ClubThreads.uri inList uris }
 }
@@ -199,7 +199,7 @@ internal fun JdbcTransaction.setWriterRev(writers: ClubSpaceWriters, club: Did, 
 internal fun JdbcTransaction.dropClubDiscussion(space: SpaceUri) {
     val club = space.authority.value
     Likes.deleteWhere { origin eq space.value }
-    Comments.deleteWhere { origin eq space.value }
+    deleteComments(Comments.origin eq space.value)
     ClubThreads.deleteWhere { clubDid eq club }
     ClubPins.deleteWhere { clubDid eq club }
     ClubDiscussionWriters.deleteWhere { clubDid eq club }

@@ -28,7 +28,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
-import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +40,6 @@ import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -57,7 +55,6 @@ class SegmentNamesTest : SegmentTestBase() {
     private val naming = SegmentNaming(db, clock, rules)
     private val views = SegmentViews(db, AvatarUrls("https://appview.test"), clock, names = rules)
     private val seg = segmentUri("3ks", importer)
-    private var effortIds = 0
 
     @AfterTest fun forgetLabelers() = run { LabelSources.trusted = emptyList() }
 
@@ -68,27 +65,6 @@ class SegmentNamesTest : SegmentTestBase() {
         segment(rkey, sport = "ride", did = importer, name = name)
         runBlocking { db.tx { Segments.update({ Segments.uri eq segmentUri(rkey, importer) }) { it[status] = SegmentStatus.ACTIVE } } }
     }
-
-    /** [days] efforts by [did] on [segment] on distinct dates (or all on one date), at [visibility], within the speed cap. */
-    private fun efforts(did: String, days: Int, segment: String = seg, sameDay: Boolean = false, visibility: String = Visibility.SELF) =
-        runBlocking {
-            db.tx {
-                SegmentEfforts.batchInsert(0 until days) { i ->
-                    val date = LocalDate.of(2026, 9, 1).plusDays(if (sameDay) 0 else i.toLong())
-                    this[SegmentEfforts.id] = "effort-${effortIds++}"
-                    this[SegmentEfforts.segmentUri] = segment
-                    this[SegmentEfforts.activityUri] = activityUri("3k$i", did)
-                    this[SegmentEfforts.trackUri] = trackUri("3k$i", did)
-                    this[SegmentEfforts.authorDid] = did
-                    this[SegmentEfforts.sport] = "ride"
-                    this[SegmentEfforts.eBike] = false
-                    this[SegmentEfforts.startOffsetS] = i * 10L
-                    this[SegmentEfforts.elapsedS] = 600
-                    this[SegmentEfforts.visibility] = visibility
-                    this[SegmentEfforts.startedOn] = date.toString()
-                }
-            }
-        }
 
     /** One recent effort on [segment] by each of [count] other riders, so it has that many riders this year. */
     private fun riders(count: Int, segment: String = seg) = repeat(count) { efforts("did:plc:rider$it", 1, segment) }
@@ -184,15 +160,17 @@ class SegmentNamesTest : SegmentTestBase() {
     private fun votedProposal(up: Int, down: Int, name: String = "Wiggly Woods", rkey: String = "3kp", did: String = alice): String {
         val uri = proposalUri(rkey, did)
         propose(rkey, name, did)
-        repeat(up) { i -> efforts("did:plc:up$rkey$i", 1).also { vote("did:plc:up$rkey$i", uri) } }
-        repeat(down) { i -> efforts("did:plc:down$rkey$i", 1).also { vote("did:plc:down$rkey$i", uri, SegmentNameVoteDirection.DOWN) } }
+        repeat(up) { i -> efforts("did:plc:up$rkey$i", 1, seg).also { vote("did:plc:up$rkey$i", uri) } }
+        repeat(down) { i ->
+            efforts("did:plc:down$rkey$i", 1, seg).also { vote("did:plc:down$rkey$i", uri, SegmentNameVoteDirection.DOWN) }
+        }
         return uri
     }
 
     /** Alice's "Wiggly Woods", adopted after 8 days with 6 up and 1 down. */
     private fun adoptWigglyWoods(): String {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 6, down = 1)
         later(8.days)
         pass()
@@ -208,7 +186,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aProposalIsWrittenToTheRepo() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "Wiggly Woods")
         val proposal = proposals().getValue(proposalUri("3kp"))
         assertEquals(ProposalState.OPEN, proposal.state)
@@ -219,7 +197,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aBlankNameIsIgnored() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "   ")
         propose("3kq", "x".repeat(101))
         assertEquals(emptyMap(), proposals())
@@ -228,7 +206,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aProposalInASpaceIsIgnored() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         runBlocking {
             names.spaceWrite(
                 interactions(alice),
@@ -243,7 +221,7 @@ class SegmentNamesTest : SegmentTestBase() {
 
     @Test
     fun aProposalForAnUnknownSegmentIsIgnored() {
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "Wiggly Woods")
         assertEquals(emptyMap(), proposals())
     }
@@ -253,7 +231,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun fiveDaysOfEffortsOfAnyVisibilityAreEnough() {
         activeSegment()
-        efforts(alice, 5, visibility = Visibility.SELF)
+        efforts(alice, 5, seg, visibility = Visibility.SELF)
         propose("3kp", "Wiggly Woods")
         assertEquals(ProposalState.OPEN, state(proposalUri("3kp")))
     }
@@ -261,7 +239,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun fiveEffortsInOneDayAreNotEnough() {
         activeSegment()
-        efforts(bob, 5, sameDay = true)
+        efforts(bob, 5, seg, sameDay = true)
         propose("3kp", "Wiggly Woods", did = bob)
         assertEquals(emptyMap(), proposals())
     }
@@ -269,7 +247,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun implausiblyFastEffortsDontCount() {
         activeSegment()
-        efforts(bob, 5)
+        efforts(bob, 5, seg)
         runBlocking { db.tx { SegmentEfforts.update({ SegmentEfforts.authorDid eq bob }) { it[elapsedS] = 1 } } }
         propose("3kp", "Wiggly Woods", did = bob)
         assertEquals(emptyMap(), proposals())
@@ -280,7 +258,7 @@ class SegmentNamesTest : SegmentTestBase() {
         segment("3ks", sport = "ride", did = importer, name = "Trail 214")
         // The importer's segments start active, so this one is set back to proposed, as one indexed before they did.
         runBlocking { db.tx { Segments.update({ Segments.uri eq seg }) { it[status] = SegmentStatus.PROPOSED } } }
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "Wiggly Woods")
         assertEquals(emptyMap(), proposals())
     }
@@ -288,7 +266,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun anAcceptedProposalStaysWhenItsProposerLosesEfforts() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "Wiggly Woods")
         runBlocking { db.tx { SegmentEfforts.deleteAll() } }
         pass()
@@ -300,7 +278,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun theCurrentNameIsntANewName() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "trail 214 ")
         assertEquals(emptyMap(), proposals())
     }
@@ -308,8 +286,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun anotherOpenProposalsNameIsntANewName() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 5)
+        efforts(alice, 5, seg)
+        efforts(bob, 5, seg)
         propose("3kp", "Wiggly Woods")
         propose("3kq", "WIGGLY WOODS", did = bob)
         assertEquals(setOf(proposalUri("3kp")), proposals().keys)
@@ -319,7 +297,7 @@ class SegmentNamesTest : SegmentTestBase() {
     fun goingBackToTheOriginalIsAnOrdinaryProposal() {
         adoptWigglyWoods()
         later(91.days)
-        efforts(bob, 5)
+        efforts(bob, 5, seg)
         propose("3kq", "Trail 214", did = bob)
         assertEquals(ProposalState.OPEN, state(proposalUri("3kq", bob)))
     }
@@ -329,7 +307,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aSecondOpenProposalIsIgnored() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "Wiggly Woods")
         propose("3kq", "Rooty Run")
         assertEquals(setOf(proposalUri("3kp")), proposals().keys)
@@ -338,7 +316,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun withdrawingRemovesTheProposalAndItsVotes() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 2, down = 0)
         withdraw("3kp")
         assertEquals(emptyMap(), proposals())
@@ -353,7 +331,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun anEditTakesTheNameAndClearsVotes() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 4, down = 1)
         val before = proposals().getValue(uri)
         later(1.days)
@@ -368,7 +346,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun anEditToTheCurrentNameKeepsTheProposal() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 4, down = 1)
         propose("3kp", "Trail 214")
         assertEquals("Wiggly Woods", proposals().getValue(uri).name)
@@ -378,7 +356,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun anEditSkipsEligibilityAndTheOpenProposalCheck() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 1, down = 0)
         runBlocking { db.tx { SegmentEfforts.deleteAll() } }
         propose("3kp", "Rooty Run")
@@ -397,8 +375,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aRewriteOfARejectedOrExpiredProposalIsIgnored() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 5)
+        efforts(alice, 5, seg)
+        efforts(bob, 5, seg)
         val rejected = votedProposal(up = 0, down = 5)
         val expired = votedProposal(up = 0, down = 0, name = "Rooty Run", rkey = "3kq", did = bob)
         later(91.days)
@@ -414,7 +392,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun editingBackToAnEarlierNameDoesntBringItsVotesBack() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 3, down = 0)
         propose("3kp", "Rooty Run")
         // The same JSON again: a rewrite to the earlier name, which is a new version to the indexer.
@@ -433,7 +411,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun proposalsPauseAfterAnAdoption() {
         adoptWigglyWoods()
-        efforts(bob, 5)
+        efforts(bob, 5, seg)
         later(30.days)
         propose("3kq", "Rooty Run", did = bob)
         assertNull(state(proposalUri("3kq", bob)))
@@ -447,8 +425,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aVoteFromTheInteractionsSpaceCounts() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 1)
+        efforts(alice, 5, seg)
+        efforts(bob, 1, seg)
         propose("3kp", "Wiggly Woods")
         vote(bob, proposalUri("3kp"))
         assertEquals(Tally(1, 0), tally(proposalUri("3kp")))
@@ -457,8 +435,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun onlyTheLatestVoteCounts() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 1)
+        efforts(alice, 5, seg)
+        efforts(bob, 1, seg)
         propose("3kp", "Wiggly Woods")
         vote(bob, proposalUri("3kp"), SegmentNameVoteDirection.UP)
         vote(bob, proposalUri("3kp"), SegmentNameVoteDirection.DOWN)
@@ -474,8 +452,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aVoteInARepoIsIgnored() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 1)
+        efforts(alice, 5, seg)
+        efforts(bob, 1, seg)
         propose("3kp", "Wiggly Woods")
         commitNames(bob, Nsid.FEED_SEGMENT_NAME_VOTE, "3kv", voteJson(proposalUri("3kp"), SegmentNameVoteDirection.UP))
         assertEquals(Tally.NONE, tally(proposalUri("3kp")))
@@ -484,8 +462,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun anUnknownDirectionRemovesTheVote() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 1)
+        efforts(alice, 5, seg)
+        efforts(bob, 1, seg)
         propose("3kp", "Wiggly Woods")
         vote(bob, proposalUri("3kp"))
         vote(bob, proposalUri("3kp"), "sideways")
@@ -497,18 +475,18 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aVoterWithoutEffortsDoesntCountUntilTheyRide() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "Wiggly Woods")
         vote(carol, proposalUri("3kp"))
         assertEquals(Tally.NONE, tally(proposalUri("3kp")))
-        efforts(carol, 1)
+        efforts(carol, 1, seg)
         assertEquals(Tally(1, 0), tally(proposalUri("3kp")))
     }
 
     @Test
     fun theProposersOwnVoteDoesntCount() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         propose("3kp", "Wiggly Woods")
         vote(alice, proposalUri("3kp"))
         assertEquals(Tally.NONE, tally(proposalUri("3kp")))
@@ -517,7 +495,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aVoteOnAClosedProposalChangesNothing() {
         val uri = adoptWigglyWoods()
-        efforts(dave, 1)
+        efforts(dave, 1, seg)
         vote(dave, uri, SegmentNameVoteDirection.DOWN)
         val history = view().nameHistory.single()
         assertEquals(6 to 1, history.up to history.down)
@@ -528,7 +506,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aQuietTrailAdoptsWithFiveUpVotes() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         riders(10)
         val uri = votedProposal(up = 5, down = 1)
         later(8.days)
@@ -541,7 +519,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aBusyTrailNeedsTenPercentOfItsRiders() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         riders(270)
         // With the 27 voters and alice: 298 riders this year, so 30 up votes.
         val uri = votedProposal(up = 25, down = 2)
@@ -557,7 +535,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun ridersFromOverAYearAgoDontRaiseTheBar() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 5, down = 0)
         runBlocking { db.tx { SegmentEfforts.update { it[startedOn] = "2025-01-01" } } }
         riders(40)
@@ -570,7 +548,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aProposalMustBeOpenSevenDays() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 40, down = 0)
         later(3.days)
         pass()
@@ -583,7 +561,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun twoThirdsMustBeUp() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 6, down = 4)
         later(8.days)
         pass()
@@ -593,8 +571,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun theBestScoreWinsAndSupersedesTheRest() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 5)
+        efforts(alice, 5, seg)
+        efforts(bob, 5, seg)
         val nine = votedProposal(up = 9, down = 0, name = "Rooty Run", rkey = "3kq", did = bob)
         val twelve = votedProposal(up = 12, down = 0)
         later(8.days)
@@ -607,7 +585,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aProposalVotedDownIsRejected() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 2, down = 7)
         pass()
         assertEquals(ProposalState.REJECTED, state(uri))
@@ -616,7 +594,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun anUndecidedProposalExpires() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 1, down = 0)
         later(89.days)
         pass()
@@ -629,7 +607,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aSegmentThatIsntActiveAdoptsNothing() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 6, down = 0)
         runBlocking { db.tx { Segments.update { it[status] = SegmentStatus.ARCHIVED } } }
         later(8.days)
@@ -668,8 +646,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aDeletedAccountsOpenProposalsAndVotesGo() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 5)
+        efforts(alice, 5, seg)
+        efforts(bob, 5, seg)
         val uri = votedProposal(up = 1, down = 0)
         propose("3kq", "Rooty Run", did = bob)
         vote(bob, uri)
@@ -692,7 +670,7 @@ class SegmentNamesTest : SegmentTestBase() {
     fun aTakenDownAdoptedNameFallsBackAndReturnsWhenNegated() {
         val wiggly = adoptWigglyWoods()
         later(91.days)
-        efforts(bob, 5)
+        efforts(bob, 5, seg)
         val rooty = votedProposal(up = 6, down = 0, name = "Rooty Run", rkey = "3kq", did = bob)
         later(8.days)
         pass()
@@ -723,7 +701,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aPinnedNameHoldsOffProposalsAndAdoptionUntilUnpinned() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val wiggly = votedProposal(up = 6, down = 1)
         runBlocking { names.segmentPins.pinName(seg, "Hogback Climb", null, operator) }
         assertEquals("Hogback Climb", currentName())
@@ -733,7 +711,7 @@ class SegmentNamesTest : SegmentTestBase() {
         assertEquals(ProposalState.OPEN, state(wiggly), "not adopted while the name is pinned")
         assertEquals("Hogback Climb", currentName())
 
-        efforts(bob, 5)
+        efforts(bob, 5, seg)
         propose("3kb", "Bob's Bend", did = bob)
         assertNull(state(proposalUri("3kb", bob)), "no new proposals while pinned")
         val bobs = view(bob).viewer!!
@@ -751,7 +729,7 @@ class SegmentNamesTest : SegmentTestBase() {
     fun aNamePinnedFromAProposalFollowsItsLabels() {
         adoptWigglyWoods()
         later(91.days)
-        efforts(bob, 5)
+        efforts(bob, 5, seg)
         propose("3kq", "Rooty Run", did = bob)
         val rooty = proposalUri("3kq", bob)
         runBlocking { names.segmentPins.pinName(seg, null, rooty, operator) }
@@ -770,7 +748,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aHiddenOpenProposalIsntListedCountedOrAdopted() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 6, down = 0)
         label(uri, "!hide")
         assertEquals(emptyList(), view(bob).nameProposals)
@@ -782,7 +760,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun aHiddenProposersOpenProposalStaysListedToThemAlone() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 6, down = 0)
         label(alice, "!hide")
         assertEquals(emptyList(), view(bob).nameProposals)
@@ -806,7 +784,7 @@ class SegmentNamesTest : SegmentTestBase() {
         segment("3ks", sport = "ride", did = importer, name = "Trail 214")
         match()
         runBlocking { db.tx { Segments.update { it[status] = SegmentStatus.ACTIVE } } }
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         val uri = votedProposal(up = 6, down = 0)
         later(8.days)
         pass()
@@ -830,7 +808,7 @@ class SegmentNamesTest : SegmentTestBase() {
     fun historyListsAdoptionsNewestFirstAndDropsADeletedProposer() {
         val wiggly = adoptWigglyWoods()
         later(91.days)
-        efforts(bob, 5)
+        efforts(bob, 5, seg)
         votedProposal(up = 6, down = 0, name = "Rooty Run", rkey = "3kq", did = bob)
         later(8.days)
         pass()
@@ -859,8 +837,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun openProposalsShowTotalsAndTheViewersOwnVoteOnly() {
         activeSegment()
-        efforts(alice, 5)
-        efforts(bob, 1)
+        efforts(alice, 5, seg)
+        efforts(bob, 1, seg)
         val uri = votedProposal(up = 2, down = 0)
         vote(bob, uri, SegmentNameVoteDirection.DOWN)
         val proposal = view(bob).nameProposals.single()
@@ -873,7 +851,7 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun blockedAndMutedProposersArentListed() {
         activeSegment()
-        efforts(alice, 5)
+        efforts(alice, 5, seg)
         votedProposal(up = 1, down = 0)
         block(bob, alice)
         runBlocking {
@@ -893,8 +871,8 @@ class SegmentNamesTest : SegmentTestBase() {
     @Test
     fun viewersLearnWhetherTheyMayProposeAndVote() {
         activeSegment()
-        efforts(alice, 6)
-        efforts(bob, 1)
+        efforts(alice, 6, seg)
+        efforts(bob, 1, seg)
         val alices = view(alice).viewer!!
         assertTrue(alices.canProposeName)
         assertTrue(alices.canVoteOnNames)

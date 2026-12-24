@@ -1,0 +1,32 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.notification.getUnreadCount",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "How many of the items app.activitytracker.notification.listNotifications lists for the requesting athlete are new, by the same rules (graph/inbox-updates), among the newest 2,000 comments that could be listed. Only ever about the requesting athlete. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "seenAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "How far the requesting device has shown them, when it knows. The later of this and the athlete's app.activitytracker.notification.seen counts. Neither stored nor logged."
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["count"],
+          "properties": {
+            "count": { "type": "integer", "minimum": 0, "maximum": 100, "description": "New items, at most 100." },
+            "more": { "type": "boolean", "description": "True when more than count are new." },
+            "any": { "type": "boolean", "description": "True when anything is listed at all, seen or not." }
+          }
+        }
+      }
+    }
+  }
+}

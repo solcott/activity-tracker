@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,10 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +51,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.AppUnreadDot
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -168,7 +166,7 @@ internal fun ClubThreadRow(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (isNew) Box(Modifier.size(UNREAD_DOT).background(MaterialTheme.colorScheme.onSurface, CircleShape))
+                if (isNew) AppUnreadDot()
                 if (thread.pin != null) PlatformIcon(AppIcon.Pin, null, size = 16.dp, tint = muted)
                 Text(
                     thread.title,
@@ -201,8 +199,6 @@ internal fun ClubThreadRow(
         }
     }
 }
-
-private val UNREAD_DOT = 6.dp
 
 /**
  * The New thread sheet (clubs/club-discussions "Writing a thread"): the title and text fields, each counting near its limit and red past

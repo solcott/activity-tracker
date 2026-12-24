@@ -88,6 +88,11 @@ internal constructor(
     val shownAvatar: StateFlow<ShownAvatar> = runner.ownAvatar.mapState(::ShownAvatar)
 
     /**
+     * What waits in the Inbox and what's new there (graph/inbox-updates), which You is marked with. Wrapped for Swift, like [shownMode].
+     */
+    val shownInbox: StateFlow<ShownInbox> = runner.inbox.mapState(::ShownInbox)
+
+    /**
      * The recording in progress as the shell shows it outside Record (ui/app-shell: iOS's tab bar accessory), its time moving each second
      * while it runs; null while nothing records. Wrapped for Swift, like [shownMode].
      */
@@ -188,6 +193,11 @@ internal constructor(
      */
     fun wantsSidebarClubs(wants: Boolean) {
         sidebarWanted.value = wants
+    }
+
+    /** Says whether the app is in front of the athlete, so the Inbox is counted when it comes back and never behind other apps. */
+    fun inForeground(shown: Boolean) {
+        runner.inForeground(shown)
     }
 
     /** Reads the sidebar's clubs and counts afresh while they're wanted: the UI calls it when the app returns to the foreground. */

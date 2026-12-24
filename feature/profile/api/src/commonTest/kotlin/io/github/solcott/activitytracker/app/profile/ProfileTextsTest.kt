@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.app.text.resolve
 import io.github.solcott.activitytracker.app.visibility.AudienceIcon
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -247,18 +248,22 @@ class ProfileTextsTest {
             listOf(ProfileEvent.EditProfile, ProfileEvent.OpenStarredSegments),
             ProfileTexts.ownEntries(own).map { it.event },
         )
-        // Requests and invites together; more requests than were counted.
-        val busy = own.copy(activityInviteCount = 1, followRequestCount = 2)
+        // Requests, invites and what's new together; more than were counted.
+        val busy = own.copy(inbox = InboxCounts(activityInvites = 1, followRequests = 1, new = 1))
         assertEquals(listOf("profile_edit", "starred_segments_title", "Inbox (3)"), ProfileTexts.ownEntries(busy).map { it.label.read() })
         assertEquals(ProfileEvent.OpenInbox, ProfileTexts.ownEntries(busy).last().event)
         assertEquals(
             "Inbox (500+)",
-            ProfileTexts.ownEntries(own.copy(followRequestCount = 500, moreFollowRequests = true)).last().label.read(),
+            ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(followRequests = 500, moreFollowRequests = true))).last().label.read(),
         )
         // Invites alone, with an open policy.
-        assertEquals("Inbox (2)", ProfileTexts.ownEntries(own.copy(activityInviteCount = 2)).last().label.read())
-        // Approving followers with nothing waiting: Inbox with no number.
-        assertEquals("profile_inbox", ProfileTexts.ownEntries(own.copy(followRequestCount = 0)).last().label.read())
+        assertEquals("Inbox (2)", ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(activityInvites = 2))).last().label.read())
+        assertEquals("Inbox (100+)", ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(new = 100, moreNew = true))).last().label.read())
+        // Everything seen and nothing waiting: Inbox with no number, since it still lists something.
+        assertEquals("profile_inbox", ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(anyListed = true))).last().label.read())
+        // Approving followers with nothing waiting: the same.
+        val approving = own.copy(content = ContentState(own.profile?.copy(followPolicy = FollowPolicy.APPROVE)))
+        assertEquals("profile_inbox", ProfileTexts.ownEntries(approving).last().label.read())
         assertEquals(emptyList(), ProfileTexts.ownEntries(state()))
     }
 

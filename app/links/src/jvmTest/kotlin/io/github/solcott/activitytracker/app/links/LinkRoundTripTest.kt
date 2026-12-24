@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.app.links
 
+import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.gear.EditGearCollectionScreen
@@ -48,6 +50,29 @@ class LinkRoundTripTest {
         assertEquals(listOf(ActivityDetailScreen(activity), CommentsScreen(activity)), open("/profile/$BOB/activity/3kact/comments")?.chain)
         assertEquals(listOf(PostPageScreen(post), CommentsScreen(post)), open("/profile/$BOB/post/3kpost/comments")?.chain)
         assertEquals("/profile/$BOB/activity/3kact/comments", AppLinkRoutes.linkOf(CommentsScreen(activity, focus = true))?.path)
+    }
+
+    @Test
+    fun aCommentsOwnLinkOpensItsPageAtIt() = runTest {
+        val carol = "did:plc:carol"
+        val comment = "at://$carol/${Nsid.FEED_COMMENT}/3kcomment"
+        val activity = "at://$BOB/${Nsid.FEED_ACTIVITY}/3kact"
+        val post = "at://$BOB/${Nsid.FEED_POST}/3kpost"
+        val thread = "at://$BOB/${Nsid.CLUB_THREAD}/3kthread"
+        val club = "did:plc:club"
+        for ((path, chain) in
+            mapOf(
+                "/profile/$BOB/activity/3kact" to listOf(ActivityDetailScreen(activity), CommentsScreen(activity, comment = comment)),
+                "/profile/$BOB/post/3kpost" to listOf(PostPageScreen(post), CommentsScreen(post, comment = comment)),
+                "/club/$club/thread/$BOB/3kthread" to listOf(ClubScreen(club), ClubThreadScreen(club, thread, comment)),
+            )) {
+            assertEquals("$path/comments/$carol/3kcomment", AppLinkRoutes.linkOf(chain.last())?.path)
+            assertEquals(chain, open("$path/comments/$carol/3kcomment")?.chain)
+            for (tail in listOf("comments/$carol", "comments/carol.test/3kcomment", "comments/$carol/3kcomment/more")) {
+                assertNull(open("$path/$tail"), "$path/$tail")
+            }
+        }
+        assertEquals("/profile/$BOB/post/3kpost/comments", AppLinkRoutes.linkOf(CommentsScreen(post, comment = post))?.path)
     }
 
     /** A link to a tab's first screen opens it with nothing above: the sample's screen stands in for the tab's root. */

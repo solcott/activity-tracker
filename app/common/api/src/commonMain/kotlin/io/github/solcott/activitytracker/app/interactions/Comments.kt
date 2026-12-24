@@ -27,6 +27,9 @@ import kotlinx.collections.immutable.persistentListOf
  * @property isOwn the subject is the viewer's own, so they may hide others' comments on it.
  * @property readOnly the viewer may read the comments but not write: no field, Reply or like (a club thread's non-member,
  *   clubs/club-discussions). They may still page, mute, block and report.
+ * @property landOn the comment or reply the page was opened at, listed now: the list scrolls to it, highlights it for a moment and moves a
+ *   screen reader's focus to it, then sends [CommentEvent.Landed], which clears it, so it happens once.
+ * @property notThere the comment the page was opened at isn't there for the viewer: a line over the comments says so, never why.
  * @property mentions the field's mentions and the list an @ opens (feed/mentions); null where it takes none, a club thread's.
  */
 @Immutable
@@ -42,6 +45,8 @@ data class CommentsState(
     val error: UiError? = null,
     val readOnly: Boolean = false,
     val mentions: MentionPickerState? = null,
+    val landOn: AtUri? = null,
+    val notThere: Boolean = false,
     val eventSink: (CommentEvent) -> Unit = {},
 )
 
@@ -52,6 +57,9 @@ sealed interface CommentEvent {
 
     /** Loads again what failed: the first page, or the page that failed. */
     data object Retry : CommentEvent
+
+    /** The list has scrolled to [CommentsState.landOn]. */
+    data object Landed : CommentEvent
 
     /** Sends the field's text, as a reply to the comment it answers when set. */
     data object Send : CommentEvent

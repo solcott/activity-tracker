@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.interactions
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,6 +47,8 @@ class Comments(
     val loadMoreReplies: (thread: AtUri) -> Unit,
     /** The signed-in athlete. */
     val viewer: Did,
+    /** Where the list is with the comment it was opened at. */
+    val opening: CommentOpening,
     private val local: LocalComments,
     private val blocks: LocalBlocks,
 ) {
@@ -79,23 +82,29 @@ class Comments(
  * only then starts each thread's replies again from those it came with. The AppView's pages are kept as it served them; the viewer's own
  * changes ([FeedRepository.localComments]) are laid over them as they're made, so a send, delete, hide or unhide shows at once, on
  * whichever page or thread.
+ *
+ * Opened at one comment ([openAt]), it reads on by itself, the largest pages it may, until that one is listed ([rememberCommentOpening]).
  */
 @Composable
-fun rememberComments(subject: AtUri, viewer: Did, loadKey: Int, feed: FeedRepository): Comments {
+fun rememberComments(subject: AtUri, viewer: Did, loadKey: Int, feed: FeedRepository, openAt: AtUri? = null): Comments {
     val local = feed.localComments
+    val opening = rememberCommentOpening(subject, openAt, feed)
     // A change, from this screen or any other, shows at once; so does a block or mute.
     val changes by local.entries.collectAsState()
     val blocked by feed.localBlocks.entries.collectAsState()
     // A like or unlike of a comment, from this screen or any other, moves its count at once (feed/comment-likes).
     val likes by feed.likeOverrides.collectAsState()
     val threads =
-        rememberRetainedPaging(subject, loadKey, idOf = ThreadView::uri) { cursor -> flow { emit(feed.commentsPage(subject, cursor)) } }
+        rememberRetainedPaging(subject, loadKey, idOf = ThreadView::uri) { cursor ->
+            flow { emit(feed.commentsPage(subject, cursor, opening.pageSize)) }
+        }
     val served = threads.state
     // The load whose first page has answered. Each thread's replies start again from the thread as served only then, so a reload keeps
     // the replies loaded before until the threads it lists replace them.
     var answered by rememberRetained { mutableIntStateOf(loadKey) }
     SideEffect { if (served.hasLoaded && served.refresh is LoadStatus.Idle) answered = loadKey }
-    val replies = served.items.associate { thread -> thread.uri to key(thread.uri) { rememberReplies(subject, thread, answered, feed) } }
+    val replies =
+        served.items.associate { thread -> thread.uri to key(thread.uri) { rememberReplies(subject, thread, answered, feed, opening) } }
     val replyStates = served.items.map { replies.getValue(it.uri).state }
 
     val sent = remember(changes) { local.sent(subject) }
@@ -108,11 +117,25 @@ fun rememberComments(subject: AtUri, viewer: Did, loadKey: Int, feed: FeedReposi
                 }
                 .toImmutableList()
         }
+    val loadMoreReplies: (AtUri) -> Unit = { uri ->
+        val thread = replies[uri]
+        when {
+            thread == null -> Unit
+            thread.state.append is LoadStatus.Failed -> thread.retry()
+            shown.hasMoreReplies(uri) -> thread.loadMore()
+        }
+    }
+    // After the threads' own effects, which make what they load answer: a SideEffect runs before those, and its ask would be lost.
+    @Suppress("UnnecessaryLaunchedEffect")
+    LaunchedEffect(opening.step, shown, served) {
+        opening.readOn(shown, served, loadMore = threads::loadMore, loadMoreReplies = loadMoreReplies)
+    }
     return Comments(
         paging =
             CommentsPaging(
                 items = shown,
-                refresh = served.refresh,
+                // Without knowing whether the comment it was opened at is there, the list isn't what was asked for, so it says so.
+                refresh = opening.lookupFailure ?: served.refresh,
                 append = served.append,
                 hasAnswer = served.hasAnswer,
                 canLoadMore = served.canLoadMore,
@@ -120,16 +143,13 @@ fun rememberComments(subject: AtUri, viewer: Did, loadKey: Int, feed: FeedReposi
             ),
         sent = sent.filter { it.root == null }.toImmutableList(),
         loadMore = threads::loadMore,
-        retry = threads::retry,
-        loadMoreReplies = { uri ->
-            val thread = replies[uri]
-            when {
-                thread == null -> Unit
-                thread.state.append is LoadStatus.Failed -> thread.retry()
-                shown.hasMoreReplies(uri) -> thread.loadMore()
-            }
+        retry = {
+            opening.retry()
+            threads.retry()
         },
+        loadMoreReplies = loadMoreReplies,
         viewer = viewer,
+        opening = opening,
         local = local,
         blocks = feed.localBlocks,
     )
@@ -137,7 +157,13 @@ fun rememberComments(subject: AtUri, viewer: Did, loadKey: Int, feed: FeedReposi
 
 /** [thread]'s replies: those it came with, then each page of more asked for. A new [loadKey] starts them again from [thread] as served. */
 @Composable
-private fun rememberReplies(subject: AtUri, thread: ThreadView, loadKey: Int, feed: FeedRepository): Paging<CommentView, Unit> =
+private fun rememberReplies(
+    subject: AtUri,
+    thread: ThreadView,
+    loadKey: Int,
+    feed: FeedRepository,
+    opening: CommentOpening,
+): Paging<CommentView, Unit> =
     rememberRetainedPaging(
         thread.uri,
         loadKey,
@@ -145,7 +171,7 @@ private fun rememberReplies(subject: AtUri, thread: ThreadView, loadKey: Int, fe
         initial = Outcome.Data(pageOf(thread.replies, thread.repliesCursor), Origin.Network),
     ) { cursor ->
         // Started from the replies the thread came with, it only ever asks for a page after them.
-        flow { if (cursor != null) emit(feed.repliesPage(subject, thread.uri, cursor)) }
+        flow { if (cursor != null) emit(feed.repliesPage(subject, thread.uri, cursor, opening.pageSize)) }
     }
 
 /**

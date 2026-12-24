@@ -96,6 +96,9 @@ import io.ktor.client.HttpClient
 import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -252,6 +255,10 @@ class ClubRepository(
     /** Whether this session predates clubs and must sign in again to join, accept, invite or create (spaces/client-protocol). */
     val needsSignIn: Boolean
         get() = !clients.hasClubScopes
+
+    /** The club invites, by URI, the athlete accepted or declined in this session, on any screen: none of them waits any more. */
+    val answeredInvites: StateFlow<Set<String>>
+        field = MutableStateFlow(emptySet())
 
     /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
     fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow { myClubs() }
@@ -482,7 +489,10 @@ class ClubRepository(
      */
     suspend fun acceptInvite(invite: ClubInvite): String {
         val status = requestJoin(invite.club.did, invite = invite.uri).status
-        if (status == RequestJoin.Status.ADMITTED || status == RequestJoin.Status.PENDING) marks.acceptInvite(invite.uri)
+        if (status == RequestJoin.Status.ADMITTED || status == RequestJoin.Status.PENDING) {
+            marks.acceptInvite(invite.uri)
+            answeredInvites.update { it + invite.uri }
+        }
         return status
     }
 
@@ -491,7 +501,10 @@ class ClubRepository(
      * delete a club's record from their inbox with the participation scope, so it stays there, unanswered, until it lapses or the club
      * revokes it.
      */
-    suspend fun declineInvite(invite: ClubInvite) = marks.declineInvite(invite.uri)
+    suspend fun declineInvite(invite: ClubInvite) {
+        marks.declineInvite(invite.uri)
+        answeredInvites.update { it + invite.uri }
+    }
 
     /** The signed-in athlete's own `org.atgrp.inbox`, writable by anyone and readable by them, made once (clubs/club-invites). */
     suspend fun ensureInbox(): SpaceUri = clients.spaces.createSpace(Nsid.ATGRP_INBOX, SELF, SpacePolicy.Member(publicWrite = true)).uri

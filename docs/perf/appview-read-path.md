@@ -819,6 +819,30 @@ boxed or not, is what gave the boxed columns above.
 - `feed.searchSegmentNames` (the race course picker) and `feed.searchSiteNames` match anywhere the same way and aren't changed. The local
   database has 12 sites, so theirs wasn't measured.
 
+## The Inbox (`notification.listNotifications`, `notification.getUnreadCount`)
+
+The count is asked for by every open app when it starts, on each return to it and every 5 minutes, and the list with each visit to the
+Inbox (graph/inbox-updates), so both were measured before they shipped. A reduced seed (10,000 athletes, 60,000 activities, 109,307
+comments), with two Inboxes made to be bad: `refused` has 50,000 mentions its policy refuses beside 18 it admits, and `unreadable` admits
+everyone and has 28,183 mentions, most on activities it may not see. PostgreSQL 17, `jit = off`, medians after a warm-up:
+
+| Read | Statements | p50 ms (refused / unreadable / average / popular) |
+|---|---:|---:|
+| `listNotifications` | 16 to 24 | 81 / 35 / 29 / 55 |
+| `listNotifications`, 100 at a time | 17 to 24 | 78 / 115 / 28 / 58 |
+| `getUnreadCount` since they last looked | 7 to 15 | 68 / 26 / 31 / 21 |
+| `getUnreadCount` of everything | 7 to 14 | 74 / 100 / 21 / 32 |
+
+- **Candidates first, and no more than 2,000 of them.** The first version joined every row to its comment, its three kinds of subject and
+  the rules, then took a page: the planner expects those rules to pass one row, so it joined 69,000 of them one by one, in 14 s. `Listing`
+  now takes the newest 300 rows the index entry alone doesn't rule out (the mention policy is judged on the writer kept in the row), judges
+  only those, and goes on to 2,000 only when a page is still short. Past that the page comes back short with a cursor.
+- **Planning cost four times what running did.** The judging statement names every rule for each kind of subject (261 subqueries): 115 ms to
+  plan and 5 to 30 to run, planned again on every request, which put a page at 160 to 380 ms. With its candidates bounded one plan suits
+  every athlete, so `genericPlanned` makes PostgreSQL keep it. The first five runs on each connection still plan.
+- **The number of statements doesn't grow with the page.** The two more are `SET LOCAL` and its reset, twice when 300 rows weren't enough.
+- **The backfill** (V140) of 130,000 comments took 5.1 s.
+
 ## Tools
 
 The `EXPLAIN` statements and plans are in the harness output, under `server/appview/build/loadtest/` by default. The rewrite

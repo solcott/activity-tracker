@@ -127,12 +127,14 @@ import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.LikeRecord
+import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
@@ -165,6 +167,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
+import io.github.solcott.activitytracker.lexicon.app.SeenRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
@@ -429,6 +432,14 @@ object Nsid {
     const val FEED_GET_ACTIVITY_STREAMS = GetActivityStreams.NSID
     const val MODERATION_GET_SUBJECT = GetSubject.NSID
     const val MODERATION_GET_ROLE = GetModerationRole.NSID
+
+    /**
+     * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): how far they have read their Inbox (graph/inbox-updates).
+     * Indexed from `self` only, through the space, never from the firehose.
+     */
+    const val NOTIFICATION_SEEN = SeenRecord.TYPE
+    const val NOTIFICATION_LIST_NOTIFICATIONS = ListNotifications.NSID
+    const val NOTIFICATION_GET_UNREAD_COUNT = GetUnreadCount.NSID
 
     /** Procedure: the segment importer stages candidate segments in the AppView. Not a record; only the configured importer may call it. */
     const val IMPORTER_PUT_SEGMENT_CANDIDATES = PutSegmentCandidates.NSID

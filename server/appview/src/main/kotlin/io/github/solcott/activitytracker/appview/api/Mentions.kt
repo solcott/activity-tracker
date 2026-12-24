@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
@@ -85,6 +86,17 @@ private fun soundFacets(text: WrittenText): List<RichTextFacet> {
         .filter { (index) -> (index.byteStart >= free).also { if (it) free = index.byteEnd } }
 }
 
+/**
+ * The accounts [text] mentions, each once, in its order, at most [CommentRecord.MAX_FACETS]: those a served facet could name
+ * ([servedMentions]), so nobody is told of a mention that no reader could see.
+ */
+internal fun mentionedIn(text: WrittenText): List<String> =
+    soundFacets(text)
+        .flatMap { it.features }
+        .mapNotNull { (it as? FacetFeature.Mention)?.did?.value }
+        .distinct()
+        .take(CommentRecord.MAX_FACETS)
+
 /** Whether a UTF-8 text may be cut at [offset]: inside it or at its end, and not within a character. */
 private fun ByteArray.splitsAt(offset: Int): Boolean =
     offset == size || (offset in indices && this[offset].toInt() and TOP_BITS != CONTINUATION)
@@ -136,21 +148,26 @@ internal class MentionRule(private val policies: Map<String, String>, private va
  * itself an organization (clubs/organization-accounts), so a declaration changes it without a reindex.
  */
 internal fun JdbcTransaction.mentionRule(writers: Collection<String>, accounts: Collection<String>): MentionRule {
-    val policies =
-        accounts
-            .inChunks { chunk ->
-                Actors.join(Organizations, JoinType.LEFT, Actors.did, Organizations.did)
-                    .select(Actors.did, Actors.mentionPolicy, Organizations.did)
-                    .where { Actors.did inList chunk }
-                    .map {
-                        val organization = it.getOrNull(Organizations.did) != null
-                        val default = if (organization) MentionPolicy.PUBLIC else MentionPolicy.MUTUALS
-                        it[Actors.did] to (it[Actors.mentionPolicy] ?: default)
-                    }
-            }
-            .toMap()
-    return MentionRule(policies, relationsBetween(writers, accounts))
+    return MentionRule(mentionPolicies(accounts), relationsBetween(writers, accounts))
 }
+
+/** Whom each of [accounts] admits mentions by, as [mentionRule] says; one we hold nothing of is absent. */
+private fun JdbcTransaction.mentionPolicies(accounts: Collection<String>): Map<String, String> =
+    accounts
+        .inChunks { chunk ->
+            Actors.join(Organizations, JoinType.LEFT, Actors.did, Organizations.did)
+                .select(Actors.did, Actors.mentionPolicy, Organizations.did)
+                .where { Actors.did inList chunk }
+                .map {
+                    val organization = it.getOrNull(Organizations.did) != null
+                    val default = if (organization) MentionPolicy.PUBLIC else MentionPolicy.MUTUALS
+                    it[Actors.did] to (it[Actors.mentionPolicy] ?: default)
+                }
+        }
+        .toMap()
+
+/** Whom [account] admits mentions by, as [mentionRule] says. */
+internal fun JdbcTransaction.mentionPolicyOf(account: String): String = mentionPolicies(listOf(account))[account] ?: MentionPolicy.MUTUALS
 
 /**
  * Those of [places] (paths, segments and sites) whose page opens for [viewer]: served to them ([Place.servedTo], [pathServed]) and not

@@ -11,6 +11,7 @@
     "app.activitytracker.graph",
     "app.activitytracker.importer",
     "app.activitytracker.moderation",
+    "app.activitytracker.notification",
     "app.activitytracker.place",
     "app.activitytracker.richtext",
     "app.activitytracker.space"
@@ -20,6 +21,32 @@
   ],
   "schemas": "io.github.solcott.activitytracker.lexicon.app.AppSchemas",
   "defs": {
+    "app.activitytracker.notification.listNotifications#item": {
+      "kotlin": "NotificationItem",
+      "fields": {
+        "reason": {
+          "constants": "NotificationReason",
+          "reason": "Its known values, which the Inbox's words are chosen by."
+        },
+        "subject": {
+          "union": "NotificationSubject",
+          "reason": "Named for the item it belongs to."
+        }
+      },
+      "reason": "Named for what it is: a client holds it apart from the query that serves it."
+    },
+    "app.activitytracker.notification.listNotifications#activitySubject": {
+      "kotlin": "NotificationSubject.Activity",
+      "reason": "A member of the item's subject union, nested in it."
+    },
+    "app.activitytracker.notification.listNotifications#postSubject": {
+      "kotlin": "NotificationSubject.Post",
+      "reason": "A member of the item's subject union, nested in it."
+    },
+    "app.activitytracker.notification.listNotifications#discussionSubject": {
+      "kotlin": "NotificationSubject.Discussion",
+      "reason": "A member of the item's subject union, nested in it."
+    },
     "app.activitytracker.richtext.facet#place": {
       "kotlin": "PlaceMention",
       "reason": "Named for what it is: the convention's FacetPlace says neither."

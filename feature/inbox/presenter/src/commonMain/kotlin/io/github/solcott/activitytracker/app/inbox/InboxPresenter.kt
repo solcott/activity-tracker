@@ -20,10 +20,11 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvites
-import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.inbox.InboxCount
+import io.github.solcott.activitytracker.data.inbox.InboxRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.invites.Incoming
 import io.github.solcott.activitytracker.data.profile.FollowRequests
@@ -52,7 +53,9 @@ private data class ClubInviteKey(val uri: String)
 /**
  * The Inbox (graph/people-inbox): the follow requests, the activity invites and the club invites, each loaded and retried on its own,
  * answered through the same writes their old pages used ([FollowRequestsRepository.approve] and `decline`,
- * [ActivityInvitesRepository.decline], [ClubRepository.acceptInvite] and `declineInvite`). Accepting a club invite opens the club.
+ * [ActivityInvitesRepository.decline], [ClubRepository.acceptInvite] and `declineInvite`). Accepting a club invite opens the club. Then the
+ * comments, replies and mentions that reached the athlete (graph/inbox-updates), seen once they have loaded here. The sections load through
+ * [InboxCount], so what the profile and You count is what this page lists.
  */
 @CircuitInject(InboxScreen::class, SessionScope::class)
 @Composable
@@ -63,7 +66,8 @@ fun InboxPresenter(
     invites: ActivityInvitesRepository,
     profiles: ProfileRepository,
     clubs: ClubRepository,
-    moderation: ClubModerationRepository,
+    count: InboxCount,
+    inbox: InboxRepository,
     auth: AuthRepository,
 ): InboxState {
     val requestsReload = rememberReload()
@@ -71,13 +75,14 @@ fun InboxPresenter(
     val clubInvitesReload = rememberReload()
     val clubReportsReload = rememberReload()
     // Retained, so coming back from a profile or an invite shows the Inbox at once; a retry reloads under it.
-    val loadedRequests = produceRetainedContentState<FollowRequests?>(null, requestsReload.key) { answers.followRequestsOutcome() }
-    val loadedInvites = produceRetainedContentState<Incoming?>(null, invitesReload.key) { invites.incomingOutcome() }
-    val loadedClubInvites = produceRetainedContentState<ClubInvites?>(null, clubInvitesReload.key) { clubs.inboxOutcome() }
+    val loadedRequests = produceRetainedContentState<FollowRequests?>(null, requestsReload.key) { count.followRequests() }
+    val loadedInvites = produceRetainedContentState<Incoming?>(null, invitesReload.key) { count.activityInvites() }
+    val loadedClubInvites = produceRetainedContentState<ClubInvites?>(null, clubInvitesReload.key) { count.clubInvites() }
     val clubReports =
         produceRetainedContentState(persistentListOf<ClubReportsWaiting>(), clubReportsReload.key) {
-            moderation.waitingOutcome().map { outcome -> outcome.mapData { it.toImmutableList() } }
+            count.clubReports().map { outcome -> outcome.mapData { it.toImmutableList() } }
         }
+    val comments = rememberInboxComments(count, inbox)
     val approves = rememberApprovesFollowers(profiles)
     // Answers given here, laid over every load for as long as the screen lives: the AppView lists a request as pending until it catches
     // up. The invites repository lays its own answers over each load.
@@ -105,6 +110,11 @@ fun InboxPresenter(
         clubInvites =
             loadedClubInvites.mapContent { InboxClubInvites(pendingClubInvites.toImmutableList(), declinedClubInvites.toImmutableList()) },
         clubReports = clubReports,
+        comments = comments.listed,
+        listsComments = comments.mayList,
+        new = comments.new,
+        moreNew = comments.moreNew,
+        commentsNeedSignIn = comments.needsSignIn,
         approvesFollowers = approves,
         // Without the decline scope every request and invite shows as pending; declining needs the athlete to sign in again.
         needsSignIn = loadedRequests.data?.needsSignIn == true || loadedInvites.data?.needsSignIn == true,
@@ -202,7 +212,20 @@ fun InboxPresenter(
                 navigator.goTo(ProfileScreen(event.did.value))
             }
 
+            is InboxEvent.OpenComment -> {
+                screenOf(event.item)?.let(navigator::goTo)
+            }
+
+            InboxEvent.LoadMoreComments -> {
+                comments.loadMore()
+            }
+
+            InboxEvent.RetryComments -> {
+                comments.retry()
+            }
+
             InboxEvent.Retry -> {
+                comments.refresh()
                 requestsReload.retry()
                 invitesReload.retry()
                 clubInvitesReload.retry()

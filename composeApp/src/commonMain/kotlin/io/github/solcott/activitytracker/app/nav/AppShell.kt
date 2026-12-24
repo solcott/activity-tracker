@@ -46,6 +46,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -62,6 +64,7 @@ import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.shell.ShellAddChoices
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
+import io.github.solcott.activitytracker.app.ui.InboxMark
 import io.github.solcott.activitytracker.app.ui.YouAvatar
 import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
@@ -88,6 +91,7 @@ import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.data.clubs.SidebarClub
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -106,7 +110,7 @@ import kotlinx.collections.immutable.persistentListOf
  * Add's choices ([ShellAddChoices]: Record where the device records ([canRecord]), Manual activity, Import a file) open on the current
  * tab's stack. While the shell offers Add it provides [LocalShellAdd], so the feed drops its own.
  *
- * You is the athlete's photo ([YouAvatar]), or the person icon with none.
+ * You is the athlete's photo ([YouAvatar]), or the person icon with none, marked while their Inbox holds something.
  *
  * Choosing a tab swaps in its back stack (saving the current one), so each tab keeps its place. Choosing the current tab again goes back to
  * its root.
@@ -119,6 +123,8 @@ fun AppShell(
     modifier: Modifier = Modifier,
     /** The athlete's profile photo, which You shows (ui/app-shell); null with none or until it's read. */
     avatarUrl: String? = null,
+    /** What the athlete's Inbox holds, which You is marked with (ui/app-shell). */
+    inbox: InboxCounts = InboxCounts(),
     /** The signed-in athlete's handle, which the web footer's About shows (ui/web-shell); null leaves it out. */
     handle: String? = null,
     /** Whether the device can record (a phone with GPS), which puts Record first among Add's choices. */
@@ -220,7 +226,13 @@ fun AppShell(
                             )
                         }
                         if (showBar) {
-                            ShellBar(current, select, avatarUrl, Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } })
+                            ShellBar(
+                                current,
+                                select,
+                                avatarUrl,
+                                inbox,
+                                Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } },
+                            )
                         }
                     }
                     ShellAddScrim(shellAdd)
@@ -237,7 +249,7 @@ fun AppShell(
             }
             NavigationStyle.Rail ->
                 Row(Modifier.fillMaxSize()) {
-                    ShellRail(current, select, avatarUrl) { ShellAddRailFab(addLabel, addItems, add = shellAdd) }
+                    ShellRail(current, select, avatarUrl, inbox) { ShellAddRailFab(addLabel, addItems, add = shellAdd) }
                     Box(Modifier.weight(1f)) {
                         CompositionLocalProvider(LocalShellAdd provides shellAdd) {
                             screens(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)))
@@ -249,7 +261,7 @@ fun AppShell(
                 Column(Modifier.fillMaxSize()) {
                     // Over the page, so its shadow falls on the content passing under it.
                     WebHeader(
-                        WebHeaderMode.SignedIn(current, select, navigator, shellAdd),
+                        WebHeaderMode.SignedIn(current, select, navigator, shellAdd, inbox),
                         chrome,
                         compact = compact,
                         Modifier.zIndex(1f),
@@ -277,6 +289,7 @@ fun AppShell(
                     select,
                     navigator,
                     avatarUrl,
+                    inbox,
                     clubs,
                     window,
                     desktopChrome,
@@ -319,6 +332,7 @@ private fun ShellBar(
     current: TopLevelDestination?,
     select: (TopLevelDestination) -> Unit,
     avatarUrl: String?,
+    inbox: InboxCounts,
     modifier: Modifier = Modifier,
 ) {
     val colors = shellColors()
@@ -340,8 +354,8 @@ private fun ShellBar(
             ShortNavigationBarItem(
                 selected = destination == current,
                 onClick = { select(destination) },
-                icon = { DestinationIcon(destination, current, avatarUrl, ring = colors.onDusk) },
-                label = { DestinationLabel(destination) },
+                icon = { DestinationIcon(destination, current, avatarUrl, inbox) },
+                label = { DestinationLabel(destination, inbox) },
                 colors = itemColors,
                 modifier = Modifier.handCursor(),
             )
@@ -358,6 +372,7 @@ private fun ShellRail(
     current: TopLevelDestination?,
     select: (TopLevelDestination) -> Unit,
     avatarUrl: String?,
+    inbox: InboxCounts,
     modifier: Modifier = Modifier,
     add: @Composable () -> Unit,
 ) {
@@ -382,8 +397,8 @@ private fun ShellRail(
             WideNavigationRailItem(
                 selected = destination == current,
                 onClick = { select(destination) },
-                icon = { DestinationIcon(destination, current, avatarUrl, ring = colors.onDusk) },
-                label = { DestinationLabel(destination) },
+                icon = { DestinationIcon(destination, current, avatarUrl, inbox) },
+                label = { DestinationLabel(destination, inbox) },
                 railExpanded = false,
                 colors = itemColors,
                 modifier = Modifier.handCursor(),
@@ -454,23 +469,26 @@ private fun addScreen(kind: ShellAddKind): Screen =
     }
 
 /**
- * [destination]'s icon in the rail or bar, filled while it is the [current] one; You is the athlete's photo, in a [ring] while selected
- * (white on the dusk bar and rail).
+ * [destination]'s icon in the rail or bar, filled while it is the [current] one; You is the athlete's photo, in a white ring while
+ * selected, marked while their [inbox] holds something.
  */
 @Composable
-private fun DestinationIcon(destination: TopLevelDestination, current: TopLevelDestination?, avatarUrl: String?, ring: Color) {
+private fun DestinationIcon(destination: TopLevelDestination, current: TopLevelDestination?, avatarUrl: String?, inbox: InboxCounts) {
     val selected = destination == current
     if (destination == TopLevelDestination.You) {
-        YouAvatar(avatarUrl, selected, ring = ring)
+        val white = shellColors().onDusk
+        YouAvatar(avatarUrl, selected, ring = white, mark = InboxMark(white, attachedDusk()).takeIf { inbox.shown != null })
     } else {
         PlatformIcon(destination.icon, null, filled = selected)
     }
 }
 
-/** [destination]'s name in the rail or bar. */
+/** [destination]'s name in the rail or bar; You's is read with what the [inbox] holds. */
 @Composable
-private fun DestinationLabel(destination: TopLevelDestination) {
-    Text(destination.title.string())
+private fun DestinationLabel(destination: TopLevelDestination, inbox: InboxCounts) {
+    val name = destination.title.string()
+    val spoken = destination.spoken(inbox).string()
+    Text(name, if (spoken == name) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken })
 }
 
 /** The room pages leave under their content on phones for Add: its 56dp and its 16dp margins (ui/app-shell). */

@@ -41,6 +41,9 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /** A club session that predates club moderation: it can't write the club's labels, so its holder signs in as the club again. */
 class ClubModerationScopeMissingException(val club: Did) : Exception("Sign in as $club again to moderate it")
@@ -70,6 +73,10 @@ class ClubModerationRepository(
     private val clubs: ClubRepository,
     private val clock: Clock,
 ) {
+    /** How many reports the athlete answered in this session: raised each time, so what counts the open ones reads them again. */
+    val answers: StateFlow<Int>
+        field = MutableStateFlow(0)
+
     /** Whether the athlete holds a session as [club], through which they review its reports. */
     suspend fun canReview(club: Did): Boolean = sessions.has(club)
 
@@ -137,6 +144,7 @@ class ClubModerationRepository(
         }
         val note = listOfNotNull(answer.name.lowercase(), rule?.let { "rule: $it" }).joinToString("; ")
         sessions.call(club) { it.procedure(UpdateSubject.method, UpdateSubject.Input(subject, status = ModStatus.RESOLVED, note = note)) }
+        answers.update { it + 1 }
     }
 
     /**

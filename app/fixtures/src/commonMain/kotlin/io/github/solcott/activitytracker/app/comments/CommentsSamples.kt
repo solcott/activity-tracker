@@ -82,7 +82,7 @@ object CommentsSamples {
     /**
      * What [all]'s content-loading states don't show: no comments yet, a comment Alice hid on her own ride, a reply in progress with sent
      * comments, a thread with more replies and one whose replies failed, a failed comments page and a failed send, a labeler configured, so
-     * others' comments offer Report, and the [mentions].
+     * others' comments offer Report, one opened at Bob's reply and one at a comment that's gone, and the [mentions].
      */
     val variants: Map<String, CommentsScreenState>
         get() {
@@ -170,6 +170,8 @@ object CommentsSamples {
                         base.copy(comments = comments.copy(draft = textFieldStateOf("Nice"), error = UiError(UiError.Kind.SignInAgain))),
                     ),
                 "reportable" to loaded(base, Reporting(available = true)),
+                "landing" to loaded(base.copy(comments = comments.copy(landOn = bobs.uri))),
+                "notThere" to loaded(base.copy(comments = comments.copy(notThere = true))),
             ) + mentions
         }
 

@@ -1,0 +1,94 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.notification.listNotifications",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "The comments the requesting athlete's Inbox lists (graph/inbox-updates), newest first: those that mention them on an activity or a post, those that answer a comment of theirs, and those on an activity or a post of theirs. Only what they may read now is listed, each comment once. Nothing says what was left out: a page may be short, or empty, with a cursor when it met many comments in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" },
+          "seenAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "How far the requesting device has shown them, when it knows. The later of this and the athlete's app.activitytracker.notification.seen decides isNew. Neither stored nor logged."
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["items", "seenAt"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "items": { "type": "array", "items": { "type": "ref", "ref": "#item" } },
+            "seenAt": {
+              "type": "string",
+              "format": "datetime",
+              "description": "What isNew was decided by: how far the athlete had read, or 30 days ago when they have seen nothing yet. A client holding a list open judges its later pages by the first page's, since those are asked for after the list was seen."
+            }
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "description": "A comment listed for the athlete.",
+      "required": ["reason", "comment", "subject", "at"],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "knownValues": ["mention", "reply", "comment"],
+          "description": "Why it is listed, the first that holds: it mentions the athlete, who admits its writer's mentions; it answers a comment of theirs; it is on an activity or a post of theirs. A client shows one it doesn't know as a comment."
+        },
+        "comment": { "type": "ref", "ref": "app.activitytracker.feed.defs#commentView" },
+        "subject": {
+          "type": "union",
+          "refs": ["#activitySubject", "#postSubject", "#discussionSubject"],
+          "description": "What the comment is on. Open: a client shows a kind it doesn't know without naming it."
+        },
+        "at": {
+          "type": "string",
+          "format": "datetime",
+          "description": "Its place in the list: when the AppView first held the comment, or when it was written if that is more than 7 days earlier. It doesn't change when the comment does."
+        },
+        "isNew": { "type": "boolean", "description": "True when the athlete hasn't seen it: it is later than what they've seen, or, having seen nothing yet, from the last 30 days." }
+      }
+    },
+    "activitySubject": {
+      "type": "object",
+      "description": "An activity, as far as a list row names it.",
+      "required": ["uri", "author", "sport"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "title": { "type": "string", "description": "Absent when the activity has none; a client then names it by its type." },
+        "sport": { "type": "string", "description": "app.activitytracker.feed.activity's sport." },
+        "subSport": { "type": "string", "description": "app.activitytracker.feed.activity's subSport." }
+      }
+    },
+    "postSubject": {
+      "type": "object",
+      "description": "A post, as far as a list row names it.",
+      "required": ["uri", "author"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" }
+      }
+    },
+    "discussionSubject": {
+      "type": "object",
+      "description": "A club discussion the athlete may read, as far as a list row names it.",
+      "required": ["uri", "club", "clubName"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.club.thread." },
+        "club": { "type": "string", "format": "did" },
+        "clubName": { "type": "string" },
+        "title": { "type": "string", "description": "Absent when the club took the thread down." }
+      }
+    }
+  }
+}

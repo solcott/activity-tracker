@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.Did
@@ -40,7 +41,7 @@ class ProfileTextNamesTest {
                 createdAt = Instant.parse("2025-03-01T00:00:00Z"),
             )
         val marks = DetailsVisibility(Visibility.FOLLOWERS, Visibility.MUTUALS, Visibility.SELF, Visibility.PUBLIC, Visibility.SELF)
-        val own = ProfileState(isSelf = true, activityInviteCount = 2, followRequestCount = 3)
+        val own = ProfileState(isSelf = true, inbox = InboxCounts(activityInvites = 2, followRequests = 3))
         val texts =
             listOf(
                 ProfileTexts.title(null),

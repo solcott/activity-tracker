@@ -207,6 +207,8 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
     private let rows: Bool
     /// A heading Kotlin chose over the item at an index (a mixed members tab's relation), starting a section of rows under it.
     private let heading: ((Int) -> (any AppText)?)?
+    /// Whether it shows a refresh's own progress or failure; false for a page that says them itself, with its other lists'.
+    private let showsRefresh: Bool
 
     /// The ids of the items on screen, which tell when the last one is.
     @State private var onScreen: Set<String> = []
@@ -214,12 +216,14 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
     init(
         _ state: KotlinPagedState, items: [Item], errorKind: UiError.Kind, id: @escaping (Item) -> String,
         retry: @escaping () -> Void, loadMore: @escaping () -> Void, rows: Bool = false,
-        heading: ((Int) -> (any AppText)?)? = nil, @ViewBuilder header: () -> Header, @ViewBuilder row: @escaping (Item) -> Row,
+        heading: ((Int) -> (any AppText)?)? = nil, showsRefresh: Bool = true,
+        @ViewBuilder header: () -> Header, @ViewBuilder row: @escaping (Item) -> Row,
         @ViewBuilder empty: () -> Empty
     ) {
         self.state = state
         self.rows = rows
         self.heading = heading
+        self.showsRefresh = showsRefresh
         self.items = items
         self.errorKind = errorKind
         self.id = id
@@ -233,7 +237,7 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
     var body: some View {
         let shown = PagedShown.Companion.shared.of(state: state, errorKind: errorKind)
         let wantsMore = state.canLoadMore && items.last.map(id).map(onScreen.contains) == true
-        if let above = shown.above {
+        if showsRefresh, let above = shown.above {
             PagedStatusRow(status: above, layout: .row, retry: retry)
         }
         ForEach(groups, id: \.first!.id) { group in

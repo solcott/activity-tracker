@@ -22,6 +22,7 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import com.slack.circuit.backstack.SaveableBackStack
@@ -104,6 +105,11 @@ fun App(
                     val held = sessionGraph.feedRepository.heldPhotos
                     HeldPhotoFetcher.Factory.session.value = held
                     onDispose { HeldPhotoFetcher.Factory.session.compareAndSet(held, null) }
+                }
+                // The Inbox is counted when the app comes back to the foreground and while it stays there (graph/inbox-updates).
+                LifecycleStartEffect(sessionGraph) {
+                    sessionGraph.sessionRunner.inForeground(true)
+                    onStopOrDispose { sessionGraph.sessionRunner.inForeground(false) }
                 }
                 val mode by sessionGraph.sessionRunner.mode.collectAsState()
                 val units by sessionGraph.unitsRepository.units.collectAsState()
@@ -218,6 +224,7 @@ private fun SessionContent(
     }
     backStackSync.Sync(backStack, navigator, did.value)
     val avatar by sessionGraph.sessionRunner.ownAvatar.collectAsState()
+    val inbox by sessionGraph.sessionRunner.inbox.collectAsState()
     val handoff = sessionGraph.shell.searchHandoff
     // Desktop's panel lists the athlete's clubs; nothing is read where no panel shows them (a count costs a request per club).
     val sidebarClubs = sessionGraph.shell.sidebarClubs
@@ -230,6 +237,7 @@ private fun SessionContent(
         navigator,
         viewerDid = did.value,
         avatarUrl = avatar,
+        inbox = inbox,
         handle = handle,
         canRecord = graph.locationTracker.isSupported,
         clubs = clubs,

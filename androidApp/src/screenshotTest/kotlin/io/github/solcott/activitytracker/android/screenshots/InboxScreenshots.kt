@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.inbox.InboxSamples
@@ -12,6 +13,14 @@ import io.github.solcott.activitytracker.app.inbox.InboxUi
 @PreviewScreenVariants
 @Composable
 private fun InboxLoaded() {
+    ScreenPreview { InboxUi(InboxSamples.all.loaded()) }
+}
+
+/** The whole page, down to Comments and mentions under the decisions (graph/inbox-updates). */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun InboxWhole() {
     ScreenPreview { InboxUi(InboxSamples.all.loaded()) }
 }
 
@@ -28,6 +37,14 @@ private fun InboxStates(@PreviewParameter(InboxStates::class) state: InboxState)
 @Composable
 private fun InboxVariants(@PreviewParameter(InboxVariantStates::class) state: InboxState) {
     ScreenPreview { InboxUi(state) }
+}
+
+/** Comments alone in large text, where a row's sentence wraps and its dot stays by the first line. */
+@PreviewTest
+@Preview(name = "large-text", widthDp = 400, heightDp = 960, fontScale = 2f, device = SCREENSHOT_DEVICE)
+@Composable
+private fun InboxCommentsLarge() {
+    ScreenPreview { InboxUi(InboxSamples.variants.getValue("onlyNew")) }
 }
 
 class InboxStates : OtherSamples<InboxState>(InboxSamples.all)

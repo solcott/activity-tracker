@@ -15,9 +15,8 @@ struct InviteListsTextTests {
     @Test func theInboxLeadsWithWhatsWaiting() throws {
         let state = try #require(Samples.inbox["loaded"])
         #expect(state.waiting == 7)  // 2 requests, 1 invite, 1 club invite, 3 club reports
-        #expect(read(InboxTexts.shared.waiting(count: state.waiting)) == "7 waiting")
+        #expect(read(state.lead.spoken) == "7 waiting, 2 new")
         #expect(read(InboxTexts.shared.title) == "Inbox")
-        #expect(read(InboxTexts.shared.subtitle) == "Requests and invites")
         #expect(state.showsRequests && state.showsInvites && state.showsClubInvites && state.showsDeclined)
         #expect(state.pendingRequests.elements(as: ProfileViewBasic.self).map { AppPackage.getShownName($0) } == ["Carol", "Fay"])
         let invite = try #require(state.pendingInvites.elements(as: InviteView.self).first)
@@ -31,10 +30,32 @@ struct InviteListsTextTests {
 
     @Test func nothingWaitingAndInvitesOnly() throws {
         let none = try #require(Samples.inboxVariants["nothingWaiting"])
-        #expect(read(InboxTexts.shared.waiting(count: none.waiting)) == "Nothing waiting")
+        #expect(read(none.lead.spoken) == "Nothing waiting")
         #expect(!none.showsRequests && !none.showsInvites && !none.showsDeclined)
         let invitesOnly = try #require(Samples.inboxVariants["invitesOnly"])
         #expect(!invitesOnly.showsRequests && invitesOnly.showsInvites)
+    }
+
+    @Test func whatWasSaidIsListedLastWithWhatIsNew() throws {
+        let state = try #require(Samples.inbox["loaded"])
+        #expect(state.listsComments)
+        let why = state.listedComments.map { read(InboxTexts.shared.why(item: $0)) }
+        #expect(why == ["Carol mentioned you", "Bob replied to you", "Carol commented", "Bob replied to you"])
+        #expect(state.listedComments.map { $0.isNew == true } == [true, true, false, false])
+        let first = try #require(state.listedComments.first)
+        #expect(InboxTexts.shared.opens(item: first))
+        let words = MentionedText.attributed(InboxTexts.shared.words(item: first), links: false)
+        #expect(words.runs.contains { $0.foregroundColor == .accentColor })
+        let onlyNew = try #require(Samples.inboxVariants["onlyNew"])
+        #expect(read(onlyNew.lead.spoken) == "100+ new")
+        let older = try #require(Samples.inboxVariants["olderSession"])
+        #expect(!older.listsComments && older.notice != nil)
+    }
+
+    @Test func aLongSectionFoldsToThree() {
+        #expect(InboxFold.shared.shown(count: 8, open: false) == 3 && InboxFold.shared.shown(count: 8, open: true) == 8)
+        #expect(InboxFold.shared.offersAll(count: 8, open: false) && !InboxFold.shared.offersAll(count: 3, open: false))
+        #expect(read(InboxTexts.shared.showAll(count: 8)) == "Show all 8")
     }
 
     @Test func aFailedSectionStillShowsAndTheOtherLoads() throws {

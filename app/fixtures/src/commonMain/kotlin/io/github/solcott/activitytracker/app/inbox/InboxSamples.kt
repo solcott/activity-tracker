@@ -6,24 +6,42 @@ import io.github.solcott.activitytracker.app.club.fakeClub
 import io.github.solcott.activitytracker.app.club.fakeClubInvite
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.People
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.fakeComment
+import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.invites.fakeInvite
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.CommentView
+import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationReason
+import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.PagedState
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 
 // The Inbox (graph/people-inbox): Alice, who approves followers, with two requests, one invite and one club invite waiting.
 
 private fun ProfileViewBasic.asRequester() = copy(viewer = ProfileViewerState(following = viewer?.following))
+
+/** How Carol names Alice. */
+private const val MENTION = "@Alice"
 
 object InboxSamples {
     /** Carol and Fay want to follow Alice; Dave's request she declined. */
@@ -59,23 +77,83 @@ object InboxSamples {
     val clubReports: ImmutableList<ClubReportsWaiting> =
         persistentListOf(ClubReportsWaiting(Did("did:plc:lonepeak"), 3, fakeClub(roles = listOf(ClubRole.MODERATOR, ClubRole.MEMBER))))
 
+    /** Alice's own ride, where Bob and Carol comment. */
+    private val ridgeLoop = Fixed.uri(Fixed.ALICE, Nsid.FEED_ACTIVITY, "3kridge")
+
+    private fun said(reason: String, comment: CommentView, on: NotificationSubject, isNew: Boolean = false) =
+        NotificationItem(reason, comment = comment, subject = on, at = comment.createdAt, isNew = true.takeIf { isNew })
+
+    /**
+     * What was said to Alice: Carol mentioned her on Dave's ride and Bob answered her on it, both new; Carol commented on her own ride
+     * yesterday, and Bob answered her in Lone Peak's discussion.
+     */
+    val comments: ImmutableList<NotificationItem> = run {
+        val daves =
+            NotificationSubject.Activity(
+                Fixed.uri(People.DAVE, Nsid.FEED_ACTIVITY, "3kdusk"),
+                author = fakeProfileBasic(People.DAVE),
+                sport = Sport.RIDE,
+                title = "Dusk loop",
+            )
+        val mine = NotificationSubject.Activity(ridgeLoop, author = fakeProfileBasic(Fixed.ALICE), sport = Sport.RIDE, title = "Ridge loop")
+        val discussion =
+            NotificationSubject.Discussion(
+                Fixed.uri(Fixed.CAROL, Nsid.CLUB_THREAD, "3ksaturday"),
+                club = Did("did:plc:lonepeak"),
+                clubName = "Lone Peak Riders",
+                title = "Saturday's route",
+            )
+        val text = "You should see the new berms up top, $MENTION. Bring the big tires, the last mile is still soft from the rain."
+        val start = text.indexOf(MENTION)
+        val facets = MentionText(text).withMention(start, start + MENTION.length, MENTION, target = Fixed.ALICE.value).facets()
+        persistentListOf(
+            said(
+                NotificationReason.MENTION,
+                fakeComment("3ki1", fakeProfileBasic(Fixed.CAROL), text, Fixed.NOW - 20.minutes).copy(facets = facets),
+                daves,
+                isNew = true,
+            ),
+            said(
+                NotificationReason.REPLY,
+                fakeComment("3ki2", fakeProfileBasic(Fixed.BOB), "Count me in.", Fixed.NOW - 2.hours),
+                daves,
+                isNew = true,
+            ),
+            said(NotificationReason.COMMENT, fakeComment("3ki3", fakeProfileBasic(Fixed.CAROL), "Brutal climb up the ridge."), mine),
+            said(NotificationReason.REPLY, fakeComment("3ki4", fakeProfileBasic(Fixed.BOB), "Eight works for me."), discussion),
+        )
+    }
+
+    /** How far Alice had read as the page opened. */
+    private val seenAt: Instant? = Fixed.NOW - 3.hours
+
+    private val noComments = PagedStates.end<NotificationItem, Instant?>(emptyList(), seenAt)
+
+    /** Eight people asking to follow Alice. */
+    private val manyRequests =
+        InboxRequests(pending = List(8) { fakeProfileBasic(Did("did:plc:asks$it"), "asks$it.test", "Rider ${it + 1}") }.toImmutableList())
+
     private val loaded =
         InboxState(
             ContentStates.loaded(requests),
             ContentStates.loaded(invites),
             ContentStates.loaded(clubInvites),
             ContentStates.loaded(clubReports),
+            comments = PagedStates.end(comments, seenAt),
+            new = 2,
             approvesFollowers = true,
             viewer = Fixed.ALICE,
         )
 
+    @Suppress("LongParameterList") // One per section, and whether the athlete approves followers.
     private fun sections(
         requests: ContentState<InboxRequests>,
         invites: ContentState<InboxInvites>,
         clubs: ContentState<InboxClubInvites>,
         approvesFollowers: Boolean = false,
         reports: ContentState<ImmutableList<ClubReportsWaiting>> = ContentStates.loaded(persistentListOf()),
-    ) = InboxState(requests, invites, clubs, reports, approvesFollowers = approvesFollowers)
+        comments: PagedState<NotificationItem, Instant?> = noComments,
+    ) = InboxState(requests, invites, clubs, reports, comments = comments, approvesFollowers = approvesFollowers)
 
     /** The content-loading states, both sections loading, failing and loading again together. */
     val all: Map<String, InboxState>
@@ -87,6 +165,7 @@ object InboxSamples {
                         ContentStates.loading(InboxInvites()),
                         ContentStates.loading(InboxClubInvites()),
                         reports = ContentStates.loading(persistentListOf()),
+                        comments = PagedStates.loading(),
                     ),
                 SampleKind.FAILED to
                     sections(
@@ -94,6 +173,7 @@ object InboxSamples {
                         ContentStates.failed(InboxInvites()),
                         ContentStates.failed(InboxClubInvites()),
                         reports = ContentStates.failed(persistentListOf()),
+                        comments = PagedStates.failed(),
                     ),
                 SampleKind.EMPTY to
                     sections(
@@ -109,6 +189,7 @@ object InboxSamples {
                         invites = ContentStates.refreshing(invites),
                         clubInvites = ContentStates.refreshing(clubInvites),
                         clubReports = ContentStates.refreshing(clubReports),
+                        comments = PagedStates.refreshing(comments, seenAt),
                     ),
                 SampleKind.REFRESH_FAILED to
                     loaded.copy(
@@ -116,13 +197,14 @@ object InboxSamples {
                         invites = ContentStates.refreshFailed(invites),
                         clubInvites = ContentStates.refreshFailed(clubInvites),
                         clubReports = ContentStates.refreshFailed(clubReports),
+                        comments = PagedStates.refreshFailed(comments, seenAt),
                     ),
             )
 
     /**
      * What [all] doesn't show: invites only, for an athlete who doesn't approve followers; nothing waiting with an open policy; the invites
-     * failing while the requests load; a session that must sign in again to decline; and Carol's approval being written with the last
-     * answer failed.
+     * failing while the requests load; a session that must sign in again to decline; Carol's approval being written with the last answer
+     * failed; only comments, more than are counted; a long section folded; the comments failing; and a session that may not list them.
      */
     val variants: Map<String, InboxState>
         get() =
@@ -133,6 +215,7 @@ object InboxSamples {
                         ContentStates.loaded(invites.copy(declined = persistentListOf())),
                         ContentStates.loaded(InboxClubInvites()),
                         ContentStates.loaded(persistentListOf()),
+                        comments = noComments,
                         viewer = Fixed.ALICE,
                     ),
                 "nothingWaiting" to
@@ -149,6 +232,19 @@ object InboxSamples {
                         answeringRequests = persistentSetOf(People.follower.did),
                         error = UiError(UiError.Kind.AnswerFollowRequest, DataError.Network),
                     ),
+                // Only what was said, on an account that approves no one: the lead says only what's new.
+                "onlyNew" to
+                    sections(
+                            ContentStates.loaded(InboxRequests()),
+                            ContentStates.loaded(InboxInvites()),
+                            ContentStates.loaded(InboxClubInvites()),
+                            comments = PagedStates.loadingMore(comments, seenAt),
+                        )
+                        .copy(new = 100, moreNew = true, viewer = Fixed.ALICE),
+                "folded" to loaded.copy(requests = ContentStates.loaded(manyRequests)),
+                "commentsFailed" to loaded.copy(comments = PagedStates.failed(), new = 0),
+                // Signed in before the Inbox listed comments: the rest as ever, and why there's no more once at the top.
+                "olderSession" to loaded.copy(comments = PagedStates.loading(), new = 0, listsComments = false, commentsNeedSignIn = true),
                 "clubReportsFailed" to loaded.copy(clubReports = ContentStates.failed(persistentListOf())),
                 "clubAnswerFailed" to loaded.copy(error = UiError(UiError.Kind.AnswerClubInvite, DataError.Network)),
             )

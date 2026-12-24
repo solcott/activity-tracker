@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
 import io.github.solcott.activitytracker.appview.db.ClubPrefsListed
 import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
+import io.github.solcott.activitytracker.appview.db.InboxSeen
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.SegmentPrefs
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
@@ -16,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.RKEY
+import io.github.solcott.activitytracker.lexicon.app.SeenRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.Column
@@ -45,7 +47,10 @@ internal class SelfPref(
         get() = listOf(AccountRows(did.table, did)) + childRows
 }
 
-/** The segment matching setting, the grouping choice, the leaderboard brackets and the club choices (feeds and stats). */
+/**
+ * The segment matching setting, the grouping choice, the leaderboard brackets, the club choices (feeds and stats) and how far the Inbox is
+ * read.
+ */
 internal val SELF_PREFS: List<SelfPref> =
     listOf(
         SelfPref(
@@ -100,6 +105,15 @@ internal val SELF_PREFS: List<SelfPref> =
                 upsertClubPrefs(AtJson.decodeFromJsonElement(ClubPrefsRecord.serializer(), json), author, uri)
             },
             delete = { deleteClubPrefs(it) },
+        ),
+        SelfPref(
+            Nsid.NOTIFICATION_SEEN,
+            SeenRecord.RKEY,
+            InboxSeen.did,
+            upsert = { json, author, uri, _, _ ->
+                upsertInboxSeen(AtJson.decodeFromJsonElement(SeenRecord.serializer(), json), author, uri)
+            },
+            delete = { author -> InboxSeen.deleteWhere { did eq author.value } },
         ),
     )
 

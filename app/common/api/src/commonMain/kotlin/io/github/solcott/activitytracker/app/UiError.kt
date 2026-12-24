@@ -120,6 +120,12 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadBlueskySuggestions,
         AnswerFollowRequest,
         LoadActivityInvites,
+
+        /** Every section of the Inbox at once (graph/people-inbox). */
+        LoadInbox,
+
+        /** The Inbox's comments, replies and mentions (graph/inbox-updates). */
+        LoadInboxComments,
         LoadClubs,
         LoadClub,
         LoadClubFeed,

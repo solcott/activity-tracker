@@ -25,6 +25,8 @@ kotlin {
             api(projects.coreDataGoals)
             // Imports saved in the background.
             api(projects.coreDataImportsave)
+            // The Inbox: what reached the athlete, how far they've read, and the session's one count.
+            api(projects.coreDataInbox)
             // Activity invites.
             api(projects.coreDataInvites)
             // What the athlete hid and reported.

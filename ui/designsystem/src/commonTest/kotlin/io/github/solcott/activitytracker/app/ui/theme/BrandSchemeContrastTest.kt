@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import io.github.solcott.activitytracker.app.ui.adaptive.ShellColors
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.Test
@@ -77,6 +78,22 @@ class BrandSchemeContrastTest {
     fun everyPairReadsInTheDarkScheme() {
         val failed = failures("BrandDark", BrandDark)
         assertTrue(failed.isEmpty(), failed.joinToString("\n"))
+    }
+
+    /**
+     * The dot that says You has something in the Inbox (ui/app-shell) reads on its ring, which is the bar's own ground: dusk, attached dusk
+     * and the web's sky.
+     */
+    @Test
+    fun theInboxDotReadsOnItsRing() {
+        val pairs =
+            listOf("light" to ShellColors.Light, "dark" to ShellColors.Dark).flatMap { (mode, colors) ->
+                listOf("$mode dusk" to (colors.onDusk to colors.dusk), "$mode attached dusk" to (colors.onDusk to colors.duskAttached))
+            } +
+                listOf("light" to WebChromeLight, "dark" to WebChromeDark).map { (mode, colors) ->
+                    "$mode sky" to (colors.onSky to colors.sky)
+                }
+        pairs.forEach { (name, pair) -> assertTrue(contrast(pair.first, pair.second) >= BOUNDARY, name) }
     }
 
     private companion object {

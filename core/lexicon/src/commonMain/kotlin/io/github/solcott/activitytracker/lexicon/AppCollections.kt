@@ -70,6 +70,7 @@ object AppCollections {
                 Nsid.GRAPH_FOLLOW_APPROVAL,
                 Nsid.GRAPH_FOLLOW_DECLINE,
                 Nsid.GRAPH_MUTE,
+                Nsid.NOTIFICATION_SEEN,
             )
             .sorted()
 }

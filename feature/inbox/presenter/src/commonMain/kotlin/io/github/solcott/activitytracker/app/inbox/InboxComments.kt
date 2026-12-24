@@ -1,0 +1,115 @@
+package io.github.solcott.activitytracker.app.inbox
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
+import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.club.ClubThreadScreen
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
+import io.github.solcott.activitytracker.data.inbox.InboxCount
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
+import io.github.solcott.activitytracker.data.inbox.InboxRepository
+import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
+import io.github.solcott.uistate.LoadStatus
+import io.github.solcott.uistate.PagedState
+import io.github.solcott.uistate.circuit.Paging
+import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import io.github.solcott.uistate.hasAnswer
+import io.github.solcott.uistate.updated
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.flow
+
+/** The Inbox's comments, replies and mentions, as the page shows them. */
+internal class InboxComments(
+    /** Each item new as it was when the page opened. */
+    val listed: PagedState<NotificationItem, Instant?>,
+    val new: Int,
+    val moreNew: Boolean,
+    val mayList: Boolean,
+    val needsSignIn: Boolean,
+    private val paging: Paging<NotificationItem, Instant?>,
+) {
+    fun loadMore() = paging.loadMore()
+
+    fun retry() = paging.retry()
+
+    fun refresh() = paging.refresh()
+}
+
+/** What the page opened with: how far the athlete had read, and how many were new. */
+private data class Opened(val seenAt: Instant, val counted: InboxCounts)
+
+/**
+ * The comments, replies and mentions (graph/inbox-updates), a page at a time. Once the list has loaded, everything up to its newest is
+ * seen, here and on the athlete's other devices. What was new as the page opened stays marked while they're on it, through opening one and
+ * coming back: later pages and refreshes are asked for after the list was seen, so each item is judged by how far the athlete had read
+ * before.
+ */
+@Composable
+internal fun rememberInboxComments(count: InboxCount, inbox: InboxRepository): InboxComments {
+    val paging =
+        rememberRetainedPaging(Unit, idOf = { item: NotificationItem -> item.comment.uri }) { cursor -> flow { emit(inbox.page(cursor)) } }
+    val mayList by inbox.mayList.collectAsState()
+    var opened by rememberRetained { mutableStateOf<Opened?>(null) }
+    var seenTo by rememberRetained { mutableStateOf<Instant?>(null) }
+    val loaded = paging.state
+    LaunchedEffect(loaded.items, loaded.refresh) {
+        if (!loaded.hasAnswer || loaded.refresh !is LoadStatus.Idle) return@LaunchedEffect
+        val readTo = loaded.meta ?: return@LaunchedEffect
+        // Before the count is told, which then holds nothing new.
+        if (opened == null) opened = Opened(readTo, count.counts.value)
+        val newest = loaded.items.maxOfOrNull { it.at }
+        // Coming back shows what was loaded before: something newer may have been counted since.
+        if (newest == null || seenTo.let { it != null && it >= newest }) return@LaunchedEffect
+        count.seen(loaded.items)
+        seenTo = newest
+    }
+    val readTo = opened?.seenAt ?: loaded.meta
+    val listed =
+        remember(loaded, readTo) {
+            if (readTo == null) loaded
+            else loaded.updated({ it.comment.uri }) { items -> items.map { it.copy(isNew = true.takeIf { _ -> it.at > readTo }) } }
+        }
+    val new = listed.newOnes(opened?.counted)
+    return InboxComments(
+        listed = listed,
+        new = new.count,
+        moreNew = new.more,
+        mayList = mayList,
+        needsSignIn = inbox.needsSignIn,
+        paging = paging,
+    )
+}
+
+private data class NewOnes(val count: Int, val more: Boolean)
+
+/**
+ * How many are new: those marked, or, while all it has loaded are and there's more to load, the count as the page opened ([counted]). There
+ * may be more than those once a refresh has brought more than that count knew of.
+ */
+private fun PagedState<NotificationItem, *>.newOnes(counted: InboxCounts?): NewOnes {
+    val marked = items.count { it.isNew == true }
+    val mayGoOn = counted != null && marked > 0 && marked == items.size && !endReached
+    return when {
+        !mayGoOn || counted.new == marked -> NewOnes(marked, more = mayGoOn && counted.moreNew)
+        counted.new > marked -> NewOnes(counted.new, counted.moreNew)
+        else -> NewOnes(marked, more = true)
+    }
+}
+
+/** Where [item]'s comment was written, opened at it; null for a place this app doesn't know. */
+internal fun screenOf(item: NotificationItem): Screen? {
+    val comment = item.comment.uri.value
+    return when (val on = item.subject) {
+        is NotificationSubject.Activity -> CommentsScreen(on.uri.value, comment = comment)
+        is NotificationSubject.Post -> CommentsScreen(on.uri.value, comment = comment)
+        is NotificationSubject.Discussion -> ClubThreadScreen(on.club.value, on.uri.value, comment = comment)
+        is NotificationSubject.Unknown -> null
+    }
+}

@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.placeMention
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.math.roundToInt
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
@@ -28,7 +29,7 @@ import org.jetbrains.exposed.v1.jdbc.update
  * What the mention tests share (feed/mentions, graph/mention-policy): athletes with profiles and policies, comments with facets, and
  * trails, segments and sites, all through the indexer. Alice writes; bob is mentioned; the ride is carol's.
  */
-open class MentionTestBase : SegmentTestBase() {
+open class MentionTestBase(clock: Clock = Clock.System) : SegmentTestBase(clock = clock) {
     protected val dave = "did:plc:dave"
     protected val erin = "did:plc:erin"
     protected val labeler = "did:plc:labeler"
@@ -77,7 +78,7 @@ open class MentionTestBase : SegmentTestBase() {
 
     /**
      * [author]'s comment [rkey] on [subject], dated [minute]: in their repo, or in their interactions space for [audience]. With [root], a
-     * reply to it.
+     * reply in its thread, to [parent].
      */
     @Suppress("LongParameterList") // The record's fields.
     protected fun comment(
@@ -89,6 +90,7 @@ open class MentionTestBase : SegmentTestBase() {
         audience: String? = null,
         root: AtUri? = null,
         minute: Int = 0,
+        parent: AtUri? = root,
     ): AtUri {
         val record =
             CommentRecord(
@@ -97,7 +99,10 @@ open class MentionTestBase : SegmentTestBase() {
                 createdAt = Instant.fromEpochMilliseconds(START + minute * 60_000L),
                 facets = facets,
                 audience = audience,
-                reply = root?.let { StrongRef(it, cid = Cid("bafyroot")) }?.let { ReplyRef(it, parent = it) },
+                reply =
+                    root?.let {
+                        ReplyRef(StrongRef(it, cid = Cid("bafyroot")), parent = StrongRef(checkNotNull(parent), cid = Cid("bafyparent")))
+                    },
             )
         val json = AtJson.encodeToString(CommentRecord.serializer(), record)
         if (audience == null) commit(author, Nsid.FEED_COMMENT, rkey, json)

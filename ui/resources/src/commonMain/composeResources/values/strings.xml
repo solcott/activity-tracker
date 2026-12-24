@@ -130,6 +130,8 @@
     <string name="detail_leave_copy_group">Leave group</string>
     <string name="error_load_follow_requests">Couldn't load follow requests</string>
     <string name="error_answer_follow_request">Couldn't answer the follow request</string>
+    <string name="error_load_inbox">Couldn't load your Inbox</string>
+    <string name="error_load_inbox_comments">Couldn't load comments and mentions</string>
     <string name="error_load_activity_invites">Couldn't load activity invites</string>
     <string name="error_load_clubs">Couldn't load your clubs</string>
     <string name="error_load_club">Couldn't load this club</string>
@@ -637,6 +639,8 @@
     <string name="nav_clubs">Clubs</string>
     <string name="nav_you">You</string>
     <string name="nav_menu">Menu</string>
+    <!-- You (or the web's menu, which holds it) while the Inbox holds something: its name, then how much, "100+" included. -->
+    <string name="nav_inbox_count">%1$s, %2$s in Inbox</string>
     <string name="web_footer_tagline">Your activities live in your own account, not ours. You choose who sees each part.</string>
     <string name="web_footer_explore">Explore</string>
     <string name="web_footer_about">About</string>
@@ -859,6 +863,7 @@
     <string name="account_feature_gear">Private gear, gear defaults and collections</string>
     <string name="account_feature_segments_and_groups">Segments, leaderboards and grouping</string>
     <string name="account_feature_goals">Goals that aren't public</string>
+    <string name="account_feature_inbox">What you've seen in your Inbox</string>
     <string name="account_feature_leaving">Leaving Activity Tracker</string>
     <string name="account_section_managed">Password and security</string>
     <string name="account_managed_by_server">Your password, two-factor sign-in, app passwords and handle, and deactivating or deleting your account, are managed by %1$s, the server hosting your account, not by Activity Tracker. You sign in on that server's own page, so Activity Tracker never sees your password.</string>
@@ -1467,7 +1472,6 @@
     <string name="people_ago">%1$s ago</string>
     <string name="follow_list_remove_account">Remove %1$s from your followers</string>
     <string name="inbox_title">Inbox</string>
-    <string name="inbox_subtitle">Requests and invites</string>
     <plurals name="inbox_waiting">
         <item quantity="one">%1$d waiting</item>
         <item quantity="other">%1$d waiting</item>
@@ -1476,6 +1480,28 @@
         <item quantity="one">waiting</item>
         <item quantity="other">waiting</item>
     </plurals>
+    <plurals name="inbox_new">
+        <item quantity="one">%1$s new</item>
+        <item quantity="other">%1$s new</item>
+    </plurals>
+    <plurals name="inbox_new_label">
+        <item quantity="one">new</item>
+        <item quantity="other">new</item>
+    </plurals>
+    <string name="inbox_more_than">%1$s+</string>
+    <string name="inbox_show_all">Show all %1$s</string>
+    <string name="inbox_comments">Comments and mentions</string>
+    <string name="inbox_comments_none">Comments on your activities, replies to you and mentions of you show here.</string>
+    <string name="inbox_mentioned">%1$s mentioned you</string>
+    <string name="inbox_replied">%1$s replied to you</string>
+    <string name="inbox_commented">%1$s commented</string>
+    <string name="inbox_on_yours">On your %1$s</string>
+    <string name="inbox_on_theirs">On %1$s's %2$s</string>
+    <string name="inbox_on_your_post">On your post</string>
+    <string name="inbox_on_their_post">On %1$s's post</string>
+    <string name="inbox_in_discussion">In %1$s, %2$s</string>
+    <string name="inbox_in_club">In a discussion of %1$s</string>
+    <string name="inbox_new_row">New. %1$s</string>
     <string name="inbox_nothing_waiting">Nothing waiting</string>
     <string name="inbox_follow_requests">Follow requests</string>
     <string name="inbox_activity_invites">Activity invites</string>
@@ -2521,6 +2547,8 @@
     <string name="comment_replying_to">Replying to %1$s</string>
     <string name="comment_cancel_reply">Cancel reply</string>
     <string name="comment_unavailable">Comment unavailable</string>
+    <!-- Over the comments of a page opened at one of them (from the Inbox or a link) that was deleted, hidden or never the viewer's to read. -->
+    <string name="comment_not_there">This comment isn't available.</string>
     <plurals name="view_more_replies">
         <item quantity="one">View %1$d more reply</item>
         <item quantity="other">View %1$d more replies</item>

@@ -309,6 +309,17 @@
         }
       }
     },
+    "account_feature_inbox" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you've seen in your Inbox"
+          }
+        }
+      }
+    },
     "account_feature_leaving" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10253,6 +10264,17 @@
         }
       }
     },
+    "comment_not_there" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This comment isn't available."
+          }
+        }
+      }
+    },
     "comment_reply" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18334,6 +18356,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load the imported activities"
+          }
+        }
+      }
+    },
+    "error_load_inbox" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load your Inbox"
+          }
+        }
+      }
+    },
+    "error_load_inbox_comments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load comments and mentions"
           }
         }
       }
@@ -29822,6 +29866,39 @@
         }
       }
     },
+    "inbox_commented" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ commented"
+          }
+        }
+      }
+    },
+    "inbox_comments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comments and mentions"
+          }
+        }
+      }
+    },
+    "inbox_comments_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comments on your activities, replies to you and mentions of you show here."
+          }
+        }
+      }
+    },
     "inbox_declined" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29844,6 +29921,127 @@
         }
       }
     },
+    "inbox_in_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a discussion of %1$@"
+          }
+        }
+      }
+    },
+    "inbox_in_discussion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "inbox_mentioned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ mentioned you"
+          }
+        }
+      }
+    },
+    "inbox_more_than" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@+"
+          }
+        }
+      }
+    },
+    "inbox_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ new"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ new"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_new_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "new"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "new"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_new_row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New. %1$@"
+          }
+        }
+      }
+    },
     "inbox_nothing_waiting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29855,13 +30053,68 @@
         }
       }
     },
-    "inbox_subtitle" : {
+    "inbox_on_their_post" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requests and invites"
+            "value" : "On %1$@'s post"
+          }
+        }
+      }
+    },
+    "inbox_on_theirs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %1$@'s %2$@"
+          }
+        }
+      }
+    },
+    "inbox_on_your_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your post"
+          }
+        }
+      }
+    },
+    "inbox_on_yours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your %1$@"
+          }
+        }
+      }
+    },
+    "inbox_replied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ replied to you"
+          }
+        }
+      }
+    },
+    "inbox_show_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all %1$@"
           }
         }
       }
@@ -34229,6 +34482,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Feed"
+          }
+        }
+      }
+    },
+    "nav_inbox_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ in Inbox"
           }
         }
       }

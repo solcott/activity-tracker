@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.host
 
 import io.github.solcott.activitytracker.app.SessionMode
 import io.github.solcott.activitytracker.data.activity.WeekSummary
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,6 +145,24 @@ class SessionRunnerTest {
         runCurrent()
         assertEquals(1, steps.workStarted)
     }
+
+    @Test
+    fun theInboxIsCountedOnlyWhileTheAppIsOpenAndKnowsWhetherItIsShown() = runTest {
+        start()
+        assertEquals(emptyList(), steps.inboxShown)
+
+        steps.leavingHere.value = false
+        runCurrent()
+        assertEquals(listOf(true), steps.inboxShown)
+
+        runner.inForeground(false)
+        runCurrent()
+        assertEquals(listOf(true, false), steps.inboxShown)
+
+        steps.leavingHere.value = true
+        runCurrent()
+        assertEquals(1, steps.inboxStopped)
+    }
 }
 
 private class FakeSteps : SessionSteps {
@@ -184,6 +203,18 @@ private class FakeSteps : SessionSteps {
     override suspend fun runAvatar() {
         avatarRuns++
         awaitCancellation()
+    }
+
+    override val inbox = MutableStateFlow(InboxCounts())
+    var inboxShown: List<Boolean> = emptyList()
+    var inboxStopped = 0
+
+    override suspend fun runInbox(foreground: Flow<Boolean>) {
+        try {
+            foreground.collect { inboxShown += it }
+        } finally {
+            inboxStopped++
+        }
     }
 
     override suspend fun checkStillHere() {

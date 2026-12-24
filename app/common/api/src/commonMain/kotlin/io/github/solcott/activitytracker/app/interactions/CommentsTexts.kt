@@ -282,6 +282,23 @@ object CommentsTexts {
         }
     }
 
+    /** Which listed thread holds [CommentsState.landOn], by its place in the list; null when none does. */
+    fun landingThread(state: CommentsState): Int? =
+        state.landOn?.let { uri ->
+            state.paging.items.indexOfFirst { t -> t.root?.uri == uri || t.replies.any { it.uri == uri } }.takeIf { it >= 0 }
+        }
+
+    /** The key in [rows] of the row to land on ([CommentsState.landOn]); null when there's none. */
+    fun landingKey(state: CommentsState): String? {
+        val thread = landingThread(state)?.let { state.paging.items[it] } ?: return null
+        val uri = state.landOn
+        return if (thread.root?.uri == uri) "${threadKey(thread.uri)}|root" else "${threadKey(thread.uri)}|r|${uri?.value}"
+    }
+
+    /** "This comment isn't available.", over the comments of a page opened at one that isn't there ([CommentsState.notThere]). */
+    val notThere: AppText
+        get() = AppText.named("comment_not_there")
+
     /** "View 3 more replies". */
     fun moreReplies(count: Int): AppText = AppText.count("view_more_replies", count)
 

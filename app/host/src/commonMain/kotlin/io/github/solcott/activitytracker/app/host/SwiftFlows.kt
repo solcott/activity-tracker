@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.nav.TopLevelDestination
 import io.github.solcott.activitytracker.app.record.RecordingPill
 import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.clubs.SidebarClub
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.FlowCollector
@@ -63,6 +64,9 @@ internal fun <T, R> mapState(source: () -> StateFlow<T>, transform: (T) -> R): S
 
 /** The athlete's profile photo at one moment, for `SessionHost.shownAvatar`: its URL, or null with none (or until it's read). */
 class ShownAvatar(val url: String?)
+
+/** What the athlete's Inbox holds at one moment, for `SessionHost.shownInbox`, which You is marked with. */
+class ShownInbox(val counts: InboxCounts)
 
 /** The recording in progress at one moment, for `SessionHost.shownRecording`: null while nothing records. */
 class ShownRecording(val recording: RecordingPill?)

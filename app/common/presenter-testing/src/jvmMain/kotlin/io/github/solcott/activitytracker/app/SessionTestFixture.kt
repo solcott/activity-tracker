@@ -58,6 +58,8 @@ import io.github.solcott.activitytracker.data.importsave.ImportSaveStore
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
 import io.github.solcott.activitytracker.data.importsave.KeepNothing
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
+import io.github.solcott.activitytracker.data.inbox.InboxCount
+import io.github.solcott.activitytracker.data.inbox.InboxRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
 import io.github.solcott.activitytracker.data.profile.AiPreferenceRepository
@@ -110,10 +112,13 @@ import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
+import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.InviteeView
+import io.github.solcott.activitytracker.lexicon.app.ListNotifications
+import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
 import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -133,6 +138,7 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
@@ -162,6 +168,47 @@ class SessionTestFixture {
 
     /** The accounts asking to follow Alice, as `getFollowRequests` lists them (graph/follow-requests), each `profileViewBasic` JSON. */
     var followRequestsServed: List<String> = emptyList()
+
+    /** The comments, replies and mentions that reached Alice, newest first, as `listNotifications` pages through them ([inboxPageSize]). */
+    var inboxServed: List<NotificationItem> = emptyList()
+    var inboxPageSize = 50
+
+    /** How far the AppView has Alice having read her Inbox; the later of this and what a request says decides what's new. */
+    var inboxSeen: Instant = Instant.fromEpochMilliseconds(0)
+
+    /** Alice's `notification.seen` record in her `self` space, as JSON; null for none. Saving one replaces it. */
+    var inboxSeenRecord: String? = null
+
+    /** Fail `listNotifications` and `getUnreadCount`, while set. */
+    var failInbox = false
+
+    /** The AppView methods the session's permission set was granted without: its PDS mints no service auth for them. */
+    val methodsNotGranted = mutableSetOf<String>()
+
+    /** `listNotifications`' answer to [request]: a page of [inboxServed], its cursor the place of the next. */
+    private fun inboxPage(request: HttpRequestData): String {
+        val seen = maxOf(inboxSeen, request.url.parameters["seenAt"]?.let(Instant::parse) ?: inboxSeen)
+        val from = request.url.parameters["cursor"]?.toInt() ?: 0
+        val items = inboxServed.drop(from).take(inboxPageSize).map { it.copy(isNew = true.takeIf { _ -> it.at > seen }) }
+        val next = (from + inboxPageSize).takeIf { it < inboxServed.size }
+        return AtJson.encodeToString(
+            ListNotifications.Output.serializer(),
+            ListNotifications.Output(items, seenAt = seen, cursor = next?.toString()),
+        )
+    }
+
+    /** `getUnreadCount`'s answer to [request], over the same items. */
+    private fun inboxUnread(request: HttpRequestData): String {
+        val seen = maxOf(inboxSeen, request.url.parameters["seenAt"]?.let(Instant::parse) ?: inboxSeen)
+        val new = inboxServed.count { it.at > seen }
+        val output =
+            GetUnreadCount.Output(
+                count = new.coerceAtMost(MOST_UNREAD),
+                more = true.takeIf { new > MOST_UNREAD },
+                any = true.takeIf { inboxServed.isNotEmpty() },
+            )
+        return AtJson.encodeToString(GetUnreadCount.Output.serializer(), output)
+    }
 
     /** The followers whose requests Alice declined, by DID, as `graph.followDecline` records in her `self` space. */
     val followDeclines = mutableSetOf<String>()
@@ -495,6 +542,9 @@ class SessionTestFixture {
                 val json = headersOf("Content-Type", "application/json")
                 gate?.await()
                 if (offline) throw IOException("Connection refused")
+                if (request.url.parameters["lxm"] in methodsNotGranted) {
+                    return@MockEngine respond("""{"error":"ScopeMissingError"}""", HttpStatusCode.Forbidden, json)
+                }
                 if (scopeMissing && "/xrpc/com.atproto.space" in request.url.encodedPath) {
                     return@MockEngine respond("""{"error":"ScopeMissingError"}""", HttpStatusCode.Forbidden, json)
                 }
@@ -711,6 +761,15 @@ class SessionTestFixture {
                                 headers = json,
                             )
                         }
+                        if (request.url.parameters["collection"] == Nsid.NOTIFICATION_SEEN) {
+                            val value =
+                                inboxSeenRecord
+                                    ?: return@MockEngine respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
+                            return@MockEngine respond(
+                                """{"uri":"at://$did/${Nsid.NOTIFICATION_SEEN}/self","cid":"bafyrec","value":$value}""",
+                                headers = json,
+                            )
+                        }
                         if (request.url.parameters["collection"] == Nsid.ACTOR_SHARE_PREFS) {
                             val value =
                                 sharePrefs ?: return@MockEngine respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
@@ -801,6 +860,7 @@ class SessionTestFixture {
                             if (collection == Nsid.ACTOR_LEADERBOARD_BRACKETS) leaderboardBrackets = record?.toString()
                             if (collection == Nsid.GEAR_AUTO_ASSIGN) gearAutoAssign = record?.toString()
                             if (collection == Nsid.ACTOR_CLUB_PREFS) clubPrefs = record?.toString()
+                            if (collection == Nsid.NOTIFICATION_SEEN) inboxSeenRecord = record?.toString()
                             if (collection == Nsid.FEED_ACTIVITY_DEVICES) {
                                 val rkey = input.getValue("rkey").jsonPrimitive.content
                                 if (record == null) activityDevices.remove(rkey) else activityDevices[rkey] = record
@@ -846,6 +906,16 @@ class SessionTestFixture {
                             respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                         } else {
                             respond("""{"requests":[${followRequestsServed.joinToString(",")}]}""", headers = json)
+                        }
+                    }
+
+                    "/xrpc/${Nsid.NOTIFICATION_LIST_NOTIFICATIONS}",
+                    "/xrpc/${Nsid.NOTIFICATION_GET_UNREAD_COUNT}" -> {
+                        if (failInbox) {
+                            respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                        } else {
+                            val lists = request.url.encodedPath.endsWith(Nsid.NOTIFICATION_LIST_NOTIFICATIONS)
+                            respond(if (lists) inboxPage(request) else inboxUnread(request), headers = json)
                         }
                     }
 
@@ -1159,6 +1229,10 @@ class SessionTestFixture {
         val blueskyDismissal: BlueskySuggestionsDismissal,
         /** Alice's AI preference (profile/ai-preference), over [aiPreferences], queued through the outbox. */
         val aiPreferences: AiPreferenceRepository,
+        /** The comments, replies and mentions that reached Alice (graph/inbox-updates), over [inboxServed]. */
+        val inbox: InboxRepository,
+        /** What waits in Alice's Inbox and what's new there; a test runs it ([InboxCount.run]) as the session does. */
+        val inboxCount: InboxCount,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1246,6 +1320,10 @@ class SessionTestFixture {
             )
         val marks = AccountMarks(db)
         val clubPrefs = ClubPrefsRepository(clients, Clock.System, zones.selfRecords)
+        val invites = ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger)
+        val followRequests = FollowRequestsRepository(clients, zones.writer, Clock.System)
+        val clubModeration = testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs)
+        val inbox = InboxRepository(db, clients, zones.inboxSeen)
         return Repos(
             activities,
             profiles,
@@ -1264,7 +1342,7 @@ class SessionTestFixture {
             GearRepository(clients, Clock.System, feed, gearCollections, zones.gearSaves(feed), Logger),
             zones.gearDefaults,
             gearCollections,
-            ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger),
+            invites,
             zones.devices,
             places,
             OutboxPacer(db, clients, activities, Clock.System, Logger),
@@ -1295,8 +1373,8 @@ class SessionTestFixture {
             clubs,
             clubPrefs,
             testClubEventRepository(session, http, sessions = clubSessions),
-            FollowRequestsRepository(clients, zones.writer, Clock.System),
-            testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs),
+            followRequests,
+            clubModeration,
             SharePrefsRepository(clients, Clock.System, zones.selfRecords, zones.formy),
             GoalRepository(clients, Clock.System, zones.goalSaves),
             testClubGoalRepository(session, http, sessions = clubSessions, clubs = clubs),
@@ -1317,11 +1395,16 @@ class SessionTestFixture {
             OnboardingCheck(db, clients, profiles, BlueskyProfileReader(clients)),
             BlueskySuggestionsDismissal(db, clients),
             AiPreferenceRepository(clients, zones.writer, zones.outbox, Clock.System),
+            inbox,
+            InboxCount(followRequests, invites, clubs, clubModeration, inbox, Logger),
         )
     }
 
     companion object {
         /** The club whose session [actAsClub] holds: the AppView's Lone Peak Runners. */
         val CLUB = Did("did:plc:lonepeak")
+
+        /** The most `getUnreadCount` says. */
+        private const val MOST_UNREAD = 100
     }
 }

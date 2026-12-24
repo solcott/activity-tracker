@@ -37,6 +37,20 @@ struct ShellSnapshotTests {
         assertAppSnapshot(of: DesignGallery.shellTabs(chosen: tab, sidebar: false), named: "phoneTabs-\(chosen)")
     }
 
+    /// You's badge while the Inbox holds something (ui/app-shell): a count, and one past what's counted.
+    @Test(arguments: [3, 100])
+    func phoneTabBarWithTheInboxsBadge(new: Int32) {
+        assertAppSnapshot(
+            of: DesignGallery.shellTabs(sidebar: false, inbox: DesignGallery.inbox(new: new, more: new == 100)),
+            named: "phoneTabs-inbox\(new)")
+    }
+
+    @Test func sidebarWithTheInboxsBadge() {
+        assertAppSnapshot(
+            of: DesignGallery.shellTabs(sidebar: true, clubs: [], inbox: DesignGallery.inbox(new: 3)), size: large,
+            named: "sidebar-inbox", pad: true)
+    }
+
     /// The iPad sidebar, drawn on the iPhone simulator with the pad idiom and regular size classes (`pad: true`). Its dark image
     /// shows the sidebar as an overlay (no Your clubs header) wherever dark is drawn: an artifact of faking the idiom on a phone,
     /// which the light image, drawn first, doesn't have. With the clubs, and beside Settings on a large iPad, the overlay also

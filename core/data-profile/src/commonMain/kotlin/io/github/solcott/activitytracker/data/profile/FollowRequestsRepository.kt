@@ -28,6 +28,9 @@ import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.pageOf
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * The signed-in athlete's answers to follow requests, while their `followPolicy` is approve. Approvals are public records in their repo,
@@ -40,6 +43,13 @@ import kotlinx.coroutines.flow.Flow
 class FollowRequestsRepository(private val clients: SessionClients, private val writer: OutboxWriter, private val clock: Clock) {
 
     private val tiers = clients.tiers
+
+    /**
+     * The requests the athlete approved or declined in this session, on any screen: none of them waits any more, though the AppView lists
+     * an approved one until it catches up.
+     */
+    val answered: StateFlow<Set<Did>>
+        field = MutableStateFlow(emptySet())
 
     /**
      * Everyone asking to follow the signed-in athlete, split into [FollowRequests.pending] and the ones they [FollowRequests.declined].
@@ -78,6 +88,7 @@ class FollowRequestsRepository(private val clients: SessionClients, private val 
         if (declined && clients.canWriteToSpaces(Nsid.GRAPH_FOLLOW_DECLINE)) {
             writer.delete(Nsid.GRAPH_FOLLOW_DECLINE, FollowDeclineRecord.rkey(did), clients.selfSpace)
         }
+        answered.update { it + did }
     }
 
     /**
@@ -94,11 +105,13 @@ class FollowRequestsRepository(private val clients: SessionClients, private val 
             FollowDeclineRecord(did, createdAt = clock.now()),
             space = clients.selfSpace,
         )
+        answered.update { it + did }
     }
 
     /** Removes [did] from the athlete's followers by deleting their approval, so their follow waits for approval again. */
     suspend fun removeFollower(did: Did) {
         writer.delete(Nsid.GRAPH_FOLLOW_APPROVAL, FollowApprovalRecord.rkey(did))
+        answered.update { it - did }
     }
 
     private companion object {

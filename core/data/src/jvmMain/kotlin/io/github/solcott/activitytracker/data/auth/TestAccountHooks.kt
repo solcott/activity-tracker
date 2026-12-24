@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.data.importsave.ImportSaveCleanup
 import io.github.solcott.activitytracker.data.importsave.ImportSavePendingWork
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
+import io.github.solcott.activitytracker.data.inbox.InboxCleanup
 import io.github.solcott.activitytracker.data.profile.RecentSearchesCleanup
 import io.github.solcott.activitytracker.data.segments.LiveSegmentsCleanup
 
@@ -32,6 +33,7 @@ fun testAccountCleanups(
         RecentSearchesCleanup(db),
         LiveSegmentsCleanup(db),
         AthleteWeekCleanup(db),
+        InboxCleanup(db),
     )
 
 /** Every domain's [PendingWorkCheck], as the session graph collects them. */

@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.amenities.AmenityRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -157,6 +158,10 @@ class ExploreThroughHostTest {
         override val ownAvatar = MutableStateFlow<String?>(null)
 
         override suspend fun runAvatar() = Unit
+
+        override val inbox = MutableStateFlow(InboxCounts())
+
+        override suspend fun runInbox(foreground: Flow<Boolean>) = Unit
 
         override suspend fun checkStillHere() = Unit
 

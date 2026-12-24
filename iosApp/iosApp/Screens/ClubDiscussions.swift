@@ -95,7 +95,7 @@ struct ClubThreadRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         if isNew {
-                            Circle().fill(Color.primary).frame(width: 6, height: 6)
+                            UnreadDot()
                         }
                         if thread.pin != nil {
                             Image(.pin).imageScale(.small).foregroundStyle(.secondary)

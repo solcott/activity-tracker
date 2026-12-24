@@ -269,6 +269,9 @@ typealias InboxScreen = InboxPackage.InboxScreen
 typealias InboxState = InboxPackage.InboxState
 typealias InboxEvent = InboxPackage.InboxEvent
 typealias InboxTexts = InboxPackage.InboxTexts
+typealias InboxFold = InboxPackage.InboxFold
+typealias InboxFigure = InboxPackage.InboxFigure
+typealias InboxCounts = ExportedKotlinPackages.io.github.solcott.activitytracker.data.inbox.InboxCounts
 
 // Clubs (clubs/club-page, clubs/club-search, clubs/club-invites, clubs/club-hosting): their screens and the views they show.
 typealias ClubPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.club
@@ -639,6 +642,7 @@ typealias PostView = LexiconAppPackage.PostView
 typealias RepostedPostView = LexiconAppPackage.RepostedPostView
 typealias ReasonRepost = LexiconAppPackage.ReasonRepost
 typealias CommentView = LexiconAppPackage.CommentView
+typealias NotificationItem = LexiconAppPackage.NotificationItem
 typealias PostCardContent = PostsPackage.PostCardContent
 typealias PostEvent = PostsPackage.PostEvent
 typealias QuoteFields = PostsPackage.QuoteFields

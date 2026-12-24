@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
@@ -78,16 +79,8 @@ data class ProfileState(
     val blockedOnBluesky: Boolean = false,
     /** The viewer mutes this athlete: their activities leave the viewer's timeline. */
     val muting: Boolean = false,
-    /** The athlete's own unanswered follow requests, when they approve followers; null otherwise or until loaded. */
-    val followRequestCount: Int? = null,
-    /** There are more requests than [followRequestCount] counts. */
-    val moreFollowRequests: Boolean = false,
-    /** The athlete's own pending invites to other athletes' activities (feed/activity-invites), less those they declined; 0 shows none. */
-    val activityInviteCount: Int = 0,
-    /** The athlete's own club invites waiting for an answer (clubs/club-invites), less those they declined; 0 shows none. */
-    val clubInviteCount: Int = 0,
-    /** The open reports in the clubs the athlete moderates (clubs/club-moderation), which wait in their Inbox too. */
-    val clubReportCount: Int = 0,
+    /** What waits in the athlete's own Inbox and what's new there, as the whole session counts it; nothing on anyone else's profile. */
+    val inbox: InboxCounts = InboxCounts(),
     /**
      * Who may see each of the athlete's details, read from their own tier spaces: only on their own profile, so the About card can mark the
      * non-public ones; null on anyone else's, and until (or unless) it's read.
@@ -150,15 +143,11 @@ data class ProfileState(
         get() = signedOut == null
 
     /**
-     * What waits in the athlete's own Inbox (graph/people-inbox): their undeclined follow requests and undeclined pending invites, and the
-     * open reports in the clubs they moderate.
+     * Whether the own profile shows its Inbox entry (graph/people-inbox): while something waits or is new, while anything was ever said to
+     * the athlete, or while they approve followers.
      */
-    val inboxCount: Int
-        get() = (followRequestCount ?: 0) + activityInviteCount + clubInviteCount + clubReportCount
-
-    /** Whether the own profile shows its Inbox entry: while something waits, or while the athlete approves followers. */
     val showsInbox: Boolean
-        get() = isSelf && (inboxCount > 0 || followRequestCount != null)
+        get() = isSelf && (inbox.total > 0 || inbox.anyListed || profile?.followPolicy == FollowPolicy.APPROVE)
 
     val profile: ProfileView?
         get() = content.data
@@ -498,7 +487,7 @@ sealed interface ProfileEvent {
 
     data object OpenFollowing : ProfileEvent
 
-    /** The athlete's own Inbox (graph/people-inbox): their follow requests and activity invites. */
+    /** The athlete's own Inbox (graph/people-inbox): what waits for an answer and what was said to them. */
     data object OpenInbox : ProfileEvent
 
     /** The bar's Find athletes, on the athlete's own profile. */

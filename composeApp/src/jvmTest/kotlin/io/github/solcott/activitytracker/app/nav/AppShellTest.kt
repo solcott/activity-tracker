@@ -36,11 +36,13 @@ import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.profile.ProfileSamples
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.ProfileUi
+import io.github.solcott.activitytracker.app.ui.INBOX_MARK_TAG
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.YOU_ICON_TAG
 import io.github.solcott.activitytracker.app.ui.YOU_PHOTO_TAG
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -55,6 +57,7 @@ class AppShellTest {
         platform: UiPlatform = UiPlatform.Android,
         width: Dp = 400.dp,
         avatarUrl: String? = null,
+        inbox: InboxCounts = InboxCounts(),
         canRecord: Boolean = true,
         imeVisible: Boolean = false,
         root: Screen = FeedScreen,
@@ -70,6 +73,7 @@ class AppShellTest {
                         navigator,
                         viewerDid = "did:plc:alice",
                         avatarUrl = avatarUrl,
+                        inbox = inbox,
                         canRecord = canRecord,
                         imeVisible = imeVisible,
                         content = page,
@@ -99,6 +103,44 @@ class AppShellTest {
     @Test fun aTabletsRailShowsTheAthletesPhoto() = you(UiPlatform.Android, 700.dp, avatarUrl = "https://pds.test/avatar.jpg")
 
     @Test fun desktopsSidebarShowsTheAthletesPhoto() = you(UiPlatform.Desktop, 1200.dp, avatarUrl = "https://pds.test/avatar.jpg")
+
+    private fun marked(platform: UiPlatform, width: Dp, chip: Boolean = false) = runComposeUiTest {
+        showShell(platform, width, inbox = InboxCounts(followRequests = 1, new = 3))
+        onNodeWithContentDescription("You, 4 in Inbox").assertExists()
+        if (chip) {
+            onNodeWithText("4", useUnmergedTree = true).assertExists()
+            onNodeWithTag(INBOX_MARK_TAG, useUnmergedTree = true).assertDoesNotExist()
+        } else {
+            onNodeWithTag(INBOX_MARK_TAG, useUnmergedTree = true).assertExists()
+            onNodeWithText("4", useUnmergedTree = true).assertDoesNotExist()
+        }
+    }
+
+    @Test fun aPhonesBarMarksYou() = marked(UiPlatform.Android, 400.dp)
+
+    @Test fun aTabletsRailMarksYou() = marked(UiPlatform.Android, 700.dp)
+
+    @Test fun theWebsHeaderMarksYou() = marked(UiPlatform.Web, 1200.dp)
+
+    @Test fun desktopsNarrowPanelMarksYou() = marked(UiPlatform.Desktop, 760.dp)
+
+    @Test fun desktopsWidePanelSaysHowMany() = marked(UiPlatform.Desktop, 1200.dp, chip = true)
+
+    @Test
+    fun aNarrowWebWindowMarksTheMenuYouIsIn() = runComposeUiTest {
+        showShell(UiPlatform.Web, 390.dp, inbox = InboxCounts(new = 100, moreNew = true))
+        onNodeWithTag(INBOX_MARK_TAG, useUnmergedTree = true).assertExists()
+        onNodeWithContentDescription("Menu, 100+ in Inbox").performClick()
+        onNodeWithText("You, 100+ in Inbox").assertExists()
+    }
+
+    @Test
+    fun anEmptyInboxMarksNothing() = runComposeUiTest {
+        // Something was said once, and all of it is seen.
+        showShell(inbox = InboxCounts(anyListed = true))
+        onNodeWithText("You").assertExists()
+        onNodeWithTag(INBOX_MARK_TAG, useUnmergedTree = true).assertDoesNotExist()
+    }
 
     @Test
     fun aPhonesBarListsTheFourDestinationsWithFeedSelected() = runComposeUiTest {

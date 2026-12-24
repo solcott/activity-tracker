@@ -124,6 +124,7 @@ object AccountTexts {
                 GrantFeature.Gear -> "account_feature_gear"
                 GrantFeature.SegmentsAndGroups -> "account_feature_segments_and_groups"
                 GrantFeature.Goals -> "account_feature_goals"
+                GrantFeature.Inbox -> "account_feature_inbox"
                 GrantFeature.Leaving -> "account_feature_leaving"
             }
 

@@ -2,12 +2,14 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -19,6 +21,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The card every request and invite is answered on (DESIGN.md "Inbox"; the Inbox's and Manage club's join requests): who asks ([lead], a
@@ -72,17 +76,38 @@ fun WaitingBanner(
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
+    WaitingBanner(persistentListOf(WaitingFigure(number, label)), spoken, modifier, action)
+}
+
+/** One count of a [WaitingBanner]: the [number] at title size, then its [label]; the label alone with no number. */
+@Immutable data class WaitingFigure(val number: String?, val label: String)
+
+/** A [WaitingBanner] of several [figures] ("3 waiting", "2 new"), side by side while they fit, read aloud as one phrase ([spoken]). */
+@Composable
+fun WaitingBanner(
+    figures: ImmutableList<WaitingFigure>,
+    spoken: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
     AppTintedRow(modifier = modifier, verticalAlignment = if (action != null) Alignment.CenterVertically else Alignment.Top) {
-        Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (number != null) {
-                Text(
-                    number,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.alignByBaseline(),
-                )
+        FlowRow(
+            Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            figures.forEach { figure ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    figure.number?.let { number ->
+                        Text(
+                            number,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
+                    Text(figure.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.alignByBaseline())
+                }
             }
-            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.alignByBaseline())
         }
         action?.invoke()
     }

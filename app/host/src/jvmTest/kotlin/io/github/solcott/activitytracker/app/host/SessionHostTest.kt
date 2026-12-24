@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.data.activity.WeekSummary
 import io.github.solcott.activitytracker.data.clubs.SidebarClub
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -668,6 +669,10 @@ internal class OpenSteps : SessionSteps {
     override val ownAvatar = MutableStateFlow<String?>(null)
 
     override suspend fun runAvatar() = Unit
+
+    override val inbox = MutableStateFlow(InboxCounts())
+
+    override suspend fun runInbox(foreground: Flow<Boolean>) = Unit
 
     override suspend fun checkStillHere() = Unit
 

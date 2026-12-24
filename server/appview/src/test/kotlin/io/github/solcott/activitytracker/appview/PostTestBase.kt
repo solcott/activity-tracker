@@ -4,7 +4,6 @@ import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.api.MediaUrls
 import io.github.solcott.activitytracker.appview.api.Views
-import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.Did
@@ -16,14 +15,12 @@ import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.posts
-import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.update
 
 /** Shared fixtures for post tests (feed/posts): an active segment, a regular who proposes a name, and sharing it at a tier. */
@@ -32,7 +29,6 @@ open class PostTestBase : SegmentTestBase() {
     protected val views = Views(db, AvatarUrls("https://appview.test"), MediaUrls("https://appview.test"))
     protected val seg = segmentUri("3ks", importer)
     protected val now = Clock.System.now()
-    private var effortIds = 0
 
     @AfterTest fun forgetLabelers() = run { LabelSources.trusted = emptyList() }
 
@@ -41,24 +37,7 @@ open class PostTestBase : SegmentTestBase() {
         runBlocking { db.tx { Segments.update({ Segments.uri eq seg }) { it[status] = SegmentStatus.ACTIVE } } }
     }
 
-    /** [days] efforts by [did] on distinct dates, so they're a regular after 5. */
-    protected fun efforts(did: String, days: Int) = runBlocking {
-        db.tx {
-            SegmentEfforts.batchInsert(0 until days) { i ->
-                this[SegmentEfforts.id] = "effort-${effortIds++}"
-                this[SegmentEfforts.segmentUri] = seg
-                this[SegmentEfforts.activityUri] = activityUri("3ke$i", did)
-                this[SegmentEfforts.trackUri] = trackUri("3ke$i", did)
-                this[SegmentEfforts.authorDid] = did
-                this[SegmentEfforts.sport] = "ride"
-                this[SegmentEfforts.eBike] = false
-                this[SegmentEfforts.startOffsetS] = i * 10L
-                this[SegmentEfforts.elapsedS] = 600
-                this[SegmentEfforts.visibility] = Visibility.SELF
-                this[SegmentEfforts.startedOn] = LocalDate.of(2026, 9, 1).plusDays(i.toLong()).toString()
-            }
-        }
-    }
+    protected fun efforts(did: String, days: Int) = efforts(did, days, seg)
 
     protected fun proposalUri(rkey: String = "3kp", did: String = alice) = "at://$did/${Nsid.FEED_SEGMENT_NAME_PROPOSAL}/$rkey"
 

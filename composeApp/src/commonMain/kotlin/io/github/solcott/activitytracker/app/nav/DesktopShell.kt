@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
+import io.github.solcott.activitytracker.app.ui.InboxMark
 import io.github.solcott.activitytracker.app.ui.YouAvatar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -78,6 +79,7 @@ import io.github.solcott.activitytracker.composeApp.resources.desktop_shortcut_t
 import io.github.solcott.activitytracker.composeApp.resources.desktop_show_sidebar
 import io.github.solcott.activitytracker.composeApp.resources.desktop_your_clubs
 import io.github.solcott.activitytracker.data.clubs.SidebarClub
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlinx.collections.immutable.ImmutableList
@@ -96,6 +98,7 @@ internal fun DesktopPanel(
     current: TopLevelDestination?,
     select: (TopLevelDestination) -> Unit,
     avatarUrl: String?,
+    inbox: InboxCounts,
     clubs: ImmutableList<SidebarClub>,
     openClub: (String) -> Unit,
     titleBarHeight: Dp,
@@ -122,20 +125,7 @@ internal fun DesktopPanel(
     ) {
         CompositionLocalProvider(LocalContentColor provides colors.onDusk) {
             TopLevelDestination.entries.forEach { destination ->
-                val name = destination.title.string()
-                PanelRow(name, destination == current, expanded, onClick = { select(destination) }) {
-                    if (destination == TopLevelDestination.You) {
-                        YouAvatar(avatarUrl, destination == current, ring = colors.onDusk, size = PANEL_ICON)
-                    } else {
-                        PlatformIcon(
-                            destination.icon,
-                            null,
-                            filled = destination == current,
-                            tint = if (destination == current) colors.onDusk else colors.barPast,
-                            size = PANEL_ICON,
-                        )
-                    }
-                }
+                DestinationRow(destination, destination == current, expanded, avatarUrl, inbox) { select(destination) }
             }
             if (clubs.isNotEmpty()) {
                 if (expanded) {
@@ -149,10 +139,16 @@ internal fun DesktopPanel(
                     HorizontalDivider(Modifier.width(32.dp).padding(vertical = 10.dp), color = colors.onDusk.copy(alpha = DIVIDER_ALPHA))
                 }
                 clubs.forEach { club ->
-                    val label =
-                        club.unread?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.desktop_club_unread, it, club.name, it) }
-                            ?: club.name
-                    PanelRow(club.name, selected = false, expanded, onClick = { openClub(club.did) }, label = label, badge = club.unread) {
+                    val unread = club.unread?.takeIf { it > 0 }
+                    val label = unread?.let { pluralStringResource(Res.plurals.desktop_club_unread, it, club.name, it) } ?: club.name
+                    PanelRow(
+                        club.name,
+                        selected = false,
+                        expanded,
+                        onClick = { openClub(club.did) },
+                        label = label,
+                        badge = unread?.toString(),
+                    ) {
                         ClubAvatar(club.did, club.name, club.avatar, PANEL_ICON)
                     }
                 }
@@ -161,9 +157,51 @@ internal fun DesktopPanel(
     }
 }
 
+/** One destination in the panel. You's count shows as a club's does in the named panel, and as the picture's own dot in the icon column. */
+@Suppress("LongParameterList") // The panel's state one row shows.
+@Composable
+private fun DestinationRow(
+    destination: TopLevelDestination,
+    selected: Boolean,
+    expanded: Boolean,
+    avatarUrl: String?,
+    inbox: InboxCounts,
+    onClick: () -> Unit,
+) {
+    val colors = shellColors()
+    val name = destination.title.string()
+    val isYou = destination == TopLevelDestination.You
+    PanelRow(
+        name,
+        selected,
+        expanded,
+        onClick = onClick,
+        label = destination.spoken(inbox).string(),
+        badge = inbox.shown.takeIf { isYou && expanded },
+    ) {
+        if (isYou) {
+            YouAvatar(
+                avatarUrl,
+                selected,
+                ring = colors.onDusk,
+                size = PANEL_ICON,
+                mark = InboxMark(colors.onDusk, colors.dusk).takeIf { !expanded && inbox.shown != null },
+            )
+        } else {
+            PlatformIcon(
+                destination.icon,
+                null,
+                filled = selected,
+                tint = if (selected) colors.onDusk else colors.barPast,
+                size = PANEL_ICON,
+            )
+        }
+    }
+}
+
 /**
- * A row of the panel, 32dp tall: [icon] then [name] and, for a club, its [badge] count when not zero; in the icon column, the icon alone
- * with [name] in a tooltip and a dot for the badge. Hovered rows lighten, and the selected one is the violet pill.
+ * A row of the panel, 32dp tall: [icon] then [name] and, for a club or You, its [badge] count; in the icon column, the icon alone with
+ * [name] in a tooltip and a dot for the badge. Hovered rows lighten, and the selected one is the violet pill.
  */
 @Suppress("LongParameterList") // A row's parts.
 @Composable
@@ -173,7 +211,7 @@ private fun PanelRow(
     expanded: Boolean,
     onClick: () -> Unit,
     label: String = name,
-    badge: Int? = null,
+    badge: String? = null,
     icon: @Composable () -> Unit,
 ) {
     val colors = shellColors()
@@ -208,7 +246,7 @@ private fun PanelRow(
         ) {
             Box {
                 icon()
-                if (!expanded && (badge ?: 0) > 0) {
+                if (!expanded && badge != null) {
                     Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(colors.barPast))
                 }
             }
@@ -221,20 +259,18 @@ private fun PanelRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                badge
-                    ?.takeIf { it > 0 }
-                    ?.let { count ->
-                        Text(
-                            count.toString(),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = colors.onDusk,
-                            // Neutral on dusk: violet is the selected destination's and Add's.
-                            modifier =
-                                Modifier.clip(CircleShape)
-                                    .background(colors.onDusk.copy(alpha = COUNT_ALPHA))
-                                    .padding(horizontal = 7.dp, vertical = 1.dp),
-                        )
-                    }
+                badge?.let { count ->
+                    Text(
+                        count,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.onDusk,
+                        // Neutral on dusk: violet is the selected destination's and Add's.
+                        modifier =
+                            Modifier.clip(CircleShape)
+                                .background(colors.onDusk.copy(alpha = COUNT_ALPHA))
+                                .padding(horizontal = 7.dp, vertical = 1.dp),
+                    )
+                }
             }
         }
     }

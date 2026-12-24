@@ -58,6 +58,9 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.goals.GoalRepository
+import io.github.solcott.activitytracker.data.inbox.InboxCount
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
+import io.github.solcott.activitytracker.data.inbox.InboxRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
@@ -113,6 +116,9 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.jsonObject
@@ -339,6 +345,12 @@ class ProfilePresenterTest {
     private lateinit var athleteWeek: AthleteWeek
     private var weekViews: List<ActivityView> = emptyList()
 
+    /** The session's Inbox count, which a test keeps read with [countInbox]. */
+    private lateinit var inboxCount: InboxCount
+
+    /** Reads the Inbox's counts as the open session does. */
+    private fun TestScope.countInbox() = backgroundScope.launch { inboxCount.run(flowOf(true)) }
+
     private suspend fun presenter(actor: String = "did:plc:bob"): @Composable () -> ProfileState {
         val session = signedInTestSession(http, did = alice, labelerDid = Did("did:plc:labeler"))
         val (db, _, clients) = session
@@ -363,6 +375,7 @@ class ProfilePresenterTest {
             object : ActivityViews by feed {
                 override suspend fun ownViewsStartedBetween(since: Instant, until: Instant) = weekViews
             }
+        inboxCount = InboxCount(requests, invites, clubs, clubModeration, InboxRepository(db, clients, zones.inboxSeen), Logger)
         athleteWeek = AthleteWeek(db, clients, ownViews, Clock.System, Logger)
         return {
             ProfilePresenter(
@@ -371,14 +384,12 @@ class ProfilePresenterTest {
                 profiles,
                 feed,
                 activities,
-                requests,
-                invites,
                 blocks,
                 reports,
                 names,
                 quotes,
                 clubs,
-                clubModeration,
+                inboxCount,
                 goals = GoalRepository(clients, Clock.System, zones.goalSaves),
                 routes = RouteRepository(clients, zones.writer, zones.outbox, Clock.System),
                 unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
@@ -971,12 +982,13 @@ class ProfilePresenterTest {
 
     @Test
     fun ownProfileCountsTheInboxAndOpensIt() = runTest {
-        presenterTestOf(presenter(actor = alice.value)) {
-            val loaded = awaitUntil { it.followRequestCount != null }
-            assertEquals(2, loaded.followRequestCount)
-            assertEquals(2, loaded.inboxCount, "the requests and no invites")
+        val shown = presenter(actor = alice.value)
+        countInbox()
+        presenterTestOf(shown) {
+            val loaded = awaitUntil { it.isSelf && it.inbox.followRequests == 2 }
+            assertEquals(2, loaded.inbox.total, "the requests and no invites")
             assertEquals(true, loaded.showsInbox)
-            assertEquals(false, loaded.moreFollowRequests)
+            assertEquals(false, loaded.inbox.more)
             loaded.eventSink(ProfileEvent.OpenInbox)
             assertEquals(InboxScreen, navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
@@ -1003,16 +1015,20 @@ class ProfilePresenterTest {
     @Test
     fun clubReportsCountInTheInboxOnTheAthletesOwnProfileOnly() = runTest {
         moderatesAClub = true
-        presenterTestOf(presenter(actor = alice.value)) {
-            val loaded = awaitUntil { it.followRequestCount != null && it.clubReportCount == 2 }
-            assertEquals(4, loaded.inboxCount, "the two requests and the club's two reports")
+        val shown = presenter(actor = alice.value)
+        countInbox()
+        presenterTestOf(shown) {
+            val loaded = awaitUntil { it.inbox.followRequests == 2 && it.inbox.clubReports == 2 }
+            assertEquals(4, loaded.inbox.total, "the two requests and the club's two reports")
             assertEquals(true, loaded.showsInbox)
             cancelAndIgnoreRemainingEvents()
         }
-        presenterTestOf(presenter()) {
+        val others = presenter()
+        countInbox()
+        presenterTestOf(others) {
             val other = awaitUntil { it.profile != null && !it.isSelf }
-            testScheduler.runCurrent()
-            assertEquals(0, mostRecentItemOr(other).clubReportCount, "never on someone else's profile")
+            inboxCount.counts.first { it.clubReports == 2 }
+            assertEquals(0, mostRecentItemOr(other).inbox.total, "never on someone else's profile")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1020,9 +1036,11 @@ class ProfilePresenterTest {
     @Test
     fun aClubInviteCountsInTheInbox() = runTest {
         clubInvite = true
-        presenterTestOf(presenter(actor = alice.value)) {
-            val loaded = awaitUntil { it.followRequestCount != null && it.inboxCount == 3 }
-            assertEquals(3, loaded.inboxCount, "the two requests and the club's invite")
+        val shown = presenter(actor = alice.value)
+        countInbox()
+        presenterTestOf(shown) {
+            val loaded = awaitUntil { it.inbox.followRequests == 2 && it.inbox.total == 3 }
+            assertEquals(1, loaded.inbox.clubInvites, "the two requests and the club's invite")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1041,7 +1059,7 @@ class ProfilePresenterTest {
     fun anotherAthletesProfileHasNoRequests() = runTest {
         presenterTestOf(presenter()) {
             val other = awaitUntil { it.profile != null }
-            assertNull(other.followRequestCount)
+            assertEquals(InboxCounts(), other.inbox)
             assertEquals(false, other.showsInbox)
             cancelAndIgnoreRemainingEvents()
         }
@@ -1129,7 +1147,7 @@ class ProfilePresenterTest {
         failRequests = true
         presenterTestOf(presenter(actor = alice.value)) {
             val loaded = awaitUntil { it.profile != null && it.activities.hasLoaded && !it.content.isLoading }
-            assertNull(loaded.followRequestCount)
+            assertEquals(0, loaded.inbox.followRequests)
             assertNull(loaded.error)
             assertNull(loaded.content.errorOrNull)
             cancelAndIgnoreRemainingEvents()

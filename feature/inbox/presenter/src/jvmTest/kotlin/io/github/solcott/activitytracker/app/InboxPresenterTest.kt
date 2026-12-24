@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -70,11 +71,24 @@ class InboxPresenterTest {
         return fixture.putRecords.count { it["\$type"]?.jsonPrimitive?.content == Nsid.GRAPH_FOLLOW_APPROVAL }
     }
 
+    @Composable
+    private fun Presented(): InboxState =
+        InboxPresenter(
+            navigator,
+            repos.followRequests,
+            repos.invites,
+            repos.profiles,
+            repos.clubs,
+            repos.inboxCount,
+            repos.inbox,
+            repos.auth,
+        )
+
     private suspend fun inbox(asClub: Boolean = false, block: suspend ReceiveTurbine<InboxState>.() -> Unit) {
         repos = fixture.repos()
         if (asClub) fixture.actAsClub()
         presenterTestOf({
-            InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.clubModeration, repos.auth)
+            Presented()
         }) {
             block()
         }
@@ -232,23 +246,13 @@ class InboxPresenterTest {
 
     @Test
     fun comingBackShowsTheInboxAtOnce() = runTest {
-        val repos = fixture.repos()
+        repos = fixture.repos()
         val registry = RetainedStateRegistry()
         var shown by mutableStateOf(true)
         presenterTestOf({
             withCompositionLocals(LocalRetainedStateRegistry provides registry) {
                 // A stand-in for the profile it opened while it's on the back stack.
-                if (shown)
-                    InboxPresenter(
-                        navigator,
-                        repos.followRequests,
-                        repos.invites,
-                        repos.profiles,
-                        repos.clubs,
-                        repos.clubModeration,
-                        repos.auth,
-                    )
-                else InboxState()
+                if (shown) Presented() else InboxState()
             }
         }) {
             awaitLoaded()

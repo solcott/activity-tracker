@@ -531,13 +531,22 @@
             SidebarClub(did: "did:plc:bonneville", name: "Bonneville Swim Club", avatar: nil, unread: nil),
         ]
 
+        /// What an Inbox with `new` unseen comments holds, `more` than were counted.
+        static func inbox(new: Int32 = 0, more: Bool = false) -> InboxCounts {
+            InboxCounts(
+                followRequests: 0, moreFollowRequests: false, activityInvites: 0, clubInvites: 0, clubReports: 0, new: new, moreNew: more,
+                anyListed: new > 0)
+        }
+
         /// The shell's tabs (ui/ios-native-shell) around stand-in pages: on an iPhone the tab bar with Search apart and You as the photo;
         /// with `sidebar`, the iPad's sidebar with Add activity and Your clubs. The accessory needs iOS 26.1, above the references' OS, so
         /// it's drawn on its own (`weekPill`, `recordingPill`).
-        static func shellTabs(chosen: TopLevelDestination = .Feed, sidebar: Bool, clubs: [SidebarClub] = sidebarClubs) -> some View {
+        static func shellTabs(
+            chosen: TopLevelDestination = .Feed, sidebar: Bool, clubs: [SidebarClub] = sidebarClubs, inbox: InboxCounts = inbox()
+        ) -> some View {
             ShellTabs(
                 destinations: [.Feed, .Explore, .Clubs, .You], chosen: chosen, photo: YouTabImages(samplePhoto, scale: 3), sidebar: sidebar,
-                clubs: clubs,
+                clubs: clubs, inbox: inbox,
                 accessory: FeedAccessory(
                     week: Samples.yourWeek["full"], recording: nil, add: { _ in }, openRecording: {}, pause: {}, resume: {}),
                 choose: { _ in }, add: { _ in }
@@ -554,7 +563,7 @@
         static func settingsBesideSidebar() -> some View {
             ShellTabs(
                 destinations: [.Feed, .Explore, .Clubs, .You], chosen: .You, photo: YouTabImages(samplePhoto, scale: 3), sidebar: true,
-                clubs: sidebarClubs,
+                clubs: sidebarClubs, inbox: inbox(),
                 accessory: FeedAccessory(week: nil, recording: nil, add: { _ in }, openRecording: {}, pause: {}, resume: {}),
                 choose: { _ in }, add: { _ in }
             ) { destination in

@@ -44,7 +44,6 @@ import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
-import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
 import io.github.solcott.activitytracker.data.clubs.RaceOptInRepository
@@ -56,10 +55,10 @@ import io.github.solcott.activitytracker.data.feedstate.withLikeOverrides
 import io.github.solcott.activitytracker.data.feedstate.withQuoteOverrides
 import io.github.solcott.activitytracker.data.feedstate.withRepostOverrides
 import io.github.solcott.activitytracker.data.goals.GoalRepository
-import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
+import io.github.solcott.activitytracker.data.inbox.InboxCount
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
-import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.sites.RouteRepository
@@ -69,7 +68,6 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
-import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
@@ -95,14 +93,12 @@ fun ProfilePresenter(
     profiles: ProfileRepository,
     feed: FeedRepository,
     activities: ActivityRepository,
-    followRequests: FollowRequestsRepository,
-    invites: ActivityInvitesRepository,
     blocks: BlockRepository,
     reports: ReportRepository,
     names: SegmentNames,
     quotes: QuotePosts,
     clubs: ClubRepository,
-    clubModeration: ClubModerationRepository,
+    inboxCount: InboxCount,
     goals: GoalRepository,
     routes: RouteRepository,
     unitsRepository: UnitsRepository,
@@ -204,25 +200,8 @@ fun ProfilePresenter(
         }
     val quoting = rememberQuoting(quotes) { error = it }
     val postEvents = rememberPostEventSink(navigator, names, activities, reporting, quoting) { error = it }
-    val approves = isSelf && profile?.followPolicy == FollowPolicy.APPROVE
-    // Counted afresh each time the athlete's own profile shows, so answering requests and coming back updates it.
-    // A failed read clears it rather than showing a count that may be stale.
-    val requests =
-        rememberRetainedExtra(enabled = approves, clearOnFailure = true) {
-            runSuspendCatching { followRequests.followRequests() }.getOrNull()
-        }
-    // Counted afresh too, so answering invites and coming back updates it.
-    val inviteCount =
-        rememberRetainedExtra(enabled = isSelf, clearOnFailure = true) {
-            runSuspendCatching { invites.incoming().pending.size }.getOrNull()
-        } ?: 0
-    val clubInviteCount =
-        rememberRetainedExtra(enabled = isSelf, clearOnFailure = true) { runSuspendCatching { clubs.inbox().pending.size }.getOrNull() }
-            ?: 0
-    val clubReportCount =
-        rememberRetainedExtra(enabled = isSelf, clearOnFailure = true) {
-            runSuspendCatching { clubModeration.waiting().sumOf { it.open } }.getOrNull()
-        } ?: 0
+    // Counted for the whole session, so the entry, the Inbox and the mark on You say the same (graph/people-inbox).
+    val inbox by inboxCount.counts.collectAsState()
     // Who may see each of the athlete's own details, for the About card's marks: read from their tier spaces, only on their own profile,
     // and afresh each time it shows, so coming back from edit profile shows what was saved. Kept while it reloads, so marks don't flicker;
     // a session without the spaces' grant, or a failed read, leaves the details unmarked.
@@ -274,11 +253,7 @@ fun ProfilePresenter(
         blocking = profile.blockedBy(isSelf),
         blockedOnBluesky = profile.blockedOnBluesky(isSelf),
         muting = profile.mutedBy(isSelf),
-        followRequestCount = requests?.pending?.size,
-        moreFollowRequests = requests?.truncated == true,
-        activityInviteCount = inviteCount,
-        clubInviteCount = clubInviteCount,
-        clubReportCount = clubReportCount,
+        inbox = if (isSelf) inbox else InboxCounts(),
         ownVisibility = ownVisibility.takeIf { isSelf },
         week = week.takeIf { isSelf },
         error = error,
