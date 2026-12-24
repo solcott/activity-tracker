@@ -2,12 +2,15 @@ package io.github.solcott.activitytracker.app.browse
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.slack.circuit.retained.rememberRetained
@@ -269,13 +272,32 @@ fun MapBrowse.areaRequest(searching: Boolean): MapViewport? = viewport?.takeIf {
 /** The box a name search in [MapBrowse.scope] covers: the map's in This area when it's close enough to search, else everywhere (null). */
 fun MapBrowse.nameBox(viewport: MapViewport?): MapViewport? = viewport?.takeIf { scope == NameScope.ThisArea && !it.tooWide }
 
+/** What a [MapBrowse] starts with when the app itself starts over, as Android does it when a phone turns: the scope and the chosen item. */
+private data class KeptChoices(val scope: NameScope = NameScope.ThisArea, val selected: AtUri? = null) {
+    companion object {
+        val Saver =
+            listSaver<KeptChoices, String>(
+                save = { listOfNotNull(it.scope.name, it.selected?.value) },
+                restore = { kept -> KeptChoices(NameScope.valueOf(kept.first()), kept.getOrNull(1)?.let(::AtUri)) },
+            )
+    }
+}
+
 /**
  * A browse screen's [MapBrowse], retained: it opens where the athlete is, else at [fallback] (where their latest activity with a map
  * started), else nowhere, and recentres on the athlete when asked.
  */
 @Composable
 fun rememberMapBrowse(locator: PlaceLocator, fallback: suspend () -> GeoPoint?): MapBrowse {
-    val browse = rememberRetained { MapBrowse(locator.permission()) }
+    var kept by rememberSaveable(stateSaver = KeptChoices.Saver) { mutableStateOf(KeptChoices()) }
+    val browse = rememberRetained {
+        MapBrowse(locator.permission()).apply {
+            scope = kept.scope
+            selected = kept.selected
+        }
+    }
+    val choices = KeptChoices(browse.scope, browse.selected)
+    SideEffect(choices) { kept = choices }
     val latestFallback by rememberUpdatedState(fallback)
     LaunchedEffect(browse.permission) { browse.locate(locator) { latestFallback() } }
     LaunchedEffect(browse.recenterRequests) { browse.recenter(locator) }

@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
@@ -22,8 +24,10 @@ import io.github.solcott.activitytracker.app.browse.retry
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.segment.BrowseFilter
 import io.github.solcott.activitytracker.app.segment.BrowseRow
+import io.github.solcott.activitytracker.app.segment.BrowseSport
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.segment.SnowKind
 import io.github.solcott.activitytracker.app.segment.SurfaceClass
 import io.github.solcott.activitytracker.app.segment.withVerdict
 import io.github.solcott.activitytracker.app.site.SiteScreen
@@ -60,8 +64,9 @@ fun ExplorePresenter(
     val searching = trimmed.isNotEmpty()
     // Where to open, once: the athlete's location, else where their latest activity with a map started, else nowhere.
     val browse = rememberMapBrowse(locator) { feed.latestOwnStart() }
-    var kind by rememberRetained { mutableStateOf<ExploreKind?>(null) }
-    var filter by rememberRetained { mutableStateOf(BrowseFilter()) }
+    // As the query is: turning an Android phone keeps them.
+    var kind by rememberSaveable { mutableStateOf<ExploreKind?>(null) }
+    var filter by rememberSaveable(stateSaver = BrowseFilterSaver) { mutableStateOf(BrowseFilter()) }
     // The sport and surface are Trails & roads' alone: under any other kind they narrow nothing, and wait for the athlete to come back.
     val narrowing = if (kind == ExploreKind.TRAILS) filter else BrowseFilter()
     val groups = narrowing.groups
@@ -157,6 +162,14 @@ private fun rememberChosen(browse: MapBrowse, shown: ImmutableList<ExplorePlace>
     SideEffect(chosen) { kept = chosen }
     return chosen
 }
+
+private val BrowseFilterSaver =
+    listSaver<BrowseFilter, String?>(
+        save = { listOf(it.sport?.name, it.snow?.name, it.surface?.name) },
+        restore = { (sport, snow, surface) ->
+            BrowseFilter(sport?.let(BrowseSport::valueOf), snow?.let(SnowKind::valueOf), surface?.let(SurfaceClass::valueOf))
+        },
+    )
 
 /** This area with only the places [surface] lets through, each whitewater section's flow judged as of [now]. */
 private fun ExploreArea.shownFor(surface: SurfaceClass?, now: Instant): ExploreArea =

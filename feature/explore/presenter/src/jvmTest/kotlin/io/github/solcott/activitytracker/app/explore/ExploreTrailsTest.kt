@@ -1,6 +1,16 @@
 package io.github.solcott.activitytracker.app.explore
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withCompositionLocals
 import co.touchlab.kermit.Logger
+import com.slack.circuit.retained.LocalRetainedStateRegistry
+import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.MapBounds
@@ -264,6 +274,7 @@ class ExploreTrailsTest {
         tracker: LocationTracker = FakeLocationTracker(listOf(sample())),
         locator: PlaceLocator = TrackerPlaceLocator(tracker),
         clock: Clock = Clock.System,
+        around: @Composable (@Composable () -> ExploreState) -> ExploreState = { it() },
         block: suspend CircuitReceiveTurbine<ExploreState>.() -> Unit,
     ) {
         val (db, _, clients) = signedInTestSession(http, did = alice)
@@ -271,7 +282,8 @@ class ExploreTrailsTest {
         val sites = SiteRepository(clients)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         val units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Metric)
-        presenterTestOf({ ExplorePresenter(navigator, segments, sites, feed, locator, units, AmenityRepository(clients), clock) }) {
+        val places = AmenityRepository(clients)
+        presenterTestOf({ around { ExplorePresenter(navigator, segments, sites, feed, locator, units, places, clock) } }) {
             // Trails & roads alone, whose chips offer the sport and the surface.
             awaitItem().eventSink(ExploreEvent.KindChanged(ExploreKind.TRAILS))
             block()
@@ -690,6 +702,51 @@ class ExploreTrailsTest {
             val selected = awaitUntil { it.browse.selected == loop.uri }
             selected.eventSink(selected.tapRowEvent(trail))
             assertEquals(PathScreen(loop.uri.value), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Turning an Android phone starts the app's session again, with only what was saved. */
+    @Test
+    fun turningThePhoneKeepsTheChipsAndTheChosenPlace() = runTest {
+        var saveable by mutableStateOf(SaveableStateRegistry(null) { true })
+        var shown by mutableStateOf(true)
+        var last: ExploreState? = null
+        test(
+            around = { presenter ->
+                if (shown) {
+                    withCompositionLocals(
+                        LocalRetainedStateRegistry provides remember { RetainedStateRegistry() },
+                        LocalSaveableStateRegistry provides saveable,
+                    ) {
+                        presenter().also { last = it }
+                    }
+                } else {
+                    // While the activity is gone.
+                    checkNotNull(last).copy(chosen = null, kind = null)
+                }
+            },
+        ) {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            val loaded = awaitUntil { it.areaLoaded }
+            loaded.browse.eventSink(MapBrowseEvent.ScopeChanged(NameScope.Everywhere))
+            loaded.eventSink(ExploreEvent.SportChanged(BrowseSport.RUN))
+            val narrowed = awaitUntil { it.areaLoaded && it.filter.sport == BrowseSport.RUN && it.rows.isNotEmpty() }
+            narrowed.eventSink(narrowed.tapRowEvent(narrowed.rows.first().row))
+            awaitUntil { it.chosen != null }
+
+            val saved = saveable.performSave()
+            shown = false
+            awaitUntil { it.kind == null }
+            saveable = SaveableStateRegistry(saved) { true }
+            shown = true
+            val turned = awaitUntil { it.kind == ExploreKind.TRAILS && it.chosen == null && it.browse.start == BrowseStart.Placed }
+            turned.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            val back = awaitUntil { it.areaLoaded && it.chosen != null }
+            assertEquals(ExploreKind.TRAILS, back.kind)
+            assertEquals(BrowseSport.RUN, back.filter.sport)
+            assertEquals(NameScope.Everywhere, back.browse.scope)
+            assertEquals(near.uri, back.chosen?.place?.key)
             cancelAndIgnoreRemainingEvents()
         }
     }

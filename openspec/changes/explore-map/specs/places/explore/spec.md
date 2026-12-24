@@ -57,6 +57,10 @@ In a window at least 600dp wide and under 500dp tall, too short for a sheet, the
 - **WHEN** an athlete turns their phone on its side
 - **THEN** the list stands beside the map, which keeps the screen's whole height
 
+#### Scenario: What a turn keeps
+- **WHEN** an athlete with Trails & roads, Ride and a trail's card chosen turns their phone
+- **THEN** the same kind, sport and trail are still chosen, over the same middle of the map at the same zoom
+
 ### Requirement: The area is the part of the map in view
 What the sheet or the panel covers SHALL NOT count as the visible area: places are listed for the part left open, "nearest" is from that part's centre, and a place or location the map moves to SHALL land in it. A full sheet SHALL count as a halfway one.
 
