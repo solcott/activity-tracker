@@ -75,6 +75,8 @@ struct ExploreView: View {
             cardSheet(selection)
         }
         .overlay(alignment: .top) { floatingSearch }
+        // The keyboard covers the list's end, which a scroll brings back by closing it, rather than moving the map and its area.
+        .ignoresSafeArea(.keyboard)
     }
 
     /// A phone on its side, too short for a sheet: the places down the leading side, or the chosen one's card in their place, and the
