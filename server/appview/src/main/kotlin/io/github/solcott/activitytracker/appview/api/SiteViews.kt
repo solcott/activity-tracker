@@ -96,7 +96,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.not
@@ -360,19 +359,22 @@ class SiteViews(
             // Within a match, nearest the centre first, or by name without one.
             val within: Expression<*> =
                 near?.let { (lat, lng) -> BoxDistance(lat, lng, Sites.latE7, Sites.latE7, Sites.lngE7, Sites.lngE7) } ?: name
-            val rows =
-                Sites.selectAll()
-                    .where {
-                        SitePlace.shownInSearch(viewer) and
-                            (Sites.kind inList kinds) and
-                            (name like match.anywhere) and
-                            inBox and
-                            venueFacilitiesFilter(kinds, params.facilities)
-                    }
-                    .orderBy(rank to SortOrder.ASC, within to SortOrder.ASC, Sites.uri to SortOrder.ASC)
-                    .limit(limit)
-                    .offset(offset.toLong())
-                    .toList()
+            val listed =
+                SitePlace.shownInSearch(viewer) and (Sites.kind inList kinds) and inBox and venueFacilitiesFilter(kinds, params.facilities)
+            // A short query's names are read in two tiers, the word starts first (nameTiers).
+            val ranked =
+                RankedRows(nameTiers(name, q, match), count = { named -> Sites.selectAll().where { listed and named }.count() }) {
+                    named,
+                    size,
+                    skip ->
+                    Sites.selectAll()
+                        .where { listed and named }
+                        .orderBy(rank to SortOrder.ASC, within to SortOrder.ASC, Sites.uri to SortOrder.ASC)
+                        .limit(size)
+                        .offset(skip)
+                        .toList()
+                }
+            val rows = ranked.read(limit, offset.toLong())
             SearchSiteNames.Output(siteViews(rows, avatars), cursor = nextOffset(offset, limit, rows.size))
         }
     }

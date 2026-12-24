@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
+import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.ktor.server.testing.testApplication
 import kotlin.math.roundToInt
@@ -86,6 +87,43 @@ class SiteNameSearchTest : SiteTestBase() {
         assertEquals(emptyList(), found("reef 7", null), "not the original")
         assertEquals(uris("3ka"), found("shark", alice), "bob's proposed site isn't listed to alice")
         assertEquals(setOf(siteUri("3ka"), siteUri("3kb", bob)), found("shark", bob).toSet(), "his own proposed site")
+    }
+
+    @Test
+    fun aShortNameRanksWordStartsBeforeMidWordMatchesAcrossPages() = testApplication {
+        application { appView(config, db, verifier) }
+        // 300 m apart, so none duplicates another; only the last is a proposal of Bob's.
+        site("3ka", east = 0.0, name = "Panda Rock")
+        site("3kb", east = 300.0, name = "Cascada")
+        site("3kc", east = 600.0, name = "Big Dam")
+        site("3kd", east = 900.0, name = "Dale Reef")
+        site("3ke", east = 1200.0, name = "Old Dam", did = bob)
+        activate("3ka", "3kb", "3kc", "3kd")
+        suspend fun found(q: String, extra: Map<String, String> = emptyMap(), viewer: String = carol) =
+            client.xrpcOk(SearchSiteNames.method, mapOf("q" to q) + extra, viewer)
+        fun SearchSiteNames.Output.uris() = sites.map { it.uri.value }
+        val (panda, cascada, big, dale) = uris("3ka", "3kb", "3kc", "3kd")
+
+        assertEquals(listOf(dale, big, cascada, panda), found("DA").uris(), "a start, a word's start, then anywhere by name")
+        assertEquals(listOf(dale, big, siteUri("3ke", bob), cascada, panda), found("da", viewer = bob).uris(), "Bob's own")
+        assertEquals(listOf(dale, big, panda, cascada), found("da", near(0.0)).uris(), "nearest first only within a match")
+        assertEquals(listOf(big, panda), found("da", near(0.0) + box(-100.0, 700.0)).uris().filterNot { it == cascada }, "in the box")
+
+        // Every page size, each page following the last: one that ends inside the word starts, at their end and past it.
+        for (limit in 1..3) {
+            val paged = mutableListOf<String>()
+            var cursor: String? = null
+            do {
+                val page = found("da", mapOf("limit" to "$limit") + listOfNotNull(cursor?.let { "cursor" to it }))
+                paged += page.uris()
+                cursor = page.cursor
+            } while (cursor != null)
+            assertEquals(listOf(dale, big, cascada, panda), paged, "pages of $limit")
+        }
+        assertEquals(listOf(panda), found("nd").uris(), "a query that starts no word")
+        assertEquals(listOf(big, cascada, dale, panda), found("a").uris(), "one letter that starts no word: by name")
+        assertEquals(emptyList(), found("d%").sites, "a wildcard is only its own character")
+        assertEquals(emptyList(), found("_a").sites)
     }
 
     @Test

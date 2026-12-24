@@ -34,8 +34,8 @@ private fun unindexed(name: ExpressionWithColumnType<String>): ExpressionWithCol
 
 /**
  * Whether a lower-cased [name] holds [q] anywhere, for a search that ranks all its matches in one statement. Under three characters its
- * trigram index can't narrow them, and PostgreSQL, not knowing that, reads the whole index and then the whole table, so the name is
- * matched as the index can't.
+ * trigram index can't narrow them, and PostgreSQL, not knowing that, reads the whole index and then the whole table, so the name is matched
+ * as the index can't.
  */
 internal fun nameHolds(name: ExpressionWithColumnType<String>, q: String, match: NameMatch): Op<Boolean> =
     (if (q.length < TRIGRAM_LENGTH) unindexed(name) else name) like match.anywhere
@@ -58,10 +58,13 @@ internal fun nameTiers(name: ExpressionWithColumnType<String>, q: String, match:
 
 /**
  * The rows of [tiers] as one ranked run: [read] gives `size` rows of one tier from `skip`, and every tier's rows rank before the next's. A
- * later tier is read only once the ones before it run out. [read] here follows on: each call skips what the calls before gave.
+ * later tier is read only once the ones before it run out. Calls of [RankedRows.read] follow on, each skipping what the ones before gave. A
+ * caller whose first skips rows, as a page read by offset does, also gives [count], a tier's size: a tier skipped right past gives no row
+ * to say where it ends.
  */
 internal class RankedRows<T>(
     private val tiers: List<Op<Boolean>>,
+    private val count: ((where: Op<Boolean>) -> Long)? = null,
     private val read: (where: Op<Boolean>, size: Int, skip: Long) -> List<T>,
 ) {
     private var tier = 0
@@ -71,10 +74,12 @@ internal class RankedRows<T>(
         val rows = mutableListOf<T>()
         while (rows.size < size && tier < tiers.size) {
             val asked = size - rows.size
-            val got = read(tiers[tier], asked, skip + rows.size - earlier)
+            val from = skip + rows.size - earlier
+            val got = read(tiers[tier], asked, from)
             rows += got
             if (got.size < asked) {
-                earlier = skip + rows.size
+                val skippedPast = got.isEmpty() && from > 0 && tier < tiers.lastIndex
+                earlier = if (skippedPast && count != null) earlier + count(tiers[tier]) else skip + rows.size
                 tier++
             }
         }
