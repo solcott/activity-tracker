@@ -5,7 +5,11 @@ plugins {
     id("activitytracker.native.oauth")
 }
 
-application { mainClass.set("io.github.solcott.activitytracker.appview.ApplicationKt") }
+application {
+    mainClass.set("io.github.solcott.activitytracker.appview.ApplicationKt")
+    // Link previews and photo thumbnails draw with AWT, which otherwise takes a macOS Dock icon for as long as the AppView runs.
+    applicationDefaultJvmArgs = listOf("-Djava.awt.headless=true")
+}
 
 // What link previews draw and say with (feed/link-previews): the apps' strings, for sport names, and Inter, copied from :ui-resources
 // so the AppView names a sport, sets type and draws a sport's icon as the apps do, without a second copy committed.
@@ -50,6 +54,7 @@ tasks.register<JavaExec>("loadTest") {
     mainClass.set("io.github.solcott.activitytracker.appview.loadtest.LoadTestKt")
     workingDir = rootDir
     maxHeapSize = "4g"
+    systemProperty("java.awt.headless", "true")
     val url = providers.environmentVariable("LOADTEST_JDBC_URL")
     doFirst {
         require(url.isPresent && url.get().startsWith("jdbc:postgresql:")) {
