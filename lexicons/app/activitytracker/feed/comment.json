@@ -12,6 +12,12 @@
         "properties": {
           "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.activity, app.activitytracker.feed.post or app.activitytracker.club.thread commented on." },
           "text": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000 },
+          "facets": {
+            "type": "array",
+            "maxLength": 20,
+            "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+            "description": "Who and what text mentions, by UTF-8 byte range (feed/mentions): a person as app.bsky.richtext.facet#mention, a place as app.activitytracker.richtext.facet#place. text reads complete without them. Absent when it mentions nothing."
+          },
           "createdAt": { "type": "string", "format": "datetime" },
           "audience": {
             "type": "ref",

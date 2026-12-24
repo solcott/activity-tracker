@@ -87,6 +87,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetInboxes
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
 import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
 import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
@@ -336,6 +337,10 @@ fun Route.siteRoutes(sites: SiteViews, verifier: ServiceAuthVerifier) {
  * Climbing routes and what's derived from the ticks a viewer may see ([RouteViews]; climbing/route-records, climbing/route-ticks).
  * `checkRoute` (signed-in only) and the importer's `checkRoutes` write nothing.
  */
+fun Route.mentionRoutes(mentions: MentionSuggestions, verifier: ServiceAuthVerifier) {
+    xrpcViewerQuery(GetMentionSuggestions.method, verifier) { params, viewer -> mentions.suggest(viewer, params) }
+}
+
 fun Route.routeRoutes(routes: RouteViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(GetRoute.method, verifier) { params, viewer -> routes.route(viewer, params) }
     xrpcQuery(GetCragRoutes.method, verifier) { params, viewer -> routes.cragRoutes(viewer, params) }

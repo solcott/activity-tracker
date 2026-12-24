@@ -39,7 +39,7 @@ class SettingsIndexConformanceTest {
     /** Each page's settings, by the key its control is changed through. */
     private val pageSettings: Map<String, List<String>> =
         mapOf(
-            "Settings" to listOf(Keys.UNITS, Keys.SIGNED_OUT, Keys.BLUESKY_SEARCH),
+            "Settings" to listOf(Keys.UNITS, Keys.SIGNED_OUT, Keys.MENTIONS, Keys.BLUESKY_SEARCH),
             "Activity defaults" to listOf(Keys.DEFAULTS_ACTIVITY) + DetailCategory.all.map(Keys::category),
             "Privacy zones" to listOf(Keys.ZONE_RADIUS, Keys.HIDE_ENDS),
             "Segments & groups" to listOf(Keys.MATCHING, Keys.LEADERBOARDS, Keys.BRACKETS, Keys.GROUPS),
@@ -65,11 +65,14 @@ class SettingsIndexConformanceTest {
                 repos.leaderboardBrackets,
                 repos.groupPrefs,
                 repos.blueskySearch,
+                repos.organizations,
             )
         val summaries = SettingsState("alice.test", needsSignIn = false, units = repos.units.units.value, saving = false, error = null) {}
         presenterTestOf({
             val flights = rememberSingleFlight()
-            val holders = rememberSearchHolders(sources, flights, rememberSignedOutSetting(repos.profiles, flights) {}) {}
+            val signedOut = rememberSignedOutSetting(repos.profiles, flights) {}
+            val mentions = rememberMentionSetting(repos.profiles, repos.organizations, flights) {}
+            val holders = rememberSearchHolders(sources, flights, signedOut, mentions) {}
             Live(holders, SettingsIndex.entries.associate { it.key to holders.matchesOf(it, summaries) })
         }) {
             val (holders, live) = awaitUntil { (_, matches) -> matches.values.all { it.isNotEmpty() } }

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.interactions
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
 import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -26,6 +27,7 @@ import kotlinx.collections.immutable.persistentListOf
  * @property isOwn the subject is the viewer's own, so they may hide others' comments on it.
  * @property readOnly the viewer may read the comments but not write: no field, Reply or like (a club thread's non-member,
  *   clubs/club-discussions). They may still page, mute, block and report.
+ * @property mentions the field's mentions and the list an @ opens (feed/mentions); null where it takes none, a club thread's.
  */
 @Immutable
 data class CommentsState(
@@ -39,6 +41,7 @@ data class CommentsState(
     val count: Long,
     val error: UiError? = null,
     val readOnly: Boolean = false,
+    val mentions: MentionPickerState? = null,
     val eventSink: (CommentEvent) -> Unit = {},
 )
 
@@ -78,6 +81,9 @@ sealed interface CommentEvent {
 
     /** Mutes the author of someone else's comment [uri]. */
     data class MuteAuthor(val uri: AtUri) : CommentEvent
+
+    /** Opens the page of [target], whom or what a comment mentions: a DID or a place's URI (feed/mentions). */
+    data class OpenMention(val target: String) : CommentEvent
 }
 
 /** A subject's comment threads, loaded a page at a time as the viewer scrolls to the end. */

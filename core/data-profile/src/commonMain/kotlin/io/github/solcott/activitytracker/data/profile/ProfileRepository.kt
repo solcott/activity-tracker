@@ -280,6 +280,14 @@ class ProfileRepository(
     }
 
     /**
+     * Queues who can mention the athlete (graph/mention-policy): the record's `mentionPolicy`, a `MentionPolicy` value, written even when
+     * it is the default, leaving every other field as the PDS holds it when it's sent.
+     */
+    suspend fun saveMentionPolicy(policy: String) {
+        saves.queue(ProfileSavePayload(changes = listOf(FieldChange(listOf("mentionPolicy"), JsonPrimitive(policy)))))
+    }
+
+    /**
      * Queues saving [edit] (profile/private-details, data/outbox) and returns once it's queued: the athlete's own profile shows it at once,
      * marked as waiting to upload, and the outbox sends it ([ProfileSaves]). Only the fields [edit] changes from [ProfileEdit.base] (every
      * field it sets, without one) are saved, onto the record as it is when sent. Each detail goes in exactly one place by its visibility:

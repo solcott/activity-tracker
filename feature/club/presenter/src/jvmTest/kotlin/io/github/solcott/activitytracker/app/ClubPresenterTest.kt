@@ -3686,6 +3686,18 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun aThreadsFieldTakesNoMentions() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3ka"))
+        val repository = clubs()
+        presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
+            val comments = awaitUntil { it.page != null }.page!!.comments
+            assertEquals(null, comments.mentions, "clubs don't take mentions yet, so no @ opens a list (feed/comments)")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun theThreadsAuthorCarriesTheirRoleInTheClub() = runTest {
         club = fakeClubView(roles = listOf("member"))
         threads = listOf(thread("3ka"), thread("3kmod", author = "did:plc:carol"))

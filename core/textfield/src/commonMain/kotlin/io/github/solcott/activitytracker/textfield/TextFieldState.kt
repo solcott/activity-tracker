@@ -26,3 +26,15 @@ expect fun TextFieldState.setTextAndPlaceCursorAtEnd(text: String)
 
 /** Empties the field. */
 expect fun TextFieldState.clearText()
+
+/**
+ * Where the cursor is, in UTF-16 units from the start of the text; null while a stretch of the text is selected, and on iOS in a field that
+ * doesn't report it.
+ */
+expect val TextFieldState.cursor: Int?
+
+/**
+ * Replaces the text from [start] to [end] with [text] and puts the cursor at [cursorAt], by default right after it, all in UTF-16 units: a
+ * picked suggestion taking the place of what was typed.
+ */
+expect fun TextFieldState.replaceText(start: Int, end: Int, text: String, cursorAt: Int = start + text.length)

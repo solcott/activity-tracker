@@ -73,7 +73,8 @@ fun SettingsPresenter(
     // The signed-out switch on the list itself, which search's result shares (profile/signed-out-visibility).
     val signedOut = rememberSignedOutSetting(profiles, flights) { error = it }
     val blueskySearch = rememberBlueskySearchToggle(sources.blueskySearch, flights)
-    val holders = if (query.isBlank()) null else rememberSearchHolders(sources, flights, signedOut) { error = it }
+    val mentions = rememberMentionSetting(profiles, sources.organizations, flights) { error = it }
+    val holders = if (query.isBlank()) null else rememberSearchHolders(sources, flights, signedOut, mentions) { error = it }
 
     val state =
         SettingsState(
@@ -94,6 +95,7 @@ fun SettingsPresenter(
             signedOutShown = signedOut.shown,
             bskyHidesSignedOut = profile?.signedOutLabel == true,
             savingSignedOut = signedOut.saving,
+            mentions = mentions.choice,
             blueskySearch = blueskySearch.on,
             displayName = profile?.displayName,
             avatar = profile?.avatar,
@@ -123,7 +125,8 @@ fun SettingsPresenter(
 
             is SettingsEvent.Toggle -> holders?.toggle(event.key, event.on)
 
-            is SettingsEvent.Choose -> holders?.choose(event.key, event.choice)
+            is SettingsEvent.Choose ->
+                if (event.key == SettingsIndex.Keys.MENTIONS) mentions.set(event.choice) else holders?.choose(event.key, event.choice)
 
             SettingsEvent.ClearSearch -> search.clearText()
         }

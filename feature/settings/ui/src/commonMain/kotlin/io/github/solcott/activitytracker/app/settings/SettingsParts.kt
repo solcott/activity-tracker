@@ -113,7 +113,8 @@ internal fun SettingSwitch(
 
 /**
  * A choice in a strip of a card ([AppSummaryStrip]): [title] over the chosen option ([summary]), opening to [options] as a list, each with
- * its line, the current one [selected]. [note] (saving, why it can't change) and [explanation] go under the choices.
+ * its line, the current one [selected]. [about] says what the setting does over the choices, and [note] (saving, why it can't change) and
+ * [explanation] go under them.
  */
 @Composable
 @Suppress("LongParameterList") // A strip's text, its choices and their state, and whether it's open.
@@ -129,8 +130,10 @@ internal fun ChoiceStrip(
     modifier: Modifier = Modifier,
     note: AppText? = null,
     explanation: ExplanationText? = null,
+    about: ExplanationText? = null,
 ) {
     AppSummaryStrip(title, summary, isOpen, onToggle, modifier) {
+        about?.let { Explanation(it) }
         ChoiceOptions(options, selected, onSelect, enabled = enabled)
         if (note != null || explanation != null) SettingNote(explanation, note, inCard = false)
     }

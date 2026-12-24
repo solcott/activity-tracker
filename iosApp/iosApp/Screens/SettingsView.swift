@@ -10,7 +10,7 @@ struct SettingsView: View {
     let state: SettingsState
     @Environment(\.settingsLayout) private var layout
     @State private var query: TextFieldModel
-    /// The open strip among the results: a match's key, or none.
+    /// The open strip, on the list or among the results: a match's key, or none.
     @State private var openMatch: String?
 
     init(state: SettingsState) {
@@ -64,6 +64,10 @@ struct SettingsView: View {
                     title: Text(SettingsTexts.shared.signedOut), isOn: shown, enabled: !state.savingSignedOut,
                     explanation: SettingsTexts.shared.signedOutExplanation, note: SettingsTexts.shared.signedOutStatus(state: state)
                 ) { state.eventSink(SettingsEvent.SignedOutShownChanged(shown: $0)) }
+            }
+            // Who can mention the athlete (graph/mention-policy), opening in place, once it's read.
+            if let mentions = state.mentions {
+                matchRow(mentions)
             }
             // This device's choice to search Bluesky at sign-in, the login offer's (auth/handle-typeahead), once it's read.
             if let on = state.blueskySearch {
@@ -172,7 +176,8 @@ struct SettingsView: View {
             } else {
                 ChoiceStripRow(
                     title: Text(choice.title), summary: Text(choice.summary), options: options, selected: choice.selected,
-                    enabled: choice.enabled, isOpen: .strip(choice.key, of: $openMatch), note: choice.note
+                    enabled: choice.enabled, isOpen: .strip(choice.key, of: $openMatch),
+                    help: choice.explanation?.line, note: choice.note
                 ) { send(choice, $0) }
             }
         }

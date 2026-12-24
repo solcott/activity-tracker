@@ -144,6 +144,12 @@ private fun SettingsList(state: SettingsState) {
                 SettingsTexts.signedOutStatus(state),
             )
         }
+        // Who can mention the athlete (graph/mention-policy), opening in place; once it's read.
+        state.mentions?.let { mentions ->
+            var choosing by rememberSaveable { mutableStateOf(false) }
+            AppStripDivider()
+            MatchRow(mentions, choosing, { choosing = !choosing }, state.eventSink)
+        }
         // This device's choice to search Bluesky at sign-in, the login offer's (auth/handle-typeahead); once it's read.
         state.blueskySearch?.let { on ->
             AppStripDivider()
@@ -285,6 +291,7 @@ private fun MatchRow(match: SettingsMatch, isOpen: Boolean, onToggle: () -> Unit
                     onToggle,
                     { eventSink(SettingsEvent.Choose(match.key, it)) },
                     note = match.note,
+                    about = match.explanation,
                 )
             }
     }

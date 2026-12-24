@@ -85,7 +85,7 @@ With nothing typed after the @, the list SHALL suggest the athlete whose activit
 A person who matches what was typed but doesn't admit the viewer's mention (`graph/mention-policy`) SHALL be listed dimmed, with the reason, and SHALL NOT be selectable. At most two SHALL show. Someone in a block with the viewer, either way, SHALL NOT be listed at all.
 
 #### Scenario: Mutuals only
-- **WHEN** alice types "@dan", and Dan Reyes admits only mutuals and doesn't follow her
+- **WHEN** alice types "@dan", and Dan admits only mutuals and doesn't follow her
 - **THEN** Dan's row is dimmed and says "Only mutuals can mention Dan", and choosing it does nothing
 
 #### Scenario: Blocked
@@ -119,7 +119,7 @@ Text changed outside a mention SHALL leave the mention on its own words. Text ch
 - **THEN** the text reads "@bob.tes", it is no longer a mention, and the list opens for "bob.tes"
 
 ### Requirement: The list works by keyboard
-On desktop and web, the first row that can be picked SHALL be highlighted when the list opens, Up and Down SHALL move through the rows that can be picked, Enter or Tab SHALL pick the highlighted one, and Escape SHALL close the list and keep the text. While it is closed those keys SHALL do what they do today.
+On desktop and web, the first row that can be picked SHALL be highlighted when the list opens, Up and Down SHALL move through the rows that can be picked, Enter or Tab SHALL pick the highlighted one, and Escape SHALL close the list and keep the text. A click on a row SHALL pick it and leave the cursor in the field, after what was put in. While it is closed those keys SHALL do what they do today.
 
 #### Scenario: Picking without a mouse
 - **WHEN** alice types "@wi", presses Down twice and Enter

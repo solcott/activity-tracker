@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.auth.BlueskySearchSetting
+import io.github.solcott.activitytracker.data.profile.OrganizationRepository
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
 import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsRepository
@@ -39,6 +40,7 @@ class SettingsSources(
     val leaderboardBrackets: LeaderboardBracketsRepository,
     val groupPrefs: GroupPrefsRepository,
     val blueskySearch: BlueskySearchSetting,
+    val organizations: OrganizationRepository,
 )
 
 /**
@@ -54,6 +56,7 @@ internal class SearchHolders(
     val segments: SegmentMatchingSetting,
     val groups: GroupActivitiesSetting,
     val signedOut: SignedOutSetting,
+    val mentions: MentionSetting,
     val blueskySearch: BlueskySearchToggle,
 ) {
     private val segmentsState: SegmentsAndGroupsState
@@ -85,6 +88,7 @@ internal class SearchHolders(
                 val index = key.substringAfterLast('.').toIntOrNull() ?: return
                 choice.toIntOrNull()?.takeIf { it in PRIVACY_CHOICES }?.let { zones.setRadius(index, it) }
             }
+            key == Keys.MENTIONS -> mentions.set(choice)
             key == Keys.GROUPS -> GroupChoice.entries.firstOrNull { it.name == choice }?.let(groups::set)
         }
     }
@@ -181,6 +185,7 @@ internal class SearchHolders(
             entry.key == Keys.ZONE_RADIUS -> zoneChoices()
             entry.key == Keys.HIDE_ENDS && zones.zones != null -> listOf(hideEndsChoice(entry))
             entry.key == Keys.GROUPS -> listOfNotNull(groupChoice(entry))
+            entry.key == Keys.MENTIONS -> listOfNotNull(mentions.choice)
             else -> emptyList()
         }
     }
@@ -288,6 +293,7 @@ internal fun rememberSearchHolders(
     sources: SettingsSources,
     flights: SingleFlight,
     signedOut: SignedOutSetting,
+    mentions: MentionSetting,
     onError: (UiError?) -> Unit,
 ): SearchHolders =
     SearchHolders(
@@ -297,6 +303,7 @@ internal fun rememberSearchHolders(
         rememberSegmentMatchingSetting(sources.segmentPrefs, sources.leaderboardBrackets, flights, onError),
         rememberGroupActivitiesSetting(sources.groupPrefs, flights, onError),
         signedOut,
+        mentions,
         rememberBlueskySearchToggle(sources.blueskySearch, flights),
     )
 

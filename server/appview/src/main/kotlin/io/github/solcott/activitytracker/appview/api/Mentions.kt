@@ -1,0 +1,183 @@
+package io.github.solcott.activitytracker.appview.api
+
+import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.Organizations
+import io.github.solcott.activitytracker.appview.db.Paths
+import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.appview.db.inChunksToSet
+import io.github.solcott.activitytracker.appview.index.FACETS
+import io.github.solcott.activitytracker.appview.index.resolveHandoffs
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.FacetFeature
+import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
+import io.github.solcott.activitytracker.lexicon.app.placeOrNull
+import org.jetbrains.exposed.v1.core.Coalesce
+import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.exists
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.stringLiteral
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.select
+
+// Which mentions in a text are served as links (feed/mentions, graph/mention-policy), judged each time it's read: the one rule every text
+// that takes mentions goes through. A mention that isn't served is left out without a word, since the reason may be a private block.
+
+/** A text by [author], as served, with the facets its record holds ([stored], a JSON array; null for none). */
+internal class WrittenText(val author: String, val text: String, val stored: String?)
+
+/**
+ * The facets to serve [viewer] with each of [texts] (by any key), a text with none being absent. A person's mention is served while their
+ * account may be shown to the viewer ([accountShownTo]) and admits its writer's ([MentionRule]); a place's while its page opens for the
+ * viewer ([placesOpenTo]). A fixed number of queries, however many texts and mentions there are.
+ */
+internal fun <K> JdbcTransaction.servedMentions(texts: Map<K, WrittenText>, viewer: Did?): Map<K, List<RichTextFacet>> {
+    val sound = texts.mapNotNull { (key, text) -> soundFacets(text).ifEmpty { null }?.let { key to it } }.toMap()
+    if (sound.isEmpty()) return emptyMap()
+    val features = sound.values.flatten().flatMap { it.features }
+    val named = features.mapNotNullTo(mutableSetOf()) { (it as? FacetFeature.Mention)?.did?.value }
+    val shown = named.inChunksToSet { chunk ->
+        Actors.select(Actors.did).where { (Actors.did inList chunk) and accountShownTo(viewer, Actors.did) }.map { it[Actors.did] }
+    }
+    val rule = mentionRule(writers = sound.keys.mapTo(mutableSetOf()) { texts.getValue(it).author }, accounts = shown)
+    val places = placesOpenTo(viewer, features.mapNotNullTo(mutableSetOf()) { it.placeOrNull() })
+    return sound
+        .mapValues { (key, facets) ->
+            val writer = texts.getValue(key).author
+            facets.mapNotNull { facet ->
+                val served =
+                    facet.features.filter { feature ->
+                        if (feature is FacetFeature.Mention) feature.did.value.let { it in shown && rule.admits(writer, it) }
+                        else feature.placeOrNull() in places
+                    }
+                served.ifEmpty { null }?.let { facet.copy(features = it) }
+            }
+        }
+        .filterValues { it.isNotEmpty() }
+}
+
+/**
+ * The mentions [text] holds that a client can draw, in the text's order: a range of whole UTF-8 characters inside the text, not empty, that
+ * overlaps none before it, naming a person or a place. Links, hashtags and features we don't know are dropped, so they never shadow one.
+ */
+private fun soundFacets(text: WrittenText): List<RichTextFacet> {
+    if (text.stored == null) return emptyList()
+    val bytes = text.text.encodeToByteArray()
+    var free = 0
+    return AtJson.decodeFromString(FACETS, text.stored)
+        .mapNotNull { facet ->
+            facet.features
+                .filter { it is FacetFeature.Mention || it.placeOrNull() != null }
+                .ifEmpty { null }
+                ?.let { facet.copy(features = it) }
+        }
+        .filter { (index) -> index.byteStart in 0..<index.byteEnd && bytes.splitsAt(index.byteStart) && bytes.splitsAt(index.byteEnd) }
+        .sortedBy { it.index.byteStart }
+        .filter { (index) -> (index.byteStart >= free).also { if (it) free = index.byteEnd } }
+}
+
+/** Whether a UTF-8 text may be cut at [offset]: inside it or at its end, and not within a character. */
+private fun ByteArray.splitsAt(offset: Int): Boolean =
+    offset == size || (offset in indices && this[offset].toInt() and TOP_BITS != CONTINUATION)
+
+/** A UTF-8 continuation byte's top two bits, `10`. */
+private const val TOP_BITS = 0xC0
+private const val CONTINUATION = 0x80
+
+/**
+ * [MentionRule] in SQL for one [writer], to search accounts by: those whose policy admits them. Like [MentionRule.refusal] it leaves a
+ * block to its caller ([accountShownTo]).
+ */
+internal fun mentionableBy(writer: String): Op<Boolean> {
+    val organization = exists(Organizations.select(Organizations.did).where { Organizations.did eq Actors.did })
+    val follows = Actors.did inSubQuery effectivelyFollowedBy(writer)
+    val followedBack = Actors.did inSubQuery effectiveFollowersOf(writer)
+    // Never null, so the rule's negation finds those who chose nothing too.
+    val policy = Coalesce(Actors.mentionPolicy, stringLiteral(""))
+    return (Actors.did eq writer) or
+        (policy eq MentionPolicy.PUBLIC) or
+        (Actors.mentionPolicy.isNull() and organization) or
+        (follows and ((policy eq MentionPolicy.FOLLOWERS) or followedBack))
+}
+
+/** Whose mentions each of a group of accounts admits (graph/mention-policy), as their policies, follows and blocks stand now. */
+internal class MentionRule(private val policies: Map<String, String>, private val relations: Relations) {
+    /**
+     * The policy of [account] when it doesn't admit [writer]'s mention; null when it does. A block between them is no policy's to tell:
+     * callers leave such an account out first ([admits], or [accountShownTo] for a viewer).
+     */
+    fun refusal(writer: String, account: String): String? {
+        val policy = policies[account] ?: MentionPolicy.MUTUALS
+        val admitted =
+            writer == account ||
+                when (policy) {
+                    MentionPolicy.PUBLIC -> true
+                    MentionPolicy.FOLLOWERS -> relations.follows(writer, account)
+                    else -> relations.mutual(writer, account)
+                }
+        return policy.takeUnless { admitted }
+    }
+
+    /** Whether a mention of [account] by [writer] counts: they're in no block, and its policy admits them. */
+    fun admits(writer: String, account: String): Boolean = !relations.blocked(writer, account) && refusal(writer, account) == null
+}
+
+/**
+ * The rule for mentions of [accounts] by [writers]. An account that states no policy admits mutuals, or everyone once it has declared
+ * itself an organization (clubs/organization-accounts), so a declaration changes it without a reindex.
+ */
+internal fun JdbcTransaction.mentionRule(writers: Collection<String>, accounts: Collection<String>): MentionRule {
+    val policies =
+        accounts
+            .inChunks { chunk ->
+                Actors.join(Organizations, JoinType.LEFT, Actors.did, Organizations.did)
+                    .select(Actors.did, Actors.mentionPolicy, Organizations.did)
+                    .where { Actors.did inList chunk }
+                    .map {
+                        val organization = it.getOrNull(Organizations.did) != null
+                        val default = if (organization) MentionPolicy.PUBLIC else MentionPolicy.MUTUALS
+                        it[Actors.did] to (it[Actors.mentionPolicy] ?: default)
+                    }
+            }
+            .toMap()
+    return MentionRule(policies, relationsBetween(writers, accounts))
+}
+
+/**
+ * Those of [places] (paths, segments and sites) whose page opens for [viewer]: served to them ([Place.servedTo], [pathServed]) and not
+ * hidden from them by a label ([unhidden]). A handed-off segment's or site's old URI opens its successor, as its page does.
+ */
+internal fun JdbcTransaction.placesOpenTo(viewer: Did?, places: Set<AtUri>): Set<AtUri> {
+    if (places.isEmpty()) return emptySet()
+    val byCollection = places.groupBy({ it.collection }, { it.value })
+    val open =
+        byCollection[Nsid.FEED_PATH].orEmpty().inChunksToSet { chunk ->
+            Paths.select(Paths.uri)
+                .where { (Paths.uri inList chunk) and pathServed() and unhidden(viewer, Paths.authorDid, Paths.uri) }
+                .map { it[Paths.uri] }
+        } +
+            openPlaces(viewer, SegmentPlace, byCollection[Nsid.FEED_SEGMENT].orEmpty()) +
+            openPlaces(viewer, SitePlace, byCollection[Nsid.FEED_SITE].orEmpty(), knownKinds())
+    return places.filterTo(mutableSetOf()) { it.value in open }
+}
+
+/** Those of [asked], URIs of one kind of place, that open for [viewer] themselves or through a handoff, among the rows [admitted]. */
+private fun JdbcTransaction.openPlaces(viewer: Did?, place: Place, asked: List<String>, admitted: Op<Boolean> = Op.TRUE): Set<String> {
+    if (asked.isEmpty()) return emptySet()
+    fun among(uris: Collection<String>, rule: Op<Boolean>) = uris.inChunksToSet { chunk ->
+        place.table.select(place.uri).where { (place.uri inList chunk) and rule }.map { it[place.uri] }
+    }
+    val indexed = among(asked, Op.TRUE)
+    val successors = resolveHandoffs(asked.filterNot { it in indexed }) { among(it, Op.TRUE) }
+    val open = among(indexed + successors.values, place.servedTo(viewer) and unhidden(viewer, place.author, place.uri) and admitted)
+    return asked.filterTo(mutableSetOf()) { (successors[it] ?: it) in open }
+}

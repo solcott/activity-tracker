@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetFollows
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
@@ -94,7 +95,7 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
         report(subjects, results)
     }
 
-    @Suppress("LongMethod") // The list of reads is the harness's point.
+    @Suppress("LongMethod", "CyclomaticComplexMethod") // The list of reads is the harness's point.
     private suspend fun reads(s: Subjects, client: HttpClient): List<Read> {
         val p = s.popular
         val timeline = GetTimeline.method.nsid
@@ -186,6 +187,22 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             )
             add(Read("checkAccess mutuals", "mutual", checkAccess, mapOf("space" to space("mutuals"), "repo" to s.mutual), p, managing))
             add(Read("checkAccess mutuals", "stranger", checkAccess, mapOf("space" to space("mutuals"), "repo" to s.stranger), p, managing))
+            val mentions = GetMentionSuggestions.method.nsid
+            for ((kind, did) in listOf("average" to s.average, "heavy" to s.heavy)) {
+                add(Read("getMentionSuggestions conversation", kind, mentions, mapOf("subject" to s.commentedActivity), did))
+                // Every seeded handle starts with it: the most a letter can find.
+                add(Read("getMentionSuggestions 'a'", kind, mentions, mapOf("subject" to s.effortActivity, "q" to "a"), did))
+                add(
+                    Read(
+                        "getMentionSuggestions 'athlete12'",
+                        kind,
+                        mentions,
+                        mapOf("subject" to s.effortActivity, "q" to "athlete12"),
+                        did,
+                    ),
+                )
+                add(Read("getMentionSuggestions 'se'", kind, mentions, mapOf("subject" to s.effortActivity, "q" to "se"), did))
+            }
             add(Read("searchActors 'athlete12'", "average", SearchActors.method.nsid, mapOf("q" to "athlete12"), s.average))
             add(Read("searchActors 'Athlete 77'", "average", SearchActors.method.nsid, mapOf("q" to "Athlete 77"), s.average))
         }

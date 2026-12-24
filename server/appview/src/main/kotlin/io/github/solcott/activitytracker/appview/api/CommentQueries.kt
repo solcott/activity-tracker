@@ -157,12 +157,21 @@ internal fun JdbcTransaction.commentViews(
                 viewer,
             )
         else emptyMap()
+    // A club thread's comments keep theirs unserved: clubs don't take mentions yet (feed/comments).
+    val mentions =
+        if (subject == Subject.THREAD) emptyMap()
+        else
+            servedMentions(
+                rows.associate { it[Comments.uri] to WrittenText(it[Comments.authorDid], it[Comments.text], it[Comments.facets]) },
+                viewer,
+            )
     return rows.map { c ->
         CommentView(
             uri = AtUri(c[Comments.uri]),
             cid = Cid(c[Comments.cid]),
             author = authors[c[Comments.authorDid]] ?: unknownProfile(c[Comments.authorDid]),
             text = c[Comments.text],
+            facets = mentions[c[Comments.uri]],
             createdAt = Instant.fromEpochMilliseconds(c[Comments.createdAt]),
             hidden = true.takeIf { c[Comments.uri] in hidden },
             audience = c[Comments.audience].takeIf { it != Visibility.PUBLIC },

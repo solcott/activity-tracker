@@ -371,6 +371,11 @@
       "knownValues": ["public", "followers", "mutuals", "self"],
       "description": "Who may see a detail: anyone, the athlete's effective followers (approved ones, when their followPolicy is approve), accounts the athlete follows that also follow the athlete, or only the athlete. Listed widest first: each admits everyone a narrower one does."
     },
-    "followPolicy": { "type": "string", "knownValues": ["open", "approve"], "description": "Whether follows count at once (open, the default when absent) or only once the athlete publishes a graph.followApproval for the follower (approve)." }
+    "followPolicy": { "type": "string", "knownValues": ["open", "approve"], "description": "Whether follows count at once (open, the default when absent) or only once the athlete publishes a graph.followApproval for the follower (approve)." },
+    "mentionPolicy": {
+      "type": "string",
+      "knownValues": ["public", "followers", "mutuals"],
+      "description": "Whose mentions of the athlete count (graph/mention-policy): anyone's, those of accounts whose follow of the athlete counts, or only those of accounts that also are followed back. A value a reader doesn't know is read as mutuals. No block is ever admitted. Listed widest first."
+    }
   }
 }

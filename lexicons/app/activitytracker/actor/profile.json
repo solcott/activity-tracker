@@ -28,6 +28,11 @@
             "ref": "app.activitytracker.actor.defs#followPolicy",
             "description": "Whether follows count at once (open, the default when absent) or only once the athlete publishes a graph.followApproval for the follower (approve)."
           },
+          "mentionPolicy": {
+            "type": "ref",
+            "ref": "app.activitytracker.actor.defs#mentionPolicy",
+            "description": "Who may mention the athlete (graph/mention-policy). Absent means mutuals, or public for an account with an app.activitytracker.actor.organization record. Governs this app: another app reading a public record may still show the mention."
+          },
           "sports": {
             "type": "array",
             "maxLength": 16,

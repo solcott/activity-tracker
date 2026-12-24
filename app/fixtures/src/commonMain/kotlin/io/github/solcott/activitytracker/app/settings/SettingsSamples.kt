@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.data.training.ZoneModels
 import io.github.solcott.activitytracker.data.training.Zones
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SportTraining
@@ -53,10 +54,23 @@ object SettingsSamples {
                 segmentMatching = true,
                 clubsShownByDefault = true,
                 signedOutShown = true,
+                mentions = mentions(),
                 blueskySearch = false,
                 displayName = "Alice Rivera",
                 eventSink = {},
             )
+
+    /** Who can mention her: [policy], Mutuals as it starts; she doesn't approve followers. */
+    private fun mentions(policy: String = MentionPolicy.MUTUALS) =
+        SettingsMatch.Choice(
+            SettingsIndex.Keys.MENTIONS,
+            AppText.named("settings_mentions"),
+            summary = SettingsTexts.mentionPolicy(policy),
+            options = SettingsTexts.mentionOptions(approvesFollowers = false).toImmutableList(),
+            selected = policy,
+            enabled = true,
+            explanation = SettingsTexts.mentionsExplanation,
+        )
 
     /** "heart" typed: Heart rate under Activity defaults, and the heart rate zones and thresholds under Training zones. */
     val searching: SettingsState
@@ -113,12 +127,24 @@ object SettingsSamples {
                     ),
             )
 
+    /** "mention" typed: who can, with Followers chosen. */
+    val searchingMentions: SettingsState
+        get() =
+            default.copy(
+                search = textFieldStateOf("mention"),
+                results =
+                    persistentListOf(
+                        SettingsResultGroup(SettingsSearchPage.PRIVACY.title, persistentListOf(mentions(MentionPolicy.FOLLOWERS))),
+                    ),
+            )
+
     val all: Map<String, SettingsState>
         get() =
             mapOf(
                 SampleKind.LOADED to default,
                 "searching" to searching,
                 "searchingSwitches" to searchingSwitches,
+                "searchingMentions" to searchingMentions,
                 "noMatches" to default.copy(search = textFieldStateOf("xyz"), results = persistentListOf()),
                 "noDisplayName" to default.copy(displayName = null),
                 SampleKind.LOADING to
@@ -127,6 +153,7 @@ object SettingsSamples {
                         privacyZoneCount = null,
                         segmentMatching = null,
                         clubsShownByDefault = null,
+                        mentions = null,
                     ),
                 "moderator" to default.copy(canModerate = true),
                 "needsSignIn" to default.copy(needsSignIn = true),

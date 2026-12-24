@@ -1,0 +1,222 @@
+# feed/mentions Specification
+
+## Purpose
+
+Lets an athlete name a person, a trail, a segment or a site in what they write by typing @, saves that name as a link other apps can read, and shows it as a link only to readers it may be a link for.
+
+## Requirements
+
+### Requirement: What can be mentioned
+A mention SHALL name one of: an account that uses the app, a trail or road, a segment, or a site of any kind. A person's mention SHALL be saved by their DID, and a place's by its record's URI, so it follows a new handle or a renamed place. A mention SHALL carry no web address.
+
+#### Scenario: A person changes handle
+- **WHEN** alice's comment mentions bob as `@bob.test` and bob's handle becomes `bob.example.com`
+- **THEN** the comment still reads `@bob.test`, and it opens bob's profile
+
+#### Scenario: A trail is renamed
+- **WHEN** a comment mentions Wiggly Woods and the trail's name becomes Wiggly Woods Loop
+- **THEN** the comment still reads "Wiggly Woods", and it opens the renamed trail's page
+
+### Requirement: Mentions are saved beside the text
+A text's mentions SHALL be saved as facets over its UTF-8 bytes: a person's as `app.bsky.richtext.facet#mention`, and a place's as `app.activitytracker.richtext.facet#place`. The text itself SHALL read complete without them, and a text without mentions SHALL be saved without the field.
+
+#### Scenario: A comment with both kinds
+- **WHEN** alice sends "@bob.test try Wiggly Woods", with both picked from the list
+- **THEN** the record's text is exactly that, with one facet for bob's DID over `@bob.test` and one for the trail's URI over `Wiggly Woods`
+
+#### Scenario: Text outside ASCII before a mention
+- **WHEN** she sends "Très bien 🚵 @bob.test"
+- **THEN** the facet's bytes cover exactly `@bob.test`
+
+#### Scenario: Spaces around the text
+- **WHEN** the field holds "  @bob.test nice  " and she sends it
+- **THEN** the saved text is "@bob.test nice", and the facet's bytes cover `@bob.test` in it
+
+### Requirement: Typing @ opens the list
+A field that takes mentions SHALL open a list of suggestions when the cursor follows an @ that starts the text or comes after a space, a line break or an opening bracket. It SHALL match what stands between the @ and the cursor, spaces included, on the same line. With nothing to suggest the list SHALL NOT show.
+
+#### Scenario: A trail with a space in its name
+- **WHEN** alice types "did you take @wiggly wo"
+- **THEN** the list offers Wiggly Woods
+
+#### Scenario: An email address
+- **WHEN** she types "write to me@example.com"
+- **THEN** no list opens
+
+#### Scenario: In the middle of a text
+- **WHEN** she puts the cursor before the last word of a written comment and types "@bo"
+- **THEN** the list opens with matches for "bo"
+
+#### Scenario: Ordinary words after an @
+- **WHEN** she types "@ the top it was windy"
+- **THEN** the list closes once nothing matches, and the text is as she typed it
+
+### Requirement: The list is one list, people first
+The list SHALL show people who can be mentioned, then people who can't, then places, without headings or tabs. A person's row SHALL show their picture, name and handle, and a place's its place mark, name and what it is. Better matches of the name SHALL come first, then those in the conversation or on the activity. The viewer, and an account whose handle can't be verified, SHALL NOT be offered.
+
+#### Scenario: People and places match
+- **WHEN** alice types "@wi", which matches Will, Winnie and three places
+- **THEN** Will and Winnie show first with their pictures, then the places with their marks
+
+#### Scenario: Far more matches than fit
+- **WHEN** twenty people and thirty trails match
+- **THEN** the list holds at most 6 people and 4 places, and typing more narrows it
+
+#### Scenario: Two trails of one name
+- **WHEN** two trails called Ridge Trail match in a comment on an activity whose trails alice may see
+- **THEN** the one nearer that activity comes first, and each says how far from the activity it is
+
+### Requirement: Right after @ it suggests the conversation
+With nothing typed after the @, the list SHALL suggest the athlete whose activity or post it is, the people whose comments the viewer is shown, and the trails, segments and sites the activity covered that the viewer may see there. Each SHALL say why it is offered. Nobody who can't be mentioned SHALL be among them.
+
+#### Scenario: On a ride
+- **WHEN** alice types @ in a comment on Carol's ride, which bob commented on and which covered Wiggly Woods
+- **THEN** the list offers Carol ("Rode this"), bob ("Commented") and Wiggly Woods ("On this ride")
+
+#### Scenario: A hidden route
+- **WHEN** Carol's ride keeps its map from alice
+- **THEN** the list offers Carol and bob, and no trail as being on this ride
+
+#### Scenario: On a post
+- **WHEN** alice types @ in a comment on bob's post, which nobody else has commented on
+- **THEN** the list offers bob alone
+
+### Requirement: Someone who can't be mentioned is listed with why
+A person who matches what was typed but doesn't admit the viewer's mention (`graph/mention-policy`) SHALL be listed dimmed, with the reason, and SHALL NOT be selectable. At most two SHALL show. Someone in a block with the viewer, either way, SHALL NOT be listed at all.
+
+#### Scenario: Mutuals only
+- **WHEN** alice types "@dan", and Dan admits only mutuals and doesn't follow her
+- **THEN** Dan's row is dimmed and says "Only mutuals can mention Dan", and choosing it does nothing
+
+#### Scenario: Blocked
+- **WHEN** Dan has blocked alice
+- **THEN** typing "@dan" doesn't list him, and nothing says why
+
+### Requirement: Picking puts the name in the text
+Picking a person SHALL replace the @ and what follows it with `@` and their handle, and picking a place with its name and no @. The cursor SHALL follow it after a space, the list SHALL close, and the field SHALL keep the focus. Only a picked suggestion SHALL become a mention.
+
+#### Scenario: A person
+- **WHEN** alice types "Nice one @bo" and picks bob
+- **THEN** the field reads "Nice one @bob.test " with the cursor at its end
+
+#### Scenario: A place
+- **WHEN** she types "Next time @wig" and picks Wiggly Woods
+- **THEN** the field reads "Next time Wiggly Woods "
+
+#### Scenario: A handle typed by hand
+- **WHEN** she types "@bob.test " without picking, and sends it
+- **THEN** the comment reads "@bob.test" as plain text
+
+### Requirement: Editing keeps or drops a mention whole
+Text changed outside a mention SHALL leave the mention on its own words. Text changed inside a mention, or a part of it removed, SHALL turn it back into plain text, keeping what's left. A mention SHALL survive the screen being restored, as the text does.
+
+#### Scenario: Text added before
+- **WHEN** a draft reads "@bob.test nice" and alice types "Hey " at its start
+- **THEN** `@bob.test` is still a mention of bob
+
+#### Scenario: Backspace into a mention
+- **WHEN** the cursor is right after `@bob.test` and she deletes one character
+- **THEN** the text reads "@bob.tes", it is no longer a mention, and the list opens for "bob.tes"
+
+### Requirement: The list works by keyboard
+On desktop and web, the first row that can be picked SHALL be highlighted when the list opens, Up and Down SHALL move through the rows that can be picked, Enter or Tab SHALL pick the highlighted one, and Escape SHALL close the list and keep the text. A click on a row SHALL pick it and leave the cursor in the field, after what was put in. While it is closed those keys SHALL do what they do today.
+
+#### Scenario: Picking without a mouse
+- **WHEN** alice types "@wi", presses Down twice and Enter
+- **THEN** the third suggestion is put in the text, and the comment isn't sent
+
+#### Scenario: Escape
+- **WHEN** the list is open for "@wi" and she presses Escape
+- **THEN** the list closes, the text still reads "@wi", and it stays closed until she types more
+
+### Requirement: The list never moves the field
+The list SHALL show directly above the field on every platform, over what is behind it, and the field SHALL NOT move when it opens, changes or closes. Earlier suggestions SHALL stay while new ones load. A list that can't be loaded SHALL close without an error, and the text SHALL still be sendable.
+
+#### Scenario: Over the keyboard
+- **WHEN** alice types @ on her phone
+- **THEN** the list shows between the bar and the field, and the field and the keyboard stay where they were
+
+#### Scenario: Offline
+- **WHEN** she types "@bo" with no connection
+- **THEN** no list shows, nothing says it failed, and she can go on writing
+
+### Requirement: The writer is told who won't see it
+When someone mentioned isn't in the text's audience, the field SHALL say so in one line above it, naming the person, or how many when more than one, and who can see it. It SHALL NOT stop the text being sent. Nothing SHALL be said when the audience is Public, or when the reason involves a block.
+
+#### Scenario: Not a follower
+- **WHEN** alice mentions Dana in a comment on Carol's Followers ride, and Dana doesn't follow Carol
+- **THEN** a line reads "Dana won't see this. Only Carol's followers can.", and Send still works
+
+#### Scenario: Two people
+- **WHEN** she mentions Dana and Lee there, and neither follows Carol
+- **THEN** the line says 2 people she mentioned won't see this
+
+#### Scenario: Answering a narrower comment
+- **WHEN** the ride is Public, Dana isn't in Carol's mutuals, and alice then chooses to answer a comment written for Mutuals
+- **THEN** the line shows for Dana, and goes if she cancels the reply
+
+#### Scenario: A block
+- **WHEN** Dana follows Carol and Carol has blocked her
+- **THEN** no line shows, and nothing tells alice of the block
+
+### Requirement: A mention is a link where it may be
+A served mention SHALL be drawn as a link in the text, and choosing it SHALL open the person's profile or the place's page. The rest of the text SHALL do what it does without mentions. A mention that isn't served SHALL read as the text around it, with nothing to mark it.
+
+#### Scenario: Opening a trail
+- **WHEN** bob taps "Wiggly Woods" in alice's comment
+- **THEN** the trail's page opens, and going back returns him to the comment
+
+#### Scenario: Dark theme
+- **WHEN** he reads it in the dark theme
+- **THEN** the link is in the theme's primary colour, at the contrast `ui/accessibility` requires
+
+### Requirement: Who sees a person's mention as a link
+A person's mention SHALL be served only while the account mentioned admits the writer's mention (`graph/mention-policy`), no block stands between the two, and the reader may be shown the account. It SHALL be judged each time the text is read. Otherwise the text SHALL be served without it, and nothing SHALL say why.
+
+#### Scenario: The reader is blocked
+- **WHEN** alice's comment mentions bob, and bob has blocked erin
+- **THEN** erin reads "@bob.test" as plain text, and dave sees a link
+
+#### Scenario: Signed out
+- **WHEN** bob isn't shown to people who aren't signed in, and someone signed out reads the comment
+- **THEN** "@bob.test" is plain text for them
+
+#### Scenario: The account is gone
+- **WHEN** bob's account has been deleted
+- **THEN** "@bob.test" is plain text for everyone
+
+### Requirement: Who sees a place's mention as a link
+A place's mention SHALL be served only to a reader for whom that place's page would open. Otherwise its name SHALL read as plain text.
+
+#### Scenario: A place taken down
+- **WHEN** a mentioned site has been taken down
+- **THEN** its name in the comment is plain text
+
+#### Scenario: Some other record
+- **WHEN** a record's place mention names an activity
+- **THEN** it is served as plain text
+
+### Requirement: A mention never widens what someone sees
+A mention SHALL give the person mentioned no access to the text or to what it is on, and SHALL NOT change who may read either.
+
+#### Scenario: Mentioned on a Followers ride
+- **WHEN** alice mentions Dana on Carol's Followers ride, and Dana doesn't follow Carol
+- **THEN** Dana can open neither the ride nor the comment
+
+### Requirement: Malformed mentions are left out
+A mention whose range is empty, runs past the text, splits a character or overlaps an earlier one SHALL be left out when the text is served, and the rest of the text and its other mentions SHALL be served as usual.
+
+#### Scenario: A range past the end
+- **WHEN** another app writes a comment whose first mention ends past its text and whose second is sound
+- **THEN** the comment is served whole, with the second mention alone
+
+### Requirement: Screen readers read and open mentions
+A text with mentions SHALL be read as one passage, with each mention reachable and opened as a link by its written words. The list SHALL announce how many suggestions it holds when it opens. Each row SHALL be read as one phrase, and one that can't be picked SHALL be read with its reason and as unavailable.
+
+#### Scenario: Reading a comment
+- **WHEN** a screen reader reads "@bob.test we should do Wiggly Woods again"
+- **THEN** it reads the sentence once, and offers two links in it
+
+#### Scenario: A row that can't be picked
+- **WHEN** it reaches Dan's dimmed row
+- **THEN** it says his name, "Only mutuals can mention Dan" and that it is unavailable

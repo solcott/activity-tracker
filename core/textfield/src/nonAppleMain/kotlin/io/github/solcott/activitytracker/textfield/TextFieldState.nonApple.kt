@@ -17,3 +17,11 @@ actual fun textFieldStateOf(initialText: String): TextFieldState = TextFieldStat
 actual fun TextFieldState.setTextAndPlaceCursorAtEnd(text: String) = composeSetTextAndPlaceCursorAtEnd(text)
 
 actual fun TextFieldState.clearText() = composeClearText()
+
+actual val TextFieldState.cursor: Int?
+    get() = selection.takeIf { it.collapsed }?.start
+
+actual fun TextFieldState.replaceText(start: Int, end: Int, text: String, cursorAt: Int) = edit {
+    replace(start, end, text)
+    placeCursorBeforeCharAt(cursorAt)
+}

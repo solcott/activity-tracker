@@ -6,7 +6,7 @@ How Settings is organized and navigated: a grouped list of rows that opens a pag
 ## Requirements
 
 ### Requirement: Settings is a grouped list
-Settings SHALL open with a search field (`ui/settings-search`) over a list of titled sections, in order: Account (one card showing the athlete's avatar, display name and handle, opening the Account page), General (units), Privacy & sharing (Activity defaults, Privacy zones, Show to people who aren't signed in, Search Bluesky when signing in, Segments & groups), Training (Training zones, Gear), Safety (Blocked accounts, Muted accounts), then Moderation where offered.
+Settings SHALL open with a search field (`ui/settings-search`) over a list of titled sections, in order: Account (one card showing the athlete's avatar, display name and handle, opening the Account page), General (units), Privacy & sharing (Activity defaults, Privacy zones, Show to people who aren't signed in, Who can mention you, Search Bluesky when signing in, Segments & groups), Training (Training zones, Gear), Safety (Blocked accounts, Muted accounts), then Moderation where offered.
 
 #### Scenario: Sections in order
 - **WHEN** an athlete who isn't a moderator opens Settings
@@ -23,6 +23,10 @@ Settings SHALL open with a search field (`ui/settings-search`) over a list of ti
 #### Scenario: Signed-out switch
 - **WHEN** alice opens Settings
 - **THEN** Privacy & sharing shows the "Show to people who aren't signed in" switch after Privacy zones
+
+#### Scenario: Who can mention you
+- **WHEN** alice opens Settings
+- **THEN** Privacy & sharing shows "Who can mention you" with her current choice, right after "Show to people who aren't signed in"
 
 ### Requirement: Settings rows navigate and leave out Sign out
 Sign out SHALL NOT be on the Settings list; it is on the Account page. Each Settings row that opens a page SHALL be drawn as a navigation row, not a button.

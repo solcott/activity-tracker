@@ -199,7 +199,7 @@ Don't:
 - Don't put a filled button on every row of a list; one filled action per card or region.
 - Don't fill a destructive action, or colour a notice that isn't a failure in the error colour.
 - (+3 more)
-Components (115): Buttons, Destructive, Create actions, Chips, Interactive highlight, Card rows, Lists, Section headings, Strips, Explanations, Settings search, AI use, Privacy zones map, Map browse, Place row, Amenity card, Route row, Grade chip, Result chip, Place sign, Place page, Logbook panel, Live capture, GPS status, Heart rate status, Month grid (+89 more in DESIGN.md)
+Components (116): Buttons, Destructive, Create actions, Chips, Interactive highlight, Card rows, Lists, Section headings, Strips, Explanations, Settings search, AI use, Privacy zones map, Map browse, Place row, Mention, Amenity card, Route row, Grade chip, Result chip, Place sign, Place page, Logbook panel, Live capture, GPS status, Heart rate status, Month grid (+89 more in DESIGN.md)
 Map: ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/theme/Color.kt
 Map: iosApp/iosApp/Design/AppColors.swift
 Map: ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/adaptive

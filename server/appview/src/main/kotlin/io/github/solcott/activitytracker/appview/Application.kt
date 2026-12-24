@@ -58,7 +58,6 @@ import io.github.solcott.activitytracker.appview.api.readinessRoutes
 import io.github.solcott.activitytracker.appview.api.routeRoutes
 import io.github.solcott.activitytracker.appview.api.segmentCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.segmentRoutes
-import io.github.solcott.activitytracker.appview.api.siteRoutes
 import io.github.solcott.activitytracker.appview.api.spaceSyncRoutes
 import io.github.solcott.activitytracker.appview.api.vouchRoutes
 import io.github.solcott.activitytracker.appview.api.wellKnownRoutes
@@ -632,7 +631,7 @@ private fun Route.publicRoutes(
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
     val amenityCache = PlaceAmenityCache(clock)
     amenityRoutes(AmenityStore(db, config.segmentImporter, amenityCache, clock), AmenityViews(db, amenityCache), verifier)
-    siteRoutes(siteViewsOf(db, avatars, config, stewards), verifier)
+    siteAndMentionRoutes(siteViewsOf(db, avatars, config, stewards), segmentViews, db, avatars, verifier)
     routeRoutes(RouteViews(db, avatars, clock, config.segmentImporter), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)

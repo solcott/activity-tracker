@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.interactions
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.CardCount
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
@@ -78,7 +79,8 @@ data class CommentRow(
     /** The listed comment, for a [CommentRowKind.Comment] row. */
     val comment: CommentView? = null,
     val author: AppText? = null,
-    val text: String? = null,
+    /** What it says, its mentions links to their pages (feed/mentions). */
+    val text: MentionText? = null,
     /** When it was written, for a comment or a just-sent one; [posted] says it. */
     val createdAt: Instant? = null,
     /** Hidden by the subject's author: dimmed, with [hiddenNote]. */
@@ -351,7 +353,7 @@ object CommentsTexts {
             uri = comment.uri,
             comment = comment,
             author = LabelText.name(comment.author),
-            text = comment.text,
+            text = MentionText.of(comment.text, comment.facets),
             createdAt = comment.createdAt,
             hidden = hidden,
             hiddenNote = if (hidden) hiddenNote(state) else null,
@@ -371,7 +373,7 @@ object CommentsTexts {
             isReply = isReply,
             uri = comment.uri,
             author = LabelText.name(comment.author),
-            text = comment.text,
+            text = MentionText.of(comment.text, comment.facets),
             createdAt = comment.createdAt,
             menu = menu(setOf(CommentAction.Delete), comment.uri),
         )

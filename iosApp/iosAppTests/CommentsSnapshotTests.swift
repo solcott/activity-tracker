@@ -10,13 +10,29 @@ import Testing
 struct CommentsSnapshotTests {
     nonisolated private static let screens = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let variants = [
-        "empty", "ownHidden", "replying", "moreReplies", "commentsFailed", "sendFailed", "reportable",
+        "empty", "ownHidden", "replying", "moreReplies", "commentsFailed", "sendFailed", "reportable", "mentionList", "mentionSearch",
+        "mentionRefused", "mentionUnseen", "mentionUnseenTwo", "mentioned",
     ]
 
     @Test(arguments: screens + variants)
     func comments(sample: String) throws {
         let state = try #require(Samples.comments[sample] ?? Samples.commentsVariants[sample])
         assertAppSnapshot(of: NavigationStack { CommentsView(state: state) }.environment(\.clock, Samples.clock), named: sample)
+    }
+
+    /// The room a small phone leaves above its keyboard, where the list scrolls rather than reach over the bar.
+    @Test func theListInAShortRoom() throws {
+        let state = try #require(Samples.commentsVariants["mentionSearch"])
+        assertAppSnapshot(
+            of: NavigationStack { CommentsView(state: state) }.environment(\.clock, Samples.clock), size: CGSize(width: 375, height: 400),
+            named: "mentionSearch")
+    }
+
+    @Test func theListInLargeText() throws {
+        let state = try #require(Samples.commentsVariants["mentionSearch"])
+        assertAppSnapshot(
+            of: NavigationStack { CommentsView(state: state) }.environment(\.clock, Samples.clock)
+                .environment(\.dynamicTypeSize, .accessibility2), named: "mentionSearch")
     }
 
     @Test func everySampleHasASnapshot() {

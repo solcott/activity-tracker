@@ -5,6 +5,15 @@ import SwiftUI
 /// clear or replace (dev/ios-swift-interop). Tests use a Swift one.
 protocol FieldText: AnyObject {
     var value: String { get set }
+
+    /// The cursor in UTF-16 units; nil while text is selected or when no field reports it.
+    var position: Int32? { get }
+
+    /// Moves each time the presenter sets the text or the cursor.
+    var placements: Int32 { get }
+
+    /// Writes what the athlete typed with where that left the cursor.
+    func edit(value: String, position: Int32?)
 }
 
 extension KotlinTextFieldState: FieldText {}
@@ -43,6 +52,10 @@ final class TextFieldModel {
     /// field over it.
     private(set) var refusals = 0
 
+    /// Where the presenter last put the cursor, and a count that moves each time it does, for a field that shows the cursor it is given
+    /// (`CursorTextView`). Other fields keep the cursor to themselves.
+    private(set) var placement: (cursor: Int?, count: Int32)
+
     var rules: TextFieldRules
 
     @ObservationIgnored private var state: any FieldText
@@ -51,6 +64,7 @@ final class TextFieldModel {
         self.state = state
         self.rules = rules
         text = state.value
+        placement = (state.position.map(Int.init), state.placements)
     }
 
     /// The field's edit: taken and written to the state, what the rules keep of it, or refused. Whenever the rules drop or refuse
@@ -67,10 +81,20 @@ final class TextFieldModel {
         state.value = taken
     }
 
-    /// Shows what the state holds now, when that isn't what the field shows: a presenter seeded, cleared or restored it.
+    /// The edit of a field that reports its cursor: the text as `edit` takes it, and the cursor, both written at once so the presenter
+    /// never reads one without the other. A refused or cut edit reports no cursor, since it belongs to text the field doesn't keep.
+    func edit(_ edited: String, cursor: Int?) {
+        guard rules.accepts(edited) else { return edit(edited) }
+        if edited != text { text = edited }
+        state.edit(value: edited, position: cursor.map(Int32.init))
+    }
+
+    /// Shows what the state holds now, when that isn't what the field shows: a presenter seeded, cleared or restored it, or moved the
+    /// cursor.
     func refresh() {
         let held = state.value
         if held != text { text = held }
+        if state.placements != placement.count { placement = (state.position.map(Int.init), state.placements) }
     }
 
     /// Edits and shows `state` from now on. A presenter can replace the state object, as sign-in does when a session ends; the same
@@ -78,7 +102,9 @@ final class TextFieldModel {
     func bind(to state: any FieldText) {
         guard state !== self.state else { return }
         self.state = state
-        refresh()
+        text = state.value
+        // Another state counts its own placements, so this one's cursor is shown whatever its count.
+        placement = (state.position.map(Int.init), state.placements)
     }
 
     /// Refreshes on each element of `changes` (the state's `values`), until it ends or the task this runs in is cancelled.

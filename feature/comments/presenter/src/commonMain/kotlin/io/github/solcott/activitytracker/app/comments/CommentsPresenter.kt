@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.comments
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,12 +15,16 @@ import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
 import io.github.solcott.activitytracker.app.interactions.rememberComments
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.mentions.MentionSubject
+import io.github.solcott.activitytracker.app.mentions.rememberMentionComposer
+import io.github.solcott.activitytracker.app.mentions.state
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.commentAudience
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.InteractionSubject
@@ -28,6 +33,7 @@ import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -42,8 +48,8 @@ import kotlinx.coroutines.flow.map
 /**
  * A subject's comments (feed/comments), an activity's or a post's by [CommentsScreen.subject]'s collection: the subject as the viewer left
  * it, for its count, its author's hides and a reply's audience; its threads a page at a time with their replies; the field at the foot; and
- * the comment actions the pages had ([CommentActions]). Each action moves the subject's count wherever it's shown, through
- * [FeedRepository.commentMoves], so the page it was opened from shows it on return.
+ * the comment actions the pages had ([CommentActions]). The field takes mentions (feed/mentions). Each action moves the subject's count
+ * wherever it's shown, through [FeedRepository.commentMoves], so the page it was opened from shows it on return.
  */
 @CircuitInject(CommentsScreen::class, SessionScope::class)
 @Composable
@@ -56,12 +62,15 @@ fun CommentsPresenter(
     profiles: ProfileRepository,
     blocks: BlockRepository,
     reports: ReportRepository,
+    units: UnitsRepository,
 ): CommentsScreenState {
     val uri = AtUri(screen.subject)
     val reload = rememberReload()
     var error by remember { mutableStateOf<UiError?>(null) }
     val draft = rememberTextFieldState()
     val replying = remember { mutableStateOf<CommentView?>(null) }
+    val mentions = rememberMentionComposer(draft) { q -> feed.mentionSuggestions(uri, q) }
+    val unitSystem by units.units.collectAsState()
     val flights = rememberSingleFlight()
 
     // Retained, so coming back from a profile shows the comments at once; a retry restarts it under them.
@@ -74,7 +83,9 @@ fun CommentsPresenter(
     val moved = rememberCommentCountMoved(uri, subject, feed.commentMoves)
     val comments = rememberComments(uri, profiles.did, reload.key, feed)
     val actions =
-        CommentActions(draft, flights, activities, blocks, comments, replying, { error = it }) { by -> feed.commentMoves.move(uri, by) }
+        CommentActions(draft, flights, activities, blocks, comments, replying, { error = it }, navigator, mentions) { by ->
+            feed.commentMoves.move(uri, by)
+        }
     val reporting =
         rememberReporting(reports) { author, target ->
             val current = subject
@@ -104,6 +115,12 @@ fun CommentsPresenter(
                     isOwn = it.author.did == profiles.did,
                     count = (it.count + moved).coerceAtLeast(0),
                     error = error,
+                    mentions =
+                        mentions.state(
+                            MentionSubject(it.author, it.sport, isOwn = it.author.did == profiles.did),
+                            audience = commentAudience(it.interaction.visibility, replying.value),
+                            units = unitSystem,
+                        ),
                     eventSink = { e -> actions.on(e, it.interaction) },
                 ),
             subtitle = it.title?.let(AppText::written),
@@ -120,13 +137,25 @@ fun CommentsPresenter(
 
 /**
  * What the Comments screen needs of its subject: how to comment on it ([interaction], whose visibility caps a reply's audience), its
- * [author], whose hides count, its comment [count] as the viewer left it, and its [title], if it has one.
+ * [author], whose hides count, its comment [count] as the viewer left it, its [title], if it has one, and an activity's [sport].
  */
-private class Subject(val interaction: InteractionSubject, val author: ProfileViewBasic, val count: Long, val title: String?) {
+private class Subject(
+    val interaction: InteractionSubject,
+    val author: ProfileViewBasic,
+    val count: Long,
+    val title: String? = null,
+    val sport: String? = null,
+) {
     companion object {
         fun of(activity: ActivityView) =
-            Subject(activity.asSubject(), activity.author, activity.commentCount, activity.record.title?.takeIf { it.isNotBlank() })
+            Subject(
+                activity.asSubject(),
+                activity.author,
+                activity.commentCount,
+                title = activity.record.title?.takeIf { it.isNotBlank() },
+                sport = activity.record.sport,
+            )
 
-        fun of(post: PostView) = Subject(post.asSubject(), post.author, post.commentCount, title = null)
+        fun of(post: PostView) = Subject(post.asSubject(), post.author, post.commentCount)
     }
 }

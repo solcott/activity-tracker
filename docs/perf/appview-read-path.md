@@ -746,6 +746,27 @@ H2-portable. *Verification:* `SegmentEffortsTest`, `SegmentLeaderboardsTest`.
 - **Write path, an aside.** Indexing took about 15 ms per segment with 8 lanes (about 74 ms one at a time) and about 18 ms per post. That
   is the indexer's normal path, not measured further.
 
+## Mention suggestions (`feed.getMentionSuggestions`)
+
+Asked each time typing pauses after an @ (feed/mentions), so it was measured before it shipped. A reduced seed (10,000 athletes, 60,000
+activities, 60,000 comments, 5,000 segments, 100,000 efforts), medians of 30 calls, the quieter of two runs, on a machine that was
+also running builds, so read them as upper bounds:
+
+| Text after the @ | Statements | p50 ms (average / heavy) |
+|---|---:|---:|
+| none: the conversation and the places covered | 28 | 29 / 30 |
+| `a`, which starts every one of the 10,000 handles | 25 | 77 / 92 |
+| `athlete12` | 31 to 33 | 55 / 66 |
+| `se`, which names thousands of segments | 53 | 67 / 66 |
+
+- **One letter is the worst case.** `a` sorts all 10,000 matching accounts by match, nearness and handle: a sequential scan of `actors` and a
+  top-N sort, 41 ms of execution for the heavy viewer. It grows with the number of accounts that start with a letter, and it is the same
+  match sign-in's typeahead uses.
+- **Planning outweighs running** on the activity's own statements (39 ms to plan, 1 ms to run, for the commenters), because of the tier and
+  block subqueries. A prepared statement's plan is reused only after its fifth run on a connection.
+- **An N+1 this found, fixed.** `searchPathNames` built the views of each segment group in its own round of about a dozen statements, 144
+  in all for `se` (124 to 358 ms). It now builds every group's members in one round.
+
 ## Tools
 
 The `EXPLAIN` statements and plans are in the harness output, under `server/appview/build/loadtest/` by default. The rewrite

@@ -58,6 +58,11 @@ data class SettingsState(
     /** Whether their Bluesky profile's `!no-unauthenticated` self-label hides them signed out whatever the switch says. */
     val bskyHidesSignedOut: Boolean = false,
     val savingSignedOut: Boolean = false,
+    /**
+     * Who can mention the athlete (graph/mention-policy), drawn as the choice it is and changed with [SettingsEvent.Choose]; null while
+     * unknown, when the row isn't shown.
+     */
+    val mentions: SettingsMatch.Choice? = null,
     /** Whether sign-in on this device also searches Bluesky (auth/handle-typeahead); null until read. */
     val blueskySearch: Boolean? = null,
     /** The athlete's display name, the account card's title; null until read, or without one (the card shows the handle). */
@@ -110,7 +115,10 @@ sealed interface SettingsEvent {
     /** Turns the switch a [SettingsMatch.Toggle] with [key] is [on] or off, as its page does. */
     data class Toggle(val key: String, val on: Boolean) : SettingsEvent
 
-    /** Chooses [choice] (one of its options' keys) for the [SettingsMatch.Choice] with [key], as its page does. */
+    /**
+     * Chooses [choice] (one of its options' keys) for the [SettingsMatch.Choice] with [key], as its page does: one a search found, or the
+     * list's own [SettingsState.mentions].
+     */
     data class Choose(val key: String, val choice: String) : SettingsEvent
 
     /** Empties Search settings, showing the list again. */

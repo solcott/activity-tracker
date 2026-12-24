@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.interactions.CommentPreviewRow
 import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -42,7 +43,7 @@ class CommentsPreviewTest {
             CommentsPreview.of(14, listOf(thread(first, first.uri, reply), thread(second), thread(third)), emptyList(), Fixed.ALICE)
 
         assertEquals(listOf(first.uri.value, second.uri.value), keys(preview))
-        assertEquals("Brutal climb", preview.rows.first().text)
+        assertEquals("Brutal climb", preview.rows.first().text.text)
         assertEquals("Bob", preview.rows.first().author)
     }
 
@@ -99,7 +100,7 @@ class CommentsPreviewTest {
         assertNotNull(CommentsPreview(count = 3, rows = two).viewAll)
     }
 
-    private fun row(key: String) = CommentPreviewRow(key, "Bob", "Hi", Instant.fromEpochSeconds(0))
+    private fun row(key: String) = CommentPreviewRow(key, "Bob", MentionText("Hi"), Instant.fromEpochSeconds(0))
 
     private fun label(value: String) = LabelView(src = Fixed.ALICE, value = value)
 }

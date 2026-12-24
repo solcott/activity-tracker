@@ -12,7 +12,8 @@ struct SettingsSnapshotTests {
     private let wide = CGSize(width: 1_032, height: 800)
 
     nonisolated private static let samples = [
-        "loaded", "loading", "moderator", "needsSignIn", "noDisplayName", "searching", "searchingSwitches", "noMatches",
+        "loaded", "loading", "moderator", "needsSignIn", "noDisplayName", "searching", "searchingSwitches", "searchingMentions",
+        "noMatches",
     ]
 
     @Test(arguments: samples)

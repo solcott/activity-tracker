@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.AppViewConfig.ReindexLimits
 import io.github.solcott.activitytracker.appview.MutableClock
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
@@ -227,6 +228,28 @@ class RepoReindexerTest {
         assertEquals(listOf(alice), resyncs)
         assertNull(run.phase)
         assertNull(run.errorCode)
+    }
+
+    @Test
+    fun `mentions and the mention policy come back with a reindex`() {
+        seed()
+        val comment =
+            """{"${'$'}type":"${Nsid.FEED_COMMENT}","subject":{"uri":"at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kr1","cid":"bafyrun"},""" +
+                """"text":"@bob.test","facets":[{"index":{"byteStart":0,"byteEnd":9},"features":[""" +
+                """{"${'$'}type":"${Nsid.BSKY_RICHTEXT_FACET}#mention","did":"did:plc:bob"}]}],"createdAt":"2026-11-01T10:31:00Z"}"""
+        val policy = """{"${'$'}type":"${Nsid.ACTOR_PROFILE}","displayName":"Alice","mentionPolicy":"followers"}"""
+        car =
+            repo.repo(
+                mapOf("${Nsid.ACTOR_PROFILE}/self" to record(policy), "${Nsid.FEED_COMMENT}/3kc1" to record(comment)),
+                rev = "3b0",
+            )
+        assertEquals(ReindexState.SUCCEEDED, reindex().state)
+        runBlocking {
+            db.tx {
+                assertEquals("followers", Actors.selectAll().where { Actors.did eq alice.value }.single()[Actors.mentionPolicy])
+                assertTrue("did:plc:bob" in assertNotNull(Comments.selectAll().single()[Comments.facets]))
+            }
+        }
     }
 
     @Test

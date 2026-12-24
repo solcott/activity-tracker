@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.app.text.resolve
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.sensors.PairedSensors
 import io.github.solcott.activitytracker.sensors.SensorHub
@@ -99,6 +100,18 @@ class SettingsSearchPresenterTest {
             assertNotNull(found.match(Keys.HEART_RATE_ZONES))
             assertNotNull(found.match(Keys.THRESHOLD_HISTORY), "found by the max heart rate it holds")
             assertNull(found.match(Keys.category(DetailCategory.POWER)))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun mentionFindsWhoCanMentionYouAndChangesItInPlace() = runTest {
+        fixture.settings { _ ->
+            search("mention")
+            val found = awaitUntil { it.match(Keys.MENTIONS) != null }
+            found.eventSink(SettingsEvent.Choose(Keys.MENTIONS, MentionPolicy.FOLLOWERS))
+            val changed = awaitUntil { (it.match(Keys.MENTIONS) as? SettingsMatch.Choice)?.selected == MentionPolicy.FOLLOWERS }
+            assertEquals(MentionPolicy.FOLLOWERS, changed.mentions?.selected, "the list's row shows the same choice")
             cancelAndIgnoreRemainingEvents()
         }
     }

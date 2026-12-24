@@ -2,8 +2,13 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.MediaUrls
+import io.github.solcott.activitytracker.appview.api.MentionSuggestions
+import io.github.solcott.activitytracker.appview.api.SegmentViews
 import io.github.solcott.activitytracker.appview.api.SiteViews
 import io.github.solcott.activitytracker.appview.api.TrailStewardViews
+import io.github.solcott.activitytracker.appview.api.mentionRoutes
+import io.github.solcott.activitytracker.appview.api.siteRoutes
+import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.ops.WorkerKind
 import io.github.solcott.activitytracker.appview.ops.WorkerNames
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
@@ -12,6 +17,7 @@ import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SiteClosurePoller
 import io.github.solcott.activitytracker.traildatasets.StatusDatasets
 import io.ktor.client.HttpClient
+import io.ktor.server.routing.Route
 import java.io.File
 import org.jetbrains.exposed.v1.jdbc.Database
 
@@ -52,3 +58,15 @@ internal fun siteViewsOf(db: Database, avatars: AvatarUrls, config: AppViewConfi
         media = MediaUrls(config.publicUrl),
         stewards = stewards,
     )
+
+/** The sites, and what an @ suggests, which are people and the places of both kinds of views. */
+internal fun Route.siteAndMentionRoutes(
+    sites: SiteViews,
+    segments: SegmentViews,
+    db: Database,
+    avatars: AvatarUrls,
+    verifier: ServiceAuthVerifier,
+) {
+    siteRoutes(sites, verifier)
+    mentionRoutes(MentionSuggestions(db, avatars, segments, sites), verifier)
+}

@@ -46,7 +46,7 @@ class ActivityDetailCommentsBlockTest : ActivityDetailTestBase() {
             r.feed.commentMoves.move(AtUri(activityUri), 1)
             val back = awaitUntil { it.page()?.let { p -> p.comments.count == 1L && p.comments.rows.size == 1 } == true }.page()!!
             assertEquals(1, back.activity.commentCount)
-            assertEquals("Nice ride", back.comments.rows.single().text)
+            assertEquals("Nice ride", back.comments.rows.single().text.text)
             cancelAndIgnoreRemainingEvents()
         }
     }

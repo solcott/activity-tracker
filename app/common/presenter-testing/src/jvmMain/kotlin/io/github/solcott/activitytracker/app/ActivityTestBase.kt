@@ -146,6 +146,12 @@ open class ActivityTestBase {
     /** `getComments` requests for a thread's replies, as (root rkey, cursor). */
     protected val replyRequests = mutableListOf<Pair<String?, String?>>()
 
+    /** What `getMentionSuggestions` answers, as JSON; InternalServerError while null. */
+    protected var mentionsFromAppView: String? = null
+
+    /** What was typed after the @ in each `getMentionSuggestions` request, with its subject; null for nothing. */
+    protected val mentionRequests = mutableListOf<Pair<String?, String?>>()
+
     /** `getComments` answers InternalServerError while set. */
     protected var failComments = false
 
@@ -304,6 +310,12 @@ open class ActivityTestBase {
                         val all = commentsFromAppView.map { AtJson.decodeFromString(CommentView.serializer(), it) }
                         val page = fakeGetComments(AtUri(activityUri), all, uris, root, params["cursor"], params["limit"]?.toInt())
                         respond(AtJson.encodeToString(GetComments.Output.serializer(), page), headers = json)
+                    }
+
+                    "/xrpc/${Nsid.FEED_GET_MENTION_SUGGESTIONS}" -> {
+                        mentionRequests += request.url.parameters["subject"] to request.url.parameters["q"]
+                        mentionsFromAppView?.let { respond(it, headers = json) }
+                            ?: respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     }
 
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY_STREAMS}" -> {

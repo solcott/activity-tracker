@@ -78,6 +78,7 @@ object SettingsIndex {
         const val ZONE_RADIUS = "privacyZones.zone.*"
         const val HIDE_ENDS = "privacyZones.hideEnds"
         const val SIGNED_OUT = "privacy.signedOut"
+        const val MENTIONS = "privacy.mentions"
         const val BLUESKY_SEARCH = "privacy.blueskySearch"
         const val SEGMENTS = "segments"
         const val MATCHING = "segments.matching"
@@ -131,6 +132,7 @@ object SettingsIndex {
         add(Keys.ZONE_RADIUS, zones, SettingKind.CHOICE, "privacy_zones_radius", "settings_search_zone_keywords")
         add(Keys.HIDE_ENDS, zones, SettingKind.CHOICE, "privacy_zones_hide_ends", "privacy_zones_hide_ends_help")
         add(Keys.SIGNED_OUT, SettingsSearchPage.PRIVACY, SettingKind.TOGGLE, "settings_signed_out", "settings_search_signed_out_keywords")
+        add(Keys.MENTIONS, SettingsSearchPage.PRIVACY, SettingKind.CHOICE, "settings_mentions", "settings_search_mentions_keywords")
         add(
             Keys.BLUESKY_SEARCH,
             SettingsSearchPage.PRIVACY,
@@ -225,7 +227,8 @@ sealed interface SettingsMatch {
 
     /**
      * A choice strip summarising [selected] as [summary], opening to [options] (two short ones draw as a segmented control, [segmented]),
-     * changed with `SettingsEvent.Choose` while [enabled], and a [note] (saving, sign in again) under them.
+     * changed with `SettingsEvent.Choose` while [enabled], with an [explanation] under them, or a [note] (saving, sign in again) in its
+     * place while one applies.
      */
     @Immutable
     data class Choice(
@@ -237,5 +240,6 @@ sealed interface SettingsMatch {
         val enabled: Boolean,
         val segmented: Boolean = false,
         val note: AppText? = null,
+        val explanation: ExplanationText? = null,
     ) : SettingsMatch
 }

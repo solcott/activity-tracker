@@ -817,9 +817,11 @@ class SegmentViews(
                         .orderBy(Segments.firstIndexedAt to SortOrder.ASC, Segments.uri to SortOrder.ASC)
                         .filter { row -> box == null || crosses(row[Segments.line], box.minLat, box.minLng, box.maxLat, box.maxLng) }
                         .groupBy { it[Segments.groupUri] ?: it[Segments.uri] }
+            // Every group's members in one go: a view reads a dozen tables, and an @ asks this as it is typed (feed/mentions).
+            val memberViews = views(members.values.flatten(), viewer).associateBy { it.uri.value }
             val results = page.mapNotNull { hit ->
                 if (hit.path) pathViews[hit.key]?.let { SearchPathNames.Result(path = it) }
-                else members[hit.key]?.let { SearchPathNames.Result(group = views(it, viewer)) }
+                else members[hit.key]?.let { group -> SearchPathNames.Result(group = group.mapNotNull { memberViews[it[Segments.uri]] }) }
             }
             SearchPathNames.Output(results, cursor = cursor)
         }
@@ -850,7 +852,7 @@ class SegmentViews(
      * [rows] of [Paths] as [viewer] sees them: what the segments on each that search lists to them cover, and a river's gauge and flow (the
      * same for everyone), with its rapids counted when [rapids] (`getPath` alone).
      */
-    private fun JdbcTransaction.pathViews(viewer: Did?, rows: List<ResultRow>, rapids: Boolean = false): List<PathView> {
+    internal fun JdbcTransaction.pathViews(viewer: Did?, rows: List<ResultRow>, rapids: Boolean = false): List<PathView> {
         if (rows.isEmpty()) return emptyList()
         val covered =
             Segments.join(PathSegments, JoinType.INNER, Segments.uri, PathSegments.segmentUri)
@@ -1530,7 +1532,7 @@ class SegmentViews(
      */
     private fun byImporter(author: String): Boolean = segmentImporter.isImporter(author)
 
-    private fun JdbcTransaction.views(rows: List<ResultRow>, viewer: Did?, withPhotos: Boolean = false): List<SegmentView> {
+    internal fun JdbcTransaction.views(rows: List<ResultRow>, viewer: Did?, withPhotos: Boolean = false): List<SegmentView> {
         val creators = basicProfiles(rows.map { it[Segments.authorDid] }, avatars)
         val conditions =
             conditionsOf(rows.map { it[Segments.uri] }, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos, stewards)

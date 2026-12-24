@@ -11,6 +11,9 @@ struct TextFieldOptions {
     var focusesOnAppear = false
     /// Told when the field gains or loses the keyboard (sign-in's suggestions show while its field has it).
     var onFocusChange: ((Bool) -> Void)?
+    /// Whether the presenter follows the cursor (a field that takes mentions), which SwiftUI's field can't report soundly, so the text is
+    /// then a `CursorTextField`.
+    var reportsCursor = false
 
     /// Whether the keyboard has no Return key of its own (the number and phone pads), so the field adds a Done above it to put it
     /// away.
@@ -164,7 +167,15 @@ struct AppTextField: View {
             .accessibilityHidden(true)
     }
 
-    private func field(axis: Axis) -> some View {
+    @ViewBuilder private func field(axis: Axis) -> some View {
+        if options.reportsCursor {
+            CursorTextField(model: model, label: label, hint: hint, options: options, onSubmit: onSubmit)
+        } else {
+            systemField(axis: axis)
+        }
+    }
+
+    private func systemField(axis: Axis) -> some View {
         TextField(text: model.binding, prompt: hint ?? Text(verbatim: ""), axis: axis) { label }
             .keyboardType(options.keyboard)
             .textInputAutocapitalization(options.capitalization)
