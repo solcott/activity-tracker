@@ -44,7 +44,7 @@ Every page that can be opened with its arguments taken from a URL SHALL have exa
 - **THEN** its path is `/trail/{did}/{rkey}?sport=<group>`
 
 ### Requirement: Pages not reached by link are named
-Pages that are never on a tab's stack SHALL have no path: sign-in, leaving, the choice after leaving elsewhere, and the segment and dive site browse lists shown inside Search, which `/search` covers. Adding a new page that has neither a path nor a place on this list SHALL fail the build.
+Pages no link should open by itself SHALL have no path: sign-in, leaving, the choice after leaving elsewhere, onboarding, an activity's trim editor, a club event's form, the Add route form, and the signed-out views of an activity, post, profile, segment or trail, whose link is the page's own. Adding a new page that has neither a path nor a place on this list SHALL fail the build.
 
 #### Scenario: New screen without a path
 - **WHEN** a new screen is added to a feature's contracts with no link path and no exclusion

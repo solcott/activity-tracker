@@ -80,7 +80,7 @@ On an Android phone Add SHALL open Material 3 Expressive's FAB menu: the extende
 - **THEN** Record, Manual activity and Import a file rise above a close button, and Back or the close button folds them away
 
 #### Scenario: Desktop shortcut
-- **WHEN** the athlete presses ⌘O on Search
+- **WHEN** the athlete presses ⌘O on Explore
 - **THEN** the file import opens
 
 ### Requirement: You is the athlete's avatar
@@ -95,11 +95,11 @@ Every shell's navigation SHALL show You as the athlete's profile photo, cropped 
 - **THEN** You shows the person icon, selected like any other destination
 
 ### Requirement: Android phones navigate from a dusk bar
-On Android in a window under 600dp wide, the shell SHALL show an attached navigation bar across the window's foot on dusk, with no shadow: Feed, Search, Clubs and You (the athlete's avatar), each with its label. The selected destination SHALL be a violet pill with its icon and label in white, the others white at reduced emphasis. In dark mode the bar SHALL be the deeper attached dusk. The bar's dusk SHALL run under the system's gesture or button bar. Its top edge SHALL carry no week mark.
+On Android in a window under 600dp wide, the shell SHALL show an attached navigation bar across the window's foot on dusk, with no shadow: Feed, Explore, Clubs and You (the athlete's avatar), each with its label. The selected destination SHALL be a violet pill with its icon and label in white, the others white at reduced emphasis. In dark mode the bar SHALL be the deeper attached dusk. The bar's dusk SHALL run under the system's gesture or button bar. Its top edge SHALL carry no week mark.
 
 #### Scenario: A phone's feed
 - **WHEN** the athlete opens the feed on an Android phone
-- **THEN** a dusk bar at the foot shows Feed, Search, Clubs and their avatar as You, with Feed in a violet pill
+- **THEN** a dusk bar at the foot shows Feed, Explore, Clubs and their avatar as You, with Feed in a violet pill
 
 #### Scenario: Gesture navigation
 - **WHEN** the phone uses gesture navigation
@@ -128,7 +128,7 @@ On an Android phone the shell's Add SHALL be the violet Add (Material 3 Expressi
 - **THEN** Add shows above the bar
 
 ### Requirement: Android tablets navigate from a dusk rail
-On Android in a window from 600dp wide, the shell SHALL show Material 3 Expressive's collapsed navigation rail, 96dp wide and the window's full height on dusk, with no shadow: Add as a 56dp violet button at its top opening Add's choices as the FAB menu beside it, then Feed, Search, Clubs and You with their labels, the selected one a violet pill. In dark mode the rail SHALL be the deeper attached dusk. The rail SHALL carry no week; the Your week card is the week. The rail SHALL sit inside the display cutout and the system bars.
+On Android in a window from 600dp wide, the shell SHALL show Material 3 Expressive's collapsed navigation rail, 96dp wide and the window's full height on dusk, with no shadow: Add as a 56dp violet button at its top opening Add's choices as the FAB menu beside it, then Feed, Explore, Clubs and You with their labels, the selected one a violet pill. In dark mode the rail SHALL be the deeper attached dusk. The rail SHALL carry no week; the Your week card is the week. The rail SHALL sit inside the display cutout and the system bars.
 
 #### Scenario: A tablet upright
 - **WHEN** the athlete opens the feed on an 800dp-wide tablet

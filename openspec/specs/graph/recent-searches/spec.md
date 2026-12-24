@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets an athlete get back to people they searched for, from Search before typing, kept on their device only.
+Lets an athlete get back to people they searched for, from Find athletes before typing, kept on their device only.
 
 ## Requirements
 
@@ -22,10 +22,10 @@ Opening an account from search results, or from a recent search, SHALL record it
 - **THEN** carol moves to the top and is listed once
 
 ### Requirement: Recent searches show before typing
-While the search field is empty, Search SHALL list the recent searches, newest first, as person rows without a latest activity, under Recent with Clear. Each SHALL have a remove action. Clear SHALL remove them all. With none, Search SHALL show its existing prompt. Typing SHALL replace them with results.
+While the search field is empty, Find athletes SHALL list the recent searches, newest first, as person rows without a latest activity, under Recent with Clear. Each SHALL have a remove action. Clear SHALL remove them all. With none, Find athletes SHALL show its existing prompt. Typing SHALL replace them with results.
 
-#### Scenario: Opening Search
-- **WHEN** alice opens Search with bob and carol recent
+#### Scenario: Opening Find athletes
+- **WHEN** alice opens Find athletes with bob and carol recent
 - **THEN** Recent lists bob then carol, with Clear
 
 #### Scenario: Removing one
@@ -33,15 +33,15 @@ While the search field is empty, Search SHALL list the recent searches, newest f
 - **THEN** only bob is listed
 
 #### Scenario: None yet
-- **WHEN** alice opens Search with no recent searches
-- **THEN** Search shows its prompt
+- **WHEN** alice opens Find athletes with no recent searches
+- **THEN** Find athletes shows its prompt
 
 ### Requirement: Recent searches belong to one account
 Recent searches SHALL be kept per signed-in account, and signing out SHALL delete that account's recent searches.
 
 #### Scenario: Another account
 - **WHEN** alice signs out and bob signs in on the same device
-- **THEN** bob's Search shows none of alice's recent searches
+- **THEN** bob's Find athletes shows none of alice's recent searches
 
 ### Requirement: A blocked account leaves recent searches
 A recent search for an account the athlete has blocked, or who blocks them, SHALL NOT be shown.

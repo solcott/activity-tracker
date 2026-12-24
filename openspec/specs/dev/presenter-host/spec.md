@@ -70,8 +70,8 @@ The host SHALL run the presenter of the top screen of the chosen tab and of any 
 - **THEN** the feed's presenter runs again before the activity page leaves the stack
 
 #### Scenario: Another tab
-- **WHEN** the athlete chooses the Search tab
-- **THEN** the feed tab's presenters stop and the Search tab's top screen runs
+- **WHEN** the athlete chooses the Explore tab
+- **THEN** the feed tab's presenters stop and the Explore tab's top screen runs
 
 ### Requirement: The session is decided once for every shell
 What a signed-in session shows (nothing yet, only the leave in progress, only the choice after leaving elsewhere, or the app) and when the session's background work runs SHALL be decided by the same shared code for the Compose shell and the host, so the platforms can't differ.
@@ -200,7 +200,7 @@ The host SHALL run the report sheet as the sub-screen of the screen carrying it,
 The host SHALL open a link while its session is open. It SHALL choose the link's tab without returning that tab to its first screen. It SHALL keep that tab's stack up to the first screen of the link's chain when that screen is already in the stack, and push the rest of the chain. A link that arrives before the session is open SHALL wait until it opens. The Compose shell SHALL apply links by the same rule.
 
 #### Scenario: Link to another tab
-- **WHEN** the Search tab is shown and a link to the viewer's Settings page opens
+- **WHEN** the Explore tab is shown and a link to the viewer's Settings page opens
 - **THEN** the You tab is chosen, and its stack is the profile with Settings on top
 
 #### Scenario: Link waiting for a session

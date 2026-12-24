@@ -642,13 +642,13 @@ given, and the licence line when the record names one.
 - **WHEN** a segment's line came from an agency named "USFS" under "PD"
 - **THEN** both UIs read "From USFS trail data" and "Data licence: PD"
 
-### Requirement: Segment browse reads the same in both UIs
-What segment browse lists and says SHALL be chosen once in shared code: each row's length, type and distance away, which message the list
-shows instead of runs (locating, nowhere, zoom in, the web prompt), the capped and none-here notes, the no-match message and whether
+### Requirement: Explore's rows and messages are chosen once
+What Explore lists and says SHALL be chosen once in shared code: each trail's length, type and distance away, which message the list
+shows instead of places (locating, nowhere, zoom in), the capped and none-here notes, the no-match message and whether
 Search everywhere is offered, and the sport and scope choices' labels.
 
 #### Scenario: Too wide
-- **WHEN** the browse map shows more than segments are searched over and no name is typed
+- **WHEN** Explore's map shows more than places are searched over and no name is typed
 - **THEN** both UIs ask the athlete to zoom in
 
 ### Requirement: A map of many segments behaves the same in every UI
@@ -895,7 +895,7 @@ function that both UIs ask. Where the UIs differed, the shared wording SHALL be 
 - **THEN** both UIs ask with the delete title, message and Delete, or with "Block Carol?", its message and Block; no other action asks
 
 #### Scenario: A picker's null choice
-- **WHEN** segment browse's sport chip, a new device's kind, mount and profile link, and the zones models are listed
+- **WHEN** Explore's Sport chip, a new device's kind, mount and profile link, and the zones models are listed
 - **THEN** the null option reads "All", "None", "Nothing" and "Don't link" in both UIs, and each other option its name; a zones model reads its name
 
 #### Scenario: The export's steps

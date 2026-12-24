@@ -10,21 +10,21 @@ Signed in on the web, the screens that show navigation SHALL be framed by a webs
 
 #### Scenario: Wide web window
 - **WHEN** alice opens the feed on the web in a 1440dp-wide window
-- **THEN** a violet header across the top shows the mark and "Activity Tracker", Feed, Search and Clubs with Feed underlined, an Add activity button and the You button, and there is no sidebar
+- **THEN** a violet header across the top shows the mark and "Activity Tracker", Feed, Explore and Clubs with Feed underlined, an Add activity button and the You button, and there is no sidebar
 
 #### Scenario: Desktop keeps its sidebar
 - **WHEN** alice opens the feed in a 1440dp-wide desktop window
 - **THEN** the sidebar shows and there is no website header
 
 #### Scenario: Narrow web window
-- **WHEN** alice opens Search on the web in a 390dp-wide window
-- **THEN** the header shows the mark, a round Add button and a Menu button, and Menu lists Feed, Search, Clubs and You with Search checked
+- **WHEN** alice opens Explore on the web in a 390dp-wide window
+- **THEN** the header shows the mark, a round Add button and a Menu button, and Menu lists Feed, Explore, Clubs and You with Explore checked
 
 ### Requirement: The header's actions
 The header's mark SHALL open the feed. Each destination link SHALL open its tab at its root. Add activity SHALL offer a manual activity and a file import. You SHALL open the athlete's profile and show as selected while it is shown. The feed SHALL not show an Add button of its own while the header has one.
 
 #### Scenario: Add from any page
-- **WHEN** alice, on Search, chooses Add activity then Add manual activity
+- **WHEN** alice, on Explore, chooses Add activity then Add manual activity
 - **THEN** the manual activity form opens
 
 #### Scenario: Link opens a tab
@@ -98,7 +98,7 @@ As a page scrolls, its heading and ranges SHALL move up with the content, unsqua
 - **THEN** the heading and ranges show again and the header's title and shadow go
 
 ### Requirement: Pages end with the site footer
-On the web, every framed page SHALL end with the site footer across the window: the ranges rising into a dusk band holding the app's name and what it is, then Explore (Feed, Search, Clubs), You (Profile, Settings, Export your data) and About. This SHALL hold for lists, scrolling columns, the activity page and other custom layouts, and loading, failure and empty states. A full-window map SHALL show no footer. The footer's links SHALL open those places, and Export your data SHALL open the Account page.
+On the web, every framed page SHALL end with the site footer across the window: the ranges rising into a dusk band holding the app's name and what it is, then Explore (Feed, Explore, Clubs), You (Profile, Settings, Export your data) and About. This SHALL hold for lists, scrolling columns, the activity page and other custom layouts, and loading, failure and empty states. A full-window map SHALL show no footer. The footer's links SHALL open those places, and Export your data SHALL open the Account page.
 
 #### Scenario: End of Settings
 - **WHEN** alice scrolls to the end of Settings on the web
@@ -113,7 +113,7 @@ On the web, every framed page SHALL end with the site footer across the window: 
 - **THEN** the footer runs full width under both the cards and the side pane
 
 #### Scenario: Map browse
-- **WHEN** alice opens dive site browse on the web
+- **WHEN** alice opens Explore on the web
 - **THEN** no footer shows under the map
 
 ### Requirement: The footer reaches the window's foot
@@ -200,11 +200,11 @@ Once the feed's sky has scrolled away, the header SHALL show the feed's filters 
 - **THEN** the feed shows rides and the button reads "Ride · Any time"
 
 ### Requirement: The web frames signing in as a website
-Signed out on the web, sign-in SHALL be the site's front page, framed like a signed-in page: the website header pinned to the top, a heading in the sky over the ranges, and the site footer. Android, desktop and iOS SHALL keep their own sign-in screens. The header SHALL show the mark and "Activity Tracker", Sign in, and Create an account as its one filled action, and SHALL show no Feed, Search or Clubs. The mark SHALL open the front page.
+Signed out on the web, sign-in SHALL be the site's front page, framed like a signed-in page: the website header pinned to the top, a heading in the sky over the ranges, and the site footer. Android, desktop and iOS SHALL keep their own sign-in screens. The header SHALL show the mark and "Activity Tracker", Sign in, and Create an account as its one filled action, and SHALL show no Feed, Explore or Clubs. The mark SHALL open the front page.
 
 #### Scenario: Wide window signed out
 - **WHEN** someone opens the web app signed out in a 1440dp-wide window
-- **THEN** a violet header shows the mark and "Activity Tracker", Sign in and a white Create an account button, with no Feed, Search or Clubs, and the site footer ends the page
+- **THEN** a violet header shows the mark and "Activity Tracker", Sign in and a white Create an account button, with no Feed, Explore or Clubs, and the site footer ends the page
 
 #### Scenario: Narrow window signed out
 - **WHEN** someone opens the web app signed out in a 390dp-wide window

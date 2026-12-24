@@ -18,7 +18,7 @@ On macOS the window SHALL draw its content under a transparent title bar: the tr
 - **THEN** the window has Windows' own title bar with its snap layouts, and File, Edit, View, Go, Window and Help under it
 
 ### Requirement: The menu bar
-The window SHALL have a menu bar: File (New activity, Import a file, Export your data, Close window), Edit (the system's text commands), View (Feed, Search, Clubs, You, Hide or Show sidebar), Go (Back, Forward), Window and Help. Settings… SHALL be in the app menu on macOS and under File elsewhere. On macOS the menus SHALL be the system menu bar's. A menu item SHALL be disabled while what it does isn't possible, such as Back on a tab's first page or New activity during a full-screen flow.
+The window SHALL have a menu bar: File (New activity, Import a file, Export your data, Close window), Edit (the system's text commands), View (Feed, Explore, Clubs, You, Hide or Show sidebar), Go (Back, Forward), Window and Help. Settings… SHALL be in the app menu on macOS and under File elsewhere. On macOS the menus SHALL be the system menu bar's. A menu item SHALL be disabled while what it does isn't possible, such as Back on a tab's first page or New activity during a full-screen flow.
 
 #### Scenario: Settings on macOS
 - **WHEN** the athlete opens the Activity Tracker menu on a Mac

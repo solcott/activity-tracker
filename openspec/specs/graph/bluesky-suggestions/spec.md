@@ -69,14 +69,14 @@ See all SHALL open a page titled "People you follow on Bluesky" listing every su
 - **THEN** a page titled "People you follow on Bluesky" lists all her suggestions
 
 ### Requirement: One dismissal hides suggestions on the device
-Dismiss SHALL hide the Bluesky suggestions on the feed and in Search for that account on that device, stored only on the device and removed with the account's other local data. Nothing SHALL be written to any record.
+Dismiss SHALL hide the Bluesky suggestions on the feed and in Find athletes for that account on that device, stored only on the device and removed with the account's other local data. Nothing SHALL be written to any record.
 
 #### Scenario: Dismissing on the feed
 - **WHEN** alice dismisses the suggestions on her empty feed
-- **THEN** neither the feed nor Search shows them again on this device, and her other devices still do
+- **THEN** neither the feed nor Find athletes shows them again on this device, and her other devices still do
 
 ### Requirement: Failures leave the page as it was
-When the follows or the AppView can't be read, the feed and Search SHALL show no suggestions and no error, and the full list SHALL show the load failure with Retry.
+When the follows or the AppView can't be read, the feed and Find athletes SHALL show no suggestions and no error, and the full list SHALL show the load failure with Retry.
 
 #### Scenario: The PDS doesn't answer
 - **WHEN** alice's PDS can't be reached while her feed is empty

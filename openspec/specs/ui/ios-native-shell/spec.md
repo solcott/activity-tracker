@@ -16,7 +16,7 @@ On iOS the signed-in app SHALL show its tabs, Feed, Explore, Clubs and You, with
 - **WHEN** an athlete saves an edit to an activity
 - **THEN** the edit screen leaves with the system's pop transition and the activity's page shows
 
-#### Scenario: Search tab
+#### Scenario: Four tabs
 - **WHEN** the app runs on an iPhone with iOS 26
 - **THEN** Feed, Explore, Clubs and You share the tab bar, with no Search button beside it
 
@@ -32,7 +32,7 @@ On iOS the signed-in app SHALL show its tabs, Feed, Explore, Clubs and You, with
 Each tab SHALL keep its own stack of screens. Choosing another tab and coming back SHALL show the screen that was on top, and choosing the tab already shown SHALL return it to its first screen.
 
 #### Scenario: Away and back
-- **WHEN** an athlete opens an activity from the feed, chooses Search, then chooses Feed
+- **WHEN** an athlete opens an activity from the feed, chooses Explore, then chooses Feed
 - **THEN** the activity's page shows, and back returns to the feed
 
 #### Scenario: Choosing the current tab
@@ -72,15 +72,15 @@ The iOS app SHALL show the sign-in screen while signed out and the tabs, startin
 A tap on the recording notification SHALL open Record, and a tap on the export-ready notification SHALL open Settings and its Account page, on the tab then shown. An unfinished recording of the signed-in account SHALL be offered when the app opens. A link the app is opened with, whether an `activitytracker` URL or a Universal Link, SHALL open its page on the tab it belongs to, with its parents under it (`ui/deep-links`).
 
 #### Scenario: Recording notification
-- **WHEN** an athlete on the Search tab taps the recording notification
-- **THEN** Record opens over the Search tab
+- **WHEN** an athlete on the Explore tab taps the recording notification
+- **THEN** Record opens over the Explore tab
 
 #### Scenario: Unfinished recording
 - **WHEN** the app opens signed in with a recording of that account still going
 - **THEN** Record opens over the feed
 
 #### Scenario: Link to a settings page
-- **WHEN** `activitytracker://settings/training-zones/history` is opened while the athlete is on the Search tab
+- **WHEN** `activitytracker://settings/training-zones/history` is opened while the athlete is on the Explore tab
 - **THEN** the You tab is chosen, and its stack shows the profile, Settings, Training zones and History, with the system's back button on History
 
 #### Scenario: Link while the app is running
@@ -179,7 +179,7 @@ The iOS app SHALL draw every screen, sheet and sub-screen natively, and SHALL sh
 - **THEN** it draws its screens with the shared Compose UI exactly as before
 
 ### Requirement: The iPad sidebar
-On iPad the tabs SHALL be sidebar-adaptable: the sidebar SHALL open with an Add activity row opening Add's choices as the system menu, then Feed, Search, Clubs and You, then a Your clubs section listing the athlete's clubs with their logos and names, each opening the club's page on the Clubs tab. A club whose discussions have threads that moved since the athlete last opened its Discussions on this device SHALL show their number as the row's badge. Collapsing the sidebar SHALL show the tabs at the top as the system does.
+On iPad the tabs SHALL be sidebar-adaptable: the sidebar SHALL open with an Add activity row opening Add's choices as the system menu, then Feed, Explore, Clubs and You, then a Your clubs section listing the athlete's clubs with their logos and names, each opening the club's page on the Clubs tab. A club whose discussions have threads that moved since the athlete last opened its Discussions on this device SHALL show their number as the row's badge. Collapsing the sidebar SHALL show the tabs at the top as the system does.
 
 #### Scenario: Opening a club from the sidebar
 - **WHEN** the athlete taps Wasatch Trail Runners under Your clubs

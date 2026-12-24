@@ -7,7 +7,7 @@ Defines what athletes see of clubs in the clients: the Clubs tab, the club page 
 ## Requirements
 
 ### Requirement: A Clubs tab
-The app SHALL have a Clubs top-level destination between Search and You on every platform, switching two views, Your clubs and Discover, with a segmented control. Your clubs SHALL show, in order:
+The app SHALL have a Clubs top-level destination between Explore and You on every platform, switching two views, Your clubs and Discover, with a segmented control. Your clubs SHALL show, in order:
 1. the invite row, while invites are pending (`clubs/club-invites`)
 2. Coming up, when there is any (`clubs/club-events`)
 3. the athlete's clubs with their role, then those asked to join, marked Pending

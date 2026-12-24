@@ -153,8 +153,8 @@ Under Snow, a Snow type menu chip beside the Sport chip SHALL narrow the snow gr
 
 ### Requirement: The native browse map shares the selection
 On iOS a tap on the browse map SHALL select the row whose line is nearest the tap within a finger's width, mark it in the list and bring it into view,
-and a tap away from every line SHALL clear the choice. Each time the map stops it SHALL report what it shows, and each new place the
-browse screen moves it to SHALL move it once.
+and a tap away from every line SHALL clear the choice. Each time the map stops it SHALL report what it shows, and each new place
+Explore moves it to SHALL move it once.
 
 #### Scenario: Selecting on the map
 - **WHEN** alice taps on Ridge Trail's line on the native map
