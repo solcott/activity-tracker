@@ -83,6 +83,47 @@ class SegmentNameSearchTest : SegmentTestBase() {
     }
 
     @Test
+    fun aShortNameRanksWordStartsBeforeMidWordMatches() = testApplication {
+        application { appView(config, db, verifier) }
+        named("3ka", "Panda climb", 0.0)
+        named("3kb", "Cascada", 10000.0)
+        named("3kc", "Big Dam", 20000.0)
+        named("3kd", "Dale Way", 30000.0)
+        activate("3ka", "3kb", "3kc", "3kd")
+        suspend fun found(q: String, extra: Map<String, String> = emptyMap()) =
+            client.xrpcOk(SearchSegmentNames.method, mapOf("q" to q) + extra)
+        fun SearchSegmentNames.Output.uris() = segments.map { it.uri.value }
+        val dale = segmentUri("3kd")
+        val big = segmentUri("3kc")
+        val cascada = segmentUri("3kb")
+        val panda = segmentUri("3ka")
+
+        assertEquals(listOf(dale, big, cascada, panda), found("DA").uris(), "a start, a word's start, then anywhere by name")
+        assertEquals(listOf(dale, big, panda, cascada), found("da", near(0.0)).uris(), "nearest first only within a match")
+        val first = found("da", mapOf("limit" to "3"))
+        assertEquals(listOf(dale, big, cascada), first.uris())
+        assertEquals(listOf(panda), found("da", mapOf("limit" to "3", "cursor" to first.cursor!!)).uris())
+        assertEquals(listOf(big, cascada, dale, panda), found("a").uris(), "one letter that starts no word: by name")
+        assertEquals(emptyList(), found("d%").segments, "a wildcard is only its own character")
+        assertEquals(emptyList(), found("_a").segments)
+    }
+
+    @Test
+    fun aShortNameOrdersASegmentGroupByEveryMatchingMember() = testApplication {
+        application { appView(config, db, verifier) }
+        // One trail as a ride and a run: one name starts a word with the query, the other only holds it, and sorts first.
+        named("3ka", "Big Dam", 0.0, sport = "ride")
+        named("3kb", "Adamant", 0.0, sport = "run")
+        named("3kc", "Aqua Dam", 600.0)
+        activate("3ka", "3kb", "3kc")
+
+        val found = client.xrpcOk(SearchSegmentNames.method, mapOf("q" to "da")).segments.map { it.uri.value }
+
+        // Ranked by its word start, then ordered within that rank by the first of all its matching names.
+        assertEquals(listOf(segmentUri("3ka"), segmentUri("3kb"), segmentUri("3kc")), found)
+    }
+
+    @Test
     fun theCurrentNameIsSearchedNotTheOriginal() = testApplication {
         application { appView(config, db, verifier) }
         named("3ka", "Trail 214", 0.0)
