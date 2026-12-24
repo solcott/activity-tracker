@@ -69,7 +69,7 @@
 ## 9. iOS (design D9, D10, D11)
 
 - [ ] 9.1 Use `CursorTextField` and `mentionList` in the activity form, Edit profile, and the post, quote and report sheets, with the two lines; verify in the simulator on a small and a large iPhone, on its side, and on an iPad.
-  - Run: on an iPhone 17 (26.x) upright and on its side. Not run live: a small iPhone and an iPad, seen only in the snapshots (375 by 330, 430 by 932 and 1180 by 820).
+  - Run: on an iPhone 17 (26.x) upright and on its side. Not run live: a small iPhone and an iPad, seen only in the snapshots (375 by 330, 430 by 932 and 1180 by 820). Left for `mentions-in-clubs`, which tries its own forms and these on both.
 - [x] 9.2 Draw links and colour as in 8.4, and the Inbox's new rows; verify with Swift tests for the ranges and the cut, and in the simulator that each kind opens its page.
 - [x] 9.3 Give them their accessibility; verify with the accessibility label tests and VoiceOver's order in `inspect`.
 - [x] 9.4 Add snapshot tests for the new samples, light and dark; look at each before keeping it, and verify `scripts/ios-test.sh` passes.
