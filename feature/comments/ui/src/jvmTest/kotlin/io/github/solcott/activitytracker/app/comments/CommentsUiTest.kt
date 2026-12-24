@@ -2,10 +2,13 @@ package io.github.solcott.activitytracker.app.comments
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -15,8 +18,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.interactions.CommentEvent
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.toImmutableList
 
 /** The Comments screen (feed/comments): the threads, the field at the foot, and the focus it takes. */
 @OptIn(ExperimentalTestApi::class)
@@ -100,6 +107,44 @@ class CommentsUiTest {
         onNodeWithText("Comment unavailable").assertExists()
         onAllNodesWithText("Retry").onFirst().performClick()
         assertEquals(CommentEvent.LoadMoreReplies(threads.last().uri), events.last())
+    }
+
+    /** The page as opened at [landOn] of [count] threads, Bob's reply under the last; what it sends goes to [events]. */
+    private fun openedAt(count: Int, landOn: AtUri, events: MutableList<CommentEvent>): CommentsScreenState {
+        val state = withSink("landing", events)
+        val page = state.page!!
+        val last = page.comments.paging.items.first()
+        val filler = page.comments.paging.items.last()
+        val before =
+            (1 until count).map {
+                val uri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_COMMENT, "3kf$it")
+                filler.copy(uri = uri, root = filler.root!!.copy(uri = uri, text = "Comment $it"))
+            }
+        val paging = page.comments.paging.copy(items = (before + last).toImmutableList())
+        return state.copy(
+            content = state.content.copy(data = page.copy(comments = page.comments.copy(paging = paging, landOn = landOn))),
+        )
+    }
+
+    @Test
+    fun openedAtACommentItStartsThereWithTheOnesBeforeItAbove() = runComposeUiTest {
+        val events = mutableListOf<CommentEvent>()
+        val bobs = CommentsSamples.page.comments.paging.items.first().replies.single()
+        setContent { AppPreview { CommentsUi(openedAt(70, bobs.uri, events)) } }
+        waitForIdle()
+        onNodeWithText(bobs.text).assertIsDisplayed()
+        onNodeWithText("Comment 69").assertIsDisplayed()
+        onNodeWithText("Comment 1").assertDoesNotExist()
+        assertEquals(1, events.count { it == CommentEvent.Landed })
+        onNode(isFocused()).assertExists("the screen reader starts from the comment")
+        onNode(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    @Test
+    fun openedAtOneThatIsGoneItSaysSoOverTheRest() = runComposeUiTest {
+        setContent { AppPreview { CommentsUi(CommentsSamples.variants.getValue("notThere")) } }
+        onNodeWithText("This comment isn't available.").assertIsDisplayed()
+        onNodeWithText("Legs were cooked by the top.").assertExists()
     }
 
     @Test

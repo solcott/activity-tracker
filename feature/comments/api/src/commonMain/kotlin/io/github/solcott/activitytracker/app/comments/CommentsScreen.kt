@@ -13,13 +13,15 @@ import io.github.solcott.uistate.ContentState
 
 /**
  * A subject's comments on a screen of their own (feed/comments): an activity's or a post's, [subject] its AT-URI. [focus]: opened from the
- * page's "Add a comment", so the field takes focus once; it says only how the screen was reached, so its link leaves it out.
+ * page's "Add a comment", so the field takes focus once; it says only how the screen was reached, so its link leaves it out. [comment]: the
+ * AT-URI of the comment or reply it opens at, scrolled to and highlighted once.
  */
-@CircuitSerializable(SessionScope::class) data class CommentsScreen(val subject: String, val focus: Boolean = false) : Screen
+@CircuitSerializable(SessionScope::class)
+data class CommentsScreen(val subject: String, val focus: Boolean = false, val comment: String? = null) : Screen
 
 /**
  * The Comments screen (ui/content-loading): [content]'s status and origin are the subject's load, which the count, its author's hides and a
- * reply's audience need; its data the page, null until the subject first loads.
+ * reply's audience need; its data the page, null until the subject first loads and, opened at a comment, until that one is loaded too.
  */
 @Immutable
 data class CommentsScreenState(

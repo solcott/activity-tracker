@@ -10264,6 +10264,17 @@
         }
       }
     },
+    "comment_not_there" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This comment isn't available."
+          }
+        }
+      }
+    },
     "comment_reply" : {
       "extractionState" : "manual",
       "localizations" : {

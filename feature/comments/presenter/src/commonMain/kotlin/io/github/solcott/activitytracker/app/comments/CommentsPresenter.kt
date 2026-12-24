@@ -11,9 +11,11 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.interactions.CommentActions
 import io.github.solcott.activitytracker.app.interactions.CommentEvent
+import io.github.solcott.activitytracker.app.interactions.CommentOpening
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
 import io.github.solcott.activitytracker.app.interactions.rememberComments
+import io.github.solcott.activitytracker.app.interactions.until
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.mentions.MentionSubject
 import io.github.solcott.activitytracker.app.mentions.rememberMentionComposer
@@ -49,7 +51,8 @@ import kotlinx.coroutines.flow.map
  * A subject's comments (feed/comments), an activity's or a post's by [CommentsScreen.subject]'s collection: the subject as the viewer left
  * it, for its count, its author's hides and a reply's audience; its threads a page at a time with their replies; the field at the foot; and
  * the comment actions the pages had ([CommentActions]). The field takes mentions (feed/mentions). Each action moves the subject's count
- * wherever it's shown, through [FeedRepository.commentMoves], so the page it was opened from shows it on return.
+ * wherever it's shown, through [FeedRepository.commentMoves], so the page it was opened from shows it on return. Opened at one comment, the
+ * page shows once that one is listed ([CommentOpening]).
  */
 @CircuitInject(CommentsScreen::class, SessionScope::class)
 @Composable
@@ -81,7 +84,7 @@ fun CommentsPresenter(
         }
     val subject = content.data
     val moved = rememberCommentCountMoved(uri, subject, feed.commentMoves)
-    val comments = rememberComments(uri, profiles.did, reload.key, feed)
+    val comments = rememberComments(uri, profiles.did, reload.key, feed, openAt = screen.comment?.let(AtUri::parseOrNull))
     val actions =
         CommentActions(draft, flights, activities, blocks, comments, replying, { error = it }, navigator, mentions) { by ->
             feed.commentMoves.move(uri, by)
@@ -121,13 +124,15 @@ fun CommentsPresenter(
                             audience = commentAudience(it.interaction.visibility, replying.value),
                             units = unitSystem,
                         ),
+                    landOn = comments.opening.landOn,
+                    notThere = comments.opening.notThere,
                     eventSink = { e -> actions.on(e, it.interaction) },
                 ),
             subtitle = it.title?.let(AppText::written),
         )
     }
     return CommentsScreenState(
-        content = content.mapContent { page },
+        content = content.mapContent { page }.until(comments.opening),
         reporting = reporting,
         focus = screen.focus,
         onPost = onPost,

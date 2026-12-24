@@ -86,6 +86,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
+import io.github.solcott.activitytracker.app.interactions.CommentEvent
 import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
@@ -133,6 +134,7 @@ import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feed.fakeGetComments
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
 import io.github.solcott.activitytracker.data.goals.GoalRepository
@@ -183,6 +185,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.CourseCrossing
 import io.github.solcott.activitytracker.lexicon.app.CourseCrossingSegment
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
@@ -194,6 +197,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
@@ -351,6 +355,9 @@ class ClubPresenterTest {
 
     /** Each `actor.checkName` asked, as its `name` and `subject` (empty for none); a name containing "Specialized" is reserved. */
     private val nameChecks = CopyOnWriteArrayList<Pair<String, String>>()
+    /** What `getComments` lists on any thread; unanswered while empty. */
+    private var threadComments = emptyList<CommentView>()
+
     private val http =
         HttpClient(
             MockEngine { request ->
@@ -502,6 +509,19 @@ class ClubPresenterTest {
                         respond("""{"credential":"${credential()}"}""", HttpStatusCode.OK, json)
                     path.endsWith("com.atproto.space.listWriters") -> respond("""{"repos":[]}""", HttpStatusCode.OK, json)
                     failing -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                    path.endsWith(GetComments.NSID) && threadComments.isNotEmpty() -> {
+                        val asked = request.url.parameters
+                        val page =
+                            fakeGetComments(
+                                AtUri(asked["uri"]!!),
+                                threadComments,
+                                asked.getAll("uris"),
+                                asked["root"],
+                                asked["cursor"],
+                                asked["limit"]?.toInt(),
+                            )
+                        respond(AtJson.encodeToString(GetComments.Output.serializer(), page), HttpStatusCode.OK, json)
+                    }
                     path.endsWith(GetClubs.method.nsid) ->
                         respond(
                             AtJson.encodeToString(
@@ -3642,9 +3662,14 @@ class ClubPresenterTest {
     }
 
     @Composable
-    private fun threadPage(repository: ClubRepository, uri: String, navigator: FakeNavigator = FakeNavigator(ClubScreen("x"))) =
+    private fun threadPage(
+        repository: ClubRepository,
+        uri: String,
+        navigator: FakeNavigator = FakeNavigator(ClubScreen("x")),
+        comment: String? = null,
+    ) =
         ClubThreadPresenter(
-            ClubThreadScreen("did:plc:lonepeak", uri),
+            ClubThreadScreen("did:plc:lonepeak", uri, comment),
             navigator,
             repository,
             discussions,
@@ -3684,6 +3709,33 @@ class ClubPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun aThreadOpensAtTheCommentItsLinkNames() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3ka"))
+        val carol = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test"))
+        threadComments =
+            (0 until 45).map {
+                val uri = AtUri.of(carol.did, Nsid.FEED_COMMENT, "3kc" + it.toString().padStart(3, '0'))
+                CommentView(uri = uri, cid = Cid("bafy$it"), author = carol, text = "Count me in", createdAt = Clock.System.now() - 1.hours)
+            }
+        val repository = clubs()
+        val asked = threadComments[40].uri
+        presenterTestOf({ threadPage(repository, threads[0].uri.value, comment = asked.value) }) {
+            val opened = awaitUntil { it.page != null }.page!!.comments
+            assertEquals(asked, opened.landOn, "the page first shows with it there to scroll to")
+            opened.eventSink(CommentEvent.Landed)
+            awaitUntil { it.page != null && it.page?.comments?.landOn == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+        presenterTestOf({ threadPage(repository, threads[0].uri.value, comment = commentGone.value) }) {
+            assertEquals(null, awaitUntil { it.page?.comments?.notThere == true }.page!!.comments.landOn)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val commentGone = AtUri.of(Did("did:plc:carol"), Nsid.FEED_COMMENT, "3kgone")
 
     @Test
     fun aThreadsFieldTakesNoMentions() = runTest {

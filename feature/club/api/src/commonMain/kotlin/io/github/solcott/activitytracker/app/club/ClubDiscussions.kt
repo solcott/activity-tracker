@@ -376,8 +376,12 @@ data class ClubThreadMenuOption(val item: ClubThreadMenuItem) {
         get() = ClubThreadEvent.Menu(item)
 }
 
-/** A club discussion thread's page. [club] is the club's DID or handle, [thread] the `club.thread`'s AT-URI. */
-@CircuitSerializable(SessionScope::class) data class ClubThreadScreen(val club: String, val thread: String) : Screen
+/**
+ * A club discussion thread's page. [club] is the club's DID or handle, [thread] the `club.thread`'s AT-URI. [comment]: the AT-URI of the
+ * comment or reply it opens at, scrolled to and highlighted once (feed/comments).
+ */
+@CircuitSerializable(SessionScope::class)
+data class ClubThreadScreen(val club: String, val thread: String, val comment: String? = null) : Screen
 
 /**
  * The thread page (ui/content-loading): [content]'s status is the thread's load, its data the page, null until it first loads. [notFound]:

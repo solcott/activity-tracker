@@ -15,7 +15,9 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.interactions.CommentComposerBar
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
+import io.github.solcott.activitytracker.app.interactions.commentNotThere
 import io.github.solcott.activitytracker.app.interactions.comments
+import io.github.solcott.activitytracker.app.interactions.landOnComment
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalAutoFocus
@@ -35,6 +37,7 @@ fun CommentsUi(state: CommentsScreenState, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val page = state.content.data.takeIf { state.content.hasLoaded }
     page?.let { LoadMoreNearTheEnd(listState, it.comments) }
+    val landing = landOnComment(listState, page?.comments, before = 1)
     val retry = { state.eventSink(CommentsScreenEvent.Retry) }
     ListScreen(
         title = CommentsTexts.title.string(),
@@ -49,7 +52,8 @@ fun CommentsUi(state: CommentsScreenState, modifier: Modifier = Modifier) {
         bottomBar = { page?.let { Composer(it, state.focus) } },
     ) { loaded ->
         item(key = "refresh") { RefreshStatus(state.content, state.loadError, retry) }
-        comments(loaded.comments, state.reporting)
+        commentNotThere(loaded.comments)
+        comments(loaded.comments, state.reporting, landing = landing)
     }
     ReportingHost(state.reporting)
 }

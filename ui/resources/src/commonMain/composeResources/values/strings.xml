@@ -2522,6 +2522,8 @@
     <string name="comment_replying_to">Replying to %1$s</string>
     <string name="comment_cancel_reply">Cancel reply</string>
     <string name="comment_unavailable">Comment unavailable</string>
+    <!-- Over the comments of a page opened at one of them (from the Inbox or a link) that was deleted, hidden or never the viewer's to read. -->
+    <string name="comment_not_there">This comment isn't available.</string>
     <plurals name="view_more_replies">
         <item quantity="one">View %1$d more reply</item>
         <item quantity="other">View %1$d more replies</item>

@@ -21,8 +21,8 @@ import io.github.solcott.activitytracker.lexicon.isDid
 internal object ClubLinkRoutes {
     /**
      * A club's page, or a page over it: Invite people, Manage club, Edit profile over Manage club (clubs/club-page), or one of its
-     * discussion threads by its author and record key (clubs/club-discussions). The pages over a club are given its DID, which most of them
-     * need; for a handle that won't resolve, the club's page opens alone and says so.
+     * discussion threads by its author and record key (clubs/club-discussions), at one of its comments or not. The pages over a club are
+     * given its DID, which most of them need; for a handle that won't resolve, the club's page opens alone and says so.
      */
     suspend fun plan(rest: List<String>, resolve: suspend (String) -> String?): LinkPlan? {
         val named = rest.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
@@ -31,8 +31,7 @@ internal object ClubLinkRoutes {
         val tail = rest.drop(1)
         val stack =
             when {
-                tail.size == THREAD_PARTS && tail[0] == CLUB_THREAD ->
-                    clubThread(club, tail[1], tail[2], resolve)?.let { listOf(ClubScreen(club), it) }
+                tail.size >= THREAD_PARTS && tail[0] == CLUB_THREAD -> threadPages(club, tail, resolve)
                 tail.size == EVENT_PARTS && tail[0] == CLUB_EVENT && tail[1].isNotBlank() ->
                     listOf(ClubScreen(club), ClubEventScreen(club, tail[1]))
                 // A race's board over its event (segments/race-boards).
@@ -42,6 +41,13 @@ internal object ClubLinkRoutes {
                 else -> clubPage(club, tail)
             }
         return stack?.let { LinkPlan(LinkTab.Clubs, if (did == null) listOf(ClubScreen(club)) else it) }
+    }
+
+    /** A thread's page over its club, at one comment in it (feed/comments) when the path goes on to name one. */
+    private suspend fun threadPages(club: String, tail: List<String>, resolve: suspend (String) -> String?): List<Screen>? {
+        val inThread = tail.drop(THREAD_PARTS)
+        val comment = if (inThread.isEmpty()) null else AppLinkRoutes.commentIn(inThread) ?: return null
+        return clubThread(club, tail[1], tail[2], resolve)?.let { listOf(ClubScreen(club), it.copy(comment = comment)) }
     }
 
     /** A club goal's page over its club (goals/club-goals), Change over it, or the new club goal form. */

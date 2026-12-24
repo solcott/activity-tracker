@@ -353,21 +353,23 @@ class FeedRepository(
     /**
      * A page of [activity]'s comment threads from the AppView, oldest first, after [cursor] (the first page when null), as it serves them;
      * with [root], a page of that thread's replies instead, after [cursor]. Everything it lists, top-level comments and replies alike, is
-     * reported to [localComments]; lay [LocalComments.applyTo] over the threads or replies to show them as the viewer left them.
+     * reported to [localComments]; lay [LocalComments.applyTo] over the threads or replies to show them as the viewer left them. [limit]:
+     * how many threads or replies a page holds, the AppView's own size when null.
      */
-    suspend fun comments(activity: AtUri, cursor: String? = null, root: AtUri? = null): GetComments.Output =
+    suspend fun comments(activity: AtUri, cursor: String? = null, root: AtUri? = null, limit: Int? = null): GetComments.Output =
         // Another app's shared activity has no comments here.
         if (activity.isSharedActivity) GetComments.Output(activity, comments = emptyList())
         else
-            clients.appView.query(GetComments.method, GetComments.Params(activity, cursor = cursor, root = root)).also { page ->
+            clients.appView.query(GetComments.method, GetComments.Params(activity, limit = limit, cursor = cursor, root = root)).also { page
+                ->
                 val listed = page.comments + page.threads.orEmpty().flatMap { listOfNotNull(it.root) + it.replies }
                 localComments.report(listed)
                 localBlocks.report(activity, listed)
             }
 
     /** A page of [activity]'s comment threads after [cursor] ([comments]), for a paged list. */
-    suspend fun commentsPage(activity: AtUri, cursor: String?): Outcome<Page<ThreadView, Unit>> = outcomeOf {
-        comments(activity, cursor).let { pageOf(it.threads.orEmpty(), it.cursor) }
+    suspend fun commentsPage(activity: AtUri, cursor: String?, limit: Int? = null): Outcome<Page<ThreadView, Unit>> = outcomeOf {
+        comments(activity, cursor, limit = limit).let { pageOf(it.threads.orEmpty(), it.cursor) }
     }
 
     /** [post] as a stream ([outcomeFlow]): loading, then the post or why it couldn't be read. Each collection reads it again. */
@@ -428,8 +430,14 @@ class FeedRepository(
     }
 
     /** A page of thread [root]'s replies on [activity] after [cursor] ([comments]), for a paged list. */
-    suspend fun repliesPage(activity: AtUri, root: AtUri, cursor: String?): Outcome<Page<CommentView, Unit>> = outcomeOf {
-        comments(activity, cursor, root).let { pageOf(it.comments, it.cursor) }
+    suspend fun repliesPage(activity: AtUri, root: AtUri, cursor: String?, limit: Int? = null): Outcome<Page<CommentView, Unit>> =
+        outcomeOf {
+            comments(activity, cursor, root, limit).let { pageOf(it.comments, it.cursor) }
+        }
+
+    /** The comment or reply [uri] on [subject] alone, wherever it is in the list; null when it isn't listed for the viewer. */
+    suspend fun comment(subject: AtUri, uri: AtUri): Outcome<CommentView?> = outcomeOf {
+        clients.appView.query(GetComments.method, GetComments.Params(subject, uris = listOf(uri))).comments.firstOrNull { it.uri == uri }
     }
 
     /**

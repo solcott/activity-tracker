@@ -96,9 +96,16 @@ fun LoadMoreNearTheEnd(listState: LazyListState, state: CommentsState) {
  * Reply, its like and a menu to delete the viewer's own or hide others' on their own subject. Cards are padded [horizontal] from the list's
  * edges, none in a list that keeps its own margin. Then the viewer's just-sent comments, each a card of its own, and a row while more load
  * or when they couldn't. The field to add one is [CommentComposer], which the Comments screen keeps at its foot. A hidden comment, listed
- * only for the subject's author and its commenter, is dimmed and says so. Report on others' comments opens [reporting]'s sheet.
+ * only for the subject's author and its commenter, is dimmed and says so. Report on others' comments opens [reporting]'s sheet. [landing]
+ * lights the one the page was opened at.
  */
-fun LazyListScope.comments(state: CommentsState, reporting: Reporting, horizontal: Dp = 0.dp, heading: AppText? = null) {
+fun LazyListScope.comments(
+    state: CommentsState,
+    reporting: Reporting,
+    horizontal: Dp = 0.dp,
+    heading: AppText? = null,
+    landing: CommentLanding? = null,
+) {
     // The count (or the page's own [heading]) lines up with the cards' text, inside their 16dp.
     item(key = "comments") {
         CommentsHeader(
@@ -109,7 +116,7 @@ fun LazyListScope.comments(state: CommentsState, reporting: Reporting, horizonta
     val card = Modifier.padding(horizontal = horizontal).padding(bottom = THREAD_GAP)
     for (thread in state.paging.items) {
         // One item per thread, under its top-level comment's key, which asks for the next page as its rows did (CommentsTexts.wantsMore).
-        item(key = "${CommentsTexts.threadKey(thread.uri)}|root") { ThreadCard(thread, state, reporting, card) }
+        item(key = "${CommentsTexts.threadKey(thread.uri)}|root") { ThreadCard(thread, state, reporting, landing, card) }
     }
     items(state.sent, key = { CommentsTexts.sentKey(it.uri) }) {
         AppCard(card) { SentCommentRow(it, state, Modifier.padding(ROW_PADDING)) }
@@ -122,7 +129,13 @@ fun LazyListScope.comments(state: CommentsState, reporting: Reporting, horizonta
  * indented under it, a hairline above each from where the replies start.
  */
 @Composable
-private fun ThreadCard(thread: CommentThread, state: CommentsState, reporting: Reporting, modifier: Modifier = Modifier) {
+private fun ThreadCard(
+    thread: CommentThread,
+    state: CommentsState,
+    reporting: Reporting,
+    landing: CommentLanding?,
+    modifier: Modifier = Modifier,
+) {
     val reply = Modifier.padding(start = ROW_SIDE + REPLY_INDENT, end = ROW_SIDE, top = ROW_VERTICAL, bottom = ROW_VERTICAL)
     // The hairline between a thread's rows, from where its replies start to the card's edge.
     val hairline = MaterialTheme.colorScheme.outlineVariant
@@ -131,10 +144,21 @@ private fun ThreadCard(thread: CommentThread, state: CommentsState, reporting: R
         Column {
             val root = thread.root
             if (root == null) CommentUnavailable(Modifier.padding(ROW_PADDING))
-            else CommentRow(root, CommentsTexts.actions(root, state, reporting.available), state, reporting, Modifier.padding(ROW_PADDING))
+            else {
+                val row = Modifier.landing(root.uri, landing).padding(ROW_PADDING)
+                CommentRow(root, CommentsTexts.actions(root, state, reporting.available), state, reporting, row, landing = landing)
+            }
             thread.replies.forEach {
                 HorizontalDivider(divider, color = hairline)
-                CommentRow(it, CommentsTexts.actions(it, state, reporting.available), state, reporting, reply, avatarSize = REPLY_AVATAR)
+                CommentRow(
+                    it,
+                    CommentsTexts.actions(it, state, reporting.available),
+                    state,
+                    reporting,
+                    Modifier.landing(it.uri, landing).then(reply),
+                    avatarSize = REPLY_AVATAR,
+                    landing = landing,
+                )
             }
             thread.sentReplies.forEach {
                 HorizontalDivider(divider, color = hairline)
@@ -166,6 +190,7 @@ private fun CommentRow(
     reporting: Reporting,
     modifier: Modifier = Modifier,
     avatarSize: Dp = ROOT_AVATAR,
+    landing: CommentLanding? = null,
 ) {
     val name = shownNameLabel(comment.author)
     CommentRow(
@@ -182,6 +207,7 @@ private fun CommentRow(
         onReport = { reporting.eventSink(reporting.reportComment(comment, name)) },
         decision = ModerationDecision.of(comment.labels, comment.author.labels, isOwn = comment.author.did == state.viewerDid),
         likes = CommentLikes(comment.likeCount ?: 0, liked = comment.viewer?.like != null, CommentsTexts.offersLike(comment, state)),
+        authorLineModifier = Modifier.landingFocus(comment.uri, landing),
     )
 }
 
@@ -215,6 +241,7 @@ private fun CommentRow(
     uri: AtUri,
     state: CommentsState,
     modifier: Modifier = Modifier,
+    authorLineModifier: Modifier = Modifier,
     /** Opens the report sheet, for [CommentAction.Report]. */
     onReport: () -> Unit = {},
     /** What its labels and its author's call for: a warning shows above the text. */
@@ -231,7 +258,7 @@ private fun CommentRow(
             blur = ModerationDecision.mediaOf(null, profile.labels),
         )
         Column(Modifier.weight(1f).alpha(if (hidden) HIDDEN_ALPHA else 1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            CommentAuthorLine(author, createdAt)
+            CommentAuthorLine(author, createdAt, authorLineModifier)
             ModerationNotice(decision, isOwn = false)
             PointerSelectable {
                 Text(

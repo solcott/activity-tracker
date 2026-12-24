@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.comments.CommentsScreenState
 import io.github.solcott.activitytracker.app.interactions.CommentEvent
 import io.github.solcott.activitytracker.app.interactions.CommentsPaging
 import io.github.solcott.activitytracker.app.interactions.CommentsState
+import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.uistate.LoadStatus
@@ -54,6 +55,16 @@ class LoadedComments(private val state: CommentsScreenState, private val list: C
     /** The field's mentions and the list an @ opens. */
     val mentions
         get() = checkNotNull(list.mentions)
+
+    /** The comment to scroll to, the thread it's in, and whether the one asked for isn't there. */
+    val landOn
+        get() = list.landOn
+
+    val landingThread
+        get() = CommentsTexts.landingThread(list)
+
+    val notThere
+        get() = list.notThere
 
     /** The subject's comment count, moved by the viewer's own changes. */
     val count

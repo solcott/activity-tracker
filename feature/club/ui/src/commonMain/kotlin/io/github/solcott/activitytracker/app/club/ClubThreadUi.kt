@@ -31,7 +31,9 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.interactions.CommentComposerBar
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
+import io.github.solcott.activitytracker.app.interactions.commentNotThere
 import io.github.solcott.activitytracker.app.interactions.comments
+import io.github.solcott.activitytracker.app.interactions.landOnComment
 import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
@@ -80,6 +82,8 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val page = state.page.takeIf { !state.notFound }
     page?.let { LoadMoreNearTheEnd(listState, it.comments) }
+    // Under its refresh line and the thread itself.
+    val landing = landOnComment(listState, page?.comments, before = 2)
     val retry = { state.eventSink(ClubThreadEvent.Retry) }
     WithWindowWidth(modifier) { width ->
         ListScreen(
@@ -101,8 +105,14 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
             sidePane = if (width == WindowWidth.Expanded) ({ ThreadsPane(state) }) else null,
         ) { loaded ->
             item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubThread, retry) }
+            commentNotThere(loaded.comments)
             body(loaded, state.eventSink)
-            comments(loaded.comments, state.reporting, heading = ClubPageTexts.repliesHeading(loaded.comments))
+            comments(
+                loaded.comments,
+                state.reporting,
+                heading = ClubPageTexts.repliesHeading(loaded.comments),
+                landing = landing,
+            )
         }
     }
     ReportingHost(state.reporting)

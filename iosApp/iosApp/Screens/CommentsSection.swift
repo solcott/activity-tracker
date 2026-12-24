@@ -19,6 +19,12 @@ struct CommentsSection<Top: View>: View {
     @ViewBuilder let top: () -> Top
     @State private var onScreen: Set<String> = []
     @State private var confirming: Confirmation?
+    /// The row the page was opened at, kept once it's been scrolled to, and how strongly it is lit.
+    @State private var landing: String?
+    @State private var light = 0.0
+    /// While the list is on its way to that row, so the page keeps its spinner and never shows its top first.
+    @State private var isLanding = false
+    @AccessibilityFocusState private var spoken: String?
 
     init(state: CommentsState, reporting: Reporting? = nil, heading: (any AppText)? = nil, @ViewBuilder top: @escaping () -> Top) {
         self.state = state
@@ -34,9 +40,51 @@ struct CommentsSection<Top: View>: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list
+                .onChange(of: CommentsTexts.shared.landingKey(state: state), initial: true) { _, key in
+                    guard let key else { return }
+                    landing = key
+                    light = 1
+                    // In the first thread it's there from the start.
+                    isLanding = CommentsTexts.shared.landingThread(state: state) != 0
+                }
+                .opacity(isLanding ? 0 : 1)
+                .overlay { if isLanding { AppProgress() } }
+                .task(id: landing) { await land(proxy) }
+        }
+    }
+
+    /// Opens the list at the comment it was opened at (feed/comments), a quarter of the way down so what comes before it shows above: tried
+    /// again while the rows around it are laid out, since a list scrolls only to a row it has placed. Then VoiceOver starts from it, and
+    /// its light goes. Coming back to the page finds nothing left to land on.
+    private func land(_ proxy: ScrollViewProxy) async {
+        guard let landing, state.landOn != nil else {
+            isLanding = false
+            return
+        }
+        for _ in 0..<40 {
+            proxy.scrollTo(landing, anchor: UnitPoint(x: 0.5, y: 0.25))
+            try? await Task.sleep(for: .milliseconds(50))
+            if onScreen.contains(landing) { break }
+        }
+        proxy.scrollTo(landing, anchor: UnitPoint(x: 0.5, y: 0.25))
+        isLanding = false
+        // Laying the rows out can take longer than the light lasts, so it's timed from when they show.
+        try? await Task.sleep(for: .milliseconds(50))
+        spoken = landing
+        send(CommentEvent.Landed.shared)
+        try? await Task.sleep(for: .seconds(1.5))
+        light = 0
+    }
+
+    private var list: some View {
         let rows = CommentsTexts.shared.rows(state: state, reportAvailable: reporting?.available ?? false).elements(as: CommentRow.self)
         let wantsMore = CommentsTexts.shared.wantsMore(shown: Array(onScreen), state: state)
-        List {
+        return List {
+            if state.notThere {
+                Text(CommentsTexts.shared.notThere).foregroundStyle(.secondary).listStatusRow()
+            }
             top()
             // The screen's bar already says they're comments; the header over the threads counts them, or is the page's own.
             Section {
@@ -46,10 +94,11 @@ struct CommentsSection<Top: View>: View {
             ForEach(CommentThreads.of(rows), id: \.key) { thread in
                 Section {
                     ForEach(thread.rows, id: \.key) { row in
-                        CommentRowView(row: row, send: send) { item, author in choose(item, row: row, author: author) }
+                        CommentRowView(row: row, spoken: $spoken, send: send) { item, author in choose(item, row: row, author: author) }
                             .padding(.leading, row.isReply ? CommentThreads.replyIndent : 0)
                             // The hairlines between a thread's rows start where its replies do.
                             .alignmentGuide(.listRowSeparatorLeading) { _ in CommentThreads.replyIndent }
+                            .listRowBackground(row.key == landing ? LandingBackground(light: light) : nil)
                             .onAppear { onScreen.insert(row.key) }
                             .onDisappear { onScreen.remove(row.key) }
                     }
@@ -116,6 +165,18 @@ struct CommentsSection<Top: View>: View {
     }
 }
 
+/// Behind the row a page was opened at: the row's own background, lit as a chosen row is (DESIGN.md "Interactive highlight").
+private struct LandingBackground: View {
+    let light: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        // A list row's background doesn't take the animation of the change that redraws it, so it has its own.
+        Color(.secondarySystemGroupedBackground)
+            .overlay(Color.secondaryContainer.opacity(light).animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: light))
+    }
+}
+
 /// The comment list's rows grouped as the shared list's thread cards: a top-level row (a comment, its placeholder or a just-sent comment)
 /// starts a thread, and the replies, just-sent replies and More replies under it join it.
 struct CommentThreads {
@@ -142,6 +203,8 @@ struct CommentThreads {
 /// isn't listed; or a thread's "View more replies", its progress or why its replies couldn't load.
 struct CommentRowView: View {
     let row: CommentRow
+    /// The row VoiceOver was sent to, by its key.
+    let spoken: AccessibilityFocusState<String?>.Binding
     let send: (any CommentEvent) -> Void
     let choose: (CommentMenuItem, any AppText) -> Void
 
@@ -178,6 +241,8 @@ struct CommentRowView: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 CommentAuthorLine(author: Text(author)) { row.posted(now: $0.now, zone: $0.kotlinZone) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityFocused(spoken, equals: row.key)
                 notices
                 if let text = row.text {
                     MentionedText(text: text) { send(CommentEvent.OpenMention(target: $0)) }

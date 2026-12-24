@@ -320,6 +320,10 @@ object AppLinkRoutes {
                 AtUri.parseOrNull(screen.thread)
                     ?.takeIf { it.collection == Nsid.CLUB_THREAD }
                     ?.let { at -> at.rkey?.let { AppLink.of(CLUB, screen.club, CLUB_THREAD, at.authority, it) } }
+                    ?.let { thread ->
+                        val comment = commentPath(screen.comment)
+                        if (comment.isEmpty()) thread else thread.copy(segments = thread.segments + COMMENTS + comment)
+                    }
             is ProfileScreen -> AppLink.of(PROFILE, screen.actor)
             is FollowListScreen -> AppLink.of(PROFILE, screen.actor, screen.kind.segment)
             is ActivityDetailScreen -> activity(screen.uri)
@@ -337,8 +341,9 @@ object AppLinkRoutes {
             is PostQuotesScreen -> owned(screen.uri, Nsid.FEED_POST, POST, QUOTES)
             // Under its subject's link; how it was reached (its field focused) isn't part of it.
             is CommentsScreen ->
-                if (AtUri.parseOrNull(screen.subject)?.collection == Nsid.FEED_POST) owned(screen.subject, Nsid.FEED_POST, POST, COMMENTS)
-                else activity(screen.subject, COMMENTS)
+                (if (AtUri.parseOrNull(screen.subject)?.collection == Nsid.FEED_POST) owned(screen.subject, Nsid.FEED_POST, POST, COMMENTS)
+                    else activity(screen.subject, COMMENTS))
+                    ?.let { it.copy(segments = it.segments + commentPath(screen.comment)) }
             is GearScreen -> owned(screen.uri, Nsid.GEAR_ITEM, GEAR)
             is GoalsScreen -> AppLink.of(PROFILE, screen.actor, GOALS)
             is ClimbingPyramidScreen -> AppLink.of(PROFILE, screen.actor, CLIMBING)
@@ -466,9 +471,21 @@ object AppLinkRoutes {
                 listOf(EDIT) -> EditActivityScreen(uri).takeIf { own }
                 listOf(PEOPLE) -> AddPeopleScreen(uri).takeIf { own }
                 listOf(COMBINE) -> CombinePickerScreen(uri).takeIf { own }
-                else -> sectionPage(uri, tail) ?: return null
+                else -> commentIn(tail)?.let { CommentsScreen(uri, comment = it) } ?: sectionPage(uri, tail) ?: return null
             }
         return listOfNotNull(activity, page)
+    }
+
+    /** The comment `comments/{commenter's DID}/{rkey}` names (feed/comments), as its AT-URI, or null when [tail] isn't one. */
+    internal fun commentIn(tail: List<String>): String? =
+        tail
+            .takeIf { it.size == COMMENT_PARTS && it[0] == COMMENTS && it[1].isDid() }
+            ?.let { (_, by, rkey) -> AtUri.parseOrNull("at://$by/${Nsid.FEED_COMMENT}/$rkey")?.takeIf { it.rkey == rkey }?.value }
+
+    /** What [commentIn] reads after `comments`; empty for none, and for an address that isn't a comment's. */
+    private fun commentPath(comment: String?): List<String> {
+        val at = comment?.let(AtUri::parseOrNull)?.takeIf { it.collection == Nsid.FEED_COMMENT }
+        return at?.rkey?.let { listOf(at.authority, it) }.orEmpty()
     }
 
     /** `/media/{index}` or `/data/{section}` after an activity: the gallery at a photo, or All data at a section. */
@@ -486,7 +503,7 @@ object AppLinkRoutes {
             emptyList<String>() -> listOf(PostPageScreen(uri))
             listOf(QUOTES) -> listOf(PostPageScreen(uri), PostQuotesScreen(uri))
             listOf(COMMENTS) -> listOf(PostPageScreen(uri), CommentsScreen(uri))
-            else -> null
+            else -> commentIn(tail)?.let { listOf(PostPageScreen(uri), CommentsScreen(uri, comment = it)) }
         }
 
     /**
@@ -714,6 +731,8 @@ object AppLinkRoutes {
     private const val NEW_SPOT = "new-spot"
     private const val QUOTES = "quotes"
     private const val COMMENTS = "comments"
+    /** `comments/{did}/{rkey}`. */
+    internal const val COMMENT_PARTS = 3
     private const val LEADERBOARD = "leaderboard"
     private const val MAYORS = "mayors"
     private const val REPORTS = "reports"

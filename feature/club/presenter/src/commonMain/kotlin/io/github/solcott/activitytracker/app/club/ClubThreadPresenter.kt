@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.interactions.CommentEvent
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
 import io.github.solcott.activitytracker.app.interactions.rememberComments
+import io.github.solcott.activitytracker.app.interactions.until
 import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
@@ -137,7 +138,7 @@ fun ClubThreadPresenter(
             .onSuccess { member -> authorRole = member?.let { ClubTexts.role(it.roles) } }
     }
 
-    val comments = rememberComments(uri, profiles.did, reload.key, feed)
+    val comments = rememberComments(uri, profiles.did, reload.key, feed, openAt = screen.comment?.let(AtUri::parseOrNull))
     val actions =
         CommentActions(draft, flights, activities, blocks, comments, replyingTo, { error = it }, navigator) { by ->
             feed.commentMoves.move(uri, by)
@@ -312,6 +313,8 @@ fun ClubThreadPresenter(
                     error = error,
                     // A non-member reads only: no field, Reply or like (clubs/club-discussions).
                     readOnly = !canInteract,
+                    landOn = comments.opening.landOn,
+                    notThere = comments.opening.notThere,
                     eventSink = { e -> if (canInteract || e.isReading()) actions.on(e, current.asSubject()) },
                 ),
             viewerDid = profiles.did,
@@ -337,7 +340,7 @@ fun ClubThreadPresenter(
     }
     return ClubThreadState(
         club = screen.club,
-        content = content.mapContent { page },
+        content = content.mapContent { page }.until(comments.opening),
         notFound = content.isNotFound,
         threads = threads.state,
         reporting = reporting,
@@ -353,6 +356,7 @@ private fun CommentEvent.isReading(): Boolean =
     when (this) {
         CommentEvent.LoadMore,
         CommentEvent.Retry,
+        CommentEvent.Landed,
         is CommentEvent.LoadMoreReplies,
         is CommentEvent.BlockAuthor,
         is CommentEvent.MuteAuthor,
